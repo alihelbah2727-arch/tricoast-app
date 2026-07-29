@@ -39,6 +39,14 @@
     "description": {
       "type": "string"
     },
+    "file_url": {
+      "type": "string",
+      "description": "Uploaded invoice file URL"
+    },
+    "file_name": {
+      "type": "string",
+      "description": "Original uploaded file name"
+    },
     "status": {
       "type": "string",
       "enum": [
@@ -61,9 +69,7 @@
   },
   "required": [
     "contractor_email",
-    "invoice_date",
-    "hours",
-    "rate"
+    "invoice_date"
   ],
   "rls": {
     "create": true,

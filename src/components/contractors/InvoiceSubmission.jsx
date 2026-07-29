@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { FileText, ChevronDown, ChevronUp, Plus, CheckCircle2, Clock, XCircle } from 'lucide-react';
+import { FileText, ChevronDown, ChevronUp, Plus, CheckCircle2, Clock, XCircle, Paperclip, Loader2 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { toast } from 'sonner';
 
@@ -13,7 +13,7 @@ const STATUS_STYLES = {
   rejected: { label: 'Rejected',       color: 'text-red-600 bg-red-50 border-red-200', icon: XCircle },
 };
 
-const EMPTY = { quote_id: '', invoice_date: '', hours: '', rate: '', description: '', invoice_number: '' };
+const EMPTY = { quote_id: '', invoice_date: '', hours: '', rate: '', description: '', invoice_number: '', file_url: '', file_name: '' };
 
 export default function InvoiceSubmission({ quotes, contractorEmail, contractorName }) {
   const queryClient = useQueryClient();
@@ -21,6 +21,7 @@ export default function InvoiceSubmission({ quotes, contractorEmail, contractorN
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   const { data: invoices = [] } = useQuery({
     queryKey: ['contractor-invoices', contractorEmail],
@@ -30,10 +31,23 @@ export default function InvoiceSubmission({ quotes, contractorEmail, contractorN
 
   const total = form.hours && form.rate ? (parseFloat(form.hours) * parseFloat(form.rate)).toFixed(2) : null;
 
+  const handleFileUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    setUploading(true);
+    const { file_url } = await base44.integrations.Core.UploadFile({ file });
+    setForm(f => ({ ...f, file_url, file_name: file.name }));
+    setUploading(false);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.invoice_date || !form.hours || !form.rate) {
-      toast.error('Please fill in date, hours, and rate.');
+    if (!form.invoice_date) {
+      toast.error('Please fill in the invoice date.');
+      return;
+    }
+    if (!form.file_url && (!form.hours || !form.rate)) {
+      toast.error('Please enter hours & rate, or upload an invoice file.');
       return;
     }
     setSaving(true);
@@ -46,10 +60,12 @@ export default function InvoiceSubmission({ quotes, contractorEmail, contractorN
       customer_name: selectedQuote?.customer_name || null,
       invoice_number: form.invoice_number || `INV-${Date.now()}`,
       invoice_date: form.invoice_date,
-      hours: parseFloat(form.hours),
-      rate: parseFloat(form.rate),
-      total_amount: parseFloat(form.hours) * parseFloat(form.rate),
+      hours: parseFloat(form.hours) || 0,
+      rate: parseFloat(form.rate) || 0,
+      total_amount: (parseFloat(form.hours) || 0) * (parseFloat(form.rate) || 0),
       description: form.description,
+      file_url: form.file_url || null,
+      file_name: form.file_name || null,
       status: 'pending',
     });
     queryClient.invalidateQueries({ queryKey: ['contractor-invoices', contractorEmail] });
@@ -93,6 +109,11 @@ export default function InvoiceSubmission({ quotes, contractorEmail, contractorN
                         {inv.hours ? ` · ${inv.hours}h` : ''}
                       </p>
                       {inv.description && <p className="text-xs text-muted-foreground truncate">{inv.description}</p>}
+                      {inv.file_url && (
+                        <a href={inv.file_url} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-600 hover:underline flex items-center gap-1">
+                          <Paperclip className="w-3 h-3" />{inv.file_name || 'View attachment'}
+                        </a>
+                      )}
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <span className="text-sm font-semibold">${inv.total_amount?.toFixed(2)}</span>
@@ -153,6 +174,23 @@ export default function InvoiceSubmission({ quotes, contractorEmail, contractorN
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">Description / Notes</label>
                 <textarea className="w-full border rounded-md px-3 py-1.5 text-sm resize-none" rows={2} placeholder="Work performed, materials, etc." value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} />
+              </div>
+
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">Attach Invoice File (optional)</label>
+                {form.file_url ? (
+                  <div className="flex items-center gap-2 px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-lg">
+                    <Paperclip className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span className="text-sm text-emerald-700 truncate flex-1">{form.file_name}</span>
+                    <button type="button" className="text-xs text-red-500 hover:underline shrink-0" onClick={() => setForm(f => ({ ...f, file_url: '', file_name: '' }))}>Remove</button>
+                  </div>
+                ) : (
+                  <label className="flex items-center gap-2 cursor-pointer border border-dashed rounded-lg px-3 py-2 hover:bg-muted/30 transition-colors">
+                    <input type="file" accept=".pdf,.png,.jpg,.jpeg,.xlsx,.csv" className="hidden" onChange={handleFileUpload} disabled={uploading} />
+                    {uploading ? <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" /> : <Paperclip className="w-4 h-4 text-muted-foreground" />}
+                    <span className="text-sm text-muted-foreground">{uploading ? 'Uploading...' : 'Click to attach PDF, image, or spreadsheet'}</span>
+                  </label>
+                )}
               </div>
 
               <div className="flex gap-2 justify-end">
