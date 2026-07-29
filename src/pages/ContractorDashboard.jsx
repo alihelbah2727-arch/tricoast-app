@@ -20,6 +20,8 @@ import JobCompletionChecklist from '@/components/contractors/JobCompletionCheckl
 import DailyWorkLog from '@/components/contractors/DailyWorkLog';
 import JobIssueReporter from '@/components/contractors/JobIssueReporter';
 import JobTimeline from '@/components/contractors/JobTimeline';
+import DocumentExpiryBanner from '@/components/contractors/DocumentExpiryBanner';
+import InvoiceSubmission from '@/components/contractors/InvoiceSubmission';
 
 const SCOPE_COLORS = {
   Labour: { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200', dot: 'bg-amber-500' },
@@ -508,6 +510,9 @@ export default function ContractorDashboard() {
         </div>
       )}
 
+      {/* Document Expiry Warnings */}
+      <DocumentExpiryBanner subcontractor={resolvedSubcontractor} />
+
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -564,6 +569,11 @@ export default function ContractorDashboard() {
               </span>
             </button>
           </div>
+
+          {/* Invoice Submission */}
+          <Card className="overflow-hidden">
+            <InvoiceSubmission quotes={quotes} contractorEmail={contractorEmail} contractorName={contractorLookupName} />
+          </Card>
 
           {/* Job Cards */}
           {visibleQuotes.length === 0 ? (
