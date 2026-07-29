@@ -224,6 +224,89 @@ ${scopeGroupsHtml}${materialsHtml}
     });
 
     console.log(`Scope email sent to ${toEmail} for quote ${quote.quote_number}, trade: ${trade}`);
+
+    // --- Send RM list notification to subcontractor ---
+    try {
+      const roughLists = await base44.asServiceRole.entities.RoughMaterialList.filter({ quote_id: quoteId });
+      const roughList = roughLists[0];
+      if (roughList) {
+        const roughItems = await base44.asServiceRole.entities.RoughMaterialItem.filter({ list_id: roughList.id });
+        const sortedItems = roughItems.sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+
+        if (sortedItems.length > 0) {
+          const itemRows = sortedItems.map((item, i) => `
+            <tr style="background:${i % 2 === 0 ? 'white' : '#f8fafc'}">
+              <td style="padding:7px 10px;border-bottom:1px solid #eee;font-size:12px;">${escapeHtml(item.description || '')}</td>
+              <td style="padding:7px 10px;border-bottom:1px solid #eee;font-size:12px;color:#666;">${escapeHtml(item.sku || '')}</td>
+              <td style="padding:7px 10px;border-bottom:1px solid #eee;font-size:12px;text-align:center;">${item.store_qty || 0}</td>
+              <td style="padding:7px 10px;border-bottom:1px solid #eee;font-size:12px;text-align:center;">${item.shop_qty || 0}</td>
+              ${item.colour ? `<td style="padding:7px 10px;border-bottom:1px solid #eee;font-size:12px;">${escapeHtml(item.colour)}</td>` : '<td style="padding:7px 10px;border-bottom:1px solid #eee;"></td>'}
+              ${item.notes ? `<td style="padding:7px 10px;border-bottom:1px solid #eee;font-size:12px;color:#888;">${escapeHtml(item.notes)}</td>` : '<td></td>'}
+            </tr>`).join('');
+
+          const rmEmailBody = `
+            <div style="font-family:Arial,sans-serif;font-size:14px;color:#333;max-width:680px;margin:0 auto;padding:24px;">
+              <div style="margin-bottom:20px;padding-bottom:16px;border-bottom:3px solid #F26522;">
+                <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="Tri Coast Renovations" style="max-width:160px;height:auto;display:block;"/>
+              </div>
+              <h2 style="color:#1B2A4A;font-size:17px;margin-bottom:6px;">Rough Materials List — ${escapeHtml(trade)} Scope</h2>
+              <p style="color:#555;margin-bottom:4px;">Quote: <strong>${escapeHtml(quote.quote_number || quoteId)}</strong></p>
+              <p style="color:#555;margin-bottom:16px;">Customer: <strong>${escapeHtml(quote.customer_name || '')}</strong>${quote.customer_address ? ` &bull; ${escapeHtml(quote.customer_address)}` : ''}</p>
+              <p style="color:#374151;margin-bottom:16px;">Please see the rough materials list associated with your assigned scope below. Ensure all items are accounted for before starting work.</p>
+              <table style="width:100%;border-collapse:collapse;margin-bottom:20px;">
+                <thead>
+                  <tr>
+                    <th style="background:#1B2A4A;color:white;text-align:left;padding:8px 10px;font-size:11px;">Description</th>
+                    <th style="background:#1B2A4A;color:white;text-align:left;padding:8px 10px;font-size:11px;">SKU</th>
+                    <th style="background:#1B2A4A;color:white;text-align:center;padding:8px 10px;font-size:11px;">Store Qty</th>
+                    <th style="background:#1B2A4A;color:white;text-align:center;padding:8px 10px;font-size:11px;">Shop Qty</th>
+                    <th style="background:#1B2A4A;color:white;text-align:left;padding:8px 10px;font-size:11px;">Colour</th>
+                    <th style="background:#1B2A4A;color:white;text-align:left;padding:8px 10px;font-size:11px;">Notes</th>
+                  </tr>
+                </thead>
+                <tbody>${itemRows}</tbody>
+              </table>
+              <hr style="margin:24px 0;border:none;border-top:1px solid #eee;"/>
+              <p style="font-size:12px;color:#999;">Tri Coast Renovations &bull; 1-888-510-RENO (7366)</p>
+            </div>`;
+
+          const rmResendRes = await fetch('https://api.resend.com/emails', {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              from: 'Tri Coast Renovations <noreply@tricoast-os.com>',
+              to: [toEmail],
+              reply_to: user.email,
+              subject: `Rough Materials List — ${quote.quote_number} ${trade} Scope (${quote.customer_name || ''})`,
+              html: rmEmailBody,
+            }),
+          });
+
+          if (rmResendRes.ok) {
+            console.log(`RM list sent to ${toEmail} for quote ${quote.quote_number}, trade: ${trade}`);
+            await base44.asServiceRole.entities.EmailLog.create({
+              type: 'general',
+              quote_id: quoteId,
+              quote_number: quote.quote_number || '',
+              customer_name: quote.customer_name || '',
+              recipient_email: toEmail,
+              recipients: toEmail,
+              subject: `Rough Materials List — ${quote.quote_number} ${trade} Scope (${quote.customer_name || ''})`,
+              sent_by_email: user.email,
+              status: 'success',
+              details: 'RM list auto-sent with scope to subcontractor',
+            });
+          } else {
+            const rmErr = await rmResendRes.text();
+            console.error('Failed to send RM list email:', rmErr);
+          }
+        }
+      }
+    } catch (rmError) {
+      // Non-fatal — scope was already sent successfully
+      console.error('RM list notification error (non-fatal):', rmError.message);
+    }
+
     return Response.json({ success: true, message: `Scope sent to ${toEmail}` });
   } catch (error) {
     console.error('Error sending scope PDF:', error);
