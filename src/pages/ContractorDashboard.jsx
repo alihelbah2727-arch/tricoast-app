@@ -41,7 +41,7 @@ const STATUS_TABS = [
   { key: 'upcoming', label: 'Upcoming', statuses: ['Sent', 'Ready for Scheduling'] },
 ];
 
-function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs, contractorLookupName, contractorEmail, resolvedSubcontractor, uploadingQuoteId, handlePhotoUpload, handleDeletePhoto, setPreviewScope }) {
+function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs, contractorLookupName, contractorEmail, resolvedSubcontractor, uploadingQuoteId, handlePhotoUpload, handleDeletePhoto, setPreviewScope, handleToggleRequired }) {
   const [expanded, setExpanded] = useState(false);
   const queryClient = useQueryClient();
 
@@ -196,6 +196,15 @@ function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs
                     {mat.quantity > 1 && <span className="text-xs text-muted-foreground shrink-0">Qty: {mat.quantity}</span>}
                     {!mat.received_on_site && mat.eta && (
                       <span className="text-xs text-blue-600 font-medium shrink-0">ETA: {mat.eta}</span>
+                    )}
+                    {!mat.received_on_site && (
+                      <button
+                        onClick={() => handleToggleRequired(mat.id, mat.is_required)}
+                        className={`shrink-0 text-xs px-1.5 py-0.5 rounded border font-medium transition-colors ${mat.is_required ? 'bg-red-50 border-red-300 text-red-600 hover:bg-red-100' : 'bg-muted border-border text-muted-foreground hover:bg-muted/80'}`}
+                        title={mat.is_required ? 'Unmark as required' : 'Mark as required'}
+                      >
+                        {mat.is_required ? '★ Required' : '☆ Required'}
+                      </button>
                     )}
                     {mat.received_on_site && <span className="text-xs font-medium text-emerald-600 shrink-0">Received ✓</span>}
                   </div>
@@ -420,7 +429,7 @@ export default function ContractorDashboard() {
 
   const isLoading = loadingItems || loadingQuotes || loadingMaterials;
 
-  const sharedCardProps = { assignedItems, allMaterials, allAttachments, scopeLogs, contractorLookupName, contractorEmail, resolvedSubcontractor, uploadingQuoteId, handlePhotoUpload, handleDeletePhoto, setPreviewScope };
+  const sharedCardProps = { assignedItems, allMaterials, allAttachments, scopeLogs, contractorLookupName, contractorEmail, resolvedSubcontractor, uploadingQuoteId, handlePhotoUpload, handleDeletePhoto, setPreviewScope, handleToggleRequired };
 
   if (isLoading) {
     return (
