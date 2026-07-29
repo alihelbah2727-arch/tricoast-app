@@ -1,5 +1,4 @@
 import React, { useState, useMemo } from 'react';
-import { toast } from 'sonner';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -19,6 +18,7 @@ import { Card } from '@/components/ui/card';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { formatCurrency, generateQuoteNumber } from '@/lib/quoteUtils';
+import { toast } from '@/components/ui/use-toast';
 
 const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Flagged'];
 const QUOTE_STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'];
@@ -198,16 +198,16 @@ export default function QuotesDashboard() {
         sold_date: null, consultant_paid: false, consultant_paid_date: null, consultant_paid_by: null,
         materials_completion_notified: false, scheduling_notified: false,
       });
-      const services = await base44.entities.ServiceLineItem.filter({ quote_id: id });
-      for (const s of services) {
-        const { id: sid, created_date: scd, updated_date: sud, created_by: scb, ...sRest } = s;
-        await base44.entities.ServiceLineItem.create({ ...sRest, quote_id: newQuote.id });
-      }
-      const materials = await base44.entities.MaterialLineItem.filter({ quote_id: id });
-      for (const m of materials) {
-        const { id: mid, created_date: mcd, updated_date: mud, created_by: mcb, ...mRest } = m;
-        await base44.entities.MaterialLineItem.create({ ...mRest, quote_id: newQuote.id });
-      }
+      const [services, materials] = await Promise.all([
+        base44.entities.ServiceLineItem.filter({ quote_id: id }),
+        base44.entities.MaterialLineItem.filter({ quote_id: id }),
+      ]);
+      const cleanedServices = services.map(({ id: sid, created_date: scd, updated_date: sud, created_by: scb, created_by_id: scbi, ...sRest }) => ({ ...sRest, quote_id: newQuote.id }));
+      const cleanedMaterials = materials.map(({ id: mid, created_date: mcd, updated_date: mud, created_by: mcb, created_by_id: mcbi, ...mRest }) => ({ ...mRest, quote_id: newQuote.id, po_sent_date: null, po_sent_to: null }));
+      await Promise.all([
+        cleanedServices.length > 0 ? base44.entities.ServiceLineItem.bulkCreate(cleanedServices) : Promise.resolve(),
+        cleanedMaterials.length > 0 ? base44.entities.MaterialLineItem.bulkCreate(cleanedMaterials) : Promise.resolve(),
+      ]);
       // Return parent services along with the new quote so we can show the credit dialog
       return { newQuote, parentServices: services };
     },
@@ -223,7 +223,7 @@ export default function QuotesDashboard() {
     },
     onError: (error) => {
       console.error('Add-on contract creation failed:', error);
-      toast.error('Failed to create add-on contract — please try again');
+      toast({ title: 'Error', description: 'Failed to create add-on contract — please try again.', variant: 'destructive' });
     },
   });
 
