@@ -421,6 +421,11 @@ export default function ContractorDashboard() {
     toast.success('Photo removed');
   };
 
+  const handleToggleRequired = async (materialId, current) => {
+    await base44.entities.MaterialLineItem.update(materialId, { is_required: !current });
+    queryClient.invalidateQueries({ queryKey: ['contractorMaterials'] });
+  };
+
   // Tab bucketing: active = Sold/Paid, upcoming = Sent/Ready
   const activeQuotes = quotes.filter(q => ['Sold', 'Sold Paid in Full'].includes(q.status));
   const upcomingQuotes = quotes.filter(q => ['Sent', 'Ready for Scheduling'].includes(q.status));
