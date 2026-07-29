@@ -1,12 +1,62 @@
-import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import React, { useState, useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Download, Calendar, User, FileText, Printer, Mail } from 'lucide-react';
+import { ArrowLeft, Download, Calendar, FileText, Printer, Mail, Plus, Trash2 } from 'lucide-react';
 import SendRoughMaterialsEmailDialog from './SendRoughMaterialsEmailDialog';
+
+const EDITABLE_FIELDS = ['description', 'sku', 'store_qty', 'shop_qty', 'colour', 'unit', 'unit_price', 'notes'];
+const NUMBER_FIELDS = ['store_qty', 'shop_qty', 'unit_price'];
+
+function EditableCell({ value, field, onSave, align = 'left' }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState('');
+
+  const startEdit = () => {
+    setDraft(value ?? '');
+    setEditing(true);
+  };
+
+  const commit = async () => {
+    setEditing(false);
+    const parsed = NUMBER_FIELDS.includes(field) ? (parseFloat(draft) || 0) : draft;
+    if (parsed !== value) await onSave(field, parsed);
+  };
+
+  if (editing) {
+    return (
+      <td className={`px-1 py-1 ${align === 'right' ? 'text-right' : ''}`}>
+        <input
+          autoFocus
+          className="w-full border border-primary rounded px-1.5 py-0.5 text-xs focus:outline-none"
+          value={draft}
+          onChange={e => setDraft(e.target.value)}
+          onBlur={commit}
+          onKeyDown={e => { if (e.key === 'Enter') commit(); if (e.key === 'Escape') setEditing(false); }}
+        />
+      </td>
+    );
+  }
+
+  const display = field === 'unit_price'
+    ? (value ? `$${Number(value).toFixed(2)}` : '—')
+    : (value !== undefined && value !== null && value !== '' ? value : '—');
+
+  return (
+    <td
+      className={`px-3 py-2 text-xs cursor-pointer hover:bg-orange-50 group ${align === 'right' ? 'text-right' : ''} ${field === 'description' ? 'font-medium' : 'text-muted-foreground'}`}
+      onClick={startEdit}
+      title="Click to edit"
+    >
+      <span className="group-hover:underline decoration-dashed decoration-orange-400">{display}</span>
+    </td>
+  );
+}
 
 export default function RoughMaterialDetail({ listId, onBack }) {
   const [emailDialogOpen, setEmailDialogOpen] = useState(false);
+  const queryClient = useQueryClient();
+
   const { data: list, isLoading: loadingList } = useQuery({
     queryKey: ['roughMaterialList', listId],
     queryFn: async () => {
@@ -19,6 +69,28 @@ export default function RoughMaterialDetail({ listId, onBack }) {
     queryKey: ['roughMaterialItems', listId],
     queryFn: () => base44.entities.RoughMaterialItem.filter({ list_id: listId }, 'sort_order', 200),
   });
+
+  const saveField = useCallback(async (itemId, field, value) => {
+    await base44.entities.RoughMaterialItem.update(itemId, { [field]: value });
+    queryClient.invalidateQueries({ queryKey: ['roughMaterialItems', listId] });
+  }, [listId, queryClient]);
+
+  const addRow = async () => {
+    const maxOrder = items.reduce((m, i) => Math.max(m, i.sort_order || 0), 0);
+    await base44.entities.RoughMaterialItem.create({
+      list_id: listId,
+      description: 'New item',
+      sort_order: maxOrder + 1,
+      store_qty: 0,
+      shop_qty: 0,
+    });
+    queryClient.invalidateQueries({ queryKey: ['roughMaterialItems', listId] });
+  };
+
+  const deleteRow = async (itemId) => {
+    await base44.entities.RoughMaterialItem.delete(itemId);
+    queryClient.invalidateQueries({ queryKey: ['roughMaterialItems', listId] });
+  };
 
   const handlePrint = () => {
     const tableRows = items.map((item, idx) => `
@@ -46,7 +118,6 @@ export default function RoughMaterialDetail({ listId, onBack }) {
         <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;">
           <div>
             <div style="font-size:20px;font-weight:700;letter-spacing:0.3px;">TRI COAST HOME SERVICES</div>
-  
           </div>
           <div style="text-align:right;font-size:12px;color:#555;">
             <div style="font-size:14px;font-weight:600;color:#111;">Rough Materials List</div>
@@ -84,7 +155,6 @@ export default function RoughMaterialDetail({ listId, onBack }) {
       [`"Rough Materials List"`],
       [`"Customer: ${list?.customer_name || ''}"`],
       [`"Quote #: ${list?.quote_number || ''}"`],
-      [`"Prepared by: ${list?.created_by || ''}"`],
       [`"Date: ${list?.date_created || ''}"`],
       [`"Total Items: ${items.length}"`],
       [],
@@ -157,12 +227,11 @@ export default function RoughMaterialDetail({ listId, onBack }) {
         items={items}
       />
 
-      {/* Branded header — visible on screen and print */}
+      {/* Branded header */}
       <div className="px-6 py-4 border-b bg-white">
         <div className="flex items-start justify-between mb-3">
           <div>
             <h1 className="text-lg font-bold text-gray-900 tracking-tight">TRI COAST HOME SERVICES</h1>
-
           </div>
           <div className="text-right text-xs text-gray-500">
             <p className="font-semibold text-sm text-gray-800">Rough Materials List</p>
@@ -189,6 +258,7 @@ export default function RoughMaterialDetail({ listId, onBack }) {
       </div>
 
       <div className="flex-1 overflow-auto p-4">
+        <p className="text-xs text-muted-foreground mb-2">Click any cell to edit. Changes save automatically.</p>
         <div className="border rounded-lg overflow-hidden">
           <table className="w-full text-sm">
             <thead>
@@ -202,30 +272,39 @@ export default function RoughMaterialDetail({ listId, onBack }) {
                 <th className="text-left px-3 py-2 font-semibold w-16">Unit</th>
                 <th className="text-right px-3 py-2 font-semibold w-20">Price</th>
                 <th className="text-left px-3 py-2 font-semibold">Notes</th>
+                <th className="w-8"></th>
               </tr>
             </thead>
             <tbody className="divide-y">
               {items.map((item, idx) => (
-                <tr key={item.id} className="hover:bg-muted/30">
-                  <td className="px-3 py-2 text-muted-foreground">{idx + 1}</td>
-                  <td className="px-3 py-2 font-medium">{item.description}</td>
-                  <td className="px-3 py-2 font-mono text-xs">{item.sku || '—'}</td>
-                  <td className="px-3 py-2 text-right">{item.store_qty || 0}</td>
-                  <td className="px-3 py-2 text-right">{item.shop_qty || 0}</td>
-                  <td className="px-3 py-2">{item.colour || '—'}</td>
-                  <td className="px-3 py-2">{item.unit || '—'}</td>
-                  <td className="px-3 py-2 text-right">{item.unit_price ? `$${Number(item.unit_price).toFixed(2)}` : '—'}</td>
-                  <td className="px-3 py-2 text-xs text-muted-foreground max-w-[200px] truncate">{item.notes || '—'}</td>
+                <tr key={item.id} className="hover:bg-muted/20 group">
+                  <td className="px-3 py-2 text-muted-foreground text-xs">{idx + 1}</td>
+                  <EditableCell value={item.description} field="description" onSave={(f, v) => saveField(item.id, f, v)} />
+                  <EditableCell value={item.sku} field="sku" onSave={(f, v) => saveField(item.id, f, v)} />
+                  <EditableCell value={item.store_qty} field="store_qty" onSave={(f, v) => saveField(item.id, f, v)} align="right" />
+                  <EditableCell value={item.shop_qty} field="shop_qty" onSave={(f, v) => saveField(item.id, f, v)} align="right" />
+                  <EditableCell value={item.colour} field="colour" onSave={(f, v) => saveField(item.id, f, v)} />
+                  <EditableCell value={item.unit} field="unit" onSave={(f, v) => saveField(item.id, f, v)} />
+                  <EditableCell value={item.unit_price} field="unit_price" onSave={(f, v) => saveField(item.id, f, v)} align="right" />
+                  <EditableCell value={item.notes} field="notes" onSave={(f, v) => saveField(item.id, f, v)} />
+                  <td className="px-2 py-2">
+                    <button
+                      onClick={() => deleteRow(item.id)}
+                      className="opacity-0 group-hover:opacity-100 text-red-400 hover:text-red-600 transition-opacity"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="text-xs text-muted-foreground mt-2 print:hidden">{items.length} items total</p>
-        {/* Print footer */}
-        <div className="hidden print:flex mt-8 pt-4 border-t-2 border-orange-500 justify-between text-xs text-gray-400">
-          <span>Tri Coast Home Services — Confidential</span>
-          <span>Generated {new Date().toLocaleDateString('en-CA')}</span>
+        <div className="flex items-center gap-3 mt-2">
+          <p className="text-xs text-muted-foreground">{items.length} items total</p>
+          <Button variant="outline" size="sm" className="gap-1.5 text-xs h-7" onClick={addRow}>
+            <Plus className="w-3 h-3" /> Add Row
+          </Button>
         </div>
       </div>
     </div>
