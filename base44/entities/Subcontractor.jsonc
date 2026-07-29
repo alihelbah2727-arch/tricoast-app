@@ -208,6 +208,31 @@
         }
       }
     },
+    "availability_overrides": {
+      "type": "object",
+      "default": {},
+      "description": "Map of installer name to manual availability override. Key is installer name, value is {status, reason, expires_at}",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "limited",
+              "full"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      }
+    },
     "liability_insurance_expiry": {
       "type": "string",
       "format": "date"
@@ -217,64 +242,50 @@
       "format": "date"
     },
     "wsib_document_url": {
-      "type": "string",
-      "description": "URL to uploaded WSIB/WCB insurance document"
+      "type": "string"
     },
     "wsib_document_name": {
-      "type": "string",
-      "description": "Filename of uploaded WSIB document"
+      "type": "string"
     },
     "liability_insurance_document_url": {
-      "type": "string",
-      "description": "URL to uploaded liability insurance document"
+      "type": "string"
     },
     "liability_insurance_document_name": {
-      "type": "string",
-      "description": "Filename of uploaded liability insurance document"
+      "type": "string"
     },
     "license_document_url": {
-      "type": "string",
-      "description": "URL to uploaded business license document"
+      "type": "string"
     },
     "license_document_name": {
-      "type": "string",
-      "description": "Filename of uploaded license document"
+      "type": "string"
     },
     "license_number": {
-      "type": "string",
-      "description": "Primary trade license number"
+      "type": "string"
     },
     "hst_number": {
-      "type": "string",
-      "description": "HST registration number"
+      "type": "string"
     },
     "home_depot_badges": {
       "type": "array",
       "default": [],
-      "description": "Multiple Home Depot badges for different installers/locations",
       "items": {
         "type": "object",
         "properties": {
           "installer_name": {
-            "type": "string",
-            "description": "Name of the installer this badge belongs to"
+            "type": "string"
           },
           "badge_number": {
-            "type": "string",
-            "description": "Home Depot badge number"
+            "type": "string"
           },
           "expiry_date": {
             "type": "string",
-            "format": "date",
-            "description": "Badge expiry date"
+            "format": "date"
           },
           "document_url": {
-            "type": "string",
-            "description": "URL to uploaded badge document"
+            "type": "string"
           },
           "document_name": {
-            "type": "string",
-            "description": "Filename of uploaded badge document"
+            "type": "string"
           }
         }
       }

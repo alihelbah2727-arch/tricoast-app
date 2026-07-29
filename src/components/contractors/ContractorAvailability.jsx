@@ -1,10 +1,11 @@
-import React, { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import React, { useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Calendar, Users, CheckCircle2, Clock, AlertCircle } from 'lucide-react';
+import { Calendar, Users, CheckCircle2, Clock, AlertCircle, Pencil } from 'lucide-react';
+import AvailabilityOverrideDialog from '@/components/contractors/AvailabilityOverrideDialog';
 import { format, addWeeks, startOfWeek, endOfWeek, isWithinInterval, parseISO } from 'date-fns';
 
 const TRADE_COLORS = {
@@ -21,6 +22,8 @@ const AVAILABILITY_CONFIG = {
 };
 
 export default function ContractorAvailability({ subcontractor }) {
+  const queryClient = useQueryClient();
+  const [overrideDialog, setOverrideDialog] = useState(null); // { installerName, currentOverride }
   // Build installer list directly from the subcontractor record (no separate Installer entity needed)
   const installers = useMemo(() => {
     if (!subcontractor) return [];
@@ -57,6 +60,8 @@ export default function ContractorAvailability({ subcontractor }) {
       ['Sold', 'Sold Paid in Full'].includes(q.status) && q.is_active !== false
     );
 
+    const overrides = subcontractor?.availability_overrides || {};
+
     return installers.map(contractor => {
       const trade = contractor.trade;
       const weeklyJobs = weeks.map(week => {
@@ -75,10 +80,22 @@ export default function ContractorAvailability({ subcontractor }) {
       const peakWeek = Math.max(...weeklyJobs);
       const avgJobs = Math.round(totalJobs / weeks.length);
 
-      let availabilityStatus;
-      if (peakWeek >= 5) availabilityStatus = 'full';
-      else if (peakWeek >= 3) availabilityStatus = 'limited';
-      else availabilityStatus = 'available';
+      let autoStatus;
+      if (peakWeek >= 5) autoStatus = 'full';
+      else if (peakWeek >= 3) autoStatus = 'limited';
+      else autoStatus = 'available';
+
+      // Check for a manual override (respect expiry date)
+      const override = overrides[contractor.name];
+      let availabilityStatus = autoStatus;
+      let isManualOverride = false;
+      if (override?.status) {
+        const expired = override.expires_at && new Date(override.expires_at) < new Date();
+        if (!expired) {
+          availabilityStatus = override.status;
+          isManualOverride = true;
+        }
+      }
 
       return {
         contractor,
@@ -87,9 +104,11 @@ export default function ContractorAvailability({ subcontractor }) {
         peakWeek,
         avgJobs,
         availabilityStatus,
+        isManualOverride,
+        override: isManualOverride ? override : null,
       };
     });
-  }, [installers, quotes, weeks]);
+  }, [installers, quotes, weeks, subcontractor]);
 
   if (!quotes) {
     return (
@@ -134,7 +153,7 @@ export default function ContractorAvailability({ subcontractor }) {
 
       {/* Contractor Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {contractorAvailability.map(({ contractor, weeklyJobs, peakWeek, avgJobs, availabilityStatus }) => {
+        {contractorAvailability.map(({ contractor, weeklyJobs, peakWeek, avgJobs, availabilityStatus, isManualOverride, override }) => {
           const config = AVAILABILITY_CONFIG[availabilityStatus];
           const StatusIcon = config.icon;
           const tradeColor = TRADE_COLORS[contractor.trade] || TRADE_COLORS.Labour;
@@ -148,11 +167,25 @@ export default function ContractorAvailability({ subcontractor }) {
                     {contractor.trade}
                   </Badge>
                 </div>
-                <div className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${config.bg} ${config.color}`}>
-                  <StatusIcon className="w-3.5 h-3.5" />
-                  {config.label}
+                <div className="flex items-center gap-2">
+                  <div className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${config.bg} ${config.color}`}>
+                    <StatusIcon className="w-3.5 h-3.5" />
+                    {config.label}
+                    {isManualOverride && <span className="ml-1 opacity-60">(manual)</span>}
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                    onClick={() => setOverrideDialog({ installerName: contractor.name, currentOverride: override })}
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </Button>
                 </div>
               </div>
+              {isManualOverride && override?.reason && (
+                <p className="text-xs text-muted-foreground italic mb-2 px-1">"{override.reason}"</p>
+              )}
 
               {/* Weekly breakdown */}
               <div className="space-y-2">
@@ -193,6 +226,17 @@ export default function ContractorAvailability({ subcontractor }) {
           <p className="font-semibold text-foreground">No contractors found</p>
           <p className="text-sm text-muted-foreground mt-1">{subcontractor ? 'No installers found under your company.' : 'Add contractors in the Vendors section.'}</p>
         </Card>
+      )}
+
+      {overrideDialog && (
+        <AvailabilityOverrideDialog
+          open={!!overrideDialog}
+          onClose={() => setOverrideDialog(null)}
+          subcontractor={subcontractor}
+          installerName={overrideDialog.installerName}
+          currentOverride={overrideDialog.currentOverride}
+          onSaved={() => queryClient.invalidateQueries({ queryKey: ['subcontractor-for-user'] })}
+        />
       )}
     </div>
   );
