@@ -17,8 +17,7 @@ export default async function(req) {
     const ccList = cc ? (Array.isArray(cc) ? cc : [cc]) : [];
 
     const fromName = user.full_name || 'Tri Coast Home Services';
-    // Resend requires a verified domain — use the shared domain, show user name
-    const from = `${fromName} <onboarding@resend.dev>`;
+    const from = `${fromName} <noreply@tricoast-os.com>`;
 
     const { data, error } = await resend.emails.send({
       from,
