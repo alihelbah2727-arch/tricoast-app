@@ -4,8 +4,9 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Calendar, Users, CheckCircle2, Clock, AlertCircle, Pencil, TrendingUp, Briefcase, Star } from 'lucide-react';
+import { Calendar, Users, CheckCircle2, Clock, AlertCircle, Pencil, TrendingUp, Briefcase, Star, BarChart3 } from 'lucide-react';
 import AvailabilityOverrideDialog from '@/components/contractors/AvailabilityOverrideDialog';
+import InstallerPerformanceDashboard from '@/components/contractors/InstallerPerformanceDashboard';
 import { format, addWeeks, startOfWeek, endOfWeek, isWithinInterval, parseISO } from 'date-fns';
 
 const TRADE_COLORS = {
@@ -23,6 +24,7 @@ const AVAILABILITY_CONFIG = {
 
 export default function ContractorAvailability({ subcontractor }) {
   const queryClient = useQueryClient();
+  const [tab, setTab] = useState('availability'); // 'availability' | 'performance'
   const [overrideDialog, setOverrideDialog] = useState(null); // { installerName, currentOverride }
   // Build installer list directly from the subcontractor record (no separate Installer entity needed)
   const installers = useMemo(() => {
@@ -129,148 +131,168 @@ export default function ContractorAvailability({ subcontractor }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-2">
           <div className="p-2 rounded-lg bg-blue-100">
             <Users className="w-5 h-5 text-blue-600" />
           </div>
           <div>
-            <h3 className="font-semibold text-base">Installers Availability by Trade</h3>
-            <p className="text-xs text-muted-foreground">Next 4 weeks capacity planning</p>
+            <h3 className="font-semibold text-base">Installer Management</h3>
+            <p className="text-xs text-muted-foreground">Availability & performance tracking</p>
           </div>
+        </div>
+        {/* Tab switcher */}
+        <div className="flex gap-1 p-1 bg-muted rounded-lg">
+          <button
+            onClick={() => setTab('availability')}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${tab === 'availability' ? 'bg-white text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+          >
+            <Users className="w-3.5 h-3.5" /> Availability
+          </button>
+          <button
+            onClick={() => setTab('performance')}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${tab === 'performance' ? 'bg-white text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+          >
+            <BarChart3 className="w-3.5 h-3.5" /> Performance
+          </button>
         </div>
       </div>
 
-      {/* Metrics Strip */}
-      {contractorAvailability.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="rounded-xl border px-4 py-3 bg-emerald-50 border-emerald-200">
-            <div className="flex items-center gap-1.5 mb-1">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-              <span className="text-xs font-medium text-emerald-700">Available</span>
-            </div>
-            <p className="text-2xl font-bold text-emerald-700">{available}</p>
-            <p className="text-xs text-emerald-600 opacity-70">of {installers.length} installers</p>
-          </div>
-          <div className="rounded-xl border px-4 py-3 bg-amber-50 border-amber-200">
-            <div className="flex items-center gap-1.5 mb-1">
-              <Clock className="w-3.5 h-3.5 text-amber-600" />
-              <span className="text-xs font-medium text-amber-700">Limited</span>
-            </div>
-            <p className="text-2xl font-bold text-amber-700">{limited}</p>
-            <p className="text-xs text-amber-600 opacity-70">high demand</p>
-          </div>
-          <div className="rounded-xl border px-4 py-3 bg-red-50 border-red-200">
-            <div className="flex items-center gap-1.5 mb-1">
-              <AlertCircle className="w-3.5 h-3.5 text-red-600" />
-              <span className="text-xs font-medium text-red-700">Fully Booked</span>
-            </div>
-            <p className="text-2xl font-bold text-red-700">{full}</p>
-            <p className="text-xs text-red-600 opacity-70">unavailable</p>
-          </div>
-          <div className="rounded-xl border px-4 py-3 bg-blue-50 border-blue-200">
-            <div className="flex items-center gap-1.5 mb-1">
-              <TrendingUp className="w-3.5 h-3.5 text-blue-600" />
-              <span className="text-xs font-medium text-blue-700">Busiest</span>
-            </div>
-            <p className="text-sm font-bold text-blue-700 truncate">{busiestInstaller?.contractor.name || '—'}</p>
-            <p className="text-xs text-blue-600 opacity-70">{busiestInstaller ? `${busiestInstaller.totalJobs} jobs (4 wks)` : 'no data'}</p>
-          </div>
-        </div>
+      {tab === 'performance' && (
+        <InstallerPerformanceDashboard
+          installers={installers}
+          contractorEmail={subcontractor?.email || subcontractor?.contacts?.[0]?.email}
+        />
       )}
 
-      {/* Legend */}
-      <div className="flex gap-4 text-xs">
-        <div className="flex items-center gap-1.5">
-          <div className="w-3 h-3 rounded-full bg-emerald-400" />
-          <span>Available (&lt;3 jobs/wk)</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <div className="w-3 h-3 rounded-full bg-amber-400" />
-          <span>Limited (3-4 jobs/wk)</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <div className="w-3 h-3 rounded-full bg-red-400" />
-          <span>Full (5+ jobs/wk)</span>
-        </div>
-      </div>
+      {tab === 'availability' && <>
+        {/* Metrics Strip */}
+        {contractorAvailability.length > 0 && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="rounded-xl border px-4 py-3 bg-emerald-50 border-emerald-200">
+              <div className="flex items-center gap-1.5 mb-1">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                <span className="text-xs font-medium text-emerald-700">Available</span>
+              </div>
+              <p className="text-2xl font-bold text-emerald-700">{available}</p>
+              <p className="text-xs text-emerald-600 opacity-70">of {installers.length} installers</p>
+            </div>
+            <div className="rounded-xl border px-4 py-3 bg-amber-50 border-amber-200">
+              <div className="flex items-center gap-1.5 mb-1">
+                <Clock className="w-3.5 h-3.5 text-amber-600" />
+                <span className="text-xs font-medium text-amber-700">Limited</span>
+              </div>
+              <p className="text-2xl font-bold text-amber-700">{limited}</p>
+              <p className="text-xs text-amber-600 opacity-70">high demand</p>
+            </div>
+            <div className="rounded-xl border px-4 py-3 bg-red-50 border-red-200">
+              <div className="flex items-center gap-1.5 mb-1">
+                <AlertCircle className="w-3.5 h-3.5 text-red-600" />
+                <span className="text-xs font-medium text-red-700">Fully Booked</span>
+              </div>
+              <p className="text-2xl font-bold text-red-700">{full}</p>
+              <p className="text-xs text-red-600 opacity-70">unavailable</p>
+            </div>
+            <div className="rounded-xl border px-4 py-3 bg-blue-50 border-blue-200">
+              <div className="flex items-center gap-1.5 mb-1">
+                <TrendingUp className="w-3.5 h-3.5 text-blue-600" />
+                <span className="text-xs font-medium text-blue-700">Busiest</span>
+              </div>
+              <p className="text-sm font-bold text-blue-700 truncate">{busiestInstaller?.contractor.name || '—'}</p>
+              <p className="text-xs text-blue-600 opacity-70">{busiestInstaller ? `${busiestInstaller.totalJobs} jobs (4 wks)` : 'no data'}</p>
+            </div>
+          </div>
+        )}
 
-      {/* Contractor Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {contractorAvailability.map(({ contractor, weeklyJobs, peakWeek, avgJobs, availabilityStatus, isManualOverride, override }) => {
-          const config = AVAILABILITY_CONFIG[availabilityStatus];
-          const StatusIcon = config.icon;
-          const tradeColor = TRADE_COLORS[contractor.trade] || TRADE_COLORS.Labour;
+        {/* Legend */}
+        <div className="flex gap-4 text-xs">
+          <div className="flex items-center gap-1.5">
+            <div className="w-3 h-3 rounded-full bg-emerald-400" />
+            <span>Available (&lt;3 jobs/wk)</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <div className="w-3 h-3 rounded-full bg-amber-400" />
+            <span>Limited (3-4 jobs/wk)</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <div className="w-3 h-3 rounded-full bg-red-400" />
+            <span>Full (5+ jobs/wk)</span>
+          </div>
+        </div>
 
-          return (
-            <Card key={contractor.id} className="p-4">
-              <div className="flex items-start justify-between mb-3">
-                <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-sm truncate">{contractor.name}</p>
-                  <Badge variant="outline" className={`mt-1 text-xs ${tradeColor}`}>
-                    {contractor.trade}
-                  </Badge>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${config.bg} ${config.color}`}>
-                    <StatusIcon className="w-3.5 h-3.5" />
-                    {config.label}
-                    {isManualOverride && <span className="ml-1 opacity-60">(manual)</span>}
+        {/* Contractor Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {contractorAvailability.map(({ contractor, weeklyJobs, peakWeek, avgJobs, availabilityStatus, isManualOverride, override }) => {
+            const config = AVAILABILITY_CONFIG[availabilityStatus];
+            const StatusIcon = config.icon;
+            const tradeColor = TRADE_COLORS[contractor.trade] || TRADE_COLORS.Labour;
+            return (
+              <Card key={contractor.id} className="p-4">
+                <div className="flex items-start justify-between mb-3">
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-sm truncate">{contractor.name}</p>
+                    <Badge variant="outline" className={`mt-1 text-xs ${tradeColor}`}>
+                      {contractor.trade}
+                    </Badge>
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7 text-muted-foreground hover:text-foreground"
-                    onClick={() => setOverrideDialog({ installerName: contractor.name, currentOverride: override })}
-                  >
-                    <Pencil className="w-3.5 h-3.5" />
-                  </Button>
-                </div>
-              </div>
-              {isManualOverride && override?.reason && (
-                <p className="text-xs text-muted-foreground italic mb-2 px-1">"{override.reason}"</p>
-              )}
-
-              {/* Weekly breakdown */}
-              <div className="space-y-2">
-                {weeks.map((week, idx) => {
-                  const count = weeklyJobs[idx];
-                  const isHigh = count >= 3;
-                  return (
-                    <div key={idx} className="flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground">{week.label}</span>
-                      <div className="flex items-center gap-2">
-                        <div className="w-20 bg-muted rounded-full h-1.5">
-                          <div
-                            className={`h-1.5 rounded-full ${isHigh ? 'bg-amber-400' : 'bg-emerald-400'}`}
-                            style={{ width: `${Math.min(count * 20, 100)}%` }}
-                          />
-                        </div>
-                        <span className={`font-medium w-6 text-right ${isHigh ? 'text-amber-600' : 'text-emerald-600'}`}>
-                          {count}
-                        </span>
-                      </div>
+                  <div className="flex items-center gap-2">
+                    <div className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${config.bg} ${config.color}`}>
+                      <StatusIcon className="w-3.5 h-3.5" />
+                      {config.label}
+                      {isManualOverride && <span className="ml-1 opacity-60">(manual)</span>}
                     </div>
-                  );
-                })}
-              </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                      onClick={() => setOverrideDialog({ installerName: contractor.name, currentOverride: override })}
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
+                </div>
+                {isManualOverride && override?.reason && (
+                  <p className="text-xs text-muted-foreground italic mb-2 px-1">"{override.reason}"</p>
+                )}
+                <div className="space-y-2">
+                  {weeks.map((week, idx) => {
+                    const count = weeklyJobs[idx];
+                    const isHigh = count >= 3;
+                    return (
+                      <div key={idx} className="flex items-center justify-between text-xs">
+                        <span className="text-muted-foreground">{week.label}</span>
+                        <div className="flex items-center gap-2">
+                          <div className="w-20 bg-muted rounded-full h-1.5">
+                            <div
+                              className={`h-1.5 rounded-full ${isHigh ? 'bg-amber-400' : 'bg-emerald-400'}`}
+                              style={{ width: `${Math.min(count * 20, 100)}%` }}
+                            />
+                          </div>
+                          <span className={`font-medium w-6 text-right ${isHigh ? 'text-amber-600' : 'text-emerald-600'}`}>
+                            {count}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="mt-3 pt-3 border-t flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">Peak: {peakWeek}/wk</span>
+                  <span className="text-muted-foreground">Avg: {avgJobs}/wk</span>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
 
-              <div className="mt-3 pt-3 border-t flex items-center justify-between text-xs">
-                <span className="text-muted-foreground">Peak: {peakWeek}/wk</span>
-                <span className="text-muted-foreground">Avg: {avgJobs}/wk</span>
-              </div>
-            </Card>
-          );
-        })}
-      </div>
-
-      {contractorAvailability.length === 0 && (
-        <Card className="p-12 text-center">
-          <Users className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
-          <p className="font-semibold text-foreground">No contractors found</p>
-          <p className="text-sm text-muted-foreground mt-1">{subcontractor ? 'No installers found under your company.' : 'Add contractors in the Vendors section.'}</p>
-        </Card>
-      )}
+        {contractorAvailability.length === 0 && (
+          <Card className="p-12 text-center">
+            <Users className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
+            <p className="font-semibold text-foreground">No contractors found</p>
+            <p className="text-sm text-muted-foreground mt-1">{subcontractor ? 'No installers found under your company.' : 'Add contractors in the Vendors section.'}</p>
+          </Card>
+        )}
+      </>}
 
       {overrideDialog && (
         <AvailabilityOverrideDialog
