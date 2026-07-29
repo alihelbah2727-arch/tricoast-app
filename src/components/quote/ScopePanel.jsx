@@ -427,6 +427,8 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
     setEditItems(prev => ({ ...prev, [trade]: [...freshRegular, ...freshScopeOnly] }));
 
     setSavingTrade(null);
+    // Clear edit state so the panel re-reads from the freshly-saved DB data
+    setEditItems(prev => { const next = { ...prev }; delete next[trade]; return next; });
     toast.success(`${trade} scope saved`);
     if (onServicesSaved) onServicesSaved();
   };

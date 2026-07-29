@@ -202,7 +202,10 @@ function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, auto
         services={services}
         buildGeneralLabourHtml={() => buildGeneralLabourScopeHtml(quote, services, [], sourceQuotes)}
         onSendGeneralLabour={() => onSendGeneralLabour(quote)}
-        onServicesSaved={() => queryClient.invalidateQueries({ queryKey: ['serviceLines', quote.id] })}
+        onServicesSaved={() => {
+          queryClient.invalidateQueries({ queryKey: ['serviceLines', quote.id] });
+          queryClient.invalidateQueries({ queryKey: ['scope-services', quote.id] });
+        }}
         onQuoteUpdate={async (data) => {
           await base44.entities.Quote.update(quote.id, data);
           queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
