@@ -1,21 +1,21 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
-import { Bot, X, Send, Minimize2, MessageSquare, Loader2, Plus, ChevronLeft, Clock } from 'lucide-react';
+import { Bot, X, Send, Minimize2, MessageSquare, Loader2, Plus, ChevronLeft, Clock, AlertCircle } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 
 const AGENT_NAME = 'tricoast_assistant';
 
 const ROLE_SUGGESTIONS = {
-  admin:          ["Show today's sold quotes", "Summarize pending approvals", "Any stale leads today?"],
-  sales_manager:  ["Show this week's sold quotes by rep", "Which leads need follow-up?", "Top performers this month?"],
-  user:           ["Show my open leads", "Which of my quotes need follow-up?", "What's my commission this month?"],
-  scheduling:     ["What jobs start this week?", "Any missing trade scopes?", "Show jobs pending scheduling"],
-  finance:        ["Show overdue payments", "Summarize pending contractor invoices", "Which quotes are paid in full?"],
-  po_orderer:     ["Show pending material orders", "Any materials with overdue ETAs?", "What needs to be ordered?"],
-  subcontractor:  ["What jobs am I assigned to?", "Any open issues on my jobs?", "Show my upcoming schedule"],
-  project_manager:["Show jobs with open issues", "Any materials not yet received?", "What's incomplete this week?"],
-  hr:             ["Show employees pending onboarding", "Any expired credentials?", "Show staff directory summary"],
-  default:        ["Show today's sold quotes", "Which leads need follow-up?", "Summarize pending approvals"],
+  admin:           ["Show today's sold quotes", "Summarize pending approvals", "Any stale leads today?"],
+  sales_manager:   ["Show this week's sold quotes by rep", "Which leads need follow-up?", "Top performers this month?"],
+  user:            ["Show my open leads", "Which of my quotes need follow-up?", "What's my commission this month?"],
+  scheduling:      ["What jobs start this week?", "Any missing trade scopes?", "Show jobs pending scheduling"],
+  finance:         ["Show overdue payments", "Summarize pending contractor invoices", "Which quotes are paid in full?"],
+  po_orderer:      ["Show pending material orders", "Any materials with overdue ETAs?", "What needs to be ordered?"],
+  subcontractor:   ["What jobs am I assigned to?", "Any open issues on my jobs?", "Show my upcoming schedule"],
+  project_manager: ["Show jobs with open issues", "Any materials not yet received?", "What's incomplete this week?"],
+  hr:              ["Show employees pending onboarding", "Any expired credentials?", "Show staff directory summary"],
+  default:         ["Show today's sold quotes", "Which leads need follow-up?", "Summarize pending approvals"],
 };
 
 function MessageBubble({ message }) {
@@ -53,26 +53,15 @@ function ConversationList({ conversations, onSelect, onNew, loading }) {
     <div className="flex flex-col h-full">
       <div className="px-4 py-3 border-b flex items-center justify-between">
         <p className="text-sm font-semibold">Past Conversations</p>
-        <button
-          onClick={onNew}
-          className="flex items-center gap-1 text-xs text-primary hover:text-primary/80 font-medium"
-        >
+        <button onClick={onNew} className="flex items-center gap-1 text-xs text-primary hover:text-primary/80 font-medium">
           <Plus className="w-3.5 h-3.5" /> New
         </button>
       </div>
       <div className="flex-1 overflow-y-auto">
-        {loading && (
-          <div className="flex justify-center py-8"><Loader2 className="w-4 h-4 animate-spin text-muted-foreground" /></div>
-        )}
-        {!loading && conversations.length === 0 && (
-          <div className="text-center py-8 text-xs text-muted-foreground">No past conversations</div>
-        )}
+        {loading && <div className="flex justify-center py-8"><Loader2 className="w-4 h-4 animate-spin text-muted-foreground" /></div>}
+        {!loading && conversations.length === 0 && <div className="text-center py-8 text-xs text-muted-foreground">No past conversations</div>}
         {!loading && conversations.map(conv => (
-          <button
-            key={conv.id}
-            onClick={() => onSelect(conv)}
-            className="w-full text-left px-4 py-3 hover:bg-muted/60 border-b border-border/50 transition-colors"
-          >
+          <button key={conv.id} onClick={() => onSelect(conv)} className="w-full text-left px-4 py-3 hover:bg-muted/60 border-b border-border/50 transition-colors">
             <p className="text-sm font-medium truncate">{conv.metadata?.name || 'Conversation'}</p>
             <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
               <Clock className="w-3 h-3" />
@@ -87,7 +76,7 @@ function ConversationList({ conversations, onSelect, onNew, loading }) {
 
 export default function AIAssistantWidget() {
   const [open, setOpen] = useState(false);
-  const [view, setView] = useState('chat'); // 'chat' | 'history'
+  const [view, setView] = useState('chat');
   const [messages, setMessages] = useState([]);
   const [conversation, setConversation] = useState(null);
   const [conversations, setConversations] = useState([]);
@@ -95,33 +84,27 @@ export default function AIAssistantWidget() {
   const [sending, setSending] = useState(false);
   const [loading, setLoading] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [error, setError] = useState(null);
   const [userRole, setUserRole] = useState('default');
   const [hasUnread, setHasUnread] = useState(false);
-  const [lastSeenCount, setLastSeenCount] = useState(0);
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
 
-  // Load user role on mount
   useEffect(() => {
-    base44.auth.me().then(u => {
-      if (u?.role) setUserRole(u.role);
-    }).catch(() => {});
+    base44.auth.me().then(u => { if (u?.role) setUserRole(u.role); }).catch(() => {});
   }, []);
 
-  // Track unread when closed and new assistant messages arrive
   useEffect(() => {
-    if (!open && messages.length > lastSeenCount) {
-      const lastMsg = messages[messages.length - 1];
-      if (lastMsg?.role === 'assistant') setHasUnread(true);
+    if (!open && messages.length > 0) {
+      const last = messages[messages.length - 1];
+      if (last?.role === 'assistant') setHasUnread(true);
     }
-  }, [messages, open]);
+  }, [messages]);
 
-  // Clear unread when opened
   useEffect(() => {
     if (open) {
       setHasUnread(false);
-      setLastSeenCount(messages.length);
-      setTimeout(() => inputRef.current?.focus(), 100);
+      setTimeout(() => inputRef.current?.focus(), 150);
     }
   }, [open]);
 
@@ -129,28 +112,28 @@ export default function AIAssistantWidget() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  // Subscribe to active conversation
   useEffect(() => {
     if (!conversation?.id) return;
-    const unsubscribe = base44.agents.subscribeToConversation(conversation.id, (data) => {
+    const unsub = base44.agents.subscribeToConversation(conversation.id, (data) => {
       const msgs = data.messages || [];
       setMessages(msgs);
-      const hasActive = msgs.some(m => m.tool_calls?.some(tc => ['pending', 'running', 'in_progress'].includes(tc.status)));
-      if (!hasActive) setSending(false);
+      const busy = msgs.some(m => m.tool_calls?.some(tc => ['pending', 'running', 'in_progress'].includes(tc.status)));
+      if (!busy) setSending(false);
     });
-    return () => unsubscribe();
+    return () => unsub();
   }, [conversation?.id]);
 
-  // Init: start fresh conversation when first opened
   useEffect(() => {
-    if (open && !conversation) {
+    if (open && !conversation && !loading) {
       startNewConversation();
     }
   }, [open]);
 
   const startNewConversation = async () => {
     setLoading(true);
+    setError(null);
     setMessages([]);
+    setConversation(null);
     try {
       const conv = await base44.agents.createConversation({
         agent_name: AGENT_NAME,
@@ -160,7 +143,8 @@ export default function AIAssistantWidget() {
       setMessages(conv.messages || []);
       setView('chat');
     } catch (e) {
-      console.error('Failed to start conversation:', e);
+      console.error('createConversation failed:', e);
+      setError('Could not start a conversation. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -173,7 +157,7 @@ export default function AIAssistantWidget() {
       const list = await base44.agents.listConversations({ agent_name: AGENT_NAME });
       setConversations(list || []);
     } catch (e) {
-      console.error('Failed to load history:', e);
+      console.error('listConversations failed:', e);
     } finally {
       setHistoryLoading(false);
     }
@@ -187,7 +171,7 @@ export default function AIAssistantWidget() {
       setConversation(full);
       setMessages(full.messages || []);
     } catch (e) {
-      console.error('Failed to load conversation:', e);
+      console.error('getConversation failed:', e);
     } finally {
       setLoading(false);
     }
@@ -201,16 +185,13 @@ export default function AIAssistantWidget() {
     try {
       await base44.agents.addMessage(conversation, { role: 'user', content: text });
     } catch (e) {
-      console.error('Send error:', e);
+      console.error('addMessage failed:', e);
       setSending(false);
     }
   };
 
   const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSend();
-    }
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
   };
 
   const suggestions = ROLE_SUGGESTIONS[userRole] || ROLE_SUGGESTIONS.default;
@@ -218,25 +199,29 @@ export default function AIAssistantWidget() {
 
   return (
     <>
-      {/* Floating button */}
+      {/* Floating button — always visible */}
       <button
         onClick={() => setOpen(v => !v)}
-        className="print-hide fixed bottom-6 right-6 z-[9999] w-[52px] h-[52px] bg-primary text-primary-foreground rounded-full shadow-lg hover:bg-primary/90 transition-all flex items-center justify-center relative"
+        style={{ position: 'fixed', bottom: 24, right: 24, zIndex: 99999 }}
+        className="w-[52px] h-[52px] bg-primary text-primary-foreground rounded-full shadow-xl hover:bg-primary/90 transition-all flex items-center justify-center print:hidden"
         title="AI Assistant"
       >
         {open ? <X className="w-5 h-5" /> : <Bot className="w-5 h-5" />}
         {!open && hasUnread && (
-          <span className="absolute top-0.5 right-0.5 w-3 h-3 bg-red-500 rounded-full border-2 border-white" />
+          <span style={{ position: 'absolute', top: 2, right: 2 }} className="w-3 h-3 bg-red-500 rounded-full border-2 border-white" />
         )}
       </button>
 
       {/* Chat window */}
       {open && (
-        <div className="print-hide fixed bottom-20 right-6 z-[9998] w-[370px] h-[540px] bg-white rounded-2xl shadow-2xl border border-border flex flex-col overflow-hidden">
+        <div
+          style={{ position: 'fixed', bottom: 88, right: 24, zIndex: 99998, width: 370, height: 540 }}
+          className="bg-white rounded-2xl shadow-2xl border border-border flex flex-col overflow-hidden print:hidden"
+        >
           {/* Header */}
           <div className="bg-secondary text-secondary-foreground px-4 py-3 flex items-center gap-2.5 shrink-0">
             {view === 'history' ? (
-              <button onClick={() => setView('chat')} className="text-secondary-foreground/60 hover:text-secondary-foreground transition-colors">
+              <button onClick={() => setView('chat')} className="text-secondary-foreground/60 hover:text-secondary-foreground">
                 <ChevronLeft className="w-5 h-5" />
               </button>
             ) : (
@@ -251,38 +236,38 @@ export default function AIAssistantWidget() {
             <div className="flex items-center gap-2">
               {view === 'chat' && (
                 <>
-                  <button onClick={loadHistory} title="History" className="text-secondary-foreground/50 hover:text-secondary-foreground transition-colors">
+                  <button onClick={loadHistory} title="History" className="text-secondary-foreground/50 hover:text-secondary-foreground">
                     <Clock className="w-4 h-4" />
                   </button>
-                  <button onClick={startNewConversation} title="New chat" className="text-secondary-foreground/50 hover:text-secondary-foreground transition-colors">
+                  <button onClick={startNewConversation} title="New chat" className="text-secondary-foreground/50 hover:text-secondary-foreground">
                     <Plus className="w-4 h-4" />
                   </button>
                 </>
               )}
-              <button onClick={() => setOpen(false)} className="text-secondary-foreground/50 hover:text-secondary-foreground transition-colors">
+              <button onClick={() => setOpen(false)} className="text-secondary-foreground/50 hover:text-secondary-foreground">
                 <Minimize2 className="w-4 h-4" />
               </button>
             </div>
           </div>
 
-          {/* Body */}
           {view === 'history' ? (
-            <ConversationList
-              conversations={conversations}
-              loading={historyLoading}
-              onSelect={selectConversation}
-              onNew={startNewConversation}
-            />
+            <ConversationList conversations={conversations} loading={historyLoading} onSelect={selectConversation} onNew={startNewConversation} />
           ) : (
             <>
-              {/* Messages */}
               <div className="flex-1 overflow-y-auto p-4">
                 {loading && (
                   <div className="flex justify-center items-center h-full">
                     <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
                   </div>
                 )}
-                {!loading && messages.length === 0 && (
+                {!loading && error && (
+                  <div className="flex flex-col items-center justify-center h-full gap-3 text-center px-4">
+                    <AlertCircle className="w-8 h-8 text-destructive" />
+                    <p className="text-sm text-muted-foreground">{error}</p>
+                    <button onClick={startNewConversation} className="text-xs text-primary underline">Try again</button>
+                  </div>
+                )}
+                {!loading && !error && messages.length === 0 && (
                   <div className="flex flex-col items-center justify-center h-full text-center gap-3 px-4">
                     <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
                       <MessageSquare className="w-6 h-6 text-primary" />
@@ -304,13 +289,12 @@ export default function AIAssistantWidget() {
                     </div>
                   </div>
                 )}
-                {!loading && messages.map((msg, idx) => (
+                {!loading && !error && messages.map((msg, idx) => (
                   <MessageBubble key={idx} message={msg} />
                 ))}
                 <div ref={messagesEndRef} />
               </div>
 
-              {/* Input */}
               <div className="border-t p-3 shrink-0">
                 <div className="flex items-end gap-2">
                   <textarea
@@ -320,19 +304,16 @@ export default function AIAssistantWidget() {
                     onKeyDown={handleKeyDown}
                     placeholder="Ask anything..."
                     rows={1}
-                    disabled={isStreaming || loading}
+                    disabled={isStreaming || loading || !!error}
                     className="flex-1 resize-none text-sm border border-input rounded-xl px-3 py-2 focus:outline-none focus:ring-1 focus:ring-ring bg-background max-h-24 disabled:opacity-50"
                     style={{ lineHeight: '1.4' }}
                   />
                   <button
                     onClick={handleSend}
-                    disabled={!input.trim() || isStreaming || loading}
+                    disabled={!input.trim() || isStreaming || loading || !!error}
                     className="w-8 h-8 bg-primary text-primary-foreground rounded-xl flex items-center justify-center hover:bg-primary/90 disabled:opacity-40 transition-all shrink-0"
                   >
-                    {isStreaming
-                      ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      : <Send className="w-3.5 h-3.5" />
-                    }
+                    {isStreaming ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
                   </button>
                 </div>
               </div>
