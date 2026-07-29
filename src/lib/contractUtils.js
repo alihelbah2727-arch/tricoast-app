@@ -2,6 +2,251 @@ import { formatCurrency, CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 
 const getTaxLabel = (region) => region === 'British Columbia' ? 'GST' : 'HST';
 
+export const buildAddOnContractHTML = (quote, services, materials, signatureData = null) => {
+  const logoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/1ee799ab9_image.png';
+  const hdLogoUrl = 'https://media.base44.com/files/public/69ebcaa8425be0da00726f40/107600b0c_ADD-ONSignedContract-Haraldson.pdf';
+  const validServices = services.filter(s => s.line_item_name && !s.is_optional);
+  const taxLabel = getTaxLabel(quote.region);
+
+  const subtotal = quote.subtotal || 0;
+  const taxAmount = quote.tax_amount || 0;
+  const total = quote.total || 0;
+
+  const today = new Date();
+  const dateStr = today.toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' });
+
+  // Build service rows: first row shows description + amount, scope of work rows below
+  const getDesc = (s) => s.scope_description || s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || '';
+
+  // Group service items for display
+  const mainItems = validServices.filter(s => !s.is_custom || s.unit_price > 0);
+  const scopeLines = validServices.flatMap(s => {
+    const desc = getDesc(s);
+    if (!desc) return [];
+    return desc.split('\n').map(l => l.replace(/^[-•]\s*/, '').trim()).filter(Boolean);
+  });
+
+  const serviceRowsHtml = mainItems.map((s, i) => `
+    <tr>
+      <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.quantity || 1}</td>
+      <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;" colspan="2">${s.line_item_name}</td>
+      <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${i === 0 ? formatCurrency(total) : ''}</td>
+    </tr>
+  `).join('');
+
+  const scopeLinesHtml = scopeLines.length > 0 ? `
+    <tr>
+      <td style="border:1px solid #999; padding:4px 6px; font-weight:bold;" colspan="1">Scope of Work:</td>
+      <td style="border:1px solid #999; padding:4px 6px;" colspan="3">
+        ${scopeLines.map(l => `${l}<br/>`).join('')}
+      </td>
+    </tr>
+  ` : '';
+
+  // Empty filler rows
+  const emptyRows = Array(Math.max(0, 4 - mainItems.length - (scopeLines.length > 0 ? 1 : 0))).fill(0).map(() =>
+    `<tr><td style="border:1px solid #999; padding:10px 6px;">&nbsp;</td><td style="border:1px solid #999;" colspan="2">&nbsp;</td><td style="border:1px solid #999;">&nbsp;</td></tr>`
+  ).join('');
+
+  // Parse address
+  const addressParts = (quote.customer_address || '').split(',').map(p => p.trim());
+  const streetAddr = addressParts[0] || '';
+  const city = addressParts[1] || '';
+  const postalProvince = addressParts.slice(2).join(', ').trim();
+
+  const customerSig = signatureData?.signatureDataUrl || quote.customer_signature || '';
+  const customerSigDate = signatureData?.dateSigned || quote.customer_signature_date || '';
+  const repSig = quote.rep_signature || '';
+  const repSigDate = quote.rep_signature_date || '';
+  const repName = quote.sales_rep_name || '';
+
+  return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset='utf-8'>
+<title>Authorization for Change of Installation</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 11px; margin: 0; background: #fff; }
+  .page { width: 100%; max-width: 820px; margin: 0 auto; background: #ffffff; padding: 20px 24px; box-sizing: border-box; }
+  table { border-collapse: collapse; }
+  .header-title { font-size: 20px; font-weight: bold; text-align: center; line-height: 1.3; }
+  .info-table td { border: 1px solid #999; padding: 4px 8px; font-size: 11px; }
+  .info-table td.label { font-size: 9px; color: #555; display: block; margin-bottom: 1px; }
+  .line-items th { background: #888; color: #fff; font-weight: bold; border: 1px solid #999; padding: 4px 6px; text-align: left; font-size: 11px; }
+  .totals-cell { border: 1px solid #999; padding: 3px 8px; font-size: 11px; }
+  .sig-line { border-bottom: 1px solid #000; min-width: 200px; display: inline-block; height: 14px; }
+  .payment-section { margin-top: 14px; border: 1px solid #000; padding: 10px 12px; font-size: 11px; }
+  .payment-section .row { display: flex; gap: 8px; margin-bottom: 4px; }
+  .checkbox { display: inline-block; width: 12px; height: 12px; border: 1px solid #333; margin-right: 4px; vertical-align: middle; }
+  @media print { @page { margin: 0.5in; size: letter; } }
+</style>
+</head>
+<body>
+<div class='page'>
+  <!-- Header -->
+  <table style="width:100%; margin-bottom:14px;">
+    <tr>
+      <td style="width:110px; vertical-align:top;">
+        <div style="border:2px solid #000; padding:6px; text-align:center; width:96px;">
+          <img src="${logoUrl}" alt="Home Depot" style="height:50px; max-width:96px; object-fit:contain;" />
+        </div>
+      </td>
+      <td style="text-align:center; vertical-align:middle; padding: 0 20px;">
+        <div class="header-title">AUTHORIZATION FOR CHANGE<br>OF INSTALLATION</div>
+      </td>
+      <td style="width:120px;"></td>
+    </tr>
+  </table>
+
+  <!-- Info Grid -->
+  <table class="info-table" style="width:100%; margin-bottom:12px;">
+    <tr>
+      <td style="width:50%; border:1px solid #999; padding:4px 8px;">
+        <span style="font-size:9px; color:#555;">To:</span><br/>
+        <strong>Home Depot of Canada Inc.</strong>
+      </td>
+      <td style="width:50%; border:1px solid #999; padding:4px 8px;">
+        <span style="font-size:9px; color:#555;">Service Provider:</span><br/>
+        Tri Coast Renovations
+      </td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #999; padding:4px 8px;">
+        <span style="font-size:9px; color:#555;">Store #:</span><br/>
+        ${quote.store_number || ''}
+      </td>
+      <td style="border:1px solid #999; padding:4px 8px;">
+        <span style="font-size:9px; color:#555;">Store Name:</span><br/>
+        ${quote.store_name || ''}
+      </td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #999; padding:4px 8px;">
+        <span style="font-size:9px; color:#555;">Subcontractor:</span><br/>
+        Tri Coast Renovations
+      </td>
+      <td style="border:1px solid #999; padding:4px 8px;">
+        <span style="font-size:9px; color:#555;">Date:</span><br/>
+        ${dateStr}
+      </td>
+    </tr>
+  </table>
+
+  <!-- Authorization Text -->
+  <p style="font-size:11px; margin:10px 0;">
+    I hereby authorize and assume financial responsibility for the following changes from the original plans and
+    specifications of the SF&amp;I Proposal and Agreement dated _____________________________.
+  </p>
+
+  <!-- Line Items Table -->
+  <table class="line-items" style="width:100%; margin-bottom:8px;">
+    <tr>
+      <th style="width:70px;">Quantity</th>
+      <th>Description</th>
+      <th>Reason for Change</th>
+      <th style="width:110px; text-align:right;">Amount</th>
+    </tr>
+    ${serviceRowsHtml}
+    ${scopeLinesHtml}
+    ${emptyRows}
+  </table>
+
+  <!-- Customer Info + Totals -->
+  <table style="width:100%; margin-bottom:14px;">
+    <tr>
+      <td style="width:60%; vertical-align:top; padding-right:12px;">
+        <table style="width:100%; border-collapse:collapse;">
+          <tr><td style="border:1px solid #999; padding:4px 8px; font-size:11px;"><span style="font-size:9px; color:#555;">Customer Name:</span> ${quote.customer_name || ''}</td></tr>
+          <tr><td style="border:1px solid #999; padding:4px 8px; font-size:11px;"><span style="font-size:9px; color:#555;">Address:</span> ${streetAddr}</td></tr>
+          <tr><td style="border:1px solid #999; padding:4px 8px; font-size:11px;"><span style="font-size:9px; color:#555;">City:</span> ${city}</td></tr>
+          <tr><td style="border:1px solid #999; padding:4px 8px; font-size:11px;"><span style="font-size:9px; color:#555;">Postal Code:</span> ${postalProvince}</td></tr>
+          <tr><td style="border:1px solid #999; padding:4px 8px; font-size:11px;"><span style="font-size:9px; color:#555;">Telephone No:</span> ${quote.customer_phone || ''}</td></tr>
+        </table>
+      </td>
+      <td style="width:40%; vertical-align:top;">
+        <table style="width:100%; border-collapse:collapse;">
+          <tr>
+            <td class="totals-cell"><strong>Amount:</strong></td>
+            <td class="totals-cell" style="text-align:right;">${formatCurrency(subtotal)}</td>
+          </tr>
+          <tr>
+            <td class="totals-cell"><strong>Credit Due:</strong></td>
+            <td class="totals-cell" style="text-align:right;">&nbsp;</td>
+          </tr>
+          <tr>
+            <td class="totals-cell"><strong>Sub Total:</strong></td>
+            <td class="totals-cell" style="text-align:right;">${formatCurrency(subtotal)}</td>
+          </tr>
+          <tr>
+            <td class="totals-cell"><strong>${taxLabel}:</strong></td>
+            <td class="totals-cell" style="text-align:right;">${formatCurrency(taxAmount)}</td>
+          </tr>
+          <tr>
+            <td class="totals-cell" style="background:#f0f0f0;"><strong>TOTAL PAYABLE<br>or CREDITED:</strong><br><small>(Circle above)</small></td>
+            <td class="totals-cell" style="text-align:right; background:#f0f0f0; font-size:14px;"><strong>${formatCurrency(total)}</strong></td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+
+  <!-- Signatures -->
+  <div style="margin-bottom:14px;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:10px;">
+      <div style="flex:1;">
+        <strong>Customer Approval: X</strong>
+        ${customerSig
+          ? `<img src='${customerSig}' style='max-height:40px; max-width:200px; display:inline-block; vertical-align:middle; margin-left:6px; background:white; border-bottom:1px solid #000;' alt='Customer Signature'/>`
+          : `<span class='sig-line' style='width:220px; display:inline-block; margin-left:6px;'></span>`}
+      </div>
+      <div style="text-align:right; font-size:11px;">
+        <strong>Date:</strong> ${customerSigDate || '___________________'}
+      </div>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:flex-end;">
+      <div style="flex:1;">
+        <strong>Installer Signature: X</strong>
+        ${repSig
+          ? `<img src='${repSig}' style='max-height:40px; max-width:200px; display:inline-block; vertical-align:middle; margin-left:6px; background:white; border-bottom:1px solid #000;' alt='Installer Signature'/>`
+          : `<span style='display:inline-block; margin-left:6px; font-size:11px;'>${repName}</span><span class='sig-line' style='width:150px; display:inline-block; margin-left:6px;'></span>`}
+      </div>
+      <div style="text-align:right; font-size:11px;">
+        <strong>Date:</strong> ${repSigDate || '___________________'}
+      </div>
+    </div>
+  </div>
+
+  <!-- Method of Payment -->
+  <div class="payment-section">
+    <div style="font-weight:bold; font-size:12px; margin-bottom:8px;">METHOD OF PAYMENT:</div>
+    <div style="margin-bottom:6px;">
+      <strong>Method of Payment</strong>&nbsp;&nbsp;
+      <span class="checkbox"></span>Visa&nbsp;&nbsp;
+      <span class="checkbox"></span>MasterCard&nbsp;&nbsp;
+      <span class="checkbox"></span>American Express&nbsp;&nbsp;
+      <span class="checkbox"></span>Other ___________________
+    </div>
+    <div style="margin-bottom:4px;">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="checkbox"></span>Home Depot Consumer Card</div>
+    <div style="margin-bottom:4px;"><strong>Payment Information</strong> Account Number<span style="display:inline-block; border-bottom:1px solid #000; width:260px; margin: 0 8px;">&nbsp;</span>Expiry Date <span style="display:inline-block; border-bottom:1px solid #000; width:120px;">&nbsp;</span></div>
+    <div style="margin-bottom:4px;">Name as it Appears on Account <span style="display:inline-block; border-bottom:1px solid #000; width:380px;">&nbsp;</span></div>
+    <div style="margin-bottom:6px;">Account Authorization # <span style="display:inline-block; border-bottom:1px solid #000; width:240px; margin-right:12px;">&nbsp;</span>Identification Type: <span style="display:inline-block; border-bottom:1px solid #000; width:160px;">&nbsp;</span></div>
+    <div style="margin-bottom:6px;"><strong>Credit Card Limit</strong>&nbsp;&nbsp; Customer has sufficient limit <span class="checkbox"></span>&nbsp;&nbsp; HD Consumer Card limit needs to be increased <span class="checkbox"></span></div>
+    <div style="font-size:10px; line-height:1.4;">By signing this Change Order, you agree to allow Home Depot to charge the Total Payable (as shown above) to the method of payment and/or account number chosen or indicated above.</div>
+  </div>
+
+  <!-- Footer -->
+  <div style="text-align:center; margin-top:18px; font-size:11px;">
+    <strong>* TERMS AND CONDITIONS APPLY TO ORIGINAL PROPOSAL AND AGREEMENT.</strong>
+  </div>
+  <div style="text-align:center; margin-top:6px; font-size:10px; color:#555;">
+    White: Home Depot &nbsp;&nbsp;&nbsp; Yellow: Customer Acceptance
+  </div>
+  <div style="font-size:9px; color:#888; margin-top:4px;">CHDS-531 (01/15)</div>
+</div>
+</body>
+</html>`;
+};
+
 export const buildContractHTML = (quote, services, materials, signatureData = null, sourceQuotes = []) => {
   const validMaterials = materials.filter(m => m.material);
   const validServices = services.filter(s => s.line_item_name && !s.is_optional);
