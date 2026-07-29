@@ -382,8 +382,8 @@ export default function SchedulingDashboard() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
-  const canEditScopes = user?.role === 'admin' || user?.role === 'scheduling';
-  const isScheduling = user?.role === 'scheduling';
+  const canEditScopes = user?.role === 'admin' || user?.role === 'scheduling' || user?.role === 'data_admin';
+  const isScheduling = user?.role === 'scheduling' || user?.role === 'data_admin';
   const assignedDistricts = user?.assigned_districts || [];
   const { openComments } = useCommentSidebar();
 
