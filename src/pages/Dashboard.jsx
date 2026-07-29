@@ -7,7 +7,7 @@ import {
   UserCheck, CalendarClock, PackageSearch, DollarSign, Users,
   FileText, TrendingUp, AlertTriangle, CheckCircle2, Clock,
   BarChart2, Wrench, ShieldCheck, Activity, ArrowRight, X, Eye,
-  Target, Percent, Timer, BadgeCheck
+  Target, Percent, Timer, BadgeCheck, Hammer
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -443,6 +443,9 @@ export default function Dashboard() {
           )}
           {isSalesManager && (
             <QuickLinkCard label="Manager Analytics" description="Sales trends, margins & store KPIs" icon={BarChart2} to="/sales-manager" color="bg-purple-100 text-purple-700" />
+          )}
+          {(isAdmin || isSalesManager || isEstimator || isDataAdmin) && (
+            <QuickLinkCard label="Materials Advisor" description="AI rough materials assistant" icon={Hammer} to="/rough-materials-advisor" color="bg-amber-100 text-amber-700" />
           )}
         </div>
       </section>
