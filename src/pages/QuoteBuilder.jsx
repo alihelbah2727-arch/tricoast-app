@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator, GitBranch, AlertCircle, CheckCircle2, PenLine, Wand2, BellRing, Upload, FileText, GitMerge, MoreHorizontal } from 'lucide-react';
+import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator, GitBranch, AlertCircle, CheckCircle2, PenLine, Wand2, BellRing, Upload, FileText, GitMerge, MoreHorizontal, FilePlus } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuLabel } from '@/components/ui/dropdown-menu';
 import DrawingPad from '@/components/leads/DrawingPad';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
@@ -30,6 +30,7 @@ import AttachmentsPanel from '@/components/quote/AttachmentsPanel';
 import SalesRepQuoteSummary from '@/components/quote/SalesRepQuoteSummary';
 import StatusPill from '@/components/StatusPill';
 import { generateQuoteNumber, calculateQuoteTotals, getCommission, REGION_TAX_RATES, CONSTRUCTION_ORDER, generateQuoteHTML } from '@/lib/quoteUtils';
+import { toast as sonnerToast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
 import { useAutoSave } from '@/lib/useAutoSave';
@@ -189,6 +190,61 @@ export default function QuoteBuilder() {
   const setReport = useCallback((v) => { setReport_raw(v); setHasUnsavedChanges(true); }, []);
 
   const isSold = ['Sold', 'Sold Paid in Full'].includes(quote.status);
+
+  const [creatingAddOn, setCreatingAddOn] = useState(false);
+  const handleCreateAddOn = async () => {
+    if (creatingAddOn) return;
+    setCreatingAddOn(true);
+    try {
+      const parentQuote = existingQuote?.[0];
+      if (!parentQuote) throw new Error('Quote not loaded');
+      const { id: qid, created_date, updated_date, created_by_id,
+        rep_signature, rep_signature_date,
+        customer_signature, customer_signature_date, customer_printed_name,
+        signed_contract_url, signed_contract_uploaded_by, signed_contract_uploaded_date,
+        approval_status, approval_notes, approved_by, approval_requested_at,
+        scheduling_notified, scheduling_ready, scheduling_ready_checked_at, scheduling_ready_missing,
+        trade_start_dates, materials_completion_notified,
+        pm_checklist, voc_review_status, voc_review_requested_at, voc_review_responded_at,
+        voc_customer_email_sent, voc_customer_email_sent_at,
+        called_customer, called_customer_at, called_customer_by,
+        called_tentative_start, called_tentative_start_at, called_tentative_start_by,
+        called_confirmed_start, called_confirmed_start_at, called_confirmed_start_by,
+        scheduling_notes, after_sold_notes, cancellation_reason, cancellation_reason_category,
+        cancelled_at, cancelled_by,
+        ...rest } = parentQuote;
+      const newQuote = await base44.entities.Quote.create({
+        ...rest,
+        quote_number: generateQuoteNumber(),
+        parent_quote_id: qid,
+        status: 'Pending',
+        quote_date: new Date().toISOString().split('T')[0],
+        approval_status: 'not_required',
+        service_total: 0, material_total: 0, management_fee: 0, subtotal: 0, total: 0, monthly_loan_estimate: 0, commission_amount: 0,
+        sold_date: null, consultant_paid: false, consultant_paid_date: null, consultant_paid_by: null,
+        materials_completion_notified: false, scheduling_notified: false,
+      });
+      const [svcs, mats] = await Promise.all([
+        base44.entities.ServiceLineItem.filter({ quote_id: qid }),
+        base44.entities.MaterialLineItem.filter({ quote_id: qid }),
+      ]);
+      const cleanedSvcs = svcs.map(({ id: sid, created_date: scd, updated_date: sud, created_by: scb, created_by_id: scbi, ...sRest }) => ({ ...sRest, quote_id: newQuote.id }));
+      const cleanedMats = mats.map(({ id: mid, created_date: mcd, updated_date: mud, created_by: mcb, created_by_id: mcbi, ...mRest }) => ({ ...mRest, quote_id: newQuote.id, po_sent_date: null, po_sent_to: null }));
+      await Promise.all([
+        cleanedSvcs.length > 0 ? base44.entities.ServiceLineItem.bulkCreate(cleanedSvcs) : Promise.resolve(),
+        cleanedMats.length > 0 ? base44.entities.MaterialLineItem.bulkCreate(cleanedMats) : Promise.resolve(),
+      ]);
+      queryClient.invalidateQueries({ queryKey: ['quotes'] });
+      queryClient.invalidateQueries({ queryKey: ['childAddOnQuotes', id] });
+      sonnerToast.success('Add-on contract created — opening now');
+      navigate(`/quote/${newQuote.id}`);
+    } catch (e) {
+      console.error('Add-on creation failed:', e);
+      sonnerToast.error('Failed to create add-on contract — please try again');
+    } finally {
+      setCreatingAddOn(false);
+    }
+  };
 
   // Load existing quote
   const { data: existingQuote, isLoading: loadingQuote, isFetched: quoteFetched } = useQuery({
@@ -1136,6 +1192,15 @@ export default function QuoteBuilder() {
                   <DropdownMenuItem onClick={exportCSV} className="gap-2">
                     <FileDown className="w-4 h-4" /> Export CSV
                   </DropdownMenuItem>
+                )}
+                {(isAdmin || isSalesRep) && isSold && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={handleCreateAddOn} disabled={creatingAddOn} className="gap-2">
+                      {creatingAddOn ? <Loader2 className="w-4 h-4 animate-spin" /> : <FilePlus className="w-4 h-4" />}
+                      {creatingAddOn ? 'Creating...' : 'Create Add-on Contract'}
+                    </DropdownMenuItem>
+                  </>
                 )}
                 {(isAdmin || isSalesRep) && !isSold && (
                   <>
