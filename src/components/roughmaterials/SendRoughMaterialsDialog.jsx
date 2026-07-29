@@ -52,6 +52,8 @@ function buildRoughMaterialsHtml(items, type, quoteNumber, customerName) {
 
 export default function SendRoughMaterialsDialog({ open, onClose, type, items, quoteNumber, customerName }) {
   const [to, setTo] = useState('');
+  const [cc, setCc] = useState('');
+  const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
 
   const filteredItems = items.filter(i => (type === 'store' ? i.store_qty : i.shop_qty) > 0);
@@ -62,10 +64,16 @@ export default function SendRoughMaterialsDialog({ open, onClose, type, items, q
     setSending(true);
     try {
       const poHtml = buildRoughMaterialsHtml(filteredItems, type, quoteNumber, customerName);
+      const ccList = cc.trim() ? cc.split(',').map(e => e.trim()).filter(Boolean) : [];
+      const bodyIntro = message.trim()
+        ? `<p style="margin-bottom:16px;">${message.trim().replace(/\n/g, '<br/>')}</p>`
+        : `<p>Please find the attached rough materials list (${typeLabel}) for <strong>${customerName || 'the customer'}</strong> (Quote: ${quoteNumber || '—'}).</p>`;
+
       await base44.functions.sendPOEmail({
         to: [to.trim()],
+        cc: ccList,
         subject: `Rough Materials – ${typeLabel} – ${quoteNumber || ''}`,
-        body: `<p>Please find the attached rough materials list (${typeLabel}) for <strong>${customerName || 'the customer'}</strong> (Quote: ${quoteNumber || '—'}).</p>`,
+        body: bodyIntro,
         po_html: poHtml,
         po_filename: `RoughMaterials-${typeLabel.replace(' ', '')}-${quoteNumber || 'order'}.pdf`,
         quote_number: quoteNumber,
@@ -73,6 +81,8 @@ export default function SendRoughMaterialsDialog({ open, onClose, type, items, q
       });
       toast.success(`${typeLabel} list sent successfully`);
       setTo('');
+      setCc('');
+      setMessage('');
       onClose();
     } catch (e) {
       toast.error('Failed to send: ' + e.message);
@@ -92,12 +102,30 @@ export default function SendRoughMaterialsDialog({ open, onClose, type, items, q
             Sending <strong>{filteredItems.length}</strong> item{filteredItems.length !== 1 ? 's' : ''} with qty &gt; 0.
           </p>
           <div className="space-y-1.5">
-            <Label>Recipient Email</Label>
+            <Label>To</Label>
             <Input
               placeholder="supplier@example.com"
               value={to}
               onChange={e => setTo(e.target.value)}
               type="email"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label>CC <span className="text-muted-foreground font-normal">(optional, comma-separated)</span></Label>
+            <Input
+              placeholder="manager@example.com, ops@example.com"
+              value={cc}
+              onChange={e => setCc(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label>Message <span className="text-muted-foreground font-normal">(optional)</span></Label>
+            <textarea
+              className="w-full min-h-[80px] rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none"
+              placeholder="Add a note to the recipient..."
+              value={message}
+              onChange={e => setMessage(e.target.value)}
+              rows={3}
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">
