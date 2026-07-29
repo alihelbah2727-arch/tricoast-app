@@ -19,12 +19,23 @@ export default function RoughMaterialDetail({ listId, onBack }) {
   });
 
   const exportCSV = () => {
-    const headers = ['Description', 'SKU', 'Store Qty', 'Shop Qty', 'Colour', 'Unit', 'Unit Price', 'Notes'];
-    const rows = items.map(item => [
-      item.description, item.sku, item.store_qty, item.shop_qty,
-      item.colour, item.unit, item.unit_price, item.notes,
+    const brandHeader = [
+      [`"TRI COAST HOME SERVICES"`],
+      [`"Rough Materials List"`],
+      [`"Customer: ${list?.customer_name || ''}"`],
+      [`"Quote #: ${list?.quote_number || ''}"`],
+      [`"Prepared by: ${list?.created_by || ''}"`],
+      [`"Date: ${list?.date_created || ''}"`],
+      [`"Total Items: ${items.length}"`],
+      [],
+    ];
+    const headers = ['#', 'Description', 'SKU', 'Store Qty', 'Shop Qty', 'Colour', 'Unit', 'Unit Price', 'Notes'];
+    const rows = items.map((item, idx) => [
+      idx + 1, item.description, item.sku, item.store_qty, item.shop_qty,
+      item.colour, item.unit, item.unit_price ? `$${Number(item.unit_price).toFixed(2)}` : '', item.notes,
     ]);
-    const csv = [headers, ...rows].map(r => r.map(c => `"${String(c || '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const allRows = [...brandHeader, headers, ...rows];
+    const csv = allRows.map(r => r.map(c => `"${String(c || '').replace(/"/g, '""')}"`).join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -77,6 +88,37 @@ export default function RoughMaterialDetail({ listId, onBack }) {
         </div>
       </div>
 
+      {/* Branded print header — hidden on screen, visible on print */}
+      <div className="hidden print:block px-8 py-6 border-b">
+        <div className="flex items-start justify-between mb-4">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">TRI COAST HOME SERVICES</h1>
+            <p className="text-sm text-gray-500 mt-0.5">tricoasthomeservices.com</p>
+          </div>
+          <div className="text-right text-sm text-gray-600">
+            <p className="font-semibold text-base text-gray-900">Rough Materials List</p>
+            <p>Date: {list.date_created}</p>
+            <p>Prepared by: {list.created_by}</p>
+          </div>
+        </div>
+        <div className="border-t-2 border-orange-500 pt-4 grid grid-cols-3 gap-4 text-sm">
+          <div>
+            <p className="text-xs uppercase tracking-wide text-gray-400 font-semibold">Customer</p>
+            <p className="font-semibold text-gray-900">{list.customer_name}</p>
+          </div>
+          {list.quote_number && (
+            <div>
+              <p className="text-xs uppercase tracking-wide text-gray-400 font-semibold">Quote #</p>
+              <p className="font-semibold text-gray-900">{list.quote_number}</p>
+            </div>
+          )}
+          <div>
+            <p className="text-xs uppercase tracking-wide text-gray-400 font-semibold">Total Items</p>
+            <p className="font-semibold text-gray-900">{items.length}</p>
+          </div>
+        </div>
+      </div>
+
       <div className="flex-1 overflow-auto p-4">
         <div className="border rounded-lg overflow-hidden">
           <table className="w-full text-sm">
@@ -110,7 +152,12 @@ export default function RoughMaterialDetail({ listId, onBack }) {
             </tbody>
           </table>
         </div>
-        <p className="text-xs text-muted-foreground mt-2">{items.length} items total</p>
+        <p className="text-xs text-muted-foreground mt-2 print:hidden">{items.length} items total</p>
+        {/* Print footer */}
+        <div className="hidden print:block mt-8 pt-4 border-t-2 border-orange-500 flex justify-between text-xs text-gray-400">
+          <span>Tri Coast Home Services — Confidential</span>
+          <span>Generated {new Date().toLocaleDateString('en-CA')}</span>
+        </div>
       </div>
     </div>
   );
