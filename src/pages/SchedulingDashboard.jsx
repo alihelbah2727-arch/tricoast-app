@@ -153,8 +153,9 @@ function MaterialsPulseTab({ quotes, quoteReports, materialLineItems, materialOr
     const map = {};
     quoteReports.forEach(r => {
       if (!r.quote_id) return;
-      // Once verified=true, never let a duplicate report overwrite it with false
-      if (!map[r.quote_id] || r.payment_1_verified) map[r.quote_id] = !!r.payment_1_verified;
+      // If ANY report for this quote has payment_1_verified=true, mark as true
+      if (r.payment_1_verified) map[r.quote_id] = true;
+      else if (!(r.quote_id in map)) map[r.quote_id] = false;
     });
     return map;
   }, [quoteReports]);
@@ -440,8 +441,9 @@ export default function SchedulingDashboard() {
     const map = {};
     quoteReports.forEach(r => {
       if (!r.quote_id) return;
-      // Once verified=true, never let a duplicate report overwrite it with false
-      if (!map[r.quote_id] || r.payment_1_verified) map[r.quote_id] = !!r.payment_1_verified;
+      // If ANY report for this quote has payment_1_verified=true, mark as true
+      if (r.payment_1_verified) map[r.quote_id] = true;
+      else if (!(r.quote_id in map)) map[r.quote_id] = false;
     });
     return map;
   }, [quoteReports]);
