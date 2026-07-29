@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Plus, AlertTriangle, Search, ExternalLink, FileText, User, ChevronDown } from 'lucide-react';
+import { Plus, AlertTriangle, Search, ExternalLink, FileText, User, ChevronDown, Wrench, CheckCircle2, Clock, Circle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
@@ -45,7 +45,121 @@ const EMPTY_FORM = {
   resolution_notes: '',
 };
 
+const ISSUE_STATUS_ICON = {
+  Open: <Circle className="w-3.5 h-3.5 text-red-500" />,
+  'In Progress': <Clock className="w-3.5 h-3.5 text-amber-500" />,
+  Resolved: <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />,
+};
+
+const ISSUE_PRIORITY_STYLES = {
+  Low: 'bg-slate-100 text-slate-700',
+  Medium: 'bg-amber-100 text-amber-700',
+  High: 'bg-red-100 text-red-700',
+};
+
+function JobIssuesPanel() {
+  const [statusFilter, setStatusFilter] = useState('Open');
+  const [resolvingId, setResolvingId] = useState(null);
+  const [resolutionNote, setResolutionNote] = useState('');
+  const queryClient = useQueryClient();
+
+  const { data: issues = [], isLoading } = useQuery({
+    queryKey: ['job-issues-all'],
+    queryFn: () => base44.entities.JobIssue.list('-created_date', 200),
+  });
+
+  const filtered = issues.filter(i => statusFilter === 'All' || i.status === statusFilter);
+
+  const updateStatus = async (issue, status) => {
+    await base44.entities.JobIssue.update(issue.id, {
+      status,
+      ...(status === 'Resolved' ? { resolved_at: new Date().toISOString(), resolution_notes: resolutionNote } : {}),
+    });
+    queryClient.invalidateQueries({ queryKey: ['job-issues-all'] });
+    setResolvingId(null);
+    setResolutionNote('');
+  };
+
+  const openCount = issues.filter(i => i.status === 'Open').length;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-3 flex-wrap">
+        {['All', 'Open', 'In Progress', 'Resolved'].map(s => (
+          <button key={s} onClick={() => setStatusFilter(s)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${statusFilter === s ? 'bg-secondary text-secondary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
+            {s} {s === 'Open' && openCount > 0 && <span className="ml-1 bg-red-500 text-white text-xs rounded-full px-1.5">{openCount}</span>}
+          </button>
+        ))}
+      </div>
+
+      {isLoading ? (
+        <div className="flex justify-center py-10"><div className="w-6 h-6 border-4 border-muted border-t-primary rounded-full animate-spin" /></div>
+      ) : filtered.length === 0 ? (
+        <Card className="p-10 text-center">
+          <Wrench className="w-10 h-10 text-muted-foreground/40 mx-auto mb-3" />
+          <p className="text-muted-foreground">No {statusFilter.toLowerCase()} issues from contractors</p>
+        </Card>
+      ) : (
+        <div className="space-y-3">
+          {filtered.map(issue => (
+            <Card key={issue.id} className="p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap mb-1">
+                    {ISSUE_STATUS_ICON[issue.status]}
+                    <span className="text-xs font-semibold text-foreground">{issue.category}</span>
+                    <span className={`text-xs px-1.5 py-0.5 rounded font-medium ${ISSUE_PRIORITY_STYLES[issue.priority]}`}>{issue.priority}</span>
+                    {issue.quote_number && <span className="text-xs font-mono text-primary">{issue.quote_number}</span>}
+                    {issue.customer_name && <span className="text-xs text-muted-foreground">· {issue.customer_name}</span>}
+                  </div>
+                  <p className="text-sm text-foreground leading-snug">{issue.description}</p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Reported by <strong>{issue.reported_by_name || 'contractor'}</strong> · {new Date(issue.created_date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}
+                  </p>
+                  {issue.resolution_notes && (
+                    <p className="text-xs text-emerald-700 mt-1 italic">Resolution: {issue.resolution_notes}</p>
+                  )}
+
+                  {resolvingId === issue.id && (
+                    <div className="mt-3 space-y-2">
+                      <textarea
+                        className="w-full border rounded-md px-3 py-2 text-sm resize-none focus:outline-none focus:ring-1 focus:ring-ring"
+                        rows={2}
+                        placeholder="Add resolution notes (optional)..."
+                        value={resolutionNote}
+                        onChange={e => setResolutionNote(e.target.value)}
+                      />
+                      <div className="flex gap-2">
+                        <Button size="sm" onClick={() => updateStatus(issue, 'Resolved')}>Mark Resolved</Button>
+                        <Button size="sm" variant="outline" onClick={() => setResolvingId(null)}>Cancel</Button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                {issue.status !== 'Resolved' && resolvingId !== issue.id && (
+                  <div className="flex flex-col gap-2 shrink-0">
+                    {issue.status === 'Open' && (
+                      <Button size="sm" variant="outline" className="text-xs" onClick={() => updateStatus(issue, 'In Progress')}>
+                        Mark In Progress
+                      </Button>
+                    )}
+                    <Button size="sm" className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => { setResolvingId(issue.id); setResolutionNote(''); }}>
+                      Resolve
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Escalations() {
+  const [activeTab, setActiveTab] = useState('escalations');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [expandedId, setExpandedId] = useState(null);
@@ -194,11 +308,28 @@ export default function Escalations() {
           <h1 className="text-2xl font-bold">Escalations</h1>
           <p className="text-sm text-muted-foreground mt-1">Track and manage escalated project issues</p>
         </div>
-        <Button onClick={openCreate} className="gap-2">
-          <Plus className="w-4 h-4" /> New Escalation
-        </Button>
+        {activeTab === 'escalations' && (
+          <Button onClick={openCreate} className="gap-2">
+            <Plus className="w-4 h-4" /> New Escalation
+          </Button>
+        )}
       </div>
 
+      {/* Tabs */}
+      <div className="flex gap-1 p-1 bg-muted rounded-lg w-fit">
+        <button onClick={() => setActiveTab('escalations')}
+          className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${activeTab === 'escalations' ? 'bg-white text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
+          Escalations
+        </button>
+        <button onClick={() => setActiveTab('job-issues')}
+          className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors flex items-center gap-1.5 ${activeTab === 'job-issues' ? 'bg-white text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
+          <Wrench className="w-3.5 h-3.5" /> Contractor Issues
+        </button>
+      </div>
+
+      {activeTab === 'job-issues' && <JobIssuesPanel />}
+
+      {activeTab === 'escalations' && <>
       <Card className="p-4">
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
@@ -231,7 +362,6 @@ export default function Escalations() {
             const isExpanded = expandedId === e.id;
             return (
               <Card key={e.id} className="overflow-hidden hover:shadow-md transition-shadow">
-                {/* Card header row — click to expand */}
                 <div
                   className="p-4 cursor-pointer"
                   onClick={() => setExpandedId(isExpanded ? null : e.id)}
@@ -257,11 +387,9 @@ export default function Escalations() {
                   </div>
                 </div>
 
-                {/* Expanded panel */}
                 {isExpanded && (
                   <div className="border-t border-border px-4 py-4 bg-muted/20">
                     <div className={`grid gap-6 ${e.linked_quote_id ? 'lg:grid-cols-2' : 'grid-cols-1'}`}>
-                      {/* Issue Details */}
                       <div className="space-y-3">
                         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Issue Details</p>
                         {e.description && (
@@ -274,7 +402,6 @@ export default function Escalations() {
                             {e.date_resolved && <p className="text-xs text-emerald-600 mt-1">Resolved: {format(new Date(e.date_resolved), 'MMM d, yyyy')}</p>}
                           </div>
                         )}
-                        {/* Action buttons */}
                         <div className="flex items-center gap-3 flex-wrap pt-1" onClick={ev => ev.stopPropagation()}>
                           <Button size="sm" variant="outline" onClick={() => openEdit(e)}>Edit Escalation</Button>
                           {linkedCustomer && (
@@ -287,8 +414,6 @@ export default function Escalations() {
                           )}
                         </div>
                       </div>
-
-                      {/* Quote Summary */}
                       {e.linked_quote_id && (
                         <div className="space-y-3" onClick={ev => ev.stopPropagation()}>
                           <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Linked Quote & History</p>
@@ -303,6 +428,7 @@ export default function Escalations() {
           })}
         </div>
       )}
+      </>}
 
       <Dialog open={showForm} onOpenChange={setShowForm}>
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
