@@ -100,6 +100,7 @@ export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
                       <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Renovation Type</th>
                       <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Requested At</th>
                       <th className="text-center text-xs font-semibold text-muted-foreground px-4 py-3">Status</th>
+                      <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Comments</th>
                       <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Actions</th>
                     </tr>
                   </thead>
@@ -120,6 +121,11 @@ export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
                         </td>
                         <td className="px-4 py-3 text-center">
                           <ApprovalPill status={statusLabel(q.approval_status)} />
+                        </td>
+                        <td className="px-4 py-3 text-sm text-muted-foreground max-w-[180px]">
+                          {q.approval_notes ? (
+                            <span className="italic truncate block" title={q.approval_notes}>{q.approval_notes}</span>
+                          ) : '—'}
                         </td>
                         <td className="px-4 py-3 text-right">
                           <div className="flex gap-1.5 justify-end">
@@ -153,11 +159,7 @@ export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
                                 </Button>
                               </>
                             )}
-                            {q.approval_notes && q.approval_status === 'rejected' && (
-                              <span className="text-xs text-muted-foreground italic max-w-[160px] truncate" title={q.approval_notes}>
-                                Note: {q.approval_notes}
-                              </span>
-                            )}
+
                           </div>
                         </td>
                       </tr>
@@ -189,6 +191,11 @@ export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
                   {q.approval_requested_at && (
                     <div className="text-xs text-muted-foreground">
                       {format(new Date(q.approval_requested_at), 'MMM d, yyyy')}
+                    </div>
+                  )}
+                  {q.approval_notes && (
+                    <div className="text-xs text-muted-foreground italic">
+                      Comments: {q.approval_notes}
                     </div>
                   )}
                   {q.approval_status === 'pending_approval' && (

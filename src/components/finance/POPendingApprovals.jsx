@@ -95,6 +95,11 @@ export default function POPendingApprovals() {
                     <p className="text-xs text-muted-foreground mt-0.5">
                       Submitted by {po.approval_requested_by || '—'} · {fmtDate(po.approval_requested_at)}
                     </p>
+                    {(po.notes || po.approval_notes) && (
+                      <p className="text-xs text-muted-foreground italic mt-0.5">
+                        Comments: {po.notes || po.approval_notes}
+                      </p>
+                    )}
 
                     {isAdminOrFinance && (
                       <div className="mt-3 flex flex-wrap gap-2">

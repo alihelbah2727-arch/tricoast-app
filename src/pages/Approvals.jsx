@@ -419,6 +419,7 @@ export default function Approvals() {
                           <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3 w-28">Unit Price</th>
                           <th className="text-center text-xs font-semibold text-muted-foreground px-4 py-3 w-24">Status</th>
                           <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-28">Date</th>
+                          <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-36">Comments</th>
                           <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3 w-40 shrink-0">Actions</th>
                         </tr>
                       </thead>
@@ -441,9 +442,14 @@ export default function Approvals() {
                               <td className="px-4 py-3 text-sm text-right font-medium w-28">{formatCurrency(line.unit_price)}</td>
                               <td className="px-4 py-3 text-center w-24"><ApprovalPill status={line.approval_status} /></td>
                               <td className="px-4 py-3 text-sm text-muted-foreground w-28">
-                                {line.created_date ? format(new Date(line.created_date), 'MMM d, yyyy') : '—'}
-                              </td>
-                              <td className="px-4 py-3 text-right w-40 shrink-0">
+                                 {line.created_date ? format(new Date(line.created_date), 'MMM d, yyyy') : '—'}
+                               </td>
+                               <td className="px-4 py-3 text-sm text-muted-foreground w-36 max-w-[144px]">
+                                 {line.contractor_notes ? (
+                                   <span className="italic truncate block" title={line.contractor_notes}>{line.contractor_notes}</span>
+                                 ) : '—'}
+                               </td>
+                               <td className="px-4 py-3 text-right w-40 shrink-0">
                                 <div className="flex gap-1.5 justify-end flex-wrap">
                                   {line.approval_status === 'Pending' && (
                                     <>
@@ -502,7 +508,12 @@ export default function Approvals() {
                             <p className="text-muted-foreground">Date</p>
                             <p className="font-medium">{line.created_date ? format(new Date(line.created_date), 'MMM d') : '—'}</p>
                           </div>
-                        </div>
+                          </div>
+                          {line.contractor_notes && (
+                          <div className="text-xs text-muted-foreground italic">
+                            Comments: {line.contractor_notes}
+                          </div>
+                          )}
                         <div className="flex gap-2 pt-2 border-t">
                           {line.approval_status === 'Pending' && (
                             <>
@@ -568,7 +579,8 @@ export default function Approvals() {
                         {review.renovation_type && <div>Renovation: {review.renovation_type}</div>}
                         {review.customer_address && <div>{review.customer_address}</div>}
                         <div>Requested by: {review.requested_by_name || review.requested_by_email} · {review.created_date ? format(new Date(review.created_date), 'MMM d, yyyy h:mm a') : '—'}</div>
-                        {review.admin_notes && <div className="mt-1 italic text-foreground/70">Notes: {review.admin_notes}</div>}
+                         {review.notes && <div className="mt-1 italic">Comments: {review.notes}</div>}
+                         {review.admin_notes && <div className="mt-1 italic text-foreground/70">Admin Notes: {review.admin_notes}</div>}
                         {(() => {
                           const nm = getNetMargin(review.quote_id);
                           if (!nm) return null;
