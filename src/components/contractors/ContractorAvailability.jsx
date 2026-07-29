@@ -21,22 +21,20 @@ const AVAILABILITY_CONFIG = {
 };
 
 export default function ContractorAvailability({ subcontractor }) {
-  const { data: installers } = useQuery({
-    queryKey: ['installers-availability', subcontractor?.id],
-    queryFn: async () => {
-      const all = await base44.entities.Installer.list();
-      const active = all.filter(i => i.is_active !== false);
-      // If a subcontractor is provided, filter to only their installers
-      if (subcontractor) {
-        const subNames = new Set([
-          subcontractor.installer_name,
-          ...(subcontractor.installers || []).map(i => i.name),
-        ].filter(Boolean));
-        return active.filter(i => i.vendor_id === subcontractor.id || subNames.has(i.name));
+  // Build installer list directly from the subcontractor record (no separate Installer entity needed)
+  const installers = useMemo(() => {
+    if (!subcontractor) return [];
+    const list = [];
+    if (subcontractor.installer_name) {
+      list.push({ id: 'primary', name: subcontractor.installer_name, trade: subcontractor.installer_trade || 'Labour' });
+    }
+    (subcontractor.installers || []).forEach((i, idx) => {
+      if (i.name && !list.find(x => x.name === i.name)) {
+        list.push({ id: `inst-${idx}`, name: i.name, trade: i.trade || 'Labour' });
       }
-      return active;
-    },
-  });
+    });
+    return list;
+  }, [subcontractor]);
 
   const { data: quotes } = useQuery({
     queryKey: ['all-sold-quotes'],
@@ -53,7 +51,7 @@ export default function ContractorAvailability({ subcontractor }) {
   }, []);
 
   const contractorAvailability = useMemo(() => {
-    if (!installers || !quotes) return [];
+    if (!quotes) return [];
 
     const soldQuotes = quotes.filter(q => 
       ['Sold', 'Sold Paid in Full'].includes(q.status) && q.is_active !== false
@@ -93,7 +91,7 @@ export default function ContractorAvailability({ subcontractor }) {
     });
   }, [installers, quotes, weeks]);
 
-  if (!installers || !quotes) {
+  if (!quotes) {
     return (
       <Card className="p-6">
         <div className="animate-pulse space-y-4">
