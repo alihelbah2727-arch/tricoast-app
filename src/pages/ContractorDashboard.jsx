@@ -194,6 +194,9 @@ function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs
                       {mat.description && <p className="text-xs text-muted-foreground truncate">{mat.description}</p>}
                     </div>
                     {mat.quantity > 1 && <span className="text-xs text-muted-foreground shrink-0">Qty: {mat.quantity}</span>}
+                    {!mat.received_on_site && mat.eta && (
+                      <span className="text-xs text-blue-600 font-medium shrink-0">ETA: {mat.eta}</span>
+                    )}
                     {mat.received_on_site && <span className="text-xs font-medium text-emerald-600 shrink-0">Received ✓</span>}
                   </div>
                 ))}
