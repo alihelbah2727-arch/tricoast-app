@@ -1,0 +1,45 @@
+{
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 7 * * *",
+      "one_time_date": null,
+      "timezone": "America/Toronto",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "name": "Overdue Required Materials Alert",
+  "description": "Checks every morning if any required materials haven't been received within 48 hours of a job's scheduled start date and alerts the project manager.",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "overdue_required_materials_alert",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "check_overdue_materials": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "alertOverdueMaterials",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Alert PM \u2014 Overdue Required Materials",
+            "description": "Email PM for any required materials not received within 48h of job start"
+          }
+        }
+      }
+    ]
+  }
+}

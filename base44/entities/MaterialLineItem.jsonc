@@ -96,6 +96,11 @@
     "description": {
       "type": "string"
     },
+    "is_required": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this material is required for the job to start \u2014 triggers PM alert if not received 48h before job start"
+    },
     "received_on_site": {
       "type": "boolean",
       "default": false,
