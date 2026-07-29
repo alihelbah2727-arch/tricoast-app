@@ -77,13 +77,22 @@
         },
         {
           "user_condition": {
-            "role": {
-              "$in": [
-                "admin",
-                "sales_manager",
-                "finance"
-              ]
-            }
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
           }
         }
       ]
