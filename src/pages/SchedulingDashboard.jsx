@@ -413,8 +413,9 @@ export default function SchedulingDashboard() {
 
   const isActioned = (q) => {
     if (q.status === 'Sold Paid in Full') return true;
-    const r = quoteReports.find(r => r.quote_id === q.id);
-    if (r?.payment_3_verified) return true;
+    // Check all reports for this quote (there may be duplicates)
+    const rs = quoteReports.filter(r => r.quote_id === q.id);
+    if (rs.some(r => r.payment_3_verified)) return true;
     const dates = q.trade_start_dates || {};
     const vals = Object.values(dates).filter(v => v);
     return vals.length > 0;
@@ -426,8 +427,8 @@ export default function SchedulingDashboard() {
   });
 
   const isCompleted = (q) => {
-    const r = quoteReports.find(r => r.quote_id === q.id);
-    return !!(r?.payment_3_verified || q.status === 'Sold Paid in Full');
+    if (q.status === 'Sold Paid in Full') return true;
+    return quoteReports.filter(r => r.quote_id === q.id).some(r => r.payment_3_verified);
   };
 
   const condoCount = statusQuotes.filter(q => !!q.condo_charge_enabled).length;
@@ -506,7 +507,11 @@ export default function SchedulingDashboard() {
 
   const payment1ByQuote = useMemo(() => {
     const map = {};
-    quoteReports.forEach(r => { if (r.quote_id && r.payment_1_date) map[r.quote_id] = r.payment_1_date; });
+    // Prefer the verified report's date; never overwrite a verified date with an unverified one
+    quoteReports.forEach(r => {
+      if (!r.quote_id || !r.payment_1_date) return;
+      if (!map[r.quote_id] || r.payment_1_verified) map[r.quote_id] = r.payment_1_date;
+    });
     return map;
   }, [quoteReports]);
 
