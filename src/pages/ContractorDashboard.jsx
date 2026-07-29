@@ -14,6 +14,7 @@ import { format } from 'date-fns';
 import { toast } from 'sonner';
 import ContractorAvailability from '@/components/contractors/ContractorAvailability';
 import JobNotesThread from '@/components/contractors/JobNotesThread';
+import JobDocuments from '@/components/contractors/JobDocuments';
 
 const SCOPE_COLORS = {
   Labour: { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200', dot: 'bg-amber-500' },
@@ -35,7 +36,7 @@ const STATUS_TABS = [
   { key: 'upcoming', label: 'Upcoming', statuses: ['Sent', 'Ready for Scheduling'] },
 ];
 
-function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs, contractorLookupName, uploadingQuoteId, handlePhotoUpload, handleDeletePhoto, setPreviewScope }) {
+function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs, contractorLookupName, contractorEmail, uploadingQuoteId, handlePhotoUpload, handleDeletePhoto, setPreviewScope }) {
   const [expanded, setExpanded] = useState(false);
   const queryClient = useQueryClient();
 
@@ -263,8 +264,11 @@ function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs
             </div>
           )}
 
+          {/* Project Documents */}
+          <JobDocuments quoteId={quote.id} quoteNumber={quote.quote_number} contractorEmail={contractorEmail} />
+
           {/* Job Messages Thread */}
-              <JobNotesThread quoteId={quote.id} quoteNumber={quote.quote_number} />
+          <JobNotesThread quoteId={quote.id} quoteNumber={quote.quote_number} />
 
           {/* Footer */}
           <div className="px-5 py-3 bg-muted/20 border-t flex flex-wrap gap-4 text-xs text-muted-foreground">
@@ -375,7 +379,7 @@ export default function ContractorDashboard() {
 
   const isLoading = loadingItems || loadingQuotes || loadingMaterials;
 
-  const sharedCardProps = { assignedItems, allMaterials, allAttachments, scopeLogs, contractorLookupName, uploadingQuoteId, handlePhotoUpload, handleDeletePhoto, setPreviewScope };
+  const sharedCardProps = { assignedItems, allMaterials, allAttachments, scopeLogs, contractorLookupName, contractorEmail, uploadingQuoteId, handlePhotoUpload, handleDeletePhoto, setPreviewScope };
 
   if (isLoading) {
     return (
