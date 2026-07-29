@@ -221,7 +221,7 @@ export default function AIAssistantWidget() {
       {/* Floating button */}
       <button
         onClick={() => setOpen(v => !v)}
-        className="print-hide fixed bottom-6 right-6 z-50 w-[52px] h-[52px] bg-primary text-primary-foreground rounded-full shadow-lg hover:bg-primary/90 transition-all flex items-center justify-center relative"
+        className="print-hide fixed bottom-6 right-6 z-[9999] w-[52px] h-[52px] bg-primary text-primary-foreground rounded-full shadow-lg hover:bg-primary/90 transition-all flex items-center justify-center relative"
         title="AI Assistant"
       >
         {open ? <X className="w-5 h-5" /> : <Bot className="w-5 h-5" />}
@@ -232,7 +232,7 @@ export default function AIAssistantWidget() {
 
       {/* Chat window */}
       {open && (
-        <div className="print-hide fixed bottom-20 right-6 z-50 w-[370px] h-[540px] bg-white rounded-2xl shadow-2xl border border-border flex flex-col overflow-hidden">
+        <div className="print-hide fixed bottom-20 right-6 z-[9998] w-[370px] h-[540px] bg-white rounded-2xl shadow-2xl border border-border flex flex-col overflow-hidden">
           {/* Header */}
           <div className="bg-secondary text-secondary-foreground px-4 py-3 flex items-center gap-2.5 shrink-0">
             {view === 'history' ? (
