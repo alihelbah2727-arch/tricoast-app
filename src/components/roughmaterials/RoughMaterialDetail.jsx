@@ -46,7 +46,7 @@ export default function RoughMaterialDetail({ listId, onBack }) {
         <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;">
           <div>
             <div style="font-size:20px;font-weight:700;letter-spacing:0.3px;">TRI COAST HOME SERVICES</div>
-            <div style="font-size:11px;color:#aaa;margin-top:2px;">tricoasthomeservices.com</div>
+  
           </div>
           <div style="text-align:right;font-size:12px;color:#555;">
             <div style="font-size:14px;font-weight:600;color:#111;">Rough Materials List</div>
@@ -162,7 +162,7 @@ export default function RoughMaterialDetail({ listId, onBack }) {
         <div className="flex items-start justify-between mb-3">
           <div>
             <h1 className="text-lg font-bold text-gray-900 tracking-tight">TRI COAST HOME SERVICES</h1>
-            <p className="text-xs text-gray-400 mt-0.5">tricoasthomeservices.com</p>
+
           </div>
           <div className="text-right text-xs text-gray-500">
             <p className="font-semibold text-sm text-gray-800">Rough Materials List</p>
