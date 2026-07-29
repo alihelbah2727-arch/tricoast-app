@@ -33,8 +33,9 @@ export default function RoughMaterialsAdvisor() {
     queryKey: ['quotes-rough-materials'],
     queryFn: () => {
       if (!user) return [];
-      if (isAdmin || isDataAdmin || isSalesManager) return base44.entities.Quote.list('-created_date', 500);
-      return base44.entities.Quote.filter({ sales_rep_email: user.email }, '-created_date', 200);
+      const soldStatuses = { status: { $in: ['Sold', 'Sold Paid in Full'] } };
+      if (isAdmin || isDataAdmin || isSalesManager) return base44.entities.Quote.filter(soldStatuses, '-created_date', 500);
+      return base44.entities.Quote.filter({ ...soldStatuses, sales_rep_email: user.email }, '-created_date', 200);
     },
     enabled: !!user,
   });

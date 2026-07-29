@@ -2,7 +2,7 @@ import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Download, Calendar, User, FileText } from 'lucide-react';
+import { ArrowLeft, Download, Calendar, User, FileText, Printer } from 'lucide-react';
 
 export default function RoughMaterialDetail({ listId, onBack }) {
   const { data: list, isLoading: loadingList } = useQuery({
@@ -67,9 +67,14 @@ export default function RoughMaterialDetail({ listId, onBack }) {
             <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />{list.date_created}</span>
           </div>
         </div>
-        <Button variant="outline" size="sm" className="gap-1.5 text-xs shrink-0" onClick={exportCSV}>
-          <Download className="w-3.5 h-3.5" /> Export CSV
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" className="gap-1.5 text-xs shrink-0" onClick={() => window.print()}>
+            <Printer className="w-3.5 h-3.5" /> Print
+          </Button>
+          <Button variant="outline" size="sm" className="gap-1.5 text-xs shrink-0" onClick={exportCSV}>
+            <Download className="w-3.5 h-3.5" /> Export CSV
+          </Button>
+        </div>
       </div>
 
       <div className="flex-1 overflow-auto p-4">
