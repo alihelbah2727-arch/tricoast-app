@@ -3,9 +3,73 @@ import { Card } from '@/components/ui/card';
 import { TrendingUp, TrendingDown, Minus, ChevronDown, ChevronRight, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 
+function ProjectRow({ quote, totalAllowance, totalRetail, balance, materials, fmt }) {
+  const [expanded, setExpanded] = useState(false);
+  const isPositive = balance > 0;
+  const isZero = balance === 0;
+
+  return (
+    <>
+      <tr
+        className="border-b hover:bg-muted/30 transition-colors cursor-pointer"
+        onClick={() => setExpanded(v => !v)}
+      >
+        <td className="px-3 py-2">
+          <div className="flex items-center gap-1.5">
+            {expanded
+              ? <ChevronDown className="w-3 h-3 text-muted-foreground shrink-0" />
+              : <ChevronRight className="w-3 h-3 text-muted-foreground shrink-0" />}
+            <div>
+              <div className="font-medium text-foreground">{quote.quote_number}</div>
+              <div className="text-muted-foreground truncate max-w-[160px]">{quote.customer_name}</div>
+            </div>
+          </div>
+        </td>
+        <td className="px-3 py-2 text-right text-amber-700 font-medium">{fmt(totalAllowance)}</td>
+        <td className="px-3 py-2 text-right text-blue-700 font-medium">{fmt(totalRetail)}</td>
+        <td className={`px-3 py-2 text-right font-bold ${isPositive ? 'text-emerald-600' : isZero ? 'text-muted-foreground' : 'text-red-600'}`}>
+          {isPositive ? '+' : ''}{fmt(balance)}
+        </td>
+        <td className="px-3 py-2 text-center">
+          {isZero ? (
+            <Minus className="w-4 h-4 text-muted-foreground mx-auto" />
+          ) : isPositive ? (
+            <TrendingUp className="w-4 h-4 text-emerald-500 mx-auto" />
+          ) : (
+            <TrendingDown className="w-4 h-4 text-red-500 mx-auto" />
+          )}
+        </td>
+      </tr>
+      {expanded && materials.map((m, i) => {
+        const lineAllowance = (m.material_allowance || 0) * (m.quantity || 1);
+        const lineRetail = (m.retail || 0) * (m.quantity || 1);
+        const lineBalance = lineRetail - lineAllowance;
+        const linePositive = lineBalance > 0;
+        const lineZero = lineBalance === 0;
+        return (
+          <tr key={i} className="bg-muted/20 border-b last:border-b-0 text-[11px]">
+            <td className="pl-9 pr-3 py-1.5 text-muted-foreground">
+              <div className="font-medium text-foreground/80 truncate max-w-[200px]">{m.material || '—'}</div>
+              {m.sku && <div className="text-muted-foreground/70">SKU: {m.sku}</div>}
+              {m.quantity > 1 && <div className="text-muted-foreground/70">Qty: {m.quantity}</div>}
+            </td>
+            <td className="px-3 py-1.5 text-right text-amber-600">{fmt(lineAllowance)}</td>
+            <td className="px-3 py-1.5 text-right text-blue-600">{fmt(lineRetail)}</td>
+            <td className={`px-3 py-1.5 text-right font-semibold ${linePositive ? 'text-emerald-600' : lineZero ? 'text-muted-foreground' : 'text-red-500'}`}>
+              {linePositive ? '+' : ''}{fmt(lineBalance)}
+            </td>
+            <td />
+          </tr>
+        );
+      })}
+    </>
+  );
+}
+
 export default function MaterialCostBalanceWidget({ quotes, groupedMaterials }) {
   const [search, setSearch] = useState('');
   const [showAll, setShowAll] = useState(false);
+  const [open, setOpen] = useState(false);
 
   const allProjects = useMemo(() => {
     return quotes
@@ -15,22 +79,11 @@ export default function MaterialCostBalanceWidget({ quotes, groupedMaterials }) 
         const totalAllowance = mats.reduce((sum, m) => sum + ((m.material_allowance || 0) * (m.quantity || 1)), 0);
         const totalRetail = mats.reduce((sum, m) => sum + ((m.retail || 0) * (m.quantity || 1)), 0);
         const balance = totalRetail - totalAllowance;
-        return { quote: q, totalAllowance, totalRetail, balance };
+        return { quote: q, totalAllowance, totalRetail, balance, materials: mats };
       })
       .filter(p => p.totalAllowance > 0 || p.totalRetail > 0)
       .sort((a, b) => Math.abs(b.balance) - Math.abs(a.balance));
   }, [quotes, groupedMaterials]);
-
-  const projects = useMemo(() => {
-    const q = search.toLowerCase();
-    const filtered = q
-      ? allProjects.filter(p =>
-          p.quote.customer_name?.toLowerCase().includes(q) ||
-          p.quote.quote_number?.toLowerCase().includes(q)
-        )
-      : allProjects;
-    return showAll ? filtered : filtered.slice(0, 10);
-  }, [allProjects, search, showAll]);
 
   const visibleTotal = useMemo(() => {
     const q = search.toLowerCase();
@@ -42,13 +95,15 @@ export default function MaterialCostBalanceWidget({ quotes, groupedMaterials }) 
       : allProjects;
   }, [allProjects, search]);
 
+  const projects = useMemo(() => {
+    return showAll ? visibleTotal : visibleTotal.slice(0, 10);
+  }, [visibleTotal, showAll]);
+
   const grandTotalAllowance = useMemo(() => visibleTotal.reduce((s, p) => s + p.totalAllowance, 0), [visibleTotal]);
   const grandTotalRetail = useMemo(() => visibleTotal.reduce((s, p) => s + p.totalRetail, 0), [visibleTotal]);
   const grandBalance = grandTotalRetail - grandTotalAllowance;
 
   const fmt = (n) => n.toLocaleString('en-CA', { style: 'currency', currency: 'CAD', minimumFractionDigits: 2 });
-
-  const [open, setOpen] = useState(false);
 
   if (allProjects.length === 0) return null;
 
@@ -87,6 +142,7 @@ export default function MaterialCostBalanceWidget({ quotes, groupedMaterials }) 
                 onChange={e => { setSearch(e.target.value); setShowAll(false); }}
                 placeholder="Search by quote # or customer..."
                 className="pl-8 h-8 text-xs"
+                onClick={e => e.stopPropagation()}
               />
             </div>
             <span className="text-xs text-muted-foreground">{visibleTotal.length} project{visibleTotal.length !== 1 ? 's' : ''}</span>
@@ -103,32 +159,17 @@ export default function MaterialCostBalanceWidget({ quotes, groupedMaterials }) 
                 </tr>
               </thead>
               <tbody>
-                {projects.map(({ quote, totalAllowance, totalRetail, balance }) => {
-                  const isPositive = balance > 0;
-                  const isZero = balance === 0;
-                  return (
-                    <tr key={quote.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
-                      <td className="px-3 py-2">
-                        <div className="font-medium text-foreground">{quote.quote_number}</div>
-                        <div className="text-muted-foreground truncate max-w-[180px]">{quote.customer_name}</div>
-                      </td>
-                      <td className="px-3 py-2 text-right text-amber-700 font-medium">{fmt(totalAllowance)}</td>
-                      <td className="px-3 py-2 text-right text-blue-700 font-medium">{fmt(totalRetail)}</td>
-                      <td className={`px-3 py-2 text-right font-bold ${isPositive ? 'text-emerald-600' : isZero ? 'text-muted-foreground' : 'text-red-600'}`}>
-                        {isPositive ? '+' : ''}{fmt(balance)}
-                      </td>
-                      <td className="px-3 py-2 text-center">
-                        {isZero ? (
-                          <Minus className="w-4 h-4 text-muted-foreground mx-auto" />
-                        ) : isPositive ? (
-                          <TrendingUp className="w-4 h-4 text-emerald-500 mx-auto" />
-                        ) : (
-                          <TrendingDown className="w-4 h-4 text-red-500 mx-auto" />
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
+                {projects.map(({ quote, totalAllowance, totalRetail, balance, materials }) => (
+                  <ProjectRow
+                    key={quote.id}
+                    quote={quote}
+                    totalAllowance={totalAllowance}
+                    totalRetail={totalRetail}
+                    balance={balance}
+                    materials={materials}
+                    fmt={fmt}
+                  />
+                ))}
               </tbody>
             </table>
           </div>
@@ -140,7 +181,7 @@ export default function MaterialCostBalanceWidget({ quotes, groupedMaterials }) 
               {showAll ? 'Show less' : `Show all ${visibleTotal.length} projects`}
             </button>
           )}
-          <p className="text-xs text-muted-foreground mt-2">Balance = Retail − Allowance (positive = customer owes more than allowance covers).</p>
+          <p className="text-xs text-muted-foreground mt-2">Click any row to expand line items. Balance = Retail − Allowance.</p>
         </div>
       )}
     </Card>
