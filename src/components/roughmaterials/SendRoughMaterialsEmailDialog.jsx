@@ -33,7 +33,7 @@ export default function SendRoughMaterialsEmailDialog({ open, onOpenChange, list
       <div style="font-family:Arial,sans-serif;max-width:800px;margin:0 auto;">
         <div style="background:#1e3a5f;padding:20px 28px;">
           <h1 style="color:#fff;margin:0;font-size:20px;font-weight:700;letter-spacing:0.5px;">TRI COAST HOME SERVICES</h1>
-          <p style="color:#aac4e0;margin:4px 0 0;font-size:12px;">tricoasthomeservices.com</p>
+
         </div>
         <div style="height:4px;background:#f97316;"></div>
         <div style="padding:24px 28px;background:#fff;">
@@ -72,14 +72,16 @@ export default function SendRoughMaterialsEmailDialog({ open, onOpenChange, list
     if (!to.trim()) return;
     setSending(true);
     try {
-      const recipients = [to.trim(), ...cc.split(',').map(e => e.trim()).filter(Boolean)];
-      await Promise.all(recipients.map(email =>
-        base44.integrations.Core.SendEmail({
-          to: email,
-          subject: `Rough Materials List — ${list?.customer_name || ''} ${list?.quote_number ? `(${list.quote_number})` : ''}`,
-          body: buildEmailBody(),
-        })
-      ));
+      const recipients = to.split(',').map(e => e.trim()).filter(Boolean);
+      const ccList = cc.split(',').map(e => e.trim()).filter(Boolean);
+      const subject = `Rough Materials List — ${list?.customer_name || ''} ${list?.quote_number ? `(${list.quote_number})` : ''}`;
+      const response = await base44.functions.invoke('sendRoughMaterialsEmail', {
+        to: recipients,
+        cc: ccList,
+        subject,
+        htmlBody: buildEmailBody(),
+      });
+      if (response.data?.error) throw new Error(response.data.error);
       toast({ title: 'Email sent', description: `Sent to ${recipients.join(', ')}` });
       onOpenChange(false);
     } catch (err) {
