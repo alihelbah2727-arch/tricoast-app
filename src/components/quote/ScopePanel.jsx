@@ -352,7 +352,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
   const addCustomItem = (trade) => {
     setEditItems(prev => ({
       ...prev,
-      [trade]: [...(prev[trade] || []), { _custom: true, _scopeOnly: true, trade, line_item_name: '', description: '', quantity: 1, scope_labour_prices: {}, include_management_fee: false }],
+      [trade]: [...(prev[trade] || []), { _custom: true, _scopeOnly: true, trade, line_item_name: '', description: '', quantity: 1, scope_labour_prices: { [trade]: 0 }, include_management_fee: false }],
     }));
   };
 
@@ -380,7 +380,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
         // Scope-only items: save to ScopeLineItem entity, never touch ServiceLineItem
         if (item.id && !item._custom) {
           await base44.entities.ScopeLineItem.update(item.id, {
-            line_item_name: item.line_item_name,
+            line_item_name: item.line_item_name || item.description || '',
             description: item.description,
             quantity: item.quantity,
             scope_labour_prices: item.scope_labour_prices,
@@ -388,11 +388,11 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
             is_hidden_from_subcontractor: item.is_hidden_from_subcontractor ?? false,
             assigned_contractor_name: item.assigned_contractor_name || null,
           });
-        } else if (item._custom && item.line_item_name) {
+        } else if (item._custom && item.description) {
           await base44.entities.ScopeLineItem.create({
             quote_id: quote.id,
             trade,
-            line_item_name: item.line_item_name,
+            line_item_name: item.line_item_name || item.description || '',
             description: item.description,
             quantity: item.quantity || 1,
             scope_labour_prices: item.scope_labour_prices || {},
@@ -788,13 +788,17 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                               />
                             </div>
                             <div className="col-span-9 min-w-0 overflow-hidden">
-                              <textarea
-                                value={parseScopeDesc(item)[trade] ?? (getScopeDesc(item, trade))}
-                                onChange={e => {
-                                  const parsed = parseScopeDesc(item);
-                                  parsed[trade] = e.target.value;
-                                  updateItem(trade, idx, 'scope_description', JSON.stringify(parsed));
-                                }}
+                             <textarea
+                               value={item._scopeOnly ? (item.description || '') : (parseScopeDesc(item)[trade] ?? (getScopeDesc(item, trade)))}
+                               onChange={e => {
+                                 if (item._scopeOnly) {
+                                   updateItem(trade, idx, 'description', e.target.value);
+                                 } else {
+                                   const parsed = parseScopeDesc(item);
+                                   parsed[trade] = e.target.value;
+                                   updateItem(trade, idx, 'scope_description', JSON.stringify(parsed));
+                                 }
+                               }}
                                 placeholder="Scope description"
                                 rows={2}
                                 className="w-full min-h-[2.25rem] px-2 py-1 rounded-md border border-input bg-transparent text-xs shadow-sm focus:outline-none focus:ring-1 focus:ring-ring resize-none"
