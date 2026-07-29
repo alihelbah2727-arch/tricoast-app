@@ -25,6 +25,12 @@ Deno.serve(async (req) => {
       return Response.json({ skipped: 'Not a Quote event' });
     }
 
+    // Only alert on sold jobs
+    const soldStatuses = ['Sold', 'Sold Paid in Full'];
+    if (!soldStatuses.includes(data.status)) {
+      return Response.json({ skipped: `Quote status is '${data.status}' — only alerting on sold jobs` });
+    }
+
     const materialTotal = data.material_total || 0;
     const materialsMarkup = data.materials_markup || 0;
     // Use subtotal before markup so the 30% threshold applies to raw material cost only
