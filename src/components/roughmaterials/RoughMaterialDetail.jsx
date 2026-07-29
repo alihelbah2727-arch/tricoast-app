@@ -20,6 +20,65 @@ export default function RoughMaterialDetail({ listId, onBack }) {
     queryFn: () => base44.entities.RoughMaterialItem.filter({ list_id: listId }, 'sort_order', 200),
   });
 
+  const handlePrint = () => {
+    const tableRows = items.map((item, idx) => `
+      <tr style="border-bottom:1px solid #eee;">
+        <td style="padding:6px 8px;color:#888;">${idx + 1}</td>
+        <td style="padding:6px 8px;font-weight:500;">${item.description || ''}</td>
+        <td style="padding:6px 8px;font-family:monospace;font-size:11px;">${item.sku || '—'}</td>
+        <td style="padding:6px 8px;text-align:right;">${item.store_qty || 0}</td>
+        <td style="padding:6px 8px;text-align:right;">${item.shop_qty || 0}</td>
+        <td style="padding:6px 8px;">${item.colour || '—'}</td>
+        <td style="padding:6px 8px;">${item.unit || '—'}</td>
+        <td style="padding:6px 8px;text-align:right;">${item.unit_price ? `$${Number(item.unit_price).toFixed(2)}` : '—'}</td>
+        <td style="padding:6px 8px;color:#aaa;font-size:11px;">${item.notes || ''}</td>
+      </tr>`).join('');
+
+    const html = `<!DOCTYPE html><html><head><title>Rough Materials — ${list?.customer_name || ''}</title>
+      <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 0; color: #111; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        th { background: #f97316; color: #fff; padding: 8px; text-align: left; font-weight: 600; }
+        th:nth-child(4), th:nth-child(5), th:nth-child(8) { text-align: right; }
+        @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+      </style></head><body>
+      <div style="padding:28px 32px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;">
+          <div>
+            <div style="font-size:20px;font-weight:700;letter-spacing:0.3px;">TRI COAST HOME SERVICES</div>
+            <div style="font-size:11px;color:#aaa;margin-top:2px;">tricoasthomeservices.com</div>
+          </div>
+          <div style="text-align:right;font-size:12px;color:#555;">
+            <div style="font-size:14px;font-weight:600;color:#111;">Rough Materials List</div>
+            ${list?.date_created ? `<div>Date: ${list.date_created}</div>` : ''}
+            ${list?.created_by ? `<div>Prepared by: ${list.created_by}</div>` : ''}
+          </div>
+        </div>
+        <div style="height:3px;background:#f97316;margin-bottom:12px;"></div>
+        <div style="display:flex;gap:32px;font-size:12px;margin-bottom:20px;">
+          <div><div style="font-size:10px;text-transform:uppercase;color:#aaa;font-weight:600;">Customer</div><div style="font-weight:600;">${list?.customer_name || ''}</div></div>
+          ${list?.quote_number ? `<div><div style="font-size:10px;text-transform:uppercase;color:#aaa;font-weight:600;">Quote #</div><div style="font-weight:600;">${list.quote_number}</div></div>` : ''}
+          <div><div style="font-size:10px;text-transform:uppercase;color:#aaa;font-weight:600;">Total Items</div><div style="font-weight:600;">${items.length}</div></div>
+        </div>
+        <table><thead><tr>
+          <th style="width:30px;">#</th>
+          <th>Description</th><th>SKU</th>
+          <th style="text-align:right;">Store</th><th style="text-align:right;">Shop</th>
+          <th>Colour</th><th>Unit</th><th style="text-align:right;">Price</th><th>Notes</th>
+        </tr></thead><tbody>${tableRows}</tbody></table>
+        <div style="margin-top:32px;padding-top:12px;border-top:2px solid #f97316;display:flex;justify-content:space-between;font-size:10px;color:#aaa;">
+          <span>Tri Coast Home Services — Confidential</span>
+          <span>Generated ${new Date().toLocaleDateString('en-CA')}</span>
+        </div>
+      </div>
+      <script>window.onload = function(){ window.print(); window.onafterprint = function(){ window.close(); }; }</script>
+    </body></html>`;
+
+    const win = window.open('', '_blank');
+    win.document.write(html);
+    win.document.close();
+  };
+
   const exportCSV = () => {
     const brandHeader = [
       [`"TRI COAST HOME SERVICES"`],
@@ -81,7 +140,7 @@ export default function RoughMaterialDetail({ listId, onBack }) {
           </div>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" className="gap-1.5 text-xs shrink-0" onClick={() => window.print()}>
+          <Button variant="outline" size="sm" className="gap-1.5 text-xs shrink-0" onClick={handlePrint}>
             <Printer className="w-3.5 h-3.5" /> Print
           </Button>
           <Button variant="outline" size="sm" className="gap-1.5 text-xs shrink-0" onClick={exportCSV}>
