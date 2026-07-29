@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileText, Copy, Package, MoreHorizontal, Trash2, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { FileText, Copy, Package, MoreHorizontal, Trash2, Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
@@ -50,10 +50,7 @@ export default function QuoteRow({
               <DropdownMenuItem onClick={() => navigate(`/quote/${q.id}`)}><FileText className="w-4 h-4 mr-2" /> Open</DropdownMenuItem>
               <DropdownMenuItem onClick={() => navigate(`/quote-preview/${q.id}`)}><Eye className="w-4 h-4 mr-2" /> Preview</DropdownMenuItem>
               <DropdownMenuItem onClick={() => duplicateMutation.mutate(q)}><Copy className="w-4 h-4 mr-2" /> Duplicate</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => !addOnMutation.isPending && addOnMutation.mutate(q)} disabled={addOnMutation.isPending}>
-                {addOnMutation.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <FileText className="w-4 h-4 mr-2" />}
-                {addOnMutation.isPending ? 'Creating...' : 'Add-on Contract'}
-              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => addOnMutation.mutate(q)}><FileText className="w-4 h-4 mr-2" /> Add-on Contract</DropdownMenuItem>
               <DropdownMenuItem onClick={() => navigate(`/material-order/${q.id}`)}><Package className="w-4 h-4 mr-2" /> Material Order</DropdownMenuItem>
               {(isSalesRep || !['Sent', 'Sold', 'Sold Paid in Full'].includes(q.status) || q.is_active === false) && (
                 <DropdownMenuItem onClick={() => {

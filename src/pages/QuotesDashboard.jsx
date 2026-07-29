@@ -18,7 +18,6 @@ import { Card } from '@/components/ui/card';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { formatCurrency, generateQuoteNumber } from '@/lib/quoteUtils';
-import { toast } from '@/components/ui/use-toast';
 
 const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Flagged'];
 const QUOTE_STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'];
@@ -179,13 +178,6 @@ export default function QuotesDashboard() {
         approval_status, approval_notes, approved_by, approval_requested_at,
         scheduling_notified, scheduling_ready, scheduling_ready_checked_at, scheduling_ready_missing,
         trade_start_dates, materials_completion_notified,
-        pm_checklist, voc_review_status, voc_review_requested_at, voc_review_responded_at,
-        voc_customer_email_sent, voc_customer_email_sent_at,
-        called_customer, called_customer_at, called_customer_by,
-        called_tentative_start, called_tentative_start_at, called_tentative_start_by,
-        called_confirmed_start, called_confirmed_start_at, called_confirmed_start_by,
-        scheduling_notes, after_sold_notes, cancellation_reason, cancellation_reason_category,
-        cancelled_at, cancelled_by,
         ...rest } = quote;
       const newQuote = await base44.entities.Quote.create({
         ...rest,
@@ -195,19 +187,17 @@ export default function QuotesDashboard() {
         quote_date: new Date().toISOString().split('T')[0],
         approval_status: 'not_required',
         service_total: 0, material_total: 0, management_fee: 0, subtotal: 0, total: 0, monthly_loan_estimate: 0, commission_amount: 0,
-        sold_date: null, consultant_paid: false, consultant_paid_date: null, consultant_paid_by: null,
-        materials_completion_notified: false, scheduling_notified: false,
       });
-      const [services, materials] = await Promise.all([
-        base44.entities.ServiceLineItem.filter({ quote_id: id }),
-        base44.entities.MaterialLineItem.filter({ quote_id: id }),
-      ]);
-      const cleanedServices = services.map(({ id: sid, created_date: scd, updated_date: sud, created_by: scb, created_by_id: scbi, ...sRest }) => ({ ...sRest, quote_id: newQuote.id }));
-      const cleanedMaterials = materials.map(({ id: mid, created_date: mcd, updated_date: mud, created_by: mcb, created_by_id: mcbi, ...mRest }) => ({ ...mRest, quote_id: newQuote.id, po_sent_date: null, po_sent_to: null }));
-      await Promise.all([
-        cleanedServices.length > 0 ? base44.entities.ServiceLineItem.bulkCreate(cleanedServices) : Promise.resolve(),
-        cleanedMaterials.length > 0 ? base44.entities.MaterialLineItem.bulkCreate(cleanedMaterials) : Promise.resolve(),
-      ]);
+      const services = await base44.entities.ServiceLineItem.filter({ quote_id: id });
+      for (const s of services) {
+        const { id: sid, created_date: scd, updated_date: sud, created_by: scb, ...sRest } = s;
+        await base44.entities.ServiceLineItem.create({ ...sRest, quote_id: newQuote.id });
+      }
+      const materials = await base44.entities.MaterialLineItem.filter({ quote_id: id });
+      for (const m of materials) {
+        const { id: mid, created_date: mcd, updated_date: mud, created_by: mcb, ...mRest } = m;
+        await base44.entities.MaterialLineItem.create({ ...mRest, quote_id: newQuote.id });
+      }
       // Return parent services along with the new quote so we can show the credit dialog
       return { newQuote, parentServices: services };
     },
@@ -220,10 +210,6 @@ export default function QuotesDashboard() {
       } else {
         navigate(`/quote/${newQuote.id}`);
       }
-    },
-    onError: (error) => {
-      console.error('Add-on contract creation failed:', error);
-      toast({ title: 'Error', description: 'Failed to create add-on contract — please try again.', variant: 'destructive' });
     },
   });
 
