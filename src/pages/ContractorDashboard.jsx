@@ -19,6 +19,7 @@ import JobInstallerAssigner from '@/components/contractors/JobInstallerAssigner'
 import JobCompletionChecklist from '@/components/contractors/JobCompletionChecklist';
 import DailyWorkLog from '@/components/contractors/DailyWorkLog';
 import JobIssueReporter from '@/components/contractors/JobIssueReporter';
+import JobTimeline from '@/components/contractors/JobTimeline';
 
 const SCOPE_COLORS = {
   Labour: { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200', dot: 'bg-amber-500' },
@@ -86,7 +87,16 @@ function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs
                   <MapPin className="w-3 h-3" />{quote.customer_address}
                 </span>
               )}
-              {quote.job_start_date && (
+              {assignedTrades.map(trade => {
+                const entry = quote.trade_start_dates?.[trade];
+                const dateStr = typeof entry === 'object' ? entry?.date : entry;
+                return dateStr ? (
+                  <span key={trade} className="flex items-center gap-1 text-xs text-muted-foreground">
+                    <Calendar className="w-3 h-3" />{trade}: {format(new Date(dateStr), 'MMM d, yyyy')}
+                  </span>
+                ) : null;
+              })}
+              {!assignedTrades.some(trade => { const e = quote.trade_start_dates?.[trade]; return typeof e === 'object' ? e?.date : e; }) && quote.job_start_date && (
                 <span className="flex items-center gap-1 text-xs text-muted-foreground">
                   <Calendar className="w-3 h-3" />Start: {format(new Date(quote.job_start_date), 'MMM d, yyyy')}
                 </span>
@@ -313,7 +323,7 @@ function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs
 export default function ContractorDashboard() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const [mainTab, setMainTab] = useState('active'); // 'active' | 'upcoming' | 'availability'
+  const [mainTab, setMainTab] = useState('active'); // 'active' | 'upcoming' | 'timeline' | 'availability'
   const [statusTab, setStatusTab] = useState('active');
   const [previewScope, setPreviewScope] = useState(null);
   const [uploadingQuoteId, setUploadingQuoteId] = useState(null);
@@ -492,17 +502,28 @@ export default function ContractorDashboard() {
             <p className="text-sm text-muted-foreground">{quotes.length} total project{quotes.length !== 1 ? 's' : ''}</p>
           </div>
         </div>
-        <Button
-          variant={mainTab === 'availability' ? 'default' : 'outline'}
-          size="sm"
-          onClick={() => setMainTab(t => t === 'availability' ? 'active' : 'availability')}
-        >
-          <BarChart3 className="w-4 h-4 mr-1" /> Availability
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            variant={mainTab === 'timeline' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setMainTab(t => t === 'timeline' ? 'active' : 'timeline')}
+          >
+            <Calendar className="w-4 h-4 mr-1" /> Timeline
+          </Button>
+          <Button
+            variant={mainTab === 'availability' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setMainTab(t => t === 'availability' ? 'active' : 'availability')}
+          >
+            <BarChart3 className="w-4 h-4 mr-1" /> Availability
+          </Button>
+        </div>
       </div>
 
       {mainTab === 'availability' ? (
         <ContractorAvailability subcontractor={resolvedSubcontractor} />
+      ) : mainTab === 'timeline' ? (
+        <JobTimeline quotes={quotes} contractorLookupName={contractorLookupName} />
       ) : (
         <>
           {/* Status Tabs */}
