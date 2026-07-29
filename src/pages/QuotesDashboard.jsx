@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { toast } from 'sonner';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -178,6 +179,13 @@ export default function QuotesDashboard() {
         approval_status, approval_notes, approved_by, approval_requested_at,
         scheduling_notified, scheduling_ready, scheduling_ready_checked_at, scheduling_ready_missing,
         trade_start_dates, materials_completion_notified,
+        pm_checklist, voc_review_status, voc_review_requested_at, voc_review_responded_at,
+        voc_customer_email_sent, voc_customer_email_sent_at,
+        called_customer, called_customer_at, called_customer_by,
+        called_tentative_start, called_tentative_start_at, called_tentative_start_by,
+        called_confirmed_start, called_confirmed_start_at, called_confirmed_start_by,
+        scheduling_notes, after_sold_notes, cancellation_reason, cancellation_reason_category,
+        cancelled_at, cancelled_by,
         ...rest } = quote;
       const newQuote = await base44.entities.Quote.create({
         ...rest,
@@ -187,6 +195,8 @@ export default function QuotesDashboard() {
         quote_date: new Date().toISOString().split('T')[0],
         approval_status: 'not_required',
         service_total: 0, material_total: 0, management_fee: 0, subtotal: 0, total: 0, monthly_loan_estimate: 0, commission_amount: 0,
+        sold_date: null, consultant_paid: false, consultant_paid_date: null, consultant_paid_by: null,
+        materials_completion_notified: false, scheduling_notified: false,
       });
       const services = await base44.entities.ServiceLineItem.filter({ quote_id: id });
       for (const s of services) {
@@ -210,6 +220,10 @@ export default function QuotesDashboard() {
       } else {
         navigate(`/quote/${newQuote.id}`);
       }
+    },
+    onError: (error) => {
+      console.error('Add-on contract creation failed:', error);
+      toast.error('Failed to create add-on contract — please try again');
     },
   });
 
