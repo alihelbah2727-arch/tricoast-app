@@ -1,8 +1,11 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { CalendarClock, Building2, ArrowRight, AlertTriangle, ShieldCheck, BookOpen } from 'lucide-react';
+import MaterialCostBalanceWidget from '@/components/materialorders/MaterialCostBalanceWidget';
 
 const SCHEDULING_CARDS = [
   { title: 'Subcontractors', description: 'Manage subcontractor contacts and information', icon: Building2, path: '/subcontractors', color: 'bg-cyan-100 text-cyan-700' },
@@ -44,6 +47,30 @@ export default function OperationsDashboard() {
   const isDataAdmin = user?.role === 'data_admin';
 
   const showScheduling = isAdmin || isScheduling || isFinance || isDataAdmin;
+  const showMaterialBalance = isAdmin || isDataAdmin || isFinance;
+
+  const { data: allSoldQuotes = [] } = useQuery({
+    queryKey: ['ops-sold-quotes-material-balance'],
+    queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] } }, '-quote_date', 2000),
+    enabled: showMaterialBalance,
+    staleTime: 300000,
+  });
+
+  const { data: allMaterialLines = [] } = useQuery({
+    queryKey: ['ops-material-lines-balance'],
+    queryFn: () => base44.entities.MaterialLineItem.list('-created_date', 2000),
+    enabled: showMaterialBalance,
+    staleTime: 300000,
+  });
+
+  const groupedMaterials = useMemo(() => {
+    const groups = {};
+    allMaterialLines.forEach(m => {
+      if (!groups[m.quote_id]) groups[m.quote_id] = [];
+      groups[m.quote_id].push(m);
+    });
+    return groups;
+  }, [allMaterialLines]);
 
   return (
     <div className="space-y-8">
@@ -77,6 +104,12 @@ export default function OperationsDashboard() {
       )}
 
 
+
+      {showMaterialBalance && (
+        <section className="space-y-4">
+          <MaterialCostBalanceWidget quotes={allSoldQuotes} groupedMaterials={groupedMaterials} />
+        </section>
+      )}
 
       {/* SOPs & Training */}
       <section className="space-y-4">
