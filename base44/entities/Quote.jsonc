@@ -100,6 +100,11 @@
           "user_condition": {
             "role": "data_admin"
           }
+        },
+        {
+          "user_condition": {
+            "role": "subcontractor"
+          }
         }
       ]
     },
@@ -437,6 +442,14 @@
       "type": "object",
       "default": {},
       "description": "Map of trade name to assigned contractor/subcontractor name. e.g. { Labour: 'ABC Contractors', Plumbing: 'XYZ Plumbing' }",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "job_installers": {
+      "type": "object",
+      "default": {},
+      "description": "Map of trade name to assigned installer name, set by the contractor. e.g. { Labour: 'John Smith' }",
       "additionalProperties": {
         "type": "string"
       }
