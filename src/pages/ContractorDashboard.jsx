@@ -35,7 +35,7 @@ const STATUS_TABS = [
   { key: 'upcoming', label: 'Upcoming', statuses: ['Sent', 'Ready for Scheduling'] },
 ];
 
-function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs, quoteNotesMap, setQuoteNotesMap, contractorLookupName, uploadingQuoteId, handlePhotoUpload, handleDeletePhoto, setPreviewScope }) {
+function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs, contractorLookupName, uploadingQuoteId, handlePhotoUpload, handleDeletePhoto, setPreviewScope }) {
   const [expanded, setExpanded] = useState(false);
   const queryClient = useQueryClient();
 
@@ -50,7 +50,7 @@ function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs
   const quoteMaterials = allMaterials.filter(m => m.quote_id === quote.id && m.material);
   const quotePhotos = allAttachments.filter(a => a.quote_id === quote.id);
   const quoteScopeLogs = scopeLogs.filter(l => l.quote_id === quote.id);
-  const noteCount = (quoteNotesMap[quote.id] ?? quote.scheduling_notes ?? []).length;
+  const noteCount = (quote.scheduling_notes ?? []).length;
   const isUploading = uploadingQuoteId === quote.id;
 
   const handleMaterialReceived = async (materialId, checked) => {
@@ -263,11 +263,8 @@ function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs
             </div>
           )}
 
-          {/* Job Notes Thread */}
-          <JobNotesThread
-            quote={{ ...quote, scheduling_notes: quoteNotesMap[quote.id] ?? quote.scheduling_notes }}
-            onNoteAdded={(updatedNotes) => setQuoteNotesMap(prev => ({ ...prev, [quote.id]: updatedNotes }))}
-          />
+          {/* Job Messages Thread */}
+              <JobNotesThread quoteId={quote.id} quoteNumber={quote.quote_number} />
 
           {/* Footer */}
           <div className="px-5 py-3 bg-muted/20 border-t flex flex-wrap gap-4 text-xs text-muted-foreground">
@@ -288,7 +285,6 @@ export default function ContractorDashboard() {
   const [statusTab, setStatusTab] = useState('active');
   const [previewScope, setPreviewScope] = useState(null);
   const [uploadingQuoteId, setUploadingQuoteId] = useState(null);
-  const [quoteNotesMap, setQuoteNotesMap] = useState({});
 
   const { data: resolvedSubcontractor } = useQuery({
     queryKey: ['subcontractor-for-user', user?.email, user?.full_name],
@@ -379,7 +375,7 @@ export default function ContractorDashboard() {
 
   const isLoading = loadingItems || loadingQuotes || loadingMaterials;
 
-  const sharedCardProps = { assignedItems, allMaterials, allAttachments, scopeLogs, quoteNotesMap, setQuoteNotesMap, contractorLookupName, uploadingQuoteId, handlePhotoUpload, handleDeletePhoto, setPreviewScope };
+  const sharedCardProps = { assignedItems, allMaterials, allAttachments, scopeLogs, contractorLookupName, uploadingQuoteId, handlePhotoUpload, handleDeletePhoto, setPreviewScope };
 
   if (isLoading) {
     return (

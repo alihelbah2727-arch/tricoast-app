@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { format, formatDistanceToNow } from 'date-fns';
 import { X, User, Wrench, FileText, DollarSign, CheckCircle2, Clock, Package, CalendarDays, Activity, HardHat, AlertTriangle, ChevronDown, ChevronRight, ShieldCheck, AlertCircle, MessageSquare, Send, Loader2, Image, ExternalLink, PenLine, UserCog, Save, PhoneCall, CalendarClock, Mail, ArrowRight, ClipboardList } from 'lucide-react';
 import TradeContractorAssigner from '@/components/scheduling/TradeContractorAssigner';
+import JobMessagingThread from '@/components/scheduling/JobMessagingThread';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { formatCurrency } from '@/lib/quoteUtils';
@@ -54,8 +55,6 @@ export default function JobDetailDrawer({ quote, onClose }) {
   const quoteId = quote?.id;
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const [newComment, setNewComment] = useState('');
-  const [submittingComment, setSubmittingComment] = useState(false);
   const [editingPM, setEditingPM] = useState(false);
   const [pmName, setPmName] = useState(quote?.project_manager_name || '');
   const [pmEmail, setPmEmail] = useState(quote?.project_manager_email || '');
@@ -78,12 +77,6 @@ export default function JobDetailDrawer({ quote, onClose }) {
   const { data: activityLogs = [] } = useQuery({
     queryKey: ['drawer-activity', quoteId],
     queryFn: () => base44.entities.QuoteActivityLog.filter({ quote_id: quoteId }, '-created_date', 50),
-    enabled: !!quoteId,
-  });
-
-  const { data: comments = [] } = useQuery({
-    queryKey: ['drawer-comments', quoteId],
-    queryFn: () => base44.entities.QuoteComment.filter({ quote_id: quoteId }, '-created_date', 50),
     enabled: !!quoteId,
   });
 
@@ -118,20 +111,6 @@ export default function JobDetailDrawer({ quote, onClose }) {
     queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
     setSavingPM(false);
     setEditingPM(false);
-  };
-
-  const handleAddComment = async () => {
-    if (!newComment.trim()) return;
-    setSubmittingComment(true);
-    await base44.entities.QuoteComment.create({
-      quote_id: quoteId,
-      content: newComment.trim(),
-      author_name: user?.full_name || user?.email,
-      author_email: user?.email,
-    });
-    setNewComment('');
-    queryClient.invalidateQueries({ queryKey: ['drawer-comments', quoteId] });
-    setSubmittingComment(false);
   };
 
   const leadId = quote?.lead_id;
@@ -606,41 +585,9 @@ export default function JobDetailDrawer({ quote, onClose }) {
             </Section>
           )}
 
-          {/* Comments */}
-          <Section title={`Comments (${comments.length})`} icon={MessageSquare} defaultOpen={true}>
-            <div className="space-y-3">
-              {comments.length === 0 && (
-                <p className="text-xs text-muted-foreground italic">No comments yet.</p>
-              )}
-              {comments.map(c => (
-                <div key={c.id} className="text-xs bg-muted/30 rounded-lg p-2.5">
-                  <p className="text-foreground">{c.content}</p>
-                  <div className="flex items-center gap-2 mt-1 text-muted-foreground">
-                    <span className="font-medium">{c.author_name || c.author_email}</span>
-                    {c.created_date && <span>{format(new Date(c.created_date), 'MMM d, h:mm a')}</span>}
-                  </div>
-                </div>
-              ))}
-              {/* Compose */}
-              <div className="pt-2 border-t flex gap-2">
-                <Textarea
-                  placeholder="Add a comment..."
-                  value={newComment}
-                  onChange={e => setNewComment(e.target.value)}
-                  rows={2}
-                  className="text-xs resize-none flex-1"
-                  onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) handleAddComment(); }}
-                />
-                <Button
-                  size="icon"
-                  className="h-9 w-9 shrink-0 self-end"
-                  disabled={!newComment.trim() || submittingComment}
-                  onClick={handleAddComment}
-                >
-                  {submittingComment ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                </Button>
-              </div>
-            </div>
+          {/* Contractor Messaging Thread */}
+          <Section title="Contractor Messages" icon={MessageSquare} defaultOpen={true}>
+            <JobMessagingThread quoteId={quoteId} quoteNumber={quote.quote_number} />
           </Section>
 
           {/* Activity Log */}
