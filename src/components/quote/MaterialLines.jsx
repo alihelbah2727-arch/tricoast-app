@@ -189,7 +189,12 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
     // Check if an AFS Add-on already exists for this quote
     const existingAddons = await base44.entities.Quote.filter({ parent_quote_id: quoteId });
     const existingAfsAddon = existingAddons.find(q => q.renovation_type === 'AFS Add-on');
-    if (existingAfsAddon) return; // already created, don't duplicate
+    if (existingAfsAddon) {
+      toast.info('An AFS Add-on contract already exists for this quote.', {
+        action: { label: 'View', onClick: () => window.open(`/quote/${existingAfsAddon.id}`, '_blank') },
+      });
+      return;
+    }
 
     setCreatingAddon(true);
     try {
