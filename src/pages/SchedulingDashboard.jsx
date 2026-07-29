@@ -411,6 +411,11 @@ export default function SchedulingDashboard() {
   const allStores = useMemo(() => ['All', ...new Set(statusQuotes.map(q => q.store_name || q.store_number).filter(Boolean))].sort(), [statusQuotes]);
   const allDistricts = useMemo(() => ['All', ...new Set(statusQuotes.map(q => q.district).filter(Boolean))].sort(), [statusQuotes]);
 
+  const { data: quoteReports = [] } = useQuery({
+    queryKey: ['scheduling-quote-reports'],
+    queryFn: () => base44.entities.QuoteReport.list(null, 1000),
+  });
+
   const isActioned = (q) => {
     if (q.status === 'Sold Paid in Full') return true;
     // Check all reports for this quote (there may be duplicates)
@@ -420,11 +425,6 @@ export default function SchedulingDashboard() {
     const vals = Object.values(dates).filter(v => v);
     return vals.length > 0;
   };
-
-  const { data: quoteReports = [] } = useQuery({
-    queryKey: ['scheduling-quote-reports'],
-    queryFn: () => base44.entities.QuoteReport.list(null, 1000),
-  });
 
   const isCompleted = (q) => {
     if (q.status === 'Sold Paid in Full') return true;
