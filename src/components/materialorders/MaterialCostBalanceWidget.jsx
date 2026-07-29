@@ -1,9 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { Card } from '@/components/ui/card';
-import { TrendingUp, TrendingDown, Minus, ChevronDown, ChevronRight } from 'lucide-react';
+import { TrendingUp, TrendingDown, Minus, ChevronDown, ChevronRight, Search } from 'lucide-react';
+import { Input } from '@/components/ui/input';
 
 export default function MaterialCostBalanceWidget({ quotes, groupedMaterials }) {
-  const projects = useMemo(() => {
+  const [search, setSearch] = useState('');
+  const [showAll, setShowAll] = useState(false);
+
+  const allProjects = useMemo(() => {
     return quotes
       .filter(q => groupedMaterials[q.id]?.length > 0)
       .map(q => {
@@ -14,19 +18,39 @@ export default function MaterialCostBalanceWidget({ quotes, groupedMaterials }) 
         return { quote: q, totalAllowance, totalRetail, balance };
       })
       .filter(p => p.totalAllowance > 0 || p.totalRetail > 0)
-      .sort((a, b) => Math.abs(b.balance) - Math.abs(a.balance))
-      .slice(0, 10);
+      .sort((a, b) => Math.abs(b.balance) - Math.abs(a.balance));
   }, [quotes, groupedMaterials]);
 
-  const grandTotalAllowance = useMemo(() => projects.reduce((s, p) => s + p.totalAllowance, 0), [projects]);
-  const grandTotalRetail = useMemo(() => projects.reduce((s, p) => s + p.totalRetail, 0), [projects]);
+  const projects = useMemo(() => {
+    const q = search.toLowerCase();
+    const filtered = q
+      ? allProjects.filter(p =>
+          p.quote.customer_name?.toLowerCase().includes(q) ||
+          p.quote.quote_number?.toLowerCase().includes(q)
+        )
+      : allProjects;
+    return showAll ? filtered : filtered.slice(0, 10);
+  }, [allProjects, search, showAll]);
+
+  const visibleTotal = useMemo(() => {
+    const q = search.toLowerCase();
+    return q
+      ? allProjects.filter(p =>
+          p.quote.customer_name?.toLowerCase().includes(q) ||
+          p.quote.quote_number?.toLowerCase().includes(q)
+        )
+      : allProjects;
+  }, [allProjects, search]);
+
+  const grandTotalAllowance = useMemo(() => visibleTotal.reduce((s, p) => s + p.totalAllowance, 0), [visibleTotal]);
+  const grandTotalRetail = useMemo(() => visibleTotal.reduce((s, p) => s + p.totalRetail, 0), [visibleTotal]);
   const grandBalance = grandTotalRetail - grandTotalAllowance;
 
   const fmt = (n) => n.toLocaleString('en-CA', { style: 'currency', currency: 'CAD', minimumFractionDigits: 2 });
 
   const [open, setOpen] = useState(false);
 
-  if (projects.length === 0) return null;
+  if (allProjects.length === 0) return null;
 
   return (
     <Card className="p-5 mb-6">
@@ -55,6 +79,18 @@ export default function MaterialCostBalanceWidget({ quotes, groupedMaterials }) 
 
       {open && (
         <div className="mt-4">
+          <div className="flex items-center gap-2 mb-3">
+            <div className="relative flex-1 max-w-xs">
+              <Search className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-muted-foreground" />
+              <Input
+                value={search}
+                onChange={e => { setSearch(e.target.value); setShowAll(false); }}
+                placeholder="Search by quote # or customer..."
+                className="pl-8 h-8 text-xs"
+              />
+            </div>
+            <span className="text-xs text-muted-foreground">{visibleTotal.length} project{visibleTotal.length !== 1 ? 's' : ''}</span>
+          </div>
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
@@ -96,7 +132,15 @@ export default function MaterialCostBalanceWidget({ quotes, groupedMaterials }) 
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-muted-foreground mt-2">Showing top 10 projects by balance magnitude. Balance = Retail − Allowance (positive = customer owes more than allowance covers).</p>
+          {visibleTotal.length > 10 && (
+            <button
+              className="mt-2 text-xs text-primary hover:underline w-full text-center"
+              onClick={() => setShowAll(v => !v)}
+            >
+              {showAll ? 'Show less' : `Show all ${visibleTotal.length} projects`}
+            </button>
+          )}
+          <p className="text-xs text-muted-foreground mt-2">Balance = Retail − Allowance (positive = customer owes more than allowance covers).</p>
         </div>
       )}
     </Card>
