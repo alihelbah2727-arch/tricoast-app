@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ShieldCheck, CheckCircle2, XCircle, Clock, Loader2, ExternalLink } from 'lucide-react';
+import CommentPopover from '@/components/approvals/CommentPopover';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 
@@ -95,11 +96,17 @@ export default function POPendingApprovals() {
                     <p className="text-xs text-muted-foreground mt-0.5">
                       Submitted by {po.approval_requested_by || '—'} · {fmtDate(po.approval_requested_at)}
                     </p>
-                    {(po.notes || po.approval_notes) && (
-                      <p className="text-xs text-muted-foreground italic mt-0.5">
-                        Comments: {po.notes || po.approval_notes}
-                      </p>
-                    )}
+                    <div className="flex items-center gap-1.5 mt-1">
+                      <span className="text-xs text-muted-foreground">Comments:</span>
+                      <CommentPopover
+                        comment={po.approval_notes}
+                        onSave={async (val) => {
+                          await base44.entities.MaterialOrder.update(po.id, { approval_notes: val });
+                          queryClient.invalidateQueries({ queryKey: ['po-pending-approvals'] });
+                        }}
+                      />
+                      {po.approval_notes && <span className="text-xs text-muted-foreground italic truncate max-w-[200px]">{po.approval_notes}</span>}
+                    </div>
 
                     {isAdminOrFinance && (
                       <div className="mt-3 flex flex-wrap gap-2">

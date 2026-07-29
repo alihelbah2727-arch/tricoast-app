@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Check, X, ExternalLink, ClipboardList } from 'lucide-react';
 import { format } from 'date-fns';
 import ApprovalPill from '@/components/ApprovalPill';
+import CommentPopover from '@/components/approvals/CommentPopover';
 import { useAuth } from '@/lib/AuthContext';
 
 export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
@@ -122,10 +123,13 @@ export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
                         <td className="px-4 py-3 text-center">
                           <ApprovalPill status={statusLabel(q.approval_status)} />
                         </td>
-                        <td className="px-4 py-3 text-sm text-muted-foreground max-w-[180px]">
-                          {q.approval_notes ? (
-                            <span className="italic truncate block" title={q.approval_notes}>{q.approval_notes}</span>
-                          ) : '—'}
+                        <td className="px-4 py-3 w-16">
+                          <CommentPopover
+                            comment={q.approval_notes}
+                            onSave={async (val) => {
+                              await updateQuote.mutateAsync({ id: q.id, data: { approval_notes: val } });
+                            }}
+                          />
                         </td>
                         <td className="px-4 py-3 text-right">
                           <div className="flex gap-1.5 justify-end">
@@ -193,11 +197,16 @@ export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
                       {format(new Date(q.approval_requested_at), 'MMM d, yyyy')}
                     </div>
                   )}
-                  {q.approval_notes && (
-                    <div className="text-xs text-muted-foreground italic">
-                      Comments: {q.approval_notes}
-                    </div>
-                  )}
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs text-muted-foreground">Comments:</span>
+                    <CommentPopover
+                      comment={q.approval_notes}
+                      onSave={async (val) => {
+                        await updateQuote.mutateAsync({ id: q.id, data: { approval_notes: val } });
+                      }}
+                    />
+                    {q.approval_notes && <span className="text-xs text-muted-foreground italic truncate max-w-[140px]">{q.approval_notes}</span>}
+                  </div>
                   {q.approval_status === 'pending_approval' && (
                     <div className="flex gap-2 pt-2 border-t">
                       <Button size="sm" className="flex-1 h-8 text-xs gap-1 text-emerald-600 border-emerald-200 bg-emerald-50 border hover:bg-emerald-100" onClick={() => handleApprove(q)}>

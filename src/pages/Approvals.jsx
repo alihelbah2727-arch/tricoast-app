@@ -15,6 +15,7 @@ import ApprovalPill from '@/components/ApprovalPill';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import ApprovalsMetrics from '@/components/approvals/ApprovalsMetrics';
+import CommentPopover from '@/components/approvals/CommentPopover';
 import VocPerformanceCard from '@/components/dashboard/VocPerformanceCard';
 import QuoteApprovalsTab from '@/components/approvals/QuoteApprovalsTab';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
@@ -444,10 +445,14 @@ export default function Approvals() {
                               <td className="px-4 py-3 text-sm text-muted-foreground w-28">
                                  {line.created_date ? format(new Date(line.created_date), 'MMM d, yyyy') : '—'}
                                </td>
-                               <td className="px-4 py-3 text-sm text-muted-foreground w-36 max-w-[144px]">
-                                 {line.contractor_notes ? (
-                                   <span className="italic truncate block" title={line.contractor_notes}>{line.contractor_notes}</span>
-                                 ) : '—'}
+                               <td className="px-4 py-3 w-16">
+                                 <CommentPopover
+                                   comment={line.contractor_notes}
+                                   onSave={async (val) => {
+                                     await base44.entities.ServiceLineItem.update(line.id, { contractor_notes: val });
+                                     queryClient.invalidateQueries({ queryKey: ['customLines'] });
+                                   }}
+                                 />
                                </td>
                                <td className="px-4 py-3 text-right w-40 shrink-0">
                                 <div className="flex gap-1.5 justify-end flex-wrap">
@@ -509,11 +514,17 @@ export default function Approvals() {
                             <p className="font-medium">{line.created_date ? format(new Date(line.created_date), 'MMM d') : '—'}</p>
                           </div>
                           </div>
-                          {line.contractor_notes && (
-                          <div className="text-xs text-muted-foreground italic">
-                            Comments: {line.contractor_notes}
+                          <div className="flex items-center gap-1.5 pt-1">
+                            <span className="text-xs text-muted-foreground">Comments:</span>
+                            <CommentPopover
+                              comment={line.contractor_notes}
+                              onSave={async (val) => {
+                                await base44.entities.ServiceLineItem.update(line.id, { contractor_notes: val });
+                                queryClient.invalidateQueries({ queryKey: ['customLines'] });
+                              }}
+                            />
+                            {line.contractor_notes && <span className="text-xs text-muted-foreground italic truncate max-w-[140px]">{line.contractor_notes}</span>}
                           </div>
-                          )}
                         <div className="flex gap-2 pt-2 border-t">
                           {line.approval_status === 'Pending' && (
                             <>
@@ -579,8 +590,17 @@ export default function Approvals() {
                         {review.renovation_type && <div>Renovation: {review.renovation_type}</div>}
                         {review.customer_address && <div>{review.customer_address}</div>}
                         <div>Requested by: {review.requested_by_name || review.requested_by_email} · {review.created_date ? format(new Date(review.created_date), 'MMM d, yyyy h:mm a') : '—'}</div>
-                         {review.notes && <div className="mt-1 italic">Comments: {review.notes}</div>}
-                         {review.admin_notes && <div className="mt-1 italic text-foreground/70">Admin Notes: {review.admin_notes}</div>}
+                         <div className="flex items-center gap-1.5 mt-1">
+                           <span className="text-xs">Admin Notes:</span>
+                           <CommentPopover
+                             comment={review.admin_notes}
+                             onSave={async (val) => {
+                               await base44.entities.ScopeReview.update(review.id, { admin_notes: val });
+                               refetchScopeReviews();
+                             }}
+                           />
+                           {review.admin_notes && <span className="italic text-foreground/70 truncate max-w-[160px]">{review.admin_notes}</span>}
+                         </div>
                         {(() => {
                           const nm = getNetMargin(review.quote_id);
                           if (!nm) return null;
