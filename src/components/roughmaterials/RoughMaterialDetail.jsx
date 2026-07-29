@@ -88,32 +88,33 @@ export default function RoughMaterialDetail({ listId, onBack }) {
         </div>
       </div>
 
-      {/* Branded print header — hidden on screen, visible on print */}
-      <div className="hidden print:block px-8 py-6 border-b">
-        <div className="flex items-start justify-between mb-4">
+      {/* Branded header — visible on screen and print */}
+      <div className="px-6 py-4 border-b bg-white">
+        <div className="flex items-start justify-between mb-3">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">TRI COAST HOME SERVICES</h1>
-            <p className="text-sm text-gray-500 mt-0.5">tricoasthomeservices.com</p>
+            <h1 className="text-lg font-bold text-gray-900 tracking-tight">TRI COAST HOME SERVICES</h1>
+            <p className="text-xs text-gray-400 mt-0.5">tricoasthomeservices.com</p>
           </div>
-          <div className="text-right text-sm text-gray-600">
-            <p className="font-semibold text-base text-gray-900">Rough Materials List</p>
-            <p>Date: {list.date_created}</p>
-            <p>Prepared by: {list.created_by}</p>
+          <div className="text-right text-xs text-gray-500">
+            <p className="font-semibold text-sm text-gray-800">Rough Materials List</p>
+            {list.date_created && <p>Date: {list.date_created}</p>}
+            {list.created_by && <p>Prepared by: {list.created_by}</p>}
           </div>
         </div>
-        <div className="border-t-2 border-orange-500 pt-4 grid grid-cols-3 gap-4 text-sm">
+        <div className="h-0.5 bg-orange-500 mb-3" />
+        <div className="flex gap-8 text-xs">
           <div>
-            <p className="text-xs uppercase tracking-wide text-gray-400 font-semibold">Customer</p>
+            <p className="uppercase tracking-wide text-gray-400 font-semibold text-[10px]">Customer</p>
             <p className="font-semibold text-gray-900">{list.customer_name}</p>
           </div>
           {list.quote_number && (
             <div>
-              <p className="text-xs uppercase tracking-wide text-gray-400 font-semibold">Quote #</p>
+              <p className="uppercase tracking-wide text-gray-400 font-semibold text-[10px]">Quote #</p>
               <p className="font-semibold text-gray-900">{list.quote_number}</p>
             </div>
           )}
           <div>
-            <p className="text-xs uppercase tracking-wide text-gray-400 font-semibold">Total Items</p>
+            <p className="uppercase tracking-wide text-gray-400 font-semibold text-[10px]">Total Items</p>
             <p className="font-semibold text-gray-900">{items.length}</p>
           </div>
         </div>
@@ -123,16 +124,16 @@ export default function RoughMaterialDetail({ listId, onBack }) {
         <div className="border rounded-lg overflow-hidden">
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-muted/50 text-xs text-muted-foreground">
-                <th className="text-left px-3 py-2 font-medium w-8">#</th>
-                <th className="text-left px-3 py-2 font-medium">Description</th>
-                <th className="text-left px-3 py-2 font-medium">SKU</th>
-                <th className="text-right px-3 py-2 font-medium w-16">Store</th>
-                <th className="text-right px-3 py-2 font-medium w-16">Shop</th>
-                <th className="text-left px-3 py-2 font-medium">Colour</th>
-                <th className="text-left px-3 py-2 font-medium w-16">Unit</th>
-                <th className="text-right px-3 py-2 font-medium w-20">Price</th>
-                <th className="text-left px-3 py-2 font-medium">Notes</th>
+              <tr className="bg-orange-500 text-xs text-white">
+                <th className="text-left px-3 py-2 font-semibold w-8">#</th>
+                <th className="text-left px-3 py-2 font-semibold">Description</th>
+                <th className="text-left px-3 py-2 font-semibold">SKU</th>
+                <th className="text-right px-3 py-2 font-semibold w-16">Store</th>
+                <th className="text-right px-3 py-2 font-semibold w-16">Shop</th>
+                <th className="text-left px-3 py-2 font-semibold">Colour</th>
+                <th className="text-left px-3 py-2 font-semibold w-16">Unit</th>
+                <th className="text-right px-3 py-2 font-semibold w-20">Price</th>
+                <th className="text-left px-3 py-2 font-semibold">Notes</th>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -154,7 +155,7 @@ export default function RoughMaterialDetail({ listId, onBack }) {
         </div>
         <p className="text-xs text-muted-foreground mt-2 print:hidden">{items.length} items total</p>
         {/* Print footer */}
-        <div className="hidden print:block mt-8 pt-4 border-t-2 border-orange-500 flex justify-between text-xs text-gray-400">
+        <div className="hidden print:flex mt-8 pt-4 border-t-2 border-orange-500 justify-between text-xs text-gray-400">
           <span>Tri Coast Home Services — Confidential</span>
           <span>Generated {new Date().toLocaleDateString('en-CA')}</span>
         </div>
