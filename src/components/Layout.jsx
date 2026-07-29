@@ -7,6 +7,7 @@ import NotificationBell from '@/components/NotificationBell';
 import GlobalSearch from '@/components/GlobalSearch';
 import { CommentSidebarProvider } from '@/lib/CommentSidebarContext';
 import CommentSidebar from '@/components/CommentSidebar';
+import AIAssistantWidget from '@/components/AIAssistantWidget';
 
 // Nav groups definition — each group can be a direct link or a dropdown
 const NAV_GROUPS = [
@@ -396,6 +397,7 @@ export default function Layout() {
         </main>
 
         <div className="print-hide"><CommentSidebar /></div>
+        <AIAssistantWidget />
       </div>
     </CommentSidebarProvider>
   );
