@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Calendar, Users, CheckCircle2, Clock, AlertCircle, Pencil } from 'lucide-react';
+import { Calendar, Users, CheckCircle2, Clock, AlertCircle, Pencil, TrendingUp, Briefcase, Star } from 'lucide-react';
 import AvailabilityOverrideDialog from '@/components/contractors/AvailabilityOverrideDialog';
 import { format, addWeeks, startOfWeek, endOfWeek, isWithinInterval, parseISO } from 'date-fns';
 
@@ -121,6 +121,12 @@ export default function ContractorAvailability({ subcontractor }) {
     );
   }
 
+  const available = contractorAvailability.filter(c => c.availabilityStatus === 'available').length;
+  const limited = contractorAvailability.filter(c => c.availabilityStatus === 'limited').length;
+  const full = contractorAvailability.filter(c => c.availabilityStatus === 'full').length;
+  const totalJobsAll = contractorAvailability.reduce((sum, c) => sum + c.totalJobs, 0);
+  const busiestInstaller = contractorAvailability.reduce((best, c) => (!best || c.totalJobs > best.totalJobs ? c : best), null);
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -134,6 +140,44 @@ export default function ContractorAvailability({ subcontractor }) {
           </div>
         </div>
       </div>
+
+      {/* Metrics Strip */}
+      {contractorAvailability.length > 0 && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="rounded-xl border px-4 py-3 bg-emerald-50 border-emerald-200">
+            <div className="flex items-center gap-1.5 mb-1">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+              <span className="text-xs font-medium text-emerald-700">Available</span>
+            </div>
+            <p className="text-2xl font-bold text-emerald-700">{available}</p>
+            <p className="text-xs text-emerald-600 opacity-70">of {installers.length} installers</p>
+          </div>
+          <div className="rounded-xl border px-4 py-3 bg-amber-50 border-amber-200">
+            <div className="flex items-center gap-1.5 mb-1">
+              <Clock className="w-3.5 h-3.5 text-amber-600" />
+              <span className="text-xs font-medium text-amber-700">Limited</span>
+            </div>
+            <p className="text-2xl font-bold text-amber-700">{limited}</p>
+            <p className="text-xs text-amber-600 opacity-70">high demand</p>
+          </div>
+          <div className="rounded-xl border px-4 py-3 bg-red-50 border-red-200">
+            <div className="flex items-center gap-1.5 mb-1">
+              <AlertCircle className="w-3.5 h-3.5 text-red-600" />
+              <span className="text-xs font-medium text-red-700">Fully Booked</span>
+            </div>
+            <p className="text-2xl font-bold text-red-700">{full}</p>
+            <p className="text-xs text-red-600 opacity-70">unavailable</p>
+          </div>
+          <div className="rounded-xl border px-4 py-3 bg-blue-50 border-blue-200">
+            <div className="flex items-center gap-1.5 mb-1">
+              <TrendingUp className="w-3.5 h-3.5 text-blue-600" />
+              <span className="text-xs font-medium text-blue-700">Busiest</span>
+            </div>
+            <p className="text-sm font-bold text-blue-700 truncate">{busiestInstaller?.contractor.name || '—'}</p>
+            <p className="text-xs text-blue-600 opacity-70">{busiestInstaller ? `${busiestInstaller.totalJobs} jobs (4 wks)` : 'no data'}</p>
+          </div>
+        </div>
+      )}
 
       {/* Legend */}
       <div className="flex gap-4 text-xs">
