@@ -44,51 +44,56 @@
     "quote_id"
   ],
   "rls": {
-    "create": {
-      "$or": [
-        {
-          "data.quote_id": {
-            "$exists": true
-          }
-        },
-        {
-          "user_condition": {
-            "role": {
-              "$in": [
-                "admin",
-                "sales_manager",
-                "project_manager"
-              ]
-            }
-          }
-        }
-      ]
-    },
+    "create": true,
     "read": {
       "$or": [
         {
-          "data.quote_id": {
-            "$exists": true
+          "data.saved_by_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
           }
         },
         {
           "user_condition": {
-            "role": {
-              "$in": [
-                "admin",
-                "sales_manager",
-                "project_manager"
-              ]
-            }
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
           }
         }
       ]
     },
     "update": false,
     "delete": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "data.saved_by_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
     }
   }
 }
