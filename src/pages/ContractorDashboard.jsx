@@ -1,12 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
-import { Wrench, MapPin, Calendar, User, CheckCircle2, Clock, AlertCircle, Package, Camera, Loader2, ExternalLink, Trash2, BarChart3, FileText, X } from 'lucide-react';
+import {
+  Wrench, MapPin, Calendar, User, CheckCircle2, Clock, AlertCircle,
+  Package, Camera, Loader2, ExternalLink, Trash2, BarChart3, FileText,
+  X, ChevronDown, ChevronUp, MessageSquare
+} from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import ContractorAvailability from '@/components/contractors/ContractorAvailability';
@@ -27,17 +30,270 @@ const STATUS_CONFIG = {
   'Sent': { icon: AlertCircle, color: 'text-slate-600', bg: 'bg-slate-50', label: 'Sent' },
 };
 
+const STATUS_TABS = [
+  { key: 'active', label: 'Active', statuses: ['Sold', 'Sold Paid in Full'] },
+  { key: 'upcoming', label: 'Upcoming', statuses: ['Sent', 'Ready for Scheduling'] },
+];
+
+function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs, quoteNotesMap, setQuoteNotesMap, contractorLookupName, uploadingQuoteId, handlePhotoUpload, handleDeletePhoto, setPreviewScope }) {
+  const [expanded, setExpanded] = useState(false);
+  const queryClient = useQueryClient();
+
+  const statusConfig = STATUS_CONFIG[quote.status] || STATUS_CONFIG['Sold'];
+  const StatusIcon = statusConfig.icon;
+
+  const assignedTrades = Object.entries(quote.trade_contractors || {})
+    .filter(([, name]) => name && name.toLowerCase() === contractorLookupName?.toLowerCase())
+    .map(([trade]) => trade);
+
+  const items = assignedItems.filter(i => i.quote_id === quote.id);
+  const quoteMaterials = allMaterials.filter(m => m.quote_id === quote.id && m.material);
+  const quotePhotos = allAttachments.filter(a => a.quote_id === quote.id);
+  const quoteScopeLogs = scopeLogs.filter(l => l.quote_id === quote.id);
+  const noteCount = (quoteNotesMap[quote.id] ?? quote.scheduling_notes ?? []).length;
+  const isUploading = uploadingQuoteId === quote.id;
+
+  const handleMaterialReceived = async (materialId, checked) => {
+    await base44.entities.MaterialLineItem.update(materialId, { received_on_site: checked });
+    queryClient.invalidateQueries({ queryKey: ['contractorMaterials'] });
+  };
+
+  return (
+    <Card className="overflow-hidden">
+      {/* Compact Header — always visible */}
+      <button
+        className="w-full text-left px-5 py-4 flex items-center justify-between gap-3 hover:bg-muted/20 transition-colors"
+        onClick={() => setExpanded(e => !e)}
+      >
+        <div className="flex items-center gap-3 flex-1 min-w-0">
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-mono text-sm font-bold text-primary">{quote.quote_number}</span>
+              <span className="text-muted-foreground text-xs">·</span>
+              <span className="text-sm font-semibold text-foreground truncate">{quote.customer_name}</span>
+              {quote.renovation_type && (
+                <span className="text-xs text-muted-foreground truncate hidden sm:inline">{quote.renovation_type}</span>
+              )}
+            </div>
+            <div className="flex items-center gap-3 mt-0.5 flex-wrap">
+              {quote.customer_address && (
+                <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <MapPin className="w-3 h-3" />{quote.customer_address}
+                </span>
+              )}
+              {quote.job_start_date && (
+                <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <Calendar className="w-3 h-3" />Start: {format(new Date(quote.job_start_date), 'MMM d, yyyy')}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          {/* Trade badges */}
+          <div className="hidden sm:flex gap-1">
+            {assignedTrades.map(trade => (
+              <span key={trade} className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold border ${SCOPE_COLORS[trade]?.bg || 'bg-muted'} ${SCOPE_COLORS[trade]?.text || 'text-foreground'} ${SCOPE_COLORS[trade]?.border || 'border-border'}`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${SCOPE_COLORS[trade]?.dot || 'bg-gray-400'}`} />
+                {trade}
+              </span>
+            ))}
+          </div>
+          {/* Status pill */}
+          <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ${statusConfig.bg} ${statusConfig.color}`}>
+            <StatusIcon className="w-3 h-3" />{statusConfig.label}
+          </span>
+          {/* Quick stats */}
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            {noteCount > 0 && (
+              <span className="flex items-center gap-0.5"><MessageSquare className="w-3 h-3" />{noteCount}</span>
+            )}
+            {quotePhotos.length > 0 && (
+              <span className="flex items-center gap-0.5"><Camera className="w-3 h-3" />{quotePhotos.length}</span>
+            )}
+          </div>
+          {expanded ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+        </div>
+      </button>
+
+      {/* Expanded Detail */}
+      {expanded && (
+        <div className="border-t">
+          {/* Scope Items */}
+          <div className="divide-y">
+            {assignedTrades.map(trade => {
+              const tradeColor = SCOPE_COLORS[trade] || SCOPE_COLORS['Labour'];
+              const tradeItems = items.filter(s => {
+                const cat = s.service_type || s.category || '';
+                if (trade === 'Labour') return !['Plumbing', 'Electrical', 'HVAC'].includes(cat);
+                return cat === trade;
+              });
+              const descField = trade === 'Labour' ? 'labour_description' : trade === 'Plumbing' ? 'plumbing_description' : trade === 'Electrical' ? 'electrical_description' : 'hvac_description';
+              return (
+                <div key={trade} className="px-5 py-4">
+                  <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border mb-3 ${tradeColor.bg} ${tradeColor.text} ${tradeColor.border}`}>
+                    <span className={`w-1.5 h-1.5 rounded-full ${tradeColor.dot}`} />
+                    {trade} Scope
+                  </div>
+                  {tradeItems.length === 0 ? (
+                    <p className="text-sm text-muted-foreground italic">No scope items for this trade.</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {tradeItems.map((item, i) => {
+                        const desc = item[descField] || item.description || item.scope_description;
+                        return (
+                          <div key={item.id || i} className="flex items-start justify-between gap-3">
+                            <div className="flex-1 min-w-0">
+                              {desc && <p className="text-sm text-foreground leading-relaxed">{desc}</p>}
+                              {item.contractor_notes && (
+                                <div className="mt-1 px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-md text-sm text-amber-800">
+                                  <span className="font-semibold">Notes: </span>{item.contractor_notes}
+                                </div>
+                              )}
+                            </div>
+                            {item.quantity > 1 && <span className="text-xs text-muted-foreground shrink-0">Qty: {item.quantity}</span>}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Materials */}
+          {quoteMaterials.length > 0 && (
+            <div className="px-5 py-4 border-t bg-slate-50/60">
+              <div className="flex items-center gap-2 mb-3">
+                <Package className="w-4 h-4 text-slate-500" />
+                <span className="text-sm font-semibold text-slate-700">Materials</span>
+                <span className="text-xs text-muted-foreground">({quoteMaterials.filter(m => m.received_on_site).length}/{quoteMaterials.length} received)</span>
+              </div>
+              <div className="space-y-2">
+                {quoteMaterials.map(mat => (
+                  <div key={mat.id} className={`flex items-center gap-3 px-3 py-2 rounded-lg border transition-colors ${mat.received_on_site ? 'bg-emerald-50 border-emerald-200' : 'bg-white border-border'}`}>
+                    <Checkbox checked={!!mat.received_on_site} onCheckedChange={(checked) => handleMaterialReceived(mat.id, checked)} />
+                    <div className="flex-1 min-w-0">
+                      <span className={`text-sm font-medium ${mat.received_on_site ? 'line-through text-muted-foreground' : 'text-foreground'}`}>{mat.material}</span>
+                      {mat.description && <p className="text-xs text-muted-foreground truncate">{mat.description}</p>}
+                    </div>
+                    {mat.quantity > 1 && <span className="text-xs text-muted-foreground shrink-0">Qty: {mat.quantity}</span>}
+                    {mat.received_on_site && <span className="text-xs font-medium text-emerald-600 shrink-0">Received ✓</span>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Photos */}
+          <div className="px-5 py-4 border-t">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <Camera className="w-4 h-4 text-slate-500" />
+                <span className="text-sm font-semibold text-slate-700">Site Photos</span>
+                {quotePhotos.length > 0 && <span className="text-xs text-muted-foreground">({quotePhotos.length})</span>}
+              </div>
+              <label className="cursor-pointer">
+                <input type="file" accept="image/*" multiple className="hidden" onChange={e => handlePhotoUpload(quote.id, e.target.files)} disabled={isUploading} />
+                <Button variant="outline" size="sm" className="gap-1.5 text-xs pointer-events-none" asChild>
+                  <span>
+                    {isUploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
+                    {isUploading ? 'Uploading...' : 'Upload Photo'}
+                  </span>
+                </Button>
+              </label>
+            </div>
+            {quotePhotos.length === 0 ? (
+              <p className="text-xs text-muted-foreground">No photos uploaded yet.</p>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+                {quotePhotos.map(photo => (
+                  <div key={photo.id} className="relative group rounded-lg overflow-hidden border border-border aspect-square bg-muted">
+                    <img src={photo.file_url} alt={photo.file_name} className="w-full h-full object-cover" />
+                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                      <a href={photo.file_url} target="_blank" rel="noopener noreferrer">
+                        <Button variant="secondary" size="icon" className="h-7 w-7"><ExternalLink className="w-3.5 h-3.5" /></Button>
+                      </a>
+                      <Button variant="destructive" size="icon" className="h-7 w-7" onClick={() => handleDeletePhoto(photo.id)}>
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Scope Documents */}
+          {quoteScopeLogs.length > 0 && (
+            <div className="px-5 py-4 border-t bg-blue-50/40">
+              <div className="flex items-center gap-2 mb-3">
+                <FileText className="w-4 h-4 text-blue-600" />
+                <span className="text-sm font-semibold text-blue-800">Scope Documents</span>
+                <span className="text-xs text-blue-600">({quoteScopeLogs.length})</span>
+              </div>
+              <div className="space-y-2">
+                {quoteScopeLogs.map(log => {
+                  let html = null;
+                  try { html = log.details ? JSON.parse(log.details).htmlContent : null; } catch {}
+                  return (
+                    <div key={log.id} className="flex items-center justify-between px-3 py-2 bg-white rounded-lg border border-blue-200">
+                      <div>
+                        <p className="text-sm font-medium text-foreground">
+                          {(() => {
+                            let trade = null, versionLabel = null;
+                            try { const d = JSON.parse(log.details); trade = d.trade; versionLabel = d.versionLabel; } catch {}
+                            const lastName = (log.customer_name || '').split(' ').pop();
+                            const parts = [versionLabel, trade, lastName].filter(Boolean);
+                            return parts.length > 0 ? parts.join(' - ') : log.subject;
+                          })()}
+                        </p>
+                        <p className="text-xs text-muted-foreground">Sent {log.created_date ? format(new Date(log.created_date), 'MMM d, yyyy') : ''}</p>
+                      </div>
+                      {html && (
+                        <Button size="sm" variant="outline" className="gap-1.5 text-xs border-blue-300 text-blue-700 hover:bg-blue-50" onClick={() => setPreviewScope({ html, title: log.subject })}>
+                          <FileText className="w-3.5 h-3.5" /> View
+                        </Button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Job Notes Thread */}
+          <JobNotesThread
+            quote={{ ...quote, scheduling_notes: quoteNotesMap[quote.id] ?? quote.scheduling_notes }}
+            onNoteAdded={(updatedNotes) => setQuoteNotesMap(prev => ({ ...prev, [quote.id]: updatedNotes }))}
+          />
+
+          {/* Footer */}
+          <div className="px-5 py-3 bg-muted/20 border-t flex flex-wrap gap-4 text-xs text-muted-foreground">
+            {quote.store_name && <span>Store: <strong className="text-foreground">{quote.store_name}</strong></span>}
+            {quote.sales_rep_name && <span>Sales Rep: <strong className="text-foreground">{quote.sales_rep_name}</strong></span>}
+            {quote.sales_rep_phone && <span>📞 {quote.sales_rep_phone}</span>}
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 export default function ContractorDashboard() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState('work'); // 'work' or 'availability'
+  const [mainTab, setMainTab] = useState('active'); // 'active' | 'upcoming' | 'availability'
+  const [statusTab, setStatusTab] = useState('active');
+  const [previewScope, setPreviewScope] = useState(null);
+  const [uploadingQuoteId, setUploadingQuoteId] = useState(null);
+  const [quoteNotesMap, setQuoteNotesMap] = useState({});
 
-  // Resolve the subcontractor company this user belongs to
   const { data: resolvedSubcontractor } = useQuery({
     queryKey: ['subcontractor-for-user', user?.email, user?.full_name],
     queryFn: async () => {
       const all = await base44.entities.Subcontractor.list('name', 500);
-      // Match by company name, installer_email, or any contact/installer email
       let found = all.find(s => s.name === user?.full_name);
       if (!found && user?.email) {
         found = all.find(s =>
@@ -52,10 +308,8 @@ export default function ContractorDashboard() {
     staleTime: 5 * 60 * 1000,
   });
 
-  // The name to search for — prefer the company name from the resolved subcontractor record
   const contractorLookupName = resolvedSubcontractor?.name || user?.full_name;
 
-  // Fetch all sold quotes that have this contractor assigned to any trade
   const { data: allSoldQuotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['contractorAllQuotes', contractorLookupName],
     queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] } }, '-updated_date', 500),
@@ -63,7 +317,6 @@ export default function ContractorDashboard() {
     staleTime: 60000,
   });
 
-  // Filter to only quotes where this contractor is assigned to at least one trade
   const quotes = allSoldQuotes.filter(q => {
     const tc = q.trade_contractors || {};
     return Object.values(tc).some(name => name && name.toLowerCase() === contractorLookupName?.toLowerCase());
@@ -71,37 +324,24 @@ export default function ContractorDashboard() {
 
   const quoteIds = quotes.map(q => q.id);
 
-  // Keep assignedItems for backward compatibility (scope display) — fetch service lines for matched quotes
   const { data: assignedItems = [], isLoading: loadingItems } = useQuery({
     queryKey: ['contractorServiceLines', quoteIds.join(',')],
     queryFn: () => Promise.all(quoteIds.map(qid => base44.entities.ServiceLineItem.filter({ quote_id: qid }))).then(r => r.flat()),
     enabled: quoteIds.length > 0,
   });
 
-  // Fetch material line items for all assigned quotes
   const { data: allMaterials = [], isLoading: loadingMaterials } = useQuery({
     queryKey: ['contractorMaterials', quoteIds.join(',')],
-    queryFn: () => Promise.all(quoteIds.map(qid => base44.entities.MaterialLineItem.filter({ quote_id: qid }))).then(results => results.flat()),
+    queryFn: () => Promise.all(quoteIds.map(qid => base44.entities.MaterialLineItem.filter({ quote_id: qid }))).then(r => r.flat()),
     enabled: quoteIds.length > 0,
   });
 
-  const handleMaterialReceived = async (materialId, checked) => {
-    await base44.entities.MaterialLineItem.update(materialId, { received_on_site: checked });
-    queryClient.invalidateQueries({ queryKey: ['contractorMaterials', quoteIds.join(',')] });
-  };
-
-  // Fetch contractor-uploaded photos (attachments tagged as Photo)
   const { data: allAttachments = [] } = useQuery({
     queryKey: ['contractorAttachments', quoteIds.join(',')],
     queryFn: () => Promise.all(quoteIds.map(qid => base44.entities.QuoteAttachment.filter({ quote_id: qid, attachment_type: 'Photo' }))).then(r => r.flat()),
     enabled: quoteIds.length > 0,
   });
 
-  const [uploadingQuoteId, setUploadingQuoteId] = useState(null);
-  const [previewScope, setPreviewScope] = useState(null); // { html, title }
-  const [quoteNotesMap, setQuoteNotesMap] = useState({}); // quoteId -> updated scheduling_notes
-
-  // Fetch scope email logs sent to this contractor
   const contractorEmail = resolvedSubcontractor?.email || resolvedSubcontractor?.contacts?.[0]?.email || user?.email;
   const { data: scopeLogs = [] } = useQuery({
     queryKey: ['contractorScopeLogs', contractorEmail, quoteIds.join(',')],
@@ -118,15 +358,7 @@ export default function ContractorDashboard() {
     setUploadingQuoteId(quoteId);
     for (const file of Array.from(files)) {
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
-      await base44.entities.QuoteAttachment.create({
-        quote_id: quoteId,
-        file_name: file.name,
-        file_url,
-        file_type: file.type,
-        file_size: file.size,
-        attachment_type: 'Photo',
-        trade: 'General',
-      });
+      await base44.entities.QuoteAttachment.create({ quote_id: quoteId, file_name: file.name, file_url, file_type: file.type, file_size: file.size, attachment_type: 'Photo', trade: 'General' });
     }
     queryClient.invalidateQueries({ queryKey: ['contractorAttachments', quoteIds.join(',')] });
     setUploadingQuoteId(null);
@@ -139,16 +371,15 @@ export default function ContractorDashboard() {
     toast.success('Photo removed');
   };
 
-  // Group service line items by quote
-  const groupedByQuote = quotes.map(quote => ({
-    quote,
-    items: assignedItems.filter(i => i.quote_id === quote.id),
-    assignedTrades: Object.entries(quote.trade_contractors || {})
-      .filter(([, name]) => name && name.toLowerCase() === contractorLookupName?.toLowerCase())
-      .map(([trade]) => trade),
-  }));
+  // Tab bucketing: active = Sold/Paid, upcoming = Sent/Ready
+  const activeQuotes = quotes.filter(q => ['Sold', 'Sold Paid in Full'].includes(q.status));
+  const upcomingQuotes = quotes.filter(q => ['Sent', 'Ready for Scheduling'].includes(q.status));
+
+  const visibleQuotes = mainTab === 'active' ? activeQuotes : upcomingQuotes;
 
   const isLoading = loadingItems || loadingQuotes || loadingMaterials;
+
+  const sharedCardProps = { assignedItems, allMaterials, allAttachments, scopeLogs, quoteNotesMap, setQuoteNotesMap, contractorLookupName, uploadingQuoteId, handlePhotoUpload, handleDeletePhoto, setPreviewScope };
 
   if (isLoading) {
     return (
@@ -159,7 +390,7 @@ export default function ContractorDashboard() {
   }
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto">
+    <div className="space-y-5 max-w-5xl mx-auto">
       {/* Scope Document Preview Modal */}
       {previewScope && (
         <div className="fixed inset-0 z-50 flex flex-col bg-black/70" onClick={() => setPreviewScope(null)}>
@@ -170,311 +401,72 @@ export default function ContractorDashboard() {
             </Button>
           </div>
           <div className="flex-1 overflow-hidden" onClick={e => e.stopPropagation()}>
-            <iframe
-              srcDoc={previewScope.html}
-              className="w-full h-full bg-white"
-              title={previewScope.title}
-            />
+            <iframe srcDoc={previewScope.html} className="w-full h-full bg-white" title={previewScope.title} />
           </div>
         </div>
       )}
-      {/* Header with Tabs */}
+
+      {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-lg bg-primary/10">
-            {activeTab === 'work' ? <Wrench className="w-5 h-5 text-primary" /> : <BarChart3 className="w-5 h-5 text-primary" />}
+            <Wrench className="w-5 h-5 text-primary" />
           </div>
           <div>
-            <h1 className="text-xl font-bold">{activeTab === 'work' ? 'My Assigned Work' : 'Trade Availability'}</h1>
-            <p className="text-sm text-muted-foreground">
-              {user?.trade ? `Trade: ${user.trade}` : ''} · {activeTab === 'work' ? `${groupedByQuote.length} project${groupedByQuote.length !== 1 ? 's' : ''}` : 'Capacity planning view'}
-            </p>
+            <h1 className="text-xl font-bold">My Assigned Work</h1>
+            <p className="text-sm text-muted-foreground">{quotes.length} total project{quotes.length !== 1 ? 's' : ''}</p>
           </div>
         </div>
-        <div className="flex gap-2">
-          <Button
-            variant={activeTab === 'work' ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setActiveTab('work')}
-          >
-            <Wrench className="w-4 h-4 mr-1" /> My Work
-          </Button>
-          <Button
-            variant={activeTab === 'availability' ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setActiveTab('availability')}
-          >
-            <BarChart3 className="w-4 h-4 mr-1" /> Availability
-          </Button>
-        </div>
+        <Button
+          variant={mainTab === 'availability' ? 'default' : 'outline'}
+          size="sm"
+          onClick={() => setMainTab(t => t === 'availability' ? 'active' : 'availability')}
+        >
+          <BarChart3 className="w-4 h-4 mr-1" /> Availability
+        </Button>
       </div>
 
-      {activeTab === 'availability' ? (
+      {mainTab === 'availability' ? (
         <ContractorAvailability subcontractor={resolvedSubcontractor} />
-      ) : groupedByQuote.length === 0 ? (
-        <Card className="p-12 text-center">
-          <Wrench className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
-          <p className="font-semibold text-foreground">No assignments yet</p>
-          <p className="text-sm text-muted-foreground mt-1">You have no scope items assigned to you at this time.</p>
-        </Card>
       ) : (
-        groupedByQuote.map(({ quote, items, assignedTrades }) => {
-          const statusConfig = STATUS_CONFIG[quote.status] || STATUS_CONFIG['In-progress'];
-          const StatusIcon = statusConfig.icon;
-          return (
-            <Card key={quote.id} className="overflow-hidden">
-              {/* Project Header */}
-              <div className="px-6 py-4 border-b bg-muted/30 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-mono text-sm font-semibold text-primary">{quote.quote_number}</span>
-                    <span className="text-muted-foreground">·</span>
-                    <span className="font-semibold text-foreground">{quote.renovation_type}</span>
-                  </div>
-                  <div className="flex items-center gap-2 mt-1 flex-wrap">
-                    {assignedTrades.map(trade => (
-                      <span key={trade} className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold border ${SCOPE_COLORS[trade]?.bg || 'bg-muted'} ${SCOPE_COLORS[trade]?.text || 'text-foreground'} ${SCOPE_COLORS[trade]?.border || 'border-border'}`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${SCOPE_COLORS[trade]?.dot || 'bg-gray-400'}`} />
-                        {trade}
-                      </span>
-                    ))}
-                  </div>
-                  <div className="flex items-center gap-4 mt-1 flex-wrap">
-                    <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                      <User className="w-3.5 h-3.5" />
-                      {quote.customer_name}
-                    </div>
-                    {quote.customer_address && (
-                      <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                        <MapPin className="w-3.5 h-3.5" />
-                        {quote.customer_address}
-                      </div>
-                    )}
-                    {quote.quote_date && (
-                      <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                        <Calendar className="w-3.5 h-3.5" />
-                        {format(new Date(quote.quote_date), 'MMM d, yyyy')}
-                      </div>
-                    )}
-                  </div>
-                </div>
-                <div className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold ${statusConfig.bg} ${statusConfig.color} shrink-0`}>
-                  <StatusIcon className="w-3.5 h-3.5" />
-                  {statusConfig.label}
-                </div>
-              </div>
+        <>
+          {/* Status Tabs */}
+          <div className="flex gap-1 p-1 bg-muted rounded-lg w-fit">
+            <button
+              onClick={() => setMainTab('active')}
+              className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${mainTab === 'active' ? 'bg-white text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+            >
+              Active
+              <span className={`ml-2 text-xs px-1.5 py-0.5 rounded-full font-semibold ${mainTab === 'active' ? 'bg-primary text-primary-foreground' : 'bg-muted-foreground/20 text-muted-foreground'}`}>
+                {activeQuotes.length}
+              </span>
+            </button>
+            <button
+              onClick={() => setMainTab('upcoming')}
+              className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${mainTab === 'upcoming' ? 'bg-white text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+            >
+              Upcoming
+              <span className={`ml-2 text-xs px-1.5 py-0.5 rounded-full font-semibold ${mainTab === 'upcoming' ? 'bg-primary text-primary-foreground' : 'bg-muted-foreground/20 text-muted-foreground'}`}>
+                {upcomingQuotes.length}
+              </span>
+            </button>
+          </div>
 
-              {/* Scope Items — grouped by assigned trade */}
-              <div className="divide-y">
-                {assignedTrades.map(trade => {
-                  const tradeColor = SCOPE_COLORS[trade] || SCOPE_COLORS['Labour'];
-                  const tradeItems = items.filter(s => {
-                    const cat = s.service_type || s.category || '';
-                    if (trade === 'Labour') return !['Plumbing', 'Electrical', 'HVAC'].includes(cat);
-                    return cat === trade;
-                  });
-                  const descField = trade === 'Labour' ? 'labour_description' : trade === 'Plumbing' ? 'plumbing_description' : trade === 'Electrical' ? 'electrical_description' : 'hvac_description';
-                  return (
-                    <div key={trade} className="px-6 py-4">
-                      <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border mb-3 ${tradeColor.bg} ${tradeColor.text} ${tradeColor.border}`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${tradeColor.dot}`} />
-                        {trade} Scope
-                      </div>
-                      {tradeItems.length === 0 ? (
-                        <p className="text-sm text-muted-foreground italic">No scope items for this trade.</p>
-                      ) : (
-                        <div className="space-y-2">
-                          {tradeItems.map((item, i) => {
-                            const desc = item[descField] || item.description || item.scope_description;
-                            return (
-                              <div key={item.id || i} className="flex items-start justify-between gap-3">
-                                <div className="flex-1 min-w-0">
-                                  {desc && <p className="text-sm text-foreground leading-relaxed">{desc}</p>}
-                                  {item.contractor_notes && (
-                                    <div className="mt-1 px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-md text-sm text-amber-800">
-                                      <span className="font-semibold">Notes: </span>{item.contractor_notes}
-                                    </div>
-                                  )}
-                                </div>
-                                {item.quantity > 1 && (
-                                  <span className="text-xs text-muted-foreground shrink-0">Qty: {item.quantity}</span>
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Materials Section */}
-              {(() => {
-                const quoteMaterials = allMaterials.filter(m => m.quote_id === quote.id && m.material);
-                if (quoteMaterials.length === 0) return null;
-                return (
-                  <div className="px-6 py-4 border-t bg-slate-50/60">
-                    <div className="flex items-center gap-2 mb-3">
-                      <Package className="w-4 h-4 text-slate-500" />
-                      <span className="text-sm font-semibold text-slate-700">Materials</span>
-                      <span className="text-xs text-muted-foreground">
-                        ({quoteMaterials.filter(m => m.received_on_site).length}/{quoteMaterials.length} received)
-                      </span>
-                    </div>
-                    <div className="space-y-2">
-                      {quoteMaterials.map((mat) => (
-                        <div key={mat.id} className={`flex items-center gap-3 px-3 py-2 rounded-lg border transition-colors ${mat.received_on_site ? 'bg-emerald-50 border-emerald-200' : 'bg-white border-border'}`}>
-                          <Checkbox
-                            checked={!!mat.received_on_site}
-                            onCheckedChange={(checked) => handleMaterialReceived(mat.id, checked)}
-                          />
-                          <div className="flex-1 min-w-0">
-                            <span className={`text-sm font-medium ${mat.received_on_site ? 'line-through text-muted-foreground' : 'text-foreground'}`}>
-                              {mat.material}
-                            </span>
-                            {mat.description && <p className="text-xs text-muted-foreground truncate">{mat.description}</p>}
-                          </div>
-                          {mat.quantity > 1 && <span className="text-xs text-muted-foreground shrink-0">Qty: {mat.quantity}</span>}
-                          {mat.received_on_site && (
-                            <span className="text-xs font-medium text-emerald-600 shrink-0">Received ✓</span>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })()}
-
-              {/* Photos Section */}
-              {(() => {
-                const quotePhotos = allAttachments.filter(a => a.quote_id === quote.id);
-                const isUploading = uploadingQuoteId === quote.id;
-                return (
-                  <div className="px-6 py-4 border-t">
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="flex items-center gap-2">
-                        <Camera className="w-4 h-4 text-slate-500" />
-                        <span className="text-sm font-semibold text-slate-700">Site Photos</span>
-                        {quotePhotos.length > 0 && (
-                          <span className="text-xs text-muted-foreground">({quotePhotos.length})</span>
-                        )}
-                      </div>
-                      <label className="cursor-pointer">
-                        <input
-                          type="file"
-                          accept="image/*"
-                          multiple
-                          className="hidden"
-                          onChange={e => handlePhotoUpload(quote.id, e.target.files)}
-                          disabled={isUploading}
-                        />
-                        <Button variant="outline" size="sm" className="gap-1.5 text-xs pointer-events-none" asChild>
-                          <span>
-                            {isUploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
-                            {isUploading ? 'Uploading...' : 'Upload Photo'}
-                          </span>
-                        </Button>
-                      </label>
-                    </div>
-                    {quotePhotos.length === 0 ? (
-                      <p className="text-xs text-muted-foreground">No photos uploaded yet.</p>
-                    ) : (
-                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
-                        {quotePhotos.map(photo => (
-                          <div key={photo.id} className="relative group rounded-lg overflow-hidden border border-border aspect-square bg-muted">
-                            <img
-                              src={photo.file_url}
-                              alt={photo.file_name}
-                              className="w-full h-full object-cover"
-                            />
-                            <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                              <a href={photo.file_url} target="_blank" rel="noopener noreferrer">
-                                <Button variant="secondary" size="icon" className="h-7 w-7">
-                                  <ExternalLink className="w-3.5 h-3.5" />
-                                </Button>
-                              </a>
-                              <Button
-                                variant="destructive"
-                                size="icon"
-                                className="h-7 w-7"
-                                onClick={() => handleDeletePhoto(photo.id)}
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </Button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              })()}
-
-              {/* Scope Documents Section */}
-              {(() => {
-                const quoteScopeLogs = scopeLogs.filter(l => l.quote_id === quote.id);
-                if (quoteScopeLogs.length === 0) return null;
-                return (
-                  <div className="px-6 py-4 border-t bg-blue-50/40">
-                    <div className="flex items-center gap-2 mb-3">
-                      <FileText className="w-4 h-4 text-blue-600" />
-                      <span className="text-sm font-semibold text-blue-800">Scope Documents</span>
-                      <span className="text-xs text-blue-600">({quoteScopeLogs.length})</span>
-                    </div>
-                    <div className="space-y-2">
-                      {quoteScopeLogs.map(log => {
-                        let html = null;
-                        try { html = log.details ? JSON.parse(log.details).htmlContent : null; } catch {}
-                        return (
-                          <div key={log.id} className="flex items-center justify-between px-3 py-2 bg-white rounded-lg border border-blue-200">
-                            <div>
-                              <p className="text-sm font-medium text-foreground">
-                                {(() => {
-                                  let trade = null, versionLabel = null;
-                                  try { const d = JSON.parse(log.details); trade = d.trade; versionLabel = d.versionLabel; } catch {}
-                                  const lastName = (log.customer_name || '').split(' ').pop();
-                                  const parts = [versionLabel, trade, lastName].filter(Boolean);
-                                  return parts.length > 0 ? parts.join(' - ') : log.subject;
-                                })()}
-                              </p>
-                              <p className="text-xs text-muted-foreground">
-                                Sent {log.created_date ? format(new Date(log.created_date), 'MMM d, yyyy') : ''}
-                              </p>
-                            </div>
-                            {html && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="gap-1.5 text-xs border-blue-300 text-blue-700 hover:bg-blue-50"
-                                onClick={() => setPreviewScope({ html, title: log.subject })}
-                              >
-                                <FileText className="w-3.5 h-3.5" /> View
-                              </Button>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })()}
-
-              {/* Job Notes Thread */}
-              <JobNotesThread
-                quote={{ ...quote, scheduling_notes: quoteNotesMap[quote.id] ?? quote.scheduling_notes }}
-                onNoteAdded={(updatedNotes) => setQuoteNotesMap(prev => ({ ...prev, [quote.id]: updatedNotes }))}
-              />
-
-              {/* Store/Rep Info Footer */}
-              <div className="px-6 py-3 bg-muted/20 border-t flex flex-wrap gap-4 text-xs text-muted-foreground">
-                {quote.store_name && <span>Store: <strong className="text-foreground">{quote.store_name}</strong></span>}
-                {quote.sales_rep_name && <span>Sales Rep: <strong className="text-foreground">{quote.sales_rep_name}</strong></span>}
-                {quote.sales_rep_phone && <span>📞 {quote.sales_rep_phone}</span>}
-              </div>
+          {/* Job Cards */}
+          {visibleQuotes.length === 0 ? (
+            <Card className="p-12 text-center">
+              <Wrench className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
+              <p className="font-semibold text-foreground">No {mainTab} jobs</p>
+              <p className="text-sm text-muted-foreground mt-1">No assignments in this category right now.</p>
             </Card>
-          );
-        })
+          ) : (
+            <div className="space-y-3">
+              {visibleQuotes.map(quote => (
+                <JobCard key={quote.id} quote={quote} {...sharedCardProps} />
+              ))}
+            </div>
+          )}
+        </>
       )}
     </div>
   );
