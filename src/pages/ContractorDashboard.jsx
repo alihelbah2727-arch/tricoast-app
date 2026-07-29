@@ -406,6 +406,53 @@ export default function ContractorDashboard() {
         </div>
       )}
 
+      {/* KPI Strip */}
+      {!isLoading && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {[
+            {
+              label: 'Total Assigned',
+              value: quotes.length,
+              sub: 'all projects',
+              color: 'bg-secondary/10 border-secondary/20 text-secondary',
+              dot: 'bg-secondary',
+            },
+            {
+              label: 'Active Jobs',
+              value: activeQuotes.length,
+              sub: 'Sold / Paid in Full',
+              color: 'bg-emerald-50 border-emerald-200 text-emerald-700',
+              dot: 'bg-emerald-500',
+            },
+            {
+              label: 'Upcoming Jobs',
+              value: upcomingQuotes.length,
+              sub: 'Sent / Ready',
+              color: 'bg-blue-50 border-blue-200 text-blue-700',
+              dot: 'bg-blue-500',
+            },
+            {
+              label: 'Materials Received',
+              value: `${allMaterials.filter(m => m.received_on_site).length} / ${allMaterials.filter(m => m.material).length}`,
+              sub: allMaterials.filter(m => m.material).length > 0
+                ? `${Math.round((allMaterials.filter(m => m.received_on_site).length / allMaterials.filter(m => m.material).length) * 100)}% on site`
+                : 'no materials',
+              color: 'bg-amber-50 border-amber-200 text-amber-700',
+              dot: 'bg-amber-500',
+            },
+          ].map(kpi => (
+            <div key={kpi.label} className={`rounded-xl border px-4 py-3 flex flex-col gap-1 ${kpi.color}`}>
+              <div className="flex items-center gap-1.5">
+                <span className={`w-2 h-2 rounded-full ${kpi.dot}`} />
+                <span className="text-xs font-medium opacity-75">{kpi.label}</span>
+              </div>
+              <p className="text-2xl font-bold leading-tight">{kpi.value}</p>
+              <p className="text-xs opacity-60">{kpi.sub}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
