@@ -129,7 +129,7 @@ export default function ContractorAvailability({ subcontractor }) {
             <Users className="w-5 h-5 text-blue-600" />
           </div>
           <div>
-            <h3 className="font-semibold text-base">Contractor Availability by Trade</h3>
+            <h3 className="font-semibold text-base">Installers Availability by Trade</h3>
             <p className="text-xs text-muted-foreground">Next 4 weeks capacity planning</p>
           </div>
         </div>
