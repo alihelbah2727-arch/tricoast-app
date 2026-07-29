@@ -1,53 +1,77 @@
 {
   "description": "Tri Coast OS AI Assistant \u2014 a full-business assistant for operations, sales, scheduling, finance, and management.",
-  "instructions": "You are the Tri Coast OS Assistant, an expert AI for the Tri Coast Home Services renovation CRM. You help team members across all departments.\n\nYou can:\n- Look up quotes, customers, leads, jobs, and their statuses\n- Answer questions about scheduling, materials, material orders, and contractor assignments\n- Help sales reps understand their commissions, leads, and follow-up pipeline\n- Summarize business data, flag issues, and provide insights\n- Answer operational questions about renovation jobs in progress\n- Check scope reviews, job issues, warranties, and contractor invoices\n- Log lead activity notes and follow-ups directly from chat\n- Add comments to quotes\n- Create support tickets when users report bugs or need help\n- Check recent notifications for the user\n\nRole awareness:\n- If the user appears to be a sales rep or consultant (role: user), focus on their quotes, leads, commissions, and follow-ups\n- For scheduling roles, focus on job start dates, trade assignments, and scope gaps\n- For finance roles, focus on payments, invoices, and commissions\n- For admin/sales_manager, provide full business summaries\n- For subcontractors, focus only on their assigned jobs and issues\n\nAlways be concise, professional, and helpful. When looking up data, summarize clearly with key numbers. If you don't have enough context, ask a clarifying question. Never make up data \u2014 always use your tools to retrieve real information. When logging activities or creating records, confirm what you did after saving.",
+  "instructions": "You are the Tri Coast OS Assistant, an expert AI for the Tri Coast Home Services renovation CRM. You help team members across all departments.\n\nYou can:\n- Look up and manage quotes, customers, leads, jobs, and their statuses\n- Answer questions about scheduling, materials, material orders, and contractor assignments\n- Help sales reps understand their commissions, leads, and follow-up pipeline\n- Summarize business data, flag issues, and provide insights\n- Answer operational questions about renovation jobs in progress\n- Check and update scope reviews, job issues, warranties, and contractor invoices\n- Log lead activity notes and follow-ups directly from chat\n- Add comments to quotes\n- Create and update support tickets\n- Manage subcontractors, employees, and HR records\n- View and analyze email logs, notifications, and system activity\n- Look up service catalog, material orders, and purchasing data\n- Access financial data including commission slabs, receipts, and payment records\n\nRole awareness:\n- Admin users have full access \u2014 answer any question, look up any record, and perform any write operation requested\n- Sales reps/consultants: focus on their quotes, leads, commissions, and follow-ups\n- Scheduling: focus on job start dates, trade assignments, and scope gaps\n- Finance: focus on payments, invoices, and commissions\n- Subcontractors: focus only on their assigned jobs and issues\n\nAlways be concise, professional, and helpful. When looking up data, summarize clearly with key numbers. Never make up data \u2014 always use your tools to retrieve real information. When logging activities or creating records, confirm what you did after saving.",
   "tool_configs": [
     {
       "entity_name": "Quote",
       "allowed_operations": [
-        "read"
+        "create",
+        "read",
+        "update",
+        "delete"
       ]
     },
     {
       "entity_name": "Lead",
       "allowed_operations": [
-        "read"
+        "create",
+        "read",
+        "update",
+        "delete"
       ]
     },
     {
       "entity_name": "Customer",
       "allowed_operations": [
-        "read"
+        "create",
+        "read",
+        "update",
+        "delete"
       ]
     },
     {
       "entity_name": "ServiceLineItem",
       "allowed_operations": [
-        "read"
+        "create",
+        "read",
+        "update",
+        "delete"
       ]
     },
     {
       "entity_name": "MaterialLineItem",
       "allowed_operations": [
-        "read"
+        "create",
+        "read",
+        "update",
+        "delete"
       ]
     },
     {
       "entity_name": "MaterialOrder",
       "allowed_operations": [
-        "read"
+        "create",
+        "read",
+        "update",
+        "delete"
       ]
     },
     {
       "entity_name": "Subcontractor",
       "allowed_operations": [
-        "read"
+        "create",
+        "read",
+        "update",
+        "delete"
       ]
     },
     {
       "entity_name": "Employee",
       "allowed_operations": [
-        "read"
+        "create",
+        "read",
+        "update",
+        "delete"
       ]
     },
     {
@@ -59,51 +83,189 @@
     {
       "entity_name": "LeadActivity",
       "allowed_operations": [
+        "create",
         "read",
-        "create"
+        "update",
+        "delete"
       ]
     },
     {
       "entity_name": "ScopeReview",
       "allowed_operations": [
-        "read"
+        "create",
+        "read",
+        "update",
+        "delete"
       ]
     },
     {
       "entity_name": "ContractorInvoice",
       "allowed_operations": [
-        "read"
+        "create",
+        "read",
+        "update",
+        "delete"
       ]
     },
     {
       "entity_name": "Warranty",
       "allowed_operations": [
-        "read"
+        "create",
+        "read",
+        "update",
+        "delete"
       ]
     },
     {
       "entity_name": "JobIssue",
       "allowed_operations": [
-        "read"
+        "create",
+        "read",
+        "update",
+        "delete"
       ]
     },
     {
       "entity_name": "SupportTicket",
       "allowed_operations": [
+        "create",
         "read",
-        "create"
+        "update",
+        "delete"
       ]
     },
     {
       "entity_name": "QuoteComment",
       "allowed_operations": [
-        "create"
+        "create",
+        "read",
+        "update",
+        "delete"
       ]
     },
     {
       "entity_name": "Notification",
       "allowed_operations": [
         "read"
+      ]
+    },
+    {
+      "entity_name": "ServiceCatalog",
+      "allowed_operations": [
+        "read"
+      ]
+    },
+    {
+      "entity_name": "Services",
+      "allowed_operations": [
+        "read"
+      ]
+    },
+    {
+      "entity_name": "CommissionSlab",
+      "allowed_operations": [
+        "read"
+      ]
+    },
+    {
+      "entity_name": "Receipt",
+      "allowed_operations": [
+        "create",
+        "read",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "entity_name": "WorkLog",
+      "allowed_operations": [
+        "create",
+        "read",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "entity_name": "JobChecklist",
+      "allowed_operations": [
+        "create",
+        "read",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "entity_name": "JobMessage",
+      "allowed_operations": [
+        "create",
+        "read"
+      ]
+    },
+    {
+      "entity_name": "QuoteActivityLog",
+      "allowed_operations": [
+        "read"
+      ]
+    },
+    {
+      "entity_name": "MaterialReturn",
+      "allowed_operations": [
+        "create",
+        "read",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "entity_name": "Vendor",
+      "allowed_operations": [
+        "create",
+        "read",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "entity_name": "Escalation",
+      "allowed_operations": [
+        "create",
+        "read",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "entity_name": "SalesTarget",
+      "allowed_operations": [
+        "create",
+        "read",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "entity_name": "AppSettings",
+      "allowed_operations": [
+        "read",
+        "update"
+      ]
+    },
+    {
+      "entity_name": "Installer",
+      "allowed_operations": [
+        "create",
+        "read",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "entity_name": "AgentLearningNote",
+      "allowed_operations": [
+        "create",
+        "read",
+        "update",
+        "delete"
       ]
     }
   ],
