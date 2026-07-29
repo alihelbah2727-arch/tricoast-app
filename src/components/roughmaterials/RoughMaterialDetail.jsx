@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Download, Calendar, User, FileText, Printer } from 'lucide-react';
+import { ArrowLeft, Download, Calendar, User, FileText, Printer, Mail } from 'lucide-react';
+import SendRoughMaterialsEmailDialog from './SendRoughMaterialsEmailDialog';
 
 export default function RoughMaterialDetail({ listId, onBack }) {
+  const [emailDialogOpen, setEmailDialogOpen] = useState(false);
   const { data: list, isLoading: loadingList } = useQuery({
     queryKey: ['roughMaterialList', listId],
     queryFn: async () => {
@@ -85,8 +87,18 @@ export default function RoughMaterialDetail({ listId, onBack }) {
           <Button variant="outline" size="sm" className="gap-1.5 text-xs shrink-0" onClick={exportCSV}>
             <Download className="w-3.5 h-3.5" /> Export CSV
           </Button>
+          <Button size="sm" className="gap-1.5 text-xs shrink-0" onClick={() => setEmailDialogOpen(true)}>
+            <Mail className="w-3.5 h-3.5" /> Send
+          </Button>
         </div>
       </div>
+
+      <SendRoughMaterialsEmailDialog
+        open={emailDialogOpen}
+        onOpenChange={setEmailDialogOpen}
+        list={list}
+        items={items}
+      />
 
       {/* Branded header — visible on screen and print */}
       <div className="px-6 py-4 border-b bg-white">
