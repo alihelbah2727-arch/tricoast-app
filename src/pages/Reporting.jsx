@@ -130,6 +130,14 @@ export default function Reporting() {
     staleTime: 120000,
   });
 
+  // All sold quotes across all time — used for the Material Cost Balance widget (not date-filtered)
+  const { data: allSoldQuotesUnfiltered = [] } = useQuery({
+    queryKey: ['allSoldQuotesUnfiltered'],
+    queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] } }, '-quote_date', 2000),
+    enabled: isAuthorized && activeTab === 'finance',
+    staleTime: 300000,
+  });
+
   // Map quote_id → PO store info (use first PO that has a store set)
   const poStoreMap = useMemo(() => {
     const map = {};
@@ -536,7 +544,7 @@ export default function Reporting() {
 
       {activeTab === 'finance' && (
         <>
-          <MaterialCostBalanceWidget quotes={soldQuotes} groupedMaterials={groupedMaterials} />
+          <MaterialCostBalanceWidget quotes={allSoldQuotesUnfiltered} groupedMaterials={groupedMaterials} />
           <FinancePanel soldQuotes={soldQuotes} reportMap={reportMap} combinedRows={combinedRows} allServiceLines={allServiceLines} />
         </>
       )}
