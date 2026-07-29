@@ -5,10 +5,12 @@ import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   Wrench, MapPin, Calendar, User, CheckCircle2, Clock, AlertCircle,
   Package, Camera, Loader2, ExternalLink, Trash2, BarChart3, FileText,
-  X, ChevronDown, ChevronUp, MessageSquare
+  X, ChevronDown, ChevronUp, MessageSquare, Search
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
@@ -345,6 +347,9 @@ export default function ContractorDashboard() {
   const [statusTab, setStatusTab] = useState('active');
   const [previewScope, setPreviewScope] = useState(null);
   const [uploadingQuoteId, setUploadingQuoteId] = useState(null);
+  const [search, setSearch] = useState('');
+  const [tradeFilter, setTradeFilter] = useState('all');
+  const [renoFilter, setRenoFilter] = useState('all');
 
   const { data: resolvedSubcontractor } = useQuery({
     queryKey: ['subcontractor-for-user', user?.email, user?.full_name],
@@ -436,7 +441,22 @@ export default function ContractorDashboard() {
   const activeQuotes = quotes.filter(q => ['Sold', 'Sold Paid in Full'].includes(q.status));
   const upcomingQuotes = quotes.filter(q => ['Sent', 'Ready for Scheduling'].includes(q.status));
 
-  const visibleQuotes = mainTab === 'active' ? activeQuotes : upcomingQuotes;
+  const baseQuotes = mainTab === 'active' ? activeQuotes : upcomingQuotes;
+
+  const visibleQuotes = useMemo(() => {
+    return baseQuotes.filter(q => {
+      const matchSearch = !search ||
+        q.customer_name?.toLowerCase().includes(search.toLowerCase()) ||
+        q.quote_number?.toLowerCase().includes(search.toLowerCase()) ||
+        q.customer_address?.toLowerCase().includes(search.toLowerCase());
+      const assignedTrades = Object.entries(q.trade_contractors || {})
+        .filter(([, name]) => name && name.toLowerCase() === contractorLookupName?.toLowerCase())
+        .map(([trade]) => trade);
+      const matchTrade = tradeFilter === 'all' || assignedTrades.includes(tradeFilter);
+      const matchReno = renoFilter === 'all' || q.renovation_type === renoFilter;
+      return matchSearch && matchTrade && matchReno;
+    });
+  }, [baseQuotes, search, tradeFilter, renoFilter, contractorLookupName]);
 
   const isLoading = loadingItems || loadingQuotes || loadingMaterials;
 
@@ -578,6 +598,47 @@ export default function ContractorDashboard() {
           <Card className="overflow-hidden">
             <InvoiceSubmission quotes={quotes} contractorEmail={contractorEmail} contractorName={contractorLookupName} />
           </Card>
+
+          {/* Search & Filters */}
+          <div className="flex flex-col sm:flex-row gap-2">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                placeholder="Search by customer, quote #, or address..."
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+            <Select value={tradeFilter} onValueChange={setTradeFilter}>
+              <SelectTrigger className="w-full sm:w-36 h-9 text-sm">
+                <SelectValue placeholder="All Trades" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Trades</SelectItem>
+                <SelectItem value="Labour">Labour</SelectItem>
+                <SelectItem value="Plumbing">Plumbing</SelectItem>
+                <SelectItem value="Electrical">Electrical</SelectItem>
+                <SelectItem value="HVAC">HVAC</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={renoFilter} onValueChange={setRenoFilter}>
+              <SelectTrigger className="w-full sm:w-48 h-9 text-sm">
+                <SelectValue placeholder="All Reno Types" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Reno Types</SelectItem>
+                {['3PC Bathroom','4 Piece Bathroom','Powder Room','Basement Bath New Build','Full Kitchen Renovation','Tub to Shower Conversion','Tile Install','Miscellaneous Fees'].map(t => (
+                  <SelectItem key={t} value={t}>{t}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {(search || tradeFilter !== 'all' || renoFilter !== 'all') && (
+              <Button variant="ghost" size="sm" onClick={() => { setSearch(''); setTradeFilter('all'); setRenoFilter('all'); }} className="gap-1 text-muted-foreground">
+                <X className="w-3.5 h-3.5" /> Clear
+              </Button>
+            )}
+          </div>
 
           {/* Job Cards */}
           {visibleQuotes.length === 0 ? (
