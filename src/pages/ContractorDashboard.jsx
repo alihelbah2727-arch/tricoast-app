@@ -22,6 +22,7 @@ import JobIssueReporter from '@/components/contractors/JobIssueReporter';
 import JobTimeline from '@/components/contractors/JobTimeline';
 import DocumentExpiryBanner from '@/components/contractors/DocumentExpiryBanner';
 import InvoiceSubmission from '@/components/contractors/InvoiceSubmission';
+import JobRoughMaterials from '@/components/contractors/JobRoughMaterials';
 
 const SCOPE_COLORS = {
   Labour: { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200', dot: 'bg-amber-500' },
@@ -315,6 +316,9 @@ function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs
 
           {/* Installer Assignment */}
           <JobInstallerAssigner quote={quote} assignedTrades={assignedTrades} resolvedSubcontractor={resolvedSubcontractor} />
+
+          {/* Rough Materials */}
+          <JobRoughMaterials quoteId={quote.id} />
 
           {/* Project Documents */}
           <JobDocuments quoteId={quote.id} quoteNumber={quote.quote_number} contractorEmail={contractorEmail} />
