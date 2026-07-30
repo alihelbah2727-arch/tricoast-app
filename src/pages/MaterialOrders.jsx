@@ -629,6 +629,17 @@ export default function MaterialOrders() {
     queryFn: () => base44.entities.MaterialOrder.list('-created_date', 2000),
   });
 
+  const { data: standalonePOLineItems = [] } = useQuery({
+    queryKey: ['standalonePOLineItems', materialOrders.map(p => p.id).join(',')],
+    queryFn: async () => {
+      if (!materialOrders.length) return [];
+      const standaloneIds = materialOrders.filter(p => !p.quote_id).map(p => p.id);
+      if (!standaloneIds.length) return [];
+      return base44.entities.MaterialLineItem.filter({ material_order_id: { $in: standaloneIds } }, '-created_date', 2000);
+    },
+    enabled: materialOrders.length > 0,
+  });
+
   const { data: vendors = [] } = useQuery({
     queryKey: ['vendors'],
     queryFn: () => base44.entities.Vendor.list('name', 200),
@@ -866,7 +877,7 @@ export default function MaterialOrders() {
     setSendDialogPO(null);
     setSendingEmail(po.id);
     try {
-      const poMaterials = materials.filter(m => m.material_order_id === po.id);
+      const poMaterials = standalonePOLineItems.filter(m => m.material_order_id === po.id);
       const messageBlock = message ? `<p style="background:#f8f9fa;border-left:3px solid #F26522;padding:10px 14px;margin:16px 0;font-style:italic;color:#444">${message}</p>` : '';
       const body = `<p>Please find the attached Purchase Order <strong>${po.order_number}</strong> for <strong>${po.customer_name}</strong>.</p>${messageBlock}<p>Best regards,<br/>Tri Coast Renovations</p>`;
       const poHtml = buildPOHtml(
@@ -1230,7 +1241,7 @@ export default function MaterialOrders() {
                 <StandalonePOCard
                   key={po.id}
                   po={po}
-                  poMaterials={materials.filter(m => m.material_order_id === po.id)}
+                  poMaterials={standalonePOLineItems.filter(m => m.material_order_id === po.id)}
                   onSend={(po) => { sendDialogPORef.current = po; setSendDialogPO(po); }}
                   onDelete={async (id) => { setDeletingId(id); await deleteMutation.mutateAsync(id); setDeletingId(null); }}
                   onStatusChange={updatePOStatus}
