@@ -122,7 +122,7 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
       return sum + tradeSum;
     }, 0);
     const condoServiceTotal = serviceItems
-      .filter(s => String(s.service_number) !== '10.10.1001')
+      .filter(s => !['10.10.1001', '10.10.1002'].includes(String(s.service_number)))
       .reduce((sum, s) => sum + (s.total_price || 0), 0);
     const condoCharge = condoChargeEnabled ? (condoLabourBase + condoServiceTotal) * 0.10 : 0;
 
