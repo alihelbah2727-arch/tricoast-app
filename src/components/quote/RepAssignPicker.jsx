@@ -13,13 +13,13 @@ export default function RepAssignPicker({ repName, repEmail, onSelect }) {
 
   const options = employees.map(e => ({
     value: e.email,
-    label: `${e.full_name} (${e.email})`,
+    label: e.full_name || e.email,
   }));
 
   // If the current rep isn't in employees list, add them as an option so the combobox shows correctly
   const currentInList = employees.find(e => e.email === repEmail);
   if (repEmail && !currentInList) {
-    options.unshift({ value: repEmail, label: `${repName || repEmail} (${repEmail})` });
+    options.unshift({ value: repEmail, label: repName || repEmail });
   }
 
   return (
