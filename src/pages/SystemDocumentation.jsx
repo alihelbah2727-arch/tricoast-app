@@ -1068,26 +1068,79 @@ COMMON MISTAKES TO AVOID:
         {canViewSection('contractor') && (
           <Section title="12. SOP: Contractor" id="role-contractor">
             <SubSection title="Purpose">
-              <p className="text-sm text-slate-600">External subcontractor who performs renovation work. Has the most restricted access — can only see their own assigned jobs.</p>
+              <p className="text-sm text-slate-600">External subcontractor who performs renovation work. Has the most restricted access — can only see their own assigned jobs. The Contractor Dashboard is a streamlined work queue showing only Active (Sold / Paid in Full) jobs assigned to you.</p>
             </SubSection>
+
             <SubSection title="Access">
               <ul className="text-sm text-slate-600 list-disc list-inside space-y-1">
                 <li>Contractor Dashboard ("My Work"), My Profile, SOPs only</li>
-                <li>Can view assigned jobs, upload photos, confirm materials received</li>
+                <li>Can view assigned jobs, upload photos, confirm materials received, log work, submit invoices, and report issues</li>
                 <li><strong>Cannot access:</strong> Any other page in the system</li>
               </ul>
             </SubSection>
-            <SubSection title="Workflow">
+
+            <SubSection title="Core Workflow: Job Assignment → Completion">
               <div className="text-sm text-slate-600 space-y-1 bg-slate-50 p-3 rounded border">
-                <p><strong>1.</strong> Log into Tri Coast OS → go to "My Work" (Contractor Dashboard)</p>
-                <p><strong>2.</strong> Review assigned quotes/jobs and trade scope of work</p>
-                <p><strong>3.</strong> Confirm materials received on site</p>
-                <p><strong>4.</strong> Upload photos of completed work (Before/During/After)</p>
-                <p><strong>5.</strong> Contact scheduling team for any issues (direct communication — not in-app)</p>
+                <p><strong>1. Log In</strong> → navigate to "My Work" (Contractor Dashboard)</p>
+                <p><strong>2. Accept the Job</strong> → click the amber <strong>"Accept Job"</strong> button on any new assignment. This confirms you have acknowledged the job. The button turns into a green "Accepted ✓" badge once clicked. Jobs not yet accepted are flagged in the KPI strip ("Not Yet Accepted" count).</p>
+                <p><strong>3. Review Scope of Work</strong> → click a job card to expand it. Each trade you are assigned to (Labour, Plumbing, Electrical, HVAC) is shown with its specific scope description and any contractor notes.</p>
+                <p><strong>4. Review Project Documents &amp; Materials</strong> → expand the "Project Documents &amp; Materials" section on a job card to view:
+                  <ul className="list-disc list-inside ml-4 mt-1 space-y-0.5">
+                    <li>Scope PDFs sent to you by email</li>
+                    <li>Project attachments and drawings</li>
+                    <li>Signed contract (if uploaded)</li>
+                    <li>Purchase Orders (POs) and material line items with status and ETA</li>
+                  </ul>
+                </p>
+                <p><strong>5. Confirm Materials Received</strong> → in the Materials section on each job card, check the checkbox next to each material item once it arrives on site. Received items are highlighted green.</p>
+                <p><strong>6. Log Daily Work Activity</strong> → use the <strong>Daily Work Log</strong> section to document what was done each day. Enter a title, work date, trade, notes, and optionally attach a file. This creates a timestamped activity record for the job.</p>
+                <p><strong>7. Upload Site Photos</strong> → use the <strong>Site Photos</strong> section to upload Before / During / After photos directly to the job. Photos are visible to the scheduling and operations team.</p>
+                <p><strong>8. Report Issues</strong> → if there is a blocked access, material issue, safety concern, or any other problem, use the <strong>Job Issues</strong> section to report it. Select category, priority, and describe the issue. Issues are tracked and visible to the operations team.</p>
+                <p><strong>9. Assign Installers</strong> → if you subcontract individual trades, use the <strong>Installer Assignment</strong> section to assign a specific installer to each trade. You can also send a trade-specific scope document directly to the installer from this section.</p>
+                <p><strong>10. Complete Job Checklist</strong> → as the job progresses, mark off completion milestones in the <strong>Job Completion Checklist</strong> section. When the job is done, submit a <strong>Final Walkthrough Deficiency</strong> report if any items require follow-up.</p>
+                <p><strong>11. Submit Invoice</strong> → use the <strong>Invoice Submission</strong> section (at the top of the dashboard) to upload and submit your invoice. See invoice submission rules below.</p>
+                <p><strong>12. Message Scheduling Team</strong> → use the <strong>Job Messages</strong> thread (at the bottom of each expanded job card) to communicate directly with the scheduling team about that specific job.</p>
               </div>
             </SubSection>
+
+            <SubSection title="Invoice Submission Rules">
+              <div className="text-sm text-slate-600 space-y-1 bg-amber-50 p-3 rounded border border-amber-200">
+                <p>Invoices follow a <strong>bi-weekly pay cycle</strong>. The submission window opens after each pay period ends.</p>
+                <p className="mt-1"><strong>Deadline:</strong> Invoices must be submitted by <strong>Monday 11:59 PM</strong> to be included in the current pay cycle.</p>
+                <p className="mt-1"><strong>Weekend reminder:</strong> A blue banner is shown on weekends during active pay weeks reminding you to submit before the Monday deadline.</p>
+                <p className="mt-1"><strong>Monday warning:</strong> An amber urgent banner appears on Mondays (the final day of the submission window) — submit before midnight.</p>
+                <p className="mt-1"><strong>Late submissions:</strong> Invoices uploaded after Monday 11:59 PM will be processed in the <em>next</em> pay cycle.</p>
+              </div>
+            </SubSection>
+
+            <SubSection title="KPI Summary (Top of Dashboard)">
+              <Table
+                headers={['Metric', 'What It Shows']}
+                rows={[
+                  ['Total Assigned', 'All projects currently assigned to you (all statuses)'],
+                  ['Active Jobs', 'Jobs with status Sold or Paid in Full — your current work queue'],
+                  ['Not Yet Accepted', 'Jobs assigned to you that you have not yet clicked "Accept Job" on'],
+                ]}
+              />
+            </SubSection>
+
+            <SubSection title="Search & Filter">
+              <p className="text-sm text-slate-600">Use the search bar and dropdowns to filter your active job list by customer name, quote number, address, trade (Labour / Plumbing / Electrical / HVAC), or renovation type.</p>
+            </SubSection>
+
+            <SubSection title="Timeline & Availability Views">
+              <ul className="text-sm text-slate-600 list-disc list-inside space-y-1">
+                <li><strong>Timeline:</strong> Click the "Timeline" button to see a 4-week visual calendar of your scheduled trade start dates across all assigned jobs.</li>
+                <li><strong>Availability:</strong> Click "Availability" to manage your installer availability, view workload by week, and set any override dates (e.g., vacation, unavailable weeks).</li>
+              </ul>
+            </SubSection>
+
             <Alert type="warning">
-              Contractors receive no automated email or in-app notifications. Job assignment communication happens outside the platform. This is a planned improvement.
+              Contractors receive no automated email or in-app notifications for new job assignments — communication happens via the scheduling team directly. Always check the dashboard for new assigned jobs and use the "Accept Job" button promptly when a new job appears.
+            </Alert>
+
+            <Alert type="info">
+              If your name does not match your system profile, your assigned jobs may not appear. Contact your administrator to ensure your subcontractor profile name matches your Tri Coast OS user account name exactly.
             </Alert>
           </Section>
         )}
