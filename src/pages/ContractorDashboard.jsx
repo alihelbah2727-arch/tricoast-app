@@ -41,10 +41,7 @@ const STATUS_CONFIG = {
   'Sent': { icon: AlertCircle, color: 'text-slate-600', bg: 'bg-slate-50', label: 'Sent' },
 };
 
-const STATUS_TABS = [
-  { key: 'active', label: 'Active', statuses: ['Sold', 'Sold Paid in Full'] },
-  { key: 'upcoming', label: 'Upcoming', statuses: ['Sent', 'Ready for Scheduling'] },
-];
+
 
 function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs, contractorLookupName, contractorEmail, resolvedSubcontractor, uploadingQuoteId, handlePhotoUpload, handleDeletePhoto, setPreviewScope, handleToggleRequired }) {
   const [expanded, setExpanded] = useState(false);
@@ -338,8 +335,7 @@ function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs
 export default function ContractorDashboard() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const [mainTab, setMainTab] = useState('active'); // 'active' | 'upcoming' | 'timeline' | 'availability'
-  const [statusTab, setStatusTab] = useState('active');
+  const [mainTab, setMainTab] = useState('active'); // 'active' | 'timeline' | 'availability'
   const [previewScope, setPreviewScope] = useState(null);
   const [uploadingQuoteId, setUploadingQuoteId] = useState(null);
   const [search, setSearch] = useState('');
@@ -432,14 +428,10 @@ export default function ContractorDashboard() {
     queryClient.invalidateQueries({ queryKey: ['contractorMaterials'] });
   };
 
-  // Tab bucketing: active = Sold/Paid, upcoming = Sent/Ready
   const activeQuotes = quotes.filter(q => ['Sold', 'Sold Paid in Full'].includes(q.status));
-  const upcomingQuotes = quotes.filter(q => ['Sent', 'Ready for Scheduling'].includes(q.status));
-
-  const baseQuotes = mainTab === 'active' ? activeQuotes : upcomingQuotes;
 
   const visibleQuotes = useMemo(() => {
-    return baseQuotes.filter(q => {
+    return activeQuotes.filter(q => {
       const matchSearch = !search ||
         q.customer_name?.toLowerCase().includes(search.toLowerCase()) ||
         q.quote_number?.toLowerCase().includes(search.toLowerCase()) ||
@@ -451,7 +443,7 @@ export default function ContractorDashboard() {
       const matchReno = renoFilter === 'all' || q.renovation_type === renoFilter;
       return matchSearch && matchTrade && matchReno;
     });
-  }, [baseQuotes, search, tradeFilter, renoFilter, contractorLookupName]);
+  }, [activeQuotes, search, tradeFilter, renoFilter, contractorLookupName]);
 
   const isLoading = loadingItems || loadingQuotes || loadingMaterials;
 
@@ -500,13 +492,7 @@ export default function ContractorDashboard() {
               color: 'bg-emerald-50 border-emerald-200 text-emerald-700',
               dot: 'bg-emerald-500',
             },
-            {
-              label: 'Upcoming Jobs',
-              value: upcomingQuotes.length,
-              sub: 'Sent / Ready',
-              color: 'bg-blue-50 border-blue-200 text-blue-700',
-              dot: 'bg-blue-500',
-            },
+
             {
               label: 'Not Yet Accepted',
               value: quotes.filter(q => !q.job_accepted_by_contractor).length,
@@ -565,28 +551,6 @@ export default function ContractorDashboard() {
         <JobTimeline quotes={quotes} contractorLookupName={contractorLookupName} />
       ) : (
         <>
-          {/* Status Tabs */}
-          <div className="flex gap-1 p-1 bg-muted rounded-lg w-fit">
-            <button
-              onClick={() => setMainTab('active')}
-              className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${mainTab === 'active' ? 'bg-white text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
-            >
-              Active
-              <span className={`ml-2 text-xs px-1.5 py-0.5 rounded-full font-semibold ${mainTab === 'active' ? 'bg-primary text-primary-foreground' : 'bg-muted-foreground/20 text-muted-foreground'}`}>
-                {activeQuotes.length}
-              </span>
-            </button>
-            <button
-              onClick={() => setMainTab('upcoming')}
-              className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${mainTab === 'upcoming' ? 'bg-white text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
-            >
-              Upcoming
-              <span className={`ml-2 text-xs px-1.5 py-0.5 rounded-full font-semibold ${mainTab === 'upcoming' ? 'bg-primary text-primary-foreground' : 'bg-muted-foreground/20 text-muted-foreground'}`}>
-                {upcomingQuotes.length}
-              </span>
-            </button>
-          </div>
-
           {/* Invoice Submission */}
           <Card className="overflow-hidden">
             <InvoiceSubmission quotes={quotes} contractorEmail={contractorEmail} contractorName={contractorLookupName} />
