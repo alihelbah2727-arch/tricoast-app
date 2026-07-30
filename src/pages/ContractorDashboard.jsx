@@ -119,10 +119,6 @@ function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs
               </span>
             ))}
           </div>
-          {/* Status pill */}
-          <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ${statusConfig.bg} ${statusConfig.color}`}>
-            <StatusIcon className="w-3 h-3" />{statusConfig.label}
-          </span>
           {/* Quick stats */}
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             {noteCount > 0 && (
@@ -489,7 +485,7 @@ export default function ContractorDashboard() {
 
       {/* KPI Strip */}
       {!isLoading && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           {[
             {
               label: 'Total Assigned',
@@ -512,15 +508,7 @@ export default function ContractorDashboard() {
               color: 'bg-blue-50 border-blue-200 text-blue-700',
               dot: 'bg-blue-500',
             },
-            {
-              label: 'Materials Received',
-              value: `${allMaterials.filter(m => m.received_on_site).length} / ${allMaterials.filter(m => m.material).length}`,
-              sub: allMaterials.filter(m => m.material).length > 0
-                ? `${Math.round((allMaterials.filter(m => m.received_on_site).length / allMaterials.filter(m => m.material).length) * 100)}% on site`
-                : 'no materials',
-              color: 'bg-amber-50 border-amber-200 text-amber-700',
-              dot: 'bg-amber-500',
-            },
+
           ].map(kpi => (
             <div key={kpi.label} className={`rounded-xl border px-4 py-3 flex flex-col gap-1 ${kpi.color}`}>
               <div className="flex items-center gap-1.5">
