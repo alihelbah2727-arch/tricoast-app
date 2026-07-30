@@ -4,8 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Send, Loader2, X, Plus } from 'lucide-react';
-import { Textarea } from '@/components/ui/textarea';
+import { Send, Loader2, X, Plus, Bold, Italic, Underline, List, AlignLeft } from 'lucide-react';
+import ReactQuill from 'react-quill-new';
 
 const RECENT_TO_EMAILS_KEY = 'po_dialog_recent_to_emails';
 
@@ -188,12 +188,15 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
 
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Message (optional)</Label>
-            <Textarea
-              placeholder="Add a message to include with the PO email..."
-              value={message}
-              onChange={e => setMessage(e.target.value)}
-              className="min-h-[80px] resize-none text-sm"
-            />
+            <div className="border border-input rounded-md overflow-hidden [&_.ql-toolbar]:border-0 [&_.ql-toolbar]:border-b [&_.ql-toolbar]:border-input [&_.ql-toolbar]:bg-muted/30 [&_.ql-container]:border-0 [&_.ql-editor]:min-h-[80px] [&_.ql-editor]:text-sm [&_.ql-editor]:font-inter">
+              <ReactQuill
+                value={message}
+                onChange={setMessage}
+                placeholder="Add a message to include with the PO email..."
+                modules={{ toolbar: [['bold', 'italic', 'underline'], [{ list: 'ordered' }, { list: 'bullet' }], ['clean']] }}
+                formats={['bold', 'italic', 'underline', 'list']}
+              />
+            </div>
           </div>
 
           {poDetails && (
