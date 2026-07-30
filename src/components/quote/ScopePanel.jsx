@@ -897,17 +897,11 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                       const qty = item.quantity || 1;
                       return sum + p * qty;
                     }, 0);
-                    const mgmtTotal = localMgmtFeeEnabled
-                      ? edits.reduce((sum, item) => {
-                          const p = item.scope_labour_prices?.[trade] || 0;
-                          const qty = item.quantity || 1;
-                          return sum + p * qty * 0.25;
-                        }, 0)
-                      : edits.reduce((sum, item) => {
-                          const p = item.scope_labour_prices?.[trade] || 0;
-                          const qty = item.quantity || 1;
-                          return sum + (item.include_management_fee ? p * qty * 0.25 : 0);
-                        }, 0);
+                    const mgmtTotal = edits.reduce((sum, item) => {
+                      const p = item.scope_labour_prices?.[trade] || 0;
+                      const qty = item.quantity || 1;
+                      return sum + (item.include_management_fee ? p * qty * 0.25 : 0);
+                    }, 0);
                     const hstRate = quote.tax_rate || 13;
                     const condoCharge = condoEnabled
                       ? (condoChargeInput > 0 ? condoChargeInput : (baseTotal + mgmtTotal) * 0.10)
