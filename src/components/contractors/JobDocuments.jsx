@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
-import { FileText, Download, ChevronDown, ChevronUp, Loader2, ExternalLink } from 'lucide-react';
+import { FileText, Download, ChevronDown, ChevronUp, Loader2, ExternalLink, Package, ShoppingCart } from 'lucide-react';
 import { format } from 'date-fns';
 
 export default function JobDocuments({ quoteId, quoteNumber, contractorEmail }) {
@@ -33,7 +33,22 @@ export default function JobDocuments({ quoteId, quoteNumber, contractorEmail }) 
     enabled: !!quoteId && open,
   });
 
-  const isLoading = loadingAttachments || loadingScopes || loadingContracts;
+  // Material orders (POs) for this quote
+  const { data: materialOrders = [], isLoading: loadingOrders } = useQuery({
+    queryKey: ['job-docs-pos', quoteId],
+    queryFn: () => base44.entities.MaterialOrder.filter({ quote_id: quoteId }, '-order_date', 20),
+    enabled: !!quoteId && open,
+  });
+
+  // Material line items for all orders
+  const orderIds = materialOrders.map(o => o.id);
+  const { data: materialItems = [], isLoading: loadingItems } = useQuery({
+    queryKey: ['job-docs-material-items', orderIds.join(',')],
+    queryFn: () => Promise.all(orderIds.map(oid => base44.entities.MaterialLineItem.filter({ material_order_id: oid }))).then(r => r.flat()),
+    enabled: orderIds.length > 0 && open,
+  });
+
+  const isLoading = loadingAttachments || loadingScopes || loadingContracts || loadingOrders || loadingItems;
 
   // Build a unified document list
   const docs = [];
@@ -90,6 +105,12 @@ export default function JobDocuments({ quoteId, quoteNumber, contractorEmail }) 
   const scopeDocs = docs.filter(d => d.type === 'scope');
   const otherDocs = docs.filter(d => d.type !== 'scope');
 
+  const PO_STATUS_STYLES = {
+    Pending:  'bg-amber-50 text-amber-700 border-amber-200',
+    Ordered:  'bg-blue-50 text-blue-700 border-blue-200',
+    Received: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  };
+
   const renderDoc = (doc) => (
     <div key={doc.id} className={`flex items-center justify-between px-3 py-2.5 rounded-lg border ${
       doc.type === 'scope' ? 'bg-blue-50 text-blue-700 border-blue-200' :
@@ -129,6 +150,8 @@ export default function JobDocuments({ quoteId, quoteNumber, contractorEmail }) 
     </div>
   );
 
+  const totalDocs = docs.length + materialOrders.length;
+
   return (
     <div className="border-t">
       <button
@@ -137,10 +160,10 @@ export default function JobDocuments({ quoteId, quoteNumber, contractorEmail }) 
       >
         <div className="flex items-center gap-2">
           <FileText className="w-4 h-4 text-indigo-500" />
-          <span className="text-sm font-semibold text-indigo-800">Project Documents</span>
-          {(docs.length > 0 || !open) && (
+          <span className="text-sm font-semibold text-indigo-800">Project Documents & Materials</span>
+          {(totalDocs > 0 || !open) && (
             <span className="text-xs bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-full px-2 py-0.5 font-semibold">
-              {open ? docs.length : '...'}
+              {open ? totalDocs : '...'}
             </span>
           )}
         </div>
@@ -153,21 +176,90 @@ export default function JobDocuments({ quoteId, quoteNumber, contractorEmail }) 
             <div className="flex justify-center py-6">
               <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
             </div>
-          ) : docs.length === 0 ? (
-            <p className="text-xs text-muted-foreground italic text-center py-4">No documents available yet.</p>
           ) : (
             <>
+              {/* Scope Documents */}
               {scopeDocs.length > 0 && (
                 <div>
                   <p className="text-xs font-semibold text-blue-700 uppercase tracking-wide mb-2">Scope Documents</p>
                   <div className="space-y-2">{scopeDocs.map(renderDoc)}</div>
                 </div>
               )}
+
+              {/* Other Project Files */}
               {otherDocs.length > 0 && (
                 <div>
-                  {scopeDocs.length > 0 && <p className="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">Project Files</p>}
+                  <p className="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">Project Files</p>
                   <div className="space-y-2">{otherDocs.map(renderDoc)}</div>
                 </div>
+              )}
+
+              {/* Purchase Orders & Materials */}
+              {materialOrders.length > 0 && (
+                <div>
+                  <p className="text-xs font-semibold text-purple-700 uppercase tracking-wide mb-2">Purchase Orders & Materials</p>
+                  <div className="space-y-3">
+                    {materialOrders.map(order => {
+                      const items = materialItems.filter(i => i.material_order_id === order.id);
+                      const statusStyle = PO_STATUS_STYLES[order.po_status] || PO_STATUS_STYLES['Pending'];
+                      return (
+                        <div key={order.id} className="rounded-lg border border-purple-200 bg-purple-50/40 overflow-hidden">
+                          {/* PO Header */}
+                          <div className="flex items-center justify-between px-3 py-2.5 bg-purple-50 border-b border-purple-200">
+                            <div className="flex items-center gap-2">
+                              <ShoppingCart className="w-3.5 h-3.5 text-purple-600" />
+                              <span className="text-sm font-semibold text-purple-800">{order.order_number}</span>
+                              {order.target_store_name && (
+                                <span className="text-xs text-purple-600">· {order.target_store_name}</span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-2">
+                              {order.delivery_date && (
+                                <span className="text-xs text-purple-600">
+                                  ETA: {format(new Date(order.delivery_date), 'MMM d')}
+                                </span>
+                              )}
+                              <span className={`text-xs px-2 py-0.5 rounded-full border font-semibold ${statusStyle}`}>
+                                {order.po_status || 'Pending'}
+                              </span>
+                            </div>
+                          </div>
+                          {/* Material Items */}
+                          {items.length > 0 && (
+                            <div className="divide-y divide-purple-100">
+                              {items.map(item => (
+                                <div key={item.id} className="flex items-center justify-between px-3 py-2 gap-3">
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <Package className="w-3 h-3 text-purple-400 shrink-0" />
+                                    <span className="text-sm text-foreground truncate">{item.material || item.description}</span>
+                                    {item.sku && <span className="text-xs text-muted-foreground shrink-0">SKU: {item.sku}</span>}
+                                  </div>
+                                  <div className="flex items-center gap-3 shrink-0">
+                                    {item.quantity > 0 && (
+                                      <span className="text-xs text-muted-foreground">Qty: {item.quantity}</span>
+                                    )}
+                                    {item.received_on_site ? (
+                                      <span className="text-xs font-medium text-emerald-600">Received ✓</span>
+                                    ) : item.eta ? (
+                                      <span className="text-xs text-blue-600">ETA: {item.eta}</span>
+                                    ) : null}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                          {items.length === 0 && (
+                            <p className="text-xs text-muted-foreground italic px-3 py-2">No line items on this PO.</p>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {totalDocs === 0 && (
+                <p className="text-xs text-muted-foreground italic text-center py-4">No documents or materials available yet.</p>
               )}
             </>
           )}
