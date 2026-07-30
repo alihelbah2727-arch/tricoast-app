@@ -368,7 +368,7 @@ export default function SystemDocumentation() {
                 ['Finance', 'Documentation flagged', 'In-app + Email (Resend)', 'Quote documentation_status → flagged', '✅'],
                 ['Finance', 'Trade scheduled — verify 2nd payment', 'In-app only', 'Admin sets trade start date', '❌ Bug: financeUsers filter only grabs admin role'],
                 ['Finance', 'Weekly missing materials report', 'Email (Resend)', 'Every Monday', '✅'],
-                ['Contractor', 'Any notification', '—', '—', '❌ No notifications implemented'],
+                ['Contractor', 'New job assignment (trade assigned + start date set)', 'Email (Resend)', 'Scheduling sets a trade start date with contractor assigned', '✅ notifyContractorJobAssigned'],
                 ['Customer (external)', 'Signed contract copy (.html)', 'Email (Outlook)', 'Customer e-signs contract', '✅ (HTML not PDF)'],
               ]}
             />
@@ -1135,8 +1135,11 @@ COMMON MISTAKES TO AVOID:
               </ul>
             </SubSection>
 
+            <Alert type="success">
+              Contractors now receive an <strong>automated email notification</strong> when they are assigned to a job trade. The email includes the customer name, address, trade, start date, and a direct link to the Contractor Dashboard. Check your inbox (and spam) when a new assignment is made.
+            </Alert>
             <Alert type="warning">
-              Contractors receive no automated email or in-app notifications for new job assignments — communication happens via the scheduling team directly. Always check the dashboard for new assigned jobs and use the "Accept Job" button promptly when a new job appears.
+              If you are not receiving job assignment emails, contact your administrator to ensure your email address is correctly entered in your subcontractor profile (under Contacts or Installer Email).
             </Alert>
 
             <Alert type="info">

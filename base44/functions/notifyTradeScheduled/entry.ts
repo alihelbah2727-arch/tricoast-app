@@ -67,6 +67,22 @@ Deno.serve(async (req) => {
 
     await Promise.all(notifications);
 
+    // Notify the assigned contractor for this trade via email
+    const assignedContractorName = quote.trade_contractors?.[trade];
+    if (assignedContractorName) {
+      try {
+        await base44.functions.invoke('notifyContractorJobAssigned', {
+          quoteId,
+          trade,
+          startDate,
+          contractorName: assignedContractorName,
+        });
+      } catch (err) {
+        console.error('Failed to notify contractor:', err.message);
+        // Non-fatal — don't fail the whole request
+      }
+    }
+
     return Response.json({ success: true, notified: notifications.length });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
