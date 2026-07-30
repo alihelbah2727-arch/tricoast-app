@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
 
 Deno.serve(async (req) => {
     try {
@@ -185,6 +186,24 @@ Deno.serve(async (req) => {
                     }),
                 });
             }
+        }
+
+        // Send to global CC emails
+        const ccEmails = await getNotificationCCEmails(base44);
+        const resendKey2 = Deno.env.get('RESEND_API_KEY');
+        if (resendKey2 && ccEmails.length > 0) {
+            await Promise.all(ccEmails.map(ccEmail =>
+                fetch('https://api.resend.com/emails', {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${resendKey2}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        from: 'Tri Coast OS <notifications@tricoastrenovations.ca>',
+                        to: ccEmail,
+                        subject: `[CC] Ready for Scheduling — Quote #${quote.quote_number} — ${quote.customer_name}`,
+                        html: `<p>${message}</p><p style="color:#888;font-size:12px;">This is a CC copy of an automated Tri Coast notification.</p>`,
+                    }),
+                }).catch(e => console.error('CC email error:', e.message))
+            ));
         }
 
         return Response.json({

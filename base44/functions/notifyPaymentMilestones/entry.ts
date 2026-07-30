@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { Resend } from 'npm:resend@4.0.0';
+import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -153,6 +154,17 @@ Deno.serve(async (req) => {
         subject,
         html: body,
       });
+    }
+
+    // Send to global CC emails
+    const ccEmails = await getNotificationCCEmails(base44);
+    for (const ccEmail of ccEmails) {
+      await resend.emails.send({
+        from: 'Tri Coast OS <noreply@tricoastrenovations.com>',
+        to: ccEmail,
+        subject: `[CC] ${subject}`,
+        html: body,
+      }).catch(e => console.error('CC email error:', e.message));
     }
 
     return Response.json({ success: true, notified: adminEmails.length, alertCount: alerts.length });

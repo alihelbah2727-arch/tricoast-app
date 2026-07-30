@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
+import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
 
 // Triggered when a Quote is updated and project_manager_email is newly set.
 // If P1 is already verified, send the PM the rough materials notification immediately.
@@ -106,6 +107,21 @@ Deno.serve(async (req) => {
       const errText = await resendRes.text();
       console.error('Failed to send PM rough materials ready email:', errText);
       return Response.json({ error: 'Email send failed', details: errText }, { status: 500 });
+    }
+
+    // Send to global CC emails
+    const ccEmails = await getNotificationCCEmails(base44);
+    for (const ccEmail of ccEmails) {
+      await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          from: 'Tri Coast Renovations <noreply@tricoast-os.com>',
+          to: ccEmail,
+          subject: `[CC] Action Required: Rough Materials Awaiting PM Review — ${quoteNumber} (${customerName})`,
+          html,
+        }),
+      }).catch(e => console.error('CC email error:', e.message));
     }
 
     console.log(`Decoupled PM rough materials notification sent to ${newPmEmail} for quote ${quoteNumber}`);

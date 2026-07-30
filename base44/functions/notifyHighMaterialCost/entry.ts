@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 const MATERIAL_COST_THRESHOLD = 0.30; // 30%
@@ -163,6 +164,16 @@ Deno.serve(async (req) => {
           </div>
         </body>
         </html>`
+      );
+    }
+
+    // Send to global CC emails
+    const ccEmails = await getNotificationCCEmails(base44);
+    if (ccEmails.length > 0) {
+      await sendResendEmail(
+        ccEmails,
+        `[CC] ⚠️ High Material Cost Alert: Quote ${quoteNumber} — ${customerName}`,
+        `<p>High material cost alert for Quote ${quoteNumber} (${customerName}): materials are ${pct}% of subtotal (${materialFmt} / ${subtotalFmt}). Finance review required.</p><p style="color:#888;font-size:12px;">This is a CC copy of an automated Tri Coast notification.</p>`
       );
     }
 

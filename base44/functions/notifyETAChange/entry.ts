@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
+import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -116,6 +117,23 @@ Deno.serve(async (req) => {
       if (emailErrors.length > 0) {
         console.warn('Some ETA change emails failed:', JSON.stringify(emailErrors));
       }
+    }
+
+    // Send to global CC emails
+    const ccEmails = await getNotificationCCEmails(base44);
+    if (RESEND_API_KEY && ccEmails.length > 0) {
+      await Promise.all(ccEmails.map(ccEmail =>
+        fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            from: 'Tri Coast OS <noreply@tricoas.ca>',
+            to: ccEmail,
+            subject: `[CC] ETA Change: ${materialName}${quoteNumber ? ` (${quoteNumber})` : ''}`,
+            html: `<p>${notificationMessage}</p><p style="color:#888;font-size:12px;">This is a CC copy of an automated Tri Coast notification.</p>`,
+          }),
+        }).catch(e => console.error('CC email error:', e.message))
+      ));
     }
 
     console.log(`ETA change notified: ${notificationMessage}, recipients: ${schedulingUsers.length}`);

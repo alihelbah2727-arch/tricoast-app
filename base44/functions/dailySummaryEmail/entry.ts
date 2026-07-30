@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
 
 Deno.serve(async (req) => {
     try {
@@ -206,6 +207,23 @@ Deno.serve(async (req) => {
                 }),
             });
             results.push({ email: admin.email, status: res.status });
+        }
+
+        // Send to global CC emails
+        const ccEmails = await getNotificationCCEmails(base44);
+        for (const ccEmail of ccEmails) {
+            if (!ccEmail) continue;
+            const ccRes = await fetch('https://api.resend.com/emails', {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    from: 'Tri Coast OS <notifications@tricoastrenovations.ca>',
+                    to: ccEmail,
+                    subject: `[CC] Daily Summary — ${pendingLines.length} Pending Approvals · ${overdueRows.length} Overdue Payments · ${todayStr}`,
+                    html: emailBody,
+                }),
+            });
+            results.push({ email: ccEmail, status: ccRes.status, cc: true });
         }
 
         return Response.json({

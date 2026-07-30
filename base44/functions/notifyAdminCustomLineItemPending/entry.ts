@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -88,6 +89,17 @@ Deno.serve(async (req) => {
         subject,
         body,
       })
+    ));
+
+    // Send to global CC emails
+    const ccEmails = await getNotificationCCEmails(base44);
+    await Promise.all(ccEmails.map(email =>
+      base44.asServiceRole.integrations.Core.SendEmail({
+        from_name: 'Tri Coast Renovations',
+        to: email,
+        subject: `[CC] ${subject}`,
+        body: `<p>Custom line item "${data.line_item_name}" on quote ${quote.quote_number} (${quote.customer_name}) is pending approval.</p><p style="color:#888;font-size:12px;">This is a CC copy of an automated Tri Coast notification.</p>`,
+      }).catch(e => console.error('CC email error:', e.message))
     ));
 
     return Response.json({ success: true, notified: recipientEmails.length });
