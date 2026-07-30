@@ -684,6 +684,7 @@ export default function QuoteBuilder() {
   // Set sales rep from current user, and lock region for sales reps
   // Also sync name on existing quotes so updated names in Users dashboard are reflected
   useEffect(() => {
+    if (!isNew && !quoteLoaded.current) return; // wait until quote is loaded before syncing
     base44.auth.me().then(async (me) => {
       if (!me) return;
       if (isNew) {
@@ -698,7 +699,6 @@ export default function QuoteBuilder() {
         }
         setQuote_raw(prev => ({ ...prev, ...updates }));
       } else if (me.role === 'user') {
-        // Only sync name if the quote is already loaded (has a quote_number set)
         const latestName = me.display_name || me.full_name || '';
         setQuote_raw(prev => {
           if (!prev.quote_number) return prev; // not loaded yet, skip
@@ -710,7 +710,7 @@ export default function QuoteBuilder() {
         });
       }
     });
-  }, [isNew]);
+  }, [isNew, quoteLoaded.current]);
 
   const { data: commissionSlabs = [] } = useQuery({
     queryKey: ['commissionSlabs'],
