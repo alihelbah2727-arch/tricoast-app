@@ -542,8 +542,9 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                         <div className="flex-1 bg-muted/30 rounded-lg px-4 py-3 min-w-0">
                           <div className="flex items-start justify-between gap-2">
                             <p className="text-sm font-medium">{a.title || ACTIVITY_LABELS[a.type]}</p>
-                            <span className="text-xs text-muted-foreground shrink-0">
+                            <span className="text-xs text-muted-foreground shrink-0 text-right">
                               {a.created_date ? formatDistanceToNow(new Date(a.created_date), { addSuffix: true }) : ''}
+                              {a.created_date && <span className="block text-[10px]">{format(new Date(a.created_date), 'MMM d, yyyy h:mm a')}</span>}
                             </span>
                           </div>
                           {a.notes && <p className="text-xs text-muted-foreground mt-1">{a.notes}</p>}
@@ -942,7 +943,12 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
               {/* Lead Notes */}
               {lead.notes && (
                 <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
-                  <p className="text-xs font-semibold text-amber-700 mb-1">Lead Notes</p>
+                  <div className="flex items-center justify-between mb-1">
+                    <p className="text-xs font-semibold text-amber-700">Lead Notes</p>
+                    {lead.updated_date && (
+                      <span className="text-[10px] text-amber-500">{format(new Date(lead.updated_date), 'MMM d, yyyy h:mm a')}</span>
+                    )}
+                  </div>
                   <p className="text-sm text-amber-900 whitespace-pre-wrap">{lead.notes}</p>
                 </div>
               )}
