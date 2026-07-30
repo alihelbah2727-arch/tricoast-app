@@ -91,11 +91,9 @@ export default function GeneratePODialog({ open, onClose, vendor }) {
     setMaterials(prev => {
       const updated = [...prev];
       updated[idx] = { ...updated[idx], [field]: value };
-      if (['quantity', 'material_allowance', 'unit_price'].includes(field)) {
-        const qty = updated[idx].quantity || 1;
-        const allow = updated[idx].material_allowance || 0;
-        updated[idx].total_allowance = allow * qty;
-      }
+      const qty = parseFloat(updated[idx].quantity) || 1;
+      const allow = parseFloat(updated[idx].material_allowance) || 0;
+      updated[idx].total_allowance = allow * qty;
       return updated;
     });
   };
@@ -235,11 +233,23 @@ export default function GeneratePODialog({ open, onClose, vendor }) {
                     </div>
                     <div>
                       <label className="text-xs text-muted-foreground mb-0.5 block">Qty</label>
-                      <Input type="number" min="1" value={m.quantity} onChange={e => updateMaterial(idx, 'quantity', parseInt(e.target.value) || 1)} className="h-8 text-sm" />
+                      <Input
+                        value={m.quantity}
+                        onChange={e => updateMaterial(idx, 'quantity', e.target.value)}
+                        onBlur={e => updateMaterial(idx, 'quantity', parseInt(e.target.value) || 1)}
+                        placeholder="1"
+                        className="h-8 text-sm"
+                      />
                     </div>
                     <div>
                       <label className="text-xs text-muted-foreground mb-0.5 block">Allowance</label>
-                      <Input type="number" min="0" step="0.01" value={m.material_allowance} onChange={e => updateMaterial(idx, 'material_allowance', parseFloat(e.target.value) || 0)} className="h-8 text-sm" />
+                      <Input
+                        value={m.material_allowance}
+                        onChange={e => updateMaterial(idx, 'material_allowance', e.target.value)}
+                        onBlur={e => updateMaterial(idx, 'material_allowance', parseFloat(e.target.value) || 0)}
+                        placeholder="0.00"
+                        className="h-8 text-sm"
+                      />
                     </div>
                     <div className="flex items-end gap-1">
                       <div className="flex-1">
