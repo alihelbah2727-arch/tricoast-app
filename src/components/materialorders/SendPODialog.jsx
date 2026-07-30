@@ -4,9 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Send, Loader2, X, Plus, Bold, Italic, Underline, List, AlignLeft } from 'lucide-react';
-import ReactQuill from 'react-quill';
-import 'react-quill/dist/quill.snow.css';
+import { Send, Loader2, X, Plus, Bold, Italic, Underline, List } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
 
 const RECENT_TO_EMAILS_KEY = 'po_dialog_recent_to_emails';
 
@@ -189,13 +188,20 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
 
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Message (optional)</Label>
-            <div className="border border-input rounded-md overflow-hidden [&_.ql-toolbar]:border-0 [&_.ql-toolbar]:border-b [&_.ql-toolbar]:border-input [&_.ql-toolbar]:bg-muted/30 [&_.ql-container]:border-0 [&_.ql-editor]:min-h-[80px] [&_.ql-editor]:text-sm [&_.ql-editor]:font-inter">
-              <ReactQuill
-                value={message}
-                onChange={setMessage}
-                placeholder="Add a message to include with the PO email..."
-                modules={{ toolbar: [['bold', 'italic', 'underline'], [{ list: 'ordered' }, { list: 'bullet' }], ['clean']] }}
-                formats={['bold', 'italic', 'underline', 'list']}
+            <div className="border border-input rounded-md overflow-hidden">
+              <div className="flex items-center gap-1 px-2 py-1 border-b border-input bg-muted/30">
+                <button type="button" onMouseDown={e => { e.preventDefault(); document.execCommand('bold'); }} className="p-1 rounded hover:bg-accent" title="Bold"><Bold className="w-3.5 h-3.5" /></button>
+                <button type="button" onMouseDown={e => { e.preventDefault(); document.execCommand('italic'); }} className="p-1 rounded hover:bg-accent" title="Italic"><Italic className="w-3.5 h-3.5" /></button>
+                <button type="button" onMouseDown={e => { e.preventDefault(); document.execCommand('underline'); }} className="p-1 rounded hover:bg-accent" title="Underline"><Underline className="w-3.5 h-3.5" /></button>
+                <div className="w-px h-4 bg-border mx-1" />
+                <button type="button" onMouseDown={e => { e.preventDefault(); document.execCommand('insertUnorderedList'); }} className="p-1 rounded hover:bg-accent" title="Bullet list"><List className="w-3.5 h-3.5" /></button>
+              </div>
+              <div
+                contentEditable
+                suppressContentEditableWarning
+                onInput={e => setMessage(e.currentTarget.innerHTML)}
+                className="min-h-[80px] px-3 py-2 text-sm outline-none empty:before:content-[attr(data-placeholder)] empty:before:text-muted-foreground"
+                data-placeholder="Add a message to include with the PO email..."
               />
             </div>
           </div>
