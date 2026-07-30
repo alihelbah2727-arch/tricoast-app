@@ -100,7 +100,7 @@ function MaterialsTable({ materials, isPurchasing, selectedMaterialIds, toggleMa
             {isPurchasing && <th className="px-3 py-2 w-8" />}
             <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">Material</th>
             <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">SKU</th>
-            <th className="text-center px-3 py-2 font-medium text-xs text-muted-foreground">Qty</th>
+            <th className="text-center px-3 py-2 font-medium text-xs text-muted-foreground">Qty / Unit</th>
             <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Unit</th>
             <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Allowance</th>
             <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Total</th>
@@ -121,7 +121,7 @@ function MaterialsTable({ materials, isPurchasing, selectedMaterialIds, toggleMa
                 )}
                 <td className="px-3 py-2 font-medium">{m.material}</td>
                 <td className="px-3 py-2 text-muted-foreground font-mono text-xs">{m.sku || '—'}</td>
-                <td className="px-3 py-2 text-center">{m.quantity || 1}</td>
+                <td className="px-3 py-2 text-center">{m.quantity || 1}{m.qty_unit && m.qty_unit !== 'PC' ? <span className="ml-1 text-xs text-muted-foreground">{m.qty_unit}</span> : null}</td>
                 <td className="px-3 py-2 text-right">${(m.unit_price || 0).toFixed(2)}</td>
                 <td className="px-3 py-2 text-right">${(m.material_allowance || 0).toFixed(2)}</td>
                 <td className="px-3 py-2 text-right font-semibold">${(m.total_allowance || 0).toFixed(2)}</td>

@@ -73,6 +73,15 @@
       "type": "number",
       "default": 1
     },
+    "qty_unit": {
+      "type": "string",
+      "enum": [
+        "PC",
+        "SQFT"
+      ],
+      "default": "PC",
+      "description": "Unit of measure for quantity \u2014 PC (pieces) or SQFT (square feet)"
+    },
     "unit_price": {
       "type": "number",
       "default": 0

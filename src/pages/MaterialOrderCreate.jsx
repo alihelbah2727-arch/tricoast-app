@@ -39,13 +39,27 @@ function MaterialRow({ m, idx, updateMaterial, removeMaterial }) {
         </div>
         <div>
           <label className="text-xs text-muted-foreground mb-1 block">Qty</label>
-          <Input
-            value={m.quantity}
-            onChange={e => updateMaterial(idx, 'quantity', e.target.value)}
-            onBlur={e => updateMaterial(idx, 'quantity', parseInt(e.target.value) || 1)}
-            placeholder="1"
-            className="h-9 text-sm"
-          />
+          <div className="flex h-9 rounded-md border border-input overflow-hidden">
+            <Input
+              value={m.quantity}
+              onChange={e => updateMaterial(idx, 'quantity', e.target.value)}
+              onBlur={e => updateMaterial(idx, 'quantity', parseInt(e.target.value) || 1)}
+              placeholder="1"
+              className="h-full border-0 rounded-none text-sm flex-1 min-w-0 focus-visible:ring-0 shadow-none"
+            />
+            <div className="flex shrink-0 border-l border-input">
+              {['PC', 'SQFT'].map(u => (
+                <button
+                  key={u}
+                  type="button"
+                  onClick={() => updateMaterial(idx, 'qty_unit', u)}
+                  className={`px-2 text-xs font-medium transition-colors ${(m.qty_unit || 'PC') === u ? 'bg-primary text-primary-foreground' : 'bg-background text-muted-foreground hover:bg-muted'}`}
+                >
+                  {u}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
         <div>
           <label className="text-xs text-muted-foreground mb-1 block">Unit Price</label>
