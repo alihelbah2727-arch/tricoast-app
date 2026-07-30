@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Send, Loader2, X, Plus, Bold, Italic, Underline, List } from 'lucide-react';
+import { Send, Loader2, X, Plus, Bold, Italic, Underline, List, Highlighter } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 
 const RECENT_TO_EMAILS_KEY = 'po_dialog_recent_to_emails';
@@ -220,6 +220,8 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
                 <button type="button" onMouseDown={e => { e.preventDefault(); document.execCommand('underline'); }} className="p-1 rounded hover:bg-accent" title="Underline"><Underline className="w-3.5 h-3.5" /></button>
                 <div className="w-px h-4 bg-border mx-1" />
                 <button type="button" onMouseDown={e => { e.preventDefault(); document.execCommand('insertUnorderedList'); }} className="p-1 rounded hover:bg-accent" title="Bullet list"><List className="w-3.5 h-3.5" /></button>
+                <div className="w-px h-4 bg-border mx-1" />
+                <button type="button" onMouseDown={e => { e.preventDefault(); document.execCommand('hiliteColor', false, 'yellow'); }} className="p-1 rounded hover:bg-accent" title="Highlight"><Highlighter className="w-3.5 h-3.5" /></button>
               </div>
               <div
                 contentEditable
