@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { FileText, ChevronDown, ChevronUp, Plus, CheckCircle2, Clock, XCircle, Paperclip, Loader2 } from 'lucide-react';
+import { FileText, ChevronDown, ChevronUp, Plus, CheckCircle2, Clock, XCircle, Paperclip, Loader2, AlertTriangle } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { toast } from 'sonner';
 
@@ -29,12 +29,27 @@ export default function InvoiceSubmission({ quotes, contractorEmail, contractorN
     enabled: !!contractorEmail && open,
   });
 
+  // Returns true if current time is past Monday 11:59 PM (i.e. Tuesday–Sunday)
+  const isPastCutoff = () => {
+    const now = new Date();
+    const day = now.getDay(); // 0=Sun, 1=Mon, 2=Tue...
+    const hours = now.getHours();
+    const minutes = now.getMinutes();
+    // After Monday 11:59 PM means: day > 1, OR day === 1 and time >= 23:59
+    if (day === 0) return true; // Sunday
+    if (day > 1) return true;   // Tue–Sat
+    if (day === 1 && (hours > 23 || (hours === 23 && minutes >= 59))) return true;
+    return false;
+  };
+
   const handleFileUpload = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
     setUploading(true);
     const { file_url } = await base44.integrations.Core.UploadFile({ file });
-    setForm(f => ({ ...f, file_url, file_name: file.name }));
+    const now = new Date();
+    const timestamp = now.toLocaleString('en-CA', { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
+    setForm(f => ({ ...f, file_url, file_name: file.name, upload_timestamp: timestamp, past_cutoff: isPastCutoff() }));
     setUploading(false);
   };
 
@@ -156,10 +171,23 @@ export default function InvoiceSubmission({ quotes, contractorEmail, contractorN
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">Attach Invoice File (optional)</label>
                 {form.file_url ? (
-                  <div className="flex items-center gap-2 px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-lg">
-                    <Paperclip className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span className="text-sm text-emerald-700 truncate flex-1">{form.file_name}</span>
-                    <button type="button" className="text-xs text-red-500 hover:underline shrink-0" onClick={() => setForm(f => ({ ...f, file_url: '', file_name: '' }))}>Remove</button>
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2 px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-lg">
+                      <Paperclip className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <span className="text-sm text-emerald-700 truncate flex-1">{form.file_name}</span>
+                      <button type="button" className="text-xs text-red-500 hover:underline shrink-0" onClick={() => setForm(f => ({ ...f, file_url: '', file_name: '', past_cutoff: false, upload_timestamp: '' }))}>Remove</button>
+                    </div>
+                    {form.past_cutoff && (
+                      <div className="flex items-start gap-2 px-3 py-2.5 bg-amber-50 border border-amber-300 rounded-lg">
+                        <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                        <div>
+                          <p className="text-xs font-semibold text-amber-800">⚠️ Late Submission — Past Cut-off</p>
+                          <p className="text-xs text-amber-700 mt-0.5">
+                            Invoices must be submitted by <strong>Monday 11:59 PM</strong>. This file was attached on <strong>{form.upload_timestamp}</strong> and may not be processed until the following week.
+                          </p>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <label className="flex items-center gap-2 cursor-pointer border border-dashed rounded-lg px-3 py-2 hover:bg-muted/30 transition-colors">
