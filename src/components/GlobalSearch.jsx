@@ -9,6 +9,7 @@ export default function GlobalSearch() {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState({ customers: [], quotes: [], leads: [] });
   const [loading, setLoading] = useState(false);
+  const [expanded, setExpanded] = useState({ leads: false, customers: false, quotes: false });
   const searchRef = useRef(null);
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -53,6 +54,7 @@ export default function GlobalSearch() {
         return nameMatch;
       });
       
+      setExpanded({ leads: false, customers: false, quotes: false });
       setResults({
         customers: matchedCustomers.slice(0, 10),
         quotes: matchedQuotes.slice(0, 10),
@@ -140,7 +142,7 @@ export default function GlobalSearch() {
                   <div className="px-4 py-2 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wide">
                     Leads ({results.leads.length})
                   </div>
-                  {results.leads.slice(0, 5).map((lead) => (
+                  {(expanded.leads ? results.leads : results.leads.slice(0, 5)).map((lead) => (
                     <button
                       key={lead.id}
                       onClick={() => handleLeadSelect(lead)}
@@ -156,9 +158,9 @@ export default function GlobalSearch() {
                     </button>
                   ))}
                   {results.leads.length > 5 && (
-                    <div className="px-4 py-2 text-xs text-slate-500 border-b border-slate-100">
-                      +{results.leads.length - 5} more leads
-                    </div>
+                    <button onClick={() => setExpanded(p => ({ ...p, leads: !p.leads }))} className="w-full px-4 py-2 text-xs text-primary hover:bg-slate-50 border-b border-slate-100 text-left font-medium">
+                      {expanded.leads ? 'Show less' : `+${results.leads.length - 5} more leads`}
+                    </button>
                   )}
                 </div>
               )}
@@ -169,7 +171,7 @@ export default function GlobalSearch() {
                   <div className="px-4 py-2 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wide">
                     Customers ({results.customers.length})
                   </div>
-                  {results.customers.slice(0, 5).map((customer) => (
+                  {(expanded.customers ? results.customers : results.customers.slice(0, 5)).map((customer) => (
                     <button
                       key={customer.id}
                       onClick={() => handleCustomerSelect(customer)}
@@ -183,9 +185,9 @@ export default function GlobalSearch() {
                     </button>
                   ))}
                   {results.customers.length > 5 && (
-                    <div className="px-4 py-2 text-xs text-slate-500 border-b border-slate-100">
-                      +{results.customers.length - 5} more customers
-                    </div>
+                    <button onClick={() => setExpanded(p => ({ ...p, customers: !p.customers }))} className="w-full px-4 py-2 text-xs text-primary hover:bg-slate-50 border-b border-slate-100 text-left font-medium">
+                      {expanded.customers ? 'Show less' : `+${results.customers.length - 5} more customers`}
+                    </button>
                   )}
                 </div>
               )}
@@ -196,7 +198,7 @@ export default function GlobalSearch() {
                   <div className="px-4 py-2 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wide">
                     Quotes ({results.quotes.length})
                   </div>
-                  {results.quotes.slice(0, 5).map((quote) => (
+                  {(expanded.quotes ? results.quotes : results.quotes.slice(0, 5)).map((quote) => (
                     <button
                       key={quote.id}
                       onClick={() => handleQuoteSelect(quote)}
@@ -214,9 +216,9 @@ export default function GlobalSearch() {
                     </button>
                   ))}
                   {results.quotes.length > 5 && (
-                    <div className="px-4 py-2 text-xs text-slate-500">
-                      +{results.quotes.length - 5} more quotes
-                    </div>
+                    <button onClick={() => setExpanded(p => ({ ...p, quotes: !p.quotes }))} className="w-full px-4 py-2 text-xs text-primary hover:bg-slate-50 text-left font-medium">
+                      {expanded.quotes ? 'Show less' : `+${results.quotes.length - 5} more quotes`}
+                    </button>
                   )}
                 </div>
               )}
