@@ -13,7 +13,7 @@ const STATUS_STYLES = {
   rejected: { label: 'Rejected',       color: 'text-red-600 bg-red-50 border-red-200', icon: XCircle },
 };
 
-const EMPTY = { quote_id: '', invoice_date: '', hours: '', rate: '', description: '', invoice_number: '', file_url: '', file_name: '' };
+const EMPTY = { quote_id: '', invoice_date: '', description: '', invoice_number: '', file_url: '', file_name: '' };
 
 export default function InvoiceSubmission({ quotes, contractorEmail, contractorName }) {
   const queryClient = useQueryClient();
@@ -28,8 +28,6 @@ export default function InvoiceSubmission({ quotes, contractorEmail, contractorN
     queryFn: () => base44.entities.ContractorInvoice.filter({ contractor_email: contractorEmail }),
     enabled: !!contractorEmail && open,
   });
-
-  const total = form.hours && form.rate ? (parseFloat(form.hours) * parseFloat(form.rate)).toFixed(2) : null;
 
   const handleFileUpload = async (e) => {
     const file = e.target.files[0];
@@ -46,10 +44,7 @@ export default function InvoiceSubmission({ quotes, contractorEmail, contractorN
       toast.error('Please fill in the invoice date.');
       return;
     }
-    if (!form.file_url && (!form.hours || !form.rate)) {
-      toast.error('Please enter hours & rate, or upload an invoice file.');
-      return;
-    }
+
     setSaving(true);
     const selectedQuote = quotes.find(q => q.id === form.quote_id);
     await base44.entities.ContractorInvoice.create({
@@ -60,9 +55,9 @@ export default function InvoiceSubmission({ quotes, contractorEmail, contractorN
       customer_name: selectedQuote?.customer_name || null,
       invoice_number: form.invoice_number || `INV-${Date.now()}`,
       invoice_date: form.invoice_date,
-      hours: parseFloat(form.hours) || 0,
-      rate: parseFloat(form.rate) || 0,
-      total_amount: (parseFloat(form.hours) || 0) * (parseFloat(form.rate) || 0),
+      hours: 0,
+      rate: 0,
+      total_amount: 0,
       description: form.description,
       file_url: form.file_url || null,
       file_name: form.file_name || null,
@@ -152,24 +147,6 @@ export default function InvoiceSubmission({ quotes, contractorEmail, contractorN
                   ))}
                 </select>
               </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs text-muted-foreground mb-1 block">Hours *</label>
-                  <input type="number" min="0" step="0.5" required className="w-full border rounded-md px-3 py-1.5 text-sm" placeholder="e.g. 8" value={form.hours} onChange={e => setForm(f => ({ ...f, hours: e.target.value }))} />
-                </div>
-                <div>
-                  <label className="text-xs text-muted-foreground mb-1 block">Rate ($/hr) *</label>
-                  <input type="number" min="0" step="0.01" required className="w-full border rounded-md px-3 py-1.5 text-sm" placeholder="e.g. 75" value={form.rate} onChange={e => setForm(f => ({ ...f, rate: e.target.value }))} />
-                </div>
-              </div>
-
-              {total && (
-                <div className="flex items-center justify-between px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-lg">
-                  <span className="text-sm text-emerald-700">Total</span>
-                  <span className="text-lg font-bold text-emerald-700">${total}</span>
-                </div>
-              )}
 
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">Description / Notes</label>
