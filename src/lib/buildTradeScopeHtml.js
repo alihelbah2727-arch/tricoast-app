@@ -79,6 +79,9 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
     const scopeDesc = getScopeDesc(s, trade);
     const qty = s.quantity || 1;
     const basePrice = getTradePrice(s, trade) * qty;
+    const hasMgmt = mgmtFeeEnabled && !hideMgmtFeeFromItems && s.include_management_fee !== false;
+    const itemMgmtFee = hasMgmt ? basePrice * 0.25 : 0;
+    const itemTotal = basePrice + itemMgmtFee;
     return `<div class="item">
       <div class="item-header">
         <div class="item-left">
@@ -87,6 +90,7 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
         </div>
         ${showLineAmountsEffective && basePrice > 0 ? `<div class="item-price">
           <div class="item-price-main">${fmt(basePrice)}</div>
+          ${itemMgmtFee > 0 ? `<div class="item-price-sub">+ MGMT ${fmt(itemMgmtFee)}</div><div class="item-price-sub" style="font-weight:600;color:#c05c20;">= ${fmt(itemTotal)}</div>` : ''}
         </div>` : ''}
       </div>
     </div>`;
