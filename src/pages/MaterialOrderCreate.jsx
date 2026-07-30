@@ -15,6 +15,76 @@ import { toast } from 'sonner';
 import { formatCurrency } from '@/lib/quoteUtils';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
 
+function MaterialRow({ m, idx, updateMaterial, removeMaterial }) {
+  return (
+    <div className={`rounded-xl p-4 border ${m.material_type === 'Rough' ? 'bg-blue-50/40 border-blue-200' : 'bg-muted/30 border-border/50'}`}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
+        <div>
+          <label className="text-xs text-muted-foreground mb-1 block">Type</label>
+          <Select value={m.material_type || 'Finished'} onValueChange={v => updateMaterial(idx, 'material_type', v)}>
+            <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="Finished">Finished</SelectItem>
+              <SelectItem value="Rough">Rough</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div>
+          <label className="text-xs text-muted-foreground mb-1 block">Material</label>
+          <Input value={m.material} onChange={e => updateMaterial(idx, 'material', e.target.value)} placeholder="Material name" className="h-9 text-sm" />
+        </div>
+        <div>
+          <label className="text-xs text-muted-foreground mb-1 block">SKU</label>
+          <Input value={m.sku} onChange={e => updateMaterial(idx, 'sku', e.target.value)} placeholder="SKU" className="h-9 text-sm" />
+        </div>
+        <div>
+          <label className="text-xs text-muted-foreground mb-1 block">Qty</label>
+          <Input
+            value={m.quantity}
+            onChange={e => updateMaterial(idx, 'quantity', e.target.value)}
+            onBlur={e => updateMaterial(idx, 'quantity', parseInt(e.target.value) || 1)}
+            placeholder="1"
+            className="h-9 text-sm"
+          />
+        </div>
+        <div>
+          <label className="text-xs text-muted-foreground mb-1 block">Unit Price</label>
+          <Input
+            value={m.unit_price}
+            onChange={e => updateMaterial(idx, 'unit_price', e.target.value)}
+            onBlur={e => updateMaterial(idx, 'unit_price', parseFloat(e.target.value) || 0)}
+            placeholder="0.00"
+            className="h-9 text-sm"
+          />
+        </div>
+        <div>
+          <label className="text-xs text-muted-foreground mb-1 block">Allowance</label>
+          <Input
+            value={m.material_allowance}
+            onChange={e => updateMaterial(idx, 'material_allowance', e.target.value)}
+            onBlur={e => updateMaterial(idx, 'material_allowance', parseFloat(e.target.value) || 0)}
+            placeholder="0.00"
+            className="h-9 text-sm"
+          />
+        </div>
+        <div className="flex items-end gap-2">
+          <div className="flex-1">
+            <label className="text-xs text-muted-foreground mb-1 block">Total</label>
+            <div className="h-9 flex items-center text-sm font-semibold">{formatCurrency(m.total_allowance)}</div>
+          </div>
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-destructive hover:text-destructive" onClick={() => removeMaterial(idx)}>
+            <Trash2 className="w-4 h-4" />
+          </Button>
+        </div>
+      </div>
+      <div className="mt-3">
+        <label className="text-xs text-muted-foreground mb-1 block">Description</label>
+        <Input value={m.description} onChange={e => updateMaterial(idx, 'description', e.target.value)} placeholder="Description (optional)" className="h-9 text-sm" />
+      </div>
+    </div>
+  );
+}
+
 const generatePONumber = () => {
   const prefix = 'PO';
   const timestamp = Date.now().toString().slice(-6);
@@ -165,11 +235,9 @@ export default function MaterialOrderCreate() {
   const updateMaterial = (idx, field, value) => {
     const updated = [...materials];
     updated[idx] = { ...updated[idx], [field]: value };
-    if (['quantity', 'material_allowance'].includes(field)) {
-      const qty = updated[idx].quantity || 1;
-      const allow = updated[idx].material_allowance || 0;
-      updated[idx].total_allowance = allow * qty;
-    }
+    const qty = parseFloat(updated[idx].quantity) || 1;
+    const allow = parseFloat(updated[idx].material_allowance) || 0;
+    updated[idx].total_allowance = allow * qty;
     setMaterials(updated);
   };
 
@@ -186,57 +254,7 @@ export default function MaterialOrderCreate() {
   const isBusinessHours = hour >= 8 && hour < 17;
   const isWeekend = now.getDay() === 0 || now.getDay() === 6;
 
-  const MaterialRow = ({ m, idx }) => (
-    <div key={m._key} className={`rounded-xl p-4 border ${m.material_type === 'Rough' ? 'bg-blue-50/40 border-blue-200' : 'bg-muted/30 border-border/50'}`}>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
-        <div>
-          <label className="text-xs text-muted-foreground mb-1 block">Type</label>
-          <Select value={m.material_type || 'Finished'} onValueChange={v => updateMaterial(idx, 'material_type', v)}>
-            <SelectTrigger className="h-9 text-sm">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Finished">Finished</SelectItem>
-              <SelectItem value="Rough">Rough</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div>
-          <label className="text-xs text-muted-foreground mb-1 block">Material</label>
-          <Input value={m.material} onChange={e => updateMaterial(idx, 'material', e.target.value)} placeholder="Material name" className="h-9 text-sm" />
-        </div>
-        <div>
-          <label className="text-xs text-muted-foreground mb-1 block">SKU</label>
-          <Input value={m.sku} onChange={e => updateMaterial(idx, 'sku', e.target.value)} placeholder="SKU" className="h-9 text-sm" />
-        </div>
-        <div>
-          <label className="text-xs text-muted-foreground mb-1 block">Qty</label>
-          <Input type="number" min="1" value={m.quantity} onChange={e => updateMaterial(idx, 'quantity', parseInt(e.target.value) || 1)} className="h-9 text-sm" />
-        </div>
-        <div>
-          <label className="text-xs text-muted-foreground mb-1 block">Unit Price</label>
-          <Input type="number" min="0" step="0.01" value={m.unit_price} onChange={e => updateMaterial(idx, 'unit_price', parseFloat(e.target.value) || 0)} className="h-9 text-sm" />
-        </div>
-        <div>
-          <label className="text-xs text-muted-foreground mb-1 block">Allowance</label>
-          <Input type="number" min="0" step="0.01" value={m.material_allowance} onChange={e => updateMaterial(idx, 'material_allowance', parseFloat(e.target.value) || 0)} className="h-9 text-sm" />
-        </div>
-        <div className="flex items-end gap-2">
-          <div className="flex-1">
-            <label className="text-xs text-muted-foreground mb-1 block">Total</label>
-            <div className="h-9 flex items-center text-sm font-semibold">{formatCurrency(m.total_allowance)}</div>
-          </div>
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-destructive hover:text-destructive" onClick={() => removeMaterial(idx)}>
-            <Trash2 className="w-4 h-4" />
-          </Button>
-        </div>
-      </div>
-      <div className="mt-3">
-        <label className="text-xs text-muted-foreground mb-1 block">Description</label>
-        <Input value={m.description} onChange={e => updateMaterial(idx, 'description', e.target.value)} placeholder="Description (optional)" className="h-9 text-sm" />
-      </div>
-    </div>
-  );
+
 
   return (
     <div className="space-y-6">
@@ -385,7 +403,7 @@ export default function MaterialOrderCreate() {
           </div>
         </div>
         <div className="space-y-3">
-          {materials.map((m, idx) => <MaterialRow key={m._key} m={m} idx={idx} />)}
+          {materials.map((m, idx) => <MaterialRow key={m._key} m={m} idx={idx} updateMaterial={updateMaterial} removeMaterial={removeMaterial} />)}
         </div>
         <div className="flex gap-2 mt-4">
           <Button variant="outline" size="sm" onClick={() => addMaterial('Finished')} className="gap-2">
