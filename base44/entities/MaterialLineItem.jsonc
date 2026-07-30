@@ -76,11 +76,12 @@
     "qty_unit": {
       "type": "string",
       "enum": [
-        "PC",
+        "Each",
+        "FT",
         "SQFT"
       ],
-      "default": "PC",
-      "description": "Unit of measure for quantity \u2014 PC (pieces) or SQFT (square feet)"
+      "default": "Each",
+      "description": "Unit of measure for quantity \u2014 Each, FT (linear feet), or SQFT (square feet)"
     },
     "unit_price": {
       "type": "number",

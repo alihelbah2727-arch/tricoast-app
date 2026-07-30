@@ -562,26 +562,22 @@ export default function MaterialOrderEdit() {
                     </div>
                     <div>
                       <label className="text-xs text-muted-foreground mb-1 block">Qty</label>
-                      <div className="flex h-9 rounded-md border border-input overflow-hidden">
+                      <div className="flex h-9 gap-1">
                         <Input
                           type="number"
                           min="1"
                           value={m.quantity}
                           onChange={e => updateMaterial(idx, 'quantity', parseInt(e.target.value) || 1)}
-                          className="h-full border-0 rounded-none text-sm flex-1 min-w-0 focus-visible:ring-0 shadow-none"
+                          className="h-9 text-sm flex-1 min-w-0"
                         />
-                        <div className="flex shrink-0 border-l border-input">
-                          {['PC', 'SQFT'].map(u => (
-                            <button
-                              key={u}
-                              type="button"
-                              onClick={() => updateMaterial(idx, 'qty_unit', u)}
-                              className={`px-2 text-xs font-medium transition-colors ${(m.qty_unit || 'PC') === u ? 'bg-primary text-primary-foreground' : 'bg-background text-muted-foreground hover:bg-muted'}`}
-                            >
-                              {u}
-                            </button>
-                          ))}
-                        </div>
+                        <Select value={m.qty_unit || 'Each'} onValueChange={v => updateMaterial(idx, 'qty_unit', v)}>
+                          <SelectTrigger className="h-9 w-20 text-xs px-2"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Each">Each</SelectItem>
+                            <SelectItem value="FT">FT</SelectItem>
+                            <SelectItem value="SQFT">SQFT</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </div>
                     </div>
                     <div>
