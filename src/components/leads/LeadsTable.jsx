@@ -144,6 +144,8 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
   const [sortCol, setSortCol] = useState('created_date');
   const [sortDir, setSortDir] = useState('desc');
   const [expandedRows, setExpandedRows] = useState({});
+  const [showAll, setShowAll] = useState(false);
+  const PAGE_SIZE = 15;
 
   const toggleExpand = (id) => setExpandedRows(prev => ({ ...prev, [id]: !prev[id] }));
 
@@ -187,11 +189,14 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
     </th>
   );
 
+  const visibleRows = showAll ? sorted : sorted.slice(0, PAGE_SIZE);
+  const hiddenCount = sorted.length - PAGE_SIZE;
+
   return (
     <div className="rounded-xl border bg-card shadow overflow-hidden">
       {/* Mobile card view */}
       <div className="block sm:hidden divide-y">
-        {sorted.map(lead => {
+        {visibleRows.map(lead => {
           const quotes = allQuotes.filter(q => q.lead_id === lead.id);
           const latestQuote = quotes[0];
           const report = allReports.find(r => r.quote_id === latestQuote?.id);
@@ -261,7 +266,7 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
             </tr>
           </thead>
           <tbody>
-            {sorted.map(lead => {
+            {visibleRows.map(lead => {
               const leadChildren = children.filter(c => c.parent_lead_id === lead.id);
               const isExpanded = expandedRows[lead.id] ?? (autoExpandIds?.has(lead.id) ?? false);
               return (
@@ -300,8 +305,22 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
         </table>
       </div>
 
-      <div className="px-4 py-2.5 border-t bg-muted/30 text-xs text-muted-foreground">
-        {leads.length + allChildren.length} lead{(leads.length + allChildren.length) !== 1 ? 's' : ''} ({leads.length} unique customer{leads.length !== 1 ? 's' : ''})
+      <div className="px-4 py-2.5 border-t bg-muted/30 flex items-center justify-between gap-2 flex-wrap">
+        <span className="text-xs text-muted-foreground">
+          {leads.length + allChildren.length} lead{(leads.length + allChildren.length) !== 1 ? 's' : ''} ({leads.length} unique customer{leads.length !== 1 ? 's' : ''})
+        </span>
+        {sorted.length > PAGE_SIZE && (
+          <button
+            className="text-xs text-primary hover:underline flex items-center gap-1 font-medium"
+            onClick={() => setShowAll(v => !v)}
+          >
+            {showAll ? (
+              <><ChevronUp className="w-3.5 h-3.5" /> Show less</>
+            ) : (
+              <><ChevronDown className="w-3.5 h-3.5" /> Show {hiddenCount} more</>
+            )}
+          </button>
+        )}
       </div>
     </div>
   );
