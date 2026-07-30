@@ -5,7 +5,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Send, Loader2, X, Plus, Bold, Italic, Underline, List, AlignLeft } from 'lucide-react';
-import ReactQuill from 'react-quill-new';
+import ReactQuill from 'react-quill';
+import 'react-quill/dist/quill.snow.css';
 
 const RECENT_TO_EMAILS_KEY = 'po_dialog_recent_to_emails';
 
