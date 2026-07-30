@@ -47,6 +47,23 @@ export default function InvoiceSubmission({ quotes, contractorEmail, contractorN
     return weeksSinceAnchor >= 0 && weeksSinceAnchor % 2 === 0;
   };
 
+  // Returns: null | 'weekend_reminder' | 'monday_warning' | 'past_cutoff'
+  const getPayWeekAlert = () => {
+    if (!isActivePayWeek()) return null;
+    const now = new Date();
+    const day = now.getDay(); // 0=Sun,1=Mon,2=Tue,3=Wed,4=Thu,5=Fri,6=Sat
+    const hours = now.getHours();
+    const minutes = now.getMinutes();
+    if (day === 6) return 'weekend_reminder'; // Saturday
+    if (day === 0) return 'weekend_reminder'; // Sunday (start of pay week)
+    if (day === 1) {
+      if (hours < 23 || (hours === 23 && minutes < 59)) return 'monday_warning';
+      return 'past_cutoff';
+    }
+    if (day >= 2 && day <= 5) return 'past_cutoff'; // Tue–Fri
+    return null;
+  };
+
   // Returns true if it's an active pay week AND past Monday 11:59 PM
   const isPastCutoff = () => {
     if (!isActivePayWeek()) return false;
@@ -122,6 +139,30 @@ export default function InvoiceSubmission({ quotes, contractorEmail, contractorN
 
       {open && (
         <div className="px-5 pb-5 space-y-3">
+          {/* Pay week reminder banner */}
+          {(() => {
+            const alert = getPayWeekAlert();
+            if (!alert) return null;
+            if (alert === 'weekend_reminder') return (
+              <div className="flex items-start gap-2 px-3 py-2.5 bg-blue-50 border border-blue-200 rounded-lg">
+                <Clock className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-xs font-semibold text-blue-800">📅 Pay Week Reminder</p>
+                  <p className="text-xs text-blue-700 mt-0.5">This is a pay week! Please upload your invoice <strong>before Monday 11:59 PM</strong> to ensure timely processing.</p>
+                </div>
+              </div>
+            );
+            if (alert === 'monday_warning') return (
+              <div className="flex items-start gap-2 px-3 py-2.5 bg-amber-50 border border-amber-300 rounded-lg">
+                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-xs font-semibold text-amber-800">⏰ Today is the Deadline!</p>
+                  <p className="text-xs text-amber-700 mt-0.5">Invoice cut-off is <strong>tonight at 11:59 PM</strong>. Submit your invoice now to avoid delays in payment.</p>
+                </div>
+              </div>
+            );
+            return null; // past_cutoff handled on file attach
+          })()}
           {/* Past invoices */}
           {invoices.length > 0 && (
             <div className="space-y-2">
