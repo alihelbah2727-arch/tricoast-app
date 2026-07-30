@@ -25,6 +25,7 @@ import JobTimeline from '@/components/contractors/JobTimeline';
 import DocumentExpiryBanner from '@/components/contractors/DocumentExpiryBanner';
 import InvoiceSubmission from '@/components/contractors/InvoiceSubmission';
 import JobRoughMaterials from '@/components/contractors/JobRoughMaterials';
+import UpcomingCommitmentsView from '@/components/contractors/UpcomingCommitmentsView';
 
 const SCOPE_COLORS = {
   Labour: { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200', dot: 'bg-amber-500' },
@@ -634,10 +635,16 @@ export default function ContractorDashboard() {
           </div>
 
           {/* Job Cards */}
-          {visibleQuotes.length === 0 ? (
+          {mainTab === 'upcoming' ? (
+            <UpcomingCommitmentsView
+              quotes={upcomingQuotes}
+              contractorLookupName={contractorLookupName}
+              contractorEmail={contractorEmail}
+            />
+          ) : visibleQuotes.length === 0 ? (
             <Card className="p-12 text-center">
               <Wrench className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
-              <p className="font-semibold text-foreground">No {mainTab} jobs</p>
+              <p className="font-semibold text-foreground">No active jobs</p>
               <p className="text-sm text-muted-foreground mt-1">No assignments in this category right now.</p>
             </Card>
           ) : (
