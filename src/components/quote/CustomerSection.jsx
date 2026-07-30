@@ -42,7 +42,7 @@ export default function CustomerSection({ quote, setQuote, readOnly = false }) {
   const [extraCustomers, setExtraCustomers] = useState([]);
 
   const { data: customers = [], refetch } = useQuery({
-    queryKey: ['customers', currentUser?.email, quote.customer_id],
+    queryKey: ['customers', currentUser?.email],
     queryFn: async () => {
       if (!currentUser) return [];
       const allCustomers = await base44.entities.Customer.list('name', 500);
@@ -50,14 +50,13 @@ export default function CustomerSection({ quote, setQuote, readOnly = false }) {
       if (currentUser.role === 'user') {
         filtered = allCustomers.filter(c =>
           c.assigned_to_email === currentUser.email ||
-          c.created_by === currentUser.email ||
-          // Always include the quote's current customer so it shows in the dropdown
-          (quote.customer_id && c.id === quote.customer_id)
+          c.created_by === currentUser.email
         );
       }
       return filtered;
     },
     enabled: !!currentUser,
+    staleTime: 60 * 1000,
   });
 
   const { data: stores = [] } = useQuery({
@@ -76,7 +75,15 @@ export default function CustomerSection({ quote, setQuote, readOnly = false }) {
     staleTime: 5 * 60 * 1000,
   });
 
-  const allCustomers = [...customers, ...extraCustomers.filter(e => !customers.find(c => c.id === e.id))];
+  // Always include the current quote's customer so the name shows even before the full list loads
+  const currentCustomerStub = quote.customer_id && quote.customer_name
+    ? [{ id: quote.customer_id, name: quote.customer_name }]
+    : [];
+  const allCustomers = [
+    ...customers,
+    ...extraCustomers.filter(e => !customers.find(c => c.id === e.id)),
+    ...currentCustomerStub.filter(s => !customers.find(c => c.id === s.id) && !extraCustomers.find(c => c.id === s.id)),
+  ];
 
   const selectCustomer = (custId) => {
     const c = allCustomers.find(x => x.id === custId);
