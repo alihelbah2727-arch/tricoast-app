@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,27 +7,69 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Send, Loader2, X, Plus } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 
+const RECENT_TO_EMAILS_KEY = 'po_dialog_recent_to_emails';
+
+function getRecentEmails() {
+  try { return JSON.parse(localStorage.getItem(RECENT_TO_EMAILS_KEY) || '[]'); } catch { return []; }
+}
+
+function saveRecentEmail(email) {
+  if (!email) return;
+  const existing = getRecentEmails().filter(e => e !== email);
+  localStorage.setItem(RECENT_TO_EMAILS_KEY, JSON.stringify([email, ...existing].slice(0, 10)));
+}
+
 // vendors: optional array of {id, name, trade, email} for vendor picker
 // poDetails: optional {quoteNumber, customerName, total, itemCount} for summary block
 export default function SendPODialog({ open, onClose, onSend, sending, defaultEmail = '', poNumber = '', vendors = [], poDetails = null }) {
   const [selectedVendorId, setSelectedVendorId] = useState('');
-  const [toEmail, setToEmail] = useState('');
+  const [toEmails, setToEmails] = useState([]);
+  const [toInput, setToInput] = useState('');
   const [ccEmails, setCcEmails] = useState(['']);
   const [message, setMessage] = useState('');
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const toInputRef = useRef(null);
+
+  const recentEmails = getRecentEmails();
+  const suggestions = recentEmails.filter(e => !toEmails.includes(e) && e.toLowerCase().includes(toInput.toLowerCase()));
 
   useEffect(() => {
     if (open) {
-      setToEmail(defaultEmail);
+      setToEmails(defaultEmail ? [defaultEmail] : []);
+      setToInput('');
       setCcEmails(['']);
       setSelectedVendorId('');
       setMessage('');
+      setShowSuggestions(false);
     }
   }, [open, defaultEmail]);
 
   const handleVendorSelect = (vendorId) => {
     setSelectedVendorId(vendorId);
     const vendor = vendors.find(v => v.id === vendorId);
-    if (vendor?.email) setToEmail(vendor.email);
+    if (vendor?.email && !toEmails.includes(vendor.email)) {
+      setToEmails(prev => [...prev, vendor.email]);
+    }
+  };
+
+  const addToEmail = (email) => {
+    const trimmed = email.trim().replace(/,|;/g, '');
+    if (trimmed && !toEmails.includes(trimmed)) {
+      setToEmails(prev => [...prev, trimmed]);
+    }
+    setToInput('');
+    setShowSuggestions(false);
+  };
+
+  const removeToEmail = (email) => setToEmails(prev => prev.filter(e => e !== email));
+
+  const handleToKeyDown = (e) => {
+    if (e.key === 'Enter' || e.key === ',' || e.key === ';' || e.key === 'Tab') {
+      e.preventDefault();
+      if (toInput.trim()) addToEmail(toInput);
+    } else if (e.key === 'Backspace' && !toInput && toEmails.length > 0) {
+      setToEmails(prev => prev.slice(0, -1));
+    }
   };
 
   const addCc = () => setCcEmails(prev => [...prev, '']);
@@ -36,9 +78,16 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
 
   const handleSend = (e) => {
     e.preventDefault();
+    const finalToEmails = [...toEmails];
+    if (toInput.trim()) finalToEmails.push(toInput.trim());
+    finalToEmails.forEach(saveRecentEmail);
     const validCcs = ccEmails.filter(cc => cc.trim());
-    onSend(toEmail.trim(), validCcs, message.trim());
+    // Pass first as primary "to", rest in cc
+    const [primary, ...extraTos] = finalToEmails;
+    onSend(primary, [...extraTos, ...validCcs], message.trim());
   };
+
+  const allToEmails = [...toEmails, ...(toInput.trim() ? [toInput.trim()] : [])];
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -68,12 +117,47 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
 
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">To <span className="text-destructive">*</span></Label>
-            <Input
-              type="email"
-              placeholder="vendor@example.com"
-              value={toEmail}
-              onChange={e => setToEmail(e.target.value)}
-            />
+            <div
+              className="flex flex-wrap gap-1.5 min-h-[36px] w-full rounded-md border border-input bg-transparent px-3 py-1.5 text-sm shadow-sm cursor-text focus-within:ring-1 focus-within:ring-ring"
+              onClick={() => toInputRef.current?.focus()}
+            >
+              {toEmails.map(email => (
+                <span key={email} className="inline-flex items-center gap-1 bg-primary/10 text-primary text-xs px-2 py-0.5 rounded-full">
+                  {email}
+                  <button type="button" onClick={(e) => { e.stopPropagation(); removeToEmail(email); }} className="hover:text-destructive">
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              ))}
+              <div className="relative flex-1 min-w-[120px]">
+                <input
+                  ref={toInputRef}
+                  type="text"
+                  placeholder={toEmails.length === 0 ? 'vendor@example.com' : ''}
+                  value={toInput}
+                  onChange={e => { setToInput(e.target.value); setShowSuggestions(true); }}
+                  onKeyDown={handleToKeyDown}
+                  onFocus={() => setShowSuggestions(true)}
+                  onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
+                  className="w-full bg-transparent outline-none placeholder:text-muted-foreground text-sm py-0.5"
+                />
+                {showSuggestions && suggestions.length > 0 && (
+                  <div className="absolute top-full left-0 z-50 mt-1 w-64 bg-popover border rounded-md shadow-md py-1 max-h-40 overflow-y-auto">
+                    {suggestions.map(email => (
+                      <button
+                        key={email}
+                        type="button"
+                        onMouseDown={() => addToEmail(email)}
+                        className="w-full text-left px-3 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground truncate"
+                      >
+                        {email}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">Press Enter or comma to add multiple recipients</p>
           </div>
 
           <div>
@@ -128,7 +212,7 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={handleSend} disabled={sending || !toEmail.trim()} className="gap-2">
+          <Button onClick={handleSend} disabled={sending || allToEmails.length === 0} className="gap-2">
             {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             {sending ? 'Sending...' : 'Send PO'}
           </Button>
