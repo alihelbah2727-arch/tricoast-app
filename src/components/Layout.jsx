@@ -134,10 +134,7 @@ export default function Layout() {
       if (u && !u.first_sign_in_date) {
         base44.functions.invoke('recordFirstSignIn', {}).catch(() => {});
       }
-      // Redirect consultant (user role) to Sales hub if landing on dashboard
-      if (u?.role === 'user' && window.location.pathname === '/') {
-        navigate('/sales');
-      }
+      // user (sales rep) role stays on dashboard — no redirect
       // scheduling role can see the main dashboard — no redirect
       // Redirect po_orderer role to Purchasing Hub if landing on dashboard
       if (u?.role === 'po_orderer' && window.location.pathname === '/') {
@@ -185,6 +182,7 @@ export default function Layout() {
     if (isFinance && item.path && !['/', '/finance', '/contractor-report', '/subcontractors', '/vendors', '/operations', '/profile', '/reporting', '/support', '/payment-summary', '/payment-alerts', '/payment-holds', '/signed-contracts', '/overdue-payments', '/subcontractor-payments', '/invoice-reconciliation', '/receipts', '/po-tracking', '/email-logs', '/system-docs'].includes(item.path)) return false;
     if (isDataAdmin && item.path && !['/subcontractors', '/vendors', '/leads', '/customers', '/hr', '/profile', '/operations', '/sales', '/support', '/rough-materials-advisor', '/quote-engagement', '/scheduling', '/'].includes(item.path)) return false;
     if (isSalesManager && item.path && !['/sales', '/leads', '/customers', '/quotes', '/quote-engagement', '/sales-reps', '/sales-manager', '/approvals', '/profile', '/support', '/email-logs', '/'].includes(item.path)) return false;
+    if (isUser && !isContractor && !isSubcontractor && item.path && !['/', '/sales', '/leads', '/customers', '/quotes', '/profile', '/support', '/email-logs'].includes(item.path)) return false;
     return true;
   };
 

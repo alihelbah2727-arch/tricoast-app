@@ -68,6 +68,7 @@ export default function Dashboard() {
   const isSalesManager = user?.role === 'sales_manager';
   const isEstimator = user?.role === 'scheduling';
   const isDataAdmin = user?.role === 'data_admin';
+  const isSalesRep = user?.role === 'user';
   const thirtyDaysAgo = format(subDays(new Date(), 30), 'yyyy-MM-dd');
 
   const { start: filterStart, end: filterEnd } = getDateBounds(dateRange, startDate, endDate);
@@ -77,6 +78,14 @@ export default function Dashboard() {
     queryKey: ['kpi-sold-quotes'],
     queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] }, is_active: true }, '-quote_date', 500),
     enabled: !!user && (isAdmin || isSalesManager || isFinance || isDataAdmin || isEstimator),
+    staleTime: 120000,
+  });
+
+  // Sales rep: fetch only their own sold quotes for job progress
+  const { data: repSoldQuotes = [] } = useQuery({
+    queryKey: ['kpi-rep-sold-quotes', user?.email],
+    queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] }, is_active: true, sales_rep_email: user.email }, '-quote_date', 200),
+    enabled: !!user && isSalesRep,
     staleTime: 120000,
   });
 
@@ -131,7 +140,7 @@ export default function Dashboard() {
   const { data: quoteReports = [] } = useQuery({
     queryKey: ['kpi-quote-reports'],
     queryFn: () => base44.entities.QuoteReport.list('-created_date', 1000),
-    enabled: !!user && (isAdmin || isSalesManager || isEstimator || isFinance || isDataAdmin),
+    enabled: !!user && (isAdmin || isSalesManager || isEstimator || isFinance || isDataAdmin || isSalesRep),
     staleTime: 120000,
   });
 
@@ -450,9 +459,12 @@ export default function Dashboard() {
         </div>
       </section>
 
-      {/* Sold Jobs Progress */}
+      {/* Sold Jobs Progress — admin/manager roles see all; sales rep sees only their own */}
       {(isAdmin || isSalesManager || isEstimator || isFinance || isDataAdmin) && soldQuotes.length > 0 && (
         <SoldJobsProgress soldQuotes={regionFilter(soldQuotes)} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} materialsArrivedByQuote={materialsArrivedByQuote} />
+      )}
+      {isSalesRep && repSoldQuotes.length > 0 && (
+        <SoldJobsProgress soldQuotes={repSoldQuotes} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} materialsArrivedByQuote={materialsArrivedByQuote} />
       )}
 
       {/* Pending Approvals Drilldown */}
