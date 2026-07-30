@@ -34,24 +34,33 @@ export default function GlobalSearch() {
       const allLeads = await base44.entities.Lead.list() || [];
       
       const matchedCustomers = allCustomers.filter(c => {
-        const nameMatch = c.name?.toLowerCase().includes(searchLower) || c.email?.toLowerCase().includes(searchLower);
-        if (!canSeeAll) return nameMatch && c.assigned_to_email === user?.email;
-        return nameMatch;
+        const match = c.name?.toLowerCase().includes(searchLower) ||
+          c.email?.toLowerCase().includes(searchLower) ||
+          c.phone?.includes(searchTerm) ||
+          c.address?.toLowerCase().includes(searchLower);
+        if (!canSeeAll) return match && c.assigned_to_email === user?.email;
+        return match;
       });
       
       const matchedQuotes = allQuotes.filter(q => {
-        const nameMatch = q.quote_number?.toLowerCase().includes(searchLower) || q.customer_name?.toLowerCase().includes(searchLower);
-        if (!canSeeAll) return nameMatch && q.sales_rep_email === user?.email;
-        return nameMatch;
+        const match = q.quote_number?.toLowerCase().includes(searchLower) ||
+          q.customer_name?.toLowerCase().includes(searchLower) ||
+          q.customer_email?.toLowerCase().includes(searchLower) ||
+          q.customer_address?.toLowerCase().includes(searchLower) ||
+          q.customer_phone?.includes(searchTerm);
+        if (!canSeeAll) return match && q.sales_rep_email === user?.email;
+        return match;
       });
       
       const matchedLeads = allLeads.filter(l => {
-        const nameMatch = l.customer_name?.toLowerCase().includes(searchLower) ||
+        const match = l.customer_name?.toLowerCase().includes(searchLower) ||
           l.email?.toLowerCase().includes(searchLower) ||
+          l.phone?.includes(searchTerm) ||
+          l.address?.toLowerCase().includes(searchLower) ||
           l.lead_number?.includes(searchLower) ||
           l.booking_id?.includes(searchLower);
-        if (!canSeeAll) return nameMatch && l.assigned_to_email === user?.email;
-        return nameMatch;
+        if (!canSeeAll) return match && l.assigned_to_email === user?.email;
+        return match;
       });
       
       setExpanded({ leads: false, customers: false, quotes: false });
@@ -104,7 +113,7 @@ export default function GlobalSearch() {
         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-white/50" />
         <input
           type="text"
-          placeholder="Search leads, customers or quotes..."
+          placeholder="Search by name, email, phone, address, lead ID..."
           value={query}
           onChange={(e) => handleSearch(e.target.value)}
           onFocus={() => setIsOpen(true)}
