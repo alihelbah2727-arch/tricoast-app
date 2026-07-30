@@ -189,7 +189,66 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
     // Check if an AFS Add-on already exists for this quote
     const existingAddons = await base44.entities.Quote.filter({ parent_quote_id: quoteId });
     const existingAfsAddon = existingAddons.find(q => q.renovation_type === 'AFS Add-on');
-    if (existingAfsAddon) return; // already created, don't duplicate
+
+    if (existingAfsAddon) {
+      // Update the existing add-on with the new AFS values
+      setCreatingAddon(true);
+      try {
+        const taxRate = parentQuote.tax_rate || 13;
+        const totalDiff = afsItems.reduce((sum, item) => {
+          const qty = item.quantity || 1;
+          const originalVal = (item.retail || 0) > 0 ? item.retail : (item.total_allowance || 0);
+          return sum + Math.abs((parseFloat(item.price_per_unit_sold) || 0) * qty - originalVal);
+        }, 0);
+        const taxAmount = totalDiff * (taxRate / 100);
+        const total = totalDiff + taxAmount;
+        const notesLines = afsItems.map(item => {
+          const qty = item.quantity || 1;
+          const originalVal = (item.retail || 0) > 0 ? item.retail : (item.total_allowance || 0);
+          const afsTotal = (parseFloat(item.price_per_unit_sold) || 0) * qty;
+          const diff = Math.abs(afsTotal - originalVal);
+          return `${item.material} (${item.sku || ''}): Original $${originalVal.toFixed(2)}, AFS $${afsTotal.toFixed(2)}, Diff $${diff.toFixed(2)}`;
+        });
+        await base44.entities.Quote.update(existingAfsAddon.id, {
+          service_total: totalDiff,
+          subtotal: totalDiff,
+          tax_amount: taxAmount,
+          total,
+          notes: `AFS Add-on:\n${notesLines.join('\n')}`,
+        });
+        // Replace service line items
+        const existingLines = await base44.entities.ServiceLineItem.filter({ quote_id: existingAfsAddon.id });
+        await Promise.all(existingLines.map(l => base44.entities.ServiceLineItem.delete(l.id).catch(() => {})));
+        await Promise.all(afsItems.map(item => {
+          const qty = item.quantity || 1;
+          const originalVal = (item.retail || 0) > 0 ? item.retail : (item.total_allowance || 0);
+          const afsTotal = (parseFloat(item.price_per_unit_sold) || 0) * qty;
+          const diff = Math.abs(afsTotal - originalVal);
+          return base44.entities.ServiceLineItem.create({
+            quote_id: existingAfsAddon.id,
+            category: 'AFS Adjustment',
+            service_type: 'AFS Adjustment',
+            line_item_name: `AFS Adjustment — ${item.material}`,
+            description: `Price after signing adjustment for ${item.material} (SKU: ${item.sku || 'N/A'}). Original: $${originalVal.toFixed(2)}, AFS: $${afsTotal.toFixed(2)}.`,
+            quantity: 1,
+            unit_price: diff,
+            total_price: diff,
+            is_custom: false,
+            is_optional: false,
+            approval_status: 'N/A',
+          });
+        }));
+        queryClient.invalidateQueries({ queryKey: ['quotes'] });
+        toast.success(`AFS add-on contract updated (${afsItems.length} item${afsItems.length > 1 ? 's' : ''})`, {
+          action: { label: 'View', onClick: () => window.open(`/quote/${existingAfsAddon.id}`, '_blank') },
+        });
+      } catch (e) {
+        toast.error('Failed to update AFS add-on contract');
+      } finally {
+        setCreatingAddon(null);
+      }
+      return;
+    }
 
     setCreatingAddon(true);
     try {
