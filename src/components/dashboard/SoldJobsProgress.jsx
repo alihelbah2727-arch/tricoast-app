@@ -306,32 +306,64 @@ function JobProgressRow({ quote, report, onlineOrderDate, materialsArrived, onCl
 
   return (
     <div
-      className="flex items-center gap-4 p-3 rounded-lg hover:bg-muted/40 cursor-pointer transition-colors border"
+      className="p-3 rounded-lg hover:bg-muted/40 cursor-pointer transition-colors border"
       onClick={onClick}
     >
-      {/* Customer & quote info */}
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 flex-wrap">
-          <p className="text-sm font-semibold truncate">{quote.customer_name}</p>
-          {quote.quote_number && (
-            <span className="text-xs text-muted-foreground shrink-0">#{quote.quote_number}</span>
+      {/* Top row: name + amount + actions */}
+      <div className="flex items-start gap-2">
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <p className="text-sm font-semibold truncate">{quote.customer_name}</p>
+            {quote.quote_number && (
+              <span className="text-xs text-muted-foreground shrink-0">#{quote.quote_number}</span>
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground truncate mt-0.5">
+            {quote.renovation_type}{quote.sales_rep_name ? ` · ${quote.sales_rep_name}` : ''}
+          </p>
+          {nextDate && (
+            <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
+              <CalendarClock className="w-3 h-3 shrink-0" />
+              Trade starts {new Date(nextDate).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}
+            </p>
           )}
         </div>
-        <p className="text-xs text-muted-foreground truncate mt-0.5">
-          {quote.renovation_type}{quote.sales_rep_name ? ` · ${quote.sales_rep_name}` : ''}
-        </p>
-        {nextDate && (
-          <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
-            <CalendarClock className="w-3 h-3 shrink-0" />
-            Trade starts {new Date(nextDate).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}
-          </p>
-        )}
+        <div className="flex items-center gap-1 shrink-0">
+          <p className="text-sm font-bold">{formatCurrency(quote.total || 0)}</p>
+          <button
+            onClick={handleVocClick}
+            disabled={!canRequestVoc || vocLoading}
+            title={
+              vocStatus === 'none' && !quote.project_manager_email
+                ? 'Assign a PM first to request VOC review'
+                : vocStatus === 'none'
+                ? 'Request VOC review from PM'
+                : vocCfg.label
+            }
+            className={`flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium transition-colors ${
+              vocStatus === 'none' && canRequestVoc
+                ? 'border border-dashed border-slate-300 text-slate-400 hover:border-primary hover:text-primary'
+                : `${vocCfg.color} cursor-default`
+            } disabled:opacity-50`}
+          >
+            {vocLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Star className="w-3 h-3" />}
+            <span className="hidden sm:inline">{vocLoading ? 'Sending…' : vocStatus === 'none' ? 'VOC' : vocCfg.label}</span>
+          </button>
+          <button
+            onClick={e => { e.stopPropagation(); onViewDetails(quote); }}
+            className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+            title="View job details"
+          >
+            <PanelRightOpen className="w-4 h-4" />
+          </button>
+          <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0" />
+        </div>
       </div>
 
-      {/* Progress bar + stage — hoverable */}
+      {/* Progress bar + stage badge */}
       <div
         ref={progressRef}
-        className="w-36 shrink-0 hidden sm:block"
+        className="mt-2"
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
         onClick={e => e.stopPropagation()}
@@ -343,53 +375,9 @@ function JobProgressRow({ quote, report, onlineOrderDate, materialsArrived, onCl
         <div className="h-2 w-full bg-muted rounded-full overflow-hidden cursor-help">
           <div className={`h-full rounded-full transition-all ${stage.color}`} style={{ width: `${stage.pct}%` }} />
         </div>
-        <p className="text-[10px] text-muted-foreground mt-0.5 text-center">Hover for timeline</p>
       </div>
 
       {anchorRect && <StepsTooltip quote={quote} report={report} onlineOrderDate={onlineOrderDate} materialsArrived={materialsArrived} anchorRect={anchorRect} />}
-
-      {/* Total */}
-      <div className="text-right shrink-0">
-        <p className="text-sm font-bold">{formatCurrency(quote.total || 0)}</p>
-        <span className={`text-xs px-1.5 py-0.5 rounded-full font-medium ${stage.bg} ${stage.textColor} sm:hidden`}>{stage.label}</span>
-      </div>
-
-      <div className="flex items-center gap-1 shrink-0">
-        {/* VOC Button */}
-        <button
-          onClick={handleVocClick}
-          disabled={!canRequestVoc || vocLoading}
-          title={
-            vocStatus === 'none' && !quote.project_manager_email
-              ? 'Assign a PM first to request VOC review'
-              : vocStatus === 'none'
-              ? 'Request VOC review from PM'
-              : vocCfg.label
-          }
-          className={`flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium transition-colors ${
-            vocStatus === 'none' && canRequestVoc
-              ? 'border border-dashed border-slate-300 text-slate-400 hover:border-primary hover:text-primary'
-              : `${vocCfg.color} cursor-default`
-          } disabled:opacity-50`}
-        >
-          {vocLoading ? (
-            <Loader2 className="w-3 h-3 animate-spin" />
-          ) : (
-            <Star className="w-3 h-3" />
-          )}
-          <span className="hidden sm:inline">
-            {vocLoading ? 'Sending…' : vocStatus === 'none' ? 'VOC' : vocCfg.label}
-          </span>
-        </button>
-        <button
-          onClick={e => { e.stopPropagation(); onViewDetails(quote); }}
-          className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-          title="View job details"
-        >
-          <PanelRightOpen className="w-4 h-4" />
-        </button>
-        <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0" />
-      </div>
     </div>
   );
 }
