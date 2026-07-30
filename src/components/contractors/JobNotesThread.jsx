@@ -3,7 +3,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
-import { MessageSquare, Send, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
+import { MessageSquare, Send, Loader2, ChevronDown, ChevronUp, ExternalLink } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 
@@ -59,7 +60,7 @@ export default function JobNotesThread({ quoteId, quoteNumber, defaultOpen = fal
         className="w-full px-5 py-3 flex items-center justify-between hover:bg-muted/20 transition-colors"
         onClick={() => setOpen(o => !o)}
       >
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-1">
           <MessageSquare className="w-4 h-4 text-violet-500" />
           <span className="text-sm font-semibold text-violet-800">Job Messages</span>
           {unreadCount > 0 && (
@@ -67,7 +68,14 @@ export default function JobNotesThread({ quoteId, quoteNumber, defaultOpen = fal
               {unreadCount}
             </span>
           )}
-          <span className="text-xs text-muted-foreground">· Scheduling & Contractors</span>
+          <span className="text-xs text-muted-foreground">· Shared with Scheduling</span>
+          <Link
+            to="/scheduling"
+            onClick={e => e.stopPropagation()}
+            className="ml-1 inline-flex items-center gap-1 text-xs text-violet-600 hover:text-violet-800 hover:underline"
+          >
+            <ExternalLink className="w-3 h-3" /> View in Scheduling
+          </Link>
         </div>
         {open ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
       </button>
