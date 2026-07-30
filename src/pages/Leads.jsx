@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import LeadsByRepChart from '@/components/leads/LeadsByRepChart';
 import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
 import FollowUpCalendar from '@/components/leads/FollowUpCalendar';
@@ -76,6 +76,7 @@ export default function Leads() {
   const [isPrivateLead, setIsPrivateLead] = useState(false);
   const [privateLeadNumber, setPrivateLeadNumber] = useState('');
   const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const generatePrivateLeadNumber = () => {
     const num = Math.floor(100000 + Math.random() * 900000);
@@ -170,6 +171,15 @@ export default function Leads() {
   });
 
   const salesReps = allUsers.filter(u => u.role !== 'admin').sort((a, b) => (a.full_name || '').localeCompare(b.full_name || ''));
+
+  // Open lead card when navigated from global search (?leadId=...)
+  useEffect(() => {
+    const leadId = searchParams.get('leadId');
+    if (leadId && leads.length > 0) {
+      setSelectedLeadId(leadId);
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, leads]);
 
   const selectedLead = selectedLeadId ? (leads.find(l => l.id === selectedLeadId) || null) : null;
 

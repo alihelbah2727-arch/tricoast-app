@@ -91,7 +91,7 @@ export default function GlobalSearch() {
   };
 
   const handleLeadSelect = (lead) => {
-    navigate(`/leads`);
+    navigate(`/leads?leadId=${lead.id}`);
     setIsOpen(false);
     setQuery('');
   };
