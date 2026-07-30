@@ -175,35 +175,29 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   const createAfsAddonQuote = async (updatedItems) => {
     if (!parentQuote || !quoteId || quoteId === 'new') return;
 
-    // Collect all items that have an AFS price set (any non-zero AFS value qualifies)
+    // Collect all items that have an AFS price set with a non-zero diff
     const afsItems = updatedItems.filter(item => {
       const afsVal = parseFloat(item.price_per_unit_sold) || 0;
-      return afsVal > 0;
+      if (afsVal <= 0) return false;
+      const qty = item.quantity || 1;
+      const originalVal = (item.retail || 0) > 0 ? item.retail : (item.total_allowance || 0);
+      const diff = Math.abs(afsVal * qty - originalVal);
+      return diff > 0;
     });
-    if (afsItems.length === 0) {
-      toast.error('No materials have an AFS Unit Price set. Expand a material row and set the AFS Unit Price field.');
-      return;
-    }
+    if (afsItems.length === 0) return;
 
     // Check if an AFS Add-on already exists for this quote
     const existingAddons = await base44.entities.Quote.filter({ parent_quote_id: quoteId });
     const existingAfsAddon = existingAddons.find(q => q.renovation_type === 'AFS Add-on');
-    if (existingAfsAddon) {
-      toast.info('An AFS Add-on contract already exists for this quote.', {
-        action: { label: 'View', onClick: () => window.open(`/quote/${existingAfsAddon.id}`, '_blank') },
-      });
-      return;
-    }
+    if (existingAfsAddon) return; // already created, don't duplicate
 
     setCreatingAddon(true);
     try {
       const taxRate = parentQuote.tax_rate || 13;
       const totalDiff = afsItems.reduce((sum, item) => {
         const qty = item.quantity || 1;
-        const afsVal = (parseFloat(item.price_per_unit_sold) || 0) * qty;
-        const originalVal = (item.retail || 0) > 0 ? item.retail : ((item.total_allowance || 0) > 0 ? item.total_allowance : (item.unit_price || 0) * qty);
-        const diff = Math.abs(afsVal - originalVal);
-        return sum + diff;
+        const originalVal = (item.retail || 0) > 0 ? item.retail : (item.total_allowance || 0);
+        return sum + Math.abs((parseFloat(item.price_per_unit_sold) || 0) * qty - originalVal);
       }, 0);
       const taxAmount = totalDiff * (taxRate / 100);
       const total = totalDiff + taxAmount;
