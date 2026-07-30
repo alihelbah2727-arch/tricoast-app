@@ -454,6 +454,24 @@
         "type": "string"
       }
     },
+    "job_accepted_by_contractor": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the assigned contractor has acknowledged/accepted this job"
+    },
+    "job_accepted_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when the contractor accepted the job"
+    },
+    "job_accepted_by_name": {
+      "type": "string",
+      "description": "Name of the contractor who accepted the job"
+    },
+    "job_accepted_by_email": {
+      "type": "string",
+      "description": "Email of the contractor who accepted the job"
+    },
     "materials_completion_notified": {
       "type": "boolean",
       "default": false

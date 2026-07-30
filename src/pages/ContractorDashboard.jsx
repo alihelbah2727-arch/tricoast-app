@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import {
   Wrench, MapPin, Calendar, User, CheckCircle2, Clock, AlertCircle,
   Package, Camera, Loader2, ExternalLink, Trash2, BarChart3, FileText,
-  X, ChevronDown, ChevronUp, MessageSquare, Search
+  X, ChevronDown, ChevronUp, MessageSquare, Search, ThumbsUp
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
@@ -48,7 +48,27 @@ const STATUS_TABS = [
 
 function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs, contractorLookupName, contractorEmail, resolvedSubcontractor, uploadingQuoteId, handlePhotoUpload, handleDeletePhoto, setPreviewScope, handleToggleRequired }) {
   const [expanded, setExpanded] = useState(false);
+  const [accepting, setAccepting] = useState(false);
   const queryClient = useQueryClient();
+
+  const handleAcceptJob = async (e) => {
+    e.stopPropagation();
+    setAccepting(true);
+    try {
+      await base44.entities.Quote.update(quote.id, {
+        job_accepted_by_contractor: true,
+        job_accepted_at: new Date().toISOString(),
+        job_accepted_by_name: contractorLookupName,
+        job_accepted_by_email: contractorEmail,
+      });
+      queryClient.invalidateQueries({ queryKey: ['contractorAllQuotes'] });
+      toast.success('Job accepted successfully!');
+    } catch (err) {
+      toast.error('Failed to accept job');
+    } finally {
+      setAccepting(false);
+    }
+  };
 
   const statusConfig = STATUS_CONFIG[quote.status] || STATUS_CONFIG['Sold'];
   const StatusIcon = statusConfig.icon;
@@ -119,6 +139,23 @@ function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs
               </span>
             ))}
           </div>
+          {/* Accept Job button or accepted badge */}
+          {quote.job_accepted_by_contractor ? (
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <CheckCircle2 className="w-3 h-3" /> Accepted
+            </span>
+          ) : (
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 text-xs gap-1 border-amber-300 text-amber-700 bg-amber-50 hover:bg-amber-100 font-semibold"
+              onClick={handleAcceptJob}
+              disabled={accepting}
+            >
+              {accepting ? <Loader2 className="w-3 h-3 animate-spin" /> : <ThumbsUp className="w-3 h-3" />}
+              {accepting ? 'Accepting...' : 'Accept Job'}
+            </Button>
+          )}
           {/* Quick stats */}
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             {noteCount > 0 && (
@@ -485,7 +522,7 @@ export default function ContractorDashboard() {
 
       {/* KPI Strip */}
       {!isLoading && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
             {
               label: 'Total Assigned',
@@ -508,7 +545,13 @@ export default function ContractorDashboard() {
               color: 'bg-blue-50 border-blue-200 text-blue-700',
               dot: 'bg-blue-500',
             },
-
+            {
+              label: 'Not Yet Accepted',
+              value: quotes.filter(q => !q.job_accepted_by_contractor).length,
+              sub: 'pending acknowledgement',
+              color: 'bg-amber-50 border-amber-200 text-amber-700',
+              dot: 'bg-amber-500',
+            },
           ].map(kpi => (
             <div key={kpi.label} className={`rounded-xl border px-4 py-3 flex flex-col gap-1 ${kpi.color}`}>
               <div className="flex items-center gap-1.5">
