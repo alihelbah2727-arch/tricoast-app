@@ -42,8 +42,11 @@ export default function JobIssueReporter({ quoteId, quoteNumber, customerName, c
   const queryClient = useQueryClient();
 
   const { data: issues = [] } = useQuery({
-    queryKey: ['job-issues', quoteId],
-    queryFn: () => base44.entities.JobIssue.filter({ quote_id: quoteId }, '-created_date', 20),
+    queryKey: ['job-issues-general', quoteId],
+    queryFn: async () => {
+      const all = await base44.entities.JobIssue.filter({ quote_id: quoteId }, '-created_date', 50);
+      return all.filter(i => !i.is_walkthrough_deficiency);
+    },
     enabled: !!quoteId && open,
   });
 
@@ -77,7 +80,7 @@ export default function JobIssueReporter({ quoteId, quoteNumber, customerName, c
       >
         <div className="flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 text-orange-600" />
-          <span className="text-sm font-semibold text-orange-800">Issues / Deficiencies</span>
+          <span className="text-sm font-semibold text-orange-800">Job Issues</span>
           {openCount > 0 && (
             <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-red-500 text-white text-xs font-bold">
               {openCount}

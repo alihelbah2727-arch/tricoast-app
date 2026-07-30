@@ -76,7 +76,7 @@ function WalkthroughDeficiencySection({ quoteId, quoteNumber, customerName, cont
         }).catch(() => {});
       }
     }
-    queryClient.invalidateQueries({ queryKey: ['job-issues', quoteId] });
+    queryClient.invalidateQueries({ queryKey: ['job-issues-walkthrough', quoteId] });
     setSubmitted(true);
     setSending(false);
     toast.success('Deficiency report submitted' + (recipients.length ? ' and notifications sent' : ''));
