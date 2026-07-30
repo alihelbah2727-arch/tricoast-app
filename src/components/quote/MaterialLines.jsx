@@ -326,8 +326,8 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
         </div>
       )}
 
-      {/* Table header */}
-      <div className={`grid gap-x-2 text-xs font-medium text-muted-foreground uppercase tracking-wide px-2 pb-1 border-b ${!hidePrices ? 'grid-cols-[2fr_1fr_48px_72px_72px_72px_28px_28px]' : 'grid-cols-[2fr_1fr_48px_28px_28px]'}`}>
+      {/* Table header — desktop only */}
+      <div className={`hidden sm:grid gap-x-2 text-xs font-medium text-muted-foreground uppercase tracking-wide px-2 pb-1 border-b ${!hidePrices ? 'grid-cols-[2fr_1fr_48px_72px_72px_72px_28px_28px]' : 'grid-cols-[2fr_1fr_48px_28px_28px]'}`}>
         <span>Material</span>
         <span>SKU</span>
         <span className="text-center">Qty</span>
@@ -346,96 +346,82 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
 
           return (
             <div key={rowKey} className={!complete ? 'bg-amber-50/30' : ''}>
-              {/* Main compact row */}
-              <div className={`flex items-center gap-2 px-2 py-1.5 ${!hidePrices ? 'grid grid-cols-[2fr_1fr_48px_72px_72px_72px_28px_28px]' : 'grid grid-cols-[2fr_1fr_48px_28px_28px]'}`}>
-                {/* Material */}
+              {/* Desktop row */}
+              <div className={`hidden sm:grid items-center gap-2 px-2 py-1.5 ${!hidePrices ? 'grid-cols-[2fr_1fr_48px_72px_72px_72px_28px_28px]' : 'grid-cols-[2fr_1fr_48px_28px_28px]'}`}>
                 <div className="flex items-center gap-1 min-w-0">
-                  <MaterialSearch
-                    value={item.material}
-                    materials={finishedMaterials}
-                    onChange={v => updateRow(idx, 'material', v)}
-                    disabled={readOnly}
-                  />
+                  <MaterialSearch value={item.material} materials={finishedMaterials} onChange={v => updateRow(idx, 'material', v)} disabled={readOnly} />
                   {!readOnly && (
-                    <button
-                      type="button"
-                      className="w-6 h-7 flex items-center justify-center rounded border border-input hover:bg-accent/20 text-muted-foreground shrink-0"
-                      title="Add new material"
-                      onClick={() => { setAddingFor(idx); setShowAddDialog(true); }}
-                    >
+                    <button type="button" className="w-6 h-7 flex items-center justify-center rounded border border-input hover:bg-accent/20 text-muted-foreground shrink-0" title="Add new material" onClick={() => { setAddingFor(idx); setShowAddDialog(true); }}>
                       <Plus className="w-3 h-3" />
                     </button>
                   )}
                 </div>
-
-                {/* SKU */}
-                <Input
-                  className="h-7 text-xs px-2"
-                  value={item.sku}
-                  onChange={e => updateRow(idx, 'sku', e.target.value)}
-                  placeholder="SKU"
-                  readOnly={readOnly} disabled={readOnly}
-                />
-
-                {/* Qty */}
-                <Input
-                  type="number" min="1"
-                  className="h-7 text-xs text-center px-1"
-                  value={item.quantity}
-                  onChange={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)}
-                  readOnly={readOnly} disabled={readOnly}
-                />
-
-                {/* Allowance */}
-                {!hidePrices && (
-                  <Input
-                    className="h-7 text-xs text-right px-2"
-                    inputMode="decimal"
-                    value={item.material_allowance}
-                    onChange={e => updateRow(idx, 'material_allowance', e.target.value)}
-                    onBlur={e => updateRow(idx, 'material_allowance', parseFloat(e.target.value) || 0)}
-                    readOnly={readOnly} disabled={readOnly}
-                  />
-                )}
-
-                {/* Unit Price */}
-                {!hidePrices && (
-                  <Input
-                    className="h-7 text-xs text-right px-2"
-                    inputMode="decimal"
-                    value={item.unit_price}
-                    onChange={e => updateRow(idx, 'unit_price', e.target.value)}
-                    onBlur={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)}
-                    readOnly={readOnly} disabled={readOnly}
-                  />
-                )}
-
-                {/* Retail total */}
-                {!hidePrices && (
-                  <div className="text-xs font-semibold text-right">
-                    ${(item.retail || 0).toFixed(2)}
-                  </div>
-                )}
-
-                {/* Expand toggle */}
-                <button
-                  type="button"
-                  className="w-7 h-7 flex items-center justify-center rounded hover:bg-muted text-muted-foreground transition-colors shrink-0"
-                  onClick={() => toggleRow(rowKey)}
-                  title="Toggle details"
-                >
+                <Input className="h-7 text-xs px-2" value={item.sku} onChange={e => updateRow(idx, 'sku', e.target.value)} placeholder="SKU" readOnly={readOnly} disabled={readOnly} />
+                <Input type="number" min="1" className="h-7 text-xs text-center px-1" value={item.quantity} onChange={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} />
+                {!hidePrices && <Input className="h-7 text-xs text-right px-2" inputMode="decimal" value={item.material_allowance} onChange={e => updateRow(idx, 'material_allowance', e.target.value)} onBlur={e => updateRow(idx, 'material_allowance', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly} />}
+                {!hidePrices && <Input className="h-7 text-xs text-right px-2" inputMode="decimal" value={item.unit_price} onChange={e => updateRow(idx, 'unit_price', e.target.value)} onBlur={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly} />}
+                {!hidePrices && <div className="text-xs font-semibold text-right">${(item.retail || 0).toFixed(2)}</div>}
+                <button type="button" className="w-7 h-7 flex items-center justify-center rounded hover:bg-muted text-muted-foreground transition-colors shrink-0" onClick={() => toggleRow(rowKey)}>
                   <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
                 </button>
-
-                {/* Delete */}
                 {!readOnly && (
-                  <button
-                    type="button"
-                    className="w-7 h-7 flex items-center justify-center rounded hover:bg-red-50 text-muted-foreground hover:text-destructive transition-colors shrink-0"
-                    onClick={() => removeRow(idx)}
-                  >
+                  <button type="button" className="w-7 h-7 flex items-center justify-center rounded hover:bg-red-50 text-muted-foreground hover:text-destructive transition-colors shrink-0" onClick={() => removeRow(idx)}>
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
+                )}
+              </div>
+
+              {/* Mobile card row */}
+              <div className="sm:hidden px-3 py-2.5 space-y-2">
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 min-w-0">
+                    <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Material</label>
+                    <div className="flex items-center gap-1">
+                      <MaterialSearch value={item.material} materials={finishedMaterials} onChange={v => updateRow(idx, 'material', v)} disabled={readOnly} />
+                      {!readOnly && (
+                        <button type="button" className="w-6 h-7 flex items-center justify-center rounded border border-input hover:bg-accent/20 text-muted-foreground shrink-0" onClick={() => { setAddingFor(idx); setShowAddDialog(true); }}>
+                          <Plus className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0 mt-4">
+                    <button type="button" className="w-7 h-7 flex items-center justify-center rounded hover:bg-muted text-muted-foreground transition-colors" onClick={() => toggleRow(rowKey)}>
+                      <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+                    </button>
+                    {!readOnly && (
+                      <button type="button" className="w-7 h-7 flex items-center justify-center rounded hover:bg-red-50 text-muted-foreground hover:text-destructive transition-colors" onClick={() => removeRow(idx)}>
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <div className={`grid gap-2 ${!hidePrices ? 'grid-cols-4' : 'grid-cols-2'}`}>
+                  <div>
+                    <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">SKU</label>
+                    <Input className="h-8 text-xs px-2" value={item.sku} onChange={e => updateRow(idx, 'sku', e.target.value)} placeholder="SKU" readOnly={readOnly} disabled={readOnly} />
+                  </div>
+                  <div>
+                    <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Qty</label>
+                    <Input type="number" min="1" className="h-8 text-xs text-center px-1" value={item.quantity} onChange={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} />
+                  </div>
+                  {!hidePrices && (
+                    <div>
+                      <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Allowance</label>
+                      <Input className="h-8 text-xs px-2" inputMode="decimal" value={item.material_allowance} onChange={e => updateRow(idx, 'material_allowance', e.target.value)} onBlur={e => updateRow(idx, 'material_allowance', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly} />
+                    </div>
+                  )}
+                  {!hidePrices && (
+                    <div>
+                      <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Unit $</label>
+                      <Input className="h-8 text-xs px-2" inputMode="decimal" value={item.unit_price} onChange={e => updateRow(idx, 'unit_price', e.target.value)} onBlur={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly} />
+                    </div>
+                  )}
+                </div>
+                {!hidePrices && (
+                  <div className="flex justify-end text-xs font-semibold text-foreground">
+                    Retail: ${(item.retail || 0).toFixed(2)}
+                  </div>
                 )}
               </div>
 
