@@ -553,32 +553,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
             <Checkbox checked={localMgmtFeeEnabled} onCheckedChange={handleToggleMgmtFee} />
             Include MGMT fee
           </label>
-          <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
-            <Checkbox
-              checked={condoEnabled}
-              onCheckedChange={async (checked) => {
-                setCondoEnabled(!!checked);
-                if (onQuoteUpdate) await onQuoteUpdate({ condo_charge_enabled: !!checked });
-              }}
-            />
-            Condo Surcharge
-          </label>
-          {condoEnabled && (
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs text-muted-foreground">Amount: $</span>
-              <Input
-                type="number"
-                min="0"
-                step="0.01"
-                value={condoChargeInput}
-                className="h-6 text-xs w-24 px-2"
-                onChange={e => setCondoChargeInput(parseFloat(e.target.value) || 0)}
-                onBlur={async () => {
-                  if (onQuoteUpdate) await onQuoteUpdate({ condo_charge: condoChargeInput });
-                }}
-              />
-            </div>
-          )}
         </div>
       )}
 
@@ -920,23 +894,51 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                             <span>{formatCurrency(mgmtTotal)}</span>
                           </div>
                         )}
-                        {condoCharge > 0 && (
-                          <div className="flex justify-between text-xs text-muted-foreground">
-                            <span>Condo Surcharge{quote.condo_charge > 0 ? ` ($${quote.condo_charge.toFixed(2)})` : ' (10%)'}</span>
-                            <span>{formatCurrency(condoCharge)}</span>
-                          </div>
-                        )}
                         <div className="flex justify-between text-xs text-muted-foreground">
                           <span>HST ({hstRate}%)</span>
                           <span>{formatCurrency(hstAmount)}</span>
                         </div>
-                        <div className="flex justify-between text-xs font-semibold text-foreground border-t pt-1">
-                          <span>Scope Total</span>
-                          <span>{formatCurrency(grandTotal)}</span>
+                        <div className="flex items-center justify-between text-xs text-muted-foreground">
+                          <label className="flex items-center gap-1.5 cursor-pointer">
+                            <Checkbox
+                              checked={condoEnabled}
+                              onCheckedChange={async (checked) => {
+                                setCondoEnabled(!!checked);
+                                if (onQuoteUpdate) await onQuoteUpdate({ condo_charge_enabled: !!checked });
+                              }}
+                            />
+                            Condo Surcharge
+                          </label>
+                          {condoEnabled && (
+                            <div className="flex items-center gap-1">
+                              <span>$</span>
+                              <Input
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                value={condoChargeInput}
+                                className="h-6 text-xs w-20 px-2"
+                                onChange={e => setCondoChargeInput(parseFloat(e.target.value) || 0)}
+                                onBlur={async () => {
+                                  if (onQuoteUpdate) await onQuoteUpdate({ condo_charge: condoChargeInput });
+                                }}
+                              />
+                            </div>
+                          )}
                         </div>
-                      </div>
-                    );
-                  })()}
+                        {condoCharge > 0 && (
+                          <div className="flex justify-between text-xs text-muted-foreground">
+                            <span>Condo Surcharge{condoChargeInput > 0 ? ` ($${condoChargeInput.toFixed(2)})` : ' (10%)'}</span>
+                            <span>{formatCurrency(condoCharge)}</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between text-xs font-semibold text-foreground border-t pt-1">
+                           <span>Scope Total</span>
+                           <span>{formatCurrency(grandTotal)}</span>
+                         </div>
+                        </div>
+                        );
+                        })()}
 
                   <div className="border-t pt-3">
                     <label className="text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1.5">
