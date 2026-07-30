@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import {
   ChevronDown, ChevronRight, CheckCircle2, Clock, AlertTriangle,
   Wrench, User, UserCog, MessageSquare, Eye, HardHat, ArrowUpDown, CalendarCheck, ExternalLink,
-  Package, CalendarClock, Truck, FileText, ClipboardList, BadgeCheck, Loader2
+  Package, CalendarClock, Truck, FileText, ClipboardList, BadgeCheck, Loader2, ShieldAlert
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
@@ -17,6 +17,20 @@ import LeadProgressBar from '@/components/leads/LeadProgressBar';
 import SchedulingEmailActions from '@/components/scheduling/SchedulingEmailActions';
 import SendScopeInline from '@/components/scheduling/SendScopeInline';
 import PurchasingActionMenu from '@/components/purchasing/PurchasingActionMenu';
+
+// Returns true if any start date on the quote is within 14 days
+function isWithin2Weeks(quote) {
+  const dates = [];
+  if (quote.job_start_date) dates.push(quote.job_start_date);
+  const tradeDates = Object.values(quote.trade_start_dates || {})
+    .map(v => (typeof v === 'object' ? v?.date : v))
+    .filter(Boolean);
+  dates.push(...tradeDates);
+  if (dates.length === 0) return false;
+  const earliest = dates.sort()[0];
+  const diffDays = (new Date(earliest + 'T00:00:00') - new Date()) / (1000 * 60 * 60 * 24);
+  return diffDays <= 14;
+}
 
 const URGENCY_ROW_CLASS = {
   CRITICAL: 'bg-red-50/40 border-l-4 border-l-red-400',
@@ -301,20 +315,37 @@ export default function SchedulingDataGrid({
                     {/* Actions */}
                      <td className="px-2 py-2 text-right" onClick={e => e.stopPropagation()}>
                       <div className="flex items-center justify-end gap-1">
-                        {q.scheduling_ready === true ? (
-                          <Button
-                            size="sm"
-                            variant="default"
-                            className="h-7 px-2.5 text-xs gap-1.5 bg-teal-600 hover:bg-teal-700 text-white"
-                            title="Schedule Job"
-                            onClick={(e) => { e.stopPropagation(); onScheduleOpen ? onScheduleOpen(q) : onScopeOpen(q); }}
-                          >
-                            <CalendarCheck className="w-3.5 h-3.5" />
-                            Schedule
-                          </Button>
-                        ) : (
-                          <SchedulingReadinessBadge quote={q} onRefreshed={() => queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] })} />
-                        )}
+                        {(() => {
+                          const within2Wks = isWithin2Weeks(q);
+                          const hasContractors = Object.values(q.trade_contractors || {}).some(n => n && n.trim());
+                          const needsAcceptanceCheck = within2Wks && hasContractors && !q.contractor_acceptance_verified;
+                          if (needsAcceptanceCheck) {
+                            return (
+                              <span
+                                title="Contractor acceptance must be verified before scheduling (within 2 weeks of start date)"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-orange-50 border border-orange-300 text-orange-700 cursor-not-allowed"
+                              >
+                                <ShieldAlert className="w-3.5 h-3.5" />
+                                Acceptance Required
+                              </span>
+                            );
+                          }
+                          if (q.scheduling_ready === true) {
+                            return (
+                              <Button
+                                size="sm"
+                                variant="default"
+                                className="h-7 px-2.5 text-xs gap-1.5 bg-teal-600 hover:bg-teal-700 text-white"
+                                title="Schedule Job"
+                                onClick={(e) => { e.stopPropagation(); onScheduleOpen ? onScheduleOpen(q) : onScopeOpen(q); }}
+                              >
+                                <CalendarCheck className="w-3.5 h-3.5" />
+                                Schedule
+                              </Button>
+                            );
+                          }
+                          return <SchedulingReadinessBadge quote={q} onRefreshed={() => queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] })} />;
+                        })()}
                         {canEditScopes && (
                           <Button size="sm" variant="ghost" className="h-7 w-7 p-0" title="Scope Documents" onClick={(e) => { e.stopPropagation(); onScopeOpen(q); }}>
                             <HardHat className="w-3.5 h-3.5" />

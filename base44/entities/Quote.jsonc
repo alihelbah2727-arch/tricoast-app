@@ -251,7 +251,7 @@
         "Scope Change",
         "Other"
       ],
-      "description": "Structured category for cancellation \u2014 enables reporting and trend analysis"
+      "description": "Structured category for cancellation"
     },
     "cancelled_at": {
       "type": "string",
@@ -441,7 +441,7 @@
     "trade_contractors": {
       "type": "object",
       "default": {},
-      "description": "Map of trade name to assigned contractor/subcontractor name. e.g. { Labour: 'ABC Contractors', Plumbing: 'XYZ Plumbing' }",
+      "description": "Map of trade name to assigned contractor/subcontractor name",
       "additionalProperties": {
         "type": "string"
       }
@@ -449,7 +449,7 @@
     "job_installers": {
       "type": "object",
       "default": {},
-      "description": "Map of trade name to assigned installer name, set by the contractor. e.g. { Labour: 'John Smith' }",
+      "description": "Map of trade name to assigned installer name, set by the contractor",
       "additionalProperties": {
         "type": "string"
       }
@@ -472,6 +472,20 @@
       "type": "string",
       "description": "Email of the contractor who accepted the job"
     },
+    "contractor_acceptance_verified": {
+      "type": "boolean",
+      "default": false,
+      "description": "Scheduling team has confirmed that contractor acceptance has been verified \u2014 required before scheduling when within 2 weeks of job start"
+    },
+    "contractor_acceptance_verified_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when scheduling team verified contractor acceptance"
+    },
+    "contractor_acceptance_verified_by": {
+      "type": "string",
+      "description": "Email of the scheduling user who checked the acceptance box"
+    },
     "materials_completion_notified": {
       "type": "boolean",
       "default": false
@@ -483,40 +497,32 @@
     },
     "called_customer_at": {
       "type": "string",
-      "format": "date-time",
-      "description": "Timestamp when Call Customer was marked done"
+      "format": "date-time"
     },
     "called_customer_by": {
-      "type": "string",
-      "description": "Name/email of user who marked Call Customer done"
+      "type": "string"
     },
     "called_tentative_start": {
       "type": "boolean",
-      "default": false,
-      "description": "Whether scheduling has called the customer to communicate a tentative start date"
+      "default": false
     },
     "called_tentative_start_at": {
       "type": "string",
-      "format": "date-time",
-      "description": "Timestamp when Tentative call was marked done"
+      "format": "date-time"
     },
     "called_tentative_start_by": {
-      "type": "string",
-      "description": "Name/email of user who marked Tentative call done"
+      "type": "string"
     },
     "called_confirmed_start": {
       "type": "boolean",
-      "default": false,
-      "description": "Whether scheduling has called the customer to communicate a confirmed start date"
+      "default": false
     },
     "called_confirmed_start_at": {
       "type": "string",
-      "format": "date-time",
-      "description": "Timestamp when Confirmed call was marked done"
+      "format": "date-time"
     },
     "called_confirmed_start_by": {
-      "type": "string",
-      "description": "Name/email of user who marked Confirmed call done"
+      "type": "string"
     },
     "scheduling_notes": {
       "type": "array",
@@ -554,8 +560,7 @@
         "approved",
         "declined"
       ],
-      "default": "none",
-      "description": "Status of the Voice of Customer (VOC) review request"
+      "default": "none"
     },
     "voc_review_requested_at": {
       "type": "string",
