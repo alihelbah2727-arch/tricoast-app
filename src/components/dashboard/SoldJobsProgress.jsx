@@ -408,6 +408,7 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
   const [repFilter, setRepFilter] = useState('all');
   const [regionFilter, setRegionFilter] = useState('all');
   const [drawerQuote, setDrawerQuote] = useState(null);
+  const [showAllCompleted, setShowAllCompleted] = useState(false);
 
   const handleVocRequest = async (quote) => {
     if (!quote.project_manager_email) {
@@ -566,11 +567,16 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Paid in Full ({completedJobs.length})</p>
               </div>
               <div className="p-2 space-y-1">
-                {completedJobs.slice(0, 5).map(q => (
+                {(showAllCompleted ? completedJobs : completedJobs.slice(0, 5)).map(q => (
                   <JobProgressRow key={q.id} quote={q} report={getReport(q)} onlineOrderDate={onlineOrderDateByQuote} materialsArrived={materialsArrivedByQuote} onClick={() => navigate(`/quote/${q.id}`)} onViewDetails={setDrawerQuote} onVocRequest={handleVocRequest} />
                 ))}
                 {completedJobs.length > 5 && (
-                  <p className="text-xs text-muted-foreground text-center py-2">+{completedJobs.length - 5} more</p>
+                  <button
+                    onClick={() => setShowAllCompleted(v => !v)}
+                    className="w-full text-xs text-primary hover:underline text-center py-2"
+                  >
+                    {showAllCompleted ? 'Show less' : `+${completedJobs.length - 5} more — Show all`}
+                  </button>
                 )}
               </div>
             </div>
