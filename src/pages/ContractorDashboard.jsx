@@ -290,44 +290,6 @@ function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs
             )}
           </div>
 
-          {/* Scope Documents */}
-          {quoteScopeLogs.length > 0 && (
-            <div className="px-5 py-4 border-t bg-blue-50/40">
-              <div className="flex items-center gap-2 mb-3">
-                <FileText className="w-4 h-4 text-blue-600" />
-                <span className="text-sm font-semibold text-blue-800">Scope Documents</span>
-                <span className="text-xs text-blue-600">({quoteScopeLogs.length})</span>
-              </div>
-              <div className="space-y-2">
-                {quoteScopeLogs.map(log => {
-                  let html = null;
-                  try { html = log.details ? JSON.parse(log.details).htmlContent : null; } catch {}
-                  return (
-                    <div key={log.id} className="flex items-center justify-between px-3 py-2 bg-white rounded-lg border border-blue-200">
-                      <div>
-                        <p className="text-sm font-medium text-foreground">
-                          {(() => {
-                            let trade = null, versionLabel = null;
-                            try { const d = JSON.parse(log.details); trade = d.trade; versionLabel = d.versionLabel; } catch {}
-                            const lastName = (log.customer_name || '').split(' ').pop();
-                            const parts = [versionLabel, trade, lastName].filter(Boolean);
-                            return parts.length > 0 ? parts.join(' - ') : log.subject;
-                          })()}
-                        </p>
-                        <p className="text-xs text-muted-foreground">Sent {log.created_date ? format(new Date(log.created_date), 'MMM d, yyyy') : ''}</p>
-                      </div>
-                      {html && (
-                        <Button size="sm" variant="outline" className="gap-1.5 text-xs border-blue-300 text-blue-700 hover:bg-blue-50" onClick={() => setPreviewScope({ html, title: log.subject })}>
-                          <FileText className="w-3.5 h-3.5" /> View
-                        </Button>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
           {/* Issue / Deficiency Reporting */}
           <JobIssueReporter
             quoteId={quote.id}

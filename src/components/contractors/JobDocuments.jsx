@@ -87,11 +87,47 @@ export default function JobDocuments({ quoteId, quoteNumber, contractorEmail }) 
     }
   });
 
-  const typeColors = {
-    scope: 'bg-blue-50 text-blue-700 border-blue-200',
-    attachment: 'bg-slate-50 text-slate-700 border-slate-200',
-    contract: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  };
+  const scopeDocs = docs.filter(d => d.type === 'scope');
+  const otherDocs = docs.filter(d => d.type !== 'scope');
+
+  const renderDoc = (doc) => (
+    <div key={doc.id} className={`flex items-center justify-between px-3 py-2.5 rounded-lg border ${
+      doc.type === 'scope' ? 'bg-blue-50 text-blue-700 border-blue-200' :
+      doc.type === 'contract' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
+      'bg-slate-50 text-slate-700 border-slate-200'
+    }`}>
+      <div className="flex items-center gap-2.5 min-w-0">
+        <FileText className="w-4 h-4 shrink-0" />
+        <div className="min-w-0">
+          <p className="text-sm font-medium truncate">{doc.label}</p>
+          <p className="text-xs opacity-70">{doc.subtitle}</p>
+        </div>
+      </div>
+      <div className="flex items-center gap-1.5 shrink-0 ml-2">
+        {doc.url && (
+          <a href={doc.url} target="_blank" rel="noopener noreferrer">
+            <Button size="sm" variant="outline" className="h-7 gap-1 text-xs px-2">
+              <Download className="w-3 h-3" /> Download
+            </Button>
+          </a>
+        )}
+        {doc.html && !doc.url && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7 gap-1 text-xs px-2"
+            onClick={() => {
+              const w = window.open('', '_blank');
+              w.document.write(doc.html);
+              w.document.close();
+            }}
+          >
+            <ExternalLink className="w-3 h-3" /> View
+          </Button>
+        )}
+      </div>
+    </div>
+  );
 
   return (
     <div className="border-t">
@@ -112,7 +148,7 @@ export default function JobDocuments({ quoteId, quoteNumber, contractorEmail }) 
       </button>
 
       {open && (
-        <div className="px-5 pb-4">
+        <div className="px-5 pb-4 space-y-4">
           {isLoading ? (
             <div className="flex justify-center py-6">
               <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
@@ -120,42 +156,20 @@ export default function JobDocuments({ quoteId, quoteNumber, contractorEmail }) 
           ) : docs.length === 0 ? (
             <p className="text-xs text-muted-foreground italic text-center py-4">No documents available yet.</p>
           ) : (
-            <div className="space-y-2">
-              {docs.map(doc => (
-                <div key={doc.id} className={`flex items-center justify-between px-3 py-2.5 rounded-lg border ${typeColors[doc.type] || typeColors.attachment}`}>
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <FileText className="w-4 h-4 shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium truncate">{doc.label}</p>
-                      <p className="text-xs opacity-70">{doc.subtitle}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0 ml-2">
-                    {doc.url && (
-                      <a href={doc.url} target="_blank" rel="noopener noreferrer">
-                        <Button size="sm" variant="outline" className="h-7 gap-1 text-xs px-2">
-                          <Download className="w-3 h-3" /> Download
-                        </Button>
-                      </a>
-                    )}
-                    {doc.html && !doc.url && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-7 gap-1 text-xs px-2"
-                        onClick={() => {
-                          const w = window.open('', '_blank');
-                          w.document.write(doc.html);
-                          w.document.close();
-                        }}
-                      >
-                        <ExternalLink className="w-3 h-3" /> View
-                      </Button>
-                    )}
-                  </div>
+            <>
+              {scopeDocs.length > 0 && (
+                <div>
+                  <p className="text-xs font-semibold text-blue-700 uppercase tracking-wide mb-2">Scope Documents</p>
+                  <div className="space-y-2">{scopeDocs.map(renderDoc)}</div>
                 </div>
-              ))}
-            </div>
+              )}
+              {otherDocs.length > 0 && (
+                <div>
+                  {scopeDocs.length > 0 && <p className="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">Project Files</p>}
+                  <div className="space-y-2">{otherDocs.map(renderDoc)}</div>
+                </div>
+              )}
+            </>
           )}
         </div>
       )}
