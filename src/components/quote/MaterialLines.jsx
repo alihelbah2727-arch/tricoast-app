@@ -245,7 +245,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
       } catch (e) {
         toast.error('Failed to update AFS add-on contract');
       } finally {
-        setCreatingAddon(null);
+        setCreatingAddon(false);
       }
       return;
     }
@@ -319,7 +319,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
     } catch (e) {
       toast.error('Failed to create AFS add-on contract');
     } finally {
-      setCreatingAddon(null);
+      setCreatingAddon(false);
     }
   };
 
