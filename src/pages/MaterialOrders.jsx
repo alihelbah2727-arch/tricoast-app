@@ -306,7 +306,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
       const messageBlock = message ? `<p style="background:#f8f9fa;border-left:3px solid #F26522;padding:10px 14px;margin:16px 0;font-style:italic;color:#444">${message}</p>` : '';
       const body = `<p>Dear Vendor,</p><p>Please find the Purchase Order details below for quote <strong>${quote.quote_number}</strong>.</p>${messageBlock}<p><strong>Customer:</strong> ${quote.customer_name}<br/><strong>Total Amount:</strong> $${totalAmount.toFixed(2)}</p><table style="width:100%;border-collapse:collapse;margin:20px 0"><thead><tr style="background:#1B2A4A;color:white"><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Qty</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Item</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Description/SKU</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:right">Total</th></tr></thead><tbody>${itemsHtml}</tbody></table><p>Best regards,<br/>Tri Coast Renovations</p>`;
       const recipients = [toEmail, ...ccEmails.filter(e => e.trim())];
-      await base44.functions.invoke('sendEmail', { to: recipients, subject, body });
+      await base44.functions.invoke('sendPOEmail', { to: recipients, subject, body, quote_number: quote.quote_number, customer_name: quote.customer_name });
       toast.success(`PO sent to ${recipients.join(', ')}`);
       setShowSendDialog(false);
     } catch { toast.error('Failed to send PO'); } finally { setSendingPO(false); }
@@ -326,7 +326,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
     const body = `<p style="font-family:sans-serif">Please find the selected materials for quote <strong>${quote.quote_number}</strong> — <strong>${quote.customer_name}</strong>:</p>${messageBlock}<table style="width:100%;border-collapse:collapse;margin:16px 0"><thead><tr style="background:#1B2A4A;color:white"><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Qty</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Material/SKU</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Description</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:right">Total</th></tr></thead><tbody>${rows}</tbody><tfoot><tr style="background:#1B2A4A;color:white"><td colspan="3" style="padding:8px 12px;font-weight:700">Total Allowance</td><td style="padding:8px 12px;text-align:right;font-weight:700">$${total.toFixed(2)}</td></tr></tfoot></table><p style="font-family:sans-serif;font-size:13px;color:#555">Best regards,<br/>Tri Coast Renovations</p>`;
     const recipients = [toEmail, ...ccEmails.filter(e => e.trim())];
     try {
-      await base44.functions.invoke('sendEmail', { to: recipients, subject: `Materials Ready to Order — ${quote.quote_number} (${quote.customer_name})`, body });
+      await base44.functions.invoke('sendPOEmail', { to: recipients, subject: `Materials Ready to Order — ${quote.quote_number} (${quote.customer_name})`, body, quote_number: quote.quote_number, customer_name: quote.customer_name });
       toast.success(`Sent ${chosen.length} item${chosen.length!==1?'s':''} to ${toEmail}`);
       setShowSelectedSendDialog(false); setSelectedMaterialIds(new Set());
     } catch { toast.error('Failed to send'); } finally { setSendingSelected(false); }
@@ -872,7 +872,7 @@ export default function MaterialOrders() {
       const messageBlock = message ? `<p style="background:#f8f9fa;border-left:3px solid #F26522;padding:10px 14px;margin:16px 0;font-style:italic;color:#444">${message}</p>` : '';
       const body = `<p>Dear ${po.customer_name},</p><p>Please find your Purchase Order details below:</p>${messageBlock}<p><strong>PO Number:</strong> ${po.order_number}<br/><strong>Total Amount:</strong> $${totalAmount.toFixed(2)}</p><table style="width:100%;border-collapse:collapse">${materialsHtml}</table><p>Best regards,<br/>Tri Coast Renovations</p>`;
       const recipients = [toEmail, ...ccEmails].filter(Boolean);
-      await base44.functions.invoke('sendEmail', { to: recipients, subject: `Purchase Order ${po.order_number} from Tri Coast Renovations`, body });
+      await base44.functions.invoke('sendPOEmail', { to: recipients, subject: `Purchase Order ${po.order_number} from Tri Coast Renovations`, body, quote_number: po.order_number, customer_name: po.customer_name });
       toast.success(`PO sent to ${recipients.join(', ')}`);
     } catch { toast.error('Failed to send PO'); } finally { setSendingEmail(null); }
   };
@@ -893,7 +893,7 @@ export default function MaterialOrders() {
       const poHtml = buildPOHtml(q, mats);
       const body = `<p style="font-family:sans-serif;font-size:14px;color:#333">Please find the Finished Materials Purchase Order for quote <strong>${q.quote_number}</strong> — <strong>${q.customer_name}</strong> below.</p>${poHtml}<p style="font-family:sans-serif;font-size:13px;color:#555">Best regards,<br/>Tri Coast Renovations</p>`;
       const recipients = [toEmail, ...ccEmails].filter(Boolean);
-      await base44.functions.invoke('sendEmail', { to: recipients, subject: `Finished Materials PO — ${q.quote_number} (${q.customer_name})`, body });
+      await base44.functions.invoke('sendPOEmail', { to: recipients, subject: `Finished Materials PO — ${q.quote_number} (${q.customer_name})`, body, quote_number: q.quote_number, customer_name: q.customer_name });
       sent++;
     }
     setBatchSending(false);
