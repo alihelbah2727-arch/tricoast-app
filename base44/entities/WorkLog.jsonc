@@ -20,6 +20,10 @@
       "format": "date",
       "description": "Date the work was performed"
     },
+    "title": {
+      "type": "string",
+      "description": "Short title for this activity entry"
+    },
     "hours": {
       "type": "number",
       "description": "Hours worked that day"
@@ -31,12 +35,19 @@
     "notes": {
       "type": "string",
       "description": "What was done that day"
+    },
+    "attachment_url": {
+      "type": "string",
+      "description": "URL of an optional file attachment"
+    },
+    "attachment_name": {
+      "type": "string",
+      "description": "Original filename of the attachment"
     }
   },
   "required": [
     "quote_id",
-    "work_date",
-    "hours"
+    "work_date"
   ],
   "rls": {
     "create": true,
