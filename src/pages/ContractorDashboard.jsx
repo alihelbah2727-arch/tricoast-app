@@ -300,7 +300,7 @@ function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs
           />
 
           {/* Job Completion Checklist */}
-          <JobCompletionChecklist quoteId={quote.id} quoteNumber={quote.quote_number} contractorEmail={contractorEmail} />
+          <JobCompletionChecklist quoteId={quote.id} quoteNumber={quote.quote_number} customerName={quote.customer_name} contractorEmail={contractorEmail} contractorName={contractorLookupName} quote={quote} />
 
           {/* Daily Work Log */}
           <DailyWorkLog

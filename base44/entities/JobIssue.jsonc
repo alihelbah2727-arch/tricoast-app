@@ -18,6 +18,17 @@
     "reported_by_email": {
       "type": "string"
     },
+    "trade": {
+      "type": "string",
+      "enum": [
+        "Labour",
+        "Plumbing",
+        "Electrical",
+        "HVAC",
+        "General"
+      ],
+      "description": "Trade the deficiency belongs to"
+    },
     "category": {
       "type": "string",
       "enum": [
@@ -27,12 +38,26 @@
         "Safety Concern",
         "Scope Change Needed",
         "Customer Not Available",
+        "Deficiency - Final Walkthrough",
         "Other"
       ]
     },
     "description": {
       "type": "string",
       "description": "Full description of the issue"
+    },
+    "is_walkthrough_deficiency": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when submitted from the final walkthrough step"
+    },
+    "notified_emails": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Emails that were notified of this deficiency"
     },
     "status": {
       "type": "string",

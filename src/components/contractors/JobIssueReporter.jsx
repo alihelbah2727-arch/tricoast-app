@@ -100,6 +100,11 @@ export default function JobIssueReporter({ quoteId, quoteNumber, customerName, c
                   <div className="flex items-center gap-2 flex-wrap mb-1">
                     {STATUS_ICON[issue.status]}
                     <span className="text-xs font-semibold text-foreground">{issue.category}</span>
+                    {issue.trade && (
+                      <span className="text-xs px-1.5 py-0.5 rounded-full border font-semibold bg-slate-100 text-slate-700 border-slate-300">
+                        {issue.trade}
+                      </span>
+                    )}
                     <span className={`text-xs px-1.5 py-0.5 rounded font-medium ${PRIORITY_STYLES[issue.priority]}`}>
                       {issue.priority}
                     </span>
