@@ -105,8 +105,9 @@ export default function JobCompletionChecklist({ quoteId, quoteNumber, contracto
                   {item.label}
                 </span>
                 {item.completed && item.completed_at && (
-                  <span className="text-xs text-emerald-600 shrink-0">
-                    {new Date(item.completed_at).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}
+                  <span className="text-xs text-emerald-600 shrink-0 text-right">
+                    <span className="block">{new Date(item.completed_at).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+                    <span className="block opacity-75">{new Date(item.completed_at).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit', hour12: true })}</span>
                   </span>
                 )}
               </div>
