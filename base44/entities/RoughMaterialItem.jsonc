@@ -45,6 +45,33 @@
       "type": "number",
       "default": 0,
       "description": "Display order"
+    },
+    "received_status": {
+      "type": "string",
+      "enum": [
+        "yes",
+        "no"
+      ],
+      "description": "Whether this material was received on site"
+    },
+    "not_received_reason": {
+      "type": "string",
+      "enum": [
+        "Wrong Item",
+        "Damaged",
+        "Missing / Not Delivered",
+        "Incorrect Quantity",
+        "Other"
+      ],
+      "description": "Reason material was not received"
+    },
+    "not_received_photos": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Photo URLs uploaded when material was not received"
     }
   },
   "required": [
@@ -54,17 +81,7 @@
   "rls": {
     "create": true,
     "read": true,
-    "update": {
-      "user_condition": {
-        "role": {
-          "$in": [
-            "admin",
-            "po_orderer",
-            "project_manager"
-          ]
-        }
-      }
-    },
+    "update": true,
     "delete": {
       "user_condition": {
         "role": "admin"
