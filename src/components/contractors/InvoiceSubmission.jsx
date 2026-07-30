@@ -29,17 +29,36 @@ export default function InvoiceSubmission({ quotes, contractorEmail, contractorN
     enabled: !!contractorEmail && open,
   });
 
-  // Returns true if current time is past Monday 11:59 PM (i.e. Tuesday–Sunday)
+  // Bi-weekly pay weeks anchored to July 27, 2026 (Sunday start)
+  // Pay week: Sun–Sat, every other week starting July 27
+  const isActivePayWeek = () => {
+    const now = new Date();
+    // Anchor: Sunday July 27, 2026
+    const anchor = new Date('2026-07-27T00:00:00');
+    // Get the start of the current week (Sunday)
+    const day = now.getDay(); // 0=Sun
+    const weekStart = new Date(now);
+    weekStart.setHours(0, 0, 0, 0);
+    weekStart.setDate(now.getDate() - day);
+    // Weeks since anchor
+    const msPerWeek = 7 * 24 * 60 * 60 * 1000;
+    const weeksSinceAnchor = Math.round((weekStart - anchor) / msPerWeek);
+    // Pay week if even number of weeks from anchor (0, 2, 4, ...)
+    return weeksSinceAnchor >= 0 && weeksSinceAnchor % 2 === 0;
+  };
+
+  // Returns true if it's an active pay week AND past Monday 11:59 PM
   const isPastCutoff = () => {
+    if (!isActivePayWeek()) return false;
     const now = new Date();
     const day = now.getDay(); // 0=Sun, 1=Mon, 2=Tue...
     const hours = now.getHours();
     const minutes = now.getMinutes();
-    // After Monday 11:59 PM means: day > 1, OR day === 1 and time >= 23:59
-    if (day === 0) return true; // Sunday
-    if (day > 1) return true;   // Tue–Sat
-    if (day === 1 && (hours > 23 || (hours === 23 && minutes >= 59))) return true;
-    return false;
+    if (day === 0) return false; // Sunday = start of pay week, before cutoff
+    if (day === 1 && (hours < 23 || (hours === 23 && minutes < 59))) return false; // Mon before 11:59 PM
+    if (day === 1 && (hours > 23 || (hours === 23 && minutes >= 59))) return true;  // Mon at/after 11:59 PM
+    if (day >= 2 && day <= 5) return true; // Tue–Fri of pay week
+    return false; // Sat/Sun after pay week ends
   };
 
   const handleFileUpload = async (e) => {
