@@ -20,9 +20,11 @@ function saveRecentEmail(email) {
 }
 
 // vendors: optional array of {id, name, trade, email} for vendor picker
+// stores: optional array of {store_number, store_name, district} for store picker
 // poDetails: optional {quoteNumber, customerName, total, itemCount} for summary block
-export default function SendPODialog({ open, onClose, onSend, sending, defaultEmail = '', poNumber = '', vendors = [], poDetails = null }) {
+export default function SendPODialog({ open, onClose, onSend, sending, defaultEmail = '', poNumber = '', vendors = [], stores = [], poDetails = null }) {
   const [selectedVendorId, setSelectedVendorId] = useState('');
+  const [selectedStoreNumber, setSelectedStoreNumber] = useState('');
   const [toEmails, setToEmails] = useState([]);
   const [toInput, setToInput] = useState('');
   const [ccEmails, setCcEmails] = useState(['']);
@@ -39,6 +41,7 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
       setToInput('');
       setCcEmails(['']);
       setSelectedVendorId('');
+      setSelectedStoreNumber('');
       setMessage('');
       setShowSuggestions(false);
     }
@@ -84,7 +87,8 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
     const validCcs = ccEmails.filter(cc => cc.trim());
     // Pass first as primary "to", rest in cc
     const [primary, ...extraTos] = finalToEmails;
-    onSend(primary, [...extraTos, ...validCcs], message.trim());
+    const selectedStore = stores.find(s => s.store_number === selectedStoreNumber) || null;
+    onSend(primary, [...extraTos, ...validCcs], message.trim(), selectedStore);
   };
 
   const allToEmails = [...toEmails, ...(toInput.trim() ? [toInput.trim()] : [])];
@@ -112,6 +116,27 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+          )}
+
+          {stores.length > 0 && (
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Home Depot Store (optional)</Label>
+              <Select value={selectedStoreNumber} onValueChange={setSelectedStoreNumber}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a store..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {stores.map(s => (
+                    <SelectItem key={s.store_number} value={s.store_number}>
+                      #{s.store_number} — {s.store_name}{s.district ? ` (${s.district})` : ''}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {selectedStoreNumber && (
+                <p className="text-xs text-muted-foreground mt-1">Store will be included in the email subject line.</p>
+              )}
             </div>
           )}
 

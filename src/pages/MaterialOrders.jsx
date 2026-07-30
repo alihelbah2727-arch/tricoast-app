@@ -645,6 +645,11 @@ export default function MaterialOrders() {
     queryFn: () => base44.entities.Vendor.list('name', 200),
   });
 
+  const { data: storeCatalog = [] } = useQuery({
+    queryKey: ['storeCatalog'],
+    queryFn: () => base44.entities.StoreCatalog.list('store_number', 500),
+  });
+
   const { data: quoteReports = [] } = useQuery({
     queryKey: ['quoteReports-materialOrders'],
     queryFn: () => base44.entities.QuoteReport.list(null, 500),
@@ -871,21 +876,24 @@ export default function MaterialOrders() {
     }
   };
 
-  const sendPOEmail = async (toEmail, ccEmails, message) => {
+  const sendPOEmail = async (toEmail, ccEmails, message, selectedStore) => {
     const po = sendDialogPORef.current;
     if (!po) return;
     setSendDialogPO(null);
     setSendingEmail(po.id);
     try {
       const poMaterials = standalonePOLineItems.filter(m => m.material_order_id === po.id);
+      const storeLabel = selectedStore ? ` — Store #${selectedStore.store_number} ${selectedStore.store_name}` : '';
       const messageBlock = message ? `<p style="background:#f8f9fa;border-left:3px solid #F26522;padding:10px 14px;margin:16px 0;font-style:italic;color:#444">${message}</p>` : '';
-      const body = `<p>Please find the attached Purchase Order <strong>${po.order_number}</strong> for <strong>${po.customer_name}</strong>.</p>${messageBlock}<p>Best regards,<br/>Tri Coast Renovations</p>`;
+      const storeBlock = selectedStore ? `<p><strong>Store:</strong> #${selectedStore.store_number} — ${selectedStore.store_name}${selectedStore.district ? ` (${selectedStore.district})` : ''}</p>` : '';
+      const body = `<p>Please find the attached Purchase Order <strong>${po.order_number}</strong> for <strong>${po.customer_name}</strong>.</p>${storeBlock}${messageBlock}<p>Best regards,<br/>Tri Coast Renovations</p>`;
+      const effectiveStoreNumber = selectedStore?.store_number || po.target_store_number;
       const poHtml = buildPOHtml(
-        { quote_number: po.order_number, customer_name: po.customer_name, customer_address: po.customer_address, order_date: po.order_date, store_number: po.target_store_number },
+        { quote_number: po.order_number, customer_name: po.customer_name, customer_address: po.customer_address, order_date: po.order_date, store_number: effectiveStoreNumber },
         poMaterials
       );
       const recipients = [toEmail, ...ccEmails].filter(Boolean);
-      await base44.functions.invoke('sendPOEmail', { to: recipients, subject: `Purchase Order ${po.order_number} from Tri Coast Renovations`, body, po_html: poHtml, po_filename: `${po.order_number}.pdf`, quote_number: po.order_number, customer_name: po.customer_name });
+      await base44.functions.invoke('sendPOEmail', { to: recipients, subject: `Purchase Order ${po.order_number}${storeLabel} from Tri Coast Renovations`, body, po_html: poHtml, po_filename: `${po.order_number}.pdf`, quote_number: po.order_number, customer_name: po.customer_name });
       toast.success(`PO sent to ${recipients.join(', ')}`);
     } catch { toast.error('Failed to send PO'); } finally { setSendingEmail(null); }
   };
@@ -1268,6 +1276,7 @@ export default function MaterialOrders() {
         defaultEmail={sendDialogPO?.customer_email || ''}
         poNumber={sendDialogPO?.order_number || ''}
         vendors={vendors.filter(v => v.email)}
+        stores={storeCatalog}
       />
       <SendPODialog
         open={showBatchDialog}
