@@ -988,7 +988,7 @@ export default function MaterialOrders() {
       <Card className="p-4 mb-6">
         {/* Primary filters row */}
         <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
+          <div className="relative flex-[2] min-w-0">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input placeholder="Search by quote, customer, store, or rep..." value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} className="pl-9" />
           </div>
@@ -1029,9 +1029,6 @@ export default function MaterialOrders() {
             </SelectContent>
           </Select>
           <Button onClick={exportCSV} variant="outline" className="gap-2"><Download className="w-4 h-4" /> Export CSV</Button>
-          {!isSalesRep && (
-            <Button onClick={() => navigate('/material-order-create')} className="gap-2"><Plus className="w-4 h-4" /> Create PO</Button>
-          )}
         </div>
 
         {/* Advanced filters toggle */}
