@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Search, Users, Plus, Trash2, ExternalLink, X, LockOpen, MapPin, KeyRound } from 'lucide-react';
+import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
 import UserReportingCards from '@/components/users/UserReportingCards';
 import { Switch } from '@/components/ui/switch';
 import { useNavigate } from 'react-router-dom';
@@ -28,6 +29,7 @@ export default function UsersPage() {
   const [inviteRole, setInviteRole] = useState('user');
   const [inviting, setInviting] = useState(false);
   const [sendingReset, setSendingReset] = useState(null);
+  const [confirmDeleteUser, setConfirmDeleteUser] = useState(null); // user object
 
   const handleSendPasswordReset = async (userEmail) => {
     setSendingReset(userEmail);
@@ -509,17 +511,13 @@ export default function UsersPage() {
                         <KeyRound className="w-4 h-4" />
                       </Button>
                       <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                        onClick={() => {
-                          if (confirm(`Remove ${user.full_name || user.email}?`)) {
-                            deleteMutation.mutate(user.id);
-                          }
-                        }}
-                        disabled={deleteMutation.isPending}
+                       variant="ghost"
+                       size="icon"
+                       className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                       onClick={() => setConfirmDeleteUser(user)}
+                       disabled={deleteMutation.isPending}
                       >
-                        <Trash2 className="w-4 h-4" />
+                       <Trash2 className="w-4 h-4" />
                       </Button>
                     </td>
                   </tr>
@@ -530,6 +528,13 @@ export default function UsersPage() {
           </div>
         </Card>
       )}
+
+      <ConfirmDeleteDialog
+        open={!!confirmDeleteUser}
+        onConfirm={() => { deleteMutation.mutate(confirmDeleteUser.id); setConfirmDeleteUser(null); }}
+        onCancel={() => setConfirmDeleteUser(null)}
+        itemName={confirmDeleteUser?.full_name || confirmDeleteUser?.email}
+      />
 
       <Dialog open={inviteDialog} onOpenChange={setInviteDialog}>
         <DialogContent>

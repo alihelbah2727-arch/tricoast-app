@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
 import { Plus, Trash2, Search, CheckSquare, X, BookOpen, ChevronDown, ChevronRight, AlertTriangle, EyeOff } from 'lucide-react';
+import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import ApprovalPill from '@/components/ApprovalPill';
 import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
@@ -20,6 +21,7 @@ const ALL_CATEGORIES = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Custom'];
 export default function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep, isPOOrderer, hidePrices, salesRepPriceAdjustment = 0, readOnly = false, canBypassApproval = false }) {
   const [selectedIdxs, setSelectedIdxs] = useState(new Set());
   const [bulkMode, setBulkMode] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(null); // idx to delete
   const [bulkScopes, setBulkScopes] = useState([]);
   const [bulkCategory, setBulkCategory] = useState('');
   const [optionalGalleryOpen, setOptionalGalleryOpen] = useState(false);
@@ -1029,7 +1031,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                   onClick={() => setExpandedRows(prev => { const next = new Set(prev); next.has(rowKey) ? next.delete(rowKey) : next.add(rowKey); return next; })}>
                   <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
                 </button>
-                {!readOnly && <button type="button" className="w-7 h-7 flex items-center justify-center rounded hover:bg-red-50 text-muted-foreground hover:text-destructive transition-colors shrink-0" onClick={() => removeRow(idx)}><Trash2 className="w-3.5 h-3.5" /></button>}
+                {!readOnly && <button type="button" className="w-7 h-7 flex items-center justify-center rounded hover:bg-red-50 text-muted-foreground hover:text-destructive transition-colors shrink-0" onClick={() => setConfirmDelete(idx)}><Trash2 className="w-3.5 h-3.5" /></button>}
               </div>
 
               {/* Mobile card row */}
@@ -1079,7 +1081,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                       onClick={() => setExpandedRows(prev => { const next = new Set(prev); next.has(rowKey) ? next.delete(rowKey) : next.add(rowKey); return next; })}>
                       <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
                     </button>
-                    {!readOnly && <button type="button" className="w-7 h-7 flex items-center justify-center rounded hover:bg-red-50 text-muted-foreground hover:text-destructive transition-colors" onClick={() => removeRow(idx)}><Trash2 className="w-3.5 h-3.5" /></button>}
+                    {!readOnly && <button type="button" className="w-7 h-7 flex items-center justify-center rounded hover:bg-red-50 text-muted-foreground hover:text-destructive transition-colors" onClick={() => setConfirmDelete(idx)}><Trash2 className="w-3.5 h-3.5" /></button>}
                   </div>
                 </div>
               </div>
@@ -1292,7 +1294,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                         onClick={() => setExpandedRows(prev => { const next = new Set(prev); next.has(rowKey) ? next.delete(rowKey) : next.add(rowKey); return next; })}>
                         <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
                       </button>
-                      {!readOnly && <button type="button" className="w-7 h-7 flex items-center justify-center rounded hover:bg-red-50 text-muted-foreground hover:text-destructive transition-colors shrink-0" onClick={() => removeRow(idx)}><Trash2 className="w-3.5 h-3.5" /></button>}
+                      {!readOnly && <button type="button" className="w-7 h-7 flex items-center justify-center rounded hover:bg-red-50 text-muted-foreground hover:text-destructive transition-colors shrink-0" onClick={() => setConfirmDelete(idx)}><Trash2 className="w-3.5 h-3.5" /></button>}
                     </div>
 
                     {/* Optional item — mobile */}
@@ -1324,12 +1326,12 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                             onClick={() => setExpandedRows(prev => { const next = new Set(prev); next.has(rowKey) ? next.delete(rowKey) : next.add(rowKey); return next; })}>
                             <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
                           </button>
-                          {!readOnly && <button type="button" className="w-7 h-7 flex items-center justify-center rounded hover:bg-red-50 text-muted-foreground hover:text-destructive transition-colors" onClick={() => removeRow(idx)}><Trash2 className="w-3.5 h-3.5" /></button>}
-                        </div>
-                      </div>
-                    </div>
+                          {!readOnly && <button type="button" className="w-7 h-7 flex items-center justify-center rounded hover:bg-red-50 text-muted-foreground hover:text-destructive transition-colors" onClick={() => setConfirmDelete(idx)}><Trash2 className="w-3.5 h-3.5" /></button>}
+                          </div>
+                          </div>
+                          </div>
 
-                    {isExpanded && (
+                          {isExpanded && (
                       <div className="px-2 pb-3 pt-1 bg-muted/20 border-t border-border/30 space-y-2">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           <div>
@@ -1410,6 +1412,13 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
           )}
         </div>
       )}
+
+      <ConfirmDeleteDialog
+        open={confirmDelete !== null}
+        onConfirm={() => { removeRow(confirmDelete); setConfirmDelete(null); }}
+        onCancel={() => setConfirmDelete(null)}
+        itemName="this line item"
+      />
 
       {/* Optional Items Gallery Dialog */}
       <Dialog open={optionalGalleryOpen} onOpenChange={setOptionalGalleryOpen}>

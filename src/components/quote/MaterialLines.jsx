@@ -9,6 +9,7 @@ import ETAChangeDialog from '@/components/materialorders/ETAChangeDialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Plus, Trash2, AlertCircle, Search, ChevronDown, Check } from 'lucide-react';
+import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
 import { generateQuoteNumber } from '@/lib/quoteUtils';
 import { toast } from 'sonner';
 
@@ -118,6 +119,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   const [creatingAddon, setCreatingAddon] = useState(false);
   const [expandedRows, setExpandedRows] = useState(new Set());
   const [etaChangeDialog, setEtaChangeDialog] = useState(null); // { idx, oldEta, newEta, materialName }
+  const [confirmDelete, setConfirmDelete] = useState(null); // idx to delete
 
   const { data: materials = [] } = useQuery({
     queryKey: ['materials'],
@@ -365,7 +367,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                   <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
                 </button>
                 {!readOnly && (
-                  <button type="button" className="w-7 h-7 flex items-center justify-center rounded hover:bg-red-50 text-muted-foreground hover:text-destructive transition-colors shrink-0" onClick={() => removeRow(idx)}>
+                  <button type="button" className="w-7 h-7 flex items-center justify-center rounded hover:bg-red-50 text-muted-foreground hover:text-destructive transition-colors shrink-0" onClick={() => setConfirmDelete(idx)}>
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 )}
@@ -390,7 +392,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                       <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
                     </button>
                     {!readOnly && (
-                      <button type="button" className="w-7 h-7 flex items-center justify-center rounded hover:bg-red-50 text-muted-foreground hover:text-destructive transition-colors" onClick={() => removeRow(idx)}>
+                      <button type="button" className="w-7 h-7 flex items-center justify-center rounded hover:bg-red-50 text-muted-foreground hover:text-destructive transition-colors" onClick={() => setConfirmDelete(idx)}>
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     )}
@@ -592,6 +594,13 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDeleteDialog
+        open={confirmDelete !== null}
+        onConfirm={() => { removeRow(confirmDelete); setConfirmDelete(null); }}
+        onCancel={() => setConfirmDelete(null)}
+        itemName="this material line"
+      />
 
       {etaChangeDialog && (
         <ETAChangeDialog
