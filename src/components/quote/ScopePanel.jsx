@@ -853,6 +853,13 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                               )}
                             </select>
                           </div>
+                          {/* Per-item MGMT fee breakdown */}
+                          {showFinancials && (localMgmtFeeEnabled || itemMgmtFee) && unitPrice > 0 && (
+                            <div className="flex items-center justify-between text-[11px] text-muted-foreground pl-1 pt-0.5">
+                              <span className="italic">MGMT Fee (25%): {formatCurrency(unitPrice * qty * 0.25)}</span>
+                              <span className="font-medium text-orange-600">{formatCurrency(unitPrice * qty * 1.25)}</span>
+                            </div>
+                          )}
                           <div className="flex items-center justify-between pl-1">
                             <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
                               <Switch
