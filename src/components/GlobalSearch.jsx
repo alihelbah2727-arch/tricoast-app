@@ -155,7 +155,7 @@ export default function GlobalSearch() {
           {!loading && hasResults && (
             <>
               {/* Leads Section */}
-              {!isScheduling && results.leads.length > 0 && (
+              {results.leads.length > 0 && (
                 <div>
                   <div className="px-4 py-2 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wide">
                     Leads ({results.leads.length})
@@ -184,7 +184,7 @@ export default function GlobalSearch() {
               )}
 
               {/* Customers Section */}
-              {!isScheduling && results.customers.length > 0 && (
+              {results.customers.length > 0 && (
                 <div>
                   <div className="px-4 py-2 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wide">
                     Customers ({results.customers.length})
@@ -242,7 +242,7 @@ export default function GlobalSearch() {
               )}
 
               {/* Quotes Section */}
-              {!isScheduling && results.quotes.length > 0 && (
+              {results.quotes.length > 0 && (
                 <div>
                   <div className="px-4 py-2 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wide">
                     Quotes ({results.quotes.length})
