@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams, useBlocker } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
@@ -430,6 +430,18 @@ export default function QuoteBuilder() {
     }
   }, [hasUnsavedChanges, navigate]);
 
+  // Block all React Router navigations (sidebar links, back button, etc.) when unsaved
+  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
+    hasUnsavedChanges && currentLocation.pathname !== nextLocation.pathname
+  );
+
+  useEffect(() => {
+    if (blocker.state === 'blocked') {
+      setPendingNavigation(blocker.location.pathname);
+      setShowLeaveDialog(true);
+    }
+  }, [blocker.state]);
+
   // Warn on browser tab close / refresh
   useEffect(() => {
     const handler = (e) => {
@@ -440,22 +452,6 @@ export default function QuoteBuilder() {
     };
     window.addEventListener('beforeunload', handler);
     return () => window.removeEventListener('beforeunload', handler);
-  }, [hasUnsavedChanges]);
-
-  // Intercept browser back button when unsaved changes exist
-  useEffect(() => {
-    if (!hasUnsavedChanges) return;
-    // Push a dummy state so pressing back gives us a popstate event to intercept
-    window.history.pushState(null, '', window.location.href);
-    const handler = (e) => {
-      if (hasUnsavedChanges) {
-        window.history.pushState(null, '', window.location.href);
-        setPendingNavigation(-1);
-        setShowLeaveDialog(true);
-      }
-    };
-    window.addEventListener('popstate', handler);
-    return () => window.removeEventListener('popstate', handler);
   }, [hasUnsavedChanges]);
 
   const { data: renoSettings = [] } = useQuery({
@@ -1887,14 +1883,20 @@ export default function QuoteBuilder() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="flex-col sm:flex-row gap-2">
-            <AlertDialogCancel onClick={() => { setShowLeaveDialog(false); setPendingNavigation(null); }}>Stay</AlertDialogCancel>
+            <AlertDialogCancel onClick={() => {
+              setShowLeaveDialog(false);
+              setPendingNavigation(null);
+              if (blocker.state === 'blocked') blocker.reset();
+            }}>Stay</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={() => {
                 setShowLeaveDialog(false);
                 setHasUnsavedChanges(false);
+                const dest = pendingNavigation;
                 setPendingNavigation(null);
-                navigate('/sales');
+                if (blocker.state === 'blocked') blocker.proceed();
+                else if (dest) navigate(dest);
               }}
             >
               Exit without saving
@@ -1906,7 +1908,10 @@ export default function QuoteBuilder() {
                 setPendingNavigation(null);
                 const saved = await saveQuote();
                 if (saved) {
-                  navigate('/sales');
+                  if (blocker.state === 'blocked') blocker.proceed();
+                  else if (dest) navigate(dest);
+                } else if (blocker.state === 'blocked') {
+                  blocker.reset();
                 }
               }}
             >
