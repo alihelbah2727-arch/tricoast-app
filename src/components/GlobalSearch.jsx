@@ -16,7 +16,7 @@ export default function GlobalSearch() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const canSeeAll = ['admin', 'scheduling', 'po_orderer', 'finance', 'data_admin', 'sales_manager'].includes(user?.role);
-  const isScheduling = user?.role === 'scheduling';
+  const isScheduling = ['scheduling', 'admin'].includes(user?.role);
 
   // Search customers and quotes
   const handleSearch = async (searchTerm) => {
