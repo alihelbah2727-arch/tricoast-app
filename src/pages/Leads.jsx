@@ -68,6 +68,7 @@ export default function Leads() {
   const [editingLead, setEditingLead] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [selectedLeadId, setSelectedLeadId] = useState(null);
+  const [selectedLeadInitialTab, setSelectedLeadInitialTab] = useState('overview');
   const [activeView, setActiveView] = useState('leads');
   const [duplicateWarning, setDuplicateWarning] = useState(null);
   const [showImport, setShowImport] = useState(false);
@@ -637,6 +638,7 @@ export default function Leads() {
           onlineOrderDateByQuote={onlineOrderDateByQuote}
           isAdmin={isAdmin}
           onOpen={lead => setSelectedLeadId(lead?.id || null)}
+          onOpenTab={(lead, tab) => { setSelectedLeadInitialTab(tab || 'overview'); setSelectedLeadId(lead?.id || null); }}
           onEdit={openEdit}
           onDelete={id => deleteMutation.mutate(id)}
           autoExpandIds={matchingChildIds}
@@ -661,10 +663,11 @@ export default function Leads() {
       <LeadDetailDialog
         lead={selectedLead}
         open={!!selectedLead}
-        onClose={() => setSelectedLeadId(null)}
+        onClose={() => { setSelectedLeadId(null); setSelectedLeadInitialTab('overview'); }}
         currentUser={currentUser}
         onLeadUpdate={() => queryClient.invalidateQueries({ queryKey: ['leads'] })}
         allLeads={leads}
+        initialTab={selectedLeadInitialTab}
       />
 
       {/* New Quote Dialog */}

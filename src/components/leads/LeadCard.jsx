@@ -32,7 +32,7 @@ function getInitials(name) {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-export default function LeadCard({ lead, isAdmin, onOpen, onEdit, onDelete, isChild = false, quotes = [], activityLogs = [] }) {
+export default function LeadCard({ lead, isAdmin, onOpen, onEdit, onDelete, onOpenTab, isChild = false, quotes = [], activityLogs = [] }) {
   const [showActivity, setShowActivity] = useState(false);
   const statusStyle = STATUS_COLORS[lead.status] || { bg: '#f8fafc', text: '#475569', dot: '#94a3b8' };
   const initials = getInitials(lead.customer_name);
@@ -199,7 +199,7 @@ export default function LeadCard({ lead, isAdmin, onOpen, onEdit, onDelete, isCh
           {lead.email && (
             <button
               className="flex-1 flex items-center justify-center gap-1 h-6 rounded-lg text-[10px] font-medium text-slate-600 bg-white/50 hover:bg-white/80 border border-white/70 transition-all"
-              onClick={() => onOpen(lead)}
+              onClick={() => onOpenTab ? onOpenTab(lead, 'email') : onOpen(lead)}
             >
               <Mail className="w-3 h-3" /> Email
             </button>

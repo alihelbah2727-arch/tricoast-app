@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -51,8 +51,8 @@ const ACTIVITY_LABELS = {
 const EMPTY_ACTION = { type: 'phone_call', title: '', notes: '', follow_up_date: '' };
 const EMPTY_EMAIL = { subject: '', body: '' };
 
-export default function LeadDetailDialog({ lead, open, onClose, currentUser, onLeadUpdate, allLeads = [] }) {
-  const [activeTab, setActiveTab] = useState('overview');
+export default function LeadDetailDialog({ lead, open, onClose, currentUser, onLeadUpdate, allLeads = [], initialTab = 'overview' }) {
+  const [activeTab, setActiveTab] = useState(initialTab);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [actionForm, setActionForm] = useState(EMPTY_ACTION);
   const [emailForm, setEmailForm] = useState(EMPTY_EMAIL);
@@ -70,6 +70,10 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
   const [showNewDoc, setShowNewDoc] = useState(false);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (open) setActiveTab(initialTab || 'overview');
+  }, [open, initialTab]);
 
   const { data: activities = [], isLoading: loadingActivities } = useQuery({
     queryKey: ['leadActivities', lead?.id],
@@ -296,21 +300,35 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
     if (!lead.email || !emailForm.subject) return;
     setSendingEmail(true);
     try {
-      await base44.functions.invoke('sendEmail', {
+      const result = await base44.functions.invoke('sendEmail', {
         to: [lead.email],
         subject: emailForm.subject,
         body: emailForm.body.replace(/\n/g, '<br/>'),
       });
+      if (result?.data?.error) {
+        const errMsg = result.data.error || 'Failed to send email';
+        if (errMsg.toLowerCase().includes('connection') || errMsg.toLowerCase().includes('connector') || errMsg.toLowerCase().includes('outlook')) {
+          toast.error('Outlook not connected. Please connect your Outlook account in your Profile settings first.');
+        } else {
+          toast.error('Failed to send email: ' + errMsg);
+        }
+        return;
+      }
       await logActivity({
         type: 'email',
         title: `Email sent: ${emailForm.subject}`,
         notes: emailForm.body,
       });
       setEmailForm(EMPTY_EMAIL);
-      toast.success(`Email sent to ${lead.email}`);
+      toast.success(`✓ Email sent to ${lead.email}`);
       setActiveTab('activity');
     } catch (err) {
-      toast.error('Failed to send email: ' + err.message);
+      const msg = err?.message || String(err);
+      if (msg.toLowerCase().includes('connection') || msg.toLowerCase().includes('connector') || msg.toLowerCase().includes('not found') || msg.toLowerCase().includes('outlook')) {
+        toast.error('Outlook not connected. Please connect your Outlook account in your Profile settings first.');
+      } else {
+        toast.error('Failed to send email: ' + msg);
+      }
     } finally {
       setSendingEmail(false);
     }
