@@ -17,6 +17,7 @@ export default function GlobalSearch() {
   const { user } = useAuth();
   const canSeeAll = ['admin', 'scheduling', 'po_orderer', 'finance', 'data_admin', 'sales_manager'].includes(user?.role);
   const isScheduling = ['scheduling', 'admin'].includes(user?.role);
+  const schedulingOnly = user?.role === 'scheduling';
 
   // Search customers and quotes
   const handleSearch = async (searchTerm) => {
@@ -155,7 +156,7 @@ export default function GlobalSearch() {
           {!loading && hasResults && (
             <>
               {/* Leads Section */}
-              {results.leads.length > 0 && (
+              {results.leads.length > 0 && !schedulingOnly && (
                 <div>
                   <div className="px-4 py-2 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wide">
                     Leads ({results.leads.length})
@@ -184,7 +185,7 @@ export default function GlobalSearch() {
               )}
 
               {/* Customers Section */}
-              {results.customers.length > 0 && (
+              {results.customers.length > 0 && !schedulingOnly && (
                 <div>
                   <div className="px-4 py-2 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wide">
                     Customers ({results.customers.length})
@@ -242,7 +243,7 @@ export default function GlobalSearch() {
               )}
 
               {/* Quotes Section */}
-              {results.quotes.length > 0 && (
+              {results.quotes.length > 0 && !schedulingOnly && (
                 <div>
                   <div className="px-4 py-2 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wide">
                     Quotes ({results.quotes.length})
