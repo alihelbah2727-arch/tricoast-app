@@ -118,9 +118,22 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, allReports, allMaterialOrd
           {lead.created_date ? format(new Date(lead.created_date), 'MMM d yy') : '—'}
         </td>
         <td className="px-2 py-3 text-xs text-muted-foreground max-w-[160px]">
-          {lead.notes ? (
-            <span className="line-clamp-2 break-words" title={lead.notes}>{lead.notes}</span>
-          ) : '—'}
+          <div className="space-y-1">
+            {lead.notes && (
+              <span className="line-clamp-2 break-words block" title={lead.notes}>{lead.notes}</span>
+            )}
+            {latestQuote?.notes && (
+              <span className="line-clamp-2 break-words block text-blue-600" title={`Quote notes: ${latestQuote.notes}`}>
+                <span className="font-semibold text-blue-400">Q:</span> {latestQuote.notes}
+              </span>
+            )}
+            {latestQuote?.after_sold_notes && (
+              <span className="line-clamp-2 break-words block text-emerald-600" title={`After sold notes: ${latestQuote.after_sold_notes}`}>
+                <span className="font-semibold text-emerald-400">Sold:</span> {latestQuote.after_sold_notes}
+              </span>
+            )}
+            {!lead.notes && !latestQuote?.notes && !latestQuote?.after_sold_notes && '—'}
+          </div>
         </td>
         <td className="px-2 py-3" onClick={e => e.stopPropagation()}>
           <div className="flex items-center gap-0.5">
