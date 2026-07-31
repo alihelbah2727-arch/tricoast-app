@@ -1,19 +1,22 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Search, X, User, FileText, UserCheck } from 'lucide-react';
+import { Search, X, User, FileText, UserCheck, HardHat } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
+import ScopeSlidePanel from '@/components/scheduling/ScopeSlidePanel';
 
 export default function GlobalSearch() {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState({ customers: [], quotes: [], leads: [] });
   const [loading, setLoading] = useState(false);
-  const [expanded, setExpanded] = useState({ leads: false, customers: false, quotes: false });
+  const [expanded, setExpanded] = useState({ leads: false, customers: false, quotes: false, scopes: false });
+  const [scopePanelQuote, setScopePanelQuote] = useState(null);
   const searchRef = useRef(null);
   const navigate = useNavigate();
   const { user } = useAuth();
   const canSeeAll = ['admin', 'scheduling', 'po_orderer', 'finance', 'data_admin', 'sales_manager'].includes(user?.role);
+  const isScheduling = user?.role === 'scheduling';
 
   // Search customers and quotes
   const handleSearch = async (searchTerm) => {
@@ -101,6 +104,12 @@ export default function GlobalSearch() {
 
   const handleLeadSelect = (lead) => {
     navigate(`/leads?leadId=${lead.id}`);
+    setIsOpen(false);
+    setQuery('');
+  };
+
+  const handleScopeSelect = (quote) => {
+    setScopePanelQuote(quote);
     setIsOpen(false);
     setQuery('');
   };
@@ -201,6 +210,37 @@ export default function GlobalSearch() {
                 </div>
               )}
 
+              {/* Scopes Section — scheduling role only */}
+              {isScheduling && results.quotes.length > 0 && (
+                <div>
+                  <div className="px-4 py-2 bg-indigo-50 border-b border-indigo-100 text-xs font-semibold text-indigo-700 uppercase tracking-wide flex items-center gap-1.5">
+                    <HardHat className="w-3.5 h-3.5" /> Scopes ({results.quotes.length})
+                  </div>
+                  {(expanded.scopes ? results.quotes : results.quotes.slice(0, 5)).map((quote) => (
+                    <button
+                      key={`scope-${quote.id}`}
+                      onClick={() => handleScopeSelect(quote)}
+                      className="w-full text-left px-4 py-2 hover:bg-indigo-50 border-b border-slate-100 flex items-center gap-3 transition"
+                    >
+                      <HardHat className="w-4 h-4 text-indigo-400" />
+                      <div>
+                        <div className="text-sm font-medium text-slate-900">
+                          #{quote.quote_number} — {quote.customer_name}
+                        </div>
+                        <div className="text-xs text-slate-500">
+                          {quote.renovation_type} · Open Scope Drawer
+                        </div>
+                      </div>
+                    </button>
+                  ))}
+                  {results.quotes.length > 5 && (
+                    <button onClick={() => setExpanded(p => ({ ...p, scopes: !p.scopes }))} className="w-full px-4 py-2 text-xs text-indigo-600 hover:bg-indigo-50 border-b border-slate-100 text-left font-medium">
+                      {expanded.scopes ? 'Show less' : `+${results.quotes.length - 5} more scopes`}
+                    </button>
+                  )}
+                </div>
+              )}
+
               {/* Quotes Section */}
               {results.quotes.length > 0 && (
                 <div>
@@ -234,6 +274,15 @@ export default function GlobalSearch() {
             </>
           )}
         </div>
+      )}
+
+      {scopePanelQuote && (
+        <ScopeSlidePanel
+          quote={scopePanelQuote}
+          materialLineItems={[]}
+          onSendGeneralLabour={() => {}}
+          onClose={() => setScopePanelQuote(null)}
+        />
       )}
     </div>
   );
