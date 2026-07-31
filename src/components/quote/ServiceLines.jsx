@@ -94,7 +94,8 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         hvac: item.hvac || 0,
       }));
     },
-    staleTime: 0,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
     placeholderData: (prev) => prev,
   });
 
@@ -189,13 +190,20 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
 
   // Also include service_types already used on existing items so saved rows never lose their label
   const existingServiceTypes = serviceItems.map(s => s.service_type).filter(Boolean);
-  const availableServiceTypes = filteredServiceTypes.length > 0 || existingServiceTypes.length > 0
-    ? [...new Set([...filteredServiceTypes, ...existingServiceTypes, 'Custom'])].sort((a, b) => {
-        const aIdx = CONSTRUCTION_ORDER.indexOf(a);
-        const bIdx = CONSTRUCTION_ORDER.indexOf(b);
-        return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
-      })
-    : ['Custom'];
+  // Fallback: if reno-type filter yields nothing but catalog has loaded, show all catalog service types
+  const allCatalogServiceTypes = safeCatalog
+    .filter(c => regionMatches(c.region, region) && c.service_type)
+    .map(c => c.service_type);
+
+  const baseServiceTypes = filteredServiceTypes.length > 0
+    ? filteredServiceTypes
+    : allCatalogServiceTypes.length > 0 ? allCatalogServiceTypes : [];
+
+  const availableServiceTypes = [...new Set([...baseServiceTypes, ...existingServiceTypes, 'Custom'])].sort((a, b) => {
+    const aIdx = CONSTRUCTION_ORDER.indexOf(a);
+    const bIdx = CONSTRUCTION_ORDER.indexOf(b);
+    return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
+  });
 
   const updateRow = (idx, field, value) => {
     setServiceItems(prev => {
