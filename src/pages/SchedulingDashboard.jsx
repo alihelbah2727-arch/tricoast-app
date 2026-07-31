@@ -691,7 +691,7 @@ export default function SchedulingDashboard() {
                   </div>
                   
                   {/* Row 3: Verification Filters + Search/Filter Dropdowns */}
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex gap-2">
                       <button onClick={() => setViewMode('p1_verified')} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${viewMode === 'p1_verified' ? 'bg-teal-50 border-teal-300 text-teal-800' : 'bg-card border-border text-muted-foreground hover:border-teal-300'}`}>
                         <CheckCircle2 className="w-4 h-4" />P1 Verified
@@ -708,26 +708,26 @@ export default function SchedulingDashboard() {
                     </div>
                     
                     {/* Search and Filter Dropdowns */}
-                    <div className="flex items-center gap-2 flex-1 justify-end">
-                      <div className="relative w-96">
+                    <div className="flex items-center gap-2">
+                      <div className="relative w-48">
                         <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                         <Input placeholder="Search..." value={search} onChange={e => setSearch(e.target.value)} className="pl-8 h-9 text-sm" />
                       </div>
                       {allRegions.length > 1 && (
                         <Select value={regionFilter} onValueChange={setRegionFilter}>
-                          <SelectTrigger className="w-32 h-9 text-sm"><SelectValue placeholder="Region" /></SelectTrigger>
+                          <SelectTrigger className="w-28 h-9 text-sm"><SelectValue placeholder="Region" /></SelectTrigger>
                           <SelectContent>{allRegions.map(r => <SelectItem key={r} value={r}>{r === 'All' ? 'All Regions' : r}</SelectItem>)}</SelectContent>
                         </Select>
                       )}
                       {allDistricts.length > 1 && (
                         <Select value={districtFilter} onValueChange={setDistrictFilter}>
-                          <SelectTrigger className="w-32 h-9 text-sm"><SelectValue placeholder="District" /></SelectTrigger>
+                          <SelectTrigger className="w-28 h-9 text-sm"><SelectValue placeholder="District" /></SelectTrigger>
                           <SelectContent>{allDistricts.map(d => <SelectItem key={d} value={d}>{d === 'All' ? 'All Districts' : d}</SelectItem>)}</SelectContent>
                         </Select>
                       )}
                       {allStores.length > 1 && (
                         <Select value={storeFilter} onValueChange={setStoreFilter}>
-                          <SelectTrigger className="w-32 h-9 text-sm"><SelectValue placeholder="Store" /></SelectTrigger>
+                          <SelectTrigger className="w-28 h-9 text-sm"><SelectValue placeholder="Store" /></SelectTrigger>
                           <SelectContent>{allStores.map(s => <SelectItem key={s} value={s}>{s === 'All' ? 'All Stores' : s}</SelectItem>)}</SelectContent>
                         </Select>
                       )}
