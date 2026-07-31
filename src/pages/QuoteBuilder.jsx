@@ -131,6 +131,12 @@ export default function QuoteBuilder() {
 
   const { openComments } = useCommentSidebar();
   const { registerGuard } = useNavigationGuard() || {};
+  const [calcOpen, setCalcOpen] = useState(false);
+  const [drawingPadOpen, setDrawingPadOpen] = useState(false);
+
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [showLeaveDialog, setShowLeaveDialog] = useState(false);
+  const [pendingNavigation, setPendingNavigation] = useState(null);
 
   // Register unsaved-changes guard with the Layout nav system
   useEffect(() => {
@@ -139,18 +145,12 @@ export default function QuoteBuilder() {
       if (hasUnsavedChanges) {
         setPendingNavigation(path);
         setShowLeaveDialog(true);
-        return false; // block navigation
+        return false;
       }
-      return true; // allow navigation
+      return true;
     });
     return unregister;
   }, [registerGuard, hasUnsavedChanges]);
-  const [calcOpen, setCalcOpen] = useState(false);
-  const [drawingPadOpen, setDrawingPadOpen] = useState(false);
-
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
-  const [showLeaveDialog, setShowLeaveDialog] = useState(false);
-  const [pendingNavigation, setPendingNavigation] = useState(null);
   const [savingVersion, setSavingVersion] = useState(false);
   const [versionLabel, setVersionLabel] = useState('');
   const [showVersionLabelDialog, setShowVersionLabelDialog] = useState(false);
