@@ -270,23 +270,300 @@ function PhaseCard({ phase, index, total }) {
 
 async function handleDownload() {
   const { jsPDF } = await import('jspdf');
-  const html2canvas = (await import('html2canvas')).default;
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
-  const el = document.getElementById('wireframe-pdf-content');
-  if (!el) return;
+  const pageW = 210;
+  const margin = 14;
+  const contentW = pageW - margin * 2;
+  let y = 0;
 
-  // Expand all phase cards temporarily
-  const prevScrollY = window.scrollY;
-  window.scrollTo(0, 0);
+  const ORANGE = [234, 88, 12];
+  const NAVY = [30, 41, 80];
+  const SLATE = [71, 85, 105];
+  const LIGHT = [248, 250, 252];
+  const WHITE = [255, 255, 255];
+  const BORDER = [203, 213, 225];
 
-  const canvas = await html2canvas(el, { scale: 1.5, useCORS: true, backgroundColor: '#f8fafc' });
-  const imgData = canvas.toDataURL('image/png');
+  function checkPage(needed = 10) {
+    if (y + needed > 280) { doc.addPage(); y = 14; }
+  }
 
-  const pdf = new jsPDF({ orientation: 'landscape', unit: 'px', format: [canvas.width / 1.5, canvas.height / 1.5] });
-  pdf.addImage(imgData, 'PNG', 0, 0, canvas.width / 1.5, canvas.height / 1.5);
-  pdf.save('TriCoastOS_System_Wireframe.pdf');
+  function sectionHeader(title) {
+    checkPage(14);
+    doc.setFillColor(...NAVY);
+    doc.rect(margin, y, contentW, 8, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.setTextColor(...WHITE);
+    doc.text(title, margin + 3, y + 5.5);
+    y += 11;
+    doc.setTextColor(0, 0, 0);
+  }
 
-  window.scrollTo(0, prevScrollY);
+  function subHeader(title, color = ORANGE) {
+    checkPage(8);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(...color);
+    doc.text(title, margin, y + 4);
+    y += 7;
+    doc.setTextColor(0, 0, 0);
+  }
+
+  function bodyText(text, indent = 0, color = SLATE) {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(...color);
+    const lines = doc.splitTextToSize(text, contentW - indent);
+    checkPage(lines.length * 4.5);
+    doc.text(lines, margin + indent, y);
+    y += lines.length * 4.5;
+    doc.setTextColor(0, 0, 0);
+  }
+
+  function pill(label, x, pillY, bgColor, textColor) {
+    const w = doc.getStringUnitWidth(label) * 7 / doc.internal.scaleFactor + 4;
+    doc.setFillColor(...bgColor);
+    doc.roundedRect(x, pillY - 3, w, 4.5, 1, 1, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.5);
+    doc.setTextColor(...textColor);
+    doc.text(label, x + 2, pillY);
+    doc.setTextColor(0, 0, 0);
+    return w + 2;
+  }
+
+  function divider() {
+    doc.setDrawColor(...BORDER);
+    doc.setLineWidth(0.3);
+    doc.line(margin, y, margin + contentW, y);
+    y += 3;
+  }
+
+  // ── Title Page ──────────────────────────────────────────────
+  doc.setFillColor(...NAVY);
+  doc.rect(0, 0, 210, 50, 'F');
+  doc.setFillColor(...ORANGE);
+  doc.rect(0, 50, 210, 3, 'F');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(22);
+  doc.setTextColor(...WHITE);
+  doc.text('TRI COAST OS', margin, 22);
+  doc.setFontSize(13);
+  doc.setTextColor(253, 186, 116);
+  doc.text('System Wireframe & Process Overview', margin, 32);
+  doc.setFontSize(8);
+  doc.setTextColor(148, 163, 184);
+  doc.text(`Generated ${new Date().toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' })}`, margin, 42);
+
+  y = 62;
+
+  // Table of contents
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9);
+  doc.setTextColor(...NAVY);
+  doc.text('Contents', margin, y); y += 6;
+  [['1.', 'Process Flow — 8 Phases'], ['2.', 'Roles & Access'], ['3.', 'Integrations']].forEach(([num, title]) => {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    doc.setTextColor(...SLATE);
+    doc.text(num, margin + 3, y);
+    doc.text(title, margin + 10, y);
+    y += 5.5;
+  });
+
+  // ── SECTION 1: Process Flow ──────────────────────────────────
+  doc.addPage(); y = 14;
+  sectionHeader('SECTION 1 — PROCESS FLOW');
+  y += 2;
+
+  const TYPE_COLORS = {
+    trigger: { bg: [219, 234, 254], text: [30, 64, 175], label: 'AUTO' },
+    action:  { bg: [241, 245, 249], text: [51, 65, 85],  label: 'MANUAL' },
+    logic:   { bg: [254, 243, 199], text: [146, 64, 14], label: 'LOGIC' },
+    notify:  { bg: [209, 250, 229], text: [6, 95, 70],   label: 'EMAIL' },
+  };
+
+  PHASES.forEach((phase, pi) => {
+    checkPage(48);
+
+    // Phase header bar
+    const phaseColors = {
+      intake: [59,130,246], qualification: [245,158,11], sold: [16,185,129],
+      procurement: [168,85,247], scheduling: [249,115,22], execution: [20,184,166],
+      finance: [244,63,94], completion: [99,102,241],
+    };
+    const phaseColor = phaseColors[phase.id] || NAVY;
+    doc.setFillColor(...phaseColor);
+    doc.rect(margin, y, contentW, 9, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9.5);
+    doc.setTextColor(...WHITE);
+    doc.text(`Phase ${phase.phase}  ·  ${phase.title}`, margin + 3, y + 6);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(255, 255, 255, 0.8);
+    doc.text(`${phase.subtitle}  |  Actors: ${phase.actors.join(', ')}`, margin + 3 + doc.getStringUnitWidth(`Phase ${phase.phase}  ·  ${phase.title}`) * 9.5 / doc.internal.scaleFactor + 4, y + 6);
+    y += 12;
+
+    // Steps
+    phase.steps.forEach((step, si) => {
+      checkPage(9);
+      const tc = TYPE_COLORS[step.type] || TYPE_COLORS.action;
+      // Step number circle
+      doc.setFillColor(...phaseColor, 0.15);
+      doc.setFillColor(240, 240, 250);
+      doc.circle(margin + 3, y + 1.5, 2.5, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(6.5);
+      doc.setTextColor(...phaseColor);
+      doc.text(`${si + 1}`, margin + 3, y + 2.2, { align: 'center' });
+
+      // Type pill
+      const pw = pill(tc.label, margin + 8, y + 2, tc.bg, tc.text);
+
+      // Step label + detail
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.setTextColor(30, 41, 59);
+      doc.text(step.label, margin + 8 + pw + 1, y + 2);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7);
+      doc.setTextColor(...SLATE);
+      const detailLines = doc.splitTextToSize(step.detail, contentW - 30);
+      doc.text(detailLines, margin + 8 + pw + 1, y + 5.5);
+      y += 4.5 + detailLines.length * 3.5;
+    });
+
+    // Outputs row
+    checkPage(8);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7);
+    doc.setTextColor(...phaseColor);
+    doc.text('Outputs:', margin + 3, y + 3);
+    let ox = margin + 22;
+    phase.outputs.forEach(o => {
+      const ow = doc.getStringUnitWidth(o) * 7 / doc.internal.scaleFactor + 5;
+      if (ox + ow > margin + contentW) { ox = margin + 22; y += 5; }
+      doc.setFillColor(...phaseColor);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(6.5);
+      doc.setTextColor(...WHITE);
+      doc.roundedRect(ox, y, ow, 4.5, 1, 1, 'F');
+      doc.text(o, ox + 2.5, y + 3.2);
+      ox += ow + 2;
+    });
+    y += 8;
+    if (pi < PHASES.length - 1) { divider(); y += 2; }
+  });
+
+  // ── SECTION 2: Roles ─────────────────────────────────────────
+  doc.addPage(); y = 14;
+  sectionHeader('SECTION 2 — ROLES & ACCESS');
+  y += 2;
+
+  const roleColors = {
+    'Admin': [51,65,85], 'Sales Rep': [37,99,235], 'Sales Manager': [217,119,6],
+    'Scheduling': [234,88,12], 'Project Manager': [13,148,136], 'Finance': [225,29,72],
+    'PO Orderer': [147,51,234], 'Subcontractor': [22,163,74], 'Data Admin': [79,70,229], 'HR': [219,39,119],
+  };
+
+  const colW = (contentW - 4) / 2;
+  let col = 0;
+  let rowStartY = y;
+
+  ROLES.forEach((role, ri) => {
+    const rc = roleColors[role.name] || NAVY;
+    const cardX = margin + col * (colW + 4);
+    const cardY = rowStartY;
+
+    checkPage(28);
+
+    // Role card header
+    doc.setFillColor(...rc);
+    doc.rect(cardX, cardY, colW, 7, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.5);
+    doc.setTextColor(...WHITE);
+    doc.text(role.name, cardX + 3, cardY + 5);
+
+    // Pages
+    doc.setFillColor(...LIGHT);
+    const pagesH = Math.ceil(role.pages.length / 2) * 5 + 5;
+    doc.rect(cardX, cardY + 7, colW, pagesH, 'F');
+    doc.setDrawColor(...BORDER);
+    doc.rect(cardX, cardY, colW, 7 + pagesH, 'S');
+
+    let px = cardX + 2;
+    let py = cardY + 11;
+    role.pages.forEach(page => {
+      const pw = doc.getStringUnitWidth(page) * 6.5 / doc.internal.scaleFactor + 4;
+      if (px + pw > cardX + colW - 2) { px = cardX + 2; py += 4.5; }
+      doc.setFillColor(226, 232, 240);
+      doc.roundedRect(px, py - 2.5, pw, 4, 0.8, 0.8, 'F');
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(6);
+      doc.setTextColor(51, 65, 85);
+      doc.text(page, px + 2, py);
+      px += pw + 1.5;
+    });
+
+    const cardH = 7 + pagesH;
+
+    if (col === 0) {
+      col = 1;
+    } else {
+      col = 0;
+      rowStartY += cardH + 4;
+      y = rowStartY;
+    }
+  });
+  if (col === 1) { y = rowStartY + 28; } // flush last odd card
+
+  // ── SECTION 3: Integrations ──────────────────────────────────
+  doc.addPage(); y = 14;
+  sectionHeader('SECTION 3 — INTEGRATIONS');
+  y += 2;
+
+  const INTEGRATIONS = [
+    { name: 'Microsoft Outlook', type: 'Email / Webhook', color: [37,99,235], flows: ['HD Lead → parseOutlookLeadEmail', 'Rep calendar → SchedulingDashboard', 'Quote sent → sendEmail'] },
+    { name: 'SharePoint', type: 'File Storage', color: [13,148,136], flows: ['Sold → createSharePointCustomerFolder', 'Docs → exportSoldQuoteDocuments', 'Services → importSharePointQuotations'] },
+    { name: 'Resend API', type: 'Transactional Email', color: [22,163,74], flows: ['Quote → sendQuoteEmail', 'Contract → sendContractPDF', 'PO → sendPOEmail', 'Digest → dailySummaryEmail'] },
+    { name: 'Stripe', type: 'Payments', color: [124,58,237], flows: ['Card → saveCardToVault', 'Charge → createCheckout', 'Setup → createSetupIntent'] },
+    { name: 'Home Depot API', type: 'Lead Source / Status', color: [234,88,12], flows: ['Leads → hdLeadCreate / hdLeadIntake', 'Orders → hdSfiOrderOutbound', 'Status → hdLeadStatus'] },
+    { name: 'Google Sheets', type: 'Material Templates', color: [22,101,52], flows: ['Template → updateRoughMaterialSheet', 'Read → saveRoughMaterials'] },
+    { name: 'DocRaptor', type: 'PDF Generation', color: [190,18,60], flows: ['Contract → sendContractPDF', 'Quote → generateQuotePDF', 'Scope → sendScopePDF'] },
+    { name: 'Base44 AI (LLM)', type: 'AI / Agents', color: [79,70,229], flows: ['Support → tricoast_assistant', 'Materials → rough_materials_advisor', 'Ops → operations_assistant'] },
+  ];
+
+  INTEGRATIONS.forEach(integ => {
+    checkPage(22);
+    doc.setFillColor(...integ.color);
+    doc.rect(margin, y, 4, 14 + integ.flows.length * 4, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(...integ.color);
+    doc.text(integ.name, margin + 7, y + 5);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(...SLATE);
+    doc.text(integ.type, margin + 7, y + 9.5);
+    let fy = y + 14;
+    integ.flows.forEach(f => {
+      doc.setFillColor(248, 250, 252);
+      doc.rect(margin + 7, fy - 3, contentW - 7, 4.5, 'F');
+      doc.setFont('courier', 'normal');
+      doc.setFontSize(7);
+      doc.setTextColor(51, 65, 85);
+      doc.text(f, margin + 9, fy);
+      fy += 4.5;
+    });
+    y = fy + 4;
+    divider();
+  });
+
+  doc.save('TriCoastOS_System_Wireframe.pdf');
 }
 
 export default function SystemWireframe() {
