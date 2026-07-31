@@ -133,9 +133,8 @@ export default function PaymentSummary() {
     setCancelling(true);
     try {
       await base44.functions.invoke('cancelQuote', {
-        quoteId: cancelDialog.row.id,
-        reason: cancelReason.trim(),
-        cancelledBy: user?.email,
+        quote_id: cancelDialog.row.id,
+        cancellation_reason: cancelReason.trim(),
       });
       queryClient.invalidateQueries({ queryKey: ['payment-summary-sold'] });
       queryClient.invalidateQueries({ queryKey: ['payment-summary-paid'] });
