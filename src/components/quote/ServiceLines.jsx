@@ -120,6 +120,50 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
     placeholderData: (prev) => prev,
   });
 
+  // Helper: given a selected line item, auto-add all 3PC Bathroom catalog services for the current region
+  // Returns the extra rows to append (does not mutate state directly)
+  const get3PCAutoAddRows = (alreadyInList) => {
+    return safeCatalog
+      .filter(c => {
+        const strippedReno = c.renovation_type;
+        return strippedReno === '3PC Bathroom' && regionMatches(c.region, region) && c.line_item;
+      })
+      .filter(c => !alreadyInList.some(s => s.line_item_name === c.line_item))
+      .map((c, i) => {
+        const basePrice = c.unit_price ?? 0;
+        const computedPrice = basePrice * (1 + salesRepPriceAdjustment / 100);
+        return {
+          _key: Date.now() + 100 + i,
+          category: c.service_type || 'Labour',
+          service_type: c.service_type || '',
+          line_item_name: c.line_item || '',
+          description: c.description || '',
+          labour_description: c.labour_description || '',
+          plumbing_description: c.plumbing_description || '',
+          electrical_description: c.electrical_description || '',
+          hvac_description: c.hvac_description || '',
+          quantity: 1,
+          unit_price: computedPrice,
+          total_price: computedPrice,
+          is_custom: false,
+          is_optional: false,
+          approval_status: 'N/A',
+          sort_order: CONSTRUCTION_ORDER.indexOf(c.service_type) + 1,
+          service_number: c.service_number ? String(c.service_number) : null,
+          quote_id: '',
+          scope_labour_prices: {
+            Labour: c.labour || 0,
+            Plumbing: c.plumbing || 0,
+            Electrical: c.electrical || 0,
+            HVAC: c.hvac || 0,
+          },
+        };
+      });
+  };
+
+  const isTubShowerLineItem = (lineItemName) =>
+    lineItemName && (lineItemName.toLowerCase().includes('tub') || lineItemName.toLowerCase().includes('shower area'));
+
   // Persist catalog so dropdowns never go blank during background re-fetches
   const [persistedCatalog, setPersistedCatalog] = useState([]);
   useEffect(() => {
@@ -300,9 +344,18 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
           };
         }
         updated[idx].total_price = (updated[idx].quantity || 0) * (updated[idx].unit_price || 0);
-      }
 
-      // Recalculate total for qty/price changes
+        // Auto-add all 3PC Bathroom services when a Tub/Shower Area line is selected
+        if (renovationType === 'Tub to Shower Conversion' && isTubShowerLineItem(value)) {
+          const extraRows = get3PCAutoAddRows(updated);
+          if (extraRows.length > 0) {
+            updated.push(...extraRows);
+            toast.info(`${extraRows.length} 3PC Bathroom service line${extraRows.length !== 1 ? 's' : ''} added automatically.`);
+          }
+        }
+        }
+
+        // Recalculate total for qty/price changes
       if (['quantity', 'unit_price'].includes(field)) {
         updated[idx].total_price = (updated[idx].quantity || 0) * (updated[idx].unit_price || 0);
       }
@@ -626,6 +679,18 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
 
                         return updated;
                       });
+                      // Auto-add all 3PC Bathroom services when a Tub/Shower Area line is selected
+                      if (renovationType === 'Tub to Shower Conversion' && isTubShowerLineItem(selected.line_item || selected.name)) {
+                        setServiceItems(prev => {
+                          const extraRows = get3PCAutoAddRows(prev);
+                          if (extraRows.length > 0) {
+                            toast.info(`${extraRows.length} 3PC Bathroom service line${extraRows.length !== 1 ? 's' : ''} added automatically.`);
+                            return [...prev, ...extraRows];
+                          }
+                          return prev;
+                        });
+                      }
+
                       const rowKey = serviceItems[idx]?._key || serviceItems[idx]?.id || idx;
                       autoExpandRow(rowKey, selectedCatalogItem?.description);
                       setOpen(false);
@@ -795,6 +860,18 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
 
                           return updated;
                         });
+
+                        // Auto-add all 3PC Bathroom services when a Tub/Shower Area line is selected
+                        if (renovationType === 'Tub to Shower Conversion' && isTubShowerLineItem(c.line_item || c.name)) {
+                          setServiceItems(prev => {
+                            const extraRows = get3PCAutoAddRows(prev);
+                            if (extraRows.length > 0) {
+                              toast.info(`${extraRows.length} 3PC Bathroom service line${extraRows.length !== 1 ? 's' : ''} added automatically.`);
+                              return [...prev, ...extraRows];
+                            }
+                            return prev;
+                          });
+                        }
 
                         const rowKey = serviceItems[idx]?._key || serviceItems[idx]?.id || idx;
                         autoExpandRow(rowKey, c?.description);
