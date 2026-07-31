@@ -268,50 +268,32 @@ function PhaseCard({ phase, index, total }) {
   );
 }
 
-function handleDownload() {
-  const content = `TRI COAST OS — SYSTEM WIREFRAME
-===============================
+async function handleDownload() {
+  const { jsPDF } = await import('jspdf');
+  const html2canvas = (await import('html2canvas')).default;
 
-PROCESS FLOW
-============
-${PHASES.map(p => `
-PHASE ${p.phase}: ${p.title.toUpperCase()} (${p.subtitle})
-Actors: ${p.actors.join(', ')}
-Steps:
-${p.steps.map(s => `  [${s.type.toUpperCase()}] ${s.label}\n           ${s.detail}`).join('\n')}
-Outputs: ${p.outputs.join(' | ')}
-`).join('\n---\n')}
+  const el = document.getElementById('wireframe-pdf-content');
+  if (!el) return;
 
-ROLES & ACCESS
-==============
-${ROLES.map(r => `${r.name}:\n  Pages: ${r.pages.join(', ')}`).join('\n\n')}
+  // Expand all phase cards temporarily
+  const prevScrollY = window.scrollY;
+  window.scrollTo(0, 0);
 
-INTEGRATIONS
-============
-Outlook       — Lead intake webhook, rep calendar, outbound emails
-SharePoint    — Customer folders, doc archival, quote exports
-Resend API    — All transactional emails (quotes, contracts, POs, digests)
-Stripe        — Card vault, checkout sessions, setup intents
-Home Depot    — Lead creation, SFI orders, status sync, surveys
-Google Sheets — Rough material templates
-DocRaptor     — PDF generation (contracts, quotes, scopes)
-Base44 AI     — Smart assistant, materials advisor, operations agent
-`;
+  const canvas = await html2canvas(el, { scale: 1.5, useCORS: true, backgroundColor: '#f8fafc' });
+  const imgData = canvas.toDataURL('image/png');
 
-  const blob = new Blob([content], { type: 'text/plain' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'TriCoastOS_System_Wireframe.txt';
-  a.click();
-  URL.revokeObjectURL(url);
+  const pdf = new jsPDF({ orientation: 'landscape', unit: 'px', format: [canvas.width / 1.5, canvas.height / 1.5] });
+  pdf.addImage(imgData, 'PNG', 0, 0, canvas.width / 1.5, canvas.height / 1.5);
+  pdf.save('TriCoastOS_System_Wireframe.pdf');
+
+  window.scrollTo(0, prevScrollY);
 }
 
 export default function SystemWireframe() {
   const [activeTab, setActiveTab] = useState('process');
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-6">
+    <div id="wireframe-pdf-content" className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-6">
       {/* Header */}
       <div className="mb-6 flex items-start justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-3">
