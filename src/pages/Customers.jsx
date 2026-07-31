@@ -31,16 +31,6 @@ export default function Customers() {
     base44.auth.me().then(setCurrentUser);
   }, []);
 
-  // Auto-open customer profile from URL param (e.g. from global search)
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const customerId = params.get('customerId');
-    if (customerId && customers.length > 0) {
-      const found = customers.find(c => c.id === customerId);
-      if (found) setProfileCustomer(found);
-    }
-  }, [customers]);
-
   const isAdmin = currentUser?.role === 'admin';
   const isSalesManager = currentUser?.role === 'sales_manager';
   const isScheduling = currentUser?.role === 'scheduling';
@@ -57,6 +47,16 @@ export default function Customers() {
     },
     enabled: !!currentUser,
   });
+
+  // Auto-open customer profile from URL param (e.g. from global search)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const customerId = params.get('customerId');
+    if (customerId && customers.length > 0) {
+      const found = customers.find(c => c.id === customerId);
+      if (found) setProfileCustomer(found);
+    }
+  }, [customers]);
 
   const { data: salesReps = [] } = useQuery({
     queryKey: ['salesReps'],
