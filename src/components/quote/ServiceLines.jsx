@@ -94,11 +94,14 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
     queryKey: ['servicesEntity'],
     queryFn: async () => {
       const items = await base44.entities.Services.list(null, 10000);
+      // Some records store renovation_type as a JSON-encoded string (e.g. `"Tub to Shower Conversion"`).
+      // Strip surrounding quotes if present so comparisons work correctly.
+      const stripQuotes = (v) => (typeof v === 'string' && v.startsWith('"') && v.endsWith('"')) ? v.slice(1, -1) : v;
       return items.map(item => ({
         id: item.id,
         service_type: item.title,
         line_item: item.line_item,
-        renovation_type: item.renovation_type,
+        renovation_type: stripQuotes(item.renovation_type),
         region: item.region,
         service_number: item.service_number,
         unit_price: item.unit_price || 0,
