@@ -17,6 +17,25 @@ import { toast } from 'sonner';
 const ALL_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 const ALL_CATEGORIES = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Custom'];
 
+// Renovation types whose services should also be visible when quoting a Tub to Shower Conversion
+const TUB_TO_SHOWER_INCLUDE_TYPES = [
+  'Tub to Shower Conversion',
+  '3PC Bathroom',
+  '4 Piece Bathroom',
+  'Powder Room',
+  'Basement Bath New Build',
+  'Tile Install',
+];
+
+// Returns true if a catalog item's renovation_type should be shown for the current quote's renovationType
+function renoTypeMatches(catalogRenoType, quoteRenoType) {
+  if (!catalogRenoType || catalogRenoType === 'All') return true;
+  if (!quoteRenoType) return true;
+  if (catalogRenoType === quoteRenoType) return true;
+  if (quoteRenoType === 'Tub to Shower Conversion' && TUB_TO_SHOWER_INCLUDE_TYPES.includes(catalogRenoType)) return true;
+  return false;
+}
+
 
 export default function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep, isPOOrderer, hidePrices, salesRepPriceAdjustment = 0, readOnly = false, canBypassApproval = false }) {
   const [selectedIdxs, setSelectedIdxs] = useState(new Set());
@@ -181,7 +200,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   // Get unique service_type values from safeCatalog (persisted) to prevent dropdown clearing during re-fetches
   const filteredServiceTypes = safeCatalog
     .filter(c => {
-      const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !renovationType || c.renovation_type === renovationType;
+      const matchRenovation = renoTypeMatches(c.renovation_type, renovationType);
       const matchRegion = regionMatches(c.region, region);
       return matchRenovation && matchRegion && c.service_type;
     })
@@ -245,7 +264,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
       const catalogItem = safeCatalog.find(c => {
         const matchItem = c.line_item === value || c.name === value;
         const matchServiceType = !updated[idx].service_type || c.service_type === updated[idx].service_type;
-        const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !renovationType || c.renovation_type === renovationType;
+        const matchRenovation = renoTypeMatches(c.renovation_type, renovationType);
         const matchRegion = regionMatches(c.region, region);
         return matchItem && matchServiceType && matchRenovation && matchRegion;
       });
@@ -417,7 +436,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   const getFilteredCatalog = (serviceType) => {
     return safeCatalog.filter(c => {
       const matchServiceType = c.service_type === serviceType;
-      const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !renovationType || c.renovation_type === renovationType;
+      const matchRenovation = renoTypeMatches(c.renovation_type, renovationType);
       const matchRegion = regionMatches(c.region, region);
       return matchServiceType && matchRenovation && matchRegion;
     });
@@ -808,7 +827,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
 
   // Gallery catalog items filtered by service type / reno / region
   const galleryCatalog = safeCatalog.filter(c => {
-    const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !renovationType || c.renovation_type === renovationType;
+    const matchRenovation = renoTypeMatches(c.renovation_type, renovationType);
     const matchRegion = regionMatches(c.region, region);
     const matchType = !optionalServiceType || c.service_type === optionalServiceType;
     const matchSearch = !optionalSearch || (c.line_item || '').toLowerCase().includes(optionalSearch.toLowerCase());
