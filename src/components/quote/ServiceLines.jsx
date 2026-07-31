@@ -17,25 +17,6 @@ import { toast } from 'sonner';
 const ALL_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 const ALL_CATEGORIES = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Custom'];
 
-// Renovation types whose services should also be visible when quoting a Tub to Shower Conversion
-const TUB_TO_SHOWER_INCLUDE_TYPES = [
-  'Tub to Shower Conversion',
-  '3PC Bathroom',
-  '4 Piece Bathroom',
-  'Powder Room',
-  'Basement Bath New Build',
-  'Tile Install',
-];
-
-// Returns true if a catalog item's renovation_type should be shown for the current quote's renovationType
-function renoTypeMatches(catalogRenoType, quoteRenoType) {
-  if (!catalogRenoType || catalogRenoType === 'All') return true;
-  if (!quoteRenoType) return true;
-  if (catalogRenoType === quoteRenoType) return true;
-  if (quoteRenoType === 'Tub to Shower Conversion' && TUB_TO_SHOWER_INCLUDE_TYPES.includes(catalogRenoType)) return true;
-  return false;
-}
-
 
 export default function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep, isPOOrderer, hidePrices, salesRepPriceAdjustment = 0, readOnly = false, canBypassApproval = false }) {
   const [selectedIdxs, setSelectedIdxs] = useState(new Set());
@@ -94,14 +75,11 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
     queryKey: ['servicesEntity'],
     queryFn: async () => {
       const items = await base44.entities.Services.list(null, 10000);
-      // Some records store renovation_type as a JSON-encoded string (e.g. `"Tub to Shower Conversion"`).
-      // Strip surrounding quotes if present so comparisons work correctly.
-      const stripQuotes = (v) => (typeof v === 'string' && v.startsWith('"') && v.endsWith('"')) ? v.slice(1, -1) : v;
       return items.map(item => ({
         id: item.id,
         service_type: item.title,
         line_item: item.line_item,
-        renovation_type: stripQuotes(item.renovation_type),
+        renovation_type: item.renovation_type,
         region: item.region,
         service_number: item.service_number,
         unit_price: item.unit_price || 0,
@@ -119,50 +97,6 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
     staleTime: 0,
     placeholderData: (prev) => prev,
   });
-
-  // Helper: given a selected line item, auto-add all 3PC Bathroom catalog services for the current region
-  // Returns the extra rows to append (does not mutate state directly)
-  const get3PCAutoAddRows = (alreadyInList) => {
-    return safeCatalog
-      .filter(c => {
-        const strippedReno = c.renovation_type;
-        return strippedReno === '3PC Bathroom' && regionMatches(c.region, region) && c.line_item;
-      })
-      .filter(c => !alreadyInList.some(s => s.line_item_name === c.line_item))
-      .map((c, i) => {
-        const basePrice = c.unit_price ?? 0;
-        const computedPrice = basePrice * (1 + salesRepPriceAdjustment / 100);
-        return {
-          _key: Date.now() + 100 + i,
-          category: c.service_type || 'Labour',
-          service_type: c.service_type || '',
-          line_item_name: c.line_item || '',
-          description: c.description || '',
-          labour_description: c.labour_description || '',
-          plumbing_description: c.plumbing_description || '',
-          electrical_description: c.electrical_description || '',
-          hvac_description: c.hvac_description || '',
-          quantity: 1,
-          unit_price: computedPrice,
-          total_price: computedPrice,
-          is_custom: false,
-          is_optional: false,
-          approval_status: 'N/A',
-          sort_order: CONSTRUCTION_ORDER.indexOf(c.service_type) + 1,
-          service_number: c.service_number ? String(c.service_number) : null,
-          quote_id: '',
-          scope_labour_prices: {
-            Labour: c.labour || 0,
-            Plumbing: c.plumbing || 0,
-            Electrical: c.electrical || 0,
-            HVAC: c.hvac || 0,
-          },
-        };
-      });
-  };
-
-  const isTubShowerLineItem = (lineItemName) =>
-    lineItemName && (lineItemName.toLowerCase().includes('tub') || lineItemName.toLowerCase().includes('shower area'));
 
   // Persist catalog so dropdowns never go blank during background re-fetches
   const [persistedCatalog, setPersistedCatalog] = useState([]);
@@ -247,7 +181,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   // Get unique service_type values from safeCatalog (persisted) to prevent dropdown clearing during re-fetches
   const filteredServiceTypes = safeCatalog
     .filter(c => {
-      const matchRenovation = renoTypeMatches(c.renovation_type, renovationType);
+      const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !renovationType || c.renovation_type === renovationType;
       const matchRegion = regionMatches(c.region, region);
       return matchRenovation && matchRegion && c.service_type;
     })
@@ -311,7 +245,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
       const catalogItem = safeCatalog.find(c => {
         const matchItem = c.line_item === value || c.name === value;
         const matchServiceType = !updated[idx].service_type || c.service_type === updated[idx].service_type;
-        const matchRenovation = renoTypeMatches(c.renovation_type, renovationType);
+        const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !renovationType || c.renovation_type === renovationType;
         const matchRegion = regionMatches(c.region, region);
         return matchItem && matchServiceType && matchRenovation && matchRegion;
       });
@@ -344,18 +278,9 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
           };
         }
         updated[idx].total_price = (updated[idx].quantity || 0) * (updated[idx].unit_price || 0);
+      }
 
-        // Auto-add all 3PC Bathroom services when a Tub/Shower Area line is selected
-        if (renovationType === 'Tub to Shower Conversion' && isTubShowerLineItem(value)) {
-          const extraRows = get3PCAutoAddRows(updated);
-          if (extraRows.length > 0) {
-            updated.push(...extraRows);
-            toast.info(`${extraRows.length} 3PC Bathroom service line${extraRows.length !== 1 ? 's' : ''} added automatically.`);
-          }
-        }
-        }
-
-        // Recalculate total for qty/price changes
+      // Recalculate total for qty/price changes
       if (['quantity', 'unit_price'].includes(field)) {
         updated[idx].total_price = (updated[idx].quantity || 0) * (updated[idx].unit_price || 0);
       }
@@ -492,7 +417,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   const getFilteredCatalog = (serviceType) => {
     return safeCatalog.filter(c => {
       const matchServiceType = c.service_type === serviceType;
-      const matchRenovation = renoTypeMatches(c.renovation_type, renovationType);
+      const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !renovationType || c.renovation_type === renovationType;
       const matchRegion = regionMatches(c.region, region);
       return matchServiceType && matchRenovation && matchRegion;
     });
@@ -679,18 +604,6 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
 
                         return updated;
                       });
-                      // Auto-add all 3PC Bathroom services when a Tub/Shower Area line is selected
-                      if (renovationType === 'Tub to Shower Conversion' && isTubShowerLineItem(selected.line_item || selected.name)) {
-                        setServiceItems(prev => {
-                          const extraRows = get3PCAutoAddRows(prev);
-                          if (extraRows.length > 0) {
-                            toast.info(`${extraRows.length} 3PC Bathroom service line${extraRows.length !== 1 ? 's' : ''} added automatically.`);
-                            return [...prev, ...extraRows];
-                          }
-                          return prev;
-                        });
-                      }
-
                       const rowKey = serviceItems[idx]?._key || serviceItems[idx]?.id || idx;
                       autoExpandRow(rowKey, selectedCatalogItem?.description);
                       setOpen(false);
@@ -861,18 +774,6 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                           return updated;
                         });
 
-                        // Auto-add all 3PC Bathroom services when a Tub/Shower Area line is selected
-                        if (renovationType === 'Tub to Shower Conversion' && isTubShowerLineItem(c.line_item || c.name)) {
-                          setServiceItems(prev => {
-                            const extraRows = get3PCAutoAddRows(prev);
-                            if (extraRows.length > 0) {
-                              toast.info(`${extraRows.length} 3PC Bathroom service line${extraRows.length !== 1 ? 's' : ''} added automatically.`);
-                              return [...prev, ...extraRows];
-                            }
-                            return prev;
-                          });
-                        }
-
                         const rowKey = serviceItems[idx]?._key || serviceItems[idx]?.id || idx;
                         autoExpandRow(rowKey, c?.description);
                         setOpen(false);
@@ -907,7 +808,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
 
   // Gallery catalog items filtered by service type / reno / region
   const galleryCatalog = safeCatalog.filter(c => {
-    const matchRenovation = renoTypeMatches(c.renovation_type, renovationType);
+    const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !renovationType || c.renovation_type === renovationType;
     const matchRegion = regionMatches(c.region, region);
     const matchType = !optionalServiceType || c.service_type === optionalServiceType;
     const matchSearch = !optionalSearch || (c.line_item || '').toLowerCase().includes(optionalSearch.toLowerCase());
