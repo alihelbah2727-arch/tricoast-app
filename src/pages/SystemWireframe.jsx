@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowRight, ArrowDown, Users, FileText, Wrench, Truck, DollarSign, CheckCircle, AlertTriangle, Mail, Calendar, BarChart2, Building, HardHat, ShieldCheck, ChevronDown, ChevronUp } from 'lucide-react';
+import { ArrowRight, ArrowDown, Users, FileText, Wrench, Truck, DollarSign, CheckCircle, AlertTriangle, Mail, Calendar, BarChart2, Building, HardHat, ShieldCheck, ChevronDown, ChevronUp, Download } from 'lucide-react';
 
 const PHASES = [
   {
@@ -268,14 +268,53 @@ function PhaseCard({ phase, index, total }) {
   );
 }
 
+function handleDownload() {
+  const content = `TRI COAST OS — SYSTEM WIREFRAME
+===============================
+
+PROCESS FLOW
+============
+${PHASES.map(p => `
+PHASE ${p.phase}: ${p.title.toUpperCase()} (${p.subtitle})
+Actors: ${p.actors.join(', ')}
+Steps:
+${p.steps.map(s => `  [${s.type.toUpperCase()}] ${s.label}\n           ${s.detail}`).join('\n')}
+Outputs: ${p.outputs.join(' | ')}
+`).join('\n---\n')}
+
+ROLES & ACCESS
+==============
+${ROLES.map(r => `${r.name}:\n  Pages: ${r.pages.join(', ')}`).join('\n\n')}
+
+INTEGRATIONS
+============
+Outlook       — Lead intake webhook, rep calendar, outbound emails
+SharePoint    — Customer folders, doc archival, quote exports
+Resend API    — All transactional emails (quotes, contracts, POs, digests)
+Stripe        — Card vault, checkout sessions, setup intents
+Home Depot    — Lead creation, SFI orders, status sync, surveys
+Google Sheets — Rough material templates
+DocRaptor     — PDF generation (contracts, quotes, scopes)
+Base44 AI     — Smart assistant, materials advisor, operations agent
+`;
+
+  const blob = new Blob([content], { type: 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'TriCoastOS_System_Wireframe.txt';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export default function SystemWireframe() {
   const [activeTab, setActiveTab] = useState('process');
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-6">
       {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center gap-3 mb-2">
+      <div className="mb-6 flex items-start justify-between gap-4 flex-wrap">
+        <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
             <BarChart2 className="w-5 h-5 text-white" />
           </div>
@@ -284,7 +323,16 @@ export default function SystemWireframe() {
             <p className="text-sm text-muted-foreground">End-to-end renovation sales process overview</p>
           </div>
         </div>
+        <button
+          onClick={handleDownload}
+          className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-white border shadow-sm hover:bg-slate-50 transition-all"
+        >
+          <Download className="w-4 h-4 text-primary" />
+          Download
+        </button>
+      </div>
 
+      <div className="mb-6">
         {/* Legend */}
         <div className="flex flex-wrap gap-3 mt-4">
           {Object.entries(STEP_COLORS).map(([type, cls]) => (
