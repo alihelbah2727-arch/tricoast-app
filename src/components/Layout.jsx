@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
+import React, { useState, useRef, useEffect } from 'react';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
+import { useNavigationGuard } from '@/lib/NavigationGuardContext';
 import { LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, Webhook } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import NotificationBell from '@/components/NotificationBell';
@@ -11,49 +12,21 @@ import AIAssistantWidget from '@/components/AIAssistantWidget';
 
 // Nav groups definition — each group can be a direct link or a dropdown
 const NAV_GROUPS = [
+  { type: 'link', path: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { type: 'link', path: '/sales', label: 'Sales', icon: UserCheck },
   {
-    type: 'link',
-    path: '/',
-    label: 'Dashboard',
-    icon: LayoutDashboard,
-  },
-  {
-    type: 'link',
-    path: '/sales',
-    label: 'Sales',
-    icon: UserCheck,
-  },
-  {
-    type: 'dropdown',
-    label: 'Operations',
-    icon: PackageSearch,
-    schedulingOrPOOrAdmin: true,
-    hideFromSalesRep: true,
+    type: 'dropdown', label: 'Operations', icon: PackageSearch,
+    schedulingOrPOOrAdmin: true, hideFromSalesRep: true,
     items: [
       { path: '/operations', label: 'Operations Dashboard', icon: PackageSearch },
       { path: '/scheduling', label: 'Scheduling Hub', icon: CalendarClock },
       { path: '/purchasing', label: 'Purchasing Hub', icon: PackageSearch },
     ],
   },
+  { type: 'link', path: '/approvals', label: 'Approvals', icon: ShieldCheck, adminOrEstimator: true },
+  { type: 'link', path: '/finance', label: 'Finance Hub', icon: DollarSign, adminOrFinance: true },
   {
-    type: 'link',
-    path: '/approvals',
-    label: 'Approvals',
-    icon: ShieldCheck,
-    adminOrEstimator: true,
-  },
-  {
-    type: 'link',
-    path: '/finance',
-    label: 'Finance Hub',
-    icon: DollarSign,
-    adminOrFinance: true,
-  },
-  {
-    type: 'dropdown',
-    label: 'Admin',
-    icon: Settings,
-    adminOnly: true,
+    type: 'dropdown', label: 'Admin', icon: Settings, adminOnly: true,
     items: [
       { path: '/users', label: 'Users', icon: Users },
       { path: '/support-tickets', label: 'Support Tickets', icon: Headphones },
@@ -64,45 +37,17 @@ const NAV_GROUPS = [
       { path: '/hd-intake', label: 'HD Lead Intake', icon: Webhook },
     ],
   },
-  {
-    type: 'link',
-    path: '/hr',
-    label: 'HR Portal',
-    icon: UserCog,
-    adminOrDataAdmin: true,
-  },
-  {
-    type: 'link',
-    path: '/contractor-dashboard',
-    label: 'My Work',
-    icon: HardHat,
-    contractorOnly: true,
-  },
-  {
-    type: 'link',
-    path: '/email-logs',
-    label: 'Email Logs',
-    icon: Mail,
-    hideFromAdmin: true,
-    hideFromContractor: true,
-  },
-  {
-    type: 'link',
-    path: '/support',
-    label: 'Support',
-    icon: Headphones,
-  },
-  {
-    type: 'link',
-    path: '/profile',
-    label: 'My Profile',
-    icon: UserCircle,
-  },
+  { type: 'link', path: '/hr', label: 'HR Portal', icon: UserCog, adminOrDataAdmin: true },
+  { type: 'link', path: '/contractor-dashboard', label: 'My Work', icon: HardHat, contractorOnly: true },
+  { type: 'link', path: '/email-logs', label: 'Email Logs', icon: Mail, hideFromAdmin: true, hideFromContractor: true },
+  { type: 'link', path: '/support', label: 'Support', icon: Headphones },
+  { type: 'link', path: '/profile', label: 'My Profile', icon: UserCircle },
 ];
 
 export default function Layout() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { checkGuard } = useNavigationGuard();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -113,10 +58,17 @@ export default function Layout() {
   const [isSubcontractor, setIsSubcontractor] = useState(false);
   const [isFinance, setIsFinance] = useState(false);
   const [isDataAdmin, setIsDataAdmin] = useState(false);
-
   const [userEmail, setUserEmail] = useState('');
   const dropdownRefs = useRef({});
   const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
+
+  // Guarded navigation — checks if any page has registered an unsaved-changes guard
+  const guardedNavigate = (path) => {
+    if (checkGuard(path)) {
+      navigate(path);
+    }
+    // if guard returns false, it handled showing the dialog itself
+  };
 
   useEffect(() => {
     base44.auth.me().then(u => {
@@ -128,27 +80,13 @@ export default function Layout() {
       setIsSubcontractor(u?.role === 'subcontractor');
       setIsFinance(u?.role === 'finance');
       setIsDataAdmin(u?.role === 'data_admin');
-
       setUserEmail(u?.email || '');
-      // Record first sign-in if not yet set
       if (u && !u.first_sign_in_date) {
         base44.functions.invoke('recordFirstSignIn', {}).catch(() => {});
       }
-      // user (sales rep) role stays on dashboard — no redirect
-      // scheduling role can see the main dashboard — no redirect
-      // Redirect po_orderer role to Purchasing Hub if landing on dashboard
-      if (u?.role === 'po_orderer' && window.location.pathname === '/') {
-        navigate('/purchasing');
-      }
-
-      // Redirect subcontractor role to Contractor Dashboard if landing on dashboard
-      if (u?.role === 'subcontractor' && window.location.pathname === '/') {
-        navigate('/contractor-dashboard');
-      }
-      // Redirect data_admin role to Sales dashboard if landing on dashboard
-      if (u?.role === 'data_admin' && window.location.pathname === '/') {
-        navigate('/sales');
-      }
+      if (u?.role === 'po_orderer' && window.location.pathname === '/') navigate('/purchasing');
+      if (u?.role === 'subcontractor' && window.location.pathname === '/') navigate('/contractor-dashboard');
+      if (u?.role === 'data_admin' && window.location.pathname === '/') navigate('/sales');
     });
   }, []);
 
@@ -186,7 +124,6 @@ export default function Layout() {
     return true;
   };
 
-  // Build visible nav groups, filtering items inside dropdowns
   const visibleGroups = NAV_GROUPS
     .filter(group => {
       if (group.adminOnly && !isAdmin) return false;
@@ -194,22 +131,21 @@ export default function Layout() {
       if (group.adminOrFinance && !isAdmin && !isFinance) return false;
       if (group.adminOrSalesManager && !isAdmin && !isSalesManager) return false;
       if (group.hideFromSalesRep && isUser) return false;
-      if (group.type === 'dropdown') {
-        const visibleItems = group.items.filter(filterItem);
-        return visibleItems.length > 0;
-      }
+      if (group.type === 'dropdown') return group.items.filter(filterItem).length > 0;
       return filterItem(group);
     })
-    .map(group => {
-      if (group.type === 'dropdown') {
-        return { ...group, items: group.items.filter(filterItem) };
-      }
-      return group;
-    });
+    .map(group => group.type === 'dropdown' ? { ...group, items: group.items.filter(filterItem) } : group);
 
-  // Flat list of all leaf paths for mobile
-  const allMobileItems = visibleGroups.flatMap(g =>
-    g.type === 'link' ? [g] : g.items
+  const NavLink = ({ path, className, onClick, children }) => (
+    <button
+      className={className}
+      onClick={() => {
+        onClick?.();
+        guardedNavigate(path);
+      }}
+    >
+      {children}
+    </button>
   );
 
   return (
@@ -219,11 +155,11 @@ export default function Layout() {
         {/* Top Navigation Bar */}
         <header className="print-hide fixed top-0 left-0 right-0 z-40 bg-secondary text-secondary-foreground shadow-md h-14 flex items-center px-4 gap-2">
           {/* Logo */}
-          <Link to="/" className="flex-shrink-0 mr-4">
+          <NavLink path="/" className="flex-shrink-0 mr-4 text-left">
             <h1 className="text-lg font-bold tracking-tight whitespace-nowrap">
               <span className="text-primary">Tri Coast</span> OS
             </h1>
-          </Link>
+          </NavLink>
 
           {/* Desktop Nav Items */}
           <nav className="hidden lg:flex items-center gap-1">
@@ -231,9 +167,9 @@ export default function Layout() {
               if (group.type === 'link') {
                 const active = location.pathname === group.path;
                 return (
-                  <Link
+                  <NavLink
                     key={group.path}
-                    to={group.path}
+                    path={group.path}
                     className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
                       active
                         ? 'bg-primary text-primary-foreground shadow shadow-primary/25'
@@ -242,19 +178,14 @@ export default function Layout() {
                   >
                     <group.icon className="w-4 h-4 shrink-0" />
                     {group.label}
-                  </Link>
+                  </NavLink>
                 );
               }
 
-              // Dropdown group
               const isActive = group.items.some(i => i.path === location.pathname);
               const isOpen = openDropdown === idx;
               return (
-                <div
-                  key={group.label}
-                  ref={el => dropdownRefs.current[idx] = el}
-                  className="relative"
-                >
+                <div key={group.label} ref={el => dropdownRefs.current[idx] = el} className="relative">
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
@@ -275,26 +206,23 @@ export default function Layout() {
                     <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
                   </button>
                   {isOpen && createPortal(
-                    <div
-                      style={{ position: 'fixed', top: dropdownPos.top, left: dropdownPos.left, zIndex: 99999 }}
+                    <div style={{ position: 'fixed', top: dropdownPos.top, left: dropdownPos.left, zIndex: 99999 }}
                       className="w-52 bg-white border border-gray-200 rounded-lg shadow-2xl py-1"
                     >
                       {group.items.map(item => {
                         const active = location.pathname === item.path;
                         return (
-                          <Link
+                          <NavLink
                             key={item.path}
-                            to={item.path}
+                            path={item.path}
                             onClick={() => setOpenDropdown(null)}
-                            className={`flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-all ${
-                              active
-                                ? 'bg-primary text-white'
-                                : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900'
+                            className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-all ${
+                              active ? 'bg-primary text-white' : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900'
                             }`}
                           >
                             <item.icon className="w-4 h-4 shrink-0" />
                             {item.label}
-                          </Link>
+                          </NavLink>
                         );
                       })}
                     </div>,
@@ -318,7 +246,6 @@ export default function Layout() {
               <LogOut className="w-4 h-4" />
               Sign Out
             </button>
-            {/* Mobile hamburger */}
             <button className="lg:hidden p-1.5 rounded-md hover:bg-sidebar-accent" onClick={() => setMobileOpen(v => !v)}>
               {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -329,13 +256,13 @@ export default function Layout() {
         {mobileOpen && (
           <div className="print-hide lg:hidden fixed inset-0 z-30 bg-black/50 pt-14" onClick={() => setMobileOpen(false)}>
             <div className="bg-secondary w-full shadow-xl py-2 max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-              {visibleGroups.map((group, gIdx) => (
+              {visibleGroups.map((group) => (
                 group.type === 'link' ? (
-                  <Link
+                  <NavLink
                     key={group.path}
-                    to={group.path}
+                    path={group.path}
                     onClick={() => setMobileOpen(false)}
-                    className={`flex items-center gap-3 px-5 py-3 text-sm font-medium transition-all ${
+                    className={`w-full flex items-center gap-3 px-5 py-3 text-sm font-medium transition-all ${
                       location.pathname === group.path
                         ? 'bg-primary text-primary-foreground'
                         : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground'
@@ -343,18 +270,18 @@ export default function Layout() {
                   >
                     <group.icon className="w-4 h-4" />
                     {group.label}
-                  </Link>
+                  </NavLink>
                 ) : (
                   <div key={group.label}>
                     <div className="px-5 py-2 text-xs font-semibold text-sidebar-foreground/40 uppercase tracking-wider mt-1">
                       {group.label}
                     </div>
                     {group.items.map(item => (
-                      <Link
+                      <NavLink
                         key={item.path}
-                        to={item.path}
+                        path={item.path}
                         onClick={() => setMobileOpen(false)}
-                        className={`flex items-center gap-3 px-7 py-2.5 text-sm font-medium transition-all ${
+                        className={`w-full flex items-center gap-3 px-7 py-2.5 text-sm font-medium transition-all ${
                           location.pathname === item.path
                             ? 'bg-primary text-primary-foreground'
                             : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground'
@@ -362,7 +289,7 @@ export default function Layout() {
                       >
                         <item.icon className="w-4 h-4" />
                         {item.label}
-                      </Link>
+                      </NavLink>
                     ))}
                   </div>
                 )

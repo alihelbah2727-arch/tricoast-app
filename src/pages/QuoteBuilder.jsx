@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { useParams, useNavigate, useSearchParams, useBlocker } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
@@ -31,6 +31,7 @@ import SalesRepQuoteSummary from '@/components/quote/SalesRepQuoteSummary';
 import StatusPill from '@/components/StatusPill';
 import { generateQuoteNumber, calculateQuoteTotals, getCommission, REGION_TAX_RATES, CONSTRUCTION_ORDER, generateQuoteHTML } from '@/lib/quoteUtils';
 import { useAuth } from '@/lib/AuthContext';
+import { useNavigationGuard } from '@/lib/NavigationGuardContext';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
 import { useAutoSave } from '@/lib/useAutoSave';
 import { formatDateISO } from '@/lib/dateUtils';
@@ -129,6 +130,21 @@ export default function QuoteBuilder() {
   const [validationErrors, setValidationErrors] = useState([]);
 
   const { openComments } = useCommentSidebar();
+  const { registerGuard } = useNavigationGuard() || {};
+
+  // Register unsaved-changes guard with the Layout nav system
+  useEffect(() => {
+    if (!registerGuard) return;
+    const unregister = registerGuard((path) => {
+      if (hasUnsavedChanges) {
+        setPendingNavigation(path);
+        setShowLeaveDialog(true);
+        return false; // block navigation
+      }
+      return true; // allow navigation
+    });
+    return unregister;
+  }, [registerGuard, hasUnsavedChanges]);
   const [calcOpen, setCalcOpen] = useState(false);
   const [drawingPadOpen, setDrawingPadOpen] = useState(false);
 
@@ -430,18 +446,6 @@ export default function QuoteBuilder() {
     }
   }, [hasUnsavedChanges, navigate]);
 
-  // Block all React Router navigations (sidebar links, back button, etc.) when unsaved
-  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
-    hasUnsavedChanges && currentLocation.pathname !== nextLocation.pathname
-  );
-
-  useEffect(() => {
-    if (blocker.state === 'blocked') {
-      setPendingNavigation(blocker.location.pathname);
-      setShowLeaveDialog(true);
-    }
-  }, [blocker.state]);
-
   // Warn on browser tab close / refresh
   useEffect(() => {
     const handler = (e) => {
@@ -452,6 +456,19 @@ export default function QuoteBuilder() {
     };
     window.addEventListener('beforeunload', handler);
     return () => window.removeEventListener('beforeunload', handler);
+  }, [hasUnsavedChanges]);
+
+  // Intercept browser back button when unsaved changes exist
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+    window.history.pushState(null, '', window.location.href);
+    const handler = () => {
+      window.history.pushState(null, '', window.location.href);
+      setPendingNavigation(-1);
+      setShowLeaveDialog(true);
+    };
+    window.addEventListener('popstate', handler);
+    return () => window.removeEventListener('popstate', handler);
   }, [hasUnsavedChanges]);
 
   const { data: renoSettings = [] } = useQuery({
@@ -1883,11 +1900,7 @@ export default function QuoteBuilder() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="flex-col sm:flex-row gap-2">
-            <AlertDialogCancel onClick={() => {
-              setShowLeaveDialog(false);
-              setPendingNavigation(null);
-              if (blocker.state === 'blocked') blocker.reset();
-            }}>Stay</AlertDialogCancel>
+            <AlertDialogCancel onClick={() => { setShowLeaveDialog(false); setPendingNavigation(null); }}>Stay</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={() => {
@@ -1895,7 +1908,7 @@ export default function QuoteBuilder() {
                 setHasUnsavedChanges(false);
                 const dest = pendingNavigation;
                 setPendingNavigation(null);
-                if (blocker.state === 'blocked') blocker.proceed();
+                if (dest === -1) navigate(-1);
                 else if (dest) navigate(dest);
               }}
             >
@@ -1908,10 +1921,8 @@ export default function QuoteBuilder() {
                 setPendingNavigation(null);
                 const saved = await saveQuote();
                 if (saved) {
-                  if (blocker.state === 'blocked') blocker.proceed();
+                  if (dest === -1) navigate(-1);
                   else if (dest) navigate(dest);
-                } else if (blocker.state === 'blocked') {
-                  blocker.reset();
                 }
               }}
             >

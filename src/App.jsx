@@ -5,6 +5,7 @@ import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-d
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import { LanguageProvider } from '@/lib/LanguageContext';
+import { NavigationGuardProvider } from '@/lib/NavigationGuardContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import Login from '@/pages/Login';
@@ -193,7 +194,9 @@ function App() {
           <Route path="/*" element={
             <AuthProvider>
               <LanguageProvider>
-                <AuthenticatedApp />
+                <NavigationGuardProvider>
+                  <AuthenticatedApp />
+                </NavigationGuardProvider>
               </LanguageProvider>
             </AuthProvider>
           } />
