@@ -304,6 +304,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
         to: [lead.email],
         subject: emailForm.subject,
         body: emailForm.body,
+        from_name: currentUser?.full_name || currentUser?.email || 'Tri Coast OS',
         sent_by_email: currentUser?.email || 'system',
       });
       if (result?.data?.error) {
