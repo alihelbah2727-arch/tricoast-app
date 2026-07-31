@@ -92,7 +92,7 @@ export default function GlobalSearch() {
   }, []);
 
   const handleCustomerSelect = (customer) => {
-    navigate(`/customers`);
+    navigate(`/customers?customerId=${customer.id}`);
     setIsOpen(false);
     setQuery('');
   };
