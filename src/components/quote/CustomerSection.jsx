@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Switch } from '@/components/ui/switch';
 import { UserPlus, User, Lock } from 'lucide-react';
 
-export default function CustomerSection({ quote, setQuote, readOnly = false }) {
+export default function CustomerSection({ quote, setQuote, readOnly = false, lead = null }) {
   const [showNewCustomer, setShowNewCustomer] = useState(false);
   const [newCust, setNewCust] = useState({ name: '', email: '', phone: '', address: '', region: '', lead_id: '' });
   const [isPrivateLead, setIsPrivateLead] = useState(false);
@@ -223,8 +223,8 @@ export default function CustomerSection({ quote, setQuote, readOnly = false }) {
         </div>
 
         <div>
-          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Lead ID <span className="text-destructive">*</span></Label>
-          <Input value={quote.lead_id || ''} onChange={e => setQuote(p => ({ ...p, lead_id: e.target.value }))} placeholder="Lead ID" readOnly={readOnly} disabled={readOnly} />
+          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Booking ID</Label>
+          <Input value={lead?.booking_id || ''} readOnly className="bg-muted/50" placeholder="—" />
         </div>
       </div>
 

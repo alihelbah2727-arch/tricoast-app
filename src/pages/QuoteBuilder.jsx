@@ -621,12 +621,17 @@ export default function QuoteBuilder() {
     }
   }, [existingReport]);
 
+  const [lead, setLead] = useState(null);
+
   // Detect private lead from the linked Lead record (for existing quotes without is_private_lead flag)
   useEffect(() => {
-    if (!isNew && quote.lead_id && !quote.is_private_lead) {
-      base44.entities.Lead.get(quote.lead_id).then(lead => {
-        if (lead?.source === 'Private Lead') {
-          setQuote_raw(prev => ({ ...prev, is_private_lead: true }));
+    if (!isNew && quote.lead_id) {
+      base44.entities.Lead.get(quote.lead_id).then(fetchedLead => {
+        if (fetchedLead) {
+          setLead(fetchedLead);
+          if (!quote.is_private_lead && fetchedLead.source === 'Private Lead') {
+            setQuote_raw(prev => ({ ...prev, is_private_lead: true }));
+          }
         }
       }).catch(() => {});
     }
@@ -1496,7 +1501,7 @@ export default function QuoteBuilder() {
 
               <div className="border-t pt-6" data-tour="customer-section">
                 <h4 className="text-sm font-semibold text-foreground mb-4">Customer Information</h4>
-                <CustomerSection quote={quote} setQuote={setQuote} readOnly={isSold && !isAdmin} />
+                <CustomerSection quote={quote} setQuote={setQuote} lead={lead} readOnly={isSold && !isAdmin} />
               </div>
             </div>
           </CollapsibleContent>
