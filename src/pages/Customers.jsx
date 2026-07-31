@@ -48,16 +48,6 @@ export default function Customers() {
     enabled: !!currentUser,
   });
 
-  // Auto-open customer profile from URL param (e.g. from global search)
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const customerId = params.get('customerId');
-    if (customerId && customers.length > 0) {
-      const found = customers.find(c => c.id === customerId);
-      if (found) setProfileCustomer(found);
-    }
-  }, [customers]);
-
   const { data: salesReps = [] } = useQuery({
     queryKey: ['salesReps'],
     queryFn: () => base44.entities.User.list('-created_date', 200),
