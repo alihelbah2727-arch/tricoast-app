@@ -53,10 +53,20 @@ function QuoteRow({ quote, materialOrders, navigate }) {
           )}
         </div>
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 shrink-0">
         <p className="text-sm font-semibold">${quote.total?.toLocaleString() || '0'}</p>
         <ExternalLink className="w-3.5 h-3.5 text-muted-foreground" />
       </div>
+      {(quote.notes || quote.after_sold_notes) && (
+        <div className="mt-2 space-y-1 border-t border-border/50 pt-2">
+          {quote.notes && (
+            <p className="text-xs text-muted-foreground line-clamp-2"><span className="font-medium text-foreground">Notes:</span> {quote.notes}</p>
+          )}
+          {quote.after_sold_notes && (
+            <p className="text-xs text-muted-foreground line-clamp-2"><span className="font-medium text-foreground">After Sold:</span> {quote.after_sold_notes}</p>
+          )}
+        </div>
+      )}
     </div>
   );
 }

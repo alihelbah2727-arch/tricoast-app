@@ -320,7 +320,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-6xl max-h-[90vh] flex flex-col p-0 overflow-hidden">
+      <DialogContent className="max-w-7xl max-h-[90vh] flex flex-col p-0 overflow-hidden">
         {/* Header */}
         <div className="px-6 pt-6 pb-4 border-b">
           <div className="flex items-start justify-between gap-3">
@@ -953,10 +953,32 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                 </div>
               )}
 
+              {/* Quote Notes from Quote Builder */}
+              {customerQuotes.filter(q => q.notes || q.after_sold_notes).map(q => (
+                <div key={q.id} className="border border-slate-200 rounded-lg p-3 space-y-2 bg-slate-50">
+                  <p className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
+                    <FileText className="w-3.5 h-3.5" />
+                    {q.quote_number} · {q.renovation_type || 'Quote'} Notes
+                  </p>
+                  {q.notes && (
+                    <div>
+                      <p className="text-[10px] text-muted-foreground font-medium mb-0.5">Quote Notes</p>
+                      <p className="text-sm text-slate-800 whitespace-pre-wrap">{q.notes}</p>
+                    </div>
+                  )}
+                  {q.after_sold_notes && (
+                    <div>
+                      <p className="text-[10px] text-muted-foreground font-medium mb-0.5">After Sold Notes</p>
+                      <p className="text-sm text-slate-800 whitespace-pre-wrap">{q.after_sold_notes}</p>
+                    </div>
+                  )}
+                </div>
+              ))}
+
               {/* Conversation messages */}
               <div className="space-y-3">
-                {(lead.conversation || []).length === 0 && !lead.notes ? (
-                  <div className="text-center py-10 text-muted-foreground">
+                {(lead.conversation || []).length === 0 && !lead.notes && customerQuotes.filter(q => q.notes || q.after_sold_notes).length === 0 ? (
+                  <div className="text-center py-6 text-muted-foreground">
                     <MessageSquare className="w-8 h-8 mx-auto mb-2 opacity-30" />
                     <p className="text-sm">No internal discussion yet.</p>
                   </div>
