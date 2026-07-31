@@ -42,14 +42,14 @@ export function CancelQuoteDialog({ open, onOpenChange, quoteId, quoteNumber, on
         cancellation_reason_category: cancellationCategory,
       });
 
-      if (res.data?.success) {
+      if (res?.success) {
         toast.success(`Quote ${quoteNumber} has been cancelled successfully`);
         onCancellationComplete();
         onOpenChange(false);
         setCancellationReason('');
         setCancellationCategory('');
       } else {
-        toast.error(res.data?.error || 'Failed to cancel quote');
+        toast.error(res?.error || 'Failed to cancel quote');
       }
     } catch (error) {
       toast.error(error.message || 'Failed to cancel quote');
