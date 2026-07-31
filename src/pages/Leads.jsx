@@ -636,7 +636,7 @@ export default function Leads() {
           allReports={allReports}
           allMaterialOrders={allMaterialOrders}
           onlineOrderDateByQuote={onlineOrderDateByQuote}
-          isAdmin={isAdmin}
+          isAdmin={isAdmin || isDataAdmin}
           onOpen={lead => setSelectedLeadId(lead?.id || null)}
           onOpenTab={(lead, tab) => { setSelectedLeadInitialTab(tab || 'overview'); setSelectedLeadId(lead?.id || null); }}
           onEdit={openEdit}
