@@ -3,61 +3,54 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const { to, subject, body, attachment_url, attachment_name } = await req.json();
+    const { to, subject, body, attachment_url, attachment_name, from_name, sent_by_email } = await req.json();
 
     if (!to || !subject || !body) {
       return Response.json({ error: 'Missing required fields: to, subject, body' }, { status: 400 });
     }
 
-    // Get Outlook OAuth access token from the user's own connected account
-    const { accessToken } = await base44.asServiceRole.connectors.getCurrentAppUserConnection('69fe47d47271a0db3c7ddfda');
-
-    // If an attachment URL is provided, fetch and base64-encode it
-    let attachmentPayload = undefined;
-    if (attachment_url) {
-      const fileRes = await fetch(attachment_url);
-      const arrayBuffer = await fileRes.arrayBuffer();
-      const base64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));
-      attachmentPayload = [{
-        '@odata.type': '#microsoft.graph.fileAttachment',
-        name: attachment_name || 'attachment',
-        contentBytes: base64,
-      }];
+    const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
+    if (!RESEND_API_KEY) {
+      return Response.json({ error: 'RESEND_API_KEY not configured' }, { status: 500 });
     }
 
     const recipients = Array.isArray(to) ? to : [to];
 
-    const message = {
+    const emailPayload: Record<string, unknown> = {
+      from: `${from_name || 'Tri Coast OS'} <onboarding@resend.dev>`,
+      to: recipients,
       subject,
-      body: {
-        contentType: 'HTML',
-        content: body,
-      },
-      toRecipients: recipients.map(email => ({
-        emailAddress: { address: email },
-      })),
+      html: body.replace(/\n/g, '<br/>'),
     };
 
-    if (attachmentPayload) {
-      message.attachments = attachmentPayload;
+    // Attach file if provided
+    if (attachment_url && attachment_name) {
+      const fileRes = await fetch(attachment_url);
+      const arrayBuffer = await fileRes.arrayBuffer();
+      const base64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));
+      emailPayload.attachments = [{
+        filename: attachment_name,
+        content: base64,
+      }];
     }
 
-    const res = await fetch('https://graph.microsoft.com/v1.0/me/sendMail', {
+    const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${accessToken}`,
+        'Authorization': `Bearer ${RESEND_API_KEY}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ message }),
+      body: JSON.stringify(emailPayload),
     });
 
     if (!res.ok) {
       const errorText = await res.text();
+      console.error('Resend error:', errorText);
       await base44.asServiceRole.entities.EmailLog.create({
         type: 'general',
-        recipients: Array.isArray(to) ? to.join(', ') : to,
+        recipients: recipients.join(', '),
         subject,
-        sent_by_email: 'system',
+        sent_by_email: sent_by_email || 'system',
         status: 'failed',
         error_details: errorText,
       });
@@ -66,14 +59,15 @@ Deno.serve(async (req) => {
 
     await base44.asServiceRole.entities.EmailLog.create({
       type: 'general',
-      recipients: Array.isArray(to) ? to.join(', ') : to,
+      recipients: recipients.join(', '),
       subject,
-      sent_by_email: 'system',
+      sent_by_email: sent_by_email || 'system',
       status: 'success',
     });
 
     return Response.json({ success: true });
   } catch (error) {
+    console.error('sendEmail error:', error);
     return Response.json({ error: error.message }, { status: 500 });
   }
 });

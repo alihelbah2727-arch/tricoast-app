@@ -303,7 +303,8 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
       const result = await base44.functions.invoke('sendEmail', {
         to: [lead.email],
         subject: emailForm.subject,
-        body: emailForm.body.replace(/\n/g, '<br/>'),
+        body: emailForm.body,
+        sent_by_email: currentUser?.email || 'system',
       });
       if (result?.data?.error) {
         const errMsg = result.data.error || 'Failed to send email';
