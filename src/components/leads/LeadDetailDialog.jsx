@@ -306,6 +306,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
         body: emailForm.body,
         from_name: currentUser?.full_name || currentUser?.email || 'Tri Coast OS',
         sent_by_email: currentUser?.email || 'system',
+        cc: currentUser?.email ? [currentUser.email] : [],
       });
       if (result?.data?.error) {
         const errMsg = result.data.error || 'Failed to send email';

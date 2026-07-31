@@ -3,7 +3,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const { to, subject, body, attachment_url, attachment_name, from_name, sent_by_email } = await req.json();
+    const { to, subject, body, attachment_url, attachment_name, from_name, sent_by_email, cc } = await req.json();
 
     if (!to || !subject || !body) {
       return Response.json({ error: 'Missing required fields: to, subject, body' }, { status: 400 });
@@ -19,6 +19,7 @@ Deno.serve(async (req) => {
     const emailPayload: Record<string, unknown> = {
       from: `${from_name || 'Tri Coast OS'} <noreply@tricoast-os.com>`,
       to: recipients,
+      ...(cc && cc.length > 0 ? { cc } : {}),
       subject,
       html: body.replace(/\n/g, '<br/>'),
     };
