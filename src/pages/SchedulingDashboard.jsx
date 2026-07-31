@@ -709,7 +709,7 @@ export default function SchedulingDashboard() {
                     
                     {/* Search and Filter Dropdowns */}
                     <div className="flex items-center gap-2 flex-1 justify-end">
-                      <div className="relative w-64">
+                      <div className="relative w-96">
                         <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                         <Input placeholder="Search..." value={search} onChange={e => setSearch(e.target.value)} className="pl-8 h-9 text-sm" />
                       </div>
