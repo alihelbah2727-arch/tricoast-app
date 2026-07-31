@@ -17,7 +17,7 @@ Deno.serve(async (req) => {
     const recipients = Array.isArray(to) ? to : [to];
 
     const emailPayload: Record<string, unknown> = {
-      from: `${from_name || 'Tri Coast OS'} <onboarding@resend.dev>`,
+      from: `${from_name || 'Tri Coast OS'} <noreply@tricoast-os.com>`,
       to: recipients,
       subject,
       html: body.replace(/\n/g, '<br/>'),
