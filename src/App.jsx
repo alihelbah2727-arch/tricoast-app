@@ -86,6 +86,7 @@ import SystemOverview from '@/pages/SystemOverview';
 import Payroll from '@/pages/Payroll';
 import AgentLearning from '@/pages/AgentLearning';
 import VocResponse from '@/pages/VocResponse';
+import SystemWireframe from '@/pages/SystemWireframe';
 import HDIntegrationDashboard from '@/pages/HDIntegrationDashboard';
 
 const AuthenticatedApp = () => {
@@ -166,6 +167,7 @@ const AuthenticatedApp = () => {
         <Route path="/payroll" element={<Payroll />} />
         <Route path="/agent-learning" element={<AgentLearning />} />
         <Route path="/hd-integration" element={<HDIntegrationDashboard />} />
+        <Route path="/system-wireframe" element={<SystemWireframe />} />
       </Route>
       </Route>{/* end ProtectedRoute */}
       <Route path="/customer-portal" element={<CustomerPortal />} />
