@@ -1223,6 +1223,7 @@ export default function QuoteBuilder() {
             ...(!isEstimator && !isSalesRep && !isPOOrderer ? [{ id: 'reporting', label: 'Reporting', icon: <ClipboardList className="w-3.5 h-3.5" /> }] : []),
             { id: 'notes', label: 'Notes', icon: <MessageSquare className="w-3.5 h-3.5" /> },
             { id: 'approvals', label: 'Approvals & Dependencies', icon: <CheckCircle2 className="w-3.5 h-3.5" /> },
+            ...(isAdmin || isSalesRep ? [{ id: 'version-history', label: 'Version History', icon: <GitBranch className="w-3.5 h-3.5" /> }] : []),
           ].map(tab => (
             <button
               key={tab.id}
@@ -1730,6 +1731,8 @@ export default function QuoteBuilder() {
 
       {/* Version History — admin and sales reps */}
       {(isAdmin || isSalesRep) && !isNew && (
+        <>
+        <div id="section-version-history" className="scroll-mt-16" />
         <Card className="p-6">
           <div className="flex items-center justify-between gap-3 mb-4">
             <div className="flex items-center gap-3">
@@ -1744,6 +1747,7 @@ export default function QuoteBuilder() {
           </div>
           <QuoteVersionHistory quoteId={id} onRestore={handleRestore} />
         </Card>
+        </>
       )}
 
       {/* Activity & History Tabs */}
