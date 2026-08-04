@@ -3,7 +3,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
-import { Package, Camera, Loader2, ExternalLink, Trash2 } from 'lucide-react';
+import { Package, Camera, Loader2, ExternalLink, Trash2, ChevronDown } from 'lucide-react';
+import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
 import JobNotesThread from '@/components/contractors/JobNotesThread';
 import JobDocuments from '@/components/contractors/JobDocuments';
 import JobInstallerAssigner from '@/components/contractors/JobInstallerAssigner';
@@ -120,12 +121,14 @@ export default function ContractorJobDetail({
 
       {/* Materials & Rough Materials */}
       {quoteMaterials.length > 0 && (
-        <div className="px-5 py-4 border-t bg-slate-50/60">
-          <div className="flex items-center gap-2 mb-3">
+        <Collapsible defaultOpen className="px-5 py-4 border-t bg-slate-50/60">
+          <CollapsibleTrigger className="flex items-center gap-2 mb-3 w-full text-left">
             <Package className="w-4 h-4 text-slate-500" />
             <span className="text-sm font-semibold text-slate-700">Materials & Rough Materials</span>
             <span className="text-xs text-muted-foreground">({quoteMaterials.filter(m => m.received_on_site).length}/{quoteMaterials.length} received)</span>
-          </div>
+            <ChevronDown className="w-4 h-4 text-slate-500 ml-auto [[data-state=open]_&]:rotate-180 transition-transform" />
+          </CollapsibleTrigger>
+          <CollapsibleContent>
           <div className="space-y-2">
             {quoteMaterials.map(mat => (
               <div key={mat.id} className={`flex items-center gap-3 px-3 py-2 rounded-lg border transition-colors ${mat.received_on_site ? 'bg-emerald-50 border-emerald-200' : 'bg-white border-border'}`}>
@@ -151,7 +154,8 @@ export default function ContractorJobDetail({
               </div>
             ))}
           </div>
-        </div>
+          </CollapsibleContent>
+        </Collapsible>
       )}
 
       {/* Rough Materials List */}
