@@ -144,6 +144,11 @@
       "type": "string",
       "description": "ID of the parent lead if this lead belongs to the same customer at a different address"
     },
+    "is_private": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, any quote auto-created from this lead uses the TriCoast private contract template instead of the Home Depot Proposal & Agreement. Copied onto new Quotes at creation; the Quote's own flag then drives contract rendering."
+    },
     "project_photo_urls": {
       "type": "array",
       "items": {

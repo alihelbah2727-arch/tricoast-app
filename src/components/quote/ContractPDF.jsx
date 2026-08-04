@@ -1,15 +1,17 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { FileText } from 'lucide-react';
-import { buildContractHTML, buildAddOnContractHTML } from '@/lib/contractUtils';
+import { buildContractHTML, buildAddOnContractHTML, buildPrivateContractHTML } from '@/lib/contractUtils';
 
 export default function ContractPDF({ quote, services, materials, sourceQuotes = [], onPreview }) {
   const isAddOn = !!quote.parent_quote_id;
 
   const handleClick = () => {
-    const htmlContent = isAddOn
-      ? buildAddOnContractHTML(quote, services, materials, null)
-      : buildContractHTML(quote, services, materials, null, sourceQuotes);
+    const htmlContent = quote.is_private
+      ? buildPrivateContractHTML(quote, services, materials, null)
+      : isAddOn
+        ? buildAddOnContractHTML(quote, services, materials, null)
+        : buildContractHTML(quote, services, materials, null, sourceQuotes);
     const label = isAddOn ? `Change Order – ${quote.quote_number}` : `Contract – ${quote.quote_number}`;
     if (onPreview) {
       onPreview(htmlContent, label);

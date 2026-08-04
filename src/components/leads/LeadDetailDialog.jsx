@@ -14,6 +14,7 @@ import {
   User, FileText, ExternalLink, Image, Upload, Trash2, Paperclip, Download, ArrowUpRight, Hammer, Inbox, Copy, Check
 } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
 import { format, formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
@@ -417,6 +418,29 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
             />
             {lead.site_visit_date && lead.quote_created_from_site_visit && (
               <span className="text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-medium">Quote Created ✓</span>
+            )}
+          </div>
+
+          {/* Private Lead toggle — drives which contract template is used */}
+          <div className="flex items-center gap-2 mt-3">
+            <Switch
+              id={`lead-private-${lead.id}`}
+              checked={!!lead.is_private}
+              onCheckedChange={async (checked) => {
+                try {
+                  await base44.entities.Lead.update(lead.id, { is_private: checked });
+                  onLeadUpdate();
+                  toast.success(checked ? 'Lead marked private — new quotes will use the TriCoast contract.' : 'Lead no longer private.');
+                } catch (err) {
+                  toast.error('Could not update lead: ' + (err?.message || err));
+                }
+              }}
+            />
+            <Label htmlFor={`lead-private-${lead.id}`} className="text-xs font-medium cursor-pointer">
+              Private Lead
+            </Label>
+            {lead.is_private && (
+              <span className="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-medium">Uses TriCoast contract</span>
             )}
           </div>
 

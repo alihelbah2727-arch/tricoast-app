@@ -598,3 +598,225 @@ ${signatureData ? `
 </body>
 </html>`;
 };
+
+// TriCoast's own private Renovation Contract (vs. the Home Depot Proposal & Agreement above).
+// Used whenever a Lead is flagged as Private — the Quote carries the flag down to contract rendering.
+export const buildPrivateContractHTML = (quote, services, materials, signatureData = null) => {
+const validServices = services.filter(s => s.line_item_name && !s.is_optional);
+const validMaterials = materials.filter(m => m.material);
+const subtotal = quote.subtotal || 0;
+const taxAmount = quote.tax_amount || 0;
+const total = quote.total || 0;
+const taxLabel = getTaxLabel(quote.region);
+const p1 = total * 0.40;
+const p2 = total * 0.40;
+const p3 = total * 0.20;
+
+const contractDateRaw = quote.quote_date || quote.sold_date || new Date().toISOString().split('T')[0];
+let dateStr = '';
+try {
+  dateStr = new Date(contractDateRaw).toLocaleDateString('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' });
+} catch { dateStr = contractDateRaw || ''; }
+
+// Parse "street, city, province, postal" out of customer_address
+const addressParts = (quote.customer_address || '').split(',').map(p => p.trim()).filter(Boolean);
+const street = addressParts[0] || '';
+let city = '';
+let province = quote.region || '';
+let postal = '';
+if (addressParts.length >= 4) {
+  city = addressParts[1] || '';
+  const postalMatch = addressParts[addressParts.length - 1].match(/[A-Z]\d[A-Z]\s?\d[A-Z]\d/);
+  if (postalMatch) postal = postalMatch[0];
+  const provinceCandidate = (addressParts[addressParts.length - 1].replace(postal, '').trim()) || (addressParts[addressParts.length - 2] || '');
+  province = province || provinceCandidate;
+} else if (addressParts.length === 3) {
+  city = addressParts[1] || '';
+  const postalMatch = addressParts[2].match(/[A-Z]\d[A-Z]\s?\d[A-Z]\d/);
+  if (postalMatch) {
+    postal = postalMatch[0];
+    const rest = addressParts[2].replace(postal, '').trim();
+    province = province || rest || '';
+  } else {
+    province = province || addressParts[2] || '';
+  }
+} else if (addressParts.length === 2) {
+  const postalMatch = addressParts[1].match(/[A-Z]\d[A-Z]\s?\d[A-Z]\d/);
+  if (postalMatch) {
+    postal = postalMatch[0];
+    province = province || addressParts[1].replace(postal, '').trim() || '';
+  }
+}
+
+// Description of Work — services + materials
+const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
+const workLines = [];
+validServices.forEach(s => {
+  const d = getDesc(s);
+  const itemLines = d.split('\n').map(l => l.replace(/^[-•]\s*/, '').trim()).filter(Boolean);
+  workLines.push(`• ${s.line_item_name}${itemLines.length ? ': ' + itemLines.join('; ') : ''}`);
+});
+validMaterials.forEach(m => {
+  const qty = m.quantity || 1;
+  workLines.push(`• ${qty}x ${m.material}${m.sku ? ` (${m.sku})` : ''}${m.description ? ' — ' + m.description : ''}`);
+});
+const descriptionOfWork = workLines.join('\n') || 'To be confirmed.';
+const projectDescription = quote.renovation_type || 'Renovation project';
+
+const customerSig = signatureData?.signatureDataUrl || quote.customer_signature || '';
+const customerSigDate = signatureData?.dateSigned || quote.customer_signature_date || '';
+const customerPrintedName = quote.customer_printed_name || quote.customer_name || '';
+const repSig = quote.rep_signature || '';
+const repSigDate = quote.rep_signature_date || '';
+const repName = quote.sales_rep_name || '';
+const estStartDate = quote.job_start_date || quote.site_visit_date || '';
+
+return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset='utf-8'>
+<title>Renovation Contract — TriCoast Renovations</title>
+<style>
+body { font-family: Arial, Helvetica, sans-serif; font-size: 11px; margin: 0; color: #111; background: #fff; }
+.page { padding: 24px 32px; box-sizing: border-box; min-height: 980px; position: relative; }
+.page + .page { page-break-before: always; }
+.page-heading { text-align: center; font-size: 18px; font-weight: 800; letter-spacing: 1px; margin: 6px 0 10px 0; }
+.date-row { text-align: right; font-size: 10px; margin-bottom: 6px; }
+.info-table { width: 100%; border-collapse: collapse; }
+.info-table td { border: 1px solid #000; padding: 4px 6px; vertical-align: top; font-size: 10px; }
+.info-table td.label { background: #f5f5f5; font-weight: 700; font-size: 9px; width: 14%; }
+.section-label { font-size: 9px; font-weight: 800; text-transform: uppercase; margin: 12px 0 3px 0; }
+.desc-box { border: 1px solid #000; padding: 6px 8px; min-height: 56px; font-size: 10px; line-height: 1.45; white-space: pre-wrap; }
+.desc-box.work { min-height: 240px; }
+.totals-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+.totals-table td { border: 1px solid #000; padding: 5px 8px; font-size: 10px; vertical-align: top; }
+.totals-table td.r-label { background: #f5f5f5; font-weight: 700; font-size: 9px; }
+.totals-table td.r-value { text-align: right; }
+.totals-table td.r-total { font-weight: 800; font-size: 12px; text-align: right; background: #f5f5f5; }
+.sig-table { width: 100%; border-collapse: collapse; margin-top: 18px; }
+.sig-table td { border: 1px solid #000; padding: 6px 8px; font-size: 10px; vertical-align: bottom; }
+.sig-table td.label { background: #f5f5f5; font-weight: 700; font-size: 9px; width: 14%; }
+.sig-empty { display: inline-block; border-bottom: 1px solid #000; min-width: 200px; height: 14px; }
+.sig-img { max-height: 36px; max-width: 220px; display: inline-block; vertical-align: bottom; background: #fff; }
+.footer-line { text-align: center; font-size: 10px; margin-top: 14px; padding-top: 6px; border-top: 1px solid #ccc; }
+.see-back { text-align: center; font-size: 9px; font-weight: 800; text-transform: uppercase; margin-top: 6px; letter-spacing: 0.5px; }
+.terms-p { margin: 7px 0; line-height: 1.55; font-size: 10px; text-align: justify; }
+.terms-p strong { font-weight: 700; }
+.initial-line { text-align: right; font-size: 11px; margin-top: 28px; }
+@media print { @page { margin: 0.5in; size: letter; } }
+</style>
+</head>
+<body>
+
+<div class="page">
+<div class="date-row">Page 1 of 2</div>
+<div class="page-heading">RENOVATION CONTRACT</div>
+<div class="date-row">DATE: <strong>${dateStr}</strong></div>
+
+<table class="info-table">
+  <tr>
+    <td class="label">Customer Name:</td>
+    <td colspan="3"><strong>${quote.customer_name || ''}</strong></td>
+    <td class="label">Installation Address:</td>
+    <td colspan="3">${street}${city ? ', ' + city : ''}${province ? ', ' + province : ''}${postal ? ' ' + postal : ''}</td>
+  </tr>
+  <tr>
+    <td class="label">City:</td><td>${city || ''}</td>
+    <td class="label">Province:</td><td>${province || ''}</td>
+    <td class="label">Postal:</td><td>${postal || ''}</td>
+    <td class="label">Home Phone:</td><td>${quote.customer_phone || ''}</td>
+  </tr>
+  <tr>
+    <td class="label">Email:</td><td colspan="3">${quote.customer_email || ''}</td>
+    <td class="label">Mobile:</td><td colspan="3">${quote.customer_phone || ''}</td>
+  </tr>
+</table>
+
+<div class="section-label">General Project Description:</div>
+<div class="desc-box">${projectDescription}</div>
+
+<div class="section-label">Description Of Work:</div>
+<div class="desc-box work">${descriptionOfWork}</div>
+
+<table class="totals-table">
+  <tr>
+    <td class="r-label">Est Start Date:</td>
+    <td class="r-value">${estStartDate || ''}</td>
+    <td class="r-label">Deposit Upon Signing:</td>
+    <td class="r-value">${formatCurrency(p1)}</td>
+    <td class="r-label">Due Upon Start:</td>
+    <td class="r-value">${formatCurrency(p2)}</td>
+    <td class="r-label">Sub Total</td>
+    <td class="r-value">${formatCurrency(subtotal)}</td>
+  </tr>
+  <tr>
+    <td class="r-label">Est Complete Date:</td>
+    <td class="r-value">&nbsp;</td>
+    <td class="r-label">Due Mid-Project:</td>
+    <td class="r-value">${formatCurrency(p2)}</td>
+    <td class="r-label">Due on Completion:</td>
+    <td class="r-value">${formatCurrency(p3)}</td>
+    <td class="r-label">Total</td>
+    <td class="r-total">${formatCurrency(total)}</td>
+  </tr>
+  <tr>
+    <td class="r-label">${taxLabel}:</td>
+    <td class="r-value" colspan="7">${formatCurrency(taxAmount)}</td>
+  </tr>
+</table>
+
+<table class="sig-table">
+  <tr>
+    <td class="label">Customer Signature:</td>
+    <td colspan="3">${customerSig ? `<img class="sig-img" src='${customerSig}' alt='Customer Signature'/>` : '<span class="sig-empty"></span>'}</td>
+    <td class="label">Print Name:</td>
+    <td colspan="2">${customerPrintedName || '<span class="sig-empty"></span>'}</td>
+    <td class="label">Date:</td>
+    <td style="min-width:90px;">${customerSigDate || ''}</td>
+  </tr>
+  <tr>
+    <td class="label">Cera Stone Ltd. Signature</td>
+    <td colspan="3">
+      ${repSig
+        ? `<img class="sig-img" src='${repSig}' alt='Tricoast Signature'/>`
+        : `<span class="sig-empty"></span>${repName ? `<div style="font-size:9px;color:#555;margin-top:4px;">${repName}</div>` : ''}`}
+    </td>
+    <td class="label">Print Name:</td>
+    <td colspan="2">${repName || '<span class="sig-empty"></span>'}</td>
+    <td class="label">Date:</td>
+    <td style="min-width:90px;">${repSigDate || ''}</td>
+  </tr>
+</table>
+
+<div class="footer-line">Tricoast Renovations 10-4 Abacus Road. Brampton, Ontario L6T 5J6 905-669-7298</div>
+<div class="see-back">Please see back for additional terms and conditions</div>
+</div>
+
+<div class="page">
+<div class="page-heading">RENOVATION CONTRACT</div>
+<p class="terms-p">This document constitutes the entire agreement for the purchase of the goods and a service listed on it and supersedes all prior negotiations or representations.</p>
+<p class="terms-p">Your signature on the front of this contract indicates that you accept these terms and conditions.</p>
+
+<p class="terms-p"><strong>Standards of Work</strong> — Tricoast Renovations will perform work in accordance with all local and provincial building standards and codes. We will decline and not undertake any work that is hazardous or that cannot be completed to meet building codes and standards.</p>
+
+<p class="terms-p"><strong>Commencement</strong> — A start date has been estimated for the benefit of planning accordingly for both parties. The precise start date may change slightly, and you will be notified. The customer has the right to cancel once notified of any delay greater than 30 days from the agreed commencement in this contract.</p>
+
+<p class="terms-p"><strong>Changes — Deletions or Additional Work</strong> — The customer may decide to either delete or add to work listed on this contract. In these instances, a Change Work Order will be written up to keep track of these changes and their charges. Additional work must be paid in full at the time of signing the change work order. Credits back to the customer will be adjusted at their next scheduled payment.</p>
+
+<p class="terms-p"><strong>Completion</strong> — The customer agrees to make final payment upon completion of the project. Completion is defined as the time when the area of renovation is substantially complete in materials and labour, and can be used for its intended purpose. Arrangements can be made at completion for the customer to withhold an amount approximately equal to any items and/or work that remains incomplete or any items that have had to be re-ordered due to error or damage, until such time that the remaining items or work can be installed or performed.</p>
+
+<p class="terms-p"><strong>Unforeseen Conditions</strong> — Tricoast Renovations will not be held responsible for any pre-existing or hidden conditions it uncovers during the renovation. Unless noted prior, it will be assumed that the customer's house and property has been constructed according to local codes and standards and is in general good order. Any unforeseen conditions that require alteration for Tricoast Renovations to complete the work contracted in the agreement may be subject to additional charges once brought to the attention of the customer. By way of example, the discovery of termites in walls, thus requiring fumigation or additional framing replacement is an unforeseen condition and may be a chargeable item to the customer.</p>
+
+<p class="terms-p"><strong>Extra Materials</strong> — Tricoast Renovations may deliver to the site more material than required to ensure no shortages in supplies for the workers on site. Unless noted, extra materials above what has been ordered by the customer are the property of Tricoast Renovations and will be removed from the site.</p>
+
+<p class="terms-p"><strong>Warranty</strong> — Tricoast Renovations will warrant for a period of One Year from completion all material and labour listed on this contract and associated Change Work Order. We cannot warrant materials supplied by the customer and not listed on this contract.</p>
+
+<p class="terms-p">You may have other rights under the Consumer Protection Act. 2002. For further information regarding your rights, consult the Ontario Ministry of Government and Consumer Affairs website.</p>
+
+<div class="initial-line">Initial: _______________</div>
+<div class="footer-line">Tricoast Renovations 10-4 Abacus Road. Brampton, Ontario L6T 5J6 905-669-7298</div>
+</div>
+
+</body>
+</html>`;
+};

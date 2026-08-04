@@ -291,6 +291,11 @@
       "type": "boolean",
       "default": true
     },
+    "is_private": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, the contract PDF / signing page uses the TriCoast private contract template instead of the Home Depot Proposal & Agreement. Copied from the source Lead at quote creation; can also be edited directly on the quote."
+    },
     "documentation_status": {
       "type": "string",
       "enum": [
