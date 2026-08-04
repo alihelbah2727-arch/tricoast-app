@@ -144,12 +144,18 @@ export default function SignContract() {
         signatureData = offscreen.toDataURL('image/png');
       }
 
-      await base44.functions.invoke('submitCustomerSignature', {
+      const result = await base44.functions.invoke('submitCustomerSignature', {
         quote_id: id,
         customer_signature: signatureData,
         customer_signature_date: sigDate,
         customer_printed_name: printedName.trim(),
       });
+
+      // Verify the backend actually saved the signature — invoke does not throw on non-200
+      const resultData = result?.data ?? result;
+      if (!resultData?.success || resultData?.error) {
+        throw new Error(resultData?.error || 'The server did not confirm the signature was saved.');
+      }
 
       // Fire notification email — non-blocking, never prevent submission from completing
       const quotePreviewUrl = `${window.location.origin}/quote-preview/${id}`;

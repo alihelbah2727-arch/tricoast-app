@@ -948,6 +948,15 @@ export default function QuoteBuilder() {
     try {
       const quoteData = { ...quoteSnapshot };
       delete quoteData.id; delete quoteData.created_date; delete quoteData.updated_date; delete quoteData.created_by;
+      // Preserve signature / contract upload fields — restoring an old snapshot must not wipe them
+      delete quoteData.customer_signature;
+      delete quoteData.customer_signature_date;
+      delete quoteData.customer_printed_name;
+      delete quoteData.rep_signature;
+      delete quoteData.rep_signature_date;
+      delete quoteData.signed_contract_url;
+      delete quoteData.signed_contract_uploaded_by;
+      delete quoteData.signed_contract_uploaded_date;
       await base44.entities.Quote.update(id, quoteData);
 
       // Replace service lines
