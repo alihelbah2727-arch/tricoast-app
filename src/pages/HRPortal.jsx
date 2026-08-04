@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
-import { Users, HardHat, Shield, FileText, Scale, ArrowRight, BarChart2, ClipboardList, FolderOpen } from 'lucide-react';
+import { Users, HardHat, Shield, FileText, Scale, ArrowRight, BarChart2, ClipboardList, FolderOpen, PenLine } from 'lucide-react';
 import HRStatsPanel from '@/components/hr/HRStatsPanel';
 import OnboardingStatusWidget from '@/components/hr/OnboardingStatusWidget';
+import SignatureEditor from '@/components/settings/SignatureEditor';
 
 const HR_CARDS = [
   {
@@ -85,6 +86,40 @@ export default function HRPortal() {
           {HR_CARDS.map(card => <NavCard key={card.path} {...card} />)}
         </div>
       </section>
+
+      <SignatureSection />
     </div>
+  );
+}
+
+function SignatureSection() {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="space-y-4">
+      <div className="flex items-center gap-2">
+        <PenLine className="w-5 h-5 text-primary" />
+        <h2 className="text-lg font-semibold">Email Signature</h2>
+      </div>
+      <Card className="p-6">
+        {!open ? (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 className="font-medium">Brand Email Signature Builder</h3>
+              <p className="text-sm text-muted-foreground mt-1">
+                Generate aTriCoast-branded email signature with your details — English or French — then copy it into your email client.
+              </p>
+            </div>
+            <button
+              onClick={() => setOpen(true)}
+              className="shrink-0 inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+            >
+              Open Builder <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        ) : (
+          <SignatureEditor />
+        )}
+      </Card>
+    </section>
   );
 }

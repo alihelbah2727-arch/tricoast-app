@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Settings, Plus, Trash2, GripVertical, Save, DollarSign, List, Wrench, RefreshCw, Store, Shield, Bot, GitCompare, PenLine } from 'lucide-react';
+import { Settings, Plus, Trash2, GripVertical, Save, DollarSign, List, Wrench, RefreshCw, Store, Shield, Bot, GitCompare } from 'lucide-react';
 import { toast } from 'sonner';
 import FinancialSettings from '@/components/settings/FinancialSettings';
 import SoftwareUpdatePanel from '@/components/settings/SoftwareUpdatePanel';
@@ -17,7 +17,6 @@ import CompetingQuoteStandardsSettings from '@/components/settings/CompetingQuot
 import SecuritySettings from '@/components/settings/SecuritySettings';
 import IsmRecipientsSettings from '@/components/settings/IsmRecipientsSettings';
 import NotificationCCSettings from '@/components/settings/NotificationCCSettings';
-import SignatureEditor from '@/components/settings/SignatureEditor';
 import { Link } from 'react-router-dom';
 
 const TABS = [
@@ -27,7 +26,6 @@ const TABS = [
   { id: 'stores', label: 'Store Catalog', icon: Store },
   { id: 'notifications', label: 'Notifications', icon: Settings },
   { id: 'competing', label: 'Quote Comparison', icon: GitCompare },
-  { id: 'signature', label: 'Signature', icon: PenLine },
   { id: 'security', label: 'Security', icon: Shield },
   { id: 'agent', label: 'Agent Learning', icon: Bot },
   { id: 'system', label: 'System', icon: RefreshCw },
@@ -203,7 +201,6 @@ export default function SettingsPage() {
         </div>
       )}
       {activeTab === 'competing' && <CompetingQuoteStandardsSettings />}
-      {activeTab === 'signature' && <SignatureEditor />}
       {activeTab === 'security' && (
         <div className="space-y-6">
           <Card className="p-6">
