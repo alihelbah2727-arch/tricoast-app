@@ -65,6 +65,13 @@ Deno.serve(async (req) => {
       status: 'success',
     });
 
+    // Reset engagement tracking so only views from this latest send are counted
+    if (quote_id) {
+      try {
+        await base44.asServiceRole.entities.QuoteView.deleteMany({ quote_id });
+      } catch (_) {}
+    }
+
     return Response.json({ success: true, via: 'resend' });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
