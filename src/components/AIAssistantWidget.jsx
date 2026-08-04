@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
-import { Bot, X, Send, Minimize2, MessageSquare, Loader2, Plus, ChevronLeft, Clock, AlertCircle, LifeBuoy } from 'lucide-react';
+import { Bot, X, Send, Minimize2, MessageSquare, Loader2, Plus, ChevronLeft, Clock, AlertCircle, LifeBuoy, Mic } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 
 const TRICOAST_AGENT = 'tricoast_assistant';
@@ -97,6 +97,65 @@ const SUPPORT_SUGGESTIONS = [
   "Report a bug: page isn't loading",
 ];
 
+// Role-specific one-click Quick Actions. Sending the prompt directly overviews
+// the user's most relevant task surface without typing.
+const ROLE_QUICK_ACTIONS = {
+  admin: [
+    { label: 'Approval Queue', prompt: 'Summarize all pending approvals and what needs attention' },
+    { label: 'Stale Leads', prompt: 'Show stale leads that need follow-up today' },
+    { label: 'Open Tickets', prompt: 'Show all open support tickets' },
+  ],
+  data_admin: [
+    { label: 'Approval Queue', prompt: 'Summarize all pending approvals' },
+    { label: 'Stale Leads', prompt: 'Show stale leads that need follow-up' },
+    { label: 'Open Tickets', prompt: 'Show all open support tickets' },
+  ],
+  sales_manager: [
+    { label: 'Team Snapshot', prompt: "Show my team's performance summary for this week" },
+    { label: 'Pending Pipeline', prompt: 'Which quotes have been pending too long and need a nudge?' },
+    { label: 'Top Performers', prompt: 'Who are the top performers this month?' },
+  ],
+  user: [
+    { label: 'My Pipeline', prompt: 'Show my open leads and quotes needing follow-up' },
+    { label: 'My Commissions', prompt: "What's my commission this month?" },
+    { label: 'Recent Sold', prompt: 'Show my recently sold quotes' },
+  ],
+  scheduling: [
+    { label: 'This Week', prompt: 'What jobs start this week?' },
+    { label: 'Scope Gaps', prompt: 'Any missing trade scopes?' },
+    { label: 'Pending Jobs', prompt: 'Show jobs pending scheduling' },
+  ],
+  finance: [
+    { label: 'Overdue Payments', prompt: 'Show overdue payments' },
+    { label: 'Invoice Approvals', prompt: 'Show pending contractor invoices for approval' },
+    { label: 'Verification Gaps', prompt: 'Any quotes missing payment verification?' },
+  ],
+  po_orderer: [
+    { label: 'Pending POs', prompt: 'Show pending material orders' },
+    { label: 'Overdue ETAs', prompt: 'Any materials with overdue ETAs?' },
+    { label: 'Order This Week', prompt: 'What needs to be ordered this week?' },
+  ],
+  subcontractor: [
+    { label: 'My Jobs', prompt: 'What jobs am I assigned to?' },
+    { label: 'Open Issues', prompt: 'Any open issues on my jobs?' },
+    { label: 'Confirm Materials', prompt: 'Show materials I need to confirm received' },
+  ],
+  project_manager: [
+    { label: 'Open Issues', prompt: 'Show jobs with open issues' },
+    { label: 'Materials Check', prompt: 'Any materials not yet received?' },
+    { label: 'Behind Schedule', prompt: 'Which jobs are behind schedule?' },
+  ],
+  hr: [
+    { label: 'Onboarding', prompt: 'Show employees pending onboarding' },
+    { label: 'Expiring Creds', prompt: 'Any expired credentials or badges?' },
+    { label: 'Compliance', prompt: 'Any compliance issues I should know about?' },
+  ],
+  default: [
+    { label: 'Stale Leads', prompt: 'Show stale leads that need follow-up today' },
+    { label: 'Open Tickets', prompt: 'Show all open support tickets' },
+  ],
+};
+
 function MessageBubble({ message }) {
   const isUser = message.role === 'user';
   const isStreaming = message.tool_calls?.some(tc => ['pending', 'running', 'in_progress'].includes(tc.status));
@@ -167,8 +226,10 @@ export default function AIAssistantWidget() {
   const [userRole, setUserRole] = useState('default');
   const [hasUnread, setHasUnread] = useState(false);
   const [agentName, setAgentName] = useState(TRICOAST_AGENT);
+  const [listening, setListening] = useState(false);
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
+  const recognitionRef = useRef(null);
 
   useEffect(() => {
     base44.auth.me().then(u => { if (u?.role) setUserRole(u.role); }).catch(() => {});
@@ -208,6 +269,24 @@ export default function AIAssistantWidget() {
       startNewConversation();
     }
   }, [open]);
+
+  // Browser-native Speech-to-Text (Chrome/Safari/Edge). No fallback for unsupported browsers — Mic button simply hides.
+  useEffect(() => {
+    const SR = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
+    if (!SR) return;
+    const rec = new SR();
+    rec.continuous = true;
+    rec.interimResults = false;
+    rec.lang = 'en-US';
+    rec.onresult = (e) => {
+      const transcript = Array.from(e.results).map(r => r[0].transcript).join(' ').trim();
+      if (transcript) setInput(prev => (prev ? prev + ' ' : '') + transcript);
+    };
+    rec.onend = () => setListening(false);
+    rec.onerror = () => setListening(false);
+    recognitionRef.current = rec;
+    return () => { try { recognitionRef.current?.stop(); } catch {} };
+  }, []);
 
   const startNewConversation = async (agent = agentName) => {
     setLoading(true);
@@ -263,16 +342,31 @@ export default function AIAssistantWidget() {
     }
   };
 
-  const handleSend = async () => {
-    if (!input.trim() || sending || !conversation) return;
-    const text = input.trim();
+  const sendText = async (text) => {
+    const trimmed = (text || '').trim();
+    if (!trimmed || sending || !conversation) return;
     setInput('');
+    setListening(false);
+    try { recognitionRef.current?.stop(); } catch {}
     setSending(true);
     try {
-      await base44.agents.addMessage(conversation, { role: 'user', content: text });
+      await base44.agents.addMessage(conversation, { role: 'user', content: trimmed });
     } catch (e) {
       console.error('addMessage failed:', e);
       setSending(false);
+    }
+  };
+
+  const handleSend = () => sendText(input);
+
+  const toggleListening = () => {
+    const rec = recognitionRef.current;
+    if (!rec) return;
+    if (listening) {
+      try { rec.stop(); } catch {}
+      setListening(false);
+    } else {
+      try { rec.start(); setListening(true); } catch {}
     }
   };
 
@@ -281,6 +375,8 @@ export default function AIAssistantWidget() {
   };
 
   const suggestions = agentName === SUPPORT_AGENT ? SUPPORT_SUGGESTIONS : (ROLE_SUGGESTIONS[userRole] || ROLE_SUGGESTIONS.default);
+  const quickActions = agentName === SUPPORT_AGENT ? [] : (ROLE_QUICK_ACTIONS[userRole] || ROLE_QUICK_ACTIONS.default);
+  const supportsVoice = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
   const isStreaming = sending || messages.some(m => m.tool_calls?.some(tc => ['pending', 'running', 'in_progress'].includes(tc.status)));
 
   return (
@@ -343,6 +439,21 @@ export default function AIAssistantWidget() {
             </div>
           </div>
 
+          {view === 'chat' && quickActions.length > 0 && !loading && !error && (
+            <div className="flex gap-1.5 overflow-x-auto px-3 py-2 border-b bg-muted/30 shrink-0" style={{ scrollbarWidth: 'thin' }}>
+              {quickActions.map(qa => (
+                <button
+                  key={qa.label}
+                  onClick={() => sendText(qa.prompt)}
+                  disabled={isStreaming}
+                  className="shrink-0 text-xs px-2.5 py-1 rounded-full bg-primary/10 text-primary hover:bg-primary/20 disabled:opacity-40 transition-colors whitespace-nowrap"
+                >
+                  {qa.label}
+                </button>
+              ))}
+            </div>
+          )}
+
           {view === 'history' ? (
             <ConversationList conversations={conversations} loading={historyLoading} onSelect={selectConversation} onNew={startNewConversation} />
           ) : (
@@ -395,12 +506,26 @@ export default function AIAssistantWidget() {
                     value={input}
                     onChange={e => setInput(e.target.value)}
                     onKeyDown={handleKeyDown}
-                    placeholder="Ask anything..."
+                    placeholder={listening ? "Listening…" : "Ask anything…"}
                     rows={1}
                     disabled={isStreaming || loading || !!error}
                     className="flex-1 resize-none text-sm border border-input rounded-xl px-3 py-2 focus:outline-none focus:ring-1 focus:ring-ring bg-background max-h-24 disabled:opacity-50"
                     style={{ lineHeight: '1.4' }}
                   />
+                  {supportsVoice && (
+                    <button
+                      type="button"
+                      onClick={toggleListening}
+                      title={listening ? 'Stop listening' : 'Speak to type'}
+                      className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-all ${
+                        listening
+                          ? 'bg-red-500 text-white animate-pulse'
+                          : 'bg-muted text-muted-foreground hover:bg-muted/70'
+                      }`}
+                    >
+                      <Mic className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                   <button
                     onClick={handleSend}
                     disabled={!input.trim() || isStreaming || loading || !!error}
