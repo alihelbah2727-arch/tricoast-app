@@ -25,6 +25,8 @@ import JobTimeline from '@/components/contractors/JobTimeline';
 import DocumentExpiryBanner from '@/components/contractors/DocumentExpiryBanner';
 import InvoiceSubmission from '@/components/contractors/InvoiceSubmission';
 import JobRoughMaterials from '@/components/contractors/JobRoughMaterials';
+import ContractorJobDetail from '@/components/contractors/ContractorJobDetail';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
 const SCOPE_COLORS = {
   Labour: { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200', dot: 'bg-amber-500' },
@@ -43,8 +45,7 @@ const STATUS_CONFIG = {
 
 
 
-function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs, contractorLookupName, contractorEmail, resolvedSubcontractor, uploadingQuoteId, handlePhotoUpload, handleDeletePhoto, setPreviewScope, handleToggleRequired }) {
-  const [expanded, setExpanded] = useState(false);
+function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs, contractorLookupName, contractorEmail, resolvedSubcontractor, uploadingQuoteId, handlePhotoUpload, handleDeletePhoto, setPreviewScope, handleToggleRequired, onSelect }) {
   const [accepting, setAccepting] = useState(false);
   const queryClient = useQueryClient();
 
@@ -91,7 +92,7 @@ function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs
       {/* Compact Header — always visible */}
       <button
         className="w-full text-left px-5 py-4 flex items-center justify-between gap-3 hover:bg-muted/20 transition-colors"
-        onClick={() => setExpanded(e => !e)}
+        onClick={() => onSelect(quote.id)}
       >
         <div className="flex items-center gap-3 flex-1 min-w-0">
           <div className="flex-1 min-w-0">
@@ -162,174 +163,10 @@ function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs
               <span className="flex items-center gap-0.5"><Camera className="w-3 h-3" />{quotePhotos.length}</span>
             )}
           </div>
-          {expanded ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+          <ChevronDown className="w-4 h-4 text-muted-foreground rotate-[-90deg]" />
         </div>
       </button>
 
-      {/* Expanded Detail */}
-      {expanded && (
-        <div className="border-t">
-          {/* Scope Items */}
-          <div className="divide-y">
-            {assignedTrades.map(trade => {
-              const tradeColor = SCOPE_COLORS[trade] || SCOPE_COLORS['Labour'];
-              const tradeItems = items.filter(s => {
-                const cat = s.service_type || s.category || '';
-                if (trade === 'Labour') return !['Plumbing', 'Electrical', 'HVAC'].includes(cat);
-                return cat === trade;
-              });
-              const descField = trade === 'Labour' ? 'labour_description' : trade === 'Plumbing' ? 'plumbing_description' : trade === 'Electrical' ? 'electrical_description' : 'hvac_description';
-              return (
-                <div key={trade} className="px-5 py-4">
-                  <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border mb-3 ${tradeColor.bg} ${tradeColor.text} ${tradeColor.border}`}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${tradeColor.dot}`} />
-                    {trade} Scope
-                  </div>
-                  {tradeItems.length === 0 ? (
-                    <p className="text-sm text-muted-foreground italic">No scope items for this trade.</p>
-                  ) : (
-                    <div className="space-y-2">
-                      {tradeItems.map((item, i) => {
-                        const desc = item[descField] || item.description || item.scope_description;
-                        return (
-                          <div key={item.id || i} className="flex items-start justify-between gap-3">
-                            <div className="flex-1 min-w-0">
-                              {desc && <p className="text-sm text-foreground leading-relaxed">{desc}</p>}
-                              {item.contractor_notes && (
-                                <div className="mt-1 px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-md text-sm text-amber-800">
-                                  <span className="font-semibold">Notes: </span>{item.contractor_notes}
-                                </div>
-                              )}
-                            </div>
-                            {item.quantity > 1 && <span className="text-xs text-muted-foreground shrink-0">Qty: {item.quantity}</span>}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Materials & Rough Materials */}
-          {quoteMaterials.length > 0 && (
-            <div className="px-5 py-4 border-t bg-slate-50/60">
-              <div className="flex items-center gap-2 mb-3">
-                <Package className="w-4 h-4 text-slate-500" />
-                <span className="text-sm font-semibold text-slate-700">Materials & Rough Materials</span>
-                <span className="text-xs text-muted-foreground">({quoteMaterials.filter(m => m.received_on_site).length}/{quoteMaterials.length} received)</span>
-              </div>
-              <div className="space-y-2">
-                {quoteMaterials.map(mat => (
-                  <div key={mat.id} className={`flex items-center gap-3 px-3 py-2 rounded-lg border transition-colors ${mat.received_on_site ? 'bg-emerald-50 border-emerald-200' : 'bg-white border-border'}`}>
-                    <Checkbox checked={!!mat.received_on_site} onCheckedChange={(checked) => handleMaterialReceived(mat.id, checked)} />
-                    <div className="flex-1 min-w-0">
-                      <span className={`text-sm font-medium ${mat.received_on_site ? 'line-through text-muted-foreground' : 'text-foreground'}`}>{mat.material}</span>
-                      {mat.description && <p className="text-xs text-muted-foreground truncate">{mat.description}</p>}
-                    </div>
-                    {mat.quantity > 1 && <span className="text-xs text-muted-foreground shrink-0">Qty: {mat.quantity}</span>}
-                    {!mat.received_on_site && mat.eta && (
-                      <span className="text-xs text-blue-600 font-medium shrink-0">ETA: {mat.eta}</span>
-                    )}
-                    {!mat.received_on_site && (
-                      <button
-                        onClick={() => handleToggleRequired(mat.id, mat.is_required)}
-                        className={`shrink-0 text-xs px-1.5 py-0.5 rounded border font-medium transition-colors ${mat.is_required ? 'bg-red-50 border-red-300 text-red-600 hover:bg-red-100' : 'bg-muted border-border text-muted-foreground hover:bg-muted/80'}`}
-                        title={mat.is_required ? 'Unmark as required' : 'Mark as required'}
-                      >
-                        {mat.is_required ? '★ Required' : '☆ Required'}
-                      </button>
-                    )}
-                    {mat.received_on_site && <span className="text-xs font-medium text-emerald-600 shrink-0">Received ✓</span>}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Rough Materials List */}
-          <div className="px-5 pt-2 pb-1 border-t bg-slate-50/60">
-            <JobRoughMaterials quoteId={quote.id} />
-          </div>
-
-          {/* Photos */}
-          <div className="px-5 py-4 border-t">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <Camera className="w-4 h-4 text-slate-500" />
-                <span className="text-sm font-semibold text-slate-700">Site Photos</span>
-                {quotePhotos.length > 0 && <span className="text-xs text-muted-foreground">({quotePhotos.length})</span>}
-              </div>
-              <label className="cursor-pointer">
-                <input type="file" accept="image/*" multiple className="hidden" onChange={e => handlePhotoUpload(quote.id, e.target.files)} disabled={isUploading} />
-                <Button variant="outline" size="sm" className="gap-1.5 text-xs pointer-events-none" asChild>
-                  <span>
-                    {isUploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
-                    {isUploading ? 'Uploading...' : 'Upload Photo'}
-                  </span>
-                </Button>
-              </label>
-            </div>
-            {quotePhotos.length === 0 ? (
-              <p className="text-xs text-muted-foreground">No photos uploaded yet.</p>
-            ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
-                {quotePhotos.map(photo => (
-                  <div key={photo.id} className="relative group rounded-lg overflow-hidden border border-border aspect-square bg-muted">
-                    <img src={photo.file_url} alt={photo.file_name} className="w-full h-full object-cover" />
-                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                      <a href={photo.file_url} target="_blank" rel="noopener noreferrer">
-                        <Button variant="secondary" size="icon" className="h-7 w-7"><ExternalLink className="w-3.5 h-3.5" /></Button>
-                      </a>
-                      <Button variant="destructive" size="icon" className="h-7 w-7" onClick={() => handleDeletePhoto(photo.id)}>
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Issue / Deficiency Reporting */}
-          <JobIssueReporter
-            quoteId={quote.id}
-            quoteNumber={quote.quote_number}
-            customerName={quote.customer_name}
-            contractorEmail={contractorEmail}
-            contractorName={contractorLookupName}
-          />
-
-          {/* Job Completion Checklist */}
-          <JobCompletionChecklist quoteId={quote.id} quoteNumber={quote.quote_number} customerName={quote.customer_name} contractorEmail={contractorEmail} contractorName={contractorLookupName} quote={quote} />
-
-          {/* Daily Work Log */}
-          <DailyWorkLog
-            quoteId={quote.id}
-            quoteNumber={quote.quote_number}
-            assignedTrades={assignedTrades}
-            contractorEmail={contractorEmail}
-            contractorName={contractorLookupName}
-          />
-
-          {/* Installer Assignment */}
-          <JobInstallerAssigner quote={quote} assignedTrades={assignedTrades} resolvedSubcontractor={resolvedSubcontractor} />
-
-          {/* Project Documents */}
-          <JobDocuments quoteId={quote.id} quoteNumber={quote.quote_number} contractorEmail={contractorEmail} />
-
-          {/* Job Messages Thread */}
-          <JobNotesThread quoteId={quote.id} quoteNumber={quote.quote_number} />
-
-          {/* Footer */}
-          <div className="px-5 py-3 bg-muted/20 border-t flex flex-wrap gap-4 text-xs text-muted-foreground">
-            {quote.store_name && <span>Store: <strong className="text-foreground">{quote.store_name}</strong></span>}
-            {quote.sales_rep_name && <span>Sales Rep: <strong className="text-foreground">{quote.sales_rep_name}</strong></span>}
-            {quote.sales_rep_phone && <span>📞 {quote.sales_rep_phone}</span>}
-          </div>
-        </div>
-      )}
     </Card>
   );
 }
@@ -343,6 +180,7 @@ export default function ContractorDashboard() {
   const [search, setSearch] = useState('');
   const [tradeFilter, setTradeFilter] = useState('all');
   const [renoFilter, setRenoFilter] = useState('all');
+  const [selectedQuoteId, setSelectedQuoteId] = useState(null);
 
   const { data: resolvedSubcontractor } = useQuery({
     queryKey: ['subcontractor-for-user', user?.email, user?.full_name],
@@ -449,7 +287,9 @@ export default function ContractorDashboard() {
 
   const isLoading = loadingItems || loadingQuotes || loadingMaterials;
 
-  const sharedCardProps = { assignedItems, allMaterials, allAttachments, scopeLogs, contractorLookupName, contractorEmail, resolvedSubcontractor, uploadingQuoteId, handlePhotoUpload, handleDeletePhoto, setPreviewScope, handleToggleRequired };
+  const sharedCardProps = { assignedItems, allMaterials, allAttachments, scopeLogs, contractorLookupName, contractorEmail, resolvedSubcontractor, uploadingQuoteId, handlePhotoUpload, handleDeletePhoto, setPreviewScope, handleToggleRequired, onSelect: setSelectedQuoteId };
+
+  const selectedQuote = quotes.find(q => q.id === selectedQuoteId) || null;
 
   if (isLoading) {
     return (
@@ -615,6 +455,22 @@ export default function ContractorDashboard() {
           )}
         </>
       )}
+
+      {/* Job Detail Side Panel */}
+      <Sheet open={!!selectedQuote} onOpenChange={(o) => !o && setSelectedQuoteId(null)}>
+        {selectedQuote && (
+          <SheetContent side="right" className="w-full sm:max-w-2xl p-0 flex flex-col">
+            <SheetHeader className="px-5 py-3 border-b">
+              <SheetTitle className="text-sm">
+                Job Details · <span className="font-mono">{selectedQuote.quote_number}</span>
+              </SheetTitle>
+            </SheetHeader>
+            <div className="flex-1 overflow-y-auto">
+              <ContractorJobDetail quote={selectedQuote} {...sharedCardProps} />
+            </div>
+          </SheetContent>
+        )}
+      </Sheet>
     </div>
   );
 }
