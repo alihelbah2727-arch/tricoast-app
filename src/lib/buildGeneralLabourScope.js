@@ -80,9 +80,10 @@ export function buildGeneralLabourScopeHtml(quote, services = [], materials = []
     return `<div style="font-weight:700; margin:12px 0 6px 0;">Allowances</div><ul style="margin:0 0 10px 18px; padding:0;">${items}</ul>`;
   })();
 
-  const notesHtml = quote.notes
-    ? `<div style="margin:20px 0; padding:12px; border:1px solid #ddd; background:#f9f9f9; font-size:14px;"><strong>Notes:</strong><br>${quote.notes.replace(/\n/g, '<br>')}</div>`
-    : '';
+  const notesHtml = [
+    quote.notes && `<div style="margin:20px 0; padding:12px; border:1px solid #ddd; background:#f9f9f9; font-size:14px;"><strong>Notes:</strong><br>${quote.notes.replace(/\n/g, '<br>')}</div>`,
+    quote.after_sold_notes && `<div style="margin:20px 0; padding:12px; border:1px solid #ddd; background:#f9f9f9; font-size:14px;"><strong>After Sold Notes:</strong><br>${quote.after_sold_notes.replace(/\n/g, '<br>')}</div>`,
+  ].filter(Boolean).join('');
 
   const quoteDate = quote.quote_date ? format(new Date(quote.quote_date), 'MMMM d, yyyy') : '';
 
