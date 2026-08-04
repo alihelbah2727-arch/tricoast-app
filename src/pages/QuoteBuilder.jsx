@@ -285,7 +285,7 @@ export default function QuoteBuilder() {
   }, []);
 
   // Define saveQuote early (before useAutoSave) as a useCallback to avoid reference issues
-  const saveQuote = useCallback(async () => {
+  const saveQuote = useCallback(async (isAutoSave = false) => {
     if (saving) return false; // prevent concurrent saves
     const errors = [];
     if (!quote.customer_name) errors.push('Customer name is required');
@@ -300,8 +300,11 @@ export default function QuoteBuilder() {
     if (serviceItems.length === 0) errors.push('At least one service line item is required');
 
     if (errors.length > 0) {
-      setValidationErrors(errors);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      // Background autosave skips validation pop-ups — just wait for required fields
+      if (!isAutoSave) {
+        setValidationErrors(errors);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
       return false;
     }
     setValidationErrors([]);
@@ -422,7 +425,7 @@ export default function QuoteBuilder() {
       }
 
       setHasUnsavedChanges(false);
-      toast.success('Quote saved successfully');
+      if (!isAutoSave) toast.success('Quote saved successfully');
 
       if (isNew) {
         navigate(`/quote/${quoteId}`, { replace: true });
@@ -1021,14 +1024,13 @@ export default function QuoteBuilder() {
     toast.success(`Loaded template: ${template.name}`);
   };
 
-  // Auto-save disabled
-  // const autoSaveStatus = useAutoSave(
-  //   !isNew && hasUnsavedChanges,
-  //   saveQuote,
-  //   3000,
-  //   [quote, serviceItems, materialItems, report]
-  // );
-  const autoSaveStatus = 'idle';
+  // Auto-save: silently persists drafts on existing quotes so work isn't lost
+  const autoSaveStatus = useAutoSave(
+    !isNew && hasUnsavedChanges,
+    () => saveQuote(true),
+    5000,
+    [quote, serviceItems, materialItems, report]
+  );
 
   if (!isNew && loadingQuote) {
     return (
