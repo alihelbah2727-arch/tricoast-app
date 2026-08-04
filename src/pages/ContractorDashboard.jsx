@@ -212,12 +212,12 @@ function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs
             })}
           </div>
 
-          {/* Materials */}
+          {/* Materials & Rough Materials */}
           {quoteMaterials.length > 0 && (
             <div className="px-5 py-4 border-t bg-slate-50/60">
               <div className="flex items-center gap-2 mb-3">
                 <Package className="w-4 h-4 text-slate-500" />
-                <span className="text-sm font-semibold text-slate-700">Materials</span>
+                <span className="text-sm font-semibold text-slate-700">Materials & Rough Materials</span>
                 <span className="text-xs text-muted-foreground">({quoteMaterials.filter(m => m.received_on_site).length}/{quoteMaterials.length} received)</span>
               </div>
               <div className="space-y-2">
@@ -247,6 +247,11 @@ function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs
               </div>
             </div>
           )}
+
+          {/* Rough Materials List */}
+          <div className="px-5 pt-2 pb-1 border-t bg-slate-50/60">
+            <JobRoughMaterials quoteId={quote.id} />
+          </div>
 
           {/* Photos */}
           <div className="px-5 py-4 border-t">
@@ -310,9 +315,6 @@ function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs
 
           {/* Installer Assignment */}
           <JobInstallerAssigner quote={quote} assignedTrades={assignedTrades} resolvedSubcontractor={resolvedSubcontractor} />
-
-          {/* Rough Materials */}
-          <JobRoughMaterials quoteId={quote.id} />
 
           {/* Project Documents */}
           <JobDocuments quoteId={quote.id} quoteNumber={quote.quote_number} contractorEmail={contractorEmail} />
