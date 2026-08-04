@@ -204,6 +204,18 @@
       "type": "string",
       "description": "Email of the project manager assigned to this renovation"
     },
+    "senior_project_manager_name": {
+      "type": "string",
+      "description": "Name of the senior project manager assigned to this renovation"
+    },
+    "senior_project_manager_email": {
+      "type": "string",
+      "description": "Email of the senior project manager assigned to this renovation"
+    },
+    "projected_duration": {
+      "type": "string",
+      "description": "Free-text projected job duration (e.g. '5 days', '1-2 weeks')"
+    },
     "quote_date": {
       "type": "string",
       "format": "date"
