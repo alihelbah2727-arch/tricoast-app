@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Bot, X, Send, Minimize2, MessageSquare, Loader2, Plus, ChevronLeft, Clock, AlertCircle, LifeBuoy, Mic } from 'lucide-react';
-import ReactMarkdown from 'react-markdown';
+import AssistantMarkdown from '@/components/ai-assistant/AssistantMarkdown';
 
 const TRICOAST_AGENT = 'tricoast_assistant';
 const SUPPORT_AGENT = 'support_agent';
@@ -173,7 +173,7 @@ function MessageBubble({ message }) {
       }`}>
         {isUser
           ? <p className="whitespace-pre-wrap">{message.content}</p>
-          : <ReactMarkdown className="prose prose-sm max-w-none text-sm [&_p]:mb-1 [&_ul]:mt-1 [&_li]:text-sm [&_strong]:font-semibold">{message.content || ''}</ReactMarkdown>
+          : <AssistantMarkdown content={message.content || ''} />
         }
         {isStreaming && (
           <div className="flex items-center gap-1.5 mt-1.5 text-xs text-muted-foreground">
