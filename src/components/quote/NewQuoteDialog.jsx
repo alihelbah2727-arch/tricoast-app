@@ -155,6 +155,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
         store_number: newLead.store_number || undefined,
         store_name: newLead.store_name || undefined,
         source: isPrivateLead ? 'Private Lead' : undefined,
+        is_private: isPrivateLead,
         assigned_to_email: user?.email,
         assigned_to_name: user?.full_name,
         status: 'In Progress',
