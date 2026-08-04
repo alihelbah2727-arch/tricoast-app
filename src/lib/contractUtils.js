@@ -677,27 +677,27 @@ return `<!DOCTYPE html>
 <meta charset='utf-8'>
 <title>Renovation Contract — TriCoast Renovations</title>
 <style>
-body { font-family: Arial, Helvetica, sans-serif; font-size: 11px; margin: 0; color: #111; background: #fff; }
-.page { padding: 24px 32px; box-sizing: border-box; min-height: 980px; position: relative; }
-.page + .page { page-break-before: always; }
-.page-heading { text-align: center; font-size: 18px; font-weight: 800; letter-spacing: 1px; margin: 6px 0 10px 0; }
-.date-row { text-align: right; font-size: 10px; margin-bottom: 6px; }
-.info-table { width: 100%; border-collapse: collapse; }
-.info-table td { border: 1px solid #000; padding: 4px 6px; vertical-align: top; font-size: 10px; }
-.info-table td.label { background: #f5f5f5; font-weight: 700; font-size: 9px; width: 14%; }
-.section-label { font-size: 9px; font-weight: 800; text-transform: uppercase; margin: 12px 0 3px 0; }
-.desc-box { border: 1px solid #000; padding: 6px 8px; min-height: 56px; font-size: 10px; line-height: 1.45; white-space: pre-wrap; }
-.desc-box.work { min-height: 240px; }
-.totals-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-.totals-table td { border: 1px solid #000; padding: 5px 8px; font-size: 10px; vertical-align: top; }
-.totals-table td.r-label { background: #f5f5f5; font-weight: 700; font-size: 9px; }
-.totals-table td.r-value { text-align: right; }
-.totals-table td.r-total { font-weight: 800; font-size: 12px; text-align: right; background: #f5f5f5; }
-.sig-table { width: 100%; border-collapse: collapse; margin-top: 18px; }
-.sig-table td { border: 1px solid #000; padding: 6px 8px; font-size: 10px; vertical-align: bottom; }
-.sig-table td.label { background: #f5f5f5; font-weight: 700; font-size: 9px; width: 14%; }
-.sig-empty { display: inline-block; border-bottom: 1px solid #000; min-width: 200px; height: 14px; }
-.sig-img { max-height: 36px; max-width: 220px; display: inline-block; vertical-align: bottom; background: #fff; }
+body { font-family: Arial, Helvetica, sans-serif; font-size: 10px; margin: 0; color: #111; background: #fff; }
+  .page { padding: 18px 22px; box-sizing: border-box; min-height: 980px; max-width: 6.8in; margin: 0 auto; position: relative; }
+  .page + .page { page-break-before: always; }
+  .page-heading { text-align: center; font-size: 16px; font-weight: 800; letter-spacing: 0.5px; margin: 4px 0 8px 0; }
+  .date-row { text-align: right; font-size: 9px; margin-bottom: 4px; }
+  .info-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .info-table td { border: 1px solid #000; padding: 3px 5px; vertical-align: top; font-size: 9px; word-wrap: break-word; }
+  .info-table td.label { background: #f5f5f5; font-weight: 700; font-size: 8px; width: 14%; }
+  .section-label { font-size: 8px; font-weight: 800; text-transform: uppercase; margin: 10px 0 2px 0; }
+  .desc-box { border: 1px solid #000; padding: 5px 6px; min-height: 40px; font-size: 9px; line-height: 1.4; white-space: pre-wrap; word-break: break-word; }
+  .desc-box.work { min-height: 200px; }
+  .totals-table { width: 100%; border-collapse: collapse; margin-top: 8px; table-layout: fixed; }
+  .totals-table td { border: 1px solid #000; padding: 4px 5px; vertical-align: top; }
+  .totals-table td .tl { font-size: 7px; font-weight: 700; text-transform: uppercase; color: #555; display: block; margin-bottom: 2px; }
+  .totals-table td .tv { font-size: 11px; font-weight: 600; text-align: right; display: block; }
+  .totals-table td.r-total .tv { font-weight: 800; font-size: 13px; }
+  .sig-table { width: 100%; border-collapse: collapse; margin-top: 14px; table-layout: fixed; }
+  .sig-table td { border: 1px solid #000; padding: 5px 6px; font-size: 9px; vertical-align: bottom; word-wrap: break-word; }
+  .sig-table td.label { background: #f5f5f5; font-weight: 700; font-size: 8px; width: 14%; }
+  .sig-empty { display: inline-block; border-bottom: 1px solid #000; min-width: 120px; height: 12px; }
+  .sig-img { max-height: 30px; max-width: 160px; display: inline-block; vertical-align: bottom; background: #fff; }
 .footer-line { text-align: center; font-size: 10px; margin-top: 14px; padding-top: 6px; border-top: 1px solid #ccc; }
 .see-back { text-align: center; font-size: 9px; font-weight: 800; text-transform: uppercase; margin-top: 6px; letter-spacing: 0.5px; }
 .terms-p { margin: 7px 0; line-height: 1.55; font-size: 10px; text-align: justify; }
@@ -740,28 +740,20 @@ body { font-family: Arial, Helvetica, sans-serif; font-size: 11px; margin: 0; co
 
 <table class="totals-table">
   <tr>
-    <td class="r-label">Est Start Date:</td>
-    <td class="r-value">${estStartDate || ''}</td>
-    <td class="r-label">Deposit Upon Signing:</td>
-    <td class="r-value">${formatCurrency(p1)}</td>
-    <td class="r-label">Due Upon Start:</td>
-    <td class="r-value">${formatCurrency(p2)}</td>
-    <td class="r-label">Sub Total</td>
-    <td class="r-value">${formatCurrency(subtotal)}</td>
+    <td><span class="tl">Est Start Date</span><span class="tv" style="text-align:left;">${estStartDate || '—'}</span></td>
+    <td><span class="tl">Deposit Upon Signing</span><span class="tv">${formatCurrency(p1)}</span></td>
+    <td><span class="tl">Due Upon Start</span><span class="tv">${formatCurrency(p2)}</span></td>
+    <td><span class="tl">Sub Total</span><span class="tv">${formatCurrency(subtotal)}</span></td>
   </tr>
   <tr>
-    <td class="r-label">Est Complete Date:</td>
-    <td class="r-value">&nbsp;</td>
-    <td class="r-label">Due Mid-Project:</td>
-    <td class="r-value">${formatCurrency(p2)}</td>
-    <td class="r-label">Due on Completion:</td>
-    <td class="r-value">${formatCurrency(p3)}</td>
-    <td class="r-label">Total</td>
-    <td class="r-total">${formatCurrency(total)}</td>
+    <td><span class="tl">Est Complete Date</span><span class="tv" style="text-align:left;">—</span></td>
+    <td><span class="tl">Due Mid-Project</span><span class="tv">${formatCurrency(p2)}</span></td>
+    <td><span class="tl">Due on Completion</span><span class="tv">${formatCurrency(p3)}</span></td>
+    <td class="r-total"><span class="tl">Total</span><span class="tv">${formatCurrency(total)}</span></td>
   </tr>
   <tr>
-    <td class="r-label">${taxLabel}:</td>
-    <td class="r-value" colspan="7">${formatCurrency(taxAmount)}</td>
+    <td colspan="2"><span class="tl">${taxLabel}</span><span class="tv" style="text-align:left;">${formatCurrency(taxAmount)}</span></td>
+    <td colspan="2"><span class="tl">&nbsp;</span><span class="tv">&nbsp;</span></td>
   </tr>
 </table>
 
