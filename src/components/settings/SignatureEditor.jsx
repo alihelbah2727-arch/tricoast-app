@@ -3,7 +3,8 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Copy, Loader2 } from 'lucide-react';
+import { base44 } from '@/api/base44Client';
+import { Copy, Loader2, Send } from 'lucide-react';
 
 // The three company logos live as inline base64 in the source HTML editor.
 // We pull them from that file at load time so the copied signature works in any email client
@@ -107,6 +108,9 @@ export default function SignatureEditor() {
   const [showHD, setShowHD] = useState(true);
   const [showCera, setShowCera] = useState(true);
   const [copyStatus, setCopyStatus] = useState('');
+  const [recipient, setRecipient] = useState('');
+  const [sending, setSending] = useState(false);
+  const [sendStatus, setSendStatus] = useState('');
   const previewRef = useRef(null);
 
   useEffect(() => {
@@ -169,6 +173,31 @@ export default function SignatureEditor() {
       }
     }
     setTimeout(() => setCopyStatus(''), 4000);
+  };
+
+  const sendSignature = async () => {
+    const to = recipient.trim();
+    if (!to) {
+      setSendStatus('Enter a recipient email.');
+      return;
+    }
+    if (!signatureHTML) return;
+    setSending(true);
+    setSendStatus('');
+    try {
+      await base44.integrations.Core.SendEmail({
+        to,
+        subject: 'Your TriCoast Email Signature',
+        body: `<p>Here is your new email signature. Copy and paste it into your email client’s signature settings:</p>${signatureHTML}`,
+      });
+      setSendStatus(`Sent to ${to}`);
+      setRecipient('');
+    } catch (e) {
+      setSendStatus('Failed to send — recipient must be a registered app user.');
+    } finally {
+      setSending(false);
+      setTimeout(() => setSendStatus(''), 6000);
+    }
   };
 
   return (
@@ -268,6 +297,28 @@ export default function SignatureEditor() {
             {logosReady ? 'Copy Signature (HTML)' : 'Loading logos...'}
           </Button>
           {copyStatus && <div className="text-xs text-emerald-600 mt-2 text-center">{copyStatus}</div>}
+
+          <div className="mt-4 pt-4 border-t">
+            <Label className="block text-[11px] font-bold text-muted-foreground uppercase tracking-wide mb-1">Send to a recipient (registered app user)</Label>
+            <div className="flex gap-2">
+              <Input
+                type="email"
+                value={recipient}
+                onChange={(e) => setRecipient(e.target.value)}
+                placeholder="name@tricoastrenos.com"
+                disabled={sending || !logosReady}
+              />
+              <Button variant="outline" onClick={sendSignature} disabled={sending || !logosReady} className="gap-2 shrink-0">
+                {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                Send
+              </Button>
+            </div>
+            {sendStatus && (
+              <div className={`text-xs mt-2 text-center ${sendStatus.startsWith('Sent') ? 'text-emerald-600' : 'text-red-600'}`}>
+                {sendStatus}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Preview */}
