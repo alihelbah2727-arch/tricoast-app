@@ -680,6 +680,8 @@ return `<!DOCTYPE html>
 body { font-family: Arial, Helvetica, sans-serif; font-size: 10px; margin: 0; color: #111; background: #fff; }
   .page { padding: 18px 22px; box-sizing: border-box; min-height: 980px; max-width: 6.8in; margin: 0 auto; position: relative; }
   .page + .page { page-break-before: always; }
+  .logo-block { text-align: center; margin: 2px 0 4px 0; }
+  .logo-block img { max-height: 60px; max-width: 240px; display: inline-block; }
   .page-heading { text-align: center; font-size: 16px; font-weight: 800; letter-spacing: 0.5px; margin: 4px 0 8px 0; }
   .date-row { text-align: right; font-size: 9px; margin-bottom: 4px; }
   .info-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
@@ -710,6 +712,7 @@ body { font-family: Arial, Helvetica, sans-serif; font-size: 10px; margin: 0; co
 
 <div class="page">
 <div class="date-row">Page 1 of 2</div>
+<div class="logo-block"><img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/4ab1bf21d_image.png" alt="Tricoast Renovations"/></div>
 <div class="page-heading">RENOVATION CONTRACT</div>
 <div class="date-row">DATE: <strong>${dateStr}</strong></div>
 
@@ -785,6 +788,7 @@ body { font-family: Arial, Helvetica, sans-serif; font-size: 10px; margin: 0; co
 </div>
 
 <div class="page">
+<div class="logo-block"><img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/4ab1bf21d_image.png" alt="Tricoast Renovations"/></div>
 <div class="page-heading">RENOVATION CONTRACT</div>
 <p class="terms-p">This document constitutes the entire agreement for the purchase of the goods and a service listed on it and supersedes all prior negotiations or representations.</p>
 <p class="terms-p">Your signature on the front of this contract indicates that you accept these terms and conditions.</p>
