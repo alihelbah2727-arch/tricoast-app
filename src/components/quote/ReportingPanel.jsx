@@ -42,11 +42,11 @@ export default function ReportingPanel({ report, setReport, readOnly = false }) 
         </div>
       )}
 
-      {/* Lead ID — editable even after the quote is sold */}
+      {/* Lead ID */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <Label className="text-xs text-muted-foreground mb-1.5 block">Lead ID</Label>
-          <Input value={report.lead_id || ''} onChange={e => setReport(prev => ({ ...prev, lead_id: e.target.value }))} placeholder="Lead reference ID" />
+          <Input value={report.lead_id || ''} onChange={e => set('lead_id', e.target.value)} placeholder="Lead reference ID" readOnly={readOnly} disabled={readOnly} />
         </div>
       </div>
 
