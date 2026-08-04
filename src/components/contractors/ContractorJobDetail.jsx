@@ -164,13 +164,14 @@ export default function ContractorJobDetail({
       </div>
 
       {/* Photos */}
-      <div className="px-5 py-4 border-t">
+      <Collapsible defaultOpen className="px-5 py-4 border-t">
         <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
+          <CollapsibleTrigger className="flex items-center gap-2 text-left">
             <Camera className="w-4 h-4 text-slate-500" />
             <span className="text-sm font-semibold text-slate-700">Site Photos</span>
             {quotePhotos.length > 0 && <span className="text-xs text-muted-foreground">({quotePhotos.length})</span>}
-          </div>
+            <ChevronDown className="w-4 h-4 text-slate-500 [[data-state=open]_&]:rotate-180 transition-transform" />
+          </CollapsibleTrigger>
           <label className="cursor-pointer">
             <input type="file" accept="image/*" multiple className="hidden" onChange={e => handlePhotoUpload(quote.id, e.target.files)} disabled={isUploading} />
             <Button variant="outline" size="sm" className="gap-1.5 text-xs pointer-events-none" asChild>
@@ -181,6 +182,7 @@ export default function ContractorJobDetail({
             </Button>
           </label>
         </div>
+        <CollapsibleContent>
         {quotePhotos.length === 0 ? (
           <p className="text-xs text-muted-foreground">No photos uploaded yet.</p>
         ) : (
@@ -200,7 +202,8 @@ export default function ContractorJobDetail({
             ))}
           </div>
         )}
-      </div>
+        </CollapsibleContent>
+      </Collapsible>
 
       {/* Issue / Deficiency Reporting */}
       <JobIssueReporter
