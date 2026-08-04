@@ -9,12 +9,40 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';
 import { UserPlus, User, Lock } from 'lucide-react';
+import { toast } from 'sonner';
 
-export default function CustomerSection({ quote, setQuote, readOnly = false, lead = null }) {
+export default function CustomerSection({ quote, setQuote, readOnly = false, lead = null, setLead }) {
   const [showNewCustomer, setShowNewCustomer] = useState(false);
   const [newCust, setNewCust] = useState({ name: '', email: '', phone: '', address: '', region: '', lead_id: '' });
   const [isPrivateLead, setIsPrivateLead] = useState(false);
   const [privateLeadNumber, setPrivateLeadNumber] = useState('');
+
+  // Booking ID is editable after a job is Sold so it can be corrected post-sale
+  const isSold = ['Sold', 'Sold Paid in Full'].includes(quote.status);
+  const canEditBookingId = isSold;
+  const [bookingIdDraft, setBookingIdDraft] = useState(lead?.booking_id || '');
+  const [savingBookingId, setSavingBookingId] = useState(false);
+
+  useEffect(() => {
+    setBookingIdDraft(lead?.booking_id || '');
+  }, [lead?.booking_id]);
+
+  const commitBookingId = async () => {
+    const newValue = bookingIdDraft.trim();
+    if (!quote.lead_id) return;
+    if (newValue === (lead?.booking_id || '').trim()) return;
+    setSavingBookingId(true);
+    try {
+      await base44.entities.Lead.update(quote.lead_id, { booking_id: newValue });
+      if (setLead) setLead(prev => (prev ? { ...prev, booking_id: newValue } : prev));
+      toast.success('Booking ID updated');
+    } catch (e) {
+      toast.error('Failed to update Booking ID');
+      setBookingIdDraft(lead?.booking_id || '');
+    } finally {
+      setSavingBookingId(false);
+    }
+  };
 
   const generatePrivateLeadNumber = () => {
     const num = Math.floor(100000 + Math.random() * 900000);
@@ -223,8 +251,18 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
         </div>
 
         <div>
-          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Booking ID</Label>
-          <Input value={lead?.booking_id || ''} readOnly className="bg-muted/50" placeholder="—" />
+          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Booking ID {canEditBookingId && <span className="text-emerald-600">(editable)</span>}</Label>
+          {canEditBookingId ? (
+            <Input
+              value={bookingIdDraft}
+              onChange={e => setBookingIdDraft(e.target.value)}
+              onBlur={commitBookingId}
+              disabled={savingBookingId}
+              placeholder="—"
+            />
+          ) : (
+            <Input value={lead?.booking_id || ''} readOnly className="bg-muted/50" placeholder="—" />
+          )}
         </div>
       </div>
 

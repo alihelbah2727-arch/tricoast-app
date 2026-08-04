@@ -1514,7 +1514,7 @@ export default function QuoteBuilder() {
 
               <div className="border-t pt-6" data-tour="customer-section">
                 <h4 className="text-sm font-semibold text-foreground mb-4">Customer Information</h4>
-                <CustomerSection quote={quote} setQuote={setQuote} lead={lead} readOnly={isSold && !isAdmin} />
+                <CustomerSection quote={quote} setQuote={setQuote} lead={lead} setLead={setLead} readOnly={isSold && !isAdmin} />
               </div>
             </div>
           </CollapsibleContent>
