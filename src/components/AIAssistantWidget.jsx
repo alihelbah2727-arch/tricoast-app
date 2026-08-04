@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
-import { Bot, X, Send, Minimize2, MessageSquare, Loader2, Plus, ChevronLeft, Clock, AlertCircle } from 'lucide-react';
+import { Bot, X, Send, Minimize2, MessageSquare, Loader2, Plus, ChevronLeft, Clock, AlertCircle, LifeBuoy } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 
-const AGENT_NAME = 'tricoast_assistant';
+const TRICOAST_AGENT = 'tricoast_assistant';
+const SUPPORT_AGENT = 'support_agent';
 
 const ROLE_SUGGESTIONS = {
   admin: [
@@ -87,6 +88,15 @@ const ROLE_SUGGESTIONS = {
   ],
 };
 
+const SUPPORT_SUGGESTIONS = [
+  "I'm getting an error when saving a quote — help!",
+  "How do I assign a contractor to a job?",
+  "Where can I see my commissions?",
+  "My lead didn't convert to a quote — what went wrong?",
+  "Explain how the quote version history works",
+  "Report a bug: page isn't loading",
+];
+
 function MessageBubble({ message }) {
   const isUser = message.role === 'user';
   const isStreaming = message.tool_calls?.some(tc => ['pending', 'running', 'in_progress'].includes(tc.status));
@@ -156,6 +166,7 @@ export default function AIAssistantWidget() {
   const [error, setError] = useState(null);
   const [userRole, setUserRole] = useState('default');
   const [hasUnread, setHasUnread] = useState(false);
+  const [agentName, setAgentName] = useState(TRICOAST_AGENT);
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -198,14 +209,14 @@ export default function AIAssistantWidget() {
     }
   }, [open]);
 
-  const startNewConversation = async () => {
+  const startNewConversation = async (agent = agentName) => {
     setLoading(true);
     setError(null);
     setMessages([]);
     setConversation(null);
     try {
       const conv = await base44.agents.createConversation({
-        agent_name: AGENT_NAME,
+        agent_name: agent,
         metadata: { name: `Chat · ${new Date().toLocaleDateString('en-CA')}` },
       });
       setConversation(conv);
@@ -223,13 +234,19 @@ export default function AIAssistantWidget() {
     setHistoryLoading(true);
     setView('history');
     try {
-      const list = await base44.agents.listConversations({ agent_name: AGENT_NAME });
+      const list = await base44.agents.listConversations({ agent_name: agentName });
       setConversations(list || []);
     } catch (e) {
       console.error('listConversations failed:', e);
     } finally {
       setHistoryLoading(false);
     }
+  };
+
+  const switchAgent = (next) => {
+    if (next === agentName) return;
+    setAgentName(next);
+    startNewConversation(next);
   };
 
   const selectConversation = async (conv) => {
@@ -263,7 +280,7 @@ export default function AIAssistantWidget() {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
   };
 
-  const suggestions = ROLE_SUGGESTIONS[userRole] || ROLE_SUGGESTIONS.default;
+  const suggestions = agentName === SUPPORT_AGENT ? SUPPORT_SUGGESTIONS : (ROLE_SUGGESTIONS[userRole] || ROLE_SUGGESTIONS.default);
   const isStreaming = sending || messages.some(m => m.tool_calls?.some(tc => ['pending', 'running', 'in_progress'].includes(tc.status)));
 
   return (
@@ -299,16 +316,23 @@ export default function AIAssistantWidget() {
               </div>
             )}
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold">Tri Coast Assistant</p>
+              <p className="text-sm font-semibold">{agentName === SUPPORT_AGENT ? 'Tech Support' : 'Tri Coast Assistant'}</p>
               <p className="text-xs text-secondary-foreground/60">AI-powered · Always available</p>
             </div>
             <div className="flex items-center gap-2">
               {view === 'chat' && (
                 <>
+                  <button
+                    onClick={() => switchAgent(agentName === TRICOAST_AGENT ? SUPPORT_AGENT : TRICOAST_AGENT)}
+                    title={agentName === TRICOAST_AGENT ? 'Switch to Tech Support' : 'Switch to Assistant'}
+                    className={agentName === SUPPORT_AGENT ? 'text-primary hover:text-primary/80' : 'text-secondary-foreground/50 hover:text-secondary-foreground'}
+                  >
+                    <LifeBuoy className="w-4 h-4" />
+                  </button>
                   <button onClick={loadHistory} title="History" className="text-secondary-foreground/50 hover:text-secondary-foreground">
                     <Clock className="w-4 h-4" />
                   </button>
-                  <button onClick={startNewConversation} title="New chat" className="text-secondary-foreground/50 hover:text-secondary-foreground">
+                  <button onClick={() => startNewConversation()} title="New chat" className="text-secondary-foreground/50 hover:text-secondary-foreground">
                     <Plus className="w-4 h-4" />
                   </button>
                 </>
@@ -343,7 +367,7 @@ export default function AIAssistantWidget() {
                     </div>
                     <div>
                       <p className="text-sm font-semibold text-foreground">How can I help?</p>
-                      <p className="text-xs text-muted-foreground mt-1">Ask about quotes, jobs, customers, scheduling, commissions, or anything about the business.</p>
+                      <p className="text-xs text-muted-foreground mt-1">{agentName === SUPPORT_AGENT ? "Describe the issue you're experiencing — I'll help you troubleshoot, explain a feature, or report a bug." : 'Ask about quotes, jobs, customers, scheduling, commissions, or anything about the business.'}</p>
                     </div>
                     <div className="flex flex-col gap-1.5 w-full mt-1">
                       {suggestions.map(s => (
