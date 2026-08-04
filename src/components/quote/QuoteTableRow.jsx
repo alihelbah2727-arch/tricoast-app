@@ -152,6 +152,14 @@ export default function QuoteRow({
             );
           }
           return q.quote_date ? format(new Date(q.quote_date + 'T12:00:00'), 'MMM d yy') : '—';
+        })() : (q.status === 'Sent' && q.last_sent_at) ? (() => {
+          const d = new Date(q.last_sent_at);
+          return (
+            <div>
+              <div className="font-medium text-purple-700">{format(d, 'MMM d yy')}</div>
+              <div className="text-[10px] text-muted-foreground/60">sent</div>
+            </div>
+          );
         })() : (
           q.quote_date ? format(new Date(q.quote_date + 'T12:00:00'), 'MMM d yy') : '—'
         )}

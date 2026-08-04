@@ -89,10 +89,12 @@ Deno.serve(async (req) => {
       pdf_url: attachment_url || '',
     });
 
-    // Reset engagement tracking so only views from this latest send are counted
+    // Reset engagement tracking so only views from this latest send are counted,
+    // and stamp last_sent_at so the Sent tab sorts by most-recent send date
     if (quote_id) {
       try {
         await base44.asServiceRole.entities.QuoteView.deleteMany({ quote_id });
+        await base44.asServiceRole.entities.Quote.update(quote_id, { last_sent_at: new Date().toISOString() });
       } catch (_) {}
     }
 

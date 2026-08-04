@@ -217,6 +217,11 @@
       "type": "string",
       "format": "date"
     },
+    "last_sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp of the most recent quote or contract send \u2014 drives Sent-tab sorting"
+    },
     "job_start_date": {
       "type": "string",
       "format": "date",
