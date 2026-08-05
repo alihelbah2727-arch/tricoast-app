@@ -29,6 +29,20 @@ Deno.serve(async (req) => {
       return Response.json({ skipped: 'Status not changed to Sold' });
     }
 
+    // Stamp the actual sold date (YYYY-MM-DD) if not already populated,
+    // so finance/scheduling filters and reports can use the real sale date
+    // rather than the original quote_date.
+    try {
+      const quoteId = data?.id;
+      if (quoteId && !(data as any)?.sold_date) {
+        const today = new Date().toISOString().slice(0, 10);
+        await base44.asServiceRole.entities.Quote.update(quoteId, { sold_date: today });
+        console.log(`Stamped sold_date ${today} on quote ${quoteId}`);
+      }
+    } catch (err) {
+      console.error('Failed to stamp sold_date:', (err as Error).message);
+    }
+
     // Load global CC emails
     const ccEmails = await getNotificationCCEmails(base44);
 
