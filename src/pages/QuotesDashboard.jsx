@@ -98,10 +98,7 @@ export default function QuotesDashboard() {
       if (siteVisitFilter === 'Booked') filterQuery.site_visit_date = { $exists: true, $ne: null };
       else if (siteVisitFilter === 'Not Booked') filterQuery.site_visit_date = { $in: [null, undefined] };
       filterQuery.is_active = showInactive ? false : true;
-      // Sold quotes should surface most-recently-SOLD first — sort by sold_date so
-      // older-created but recently-sold jobs aren't cut off by the 500 limit.
-      const sortBySold = statusFilter === 'Sold' || statusFilter === 'Sold Paid in Full';
-      return base44.entities.Quote.filter(filterQuery, sortBySold ? '-sold_date' : '-created_date', 500);
+      return base44.entities.Quote.filter(filterQuery, '-created_date', 500);
     },
     enabled: !!user,
   });
@@ -281,10 +278,10 @@ export default function QuotesDashboard() {
   }).sort((a, b) => {
     const isSoldStatus = a.status === 'Sold' || a.status === 'Sold Paid in Full';
     const dateA = isSoldStatus
-      ? (a.sold_date || a.updated_date || a.created_date)
+      ? (a.updated_date || a.created_date)
       : (a.status === 'Sent' ? (a.last_sent_at || a.updated_date || a.created_date) : a.created_date);
     const dateB = isSoldStatus
-      ? (b.sold_date || b.updated_date || b.created_date)
+      ? (b.updated_date || b.created_date)
       : (b.status === 'Sent' ? (b.last_sent_at || b.updated_date || b.created_date) : b.created_date);
     return new Date(dateB) - new Date(dateA);
   });
