@@ -719,33 +719,53 @@ export default function QuotePreview() {
     toast({ title: 'Download started' });
   };
 
-  const openQuoteInEmailClient = (recipients, verbiage, selectedAttachments = []) => {
+  const openQuoteInEmailClient = async (recipients, verbiage, selectedAttachments = []) => {
     if (!recipients || recipients.length === 0) {
       toast({ title: 'Add at least one recipient', variant: 'destructive' });
       return;
     }
     const publicQuotesUrl = `${window.location.origin}/public-quote/${quote.id}`;
-    const attachLines = (selectedAttachments || [])
-      .map(a => `- ${a.file_name}: ${a.file_url}`)
-      .join('\n');
-    const body = `${verbiage || ''}\n\nView your quote at the link below:\n${publicQuotesUrl}${attachLines ? `\n\nAttachments:\n${attachLines}` : ''}`;
-    const mailto = `mailto:${recipients.join(',')}?subject=${encodeURIComponent(`Your Quote from Tri Coast Renovations — ${quote.quote_number}`)}&body=${encodeURIComponent(body)}`;
+    const subject = `Your Quote from Tri Coast Renovations — ${quote.quote_number}`;
+    const attachHtml = (selectedAttachments || []).length > 0
+      ? `<br/><br/><strong>Attachments:</strong><ul>${selectedAttachments.map(a => `<li><a href="${a.file_url}">${a.file_name}</a></li>`).join('')}</ul>`
+      : '';
+    const bodyHtml = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#333;">${(verbiage || '').replace(/\n/g, '<br/>')}<br/><br/><div style="text-align:center;margin:16px 0;"><a href="${publicQuotesUrl}" style="display:inline-block;padding:14px 32px;background:#F26522;color:white;text-decoration:none;border-radius:8px;font-weight:700;font-size:16px;">View Your Quote</a></div>${attachHtml}</div>`;
     setShowQuoteLinkDialog(false);
-    window.location.href = mailto;
-    toast({ title: 'Opening in your email client…' });
+    try {
+      const res = await base44.functions.invoke('createOutlookEmailDraft', { recipients, subject, bodyHtml });
+      if (res?.data?.connected === false) {
+        window.location.href = `mailto:${recipients.join(',')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`${verbiage || ''}\n\nView your quote: ${publicQuotesUrl}`)}`;
+        toast({ title: 'Outlook not connected — opened default mail client. Connect Outlook in Profile for clickable links.' });
+      } else {
+        toast({ title: 'Draft created in Outlook — review and send from there' });
+      }
+    } catch (error) {
+      window.location.href = `mailto:${recipients.join(',')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`${verbiage || ''}\n\nView your quote: ${publicQuotesUrl}`)}`;
+      toast({ title: 'Outlook draft failed — opened default mail client', variant: 'destructive' });
+    }
   };
 
-  const openContractInEmailClient = (recipients, customMessage) => {
+  const openContractInEmailClient = async (recipients, customMessage) => {
     if (!recipients || recipients.length === 0) {
       toast({ title: 'Add at least one recipient', variant: 'destructive' });
       return;
     }
     const signingUrl = `${window.location.origin}/sign-contract/${id}`;
-    const body = `${customMessage || ''}\n\nPlease sign your contract at the link below:\n${signingUrl}`;
-    const mailto = `mailto:${recipients.join(',')}?subject=${encodeURIComponent(`Please Sign Your Contract – ${quote.renovation_type} – ${quote.quote_number}`)}&body=${encodeURIComponent(body)}`;
+    const subject = `Please Sign Your Contract – ${quote.renovation_type} – ${quote.quote_number}`;
+    const bodyHtml = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#333;">${(customMessage || '').replace(/\n/g, '<br/>')}<br/><br/><div style="text-align:center;margin:16px 0;"><a href="${signingUrl}" style="display:inline-block;padding:14px 32px;background:#F26522;color:white;text-decoration:none;border-radius:8px;font-weight:700;font-size:16px;">Review & Sign Your Contract</a></div></div>`;
     setShowContractLinkDialog(false);
-    window.location.href = mailto;
-    toast({ title: 'Opening in your email client…' });
+    try {
+      const res = await base44.functions.invoke('createOutlookEmailDraft', { recipients, subject, bodyHtml });
+      if (res?.data?.connected === false) {
+        window.location.href = `mailto:${recipients.join(',')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`${customMessage || ''}\n\nSign your contract: ${signingUrl}`)}`;
+        toast({ title: 'Outlook not connected — opened default mail client. Connect Outlook in Profile for clickable links.' });
+      } else {
+        toast({ title: 'Draft created in Outlook — review and send from there' });
+      }
+    } catch (error) {
+      window.location.href = `mailto:${recipients.join(',')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`${customMessage || ''}\n\nSign your contract: ${signingUrl}`)}`;
+      toast({ title: 'Outlook draft failed — opened default mail client', variant: 'destructive' });
+    }
   };
 
   const handleSendPDFEmail = async (recipients, verbiage, selectedAttachments = []) => {
