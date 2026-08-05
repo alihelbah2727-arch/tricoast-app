@@ -399,15 +399,39 @@ export default function QuotesDashboard() {
       {/* Filters */}
       <Card className="p-4 mb-6">
         <div className="flex flex-col gap-3">
-          <div className="flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input placeholder="Search by customer, quote #, email, phone, address, rep, store..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
-            </div>
-            <Select value={siteVisitFilter} onValueChange={setSiteVisitFilter}>
-              <SelectTrigger className="w-full sm:w-40 h-9 text-sm"><SelectValue placeholder="Site Visit" /></SelectTrigger>
+          {/* Search row */}
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input placeholder="Search by customer, quote #, email, phone, address, rep, store..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+          </div>
+          {/* Filter dropdowns row — scalable: add a new filter by appending a <Select> */}
+          <div className="flex flex-wrap gap-2 items-center">
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-full sm:w-40 h-9 text-sm"><SelectValue placeholder="Status" /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="All">All Site Visits</SelectItem>
+                {STATUSES.map(s => <SelectItem key={s} value={s}>{s === 'All' ? 'All Statuses' : s}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={contractTypeFilter} onValueChange={setContractTypeFilter}>
+              <SelectTrigger className="w-full sm:w-36 h-9 text-sm"><SelectValue placeholder="Type" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="All">All Types</SelectItem>
+                <SelectItem value="Regular">Regular</SelectItem>
+                <SelectItem value="Add-On">Add-On</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={privateLeadFilter} onValueChange={setPrivateLeadFilter}>
+              <SelectTrigger className="w-full sm:w-36 h-9 text-sm"><SelectValue placeholder="Privacy" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="All">All Leads</SelectItem>
+                <SelectItem value="Private">Private</SelectItem>
+                <SelectItem value="Not Private">Not Private</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={siteVisitFilter} onValueChange={setSiteVisitFilter}>
+              <SelectTrigger className="w-full sm:w-36 h-9 text-sm"><SelectValue placeholder="Site Visit" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="All">All Visits</SelectItem>
                 <SelectItem value="Booked">Booked</SelectItem>
                 <SelectItem value="Not Booked">Not Booked</SelectItem>
               </SelectContent>
@@ -423,32 +447,22 @@ export default function QuotesDashboard() {
             )}
             {isAdmin && allRegions.length > 0 && (
               <Select value={regionFilter} onValueChange={setRegionFilter}>
-                <SelectTrigger className="w-full sm:w-44 h-9 text-sm"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="w-full sm:w-40 h-9 text-sm"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="All">All Regions</SelectItem>
                   {allRegions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
                 </SelectContent>
               </Select>
             )}
-          </div>
-          <div className="flex flex-wrap gap-1.5 items-center">
-            {STATUSES.map(s => (
-              <button key={s} onClick={() => setStatusFilter(s)} className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${statusFilter === s ? 'bg-secondary text-secondary-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
-                {s}
+            {/* Clear all filters */}
+            {(search || statusFilter !== 'All' || regionFilter !== 'All' || salesRepFilter !== 'All' || siteVisitFilter !== 'All' || contractTypeFilter !== 'All' || privateLeadFilter !== 'All') && (
+              <button
+                onClick={() => { setSearch(''); setStatusFilter('All'); setRegionFilter('All'); setSalesRepFilter('All'); setSiteVisitFilter('All'); setContractTypeFilter('All'); setPrivateLeadFilter('All'); }}
+                className="h-9 px-3 text-xs text-muted-foreground hover:text-foreground border border-input rounded-md transition-colors hover:bg-accent"
+              >
+                Clear all
               </button>
-            ))}
-            <div className="w-px h-5 bg-border mx-1" />
-            {['All', 'Regular', 'Add-On'].map(t => (
-              <button key={t} onClick={() => setContractTypeFilter(t)} className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${contractTypeFilter === t ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
-                {t === 'All' ? 'All Types' : t}
-              </button>
-            ))}
-            <div className="w-px h-5 bg-border mx-1" />
-            {['All', 'Private', 'Not Private'].map(p => (
-              <button key={p} onClick={() => setPrivateLeadFilter(p)} className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${privateLeadFilter === p ? 'bg-amber-500 text-white shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
-                {p === 'All' ? 'All Leads' : p}
-              </button>
-            ))}
+            )}
           </div>
         </div>
       </Card>
