@@ -14,7 +14,8 @@
         "subcontractor",
         "finance",
         "data_admin",
-        "project_manager"
+        "project_manager",
+        "senior_project_manager"
       ],
       "default": "user"
     },

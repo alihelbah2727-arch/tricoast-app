@@ -8,6 +8,7 @@ const ROLE_LABELS = {
   scheduling: 'Scheduling',
   po_orderer: 'PO Orderer',
   project_manager: 'Project Manager',
+  senior_project_manager: 'Senior Project Manager',
   contractor: 'Contractor',
   finance: 'Finance',
   admin: 'Admin',
