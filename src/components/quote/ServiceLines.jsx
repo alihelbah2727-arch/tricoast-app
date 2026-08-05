@@ -114,8 +114,18 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   });
 
   const ELECTRICAL_MIN_AMOUNT = 795;
+  // Auto-added electrical permits are fee line items, not "performed work" — exclude them
+  // from the electrical minimum check so the $795 floor applies only to real electrical scope.
+  const electricalPermitNums = new Set(
+    dependencies.map(d => String(d.depends_on_service_number)).filter(Boolean)
+  );
+  const isElectricalPermit = (s) => {
+    const sNum = s.service_number
+      || safeCatalog.find(c => c.line_item === s.line_item_name)?.service_number;
+    return !!sNum && electricalPermitNums.has(String(sNum));
+  };
   const electricalTotal = serviceItems
-    .filter(s => s.category === 'Electrical' && !s.is_optional)
+    .filter(s => s.category === 'Electrical' && !s.is_optional && !isElectricalPermit(s))
     .reduce((sum, s) => sum + (s.total_price || 0), 0);
   const showElectricalMinWarning = electricalTotal > 0 && electricalTotal < ELECTRICAL_MIN_AMOUNT;
 
