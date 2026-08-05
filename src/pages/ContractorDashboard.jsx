@@ -26,6 +26,7 @@ import DocumentExpiryBanner from '@/components/contractors/DocumentExpiryBanner'
 import InvoiceSubmission from '@/components/contractors/InvoiceSubmission';
 import JobRoughMaterials from '@/components/contractors/JobRoughMaterials';
 import ContractorJobDetail from '@/components/contractors/ContractorJobDetail';
+import ContractorCalendarDrawer from '@/components/contractors/ContractorCalendarDrawer';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
 const SCOPE_COLORS = {
@@ -181,6 +182,7 @@ export default function ContractorDashboard() {
   const [tradeFilter, setTradeFilter] = useState('all');
   const [renoFilter, setRenoFilter] = useState('all');
   const [selectedQuoteId, setSelectedQuoteId] = useState(null);
+  const [calendarOpen, setCalendarOpen] = useState(false);
 
   const { data: resolvedSubcontractor } = useQuery({
     queryKey: ['subcontractor-for-user', user?.email, user?.full_name],
@@ -371,6 +373,13 @@ export default function ContractorDashboard() {
         </div>
         <div className="flex gap-2">
           <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setCalendarOpen(true)}
+          >
+            <Calendar className="w-4 h-4 mr-1" /> On-Site Calendar
+          </Button>
+          <Button
             variant={mainTab === 'timeline' ? 'default' : 'outline'}
             size="sm"
             onClick={() => setMainTab(t => t === 'timeline' ? 'active' : 'timeline')}
@@ -471,6 +480,14 @@ export default function ContractorDashboard() {
           </SheetContent>
         )}
       </Sheet>
+
+      {/* On-Site Calendar Snapshot Drawer */}
+      <ContractorCalendarDrawer
+        open={calendarOpen}
+        onOpenChange={setCalendarOpen}
+        quotes={quotes}
+        contractorLookupName={contractorLookupName}
+      />
     </div>
   );
 }
