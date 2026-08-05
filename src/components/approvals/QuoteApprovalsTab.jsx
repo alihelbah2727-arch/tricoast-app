@@ -21,8 +21,14 @@ export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
   const [rejectNote, setRejectNote] = React.useState('');
 
   const { data: allQuotes = [], isLoading } = useQuery({
-    queryKey: ['quotesForApproval'],
-    queryFn: () => base44.entities.Quote.filter({ approval_status: filter === 'All' ? undefined : undefined }, '-approval_requested_at', 500),
+    queryKey: ['quotesForApproval', filter],
+    queryFn: () => {
+      // Pending quotes use 'pending_approval' enum; Approved/Rejected use lowercase enum.
+      const arg = filter === 'All'
+        ? {}
+        : { approval_status: filter === 'Pending' ? 'pending_approval' : filter.toLowerCase() };
+      return base44.entities.Quote.filter(arg, '-approval_requested_at', 500);
+    },
   });
 
   // For sales managers: restrict to their managed_regions; admins see all

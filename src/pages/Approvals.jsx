@@ -7,12 +7,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { Search, Check, X, ShieldCheck, Trash2, Paperclip, ExternalLink, ChevronLeft, ChevronRight, ClipboardList, HardHat, Package } from 'lucide-react';
+import { Search, Check, X, ShieldCheck, Trash2, Paperclip, ExternalLink, ChevronLeft, ChevronRight, ClipboardList, HardHat, Package, Loader2 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
 import ApprovalPill from '@/components/ApprovalPill';
 import { formatCurrency } from '@/lib/quoteUtils';
+import { useToast } from '@/components/ui/use-toast';
 import { format } from 'date-fns';
 import ApprovalsMetrics from '@/components/approvals/ApprovalsMetrics';
 import CommentPopover from '@/components/approvals/CommentPopover';
@@ -36,10 +37,12 @@ export default function Approvals() {
   const [scopeDescription, setScopeDescription] = useState({});
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const { toast } = useToast();
   const isAdmin = user?.role?.toLowerCase() === 'admin';
   const isSalesManager = user?.role?.toLowerCase() === 'sales_manager';
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [attachmentIdx, setAttachmentIdx] = useState(0);
+  const [approvingLine, setApprovingLine] = useState(false);
 
   const { data: allLines = [], isLoading } = useQuery({
     queryKey: ['customLines'],
@@ -144,7 +147,11 @@ export default function Approvals() {
 
   const deleteMutation = useMutation({
     mutationFn: (id) => base44.entities.ServiceLineItem.delete(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['customLines'] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['customLines'] });
+      toast({ title: 'Line item deleted' });
+    },
+    onError: (e) => toast({ title: e?.message || 'Failed to delete', variant: 'destructive' }),
   });
 
   const handleDelete = (line) => {
@@ -155,15 +162,23 @@ export default function Approvals() {
 
   const handleBulkDelete = async () => {
     if (!window.confirm(`Delete ${selectedIds.size} selected item(s)?`)) return;
+    let deleted = 0;
+    let failed = 0;
     for (const id of selectedIds) {
       try {
         await base44.entities.ServiceLineItem.delete(id);
+        deleted++;
       } catch {
-        // item may have already been deleted — skip
+        failed++;
       }
     }
     queryClient.invalidateQueries({ queryKey: ['customLines'] });
     setSelectedIds(new Set());
+    if (failed > 0) {
+      toast({ title: `Deleted ${deleted}, ${failed} failed`, variant: 'destructive' });
+    } else {
+      toast({ title: `${deleted} item(s) deleted` });
+    }
   };
 
   const toggleSelect = (id) => {
@@ -213,29 +228,42 @@ export default function Approvals() {
     setAttachmentIdx(0);
   };
 
-  const confirmApprove = () => {
+  const confirmApprove = async () => {
     if (!approveDialog) return;
-    updateMutation.mutate({
-      id: approveDialog.id,
-      data: {
-        approval_status: 'Approved',
-        approved_unit_price: approvePrice,
-        unit_price: approvePrice,
-        total_price: (approveDialog.quantity || 1) * approvePrice,
-        description: approveDescription,
-        assigned_scopes: approveScopes,
-        scope_labour_prices: scopeLabourPrices,
-        scope_description: JSON.stringify(scopeDescription),
-      },
-    });
-    setApproveDialog(null);
+    setApprovingLine(true);
+    try {
+      await updateMutation.mutateAsync({
+        id: approveDialog.id,
+        data: {
+          approval_status: 'Approved',
+          approved_unit_price: approvePrice,
+          unit_price: approvePrice,
+          total_price: (approveDialog.quantity || 1) * approvePrice,
+          description: approveDescription,
+          assigned_scopes: approveScopes,
+          scope_labour_prices: scopeLabourPrices,
+          scope_description: JSON.stringify(scopeDescription),
+        },
+      });
+      toast({ title: 'Line item approved' });
+      setApproveDialog(null);
+    } catch (e) {
+      toast({ title: e?.message || 'Failed to approve line item', variant: 'destructive' });
+    } finally {
+      setApprovingLine(false);
+    }
   };
 
-  const handleReject = (line) => {
-    updateMutation.mutate({
-      id: line.id,
-      data: { approval_status: 'Rejected' },
-    });
+  const handleReject = async (line) => {
+    try {
+      await updateMutation.mutateAsync({
+        id: line.id,
+        data: { approval_status: 'Rejected' },
+      });
+      toast({ title: 'Line item rejected' });
+    } catch (e) {
+      toast({ title: e?.message || 'Failed to reject line item', variant: 'destructive' });
+    }
   };
 
   const getNetMargin = (quoteId) => {
@@ -838,9 +866,10 @@ export default function Approvals() {
           )}
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setApproveDialog(null)}>Cancel</Button>
-            <Button onClick={confirmApprove} className="gap-2">
-              <Check className="w-4 h-4" /> Confirm Approval
+            <Button variant="outline" onClick={() => setApproveDialog(null)} disabled={approvingLine}>Cancel</Button>
+            <Button onClick={confirmApprove} disabled={approvingLine} className="gap-2">
+              {approvingLine ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+              {approvingLine ? 'Approving...' : 'Confirm Approval'}
             </Button>
           </DialogFooter>
         </DialogContent>
