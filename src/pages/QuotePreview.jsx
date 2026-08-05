@@ -728,7 +728,7 @@ export default function QuotePreview() {
     const attachLines = (selectedAttachments || [])
       .map(a => `- ${a.file_name}: ${a.file_url}`)
       .join('\n');
-    const body = `${verbiage || ''}\n\nView your quote: ${publicQuotesUrl}${attachLines ? `\n\nAttachments:\n${attachLines}` : ''}`;
+    const body = `${verbiage || ''}\n\nView your quote at the link below:\n${publicQuotesUrl}${attachLines ? `\n\nAttachments:\n${attachLines}` : ''}`;
     const mailto = `mailto:${recipients.join(',')}?subject=${encodeURIComponent(`Your Quote from Tri Coast Renovations — ${quote.quote_number}`)}&body=${encodeURIComponent(body)}`;
     setShowQuoteLinkDialog(false);
     window.location.href = mailto;
@@ -741,7 +741,7 @@ export default function QuotePreview() {
       return;
     }
     const signingUrl = `${window.location.origin}/sign-contract/${id}`;
-    const body = `${customMessage || ''}\n\nSign your contract: ${signingUrl}`;
+    const body = `${customMessage || ''}\n\nPlease sign your contract at the link below:\n${signingUrl}`;
     const mailto = `mailto:${recipients.join(',')}?subject=${encodeURIComponent(`Please Sign Your Contract – ${quote.renovation_type} – ${quote.quote_number}`)}&body=${encodeURIComponent(body)}`;
     setShowContractLinkDialog(false);
     window.location.href = mailto;
