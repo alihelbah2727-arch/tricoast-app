@@ -18,6 +18,10 @@
       "type": "string",
       "description": "Service type from catalog (e.g. Labour, Plumbing, Electrical, HVAC, or catalog section name)"
     },
+    "service_number": {
+      "type": "string",
+      "description": "Catalog service number (e.g. 10.10.11). Persisted so dependency / permit-already-added checks survive a page refresh."
+    },
     "line_item_name": {
       "type": "string"
     },
