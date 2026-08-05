@@ -106,7 +106,13 @@ Deno.serve(async (req) => {
       const newStatus = data.approval_status;
       const oldStatus = old_data?.approval_status;
 
-      if (newStatus !== oldStatus || eventType === 'create') {
+      // saveQuote deletes-and-recreates every line on each save. A "create" event for a
+      // line that was already Approved/Rejected by the user (or their bypass-approval
+      // role) is just a re-save — it's NOT a fresh approval action — so don't log it as
+      // custom_item_approved/custom_item_rejected. Only genuine transitions (update)
+      // and brand-new Pending items (create) produce meaningful history entries.
+      const isReSaveOfApprovedState = eventType === 'create' && (newStatus === 'Approved' || newStatus === 'Rejected');
+      if (!isReSaveOfApprovedState && (newStatus !== oldStatus || eventType === 'create')) {
         const actionMap = {
           Pending: 'custom_item_pending',
           Approved: 'custom_item_approved',

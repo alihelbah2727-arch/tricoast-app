@@ -85,6 +85,14 @@ Deno.serve(async (req) => {
     if (eventType === 'create' && newStatus !== 'Pending') {
       return Response.json({ ok: true, skipped: 'not pending on create' });
     }
+    // saveQuote deletes-and-recreates lines on every save; the delete event carries
+    // data with approval_status == 'Approved' for already-approved custom items.
+    // Without this guard the function re-fires the "approved" notification/email on
+    // every save, making the user receive "your custom item has been approved"
+    // notifications each time they re-open the quote.
+    if (eventType === 'delete') {
+      return Response.json({ ok: true, skipped: 'delete event — skip approval notify' });
+    }
 
     if (!quote) return Response.json({ ok: false, error: 'Quote not found' });
     const salesRepEmail = quote.sales_rep_email;
