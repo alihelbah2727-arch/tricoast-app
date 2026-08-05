@@ -379,6 +379,7 @@ export default function SchedulingDashboard() {
   const [viewTab, setViewTab] = useState('list');
   const [capacityExpanded, setCapacityExpanded] = useState(false);
   const [condoFilter, setCondoFilter] = useState(false);
+  const [addOnFilter, setAddOnFilter] = useState(false);
   const [generalLabourSendQuote, setGeneralLabourSendQuote] = useState(null);
   const [detailQuote, setDetailQuote] = useState(null);
   const [scopePanelQuote, setScopePanelQuote] = useState(null);
@@ -432,6 +433,7 @@ export default function SchedulingDashboard() {
   };
 
   const condoCount = statusQuotes.filter(q => !!q.condo_charge_enabled).length;
+  const addOnCount = statusQuotes.filter(q => !!q.parent_quote_id).length;
   const needsActionCount = statusQuotes.filter(q => !isActioned(q)).length;
   const actionedCount = statusQuotes.filter(q => isActioned(q) && !isCompleted(q)).length;
   const completedCount = statusQuotes.filter(q => isCompleted(q)).length;
@@ -463,7 +465,8 @@ export default function SchedulingDashboard() {
     const matchAllSold = viewMode !== 'all_sold' || q.status === 'Sold' || q.status === 'Sold Paid in Full';
     const matchP1 = viewMode !== 'p1_verified' || payment1VerifiedByQuote[q.id] === true;
     const matchCondo = !condoFilter || !!q.condo_charge_enabled;
-    return matchSearch && matchRegion && matchStore && matchDistrict && matchAction && matchAssigned && matchAllSold && matchP1 && matchCondo;
+    const matchAddOn = !addOnFilter || !!q.parent_quote_id;
+    return matchSearch && matchRegion && matchStore && matchDistrict && matchAction && matchAssigned && matchAllSold && matchP1 && matchCondo && matchAddOn;
   });
 
   const staleQuoteIds = useMemo(() => {
@@ -704,6 +707,10 @@ export default function SchedulingDashboard() {
                       <button onClick={() => setCondoFilter(f => !f)} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${condoFilter ? 'bg-purple-50 border-purple-300 text-purple-800' : 'bg-card border-border text-muted-foreground hover:border-purple-300'}`}>
                         <Building2 className="w-4 h-4" />Condo Jobs
                         <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${condoFilter ? 'bg-purple-200 text-purple-800' : 'bg-muted text-muted-foreground'}`}>{condoCount}</span>
+                      </button>
+                      <button onClick={() => setAddOnFilter(f => !f)} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${addOnFilter ? 'bg-indigo-50 border-indigo-300 text-indigo-800' : 'bg-card border-border text-muted-foreground hover:border-indigo-300'}`}>
+                        <Boxes className="w-4 h-4" />Add-Ons
+                        <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${addOnFilter ? 'bg-indigo-200 text-indigo-800' : 'bg-muted text-muted-foreground'}`}>{addOnCount}</span>
                       </button>
                     </div>
                     
