@@ -19,7 +19,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { formatCurrency, generateQuoteNumber } from '@/lib/quoteUtils';
 
-const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Flagged'];
+const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled', 'Flagged'];
 const QUOTE_STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'];
 
 
@@ -99,7 +99,8 @@ export default function QuotesDashboard() {
       }
       if (siteVisitFilter === 'Booked') filterQuery.site_visit_date = { $exists: true, $ne: null };
       else if (siteVisitFilter === 'Not Booked') filterQuery.site_visit_date = { $in: [null, undefined] };
-      filterQuery.is_active = showInactive ? false : true;
+      // Cancelled jobs are inactive — surface them only when explicitly filtering for Cancelled
+      filterQuery.is_active = (statusFilter === 'Cancelled' || showInactive) ? false : true;
       return base44.entities.Quote.filter(filterQuery, '-created_date', 500);
     },
     enabled: !!user,
