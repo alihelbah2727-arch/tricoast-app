@@ -38,6 +38,8 @@ export default function PaymentSummary() {
   const [filterAging, setFilterAging] = useState(null);
   const [filterConsultantPaid, setFilterConsultantPaid] = useState('all');
   const [filterConfirmedStart, setFilterConfirmedStart] = useState('all');
+  const [filterDateFrom, setFilterDateFrom] = useState('');
+  const [filterDateTo, setFilterDateTo] = useState('');
   const [declinedDialog, setDeclinedDialog] = useState(null); // { row, paymentLabel, notesField, reprocessField }
   const [cancelDialog, setCancelDialog] = useState(null); // { row }
   const [cancelReason, setCancelReason] = useState('');
@@ -287,6 +289,8 @@ export default function PaymentSummary() {
       if (filterConsultantPaid === 'paid' && !r.consultantPaid) return false;
       if (filterConfirmedStart === 'confirmed' && !r.confirmedStartBooked) return false;
       if (filterConfirmedStart === 'not_confirmed' && r.confirmedStartBooked) return false;
+      if (filterDateFrom && r.quoteDateSold && r.quoteDateSold < filterDateFrom) return false;
+      if (filterDateTo && r.quoteDateSold && r.quoteDateSold > filterDateTo) return false;
       if (search) {
         const s = search.toLowerCase();
         if (!r.customerName?.toLowerCase().includes(s) && !r.quoteNumber?.toLowerCase().includes(s) && !r.salesRepName?.toLowerCase().includes(s)) return false;
@@ -298,7 +302,7 @@ export default function PaymentSummary() {
       if (!b.quoteDateSold) return -1;
       return new Date(b.quoteDateSold) - new Date(a.quoteDateSold);
     });
-  }, [rows, filterStatus, filterRep, filterAging, filterConsultantPaid, filterConfirmedStart, search]);
+  }, [rows, filterStatus, filterRep, filterAging, filterConsultantPaid, filterConfirmedStart, filterDateFrom, filterDateTo, search]);
 
   const kpis = useMemo(() => {
     const totalProjected = filtered.reduce((s, r) => s + r.total, 0);
@@ -515,6 +519,37 @@ export default function PaymentSummary() {
               <SelectItem value="not_confirmed">Not Confirmed</SelectItem>
             </SelectContent>
           </Select>
+          <div className="flex items-center gap-1.5">
+            <div className="flex flex-col">
+              <span className="text-[10px] text-muted-foreground mb-0.5 px-1">Sold From</span>
+              <input
+                type="date"
+                value={filterDateFrom}
+                onChange={e => setFilterDateFrom(e.target.value)}
+                className="h-9 w-full sm:w-40 text-sm border border-input rounded-md px-3 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                max={filterDateTo || undefined}
+              />
+            </div>
+            <div className="flex flex-col">
+              <span className="text-[10px] text-muted-foreground mb-0.5 px-1">Sold To</span>
+              <input
+                type="date"
+                value={filterDateTo}
+                onChange={e => setFilterDateTo(e.target.value)}
+                className="h-9 w-full sm:w-40 text-sm border border-input rounded-md px-3 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                min={filterDateFrom || undefined}
+              />
+            </div>
+            {(filterDateFrom || filterDateTo) && (
+              <button
+                onClick={() => { setFilterDateFrom(''); setFilterDateTo(''); }}
+                className="self-end h-9 px-2 text-xs text-muted-foreground hover:text-foreground border border-input rounded-md"
+                title="Clear date filter"
+              >
+                Clear
+              </button>
+            )}
+          </div>
         </div>
       </Card>
 
