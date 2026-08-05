@@ -23,6 +23,13 @@ Deno.serve(async (req) => {
     const actorName = user?.full_name || actorEmail;
     const lineItemName = data.line_item_name || 'Unknown item';
 
+    // The workflow trigger payload uses top-level `event_type` / `entity_name`,
+    // not a nested `event` object — fall back to those so the create/update
+    // guards below actually work (otherwise approved custom items get
+    // re-notified on every save, since saveQuote deletes & recreates lines).
+    const eventType = event?.type || body.event_type;
+    const _entityName = event?.entity_name || body.entity_name;
+
     // Fetch quote number for logging
     let quoteNumber = quoteId;
     let quote = null;
@@ -32,21 +39,21 @@ Deno.serve(async (req) => {
     } catch {}
 
     // --- Audit trail for ALL service line item changes ---
-    if (event?.type === 'create') {
+    if (eventType === 'create') {
       await base44.asServiceRole.entities.QuoteActivityLog.create({
         quote_id: quoteId, quote_number: quoteNumber,
         actor_email: actorEmail, actor_name: actorName,
         action: 'service_line_added',
         description: `Service line "${lineItemName}" was added`,
       });
-    } else if (event?.type === 'delete') {
+    } else if (eventType === 'delete') {
       await base44.asServiceRole.entities.QuoteActivityLog.create({
         quote_id: quoteId, quote_number: quoteNumber,
         actor_email: actorEmail, actor_name: actorName,
         action: 'service_line_deleted',
         description: `Service line "${lineItemName}" was deleted`,
       });
-    } else if (event?.type === 'update' && old_data) {
+    } else if (eventType === 'update' && old_data) {
       const diffs = {};
       for (const field of TRACKED_FIELDS) {
         if (String(old_data[field] ?? '') !== String(data[field] ?? '')) {
@@ -71,7 +78,6 @@ Deno.serve(async (req) => {
 
     const newStatus = data?.approval_status;
     const oldStatus = old_data?.approval_status;
-    const eventType = event?.type;
 
     if (eventType === 'update' && newStatus === oldStatus) {
       return Response.json({ ok: true, skipped: 'status unchanged' });
