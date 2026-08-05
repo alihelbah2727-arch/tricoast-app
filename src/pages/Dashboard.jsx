@@ -579,10 +579,6 @@ export default function Dashboard() {
       {(isAdmin || isSalesManager || isEstimator || isFinance || isDataAdmin) && soldQuotes.length > 0 && (
         <SoldJobsProgress soldQuotes={regionFilter(soldQuotes)} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} materialsArrivedByQuote={materialsArrivedByQuote} />
       )}
-      {isSalesRep && repSoldQuotes.length > 0 && (
-        <SoldJobsProgress soldQuotes={repSoldQuotes} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} materialsArrivedByQuote={materialsArrivedByQuote} />
-      )}
-
       {/* Pending Approvals Drilldown */}
       <Sheet open={approvalsDrilldownOpen} onOpenChange={setApprovalsDrilldownOpen}>
         <SheetContent side="right" className="w-full sm:max-w-2xl overflow-y-auto">
