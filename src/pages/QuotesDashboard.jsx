@@ -41,6 +41,8 @@ export default function QuotesDashboard() {
   const [expandedCustomers, setExpandedCustomers] = useState({});
   const [contractTypeFilter, setContractTypeFilter] = useState('All');
   const [privateLeadFilter, setPrivateLeadFilter] = useState('All');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
   const [creditBackDialog, setCreditBackDialog] = useState(null); // { newQuoteId, parentServices }
   const [selectedCreditIds, setSelectedCreditIds] = useState(new Set());
   const navigate = useNavigate();
@@ -274,7 +276,10 @@ export default function QuotesDashboard() {
     const matchPrivate = privateLeadFilter === 'All' ||
       (privateLeadFilter === 'Private' && q.is_private === true) ||
       (privateLeadFilter === 'Not Private' && !q.is_private);
-    return matchSearch && matchFlagged && matchContractType && matchPrivate;
+    const quoteDate = q.quote_date || (q.created_date ? q.created_date.slice(0, 10) : null);
+    const matchDateFrom = !dateFrom || (quoteDate && quoteDate >= dateFrom);
+    const matchDateTo = !dateTo || (quoteDate && quoteDate <= dateTo);
+    return matchSearch && matchFlagged && matchContractType && matchPrivate && matchDateFrom && matchDateTo;
   }).sort((a, b) => {
     const isSoldStatus = a.status === 'Sold' || a.status === 'Sold Paid in Full';
     const dateA = isSoldStatus
@@ -454,10 +459,33 @@ export default function QuotesDashboard() {
                 </SelectContent>
               </Select>
             )}
+            {/* Date range filter */}
+            <div className="flex items-center gap-1.5">
+              <div className="flex flex-col">
+                <span className="text-[10px] text-muted-foreground mb-0.5 px-1">Date From</span>
+                <input
+                  type="date"
+                  value={dateFrom}
+                  onChange={e => setDateFrom(e.target.value)}
+                  className="h-9 w-full sm:w-36 text-sm border border-input rounded-md px-3 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                  max={dateTo || undefined}
+                />
+              </div>
+              <div className="flex flex-col">
+                <span className="text-[10px] text-muted-foreground mb-0.5 px-1">Date To</span>
+                <input
+                  type="date"
+                  value={dateTo}
+                  onChange={e => setDateTo(e.target.value)}
+                  className="h-9 w-full sm:w-36 text-sm border border-input rounded-md px-3 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                  min={dateFrom || undefined}
+                />
+              </div>
+            </div>
             {/* Clear all filters */}
-            {(search || statusFilter !== 'All' || regionFilter !== 'All' || salesRepFilter !== 'All' || siteVisitFilter !== 'All' || contractTypeFilter !== 'All' || privateLeadFilter !== 'All') && (
+            {(search || statusFilter !== 'All' || regionFilter !== 'All' || salesRepFilter !== 'All' || siteVisitFilter !== 'All' || contractTypeFilter !== 'All' || privateLeadFilter !== 'All' || dateFrom || dateTo) && (
               <button
-                onClick={() => { setSearch(''); setStatusFilter('All'); setRegionFilter('All'); setSalesRepFilter('All'); setSiteVisitFilter('All'); setContractTypeFilter('All'); setPrivateLeadFilter('All'); }}
+                onClick={() => { setSearch(''); setStatusFilter('All'); setRegionFilter('All'); setSalesRepFilter('All'); setSiteVisitFilter('All'); setContractTypeFilter('All'); setPrivateLeadFilter('All'); setDateFrom(''); setDateTo(''); }}
                 className="h-9 px-3 text-xs text-muted-foreground hover:text-foreground border border-input rounded-md transition-colors hover:bg-accent"
               >
                 Clear all
@@ -468,7 +496,7 @@ export default function QuotesDashboard() {
       </Card>
 
       {/* Filter result count */}
-      {(search || statusFilter !== 'All' || regionFilter !== 'All' || salesRepFilter !== 'All' || siteVisitFilter !== 'All' || contractTypeFilter !== 'All' || privateLeadFilter !== 'All') && (
+      {(search || statusFilter !== 'All' || regionFilter !== 'All' || salesRepFilter !== 'All' || siteVisitFilter !== 'All' || contractTypeFilter !== 'All' || privateLeadFilter !== 'All' || dateFrom || dateTo) && (
         <p className="text-sm text-muted-foreground mb-3">
           Showing <span className="font-semibold text-foreground">{filtered.length}</span> quote{filtered.length !== 1 ? 's' : ''} matching your filters
         </p>

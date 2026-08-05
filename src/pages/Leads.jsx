@@ -63,6 +63,8 @@ export default function Leads() {
   const [renoFilter, setRenoFilter] = useState('all');
   const [repFilter, setRepFilter] = useState('all');
   const [regionFilter, setRegionFilter] = useState('all');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
   const [currentUser, setCurrentUser] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [editingLead, setEditingLead] = useState(null);
@@ -410,7 +412,10 @@ export default function Leads() {
     const matchReno = renoFilter === 'all' || l.renovation_type === renoFilter;
     const matchRep = repFilter === 'all' || l.assigned_to_email === repFilter;
     const matchRegion = regionFilter === 'all' || l.region === regionFilter;
-    return matchStatus && matchReno && matchRep && matchRegion;
+    const leadDate = l.date_lead_captured || (l.created_date ? l.created_date.slice(0, 10) : null);
+    const matchDateFrom = !dateFrom || (leadDate && leadDate >= dateFrom);
+    const matchDateTo = !dateTo || (leadDate && leadDate <= dateTo);
+    return matchStatus && matchReno && matchRep && matchRegion && matchDateFrom && matchDateTo;
   };
 
   // Find child leads that match the search (so we can surface their parents)
@@ -582,6 +587,28 @@ export default function Leads() {
               </SelectContent>
             </Select>
           )}
+          <div className="flex items-center gap-1.5">
+            <div className="flex flex-col">
+              <span className="text-[10px] text-muted-foreground mb-0.5 px-1">Date From</span>
+              <input
+                type="date"
+                value={dateFrom}
+                onChange={e => setDateFrom(e.target.value)}
+                className="h-9 w-full sm:w-36 text-sm border border-input rounded-md px-3 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                max={dateTo || undefined}
+              />
+            </div>
+            <div className="flex flex-col">
+              <span className="text-[10px] text-muted-foreground mb-0.5 px-1">Date To</span>
+              <input
+                type="date"
+                value={dateTo}
+                onChange={e => setDateTo(e.target.value)}
+                className="h-9 w-full sm:w-36 text-sm border border-input rounded-md px-3 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                min={dateFrom || undefined}
+              />
+            </div>
+          </div>
         </div>
         {/* Row 2: status pills + clear */}
         <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -600,9 +627,9 @@ export default function Leads() {
               </button>
             ))}
           </div>
-          {(search || statusFilter !== 'All' || renoFilter !== 'all' || repFilter !== 'all' || regionFilter !== 'all') && (
+          {(search || statusFilter !== 'All' || renoFilter !== 'all' || repFilter !== 'all' || regionFilter !== 'all' || dateFrom || dateTo) && (
             <button
-              onClick={() => { setSearch(''); setStatusFilter('All'); setRenoFilter('all'); setRepFilter('all'); setRegionFilter('all'); }}
+              onClick={() => { setSearch(''); setStatusFilter('All'); setRenoFilter('all'); setRepFilter('all'); setRegionFilter('all'); setDateFrom(''); setDateTo(''); }}
               className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
             >
               <X className="w-3.5 h-3.5" /> Clear filters
@@ -612,7 +639,7 @@ export default function Leads() {
       </Card>
 
       {/* Filter result count */}
-      {(search || statusFilter !== 'All' || renoFilter !== 'all' || repFilter !== 'all' || regionFilter !== 'all') && (
+      {(search || statusFilter !== 'All' || renoFilter !== 'all' || repFilter !== 'all' || regionFilter !== 'all' || dateFrom || dateTo) && (
         <p className="text-sm text-muted-foreground mb-3">
           Showing <span className="font-semibold text-foreground">{filtered.length}</span> lead{filtered.length !== 1 ? 's' : ''} matching your filters
         </p>
