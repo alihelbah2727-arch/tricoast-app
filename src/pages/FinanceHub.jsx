@@ -245,7 +245,7 @@ function ContractAdminActionItems() {
         base44.entities.Quote.filter({ status: 'Sold Paid in Full' }, '-updated_date', 500),
       ]);
       const active = [...sold, ...soldPif].filter(q => q.is_active !== false);
-      const unsigned = active.filter(q => !q.customer_signature || !q.rep_signature).slice(0, 10);
+      const unsigned = active.filter(q => !q.customer_signature && !q.rep_signature && !q.signed_contract_url).slice(0, 10);
       const overduePayments = active.filter(q => {
         if (!q.quote_date) return false;
         const days = Math.floor((new Date() - new Date(q.quote_date)) / (1000 * 60 * 60 * 24));
@@ -450,8 +450,8 @@ function ContractsTab({ unsignedCount }) {
                 </div>
                 <p className="text-xs text-muted-foreground">{q.quote_number} · {q.renovation_type}</p>
               </div>
-              <span className={`text-xs font-medium shrink-0 ${q.customer_signature ? 'text-emerald-600' : 'text-amber-600'}`}>
-                {q.customer_signature ? '✓ Signed' : '○ Unsigned'}
+              <span className={`text-xs font-medium shrink-0 ${(q.customer_signature || q.signed_contract_url) ? 'text-emerald-600' : 'text-amber-600'}`}>
+                {(q.customer_signature || q.signed_contract_url) ? '✓ Signed' : '○ Unsigned'}
               </span>
               <button onClick={() => navigate(`/quote/${q.id}`)} className="text-muted-foreground hover:text-foreground transition-colors shrink-0">
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -595,7 +595,7 @@ export default function FinanceHub() {
         base44.entities.Quote.filter({ status: 'Sold' }, '-created_date', 1000),
         base44.entities.Quote.filter({ status: 'Sold Paid in Full' }, '-created_date', 500),
       ]);
-      return [...sold, ...soldPif].filter(q => q.is_active !== false && (!q.customer_signature || !q.rep_signature)).length;
+      return [...sold, ...soldPif].filter(q => q.is_active !== false && !q.customer_signature && !q.rep_signature && !q.signed_contract_url).length;
     },
   });
 
