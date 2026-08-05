@@ -278,10 +278,10 @@ export default function QuotesDashboard() {
   }).sort((a, b) => {
     const isSoldStatus = a.status === 'Sold' || a.status === 'Sold Paid in Full';
     const dateA = isSoldStatus
-      ? (a.updated_date || a.created_date)
+      ? (a.sold_date || a.updated_date || a.created_date)
       : (a.status === 'Sent' ? (a.last_sent_at || a.updated_date || a.created_date) : a.created_date);
     const dateB = isSoldStatus
-      ? (b.updated_date || b.created_date)
+      ? (b.sold_date || b.updated_date || b.created_date)
       : (b.status === 'Sent' ? (b.last_sent_at || b.updated_date || b.created_date) : b.created_date);
     return new Date(dateB) - new Date(dateA);
   });
