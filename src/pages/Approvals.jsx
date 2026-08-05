@@ -142,7 +142,23 @@ export default function Approvals() {
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }) => base44.entities.ServiceLineItem.update(id, data),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['customLines'] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['customLines'] });
+      queryClient.invalidateQueries({ queryKey: ['quotesForApproval'] });
+    },
+    onError: (e) => {
+      const msg = e?.message || 'Failed to update line item';
+      const notFound = /not found/i.test(msg);
+      // Stale row (line was deleted elsewhere) — refresh the list so it self-heals.
+      if (notFound) {
+        queryClient.invalidateQueries({ queryKey: ['customLines'] });
+        queryClient.invalidateQueries({ queryKey: ['quotesForApproval'] });
+        if (approveDialog) setApproveDialog(null);
+        toast({ title: 'This line item no longer exists — list refreshed', variant: 'destructive' });
+      } else {
+        toast({ title: msg, variant: 'destructive' });
+      }
+    },
   });
 
   const deleteMutation = useMutation({
@@ -247,8 +263,8 @@ export default function Approvals() {
       });
       toast({ title: 'Line item approved' });
       setApproveDialog(null);
-    } catch (e) {
-      toast({ title: e?.message || 'Failed to approve line item', variant: 'destructive' });
+    } catch {
+      // Error toast handled by updateMutation.onError
     } finally {
       setApprovingLine(false);
     }
@@ -261,8 +277,8 @@ export default function Approvals() {
         data: { approval_status: 'Rejected' },
       });
       toast({ title: 'Line item rejected' });
-    } catch (e) {
-      toast({ title: e?.message || 'Failed to reject line item', variant: 'destructive' });
+    } catch {
+      // Error toast handled by updateMutation.onError
     }
   };
 
