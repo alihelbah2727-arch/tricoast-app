@@ -40,6 +40,7 @@ export default function QuotesDashboard() {
   const [groupByCustomer, setGroupByCustomer] = useState(false);
   const [expandedCustomers, setExpandedCustomers] = useState({});
   const [contractTypeFilter, setContractTypeFilter] = useState('All');
+  const [privateLeadFilter, setPrivateLeadFilter] = useState('All');
   const [creditBackDialog, setCreditBackDialog] = useState(null); // { newQuoteId, parentServices }
   const [selectedCreditIds, setSelectedCreditIds] = useState(new Set());
   const navigate = useNavigate();
@@ -270,7 +271,10 @@ export default function QuotesDashboard() {
     const matchContractType = contractTypeFilter === 'All' ||
       (contractTypeFilter === 'Add-On' && !!q.parent_quote_id) ||
       (contractTypeFilter === 'Regular' && !q.parent_quote_id);
-    return matchSearch && matchFlagged && matchContractType;
+    const matchPrivate = privateLeadFilter === 'All' ||
+      (privateLeadFilter === 'Private' && q.is_private === true) ||
+      (privateLeadFilter === 'Not Private' && !q.is_private);
+    return matchSearch && matchFlagged && matchContractType && matchPrivate;
   }).sort((a, b) => {
     const isSoldStatus = a.status === 'Sold' || a.status === 'Sold Paid in Full';
     const dateA = isSoldStatus
@@ -439,12 +443,18 @@ export default function QuotesDashboard() {
                 {t === 'All' ? 'All Types' : t}
               </button>
             ))}
+            <div className="w-px h-5 bg-border mx-1" />
+            {['All', 'Private', 'Not Private'].map(p => (
+              <button key={p} onClick={() => setPrivateLeadFilter(p)} className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${privateLeadFilter === p ? 'bg-amber-500 text-white shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
+                {p === 'All' ? 'All Leads' : p}
+              </button>
+            ))}
           </div>
         </div>
       </Card>
 
       {/* Filter result count */}
-      {(search || statusFilter !== 'All' || regionFilter !== 'All' || salesRepFilter !== 'All' || siteVisitFilter !== 'All' || contractTypeFilter !== 'All') && (
+      {(search || statusFilter !== 'All' || regionFilter !== 'All' || salesRepFilter !== 'All' || siteVisitFilter !== 'All' || contractTypeFilter !== 'All' || privateLeadFilter !== 'All') && (
         <p className="text-sm text-muted-foreground mb-3">
           Showing <span className="font-semibold text-foreground">{filtered.length}</span> quote{filtered.length !== 1 ? 's' : ''} matching your filters
         </p>
