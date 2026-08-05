@@ -140,7 +140,7 @@ export default function PaymentSummary() {
       });
       queryClient.invalidateQueries({ queryKey: ['payment-summary-sold'] });
       queryClient.invalidateQueries({ queryKey: ['payment-summary-paid'] });
-      toast.success('Job cancelled successfully');
+      toast.success(`Job cancelled — ${cancelDialog?.row?.customerName || ''} (${cancelDialog?.row?.quoteNumber || ''})`);
       setCancelDialog(null);
       setCancelReason('');
     } catch (err) {
