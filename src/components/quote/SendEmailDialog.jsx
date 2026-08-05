@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { X, Plus, Loader2, Paperclip, RotateCcw } from 'lucide-react';
+import { X, Plus, Loader2, Paperclip, RotateCcw, Mail } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
 
@@ -93,7 +93,7 @@ Tri Coast Renovations`,
   },
 };
 
-export default function SendEmailDialog({ open, onClose, onSend, sending, title, primaryEmail, type = 'quote', quoteData = {}, attachments = [] }) {
+export default function SendEmailDialog({ open, onClose, onSend, onOpenInEmailClient, sending, title, primaryEmail, type = 'quote', quoteData = {}, attachments = [] }) {
   const [editablePrimaryEmail, setEditablePrimaryEmail] = useState(primaryEmail || '');
   const [extraEmails, setExtraEmails] = useState([]);
   const [newEmail, setNewEmail] = useState('');
@@ -252,12 +252,25 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
           )}
         </Tabs>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={handleClose}>Cancel</Button>
-          <Button onClick={handleSend} disabled={sending || (!editablePrimaryEmail && extraEmails.length === 0) || !message.trim()}>
-            {sending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-            {sending ? 'Sending...' : 'Send'}
-          </Button>
+        <DialogFooter className="sm:justify-between">
+          {onOpenInEmailClient ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenInEmailClient([editablePrimaryEmail, ...extraEmails].filter(Boolean), message, selectedAttachments)}
+              disabled={!editablePrimaryEmail && extraEmails.length === 0}
+              className="gap-2"
+            >
+              <Mail className="w-4 h-4" /> Open in email client
+            </Button>
+          ) : <span />}
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={handleClose}>Cancel</Button>
+            <Button onClick={handleSend} disabled={sending || (!editablePrimaryEmail && extraEmails.length === 0) || !message.trim()}>
+              {sending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+              {sending ? 'Sending...' : 'Send'}
+            </Button>
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>

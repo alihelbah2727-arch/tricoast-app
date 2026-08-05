@@ -719,6 +719,35 @@ export default function QuotePreview() {
     toast({ title: 'Download started' });
   };
 
+  const openQuoteInEmailClient = (recipients, verbiage, selectedAttachments = []) => {
+    if (!recipients || recipients.length === 0) {
+      toast({ title: 'Add at least one recipient', variant: 'destructive' });
+      return;
+    }
+    const publicQuotesUrl = `${window.location.origin}/public-quote/${quote.id}`;
+    const attachLines = (selectedAttachments || [])
+      .map(a => `- ${a.file_name}: ${a.file_url}`)
+      .join('\n');
+    const body = `${verbiage || ''}\n\nView your quote: ${publicQuotesUrl}${attachLines ? `\n\nAttachments:\n${attachLines}` : ''}`;
+    const mailto = `mailto:${recipients.join(',')}?subject=${encodeURIComponent(`Your Quote from Tri Coast Renovations — ${quote.quote_number}`)}&body=${encodeURIComponent(body)}`;
+    setShowQuoteLinkDialog(false);
+    window.location.href = mailto;
+    toast({ title: 'Opening in your email client…' });
+  };
+
+  const openContractInEmailClient = (recipients, customMessage) => {
+    if (!recipients || recipients.length === 0) {
+      toast({ title: 'Add at least one recipient', variant: 'destructive' });
+      return;
+    }
+    const signingUrl = `${window.location.origin}/sign-contract/${id}`;
+    const body = `${customMessage || ''}\n\nSign your contract: ${signingUrl}`;
+    const mailto = `mailto:${recipients.join(',')}?subject=${encodeURIComponent(`Please Sign Your Contract – ${quote.renovation_type} – ${quote.quote_number}`)}&body=${encodeURIComponent(body)}`;
+    setShowContractLinkDialog(false);
+    window.location.href = mailto;
+    toast({ title: 'Opening in your email client…' });
+  };
+
   const handleSendPDFEmail = async (recipients, verbiage, selectedAttachments = []) => {
     setSendingPDFLink(true);
     setShowQuoteLinkDialog(false);
@@ -1435,6 +1464,7 @@ export default function QuotePreview() {
         open={showQuoteLinkDialog}
         onClose={() => setShowQuoteLinkDialog(false)}
         onSend={handleSendPDFEmail}
+        onOpenInEmailClient={openQuoteInEmailClient}
         sending={sendingPDFLink}
         title="Send Quote Link to Customer"
         primaryEmail={quote.customer_email}
@@ -1446,6 +1476,7 @@ export default function QuotePreview() {
         open={showContractLinkDialog}
         onClose={() => setShowContractLinkDialog(false)}
         onSend={sendContractLink}
+        onOpenInEmailClient={openContractInEmailClient}
         sending={sendingContractLink}
         title="Send Contract Link to Customer"
         primaryEmail={quote.customer_email}
