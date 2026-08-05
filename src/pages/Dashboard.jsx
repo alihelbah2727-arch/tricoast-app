@@ -183,7 +183,7 @@ export default function Dashboard() {
   // Apply time filter to sold quotes for KPIs
   const filteredSold = useMemo(() =>
     regionFilter(soldQuotes).filter(q => {
-      const d = new Date(q.quote_date || q.created_date || 0);
+      const d = new Date(q.sold_date || q.quote_date || q.created_date || 0);
       return d >= filterStart && d <= filterEnd;
     }),
   [soldQuotes, filterStart, filterEnd, managerRegion, isSalesManager]);
