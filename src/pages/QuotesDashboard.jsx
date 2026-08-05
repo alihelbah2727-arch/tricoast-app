@@ -98,7 +98,10 @@ export default function QuotesDashboard() {
       if (siteVisitFilter === 'Booked') filterQuery.site_visit_date = { $exists: true, $ne: null };
       else if (siteVisitFilter === 'Not Booked') filterQuery.site_visit_date = { $in: [null, undefined] };
       filterQuery.is_active = showInactive ? false : true;
-      return base44.entities.Quote.filter(filterQuery, '-created_date', 500);
+      // Sold quotes should surface most-recently-SOLD first — sort by sold_date so
+      // older-created but recently-sold jobs aren't cut off by the 500 limit.
+      const sortBySold = statusFilter === 'Sold' || statusFilter === 'Sold Paid in Full';
+      return base44.entities.Quote.filter(filterQuery, sortBySold ? '-sold_date' : '-created_date', 500);
     },
     enabled: !!user,
   });
