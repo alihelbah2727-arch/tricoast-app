@@ -7,6 +7,17 @@ import { Building2, Plus, Search, Upload, ChevronRight, ChevronDown, GitBranch, 
 import SubcontractorComplianceTracker from '@/components/subcontractors/SubcontractorComplianceTracker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent } from '@/components/ui/card';
+import { differenceInDays } from 'date-fns';
+
+function getComplianceStatus(expiryStr) {
+  if (!expiryStr) return 'none';
+  const d = new Date(expiryStr);
+  if (isNaN(d.getTime())) return 'none';
+  const days = differenceInDays(d, new Date());
+  if (days < 0) return 'expired';
+  if (days <= 30) return 'expiring';
+  return 'valid';
+}
 
 const COMPLIANCE_STYLES = {
   Active:  'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -53,16 +64,38 @@ export default function Vendors() {
     queryFn: () => base44.entities.VendorCredential.filter({ owner_type: 'subcontractor' }),
   });
 
-  // Calculate compliance metrics
+  const { data: installers = [] } = useQuery({
+    queryKey: ['all-installers-compliance'],
+    queryFn: () => base44.entities.Installer.list(null, 2000),
+  });
+
+  // Calculate compliance metrics — mirrors SubcontractorComplianceTracker (All Regions)
   const complianceMetrics = useMemo(() => {
-    const active = credentials.filter(c => c.status === 'Active').length;
-    const expiringSoon = credentials.filter(c => c.status === 'Expiring Soon').length;
-    const expired = credentials.filter(c => c.status === 'Expired').length;
-    const total = credentials.length;
-    const complianceRate = total > 0 ? Math.round((active / total) * 100) : 0;
-    const totalInstallers = subcontractors.reduce((sum, s) => sum + (s.installers?.length || 0), 0);
-    return { active, expiringSoon, expired, total, complianceRate, totalInstallers };
-  }, [credentials, subcontractors]);
+    const totalInstallers = installers.length || subcontractors.reduce((sum, s) => sum + (s.installers?.length || 0), 0);
+
+    // Collect expiry statuses across all sources (subcontractor built-in fields, credentials, installers)
+    const statuses = [];
+    subcontractors.forEach(s => {
+      statuses.push(getComplianceStatus(s.liability_insurance_expiry));
+      statuses.push(getComplianceStatus(s.wsib_expiry));
+      (s.home_depot_badges || []).forEach(b => statuses.push(getComplianceStatus(b.expiry_date)));
+    });
+    credentials.forEach(c => statuses.push(getComplianceStatus(c.expiry_date)));
+    installers.forEach(inst => {
+      statuses.push(getComplianceStatus(inst.liability_insurance_expiry));
+      statuses.push(getComplianceStatus(inst.wsib_expiry));
+      statuses.push(getComplianceStatus(inst.license_expiry));
+      statuses.push(getComplianceStatus(inst.home_depot_badge_expiry));
+      (inst.home_depot_badges || []).forEach(b => statuses.push(getComplianceStatus(b.expiry_date)));
+    });
+
+    const expired = statuses.filter(s => s === 'expired').length;
+    const expiring = statuses.filter(s => s === 'expiring').length;
+    const valid = statuses.filter(s => s === 'valid').length;
+    const withExpiry = expired + expiring + valid;
+    const complianceRate = withExpiry > 0 ? Math.round(((valid + expiring) / withExpiry) * 100) : 0;
+    return { expired, expiring, valid, complianceRate, totalInstallers };
+  }, [credentials, subcontractors, installers]);
 
   const createMutation = useMutation({
     mutationFn: (data) => base44.entities.Subcontractor.create(data),
@@ -235,8 +268,8 @@ export default function Vendors() {
                 <div className="flex items-center gap-2">
                   <CheckCircle className="w-4 h-4 text-emerald-600" />
                   <div>
-                    <p className="text-xs font-medium text-emerald-700">Active</p>
-                    <p className="text-lg font-bold text-emerald-700">{complianceMetrics.active}</p>
+                    <p className="text-xs font-medium text-emerald-700">Valid</p>
+                    <p className="text-lg font-bold text-emerald-700">{complianceMetrics.valid}</p>
                   </div>
                 </div>
               </CardContent>
@@ -247,7 +280,7 @@ export default function Vendors() {
                   <AlertTriangle className="w-4 h-4 text-amber-600" />
                   <div>
                     <p className="text-xs font-medium text-amber-700">Expiring</p>
-                    <p className="text-lg font-bold text-amber-700">{complianceMetrics.expiringSoon}</p>
+                    <p className="text-lg font-bold text-amber-700">{complianceMetrics.expiring}</p>
                   </div>
                 </div>
               </CardContent>
