@@ -404,39 +404,16 @@ export default function QuotesDashboard() {
       {/* Filters */}
       <Card className="p-4 mb-6">
         <div className="flex flex-col gap-3">
-          {/* Search row */}
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input placeholder="Search by customer, quote #, email, phone, address, rep, store..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
-          </div>
-          {/* Filter dropdowns row — scalable: add a new filter by appending a <Select> */}
-          <div className="flex flex-wrap gap-2 items-center">
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-full sm:w-40 h-9 text-sm"><SelectValue placeholder="Status" /></SelectTrigger>
-              <SelectContent>
-                {STATUSES.map(s => <SelectItem key={s} value={s}>{s === 'All' ? 'All Statuses' : s}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            <Select value={contractTypeFilter} onValueChange={setContractTypeFilter}>
-              <SelectTrigger className="w-full sm:w-36 h-9 text-sm"><SelectValue placeholder="Type" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="All">All Types</SelectItem>
-                <SelectItem value="Regular">Regular</SelectItem>
-                <SelectItem value="Add-On">Add-On</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select value={privateLeadFilter} onValueChange={setPrivateLeadFilter}>
-              <SelectTrigger className="w-full sm:w-36 h-9 text-sm"><SelectValue placeholder="Privacy" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="All">All Leads</SelectItem>
-                <SelectItem value="Private">Private</SelectItem>
-                <SelectItem value="Not Private">Not Private</SelectItem>
-              </SelectContent>
-            </Select>
+          {/* Row 1: search + dropdowns */}
+          <div className="flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input placeholder="Search by customer, quote #, email, phone, address, rep, store..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+            </div>
             <Select value={siteVisitFilter} onValueChange={setSiteVisitFilter}>
-              <SelectTrigger className="w-full sm:w-36 h-9 text-sm"><SelectValue placeholder="Site Visit" /></SelectTrigger>
+              <SelectTrigger className="w-full sm:w-40 h-9 text-sm"><SelectValue placeholder="Site Visit" /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="All">All Visits</SelectItem>
+                <SelectItem value="All">All Site Visits</SelectItem>
                 <SelectItem value="Booked">Booked</SelectItem>
                 <SelectItem value="Not Booked">Not Booked</SelectItem>
               </SelectContent>
@@ -452,37 +429,56 @@ export default function QuotesDashboard() {
             )}
             {isAdmin && allRegions.length > 0 && (
               <Select value={regionFilter} onValueChange={setRegionFilter}>
-                <SelectTrigger className="w-full sm:w-40 h-9 text-sm"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="w-full sm:w-44 h-9 text-sm"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="All">All Regions</SelectItem>
                   {allRegions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
                 </SelectContent>
               </Select>
             )}
-            {/* Date range filter */}
-            <div className="flex items-center gap-1.5">
-              <div className="flex flex-col">
-                <span className="text-[10px] text-muted-foreground mb-0.5 px-1">Date From</span>
-                <input
-                  type="date"
-                  value={dateFrom}
-                  onChange={e => setDateFrom(e.target.value)}
-                  className="h-9 w-full sm:w-36 text-sm border border-input rounded-md px-3 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
-                  max={dateTo || undefined}
-                />
-              </div>
-              <div className="flex flex-col">
-                <span className="text-[10px] text-muted-foreground mb-0.5 px-1">Date To</span>
-                <input
-                  type="date"
-                  value={dateTo}
-                  onChange={e => setDateTo(e.target.value)}
-                  className="h-9 w-full sm:w-36 text-sm border border-input rounded-md px-3 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
-                  min={dateFrom || undefined}
-                />
-              </div>
+          </div>
+          {/* Row 2: tabbed pills for status / type / privacy */}
+          <div className="flex flex-wrap gap-1.5 items-center">
+            {STATUSES.map(s => (
+              <button key={s} onClick={() => setStatusFilter(s)} className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${statusFilter === s ? 'bg-secondary text-secondary-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
+                {s}
+              </button>
+            ))}
+            <div className="w-px h-5 bg-border mx-1" />
+            {['All', 'Regular', 'Add-On'].map(t => (
+              <button key={t} onClick={() => setContractTypeFilter(t)} className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${contractTypeFilter === t ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
+                {t === 'All' ? 'All Types' : t}
+              </button>
+            ))}
+            <div className="w-px h-5 bg-border mx-1" />
+            {['All', 'Private', 'Not Private'].map(p => (
+              <button key={p} onClick={() => setPrivateLeadFilter(p)} className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${privateLeadFilter === p ? 'bg-amber-500 text-white shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
+                {p === 'All' ? 'All Leads' : p}
+              </button>
+            ))}
+          </div>
+          {/* Row 3: date range + clear all */}
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="flex flex-col">
+              <span className="text-[10px] text-muted-foreground mb-0.5 px-1">Date From</span>
+              <input
+                type="date"
+                value={dateFrom}
+                onChange={e => setDateFrom(e.target.value)}
+                className="h-9 w-full sm:w-36 text-sm border border-input rounded-md px-3 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                max={dateTo || undefined}
+              />
             </div>
-            {/* Clear all filters */}
+            <div className="flex flex-col">
+              <span className="text-[10px] text-muted-foreground mb-0.5 px-1">Date To</span>
+              <input
+                type="date"
+                value={dateTo}
+                onChange={e => setDateTo(e.target.value)}
+                className="h-9 w-full sm:w-36 text-sm border border-input rounded-md px-3 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                min={dateFrom || undefined}
+              />
+            </div>
             {(search || statusFilter !== 'All' || regionFilter !== 'All' || salesRepFilter !== 'All' || siteVisitFilter !== 'All' || contractTypeFilter !== 'All' || privateLeadFilter !== 'All' || dateFrom || dateTo) && (
               <button
                 onClick={() => { setSearch(''); setStatusFilter('All'); setRegionFilter('All'); setSalesRepFilter('All'); setSiteVisitFilter('All'); setContractTypeFilter('All'); setPrivateLeadFilter('All'); setDateFrom(''); setDateTo(''); }}
