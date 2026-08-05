@@ -6,9 +6,15 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
+import { toast } from 'sonner';
 import InlineDiscussionCell from '@/components/quote/InlineDiscussionCell';
 
 const QUOTE_STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'];
+
+const SOLD_STATUSES = ['Sold', 'Sold Paid in Full'];
+// Contract is considered signed when both rep + customer signatures are captured, or a signed contract file is on file
+const isContractSigned = (q) =>
+  !!(q && ((q.rep_signature && q.rep_signature_date && q.customer_signature && q.customer_signature_date) || q.signed_contract_url));
 
 const STATUS_COLORS = {
   'New':              'bg-blue-50 text-blue-700 border-blue-200',
@@ -102,10 +108,18 @@ export default function QuoteRow({
       <td className="px-2 py-3 text-xs text-muted-foreground truncate">{q.renovation_type}</td>
       <td className="px-2 py-3" onClick={e => e.stopPropagation()}>
         <div className="flex flex-col gap-1">
-          {(isAdmin || isSalesManager || !['Sold', 'Sold Paid in Full'].includes(q.status)) ? (
-            <Select value={q.status} onValueChange={(status) => updateStatusMutation.mutate({ quoteId: q.id, status, currentStatus: q.status })}>
+          {(isAdmin || isSalesManager || !SOLD_STATUSES.includes(q.status)) ? (
+            <Select value={q.status} onValueChange={(status) => {
+              if (SOLD_STATUSES.includes(status) && !isContractSigned(q)) {
+                toast.error('Contract must be signed before marking as Sold');
+                return;
+              }
+              updateStatusMutation.mutate({ quoteId: q.id, status, currentStatus: q.status });
+            }}>
               <SelectTrigger className={`w-full h-7 text-xs font-medium border ${STATUS_COLORS[q.status] || 'bg-muted text-foreground border-input'}`}><SelectValue /></SelectTrigger>
-              <SelectContent>{QUOTE_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+              <SelectContent>{QUOTE_STATUSES.map(s => (
+                <SelectItem key={s} value={s} disabled={SOLD_STATUSES.includes(s) && !isContractSigned(q)} className={SOLD_STATUSES.includes(s) && !isContractSigned(q) ? 'opacity-40 cursor-not-allowed' : ''}>{s}</SelectItem>
+              ))}</SelectContent>
             </Select>
           ) : (
             <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${q.status === 'Sold Paid in Full' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>{q.status}</span>

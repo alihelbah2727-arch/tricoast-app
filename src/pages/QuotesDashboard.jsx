@@ -18,6 +18,7 @@ import { Card } from '@/components/ui/card';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { formatCurrency, generateQuoteNumber } from '@/lib/quoteUtils';
+import { toast } from 'sonner';
 
 const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled', 'Flagged'];
 const QUOTE_STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'];
@@ -229,12 +230,19 @@ export default function QuotesDashboard() {
 
   const updateStatusMutation = useMutation({
     mutationFn: ({ quoteId, status, currentStatus }) => {
+      // Prevent marking Sold without a signed contract
+      if (status === 'Sold' || status === 'Sold Paid in Full') {
+        const q = quotes.find(x => x.id === quoteId);
+        const signed = q && ((q.rep_signature && q.rep_signature_date && q.customer_signature && q.customer_signature_date) || q.signed_contract_url);
+        if (!signed) throw new Error('Contract must be signed before marking as Sold');
+      }
       const updates = { status };
       if ((status === 'Sold' || status === 'Sold Paid in Full') && currentStatus !== 'Sold' && currentStatus !== 'Sold Paid in Full') {
         updates.sold_date = new Date().toISOString().split('T')[0];
       }
       return base44.entities.Quote.update(quoteId, updates);
     },
+    onError: (err) => toast.error(err?.message || 'Failed to update status'),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['quotes'] }),
   });
 
