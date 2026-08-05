@@ -89,6 +89,30 @@ export default function Dashboard() {
     staleTime: 120000,
   });
 
+  // Sales rep / consultant: their own leads
+  const { data: repLeads = [] } = useQuery({
+    queryKey: ['kpi-rep-leads', user?.email],
+    queryFn: () => base44.entities.Lead.filter({ assigned_to_email: user.email }, '-created_date', 200),
+    enabled: !!user && isSalesRep,
+    staleTime: 120000,
+  });
+
+  // Sales rep / consultant: all their quotes (for approvals & engagement join)
+  const { data: repQuotes = [] } = useQuery({
+    queryKey: ['kpi-rep-quotes', user?.email],
+    queryFn: () => base44.entities.Quote.filter({ sales_rep_email: user.email }, '-created_date', 200),
+    enabled: !!user && isSalesRep,
+    staleTime: 120000,
+  });
+
+  // Sales rep / consultant: quote engagement views for their quotes
+  const { data: repQuoteViews = [] } = useQuery({
+    queryKey: ['kpi-rep-quote-views', user?.email],
+    queryFn: () => base44.entities.QuoteView.list('-view_start', 500),
+    enabled: !!user && isSalesRep,
+    staleTime: 120000,
+  });
+
   const { data: recentSold = [] } = useQuery({
     queryKey: ['kpi-recent-sold', thirtyDaysAgo],
     queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] }, is_active: true, quote_date: { $gte: thirtyDaysAgo } }, '-quote_date', 200),
@@ -197,6 +221,26 @@ export default function Dashboard() {
 
   const revenue30d = useMemo(() => recentSold.reduce((s, q) => s + (q.total || 0), 0), [recentSold]);
   const totalRevenue = useMemo(() => filteredSold.reduce((s, q) => s + (q.total || 0), 0), [filteredSold]);
+
+  // Sales rep / consultant KPIs
+  const repQuoteIds = useMemo(() => new Set(repQuotes.map(q => q.id)), [repQuotes]);
+  const repViewsCount = useMemo(
+    () => repQuoteViews.filter(v => v.quote_id && repQuoteIds.has(v.quote_id)).length,
+    [repQuoteViews, repQuoteIds]
+  );
+  const repPendingApprovals = useMemo(
+    () => repQuotes.filter(q => q.approval_status === 'pending_approval'),
+    [repQuotes]
+  );
+  const repActiveLeads = useMemo(
+    () => repLeads.filter(l => !['Lost', 'No Opportunity', 'Sold'].includes(l.status)),
+    [repLeads]
+  );
+  const repSoldRevenue = useMemo(() => repSoldQuotes.reduce((s, q) => s + (q.total || 0), 0), [repSoldQuotes]);
+  const repCommission = useMemo(() => repSoldQuotes.reduce((s, q) => s + (q.commission_amount || 0), 0), [repSoldQuotes]);
+
+  // Drilldown list for the Sold Jobs sheet — reps use their own sold quotes
+  const soldDrilldownList = isSalesRep ? repSoldQuotes : filteredSold;
 
   // Executive KPIs
   const { data: allLeadsForConversion = [] } = useQuery({
@@ -413,6 +457,63 @@ export default function Dashboard() {
         </section>
       )}
 
+      {/* Consultant KPIs — sales rep role */}
+      {isSalesRep && (
+        <section>
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">At a Glance</h2>
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <StatCard
+              label="Sold Jobs"
+              value={repSoldQuotes.length}
+              sub={formatCurrency(repSoldRevenue)}
+              icon={CheckCircle2}
+              color="bg-emerald-100 text-emerald-700"
+              onClick={() => setSoldDrilldownOpen(true)}
+            />
+            <StatCard
+              label="Revenue (Sold)"
+              value={formatCurrency(repSoldRevenue)}
+              sub={`${repSoldQuotes.length} sold jobs`}
+              icon={DollarSign}
+              color="bg-emerald-100 text-emerald-700"
+              to="/sales"
+            />
+            <StatCard
+              label="Commissions"
+              value={formatCurrency(repCommission)}
+              sub="From sold jobs"
+              icon={BadgeCheck}
+              color="bg-purple-100 text-purple-700"
+              to={user?.email ? `/sales-rep/${encodeURIComponent(user.email)}` : '/sales'}
+            />
+            <StatCard
+              label="Active Leads"
+              value={repActiveLeads.length}
+              sub={`${repLeads.length} total assigned`}
+              icon={TrendingUp}
+              color="bg-blue-100 text-blue-700"
+              to="/leads"
+            />
+            <StatCard
+              label="Quote Engagement"
+              value={repViewsCount}
+              sub="Customer views on your quotes"
+              icon={Eye}
+              color="bg-sky-100 text-sky-700"
+              to="/quote-engagement"
+            />
+            <StatCard
+              label="Pending Approvals"
+              value={repPendingApprovals.length}
+              sub={repPendingApprovals.length > 0 ? 'Awaiting approval' : 'All clear'}
+              icon={ShieldCheck}
+              color={repPendingApprovals.length > 0 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}
+              to="/quotes"
+            />
+          </div>
+        </section>
+      )}
+
       {/* Quick Links */}
       <section>
         <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Quick Access</h2>
@@ -455,6 +556,21 @@ export default function Dashboard() {
           )}
           {(isAdmin || isSalesManager || isEstimator || isDataAdmin) && (
             <QuickLinkCard label="Materials Advisor" description="AI rough materials assistant" icon={Hammer} to="/rough-materials-advisor" color="bg-amber-100 text-amber-700" />
+          )}
+          {isSalesRep && (
+            <QuickLinkCard label="All Quotes" description="Your quotes & pipeline" icon={FileText} to="/quotes" color="bg-blue-100 text-blue-700" />
+          )}
+          {isSalesRep && (
+            <QuickLinkCard label="Leads" description="Manage your leads" icon={TrendingUp} to="/leads" color="bg-emerald-100 text-emerald-700" />
+          )}
+          {isSalesRep && (
+            <QuickLinkCard label="Quote Engagement" description="Track customer quote views" icon={Eye} to="/quote-engagement" color="bg-sky-100 text-sky-700" />
+          )}
+          {isSalesRep && (
+            <QuickLinkCard label="Sales Dashboard" description="Quotes, pipeline & targets" icon={UserCheck} to="/sales" color="bg-blue-100 text-blue-700" />
+          )}
+          {isSalesRep && user?.email && (
+            <QuickLinkCard label="My Profile" description="Your sales performance" icon={Users} to={`/sales-rep/${encodeURIComponent(user.email)}`} color="bg-purple-100 text-purple-700" />
           )}
         </div>
       </section>
@@ -505,13 +621,13 @@ export default function Dashboard() {
       <Sheet open={soldDrilldownOpen} onOpenChange={setSoldDrilldownOpen}>
         <SheetContent side="right" className="w-full sm:max-w-2xl overflow-y-auto">
           <SheetHeader className="mb-4">
-            <SheetTitle>Sold Quotes ({kpis.soldQuotes.length})</SheetTitle>
+            <SheetTitle>Sold Quotes ({soldDrilldownList.length})</SheetTitle>
           </SheetHeader>
           <div className="space-y-2">
-            {kpis.soldQuotes.length === 0 && (
+            {soldDrilldownList.length === 0 && (
               <p className="text-sm text-muted-foreground text-center py-8">No sold quotes found.</p>
             )}
-            {kpis.soldQuotes.map(q => (
+            {soldDrilldownList.map(q => (
               <div
                 key={q.id}
                 className="flex items-center justify-between p-3 rounded-lg border hover:bg-muted/40 cursor-pointer transition-colors"
