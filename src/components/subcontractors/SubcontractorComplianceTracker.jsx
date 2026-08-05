@@ -271,43 +271,34 @@ export default function SubcontractorComplianceTracker({ subcontractors = [] }) 
         ))}
       </div>
 
-      {/* Completeness + gap cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      {/* Condensed KPI strip — gap metrics + record status in one row */}
+      <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2">
         {[
-          { key: 'complete',        label: 'Complete',              value: gapMetrics.complete,         cls: 'bg-emerald-50 border-emerald-200 text-emerald-700' },
-          { key: 'incomplete',      label: 'Incomplete',            value: gapMetrics.incomplete,       cls: 'bg-slate-50 border-slate-200 text-slate-600' },
-          { key: 'expiredInsurance',label: 'Expired Insurance',     value: gapMetrics.expiredInsurance, cls: 'bg-red-50 border-red-200 text-red-700' },
-          { key: 'missingWsib',     label: 'Missing WSIB/WCB',      value: gapMetrics.missingWsib,      cls: 'bg-orange-50 border-orange-200 text-orange-700' },
-          { key: 'missingHst',      label: 'Missing GST/HST',       value: gapMetrics.missingHst,       cls: 'bg-purple-50 border-purple-200 text-purple-700' },
-          { key: 'missingLicense',  label: 'Missing Trade Licence', value: gapMetrics.missingLicense,   cls: 'bg-amber-50 border-amber-200 text-amber-700' },
-        ].map(({ key, label, value, cls }) => (
-          <button
-            key={key}
-            onClick={() => setGapFilter(prev => prev === key ? '' : key)}
-            className={`rounded-xl p-3 border text-center transition-all cursor-pointer hover:opacity-80 ${cls} ${gapFilter === key ? 'ring-2 ring-offset-1 ring-current' : ''}`}
-          >
-            <p className="text-2xl font-bold">{value}</p>
-            <p className="text-xs font-medium leading-tight mt-0.5">{label}</p>
-          </button>
-        ))}
-      </div>
-
-      {/* Status filter cards */}
-      <div className="grid grid-cols-3 gap-3">
-        {[
-          { key: 'expired',  label: 'Expired',       cls: 'bg-red-50 border-red-200 text-red-700' },
-          { key: 'expiring', label: 'Expiring (30d)', cls: 'bg-amber-50 border-amber-200 text-amber-700' },
-          { key: 'valid',    label: 'Valid',           cls: 'bg-emerald-50 border-emerald-200 text-emerald-700' },
-        ].map(({ key, label, cls }) => (
-          <button
-            key={key}
-            onClick={() => setStatusFilter(prev => prev === key ? '' : key)}
-            className={`rounded-xl p-3 border text-center transition-all ${cls} ${statusFilter === key ? 'ring-2 ring-offset-1 ring-current' : 'hover:opacity-80'}`}
-          >
-            <p className="text-2xl font-bold">{summary[key]}</p>
-            <p className="text-xs font-medium">{label}</p>
-          </button>
-        ))}
+          { scope: 'gap', key: 'complete',         label: 'Complete',          value: gapMetrics.complete,         cls: 'text-emerald-700' },
+          { scope: 'gap', key: 'incomplete',       label: 'Incomplete',        value: gapMetrics.incomplete,       cls: 'text-slate-600' },
+          { scope: 'gap', key: 'expiredInsurance', label: 'Exp. Insurance',    value: gapMetrics.expiredInsurance, cls: 'text-red-700' },
+          { scope: 'gap', key: 'missingWsib',      label: 'No WSIB',           value: gapMetrics.missingWsib,      cls: 'text-orange-700' },
+          { scope: 'gap', key: 'missingHst',       label: 'No GST/HST',        value: gapMetrics.missingHst,       cls: 'text-purple-700' },
+          { scope: 'gap', key: 'missingLicense',   label: 'No Licence',        value: gapMetrics.missingLicense,   cls: 'text-amber-700' },
+          { scope: 'status', key: 'expired',        label: 'Expired',           value: summary.expired,             cls: 'text-red-700' },
+          { scope: 'status', key: 'expiring',      label: 'Expiring 30d',      value: summary.expiring,            cls: 'text-amber-700' },
+          { scope: 'status', key: 'valid',         label: 'Valid',             value: summary.valid,               cls: 'text-emerald-700' },
+        ].map(({ scope, key, label, value, cls }) => {
+          const active = scope === 'gap' ? gapFilter === key : statusFilter === key;
+          const onClick = scope === 'gap'
+            ? () => setGapFilter(prev => prev === key ? '' : key)
+            : () => setStatusFilter(prev => prev === key ? '' : key);
+          return (
+            <button
+              key={`${scope}-${key}`}
+              onClick={onClick}
+              className={`rounded-lg px-2 py-2 border text-center transition-all cursor-pointer bg-card ${active ? `ring-2 ring-offset-1 ${cls} ring-current` : 'hover:bg-muted/40'}`}
+            >
+              <p className={`text-lg font-bold leading-none ${cls}`}>{value}</p>
+              <p className="text-[11px] font-medium leading-tight mt-1 text-muted-foreground">{label}</p>
+            </button>
+          );
+        })}
       </div>
 
       {/* Trade filter */}
