@@ -219,7 +219,7 @@ export default function PaymentSummary() {
         customerName: q.customer_name,
         salesRepName: q.sales_rep_name || '—',
         renovationType: q.renovation_type || '—',
-        quoteDateSold: q.quote_date || null,
+        quoteDateSold: q.sold_date || (q.updated_date ? q.updated_date.slice(0, 10) : q.quote_date) || null,
         jobStartDate: q.job_start_date || null,
         confirmedStartBooked: q.called_confirmed_start || false,
         status: q.status,
@@ -260,8 +260,12 @@ export default function PaymentSummary() {
         agingBucket: (() => {
           // Only applies to projects with outstanding balance
           if (outstanding <= 0) return 'current';
-          // Find the oldest unpaid installment date anchor: use quote_date as proxy
-          const soldDate = q.quote_date ? new Date(q.quote_date) : null;
+          // Find the oldest unpaid installment date anchor: use sold_date (falls back to updated/quote date)
+          const soldDate = q.sold_date
+            ? new Date(q.sold_date)
+            : q.updated_date
+              ? new Date(q.updated_date.slice(0, 10))
+              : q.quote_date ? new Date(q.quote_date) : null;
           if (!soldDate) return 'current';
           const days = differenceInDays(new Date(), soldDate);
           if (days <= 30) return 'current';
