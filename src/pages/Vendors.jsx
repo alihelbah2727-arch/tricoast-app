@@ -208,7 +208,18 @@ export default function Vendors() {
 
           {/* Compliance Metrics */}
           <div className="grid grid-cols-2 gap-2 mb-3">
-            <Card className="border-indigo-200 bg-indigo-50/50 col-span-2">
+            <Card className="border-slate-300 bg-slate-50/50">
+              <CardContent className="p-2.5">
+                <div className="flex items-center gap-2">
+                  <Building2 className="w-4 h-4 text-slate-700" />
+                  <div>
+                    <p className="text-xs font-medium text-slate-700">Total Subcontractors</p>
+                    <p className="text-lg font-bold text-slate-700">{subcontractors.filter(s => !s.archived && s.is_active !== false).length}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="border-indigo-200 bg-indigo-50/50">
               <CardContent className="p-2.5">
                 <div className="flex items-center gap-2">
                   <Users className="w-4 h-4 text-indigo-600" />
