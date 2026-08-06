@@ -53,6 +53,8 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
   }, 0);
 
   const mgmtFeeTotal = (!mgmtFeeEnabled || hideMgmtFeeFromItems) ? 0 : filteredItems.reduce((sum, s) => {
+    // Respect per-line toggle — items with include_management_fee=false are excluded from the 25% fee
+    if (!s.include_management_fee) return sum;
     const base = getTradePrice(s, trade) * (s.quantity || 1);
     return sum + base * 0.25;
   }, 0);
