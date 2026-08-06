@@ -8,7 +8,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown, AlertTriangle, Bell, MessageSquare, HardHat, Paperclip } from 'lucide-react';
+import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown, AlertTriangle, Bell, MessageSquare, HardHat, Paperclip, FilePlus } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import SendPODialog from '@/components/materialorders/SendPODialog';
 import SourceBadge from '@/components/materialorders/SourceBadge';
@@ -581,6 +581,7 @@ export default function MaterialOrders() {
   const [filterSalesRep, setFilterSalesRep] = useState('All');
   const [filterDelivery, setFilterDelivery] = useState('All');
   const [filterOnlineStatus, setFilterOnlineStatus] = useState('All');
+  const [filterAddonOnly, setFilterAddonOnly] = useState(false);
   const [sortBy, setSortBy] = useState('date_desc');
   const [page, setPage] = useState(1);
   const [selectedIds, setSelectedIds] = useState(new Set());
@@ -766,6 +767,7 @@ export default function MaterialOrders() {
         const matchStore = filterStore === 'All' || q.store_name === filterStore;
         const matchDistrict = filterDistrict === 'All' || q.district === filterDistrict;
         const matchRep = filterSalesRep === 'All' || q.sales_rep_name === filterSalesRep;
+        const matchAddon = !filterAddonOnly || !!q.parent_quote_id;
 
         // Online order status filter — quote must have at least one matching item
         const mats = groupedMaterials[q.id] || [];
@@ -785,7 +787,7 @@ export default function MaterialOrders() {
           }
         }
 
-        return matchPayment && matchSearch && matchStatus && matchReno && matchStore && matchDistrict && matchRep && matchOnline && matchDelivery;
+        return matchPayment && matchSearch && matchStatus && matchReno && matchStore && matchDistrict && matchRep && matchOnline && matchDelivery && matchAddon;
       });
 
     list.sort((a, b) => {
@@ -807,7 +809,7 @@ export default function MaterialOrders() {
     });
 
     return list;
-  }, [quotes, groupedMaterials, search, filterStatus, filterRenoType, filterStore, filterDistrict, filterSalesRep, filterDelivery, filterOnlineStatus, sortBy, showAllSoldJobs, payment1ByQuote]);
+  }, [quotes, groupedMaterials, search, filterStatus, filterRenoType, filterStore, filterDistrict, filterSalesRep, filterDelivery, filterOnlineStatus, filterAddonOnly, sortBy, showAllSoldJobs, payment1ByQuote]);
 
   const allStandalonePOs = useMemo(() => {
     // Exclude POs whose order_number matches a quote that is already shown in the quote materials list above
@@ -1028,6 +1030,15 @@ export default function MaterialOrders() {
               <SelectItem value="Sold Paid in Full">Sold Paid in Full</SelectItem>
             </SelectContent>
           </Select>
+          <Button
+            variant={filterAddonOnly ? 'default' : 'outline'}
+            onClick={() => { setFilterAddonOnly(v => !v); setPage(1); }}
+            className="w-full sm:w-auto gap-2 shrink-0"
+            title="Show only add-on / change-order quotes linked to a parent job"
+          >
+            <FilePlus className="w-4 h-4" />
+            Add-ons Only
+          </Button>
           <Select value={filterRenoType} onValueChange={v => { setFilterRenoType(v); setPage(1); }}>
             <SelectTrigger className="w-full sm:w-44"><SelectValue /></SelectTrigger>
             <SelectContent>
