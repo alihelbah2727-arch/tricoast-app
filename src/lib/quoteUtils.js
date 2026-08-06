@@ -200,6 +200,26 @@ export function formatCurrency(val) {
   return new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(val || 0).replace(/^\$/, '');
 }
 
+/**
+ * Classify an add-on quote into one of: 'afs', 'credit', 'addon', or null (regular quote).
+ * - AFS Add-on: auto-generated, renovation_type === 'AFS Add-on'
+ * - Credit-back add-on: parent_quote_id set with a negative service_total (only CREDIT line items)
+ * - Regular add-on: parent_quote_id set, non-negative service_total
+ */
+export function getAddOnType(q) {
+  if (!q) return null;
+  if (q.renovation_type === 'AFS Add-on') return 'afs';
+  if (!q.parent_quote_id) return null;
+  if ((q.service_total || 0) < 0) return 'credit';
+  return 'addon';
+}
+
+export const ADD_ON_TYPE_BADGES = {
+  afs:    { label: 'AFS', title: 'AFS Add-on — price after signing', cls: 'bg-purple-50 text-purple-700 border-purple-200' },
+  credit: { label: 'CR',  title: 'Credit-back add-on — negative line items', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+  addon:  { label: 'A+',  title: 'Add-on contract', cls: 'bg-blue-50 text-blue-700 border-blue-200' },
+};
+
 export function generateQuoteHTML(quote, serviceItems, materialItems) {
   const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
   const validServices = serviceItems.filter(s => s.line_item_name && !s.is_optional);

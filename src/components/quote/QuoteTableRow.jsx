@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { formatCurrency } from '@/lib/quoteUtils';
+import { formatCurrency, getAddOnType, ADD_ON_TYPE_BADGES } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import InlineDiscussionCell from '@/components/quote/InlineDiscussionCell';
@@ -42,9 +42,19 @@ export default function QuoteRow({
     >
       <td className="px-1 py-3 text-center">
         {indented && <span className="inline-block w-3 border-l-2 border-muted h-4 ml-1" />}
-        {q.merged_from_quote_ids?.length > 0 && (
-          <span title="Merged quote" className="inline-flex items-center px-1 py-0.5 rounded text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200">M</span>
-        )}
+        <div className="flex flex-col items-center gap-0.5">
+          {q.merged_from_quote_ids?.length > 0 && (
+            <span title="Merged quote" className="inline-flex items-center px-1 py-0.5 rounded text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200">M</span>
+          )}
+          {(() => {
+            const type = getAddOnType(q);
+            if (!type) return null;
+            const b = ADD_ON_TYPE_BADGES[type];
+            return (
+              <span title={b.title} className={`inline-flex items-center px-1 py-0.5 rounded text-[10px] font-semibold border ${b.cls}`}>{b.label}</span>
+            );
+          })()}
+        </div>
       </td>
       {!isPurchaser && !isDataAdmin && (
         <td className="px-1 py-3 text-left" onClick={e => e.stopPropagation()}>
