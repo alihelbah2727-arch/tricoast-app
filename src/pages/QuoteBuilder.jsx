@@ -100,14 +100,14 @@ export default function QuoteBuilder() {
       const next = typeof updater === 'function' ? updater(prev) : updater;
       return next;
     });
-    setHasUnsavedChanges(true);
+    setHasUnsavedChanges(true); hasEditsRef.current = true;
   }, []);
   const setMaterialItems = useCallback((updater) => {
     setMaterialItems_raw(prev => {
       const next = typeof updater === 'function' ? updater(prev) : updater;
       return next;
     });
-    setHasUnsavedChanges(true);
+    setHasUnsavedChanges(true); hasEditsRef.current = true;
   }, []);
   const [detailsOpen, setDetailsOpen] = useState(true);
   const [servicesOpen, setServicesOpen] = useState(true);
@@ -136,6 +136,12 @@ export default function QuoteBuilder() {
   const [drawingPadOpen, setDrawingPadOpen] = useState(false);
 
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  // hasEditsRef tracks any edits made this session. It persists across the
+  // silent auto-save (which already persisted the draft) so the Back button
+  // still prompts to confirm before leaving; it's only cleared by an explicit
+  // manual Save or a fresh load/restore.
+  const hasEditsRef = useRef(false);
+  const isDirty = () => hasEditsRef.current || hasUnsavedChanges;
   const [showLeaveDialog, setShowLeaveDialog] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState(null);
 
@@ -143,7 +149,7 @@ export default function QuoteBuilder() {
   useEffect(() => {
     if (!registerGuard) return;
     const unregister = registerGuard((path) => {
-      if (hasUnsavedChanges) {
+      if (isDirty()) {
         setPendingNavigation(path);
         setShowLeaveDialog(true);
         return false;
@@ -197,13 +203,13 @@ export default function QuoteBuilder() {
   // Stable temp key for new quotes so uploads show before save
   const [tempKey] = useState(() => isNew ? `tmp-${Date.now()}` : null);
 
-  const setQuote = useCallback((v) => { setQuote_raw(v); setHasUnsavedChanges(true); }, []);
+  const setQuote = useCallback((v) => { setQuote_raw(v); setHasUnsavedChanges(true); hasEditsRef.current = true; }, []);
   const [report, setReport_raw] = useState({
     lead_id: '', labour_cost: 0, plumbing_cost: 0, electrical_cost: 0, hvac_cost: 0,
     payment_1_amount: 0, payment_1_date: '', payment_2_amount: 0, payment_2_date: '',
     payment_3_amount: 0, payment_3_date: '', site_visit_date: '', comments: '',
   });
-  const setReport = useCallback((v) => { setReport_raw(v); setHasUnsavedChanges(true); }, []);
+  const setReport = useCallback((v) => { setReport_raw(v); setHasUnsavedChanges(true); hasEditsRef.current = true; }, []);
 
   const isSold = ['Sold', 'Sold Paid in Full'].includes(quote.status);
 
@@ -426,6 +432,7 @@ export default function QuoteBuilder() {
       }
 
       setHasUnsavedChanges(false);
+      if (!isAutoSave) hasEditsRef.current = false;
       if (!isAutoSave) toast.success('Quote saved successfully');
 
       if (isNew) {
@@ -442,7 +449,7 @@ export default function QuoteBuilder() {
   }, [quote, serviceItems, materialItems, report, totals, commission, existingAttachments, existingServices, existingReport, id, isNew, tempKey, queryClient, navigate]);
 
   const safeNavigate = useCallback((path) => {
-    if (hasUnsavedChanges) {
+    if (isDirty()) {
       setPendingNavigation(path);
       setShowLeaveDialog(true);
     } else {
@@ -453,7 +460,7 @@ export default function QuoteBuilder() {
   // Warn on browser tab close / refresh
   useEffect(() => {
     const handler = (e) => {
-      if (hasUnsavedChanges) {
+      if (isDirty()) {
         e.preventDefault();
         e.returnValue = '';
       }
@@ -464,7 +471,7 @@ export default function QuoteBuilder() {
 
   // Intercept browser back button when unsaved changes exist
   useEffect(() => {
-    if (!hasUnsavedChanges) return;
+    if (!isDirty()) return;
     window.history.pushState(null, '', window.location.href);
     const handler = () => {
       window.history.pushState(null, '', window.location.href);
@@ -550,6 +557,7 @@ export default function QuoteBuilder() {
       lastLoadedQuoteUpdatedDate.current = q.updated_date;
       setQuote_raw(quoteData);
       setHasUnsavedChanges(false);
+      hasEditsRef.current = false;
     } else if (!hasUnsavedChanges && q.updated_date && q.updated_date !== lastLoadedQuoteUpdatedDate.current) {
       // Subsequent refetch — only sync if the server record actually changed AND user has no pending edits
       lastLoadedQuoteUpdatedDate.current = q.updated_date;
@@ -585,7 +593,8 @@ export default function QuoteBuilder() {
       });
     }
     setHasUnsavedChanges(false);
-  }, [id]);
+    hasEditsRef.current = false;
+    }, [id]);
 
   const initialServicesLoaded = useRef(false);
   useEffect(() => {
@@ -946,6 +955,7 @@ export default function QuoteBuilder() {
     setServiceItems_raw(servicesSnapshot.map(s => ({ ...s, _key: s.id || s._key || Date.now() + Math.random() })));
     setMaterialItems_raw(materialsSnapshot.map(m => ({ ...m, _key: m.id || m._key || Date.now() + Math.random() })));
     setHasUnsavedChanges(false);
+    hasEditsRef.current = false;
 
     // Immediately persist the restored state to the database
     setSaving(true);
@@ -983,7 +993,7 @@ export default function QuoteBuilder() {
       toast.success('Version restored and saved');
     } catch {
       toast.error('Version loaded but save failed — please save manually');
-      setHasUnsavedChanges(true);
+      setHasUnsavedChanges(true); hasEditsRef.current = true;
     } finally {
       setSaving(false);
     }
@@ -1021,7 +1031,7 @@ export default function QuoteBuilder() {
 
     setServiceItems_raw(newServices);
     setMaterialItems_raw(newMaterials);
-    setHasUnsavedChanges(true);
+    setHasUnsavedChanges(true); hasEditsRef.current = true;
     toast.success(`Loaded template: ${template.name}`);
   };
 
@@ -1839,6 +1849,7 @@ export default function QuoteBuilder() {
               onClick={() => {
                 setShowLeaveDialog(false);
                 setHasUnsavedChanges(false);
+                hasEditsRef.current = false;
                 const dest = pendingNavigation;
                 setPendingNavigation(null);
                 if (dest === -1) navigate(-1);
