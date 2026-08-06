@@ -186,12 +186,21 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
       const diff = Math.abs(afsVal * qty - originalVal);
       return diff > 0;
     });
-    if (afsItems.length === 0) return;
+    if (afsItems.length === 0) {
+      toast.info('No AFS adjustments to capture — the AFS unit price matches the original price.');
+      return;
+    }
 
     // Check if an AFS Add-on already exists for this quote
     const existingAddons = await base44.entities.Quote.filter({ parent_quote_id: quoteId });
     const existingAfsAddon = existingAddons.find(q => q.renovation_type === 'AFS Add-on');
-    if (existingAfsAddon) return; // already created, don't duplicate
+    if (existingAfsAddon) {
+      toast(`AFS Add-on contract already exists for this quote`, {
+        description: `Quote ${existingAfsAddon.quote_number || ''} · $${(existingAfsAddon.total || 0).toFixed(2)} · ${existingAfsAddon.status || ''}`,
+        action: { label: 'View', onClick: () => window.open(`/quote/${existingAfsAddon.id}`, '_blank') },
+      });
+      return;
+    }
 
     setCreatingAddon(true);
     try {
@@ -564,7 +573,13 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
           <Button variant="outline" size="sm" onClick={addRow} className="gap-2">
             <Plus className="w-4 h-4" /> Add Material Line
           </Button>
-          {parentQuote && quoteId && quoteId !== 'new' && materialItems.some(m => parseFloat(m.price_per_unit_sold) > 0) && (
+          {parentQuote && quoteId && quoteId !== 'new' && materialItems.some(m => {
+            const afs = parseFloat(m.price_per_unit_sold) || 0;
+            if (afs <= 0) return false;
+            const qty = m.quantity || 1;
+            const originalVal = (m.retail || 0) > 0 ? m.retail : (m.total_allowance || 0);
+            return Math.abs(afs * qty - originalVal) > 0;
+          }) && (
             <Button
               variant="outline"
               size="sm"
