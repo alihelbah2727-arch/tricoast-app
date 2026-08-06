@@ -46,7 +46,7 @@ export default function Approvals() {
 
   const { data: allLines = [], isLoading } = useQuery({
     queryKey: ['customLines'],
-    queryFn: () => base44.entities.ServiceLineItem.filter({ is_custom: true }, '-created_date', 500),
+    queryFn: () => base44.entities.ServiceLineItem.filter({ is_custom: true, approval_status: { $ne: 'N/A' } }, '-created_date', 500),
   });
 
   const { data: quotes = [] } = useQuery({
@@ -216,6 +216,7 @@ export default function Approvals() {
   const getQuoteInfo = (quoteId) => quotes.find(q => q.id === quoteId);
 
   const filtered = allLines.filter(line => {
+    if (line.approval_status === 'N/A') return false;
     const matchFilter = filter === 'All' || line.approval_status === filter;
     if (!search) return matchFilter;
     const qInfo = getQuoteInfo(line.quote_id);
