@@ -283,8 +283,7 @@ export default function QuotesDashboard() {
       (contractTypeFilter === 'Regular' && !q.parent_quote_id) ||
       (contractTypeFilter === 'Add-On' && !!q.parent_quote_id) ||
       (contractTypeFilter === 'AFS' && q.renovation_type === 'AFS Add-on') ||
-      (contractTypeFilter === 'Credit' && !!q.parent_quote_id && (q.service_total || 0) < 0 && q.renovation_type !== 'AFS Add-on') ||
-      (contractTypeFilter === 'Add-on Only' && !!q.parent_quote_id && (q.service_total || 0) >= 0 && q.renovation_type !== 'AFS Add-on');
+      (contractTypeFilter === 'Credit' && !!q.parent_quote_id && (q.service_total || 0) < 0 && q.renovation_type !== 'AFS Add-on');
     const matchPrivate = privateLeadFilter === 'All' ||
       (privateLeadFilter === 'Private' && q.is_private === true) ||
       (privateLeadFilter === 'Not Private' && !q.is_private);
@@ -457,7 +456,7 @@ export default function QuotesDashboard() {
               </button>
             ))}
             <div className="w-px h-5 bg-border mx-1" />
-            {['All', 'Regular', 'Add-On', 'AFS', 'Credit', 'Add-on Only'].map(t => (
+            {['All', 'Regular', 'Add-On', 'AFS', 'Credit'].map(t => (
               <button key={t} onClick={() => setContractTypeFilter(t)} className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${contractTypeFilter === t ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
                 {t === 'All' ? 'All Types' : t === 'Credit' ? 'Credit Add-on' : t}
               </button>
