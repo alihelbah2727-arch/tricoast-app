@@ -75,8 +75,10 @@ export default function DashboardDailyBriefing() {
   const { stats, itemLists } = useMemo(() => {
     const soldThisWeek = quotes.filter(q => {
       if (q.status !== 'Sold' && q.status !== 'Sold Paid in Full') return false;
-      const dateStr = q.quote_date || q.created_date;
-      return dateStr && isThisWeek(parseISO(dateStr), { weekStartsOn: 1 });
+      const dateStr = q.customer_signature_date || q.sold_date;
+      if (!dateStr) return false;
+      const d = dateStr.length === 10 ? dateStr + 'T12:00:00' : dateStr;
+      return isThisWeek(parseISO(d), { weekStartsOn: 1 });
     });
     const weekRevenue = soldThisWeek.reduce((s, q) => s + (q.total || 0), 0);
     const pendingQuotes = quotes.filter(q => q.status === 'Pending' || q.status === 'Sent');
