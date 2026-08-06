@@ -108,7 +108,7 @@ export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
                       <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Requested At</th>
                       <th className="text-center text-xs font-semibold text-muted-foreground px-4 py-3">Status</th>
                       <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Comments</th>
-                      <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Actions</th>
+                      <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3 sticky right-0 bg-muted-50 backdrop-blur z-10 border-l border-border/60">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -137,7 +137,7 @@ export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
                             }}
                           />
                         </td>
-                        <td className="px-4 py-3 text-right">
+                        <td className="px-4 py-3 text-right sticky right-0 bg-card z-10 border-l border-border/60">
                           <div className="flex gap-1.5 justify-end">
                             <Button
                               size="sm"

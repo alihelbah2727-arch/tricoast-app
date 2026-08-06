@@ -465,7 +465,7 @@ export default function Approvals() {
                           <th className="text-center text-xs font-semibold text-muted-foreground px-4 py-3 w-24">Status</th>
                           <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-28">Date</th>
                           <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-36">Comments</th>
-                          <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3 w-40 shrink-0">Actions</th>
+                          <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3 w-40 shrink-0 sticky right-0 bg-muted-50 backdrop-blur z-10 border-l border-border/60">Actions</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -498,8 +498,8 @@ export default function Approvals() {
                                    }}
                                  />
                                </td>
-                               <td className="px-4 py-3 text-right w-40 shrink-0">
-                                <div className="flex gap-1.5 justify-end flex-wrap">
+                               <td className="px-4 py-3 text-right w-40 shrink-0 sticky right-0 bg-card z-10 border-l border-border/60">
+                                 <div className="flex gap-1.5 justify-end flex-wrap">
                                   {line.approval_status === 'Pending' && (
                                     <>
                                       <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-emerald-600 border-emerald-200 hover:bg-emerald-50 whitespace-nowrap" onClick={() => handleApprove(line)}>
