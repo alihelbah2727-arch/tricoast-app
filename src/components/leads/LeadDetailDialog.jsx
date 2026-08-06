@@ -16,6 +16,7 @@ import {
 import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
 import { format, formatDistanceToNow } from 'date-fns';
+import { parseServerTimestamp } from '@/lib/dateUtils';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 import { formatCurrency } from '@/lib/quoteUtils';
@@ -588,8 +589,8 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                           <div className="flex items-start justify-between gap-2">
                             <p className="text-sm font-medium">{a.title || ACTIVITY_LABELS[a.type]}</p>
                             <span className="text-xs text-muted-foreground shrink-0 text-right">
-                              {a.created_date ? formatDistanceToNow(new Date(a.created_date), { addSuffix: true }) : ''}
-                              {a.created_date && <span className="block text-[10px]">{format(new Date(a.created_date), 'MMM d, yyyy h:mm a')}</span>}
+                              {a.created_date ? formatDistanceToNow(parseServerTimestamp(a.created_date), { addSuffix: true }) : ''}
+                              {a.created_date && <span className="block text-[10px]">{format(parseServerTimestamp(a.created_date), 'MMM d, yyyy h:mm a')}</span>}
                             </span>
                           </div>
                           {a.notes && <p className="text-xs text-muted-foreground mt-1">{a.notes}</p>}
