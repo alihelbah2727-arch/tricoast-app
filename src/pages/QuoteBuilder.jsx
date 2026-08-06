@@ -1067,9 +1067,6 @@ export default function QuoteBuilder() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" onClick={() => safeNavigate('/quotes')} title="Back to Quotes" className="shrink-0">
-            <ArrowLeft className="w-4 h-4" />
-          </Button>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-xl font-bold">{isNew ? 'New Quote' : `${quote.customer_name ? quote.customer_name + ' — ' : ''}Quote ${quote.quote_number}`}</h1>
