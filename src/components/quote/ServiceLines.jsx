@@ -189,25 +189,6 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
     }]);
   };
 
-  const addCustomOptionalItem = () => {
-    setServiceItems(prev => [...prev, {
-      _key: Date.now(),
-      category: 'Custom',
-      service_type: 'Custom',
-      line_item_name: '',
-      description: '',
-      quantity: 1,
-      unit_price: 0,
-      total_price: 0,
-      is_custom: true,
-      is_optional: true,
-      approval_status: 'N/A',
-      sort_order: 999,
-      quote_id: '',
-      scope_labour_prices: { Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0 },
-    }]);
-  };
-
   // Get unique service_type values from safeCatalog (persisted) to prevent dropdown clearing during re-fetches
   const filteredServiceTypes = safeCatalog
     .filter(c => {
@@ -254,7 +235,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         if (wasCustom && isNowCustom && updated[idx].approval_status === 'Approved') {
           // Keep Approved if still custom
         } else {
-          updated[idx].approval_status = isNowCustom ? (updated[idx].is_optional ? 'N/A' : (canBypassApproval ? 'Approved' : 'Pending')) : 'N/A';
+          updated[idx].approval_status = isNowCustom ? (canBypassApproval ? 'Approved' : 'Pending') : 'N/A';
         }
         updated[idx].sort_order = CONSTRUCTION_ORDER.indexOf(value) + 1;
       }
@@ -272,7 +253,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         if (wasCustom && isNowCustom && updated[idx].approval_status === 'Approved') {
           // Keep Approved if still custom
         } else {
-          updated[idx].approval_status = isNowCustom ? (updated[idx].is_optional ? 'N/A' : (canBypassApproval ? 'Approved' : 'Pending')) : 'N/A';
+          updated[idx].approval_status = isNowCustom ? (canBypassApproval ? 'Approved' : 'Pending') : 'N/A';
         }
         updated[idx].sort_order = CONSTRUCTION_ORDER.indexOf(value) + 1;
       }
@@ -882,9 +863,6 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         <Button variant="outline" onClick={() => setOptionalGalleryOpen(true)} className="gap-2 text-muted-foreground border-dashed">
           <BookOpen className="w-4 h-4" /> Add Optional Line Item
         </Button>
-        <Button variant="ghost" onClick={addCustomOptionalItem} className="gap-2 text-amber-700 border border-dashed border-amber-300 hover:bg-amber-50">
-          <Plus className="w-4 h-4" /> Add Custom Optional Item
-        </Button>
       </div>
     );
   }
@@ -1241,9 +1219,6 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         <Button variant="outline" size="sm" className="gap-2 text-muted-foreground border-dashed" onClick={() => setOptionalGalleryOpen(true)}>
           <BookOpen className="w-4 h-4" /> Add Optional Item
         </Button>
-        <Button variant="ghost" size="sm" className="gap-2 text-amber-700 border border-dashed border-amber-300 hover:bg-amber-50" onClick={addCustomOptionalItem}>
-          <Plus className="w-4 h-4" /> Add Custom Optional Item
-        </Button>
       </div>}
 
       {/* Optional Items Section */}
@@ -1405,7 +1380,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                               placeholder="Description" readOnly={readOnly} disabled={readOnly}
                             />
                           </div>
-                          {item.is_custom && !item.is_optional && (
+                          {item.is_custom && (
                             <div className="flex items-end gap-2 flex-wrap">
                               <ApprovalPill status={item.approval_status} />
                               {canBypassApproval && item.approval_status === 'Approved' && (
@@ -1445,12 +1420,9 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
               })}
             </div>
             {!readOnly && (
-              <div className="p-2 border-t border-amber-200 space-y-2">
+              <div className="p-2 border-t border-amber-200">
                 <Button variant="outline" size="sm" className="gap-2 text-xs w-full border-dashed border-amber-300 text-amber-700 hover:bg-amber-50" onClick={() => setOptionalGalleryOpen(true)}>
                   <Plus className="w-3.5 h-3.5" /> Add Another Optional Item
-                </Button>
-                <Button variant="ghost" size="sm" className="gap-2 text-xs w-full text-amber-700 hover:bg-amber-50" onClick={addCustomOptionalItem}>
-                  <Plus className="w-3.5 h-3.5" /> Add Custom Optional Item
                 </Button>
               </div>
             )}
