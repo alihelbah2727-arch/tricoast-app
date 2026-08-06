@@ -74,6 +74,12 @@ export default function NotificationBell({ userEmail }) {
     }
   };
 
+  const handleClear = async () => {
+    if (notifications.length === 0) return;
+    await base44.entities.Notification.deleteMany({ user_email: userEmail });
+    setNotifications([]);
+  };
+
   const handleClick = (n) => {
     setOpen(false);
     if (n.quote_id) {
@@ -128,8 +134,17 @@ export default function NotificationBell({ userEmail }) {
         >
           <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between bg-white">
             <span className="text-sm font-semibold text-gray-900">Notifications</span>
-            {unread.length === 0 && (
-              <span className="text-xs text-gray-400">All caught up</span>
+            {notifications.length > 0 ? (
+              <button
+                onClick={handleClear}
+                className="text-xs text-red-600 hover:text-red-700 hover:underline font-medium"
+              >
+                Clear all
+              </button>
+            ) : (
+              unread.length === 0 && (
+                <span className="text-xs text-gray-400">All caught up</span>
+              )
             )}
           </div>
 
