@@ -117,6 +117,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   const [newMaterialName, setNewMaterialName] = useState('');
   const [addingFor, setAddingFor] = useState(null);
   const [creatingAddon, setCreatingAddon] = useState(false);
+  const afsCreatingRef = useRef(false);
   const [expandedRows, setExpandedRows] = useState(new Set());
   const [etaChangeDialog, setEtaChangeDialog] = useState(null); // { idx, oldEta, newEta, materialName }
   const [confirmDelete, setConfirmDelete] = useState(null); // idx to delete
@@ -191,19 +192,22 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
       return;
     }
 
-    // Check if an AFS Add-on already exists for this quote
-    const existingAddons = await base44.entities.Quote.filter({ parent_quote_id: quoteId });
-    const existingAfsAddon = existingAddons.find(q => q.renovation_type === 'AFS Add-on');
-    if (existingAfsAddon) {
-      toast(`AFS Add-on contract already exists for this quote`, {
-        description: `Quote ${existingAfsAddon.quote_number || ''} · $${(existingAfsAddon.total || 0).toFixed(2)} · ${existingAfsAddon.status || ''}`,
-        action: { label: 'View', onClick: () => window.open(`/quote/${existingAfsAddon.id}`, '_blank') },
-      });
-      return;
-    }
-
+    // Prevent re-entrant calls — rapid clicks race the async dedup check and can create duplicate AFS add-ons
+    if (afsCreatingRef.current) return;
+    afsCreatingRef.current = true;
     setCreatingAddon(true);
     try {
+      // Check if an AFS Add-on already exists for this quote
+      const existingAddons = await base44.entities.Quote.filter({ parent_quote_id: quoteId });
+      const existingAfsAddon = existingAddons.find(q => q.renovation_type === 'AFS Add-on');
+      if (existingAfsAddon) {
+        toast(`AFS Add-on contract already exists for this quote`, {
+          description: `Quote ${existingAfsAddon.quote_number || ''} · $${(existingAfsAddon.total || 0).toFixed(2)} · ${existingAfsAddon.status || ''}`,
+          action: { label: 'View', onClick: () => window.open(`/quote/${existingAfsAddon.id}`, '_blank') },
+        });
+        return;
+      }
+
       const taxRate = parentQuote.tax_rate || 13;
       const totalDiff = afsItems.reduce((sum, item) => {
         const qty = item.quantity || 1;
@@ -271,6 +275,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
     } catch (e) {
       toast.error('Failed to create AFS add-on contract');
     } finally {
+      afsCreatingRef.current = false;
       setCreatingAddon(null);
     }
   };
