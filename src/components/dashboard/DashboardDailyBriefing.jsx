@@ -75,7 +75,7 @@ export default function DashboardDailyBriefing() {
   const { stats, itemLists } = useMemo(() => {
     const soldThisWeek = quotes.filter(q => {
       if (q.status !== 'Sold' && q.status !== 'Sold Paid in Full') return false;
-      const dateStr = q.customer_signature_date || q.sold_date;
+      const dateStr = q.sold_date || q.customer_signature_date;
       if (!dateStr) return false;
       const d = dateStr.length === 10 ? dateStr + 'T12:00:00' : dateStr;
       return isThisWeek(parseISO(d), { weekStartsOn: 1 });
