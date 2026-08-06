@@ -7,8 +7,9 @@ import { Search, FileText } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { formatCurrency } from '@/lib/quoteUtils';
+import { formatCurrency, getAddOnType } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
+import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
 import PurchasingActionMenu from '@/components/purchasing/PurchasingActionMenu';
 
 export default function SoldQuotesList() {
@@ -65,6 +66,10 @@ export default function SoldQuotesList() {
       }
     }
 
+    if (filter === 'Add-on') {
+      result = result.filter(q => !!getAddOnType(q));
+    }
+
     if (search) {
       const s = search.toLowerCase();
       result = result.filter(q =>
@@ -82,6 +87,7 @@ export default function SoldQuotesList() {
 
   const p1VerifiedCount = useMemo(() => reportsLoading ? null : quotes.filter(q => reportMap[q.id]?.payment_1_verified).length, [quotes, reportMap, reportsLoading]);
   const soldCount = useMemo(() => reportsLoading ? null : quotes.filter(q => !reportMap[q.id]?.payment_1_verified).length, [quotes, reportMap, reportsLoading]);
+  const addOnCount = useMemo(() => quotes.filter(q => !!getAddOnType(q)).length, [quotes]);
 
   return (
     <div className="space-y-4">
@@ -99,6 +105,10 @@ export default function SoldQuotesList() {
           <span className="font-semibold text-emerald-800">{p1VerifiedCount ?? '…'}</span>
           <span className="text-emerald-600 ml-1">P1 Verified</span>
         </div>
+        <div className="bg-purple-50 border border-purple-200 rounded-lg px-4 py-2 text-sm">
+          <span className="font-semibold text-purple-800">{addOnCount}</span>
+          <span className="text-purple-600 ml-1">Add-ons</span>
+        </div>
       </div>
 
       {/* Filters */}
@@ -113,7 +123,7 @@ export default function SoldQuotesList() {
           />
         </div>
         <div className="flex gap-1.5">
-          {['All', 'Sold', 'P1 Verified'].map(f => (
+          {['All', 'Sold', 'P1 Verified', 'Add-on'].map(f => (
             <button
               key={f}
               onClick={() => setFilter(f)}
@@ -167,7 +177,12 @@ export default function SoldQuotesList() {
                       onClick={() => navigate(`/quote/${q.id}`)}
                       >
 
-                      <td className="px-4 py-3 font-mono font-medium text-primary">{q.quote_number}</td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-mono font-medium text-primary">{q.quote_number}</span>
+                          <AddOnTypeBadge quote={q} />
+                        </div>
+                      </td>
                       <td className="px-4 py-3">
                         <div className="font-medium">{q.customer_name}</div>
                         {q.customer_address && (
