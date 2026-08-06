@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Paperclip, Upload, Trash2, FileText, Loader2, ExternalLink, ImageIcon, PenLine, Eye, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import AttachmentLightbox from '@/components/quote/AttachmentLightbox';
+import { isHeicFile, heicFileToPdf } from '@/lib/heicToPdf';
 
 function formatFileSize(bytes) {
   if (!bytes) return '';
@@ -68,13 +69,14 @@ export default function AttachmentsPanel({ quoteId, tempKey }) {
     const filesSnapshot = pendingFiles;
     setPendingFiles(null);
     for (const { file, type } of filesSnapshot) {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      const uploadedFile = isHeicFile(file) ? await heicFileToPdf(file) : file;
+      const { file_url } = await base44.integrations.Core.UploadFile({ file: uploadedFile });
       await base44.entities.QuoteAttachment.create({
         quote_id: effectiveId,
-        file_name: file.name,
+        file_name: uploadedFile.name,
         file_url,
-        file_type: file.type,
-        file_size: file.size,
+        file_type: uploadedFile.type,
+        file_size: uploadedFile.size,
         attachment_type: type,
       });
     }

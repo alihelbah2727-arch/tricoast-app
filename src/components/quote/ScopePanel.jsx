@@ -17,6 +17,7 @@ import { format } from 'date-fns';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
 import { getScopeDesc } from '@/lib/getScopeDesc';
 import SendScopeDialog from '@/components/quote/SendScopeDialog';
+import { isHeicFile, heicFileToPdf } from '@/lib/heicToPdf';
 import AttachmentLightbox from '@/components/quote/AttachmentLightbox';
 import TradeScheduleDialog from '@/components/quote/TradeScheduleDialog';
 import ScheduleAllTradesDialog from '@/components/quote/ScheduleAllTradesDialog';
@@ -438,15 +439,16 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
     e.target.value = '';
     setUploadingTrade(trade);
     const attachmentType = uploadTypeMap[trade] || 'Photo';
-    const { file_url } = await base44.integrations.Core.UploadFile({ file });
+    const uploadedFile = isHeicFile(file) ? await heicFileToPdf(file) : file;
+    const { file_url } = await base44.integrations.Core.UploadFile({ file: uploadedFile });
     await base44.entities.QuoteAttachment.create({
       quote_id: quote.id,
       trade,
       attachment_type: attachmentType,
-      file_name: file.name,
+      file_name: uploadedFile.name,
       file_url,
-      file_type: file.type,
-      file_size: file.size,
+      file_type: uploadedFile.type,
+      file_size: uploadedFile.size,
     });
     refetchAttachments();
     setUploadingTrade(null);
