@@ -342,15 +342,19 @@ export default function MaterialOrder() {
           <title>${typeLabel} - ${quote?.quote_number || ''}</title>
           <style>
             * { margin: 0; padding: 0; box-sizing: border-box; }
-            body { font-family: 'Inter', -apple-system, sans-serif; color: #1a1a2e; padding: 40px; font-size: 12px; }
-            table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
-            th { background: #1B2A4A; color: white; text-align: left; padding: 8px 12px; font-size: 11px; font-weight: 600; }
-            td { padding: 8px 12px; border-bottom: 1px solid #eee; font-size: 12px; }
+            body { font-family: 'Inter', -apple-system, sans-serif; color: #1a1a2e; padding: 24px; font-size: 11px; }
+            table { width: 100%; border-collapse: collapse; margin-bottom: 24px; table-layout: fixed; word-wrap: break-word; }
+            th { background: #1B2A4A; color: white; text-align: left; padding: 8px 10px; font-size: 10px; font-weight: 600; }
+            td { padding: 8px 10px; border-bottom: 1px solid #eee; font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
             tr:nth-child(even) { background: #f8f9fa; }
             .category-header { background: #f0f0f0; font-weight: 700; }
-            .category-header td { color: #1B2A4A; padding: 6px 12px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+            .category-header td { color: #1B2A4A; padding: 6px 10px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
             .total-row td { font-weight: 700; background: #1B2A4A; color: white; }
-            @media print { body { padding: 20px; } }
+            tfoot td { font-weight: 700; background: #1B2A4A; color: white; }
+            button, .no-print { display: none !important; }
+            .print-cost, .print-cost-col { width: 90px !important; }
+            @page { size: landscape; margin: 10mm; }
+            @media print { body { padding: 0; } }
           </style>
         </head>
         <body>${content.innerHTML}</body>
@@ -526,7 +530,7 @@ export default function MaterialOrder() {
                         <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'center', padding: '8px 12px', fontSize: '11px' }}>Qty</th>
                         <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>Unit Price</th>
                         <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Sent To</th>
-                        {isPurchasing && <th style={{ background: '#1B2A4A', color: 'white', padding: '8px 12px', fontSize: '11px' }}></th>}
+                        {isPurchasing && <th className="no-print" style={{ background: '#1B2A4A', color: 'white', padding: '8px 12px', fontSize: '11px' }}></th>}
                       </tr>
                     </thead>
                     <tbody>
@@ -540,7 +544,7 @@ export default function MaterialOrder() {
                           <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee', fontWeight: '600' }}>{formatCurrency(m.unit_price)}</td>
                           <td style={{ padding: '8px 12px', fontSize: '11px', borderBottom: '1px solid #eee', color: '#666' }}>{m.po_sent_to || '—'}</td>
                           {isPurchasing && (
-                            <td style={{ padding: '4px 8px', borderBottom: '1px solid #eee' }}>
+                            <td className="no-print" style={{ padding: '4px 8px', borderBottom: '1px solid #eee' }}>
                               <button
                                 onClick={() => handleMarkNotSent(m.id)}
                                 style={{ fontSize: '11px', color: '#dc2626', background: '#fee2e2', border: '1px solid #fca5a5', borderRadius: '4px', padding: '2px 8px', cursor: 'pointer', whiteSpace: 'nowrap' }}
