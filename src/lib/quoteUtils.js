@@ -112,8 +112,8 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
       return sum + tradeSum * 0.25;
     }, 0);
 
-    // 5. Base subtotal
-    const base = serviceTotal + materialTotal + afsDifference;
+    // 5. Base subtotal — AFS add-on contracts are tracked separately, so they never inflate the parent quote's total
+    const base = serviceTotal + materialTotal;
 
     // 6. Condo charge (10% on scope labour costs + service total, excluding item 10.10.1001)
     const condoLabourBase = scopeLineItems.reduce((sum, s) => {
@@ -161,9 +161,9 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
 }
 
 export function getCommission(total, slabs = [], salesRepRate = null, subtotal = null, afsDifference = 0) {
-  // Commission is calculated on subtotal (pre-tax) minus AFS difference, fallback to total if not provided
+  // Commission is calculated on subtotal (pre-tax) — AFS add-on contracts are tracked separately. Fallback to total if not provided.
   const rawBase = subtotal !== null ? subtotal : total;
-  const base = Math.max(0, rawBase - afsDifference);
+  const base = Math.max(0, rawBase);
 
   // If sales rep has a custom rate, use it
   if (salesRepRate !== null && salesRepRate > 0) {

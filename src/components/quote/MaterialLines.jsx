@@ -113,6 +113,7 @@ function MaterialSearch({ value, materials, onChange, disabled }) {
 
 export default function MaterialLines({ materialItems, setMaterialItems, hidePrices, quoteId, readOnly = false, parentQuote = null }) {
   const queryClient = useQueryClient();
+  const isSold = parentQuote && ['Sold', 'Sold Paid in Full'].includes(parentQuote.status);
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [newMaterialName, setNewMaterialName] = useState('');
   const [addingFor, setAddingFor] = useState(null);
@@ -213,8 +214,8 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
       if (afsVal <= 0) return false;
       const qty = item.quantity || 1;
       const originalVal = (item.retail || 0) > 0 ? item.retail : (item.total_allowance || 0);
-      const diff = Math.abs(afsVal * qty - originalVal);
-      return diff > 0;
+      const diff = afsVal * qty - originalVal;
+      return diff !== 0;
     });
     if (afsItems.length === 0) {
       toast.info('No AFS adjustments to capture — the AFS unit price matches the original price.');
@@ -241,7 +242,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
       const totalDiff = afsItems.reduce((sum, item) => {
         const qty = item.quantity || 1;
         const originalVal = (item.retail || 0) > 0 ? item.retail : (item.total_allowance || 0);
-        return sum + Math.abs((parseFloat(item.price_per_unit_sold) || 0) * qty - originalVal);
+        return sum + ((parseFloat(item.price_per_unit_sold) || 0) * qty - originalVal);
       }, 0);
       const taxAmount = totalDiff * (taxRate / 100);
       const total = totalDiff + taxAmount;
@@ -249,8 +250,9 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
         const qty = item.quantity || 1;
         const originalVal = (item.retail || 0) > 0 ? item.retail : (item.total_allowance || 0);
         const afsTotal = (parseFloat(item.price_per_unit_sold) || 0) * qty;
-        const diff = Math.abs(afsTotal - originalVal);
-        return `${item.material} (${item.sku || ''}): Original $${originalVal.toFixed(2)}, AFS $${afsTotal.toFixed(2)}, Diff $${diff.toFixed(2)}`;
+        const diff = afsTotal - originalVal;
+        const diffSign = diff >= 0 ? '+' : '-';
+        return `${item.material} (${item.sku || ''}): Original $${originalVal.toFixed(2)}, AFS $${afsTotal.toFixed(2)}, Diff ${diffSign}$${Math.abs(diff).toFixed(2)}`;
       });
       const addonQuote = await base44.entities.Quote.create({
         quote_number: generateQuoteNumber(),
@@ -282,13 +284,14 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
         const qty = item.quantity || 1;
         const originalVal = (item.retail || 0) > 0 ? item.retail : (item.total_allowance || 0);
         const afsTotal = (parseFloat(item.price_per_unit_sold) || 0) * qty;
-        const diff = Math.abs(afsTotal - originalVal);
+        const diff = afsTotal - originalVal;
+        const diffSign = diff >= 0 ? '+' : '-';
         return base44.entities.ServiceLineItem.create({
           quote_id: addonQuote.id,
           category: 'AFS Adjustment',
           service_type: 'AFS Adjustment',
-          line_item_name: `AFS Adjustment — ${item.material}`,
-          description: `Price after signing adjustment for ${item.material} (SKU: ${item.sku || 'N/A'}). Original: $${originalVal.toFixed(2)}, AFS: $${afsTotal.toFixed(2)}.`,
+          line_item_name: `${diffSign} AFS Adjustment — ${item.material}`,
+          description: `Price after signing adjustment for ${item.material} (SKU: ${item.sku || 'N/A'}). Original: $${originalVal.toFixed(2)}, AFS: $${afsTotal.toFixed(2)}. Net: ${diffSign}$${Math.abs(diff).toFixed(2)}.`,
           quantity: 1,
           unit_price: diff,
           total_price: diff,
@@ -298,7 +301,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
         });
       }));
       queryClient.invalidateQueries({ queryKey: ['quotes'] });
-      toast.success(`AFS add-on contract created (${afsItems.length} item${afsItems.length > 1 ? 's' : ''})`, {
+      toast.success(`AFS add-on contract created (${afsItems.length} item${afsItems.length > 1 ? 's' : ''}) · Net: $${total.toFixed(2)}`, {
         action: { label: 'View', onClick: () => window.open(`/quote/${addonQuote.id}`, '_blank') },
       });
     } catch (e) {
@@ -567,7 +570,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                       </div>
                     )}
                   </div>
-                  {!hidePrices && (
+                  {!hidePrices && isSold && (
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                       <div>
                         <label className="text-xs text-muted-foreground mb-1 block">AFS Unit Price</label>
@@ -607,7 +610,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
           <Button variant="outline" size="sm" onClick={addRow} className="gap-2">
             <Plus className="w-4 h-4" /> Add Material Line
           </Button>
-          {parentQuote && quoteId && quoteId !== 'new' && materialItems.some(m => {
+          {parentQuote && quoteId && quoteId !== 'new' && isSold && materialItems.some(m => {
             const afs = parseFloat(m.price_per_unit_sold) || 0;
             if (afs <= 0) return false;
             const qty = m.quantity || 1;
