@@ -2,7 +2,7 @@
   "name": "Notify Quote Sold",
   "description": "Sends automatic email notifications to customer, operations team, and finance team when a quote status changes to Sold",
   "trigger": {
-    "condition": "${ ((.trigger.changed_fields | index(\"status\") != null) and (.trigger.data.status == \"Sold\")) }",
+    "condition": "${ .trigger.data.status == \"Sold\" and .trigger.old_data.status != \"Sold\" and (.trigger.changed_fields | index(\"status\") != null) }",
     "config": {
       "trigger_type": "entity",
       "events": [
