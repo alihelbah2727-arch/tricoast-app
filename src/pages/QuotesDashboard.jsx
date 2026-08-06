@@ -188,6 +188,7 @@ export default function QuotesDashboard() {
         ...rest,
         quote_number: generateQuoteNumber(),
         parent_quote_id: id,
+        contract_type: 'Add-On',
         status: 'Pending',
         quote_date: new Date().toISOString().split('T')[0],
         approval_status: 'not_required',
@@ -280,8 +281,9 @@ export default function QuotesDashboard() {
       q.quote_label?.toLowerCase().includes(searchLower);
     const matchFlagged = statusFilter !== 'Flagged' || q.documentation_status === 'flagged';
     const matchContractType = contractTypeFilter === 'All' ||
-      (contractTypeFilter === 'Add-On' && !!q.parent_quote_id) ||
-      (contractTypeFilter === 'Regular' && !q.parent_quote_id);
+      (contractTypeFilter === 'Add-On' && (q.contract_type === 'Add-On' || (!q.contract_type && q.parent_quote_id))) ||
+      (contractTypeFilter === 'Add-On Credit' && q.contract_type === 'Add-On Credit') ||
+      (contractTypeFilter === 'Regular' && !q.parent_quote_id && (!q.contract_type || q.contract_type === 'Standard'));
     const matchPrivate = privateLeadFilter === 'All' ||
       (privateLeadFilter === 'Private' && q.is_private === true) ||
       (privateLeadFilter === 'Not Private' && !q.is_private);
@@ -454,7 +456,7 @@ export default function QuotesDashboard() {
               </button>
             ))}
             <div className="w-px h-5 bg-border mx-1" />
-            {['All', 'Regular', 'Add-On'].map(t => (
+            {['All', 'Regular', 'Add-On', 'Add-On Credit'].map(t => (
               <button key={t} onClick={() => setContractTypeFilter(t)} className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${contractTypeFilter === t ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
                 {t === 'All' ? 'All Types' : t}
               </button>

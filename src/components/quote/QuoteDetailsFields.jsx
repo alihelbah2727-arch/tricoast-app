@@ -5,6 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import QuoteStatusSelect from '@/components/quote/QuoteStatusSelect';
 import RepAssignPicker from '@/components/quote/RepAssignPicker';
+import ContractTypeField from '@/components/quote/ContractTypeField';
 
 /**
  * Top fields of the Quote Details card: property type, condo toggle, quote # / date / reno type / status / region,
@@ -38,6 +39,10 @@ export default function QuoteDetailsFields({
           />
         </div>
       </div>
+
+      {(quote.parent_quote_id || (quote.contract_type && quote.contract_type !== 'Standard')) && (
+        <ContractTypeField quote={quote} setQuote={setQuote} readOnly={isSold && !isAdmin} />
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <div>

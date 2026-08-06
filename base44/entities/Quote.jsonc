@@ -125,6 +125,21 @@
       "type": "string",
       "description": "Optional custom label/nickname for this quote set by the user"
     },
+    "contract_type": {
+      "type": "string",
+      "enum": [
+        "Standard",
+        "Add-On",
+        "Add-On Credit"
+      ],
+      "default": "Standard",
+      "description": "Distinguishes a regular quote (Standard) from an add-on contract linked to a parent job (Add-On) and an add-on credit contract that carries a credit pulled from the parent job's approved material-return COGS credits (Add-On Credit)."
+    },
+    "credit_from_parent_amount": {
+      "type": "number",
+      "default": 0,
+      "description": "Display-only credit amount auto-pulled (and stored) from the parent/linked job's approved material-return COGS credits. Shown for reference on Add-On Credit contracts; does not reduce the quote total."
+    },
     "parent_quote_id": {
       "type": "string"
     },
