@@ -399,7 +399,7 @@ export default function Dashboard() {
             <StatCard
               label="Leads"
               value={kpis.activeLeads.length}
-              sub={`${kpis.newLeads.length} new`}
+              sub={`${kpis.newLeads.length} in "New" status`}
               icon={TrendingUp}
               color="bg-blue-100 text-blue-700"
               to="/leads"
