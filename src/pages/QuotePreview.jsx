@@ -719,55 +719,6 @@ export default function QuotePreview() {
     toast({ title: 'Download started' });
   };
 
-  const openQuoteInEmailClient = async (recipients, verbiage, selectedAttachments = []) => {
-    if (!recipients || recipients.length === 0) {
-      toast({ title: 'Add at least one recipient', variant: 'destructive' });
-      return;
-    }
-    const publicQuotesUrl = `${window.location.origin}/public-quote/${quote.id}`;
-    const subject = `Your Quote from Tri Coast Renovations — ${quote.quote_number}`;
-    const attachHtml = (selectedAttachments || []).length > 0
-      ? `<br/><br/><strong>Attachments:</strong><ul>${selectedAttachments.map(a => `<li><a href="${a.file_url}">${a.file_name}</a></li>`).join('')}</ul>`
-      : '';
-    const bodyHtml = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#333;">${(verbiage || '').replace(/\n/g, '<br/>')}<br/><br/><div style="text-align:center;margin:16px 0;"><a href="${publicQuotesUrl}" style="display:inline-block;padding:14px 32px;background:#F26522;color:white;text-decoration:none;border-radius:8px;font-weight:700;font-size:16px;">View Your Quote</a></div>${attachHtml}</div>`;
-    setShowQuoteLinkDialog(false);
-    try {
-      const res = await base44.functions.invoke('createOutlookEmailDraft', { recipients, subject, bodyHtml });
-      if (res?.data?.connected === false) {
-        window.location.href = `mailto:${recipients.join(',')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`${verbiage || ''}\n\nView your quote: ${publicQuotesUrl}`)}`;
-        toast({ title: 'Outlook not connected — opened default mail client. Connect Outlook in Profile for clickable links.' });
-      } else {
-        toast({ title: 'Draft created in Outlook — review and send from there' });
-      }
-    } catch (error) {
-      window.location.href = `mailto:${recipients.join(',')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`${verbiage || ''}\n\nView your quote: ${publicQuotesUrl}`)}`;
-      toast({ title: 'Outlook draft failed — opened default mail client', variant: 'destructive' });
-    }
-  };
-
-  const openContractInEmailClient = async (recipients, customMessage) => {
-    if (!recipients || recipients.length === 0) {
-      toast({ title: 'Add at least one recipient', variant: 'destructive' });
-      return;
-    }
-    const signingUrl = `${window.location.origin}/sign-contract/${id}`;
-    const subject = `Please Sign Your Contract – ${quote.renovation_type} – ${quote.quote_number}`;
-    const bodyHtml = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#333;">${(customMessage || '').replace(/\n/g, '<br/>')}<br/><br/><div style="text-align:center;margin:16px 0;"><a href="${signingUrl}" style="display:inline-block;padding:14px 32px;background:#F26522;color:white;text-decoration:none;border-radius:8px;font-weight:700;font-size:16px;">Review & Sign Your Contract</a></div></div>`;
-    setShowContractLinkDialog(false);
-    try {
-      const res = await base44.functions.invoke('createOutlookEmailDraft', { recipients, subject, bodyHtml });
-      if (res?.data?.connected === false) {
-        window.location.href = `mailto:${recipients.join(',')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`${customMessage || ''}\n\nSign your contract: ${signingUrl}`)}`;
-        toast({ title: 'Outlook not connected — opened default mail client. Connect Outlook in Profile for clickable links.' });
-      } else {
-        toast({ title: 'Draft created in Outlook — review and send from there' });
-      }
-    } catch (error) {
-      window.location.href = `mailto:${recipients.join(',')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`${customMessage || ''}\n\nSign your contract: ${signingUrl}`)}`;
-      toast({ title: 'Outlook draft failed — opened default mail client', variant: 'destructive' });
-    }
-  };
-
   const handleSendPDFEmail = async (recipients, verbiage, selectedAttachments = []) => {
     setSendingPDFLink(true);
     setShowQuoteLinkDialog(false);
@@ -1484,7 +1435,6 @@ export default function QuotePreview() {
         open={showQuoteLinkDialog}
         onClose={() => setShowQuoteLinkDialog(false)}
         onSend={handleSendPDFEmail}
-        onOpenInEmailClient={openQuoteInEmailClient}
         sending={sendingPDFLink}
         title="Send Quote Link to Customer"
         primaryEmail={quote.customer_email}
@@ -1496,7 +1446,6 @@ export default function QuotePreview() {
         open={showContractLinkDialog}
         onClose={() => setShowContractLinkDialog(false)}
         onSend={sendContractLink}
-        onOpenInEmailClient={openContractInEmailClient}
         sending={sendingContractLink}
         title="Send Contract Link to Customer"
         primaryEmail={quote.customer_email}
