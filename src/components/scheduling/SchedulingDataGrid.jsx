@@ -215,8 +215,9 @@ export default function SchedulingDataGrid({
                     {/* Quote / Job # */}
                     <td className="px-3 py-3">
                       <div className="flex flex-col gap-0.5 min-w-[120px]">
-                        <span className="font-mono text-xs font-semibold text-primary">
+                        <span className="font-mono text-xs font-semibold text-primary flex items-center gap-1.5">
                           {q.status === 'Sold' || q.status === 'Sold Paid in Full' ? 'Job' : 'Quote'} {q.quote_number || '—'}
+                          <AddOnTypeBadge quote={q} />
                         </span>
                         {q.lead_id && (
                           <span className="text-xs text-muted-foreground break-all">
