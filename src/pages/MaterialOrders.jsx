@@ -19,6 +19,8 @@ import JobAttachmentsDialog from '@/components/materialorders/JobAttachmentsDial
 import RoughMaterialsTab from '@/components/quote/RoughMaterialsTab';
 import PurchasingActionMenu from '@/components/purchasing/PurchasingActionMenu';
 import PODuplicateAlert from '@/components/materialorders/PODuplicateAlert';
+import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
+import { getAddOnType } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { useNavigate, Link } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -339,8 +341,9 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
         {!isSalesRep && <Checkbox checked={selected} onCheckedChange={onSelect} />}
         <div className="flex flex-1 flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
           <span className="text-sm font-semibold truncate">{quote.customer_name}</span>
-          <Link to={`/quote/${quote.id}`} className="text-xs text-muted-foreground hover:text-primary transition-colors font-mono shrink-0">
+          <Link to={`/quote/${quote.id}`} className="text-xs text-muted-foreground hover:text-primary transition-colors font-mono shrink-0 flex items-center gap-1.5">
             {quote.quote_number}
+            <AddOnTypeBadge quote={quote} />
           </Link>
           {quote.lead_id && <span className="text-xs text-muted-foreground hidden sm:inline">Lead #{quote.lead_id.slice(-6)}</span>}
           {quote.store_name && <span className="text-xs text-muted-foreground hidden sm:inline">{quote.store_name}{quote.store_number ? ` #${quote.store_number}` : ''}</span>}
@@ -591,6 +594,7 @@ export default function MaterialOrders() {
   const sendDialogPORef = useRef(null);
   const [showBatchDialog, setShowBatchDialog] = useState(false);
   const [filterPOStatus, setFilterPOStatus] = useState('All');
+  const [filterAddOn, setFilterAddOn] = useState('All');
   const [selectedArrivedPOs, setSelectedArrivedPOs] = useState(new Set());
   const [notifyingScheduling, setNotifyingScheduling] = useState(false);
   const [storeTableCollapsed, setStoreTableCollapsed] = useState(true);
@@ -737,7 +741,7 @@ export default function MaterialOrders() {
     return Array.from(reps).sort();
   }, [quotes]);
 
-  const activeFilterCount = [filterStore, filterDistrict, filterSalesRep, filterDelivery, filterOnlineStatus]
+  const activeFilterCount = [filterStore, filterDistrict, filterSalesRep, filterDelivery, filterOnlineStatus, filterAddOn]
     .filter(f => f !== 'All').length;
 
   const quoteToPayment = useMemo(() => {
@@ -766,6 +770,9 @@ export default function MaterialOrders() {
         const matchStore = filterStore === 'All' || q.store_name === filterStore;
         const matchDistrict = filterDistrict === 'All' || q.district === filterDistrict;
         const matchRep = filterSalesRep === 'All' || q.sales_rep_name === filterSalesRep;
+        const matchAddOn = filterAddOn === 'All' ||
+          (filterAddOn === 'add_on' && !!getAddOnType(q)) ||
+          (filterAddOn === 'standard' && !getAddOnType(q));
 
         // Online order status filter — quote must have at least one matching item
         const mats = groupedMaterials[q.id] || [];
@@ -785,7 +792,7 @@ export default function MaterialOrders() {
           }
         }
 
-        return matchPayment && matchSearch && matchStatus && matchReno && matchStore && matchDistrict && matchRep && matchOnline && matchDelivery;
+        return matchPayment && matchSearch && matchStatus && matchReno && matchStore && matchDistrict && matchRep && matchOnline && matchDelivery && matchAddOn;
       });
 
     list.sort((a, b) => {
@@ -807,7 +814,7 @@ export default function MaterialOrders() {
     });
 
     return list;
-  }, [quotes, groupedMaterials, search, filterStatus, filterRenoType, filterStore, filterDistrict, filterSalesRep, filterDelivery, filterOnlineStatus, sortBy, showAllSoldJobs, payment1ByQuote]);
+  }, [quotes, groupedMaterials, search, filterStatus, filterRenoType, filterStore, filterDistrict, filterSalesRep, filterDelivery, filterOnlineStatus, sortBy, showAllSoldJobs, payment1ByQuote, filterAddOn]);
 
   const allStandalonePOs = useMemo(() => {
     // Exclude POs whose order_number matches a quote that is already shown in the quote materials list above
@@ -1049,6 +1056,14 @@ export default function MaterialOrders() {
               <SelectItem value="total_asc">Lowest Total</SelectItem>
             </SelectContent>
           </Select>
+          <Select value={filterAddOn} onValueChange={v => { setFilterAddOn(v); setPage(1); }}>
+            <SelectTrigger className="w-full sm:w-40"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="All">All Job Types</SelectItem>
+              <SelectItem value="standard">Standard Jobs</SelectItem>
+              <SelectItem value="add_on">Add-on Only</SelectItem>
+            </SelectContent>
+          </Select>
           <Button onClick={exportCSV} variant="outline" className="gap-2"><Download className="w-4 h-4" /> Export CSV</Button>
         </div>
 
@@ -1112,7 +1127,7 @@ export default function MaterialOrders() {
               </Select>
               {activeFilterCount > 0 && (
                 <button
-                  onClick={() => { setFilterStore('All'); setFilterDistrict('All'); setFilterSalesRep('All'); setFilterDelivery('All'); setFilterOnlineStatus('All'); setPage(1); }}
+                  onClick={() => { setFilterStore('All'); setFilterDistrict('All'); setFilterSalesRep('All'); setFilterDelivery('All'); setFilterOnlineStatus('All'); setFilterAddOn('All'); setPage(1); }}
                   className="text-xs text-destructive hover:text-destructive/80 text-left col-span-full"
                 >
                   Clear advanced filters
