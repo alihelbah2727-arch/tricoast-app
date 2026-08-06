@@ -49,15 +49,15 @@ Deno.serve(async (req) => {
       return Response.json({ skipped: `Material ratio ${(ratio * 100).toFixed(1)}% is within threshold` });
     }
 
-    // Avoid re-flagging if already flagged (documentation_status already 'flagged' and ratio hasn't changed)
+    // Avoid re-flagging: once a quote is already flagged, only re-notify if the material
+    // ratio has meaningfully changed (avoids duplicate floods from rapid autosaves).
     if (data.documentation_status === 'flagged' && old_data?.documentation_status === 'flagged') {
-      const oldRatio = (old_data?.material_total || 0) / Math.max(((old_data?.subtotal || 0) - (old_data?.materials_markup || 0)), 1);
-      // Only re-notify if the material total or subtotal actually changed
-      if (
-        old_data?.material_total === data.material_total &&
-        old_data?.subtotal === data.subtotal
-      ) {
-        return Response.json({ skipped: 'Already flagged and values unchanged' });
+      const oldSubtotalBeforeMarkup = Math.max(((old_data?.subtotal || 0) - (old_data?.materials_markup || 0)), 1);
+      const oldRatio = (old_data?.material_total || 0) / oldSubtotalBeforeMarkup;
+      // Only re-notify if the ratio crossed the threshold again by at least 2 percentage points
+      // compared to the previously-notified state (prevents churn from sub-cent recalculations)
+      if (Math.abs(ratio - oldRatio) < 0.02) {
+        return Response.json({ skipped: 'Already flagged and ratio change is negligible (<2pp)' });
       }
     }
 
