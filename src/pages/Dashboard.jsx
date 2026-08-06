@@ -302,7 +302,7 @@ export default function Dashboard() {
     soldQuotes: filteredSold,
     recentSold: regionFilter(recentSold),
     activeLeads: filteredLeadsDate,
-    newLeads: regionFilter(newLeads),
+    newLeads: filteredLeadsDate.filter(l => l.status === 'New'),
     pendingQuotes: regionFilter(pendingQuotes),
     revenue30d: totalRevenue,
     incompleteOrders: materialOrders,
