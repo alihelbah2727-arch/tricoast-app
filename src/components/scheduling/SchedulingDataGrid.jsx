@@ -10,6 +10,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
 import StatusPill from '@/components/StatusPill';
+import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
 import SchedulingReadinessBadge from '@/components/scheduling/SchedulingReadinessBadge';
 import UnifiedScopeMaterialsView from '@/components/scheduling/UnifiedScopeMaterialsView';
 import ActionItemsPanel from '@/components/scheduling/ActionItemsPanel';
@@ -228,7 +229,10 @@ export default function SchedulingDataGrid({
                     {/* Customer */}
                     <td className="px-3 py-3">
                       <div className="flex flex-col gap-0.5">
-                        <span className="font-medium text-foreground">{q.customer_name}</span>
+                        <span className="font-medium text-foreground flex items-center gap-1.5">
+                          {q.customer_name}
+                          <AddOnTypeBadge quote={q} />
+                        </span>
                         <span className="text-xs text-muted-foreground flex items-center gap-1">
                           <Wrench className="w-3 h-3 shrink-0" />{q.renovation_type || '—'}
                         </span>

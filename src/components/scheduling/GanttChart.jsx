@@ -4,6 +4,7 @@ import { addDays, format, parseISO, startOfDay, differenceInDays, addWeeks, subW
 import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import GanttJobPopover from './GanttJobPopover';
+import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
 
 const TRADE_COLORS = {
   Labour:     { bar: 'bg-red-400',    label: 'text-red-700',    light: 'bg-red-50'    },
@@ -209,6 +210,7 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
                 <div className="w-56 shrink-0 border-r px-3 py-2 flex flex-col justify-center gap-0.5">
                   <div className="flex items-center gap-1.5">
                     <span className="text-xs font-semibold truncate">{quote.customer_name}</span>
+                    <AddOnTypeBadge quote={quote} />
                     <button
                       onClick={() => navigate(`/quote/${quote.id}`)}
                       className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-primary"
