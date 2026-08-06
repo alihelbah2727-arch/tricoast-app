@@ -178,8 +178,37 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   const createAfsAddonQuote = async (updatedItems) => {
     if (!parentQuote || !quoteId || quoteId === 'new') return;
 
+    // Items the user is attempting to mark as AFS (any stated AFS unit price)
+    const candidateAfsItems = updatedItems.filter(item => {
+      const afsVal = parseFloat(item.price_per_unit_sold) || 0;
+      return afsVal > 0;
+    });
+
+    // Pre-flight: confirm every candidate has the pricing fields required to build the add-on
+    const missingFieldErrors = [];
+    candidateAfsItems.forEach((item, i) => {
+      const label = item.material || `Row ${i + 1}`;
+      const missing = [];
+      const afsVal = parseFloat(item.price_per_unit_sold) || 0;
+      if (!Number.isFinite(afsVal) || afsVal <= 0) missing.push('AFS unit price');
+      const qty = parseFloat(item.quantity);
+      if (!Number.isFinite(qty) || qty <= 0) missing.push('quantity');
+      const retail = parseFloat(item.retail) || 0;
+      const allowance = parseFloat(item.total_allowance) || 0;
+      if (retail <= 0 && allowance <= 0) missing.push('original price (retail or allowance)');
+      if (missing.length > 0) missingFieldErrors.push(`${label}: ${missing.join(', ')}`);
+    });
+
+    if (missingFieldErrors.length > 0) {
+      toast.error('Cannot create AFS add-on — missing pricing fields', {
+        description: missingFieldErrors.join(' · '),
+        duration: 8000,
+      });
+      return;
+    }
+
     // Collect all items that have an AFS price set with a non-zero diff
-    const afsItems = updatedItems.filter(item => {
+    const afsItems = candidateAfsItems.filter(item => {
       const afsVal = parseFloat(item.price_per_unit_sold) || 0;
       if (afsVal <= 0) return false;
       const qty = item.quantity || 1;
