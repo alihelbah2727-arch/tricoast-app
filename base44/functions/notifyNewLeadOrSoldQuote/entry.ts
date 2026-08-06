@@ -38,6 +38,9 @@ Deno.serve(async (req) => {
 
       if (recipients.length > 0) {
         const allRecipients = [...new Set([...recipients, ...ccEmails])];
+        const soldDate = data.sold_date
+          ? new Date(data.sold_date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+          : 'Just now';
         await resend.emails.send({
           from: 'Tri Coast Renovations <noreply@tricoastrenovations.com>',
           to: allRecipients,
@@ -47,6 +50,7 @@ Deno.serve(async (req) => {
             <p><strong>Quote Number:</strong> ${data.quote_number}<br/>
             <strong>Customer:</strong> ${data.customer_name}<br/>
             <strong>Sales Rep:</strong> ${data.sales_rep_name || '—'}<br/>
+            <strong>Sold Date:</strong> ${soldDate}<br/>
             <strong>Total Amount:</strong> $${(data.total || 0).toFixed(2)}<br/>
             <strong>Renovation Type:</strong> ${data.renovation_type}</p>
             <p>Congratulations on the sale!</p>

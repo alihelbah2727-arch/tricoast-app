@@ -75,6 +75,7 @@ Deno.serve(async (req) => {
     const totalAmount = (data.total || 0).toFixed(2);
     const salesRepName = data.sales_rep_name || 'Sales Rep';
     const quoteDate = data.quote_date ? new Date(data.quote_date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : 'N/A';
+    const soldDate = data.sold_date ? new Date(data.sold_date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : 'N/A';
 
     // 1. Email to Customer
     if (customerEmail) {
@@ -122,6 +123,10 @@ Deno.serve(async (req) => {
                       <tr>
                         <td style="padding: 8px 0; color: #666;"><strong>Quote Date:</strong></td>
                         <td style="padding: 8px 0; color: #333; text-align: right;">${quoteDate}</td>
+                      </tr>
+                      <tr>
+                        <td style="padding: 8px 0; color: #666;"><strong>Sold Date:</strong></td>
+                        <td style="padding: 8px 0; color: #333; text-align: right;">${soldDate}</td>
                       </tr>
                     </table>
                   </div>
@@ -222,6 +227,10 @@ Deno.serve(async (req) => {
                         <td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Project Total:</strong></td>
                         <td style="padding: 10px 0; color: #333; text-align: right; border-bottom: 1px solid #eee; font-weight: bold; font-size: 16px;">$${totalAmount}</td>
                       </tr>
+                      <tr>
+                        <td style="padding: 10px 0; color: #666;"><strong>Sold Date:</strong></td>
+                        <td style="padding: 10px 0; color: #333; text-align: right; font-weight: bold;">${soldDate}</td>
+                      </tr>
                     </table>
                   </div>
                   
@@ -310,6 +319,10 @@ Deno.serve(async (req) => {
                         <td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Commission:</strong></td>
                         <td style="padding: 10px 0; color: #333; text-align: right; border-bottom: 1px solid #eee;">${data.commission_slab || 'N/A'} ($${(data.commission_amount || 0).toFixed(2)})</td>
                       </tr>
+                      <tr>
+                        <td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Sold Date:</strong></td>
+                        <td style="padding: 10px 0; color: #333; text-align: right; border-bottom: 1px solid #eee; font-weight: bold;">${soldDate}</td>
+                      </tr>
                     </table>
                   </div>
                   
@@ -389,7 +402,7 @@ Deno.serve(async (req) => {
                       </tr>
                       <tr>
                         <td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Sale Date:</strong></td>
-                        <td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${quoteDate}</td>
+                        <td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee; font-weight: bold;">${soldDate}</td>
                       </tr>
                       <tr>
                         <td style="padding: 10px 0; color: #666;"><strong>Project Total:</strong></td>
@@ -431,6 +444,7 @@ Deno.serve(async (req) => {
             <p><strong>Renovation:</strong> ${renovationType}</p>
             <p><strong>Total:</strong> $${totalAmount}</p>
             <p><strong>Region:</strong> ${data.region || 'N/A'}</p>
+            <p><strong>Sold Date:</strong> ${soldDate}</p>
             <p style="color:#888; font-size:12px;">This is a CC copy of an automated Tri Coast notification.</p>
           </body></html>`
         );
@@ -462,6 +476,7 @@ Deno.serve(async (req) => {
                     <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Region:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${data.region || 'N/A'}</td></tr>
                     <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Store:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${data.store_name || data.store_number || 'N/A'}</td></tr>
                     <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Commission:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${data.commission_slab || 'N/A'} ($${(data.commission_amount || 0).toFixed(2)})</td></tr>
+                    <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Sold Date:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee; font-weight: bold;">${soldDate}</td></tr>
                     <tr><td style="padding: 10px 0; color: #666;"><strong>Project Total:</strong></td><td style="padding: 10px 0; text-align: right; font-weight: bold; font-size: 20px; color: #F26522;">$${totalAmount}</td></tr>
                   </table>
                 </div>
