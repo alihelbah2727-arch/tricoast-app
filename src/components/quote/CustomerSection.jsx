@@ -215,8 +215,9 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
           <Input value={quote.customer_address || ''} onChange={e => setQuote(p => ({ ...p, customer_address: e.target.value }))} placeholder="Full address" readOnly={readOnly} disabled={readOnly} />
         </div>
 
+        {!quote.is_private_lead && (
         <div>
-          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Store {!quote.is_private_lead && <span className="text-destructive">*</span>}</Label>
+          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Store <span className="text-destructive">*</span></Label>
           {readOnly ? (
             <Input value={quote.store_number ? `${quote.store_number} – ${quote.store_name}` : ''} readOnly className="bg-muted/50" />
           ) : (
@@ -239,6 +240,7 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
             />
           )}
         </div>
+        )}
 
         <div>
           <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Store Name</Label>
