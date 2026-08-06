@@ -82,6 +82,8 @@ export default function QuoteBuilder() {
   const isEstimator = user?.role === 'scheduling';
   const isSalesRep = user?.role === 'user';
   const isPOOrderer = user?.role === 'po_orderer';
+  // Reassigning sales rep is restricted to admins & sales managers only
+  const canEditRep = user?.role === 'admin' || user?.role === 'sales_manager';
   const queryClient = useQueryClient();
 
   const [quote, setQuote_raw] = useState({
@@ -1427,6 +1429,7 @@ export default function QuoteBuilder() {
                 isSold={isSold}
                 isAdmin={isAdmin}
                 isSalesRep={isSalesRep}
+                canEditRep={canEditRep}
                 effectiveTaxRates={effectiveTaxRates}
                 hasPendingCustomItems={hasPendingCustomItems}
                 handleTopCondoToggle={handleTopCondoToggle}

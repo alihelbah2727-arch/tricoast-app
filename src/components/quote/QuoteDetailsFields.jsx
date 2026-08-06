@@ -12,7 +12,7 @@ import RepAssignPicker from '@/components/quote/RepAssignPicker';
  */
 export default function QuoteDetailsFields({
   quote, setQuote, report, setReport,
-  isSold, isAdmin, isSalesRep,
+  isSold, isAdmin, isSalesRep, canEditRep,
   effectiveTaxRates, hasPendingCustomItems,
   handleTopCondoToggle,
   renoTypes, canadianRegions,
@@ -87,19 +87,19 @@ export default function QuoteDetailsFields({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div>
           <Label className="text-xs text-muted-foreground mb-1.5 block">Sales Rep Name</Label>
-          {isAdmin ? (
+          {canEditRep ? (
             <RepAssignPicker
               repName={quote.sales_rep_name}
               repEmail={quote.sales_rep_email}
               onSelect={(name, email, phone) => setQuote(p => ({ ...p, sales_rep_name: name, sales_rep_email: email, ...(phone ? { sales_rep_phone: phone } : {}) }))}
             />
           ) : (
-            <Input value={quote.sales_rep_name} onChange={e => setQuote(p => ({ ...p, sales_rep_name: e.target.value }))} readOnly={isSold && !isAdmin} disabled={isSold && !isAdmin} className={isSold && !isAdmin ? 'bg-muted/50' : ''} />
+            <Input value={quote.sales_rep_name} readOnly disabled className="bg-muted/50" />
           )}
         </div>
         <div>
           <Label className="text-xs text-muted-foreground mb-1.5 block">Sales Rep Email</Label>
-          <Input value={quote.sales_rep_email} onChange={e => setQuote(p => ({ ...p, sales_rep_email: e.target.value }))} readOnly={!isAdmin || (isSold && !isAdmin)} disabled={!isAdmin || (isSold && !isAdmin)} className={(!isAdmin || (isSold && !isAdmin)) ? 'bg-muted/50' : ''} />
+          <Input value={quote.sales_rep_email} readOnly={!canEditRep} disabled={!canEditRep} className={!canEditRep ? 'bg-muted/50' : ''} />
         </div>
         <div>
           <Label className="text-xs text-muted-foreground mb-1.5 block">Site Visit Date <span className="text-destructive">*</span></Label>
