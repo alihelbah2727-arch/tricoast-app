@@ -154,6 +154,7 @@ export default function UpcomingActivities({ currentUser, leads, isAdmin, onLead
   const [snoozed, setSnoozed]     = useState(() => getStorage(SNOOZE_KEY));
   const [dismissed, setDismissed] = useState(() => getStorage(DISMISS_KEY));
   const [openSections, setOpenSections] = useState({ actions: true, overdue: true, upcoming: true });
+  const [cardCollapsed, setCardCollapsed] = useState(true);
 
   const toggleSection = (key) => setOpenSections(p => ({ ...p, [key]: !p[key] }));
 
@@ -250,14 +251,6 @@ export default function UpcomingActivities({ currentUser, leads, isAdmin, onLead
   if (actionItems.length === 0 && scheduledUpcoming.length === 0 && overdueActivities.length === 0 && leads.length === 0) return null;
 
   const hiddenCount = Object.keys(snoozed).length + Object.keys(dismissed).length;
-
-  // Prepare action items for summary (with lead context)
-  const summaryActionItems = actionItems.map(item => ({
-    id: item.id,
-    message: `${item.title} — ${item.detail}`,
-    type: item.urgency,
-    lead: item.lead,
-  }));
 
   // ── Row renderer ──
   const ActionRow = ({ item }) => {
@@ -389,13 +382,17 @@ export default function UpcomingActivities({ currentUser, leads, isAdmin, onLead
       {/* Action Items & Activities Card — only if there's content */}
       {(actionItems.length > 0 || scheduledUpcoming.length > 0 || overdueActivities.length > 0) && (
         <Card className="p-5">
-          {/* Header */}
-          <div className="flex items-center justify-between mb-3">
+          {/* Header (collapsible) */}
+          <button
+            type="button"
+            className="w-full flex items-center justify-between text-left hover:opacity-80 transition-opacity"
+            onClick={() => setCardCollapsed(v => !v)}
+          >
             <div className="flex items-center gap-2">
               <CalendarClock className="w-4 h-4 text-primary" />
-              <h3 className="text-sm font-semibold">Action Items &amp; Activities</h3>
+              <h3 className="text-sm font-semibold">Action Items & Activities</h3>
             </div>
-            <div className="flex gap-1.5 flex-wrap">
+            <div className="flex gap-1.5 flex-wrap items-center justify-end">
               {actionItems.filter(i => i.urgency === 'high').length > 0 && (
                 <Badge className="bg-red-50 text-red-700 text-xs">
                   {actionItems.filter(i => i.urgency === 'high').length} urgent
@@ -409,10 +406,13 @@ export default function UpcomingActivities({ currentUser, leads, isAdmin, onLead
                   <BellOff className="w-3 h-3" />{hiddenCount} hidden
                 </span>
               )}
+              {cardCollapsed
+                ? <ChevronDown className="w-4 h-4 text-muted-foreground" />
+                : <ChevronUp className="w-4 h-4 text-muted-foreground" />}
             </div>
-          </div>
+          </button>
 
-          <div className="space-y-0 max-h-[60vh] overflow-y-auto pr-2">
+          <div className={`space-y-0 max-h-[60vh] overflow-y-auto pr-2 mt-3 ${cardCollapsed ? 'hidden' : ''}`}>
             {/* ── Action Items section ── */}
             {actionItems.length > 0 && (
               <div className="border-t pt-1">
