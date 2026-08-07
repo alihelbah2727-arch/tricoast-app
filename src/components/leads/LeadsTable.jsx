@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Pencil, Trash2, ChevronDown, ChevronUp, ChevronsUpDown, GitBranch, ExternalLink, Eye } from 'lucide-react';
+import { Pencil, Trash2, ChevronDown, ChevronUp, ChevronsUpDown, GitBranch, ExternalLink, Eye, AlertTriangle } from 'lucide-react';
 import { format } from 'date-fns';
 import LeadProgressBar from '@/components/leads/LeadProgressBar';
 
@@ -28,6 +28,13 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, allReports, allMaterialOrd
   const report = allReports.find(r => r.quote_id === latestQuote?.id);
   const materialOrder = allMaterialOrders.find(mo => mo.quote_id === latestQuote?.id);
   const hasChildren = children && children.length > 0;
+
+  const missingFields = [
+    !lead.phone && 'phone number',
+    !lead.assigned_to_email && 'assigned rep',
+    !lead.site_visit_date && 'site visit date',
+  ].filter(Boolean);
+  const missingLabel = missingFields.length > 0 ? `Missing: ${missingFields.join(', ')}` : '';
 
   return (
     <>
@@ -74,6 +81,13 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, allReports, allMaterialOrd
             <div className="min-w-0">
               <div className="font-medium text-xs text-foreground flex items-center gap-1 truncate">
                 {lead.customer_name}
+                {missingFields.length > 0 && (
+                  <AlertTriangle
+                    className="w-3 h-3 text-amber-500 shrink-0"
+                    title={missingLabel}
+                    aria-label={missingLabel}
+                  />
+                )}
                 {hasChildren && (
                   <span className="text-xs text-muted-foreground font-normal flex items-center gap-0.5 shrink-0">
                     <GitBranch className="w-3 h-3" />{children.length}
@@ -211,7 +225,19 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
             <div key={lead.id} className="p-4 space-y-3 hover:bg-muted/30 cursor-pointer" onClick={() => onOpen(lead)}>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="font-semibold text-sm truncate">{lead.customer_name}</div>
+                  <div className="font-semibold text-sm truncate flex items-center gap-1">
+                    {lead.customer_name}
+                    {(() => {
+                      const mf = [
+                        !lead.phone && 'phone number',
+                        !lead.assigned_to_email && 'assigned rep',
+                        !lead.site_visit_date && 'site visit date',
+                      ].filter(Boolean);
+                      if (!mf.length) return null;
+                      const label = `Missing: ${mf.join(', ')}`;
+                      return <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0" title={label} aria-label={label} />;
+                    })()}
+                  </div>
                   {lead.address && <div className="text-xs text-muted-foreground truncate mt-0.5">{lead.address}</div>}
                 </div>
                 <div className="flex items-center gap-1 shrink-0" onClick={e => e.stopPropagation()}>
