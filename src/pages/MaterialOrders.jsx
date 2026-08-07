@@ -468,6 +468,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
         onClose={() => setShowAttachments(false)}
         quoteId={quote.id}
         quoteName={`${quote.quote_number} — ${quote.customer_name}`}
+        quoteNumber={quote.quote_number}
       />
 
       <SendPODialog
