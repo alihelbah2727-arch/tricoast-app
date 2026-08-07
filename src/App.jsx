@@ -24,6 +24,7 @@ import MaterialOrderEdit from '@/pages/MaterialOrderEdit';
 import ArrivedMaterialsReport from '@/pages/ArrivedMaterialsReport';
 import Customers from '@/pages/Customers';
 import Leads from '@/pages/Leads';
+import LeadAutomation from '@/pages/LeadAutomation';
 import Settings from '@/pages/Settings';
 import Reporting from '@/pages/Reporting';
 import ReceiptBreakdown from '@/pages/ReceiptBreakdown';
@@ -168,6 +169,7 @@ const AuthenticatedApp = () => {
         <Route path="/agent-learning" element={<AgentLearning />} />
         <Route path="/hd-integration" element={<HDIntegrationDashboard />} />
         <Route path="/system-wireframe" element={<SystemWireframe />} />
+        <Route path="/lead-automation" element={<LeadAutomation />} />
       </Route>
       </Route>{/* end ProtectedRoute */}
       <Route path="/customer-portal" element={<CustomerPortal />} />

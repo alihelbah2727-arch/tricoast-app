@@ -176,6 +176,29 @@ export default function Leads() {
 
   const salesReps = allUsers.filter(u => u.role !== 'admin').sort((a, b) => (a.full_name || '').localeCompare(b.full_name || ''));
 
+  // Rep capacity/availability rules (Lead Automation)
+  const { data: repCapacityConfigs = [] } = useQuery({
+    queryKey: ['rep-capacity-configs'],
+    queryFn: () => base44.entities.RepCapacityConfig.list('-created_date', 300),
+  });
+
+  // Store → rep routing (Lead Automation)
+  const { data: storeAssignments = [] } = useQuery({
+    queryKey: ['store-assignments'],
+    queryFn: () => base44.entities.StoreAssignment.list('-created_date', 1000),
+  });
+
+  const OPEN_ASSIGN_STATUSES = ['New', 'In Progress', 'On Hold', 'Pending', 'Sent'];
+  const openCountByRep = useMemo(() => {
+    const m = {};
+    leads.forEach(l => {
+      if (l.assigned_to_email && OPEN_ASSIGN_STATUSES.includes(l.status)) {
+        m[l.assigned_to_email] = (m[l.assigned_to_email] || 0) + 1;
+      }
+    });
+    return m;
+  }, [leads]);
+
   // Open lead card when navigated from global search (?leadId=...)
   useEffect(() => {
     const leadId = searchParams.get('leadId');
@@ -187,29 +210,51 @@ export default function Leads() {
 
   const selectedLead = selectedLeadId ? (leads.find(l => l.id === selectedLeadId) || null) : null;
 
-  // Auto-assign: match by store number first, then region, then all reps (fewest leads wins)
+  // Auto-assign: respect Lead Automation rules (active, leave windows, max open leads)
+  // and store → rep routing; fall back to active rep with the lightest load.
   const autoAssign = (region, storeNumber) => {
     if (!salesReps.length) return { email: '', name: '' };
 
-    // 1. Reps with this store in their assigned_stores
-    const storeReps = storeNumber
-      ? salesReps.filter(r => (r.assigned_stores || []).includes(storeNumber))
-      : [];
-    // 2. Fallback: reps in the same region
-    const regionReps = salesReps.filter(r => r.region === region);
-    // 3. Final fallback: all reps
-    const eligibleReps = storeReps.length > 0 ? storeReps : regionReps.length > 0 ? regionReps : salesReps;
+    const cfgByRep = {};
+    repCapacityConfigs.forEach(c => { if (c.rep_email) cfgByRep[c.rep_email] = c; });
+    const today = new Date().toISOString().slice(0, 10);
 
-    // Pick the rep with fewest leads
-    const repCounts = {};
-    eligibleReps.forEach(r => { repCounts[r.email] = 0; });
-    leads.forEach(l => {
-      if (l.assigned_to_email && repCounts[l.assigned_to_email] !== undefined) {
-        repCounts[l.assigned_to_email]++;
+    const isAvailable = (email) => {
+      const cfg = cfgByRep[email];
+      if (!cfg) return true; // no config = available
+      if (cfg.is_active === false) return false;
+      if (cfg.on_leave) return false;
+      if (cfg.leave_start_date) {
+        const start = cfg.leave_start_date;
+        const end = cfg.leave_end_date || '2999-12-31';
+        if (today >= start && today <= end) return false;
       }
-    });
+      return true;
+    };
+    const hasCapacity = (email) => {
+      const cfg = cfgByRep[email];
+      if (!cfg || !cfg.max_open_leads || cfg.max_open_leads <= 0) return true;
+      return (openCountByRep[email] || 0) < cfg.max_open_leads;
+    };
 
-    const minRep = eligibleReps.reduce((prev, curr) =>
+    // 1. Reps explicitly routed to this store via StoreAssignment
+    const routedRepEmails = storeNumber
+      ? storeAssignments.filter(a => a.store_number === storeNumber).map(a => a.rep_email)
+      : [];
+    const routedReps = routedRepEmails.length
+      ? salesReps.filter(r => routedRepEmails.includes(r.email) && isAvailable(r.email) && hasCapacity(r.email))
+      : [];
+
+    // 2. Fallback: all available reps with capacity
+    const eligibleReps = salesReps.filter(r => r.email && isAvailable(r.email) && hasCapacity(r.email));
+    const pool = routedReps.length > 0 ? routedReps : eligibleReps;
+    if (pool.length === 0) return { email: '', name: '' };
+
+    // Pick the rep with the fewest open leads
+    const repCounts = {};
+    pool.forEach(r => { repCounts[r.email] = openCountByRep[r.email] || 0; });
+
+    const minRep = pool.reduce((prev, curr) =>
       (repCounts[curr.email] || 0) < (repCounts[prev.email] || 0) ? curr : prev
     );
 
