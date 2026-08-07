@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, XCircle, Clock, AlertCircle, PenLine } from 'lucide-react';
+import { CheckCircle2, XCircle, Clock, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const Chip = ({ label, detail, status }) => {
@@ -31,10 +31,7 @@ export default function ApprovalsPanel({ quote, serviceItems, existingAttachment
   const hasRepSig = !!quote.rep_signature;
   const hasCustomerSig = !!quote.customer_signature || !!quote.customer_printed_name || !!quote.signed_contract_url;
   const isSold = ['Sold', 'Sold Paid in Full'].includes(quote.status);
-  const allCustomApproved = pendingCustom.length === 0 && rejectedCustom.length === 0;
   const docsOk = hasDrawing || hasPhoto;
-
-  const blockers = [!isSold, pendingCustom.length > 0, rejectedCustom.length > 0, !docsOk].filter(Boolean).length;
 
   const checks = [
     {
@@ -78,21 +75,6 @@ export default function ApprovalsPanel({ quote, serviceItems, existingAttachment
 
   return (
     <div className="space-y-3">
-      {/* Summary */}
-      <div className={cn(
-        'rounded-lg border px-4 py-2.5 flex items-center gap-3',
-        blockers === 0 ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'
-      )}>
-        {blockers === 0
-          ? <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-          : <AlertCircle className="w-4 h-4 text-amber-500 shrink-0" />}
-        <p className={cn('text-sm font-medium', blockers === 0 ? 'text-emerald-800' : 'text-amber-800')}>
-          {blockers === 0
-            ? 'All checks passed — ready for scheduling'
-            : `${blockers} issue${blockers > 1 ? 's' : ''} require attention before scheduling`}
-        </p>
-      </div>
-
       {/* Compact chip grid */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
         {checks.map((c, i) => <Chip key={i} {...c} />)}
