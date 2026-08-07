@@ -20,6 +20,7 @@ const NAV_GROUPS = [
     schedulingOrPOOrAdmin: true, hideFromSalesRep: true,
     items: [
       { path: '/operations', label: 'Operations Dashboard', icon: PackageSearch },
+      { path: '/lead-automation', label: 'Lead Automation', icon: Workflow, adminOnly: true },
       { path: '/scheduling', label: 'Scheduling Hub', icon: CalendarClock },
       { path: '/purchasing', label: 'Purchasing Hub', icon: PackageSearch },
     ],
@@ -30,7 +31,6 @@ const NAV_GROUPS = [
     type: 'dropdown', label: 'Admin', icon: Settings, adminOnly: true,
     items: [
       { path: '/users', label: 'Users', icon: Users },
-      { path: '/lead-automation', label: 'Lead Automation', icon: Workflow },
       { path: '/support-tickets', label: 'Support Tickets', icon: Headphones },
       { path: '/email-logs', label: 'Email Logs', icon: Mail },
       { path: '/settings', label: 'Settings', icon: Settings },
