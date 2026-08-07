@@ -3,6 +3,7 @@ import { base44 } from '@/api/base44Client';
 import RepCapacityManager from '@/components/leads/RepCapacityManager';
 import StoreAssignmentManager from '@/components/leads/StoreAssignmentManager';
 import LeadTypeAssignmentManager from '@/components/leads/LeadTypeAssignmentManager';
+import DuplicatesReview from '@/components/leads/DuplicatesReview';
 import { Workflow } from 'lucide-react';
 
 export default function LeadAutomation() {
@@ -30,12 +31,13 @@ export default function LeadAutomation() {
           <Workflow className="w-6 h-6 text-primary" /> Lead Automation
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Manage rep capacity, time-off, and store-to-rep routing that drive automatic lead assignment.
+          Manage rep capacity, time-off, store-to-rep routing, and review potential duplicate leads.
         </p>
       </div>
       <RepCapacityManager />
       <StoreAssignmentManager />
       <LeadTypeAssignmentManager />
+      <DuplicatesReview />
     </div>
   );
 }
