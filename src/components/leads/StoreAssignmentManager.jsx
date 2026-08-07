@@ -143,11 +143,11 @@ export default function StoreAssignmentManager() {
                 {stores.map(s => {
                   const checked = addStores.includes(s.store_number);
                   return (
-                    <div key={s.id} onClick={() => toggleAddStore(s.store_number)} className={cn("flex items-center gap-2 rounded px-2 py-1.5 cursor-pointer hover:bg-accent", checked && "bg-accent/50")}>
+                    <button type="button" key={s.id} onClick={() => toggleAddStore(s.store_number)} className={cn("flex w-full items-center gap-2 rounded px-2 py-1.5 cursor-pointer hover:bg-accent text-left", checked && "bg-accent/50")}>
                       <Checkbox checked={checked} className="pointer-events-none" />
                       <span className="text-xs font-mono">{s.store_number}</span>
                       <span className="text-xs text-muted-foreground truncate">{s.store_name || 'Unnamed'}</span>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
