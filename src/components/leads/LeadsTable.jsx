@@ -52,6 +52,11 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, allReports, allMaterialOrd
               <Eye className="w-3.5 h-3.5" />
             </Button>
           </div>
+          {lead.status && STATUS_COLORS[lead.status] && (
+            <span className={`inline-block mt-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium border ${STATUS_COLORS[lead.status]}`}>
+              {lead.status}
+            </span>
+          )}
         </td>
         <td className="px-2 py-3">
           <div className="flex items-center gap-1">
@@ -123,7 +128,7 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, allReports, allMaterialOrd
           ) : '—'}
         </td>
         <td className="px-2 py-3" onClick={e => e.stopPropagation()}>
-          <div className="flex items-center gap-0.5">
+          <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
             <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => onEdit(lead)}>
               <Pencil className="w-3 h-3" />
             </Button>
@@ -223,7 +228,10 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
                   )}
                 </div>
               </div>
-              <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                {lead.status && STATUS_COLORS[lead.status] && (
+                  <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-medium border ${STATUS_COLORS[lead.status]}`}>{lead.status}</span>
+                )}
                 {lead.phone && <span>{lead.phone}</span>}
                 {lead.store_number && <span>Store {lead.store_number}</span>}
                 {lead.assigned_to_name && <span>Rep: {lead.assigned_to_name}</span>}
