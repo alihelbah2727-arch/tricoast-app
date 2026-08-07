@@ -242,6 +242,30 @@ export default function Leads() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['leads'] }),
   });
 
+  // Quick actions for LeadsTable rows
+  const handleQuickEmail = (lead) => {
+    if (!lead?.email) return;
+    window.location.href = `mailto:${lead.email}`;
+  };
+  const handleQuickLogCall = (lead) => {
+    setSelectedLeadInitialTab('log');
+    setSelectedLeadId(lead?.id || null);
+  };
+  const handleQuickCreateQuote = async (lead) => {
+    try {
+      const res = await base44.functions.invoke('createQuoteFromLead', { lead_id: lead.id });
+      const quoteId = res?.data?.quote_id || res?.data?.quoteId;
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
+      if (quoteId) setQuotePrompt({ leadId: lead.id, quoteId });
+    } catch (err) {
+      console.error('Quick create quote failed:', err);
+    }
+  };
+  const handleQuickMoveToSold = (lead) => {
+    if (lead.status === 'Sold') return;
+    updateMutation.mutate({ id: lead.id, data: { status: 'Sold' } });
+  };
+
   const openCreate = () => {
     setEditingLead(null);
     setIsPrivateLead(false);
@@ -668,6 +692,10 @@ export default function Leads() {
           onOpenTab={(lead, tab) => { setSelectedLeadInitialTab(tab || 'overview'); setSelectedLeadId(lead?.id || null); }}
           onEdit={openEdit}
           onDelete={id => deleteMutation.mutate(id)}
+          onQuickEmail={handleQuickEmail}
+          onQuickLogCall={handleQuickLogCall}
+          onQuickCreateQuote={handleQuickCreateQuote}
+          onQuickMoveToSold={handleQuickMoveToSold}
           autoExpandIds={matchingChildIds}
         />
       )}

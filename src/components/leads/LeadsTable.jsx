@@ -5,6 +5,7 @@ import { Pencil, Trash2, ChevronDown, ChevronUp, ChevronsUpDown, GitBranch, Exte
 import { format } from 'date-fns';
 import LeadProgressBar from '@/components/leads/LeadProgressBar';
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip';
+import QuickActionsToolbar from '@/components/leads/QuickActionsToolbar';
 
 function MissingInfoBadge({ missingFields, size = 'w-3 h-3' }) {
   if (!missingFields.length) return null;
@@ -45,7 +46,7 @@ function SortIcon({ column, sortCol, sortDir }) {
     : <ChevronDown className="w-3.5 h-3.5 text-primary" />;
 }
 
-function LeadRow({ lead, isChild, isAdmin, allQuotes, allReports, allMaterialOrders, onlineOrderDateByQuote, onOpen, onEdit, onDelete, children, expanded, onToggleExpand }) {
+function LeadRow({ lead, isChild, isAdmin, allQuotes, allReports, allMaterialOrders, onlineOrderDateByQuote, onOpen, onEdit, onDelete, onQuickEmail, onQuickLogCall, onQuickCreateQuote, onQuickMoveToSold, children, expanded, onToggleExpand }) {
   const quotes = allQuotes.filter(q => q.lead_id === lead.id);
   const latestQuote = quotes[0];
   const report = allReports.find(r => r.quote_id === latestQuote?.id);
@@ -160,6 +161,13 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, allReports, allMaterialOrd
         </td>
         <td className="px-2 py-3" onClick={e => e.stopPropagation()}>
           <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+            <QuickActionsToolbar
+              lead={lead}
+              onEmail={onQuickEmail}
+              onLogCall={onQuickLogCall}
+              onCreateQuote={onQuickCreateQuote}
+              onMoveToSold={onQuickMoveToSold}
+            />
             <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => onEdit(lead)}>
               <Pencil className="w-3 h-3" />
             </Button>
@@ -176,7 +184,7 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, allReports, allMaterialOrd
   );
 }
 
-export default function LeadsTable({ leads, allChildren = [], allQuotes, allReports = [], allMaterialOrders = [], onlineOrderDateByQuote = {}, isAdmin, onOpen, onEdit, onDelete, autoExpandIds }) {
+export default function LeadsTable({ leads, allChildren = [], allQuotes, allReports = [], allMaterialOrders = [], onlineOrderDateByQuote = {}, isAdmin, onOpen, onEdit, onDelete, onQuickEmail, onQuickLogCall, onQuickCreateQuote, onQuickMoveToSold, autoExpandIds }) {
   const [sortCol, setSortCol] = useState('created_date');
   const [sortDir, setSortDir] = useState('desc');
   const [expandedRows, setExpandedRows] = useState({});
@@ -287,6 +295,18 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
                 </div>
               )}
               <LeadProgressBar lead={lead} quote={latestQuote} report={report} materialOrder={materialOrder} onlineOrderDateByQuote={onlineOrderDateByQuote} />
+              <div className="flex items-center gap-1 pt-1" onClick={e => e.stopPropagation()}>
+                <QuickActionsToolbar
+                  lead={lead}
+                  onEmail={onQuickEmail}
+                  onLogCall={onQuickLogCall}
+                  onCreateQuote={onQuickCreateQuote}
+                  onMoveToSold={onQuickMoveToSold}
+                />
+                <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => onOpen(lead)}>
+                  <Eye className="w-3.5 h-3.5" /> Details
+                </Button>
+              </div>
               {leadChildren.length > 0 && (
                 <div className="text-xs text-muted-foreground flex items-center gap-1">
                   <GitBranch className="w-3 h-3" /> {leadChildren.length} related lead{leadChildren.length !== 1 ? 's' : ''}
@@ -312,7 +332,7 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
               <th className="w-[90px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Quote</th>
               <th className="w-[90px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('created_date')}><div className="flex items-center gap-1">Created<SortIcon column="created_date" sortCol={sortCol} sortDir={sortDir} /></div></th>
               <th className="w-[160px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Notes</th>
-              <th className="w-[80px] px-2 py-3" />
+              <th className="w-[210px] px-2 py-3 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider pr-3">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -331,6 +351,10 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
                   onOpen={onOpen}
                   onEdit={onEdit}
                   onDelete={onDelete}
+                  onQuickEmail={onQuickEmail}
+                  onQuickLogCall={onQuickLogCall}
+                  onQuickCreateQuote={onQuickCreateQuote}
+                  onQuickMoveToSold={onQuickMoveToSold}
                   expanded={isExpanded}
                   onToggleExpand={() => toggleExpand(lead.id)}
                   children={leadChildren.map(child => (
@@ -346,6 +370,10 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
                       onOpen={onOpen}
                       onEdit={onEdit}
                       onDelete={onDelete}
+                      onQuickEmail={onQuickEmail}
+                      onQuickLogCall={onQuickLogCall}
+                      onQuickCreateQuote={onQuickCreateQuote}
+                      onQuickMoveToSold={onQuickMoveToSold}
                     />
                   ))}
                 />
