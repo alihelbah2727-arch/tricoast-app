@@ -36,7 +36,7 @@ const accentFromColor = (color = '') => {
 
 function StatCard({ label, value, sub, icon: Icon, color, to, onClick }) {
   const strVal = String(value);
-  const valueSizeClass = strVal.length > 12 ? 'text-lg' : strVal.length > 10 ? 'text-xl' : strVal.length > 7 ? 'text-2xl' : 'text-3xl';
+  const valueSizeClass = strVal.length > 16 ? 'text-sm' : strVal.length > 12 ? 'text-base' : strVal.length > 9 ? 'text-lg' : strVal.length > 7 ? 'text-xl' : 'text-2xl';
   const accent = accentFromColor(color);
   const content = (
     <div className={`group relative overflow-hidden rounded-2xl border border-slate-200/70 bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-slate-200/60 hover:border-slate-300 ${to || onClick ? 'cursor-pointer' : ''}`}>
@@ -44,7 +44,7 @@ function StatCard({ label, value, sub, icon: Icon, color, to, onClick }) {
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
           <p className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider truncate">{label}</p>
-          <p className={`${valueSizeClass} font-bold mt-2 leading-none tracking-tight text-slate-800 truncate`}>{value}</p>
+          <p className={`${valueSizeClass} font-bold mt-2 leading-tight tracking-tight text-slate-800 break-words`}>{value}</p>
           {sub && <p className="text-xs text-slate-400 mt-2 truncate">{sub}</p>}
         </div>
         <div className={`p-2.5 rounded-xl ${color} shrink-0 ring-1 ring-inset ring-white/50`}>
