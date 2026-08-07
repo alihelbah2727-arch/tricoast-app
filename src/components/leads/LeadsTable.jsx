@@ -4,6 +4,29 @@ import { Button } from '@/components/ui/button';
 import { Pencil, Trash2, ChevronDown, ChevronUp, ChevronsUpDown, GitBranch, ExternalLink, Eye, AlertTriangle } from 'lucide-react';
 import { format } from 'date-fns';
 import LeadProgressBar from '@/components/leads/LeadProgressBar';
+import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip';
+
+function MissingInfoBadge({ missingFields, size = 'w-3 h-3' }) {
+  if (!missingFields.length) return null;
+  const label = `Missing: ${missingFields.join(', ')}`;
+  return (
+    <TooltipProvider delayDuration={100}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span className="inline-flex items-center" aria-label={label} tabIndex={0}>
+            <AlertTriangle className={`${size} text-amber-500 shrink-0`} />
+          </span>
+        </TooltipTrigger>
+        <TooltipContent side="top" className="max-w-xs">
+          <span className="font-semibold">Missing info</span>
+          <ul className="mt-0.5 list-disc pl-4">
+            {missingFields.map(f => <li key={f}>{f}</li>)}
+          </ul>
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
 
 const STATUS_COLORS = {
   New: 'bg-blue-50 text-blue-700 border-blue-200',
@@ -81,13 +104,7 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, allReports, allMaterialOrd
             <div className="min-w-0">
               <div className="font-medium text-xs text-foreground flex items-center gap-1 truncate">
                 {lead.customer_name}
-                {missingFields.length > 0 && (
-                  <AlertTriangle
-                    className="w-3 h-3 text-amber-500 shrink-0"
-                    title={missingLabel}
-                    aria-label={missingLabel}
-                  />
-                )}
+                {missingFields.length > 0 && <span className="inline-flex" onClick={e => e.stopPropagation()}><MissingInfoBadge missingFields={missingFields} /></span>}
                 {hasChildren && (
                   <span className="text-xs text-muted-foreground font-normal flex items-center gap-0.5 shrink-0">
                     <GitBranch className="w-3 h-3" />{children.length}
@@ -234,8 +251,7 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
                         !lead.site_visit_date && 'site visit date',
                       ].filter(Boolean);
                       if (!mf.length) return null;
-                      const label = `Missing: ${mf.join(', ')}`;
-                      return <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0" title={label} aria-label={label} />;
+                      return <MissingInfoBadge missingFields={mf} size="w-3.5 h-3.5" />;
                     })()}
                   </div>
                   {lead.address && <div className="text-xs text-muted-foreground truncate mt-0.5">{lead.address}</div>}
