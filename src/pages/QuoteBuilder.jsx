@@ -536,6 +536,43 @@ export default function QuoteBuilder() {
 
   const quoteLoaded = useRef(false);
   const lastLoadedQuoteUpdatedDate = useRef(null);
+
+  // Reset load guards on mount and whenever the quote id changes.
+  // MUST run before the existingQuote load effect below — otherwise, when cached
+  // quote data is available instantly (in-app navigation), the load effect
+  // populates state and this reset immediately wipes it, leaving the Quote
+  // Details & Customer Information sections blank until a hard refresh.
+  useEffect(() => {
+    // Reset guards first so the quote load effects can re-fire
+    quoteLoaded.current = false;
+    lastLoadedQuoteUpdatedDate.current = null;
+    initialServicesLoaded.current = false;
+    initialMaterialsLoaded.current = false;
+    setServiceItems_raw([]);
+    setMaterialItems_raw([]);
+    setReport_raw({
+      lead_id: '', labour_cost: 0, plumbing_cost: 0, electrical_cost: 0, hvac_cost: 0,
+      payment_1_amount: 0, payment_1_date: '', payment_2_amount: 0, payment_2_date: '',
+      payment_3_amount: 0, payment_3_date: '', site_visit_date: '', comments: '',
+    });
+    // Only blank out quote fields for new quotes — existing quotes will be populated
+    // by the existingQuote effect; blanking here causes a race that wipes loaded data
+    if (!id || id === 'new') {
+      setQuote_raw({
+        quote_number: generateQuoteNumber(),
+        customer_id: '', customer_name: '', customer_email: '', customer_phone: '', customer_address: '',
+        store_number: '', store_name: '', district: '', region: '',
+        renovation_type: '', sales_rep_name: '', sales_rep_email: '',
+        quote_date: formatDateISO(new Date()),
+        status: 'New', notes: '', optional_line_items: '',
+        management_fee_enabled: false, materials_markup_pct: 0, tax_rate: 13,
+      });
+    }
+    setHasUnsavedChanges(false);
+    hasEditsRef.current = false;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
   useEffect(() => {
     if (!existingQuote || existingQuote.length === 0) return;
     const q = existingQuote[0];
@@ -570,37 +607,6 @@ export default function QuoteBuilder() {
       setQuote_raw(quoteData);
     }
   }, [existingQuote]);
-
-  // Reset load guards on mount and whenever the quote id changes
-  useEffect(() => {
-    // Reset guards first so the quote load effects can re-fire
-    quoteLoaded.current = false;
-    lastLoadedQuoteUpdatedDate.current = null;
-    initialServicesLoaded.current = false;
-    initialMaterialsLoaded.current = false;
-    setServiceItems_raw([]);
-    setMaterialItems_raw([]);
-    setReport_raw({
-      lead_id: '', labour_cost: 0, plumbing_cost: 0, electrical_cost: 0, hvac_cost: 0,
-      payment_1_amount: 0, payment_1_date: '', payment_2_amount: 0, payment_2_date: '',
-      payment_3_amount: 0, payment_3_date: '', site_visit_date: '', comments: '',
-    });
-    // Only blank out quote fields for new quotes — existing quotes will be populated
-    // by the existingQuote effect; blanking here causes a race that wipes loaded data
-    if (!id || id === 'new') {
-      setQuote_raw({
-        quote_number: generateQuoteNumber(),
-        customer_id: '', customer_name: '', customer_email: '', customer_phone: '', customer_address: '',
-        store_number: '', store_name: '', district: '', region: '',
-        renovation_type: '', sales_rep_name: '', sales_rep_email: '',
-        quote_date: formatDateISO(new Date()),
-        status: 'New', notes: '', optional_line_items: '',
-        management_fee_enabled: false, materials_markup_pct: 0, tax_rate: 13,
-      });
-    }
-    setHasUnsavedChanges(false);
-    hasEditsRef.current = false;
-    }, [id]);
 
   const initialServicesLoaded = useRef(false);
   useEffect(() => {
