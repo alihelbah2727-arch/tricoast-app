@@ -167,14 +167,23 @@ export default function Leads() {
     queryFn: () => base44.entities.StoreCatalog.list('store_number', 100),
   });
 
-  // Fetch all users (for admin assignment)
+  // Fetch all users (for admin assignment). For non-admins RLS returns only
+  // their own record, which is enough to populate the Assign dropdown with
+  // themselves so it isn't empty.
   const { data: allUsers = [] } = useQuery({
     queryKey: ['users'],
     queryFn: () => base44.entities.User.list(),
-    enabled: isAdmin || isDataAdmin,
+    enabled: !!currentUser,
   });
 
-  const salesReps = allUsers.filter(u => u.role !== 'admin').sort((a, b) => (a.full_name || '').localeCompare(b.full_name || ''));
+  const salesReps = useMemo(() => {
+    const list = allUsers.filter(u => u.role !== 'admin');
+    // Always include the current user so the Assign dropdown isn't empty
+    if (currentUser?.email && !list.some(u => u.email === currentUser.email)) {
+      list.push(currentUser);
+    }
+    return list.sort((a, b) => (a.full_name || '').localeCompare(b.full_name || ''));
+  }, [allUsers, currentUser]);
 
   // Rep capacity/availability rules (Lead Automation)
   const { data: repCapacityConfigs = [] } = useQuery({
