@@ -21,24 +21,17 @@ const similarity = (a, b) => {
 /**
  * Groups leads into potential duplicate clusters.
  * Match rules ( priority ):
- *   1. Exact booking_id
- *   2. Exact email (case-insensitive)
- *   3. Same phone digits
- *   4. Near name+address (name similarity >= 0.7 AND address similarity >= 0.5)
+ *   1. Exact email (case-insensitive)
+ *   2. Same phone digits
+ *   3. Near name+address (name similarity >= 0.7 AND address similarity >= 0.5)
  */
 function findDuplicateGroups(leads) {
   const groups = []; // { id, reason, leads: [] }
   const visited = new Set();
-  const byBooking = new Map();
   const byEmail = new Map();
   const byPhone = new Map();
 
   leads.forEach(l => {
-    if (l.booking_id) {
-      const k = l.booking_id.trim();
-      if (!byBooking.has(k)) byBooking.set(k, []);
-      byBooking.get(k).push(l);
-    }
     if (l.email) {
       const k = norm(l.email);
       if (!byEmail.has(k)) byEmail.set(k, []);
@@ -62,7 +55,6 @@ function findDuplicateGroups(leads) {
     ids.forEach(id => visited.add(id));
   };
 
-  byBooking.forEach((members, k) => addGroup(`booking:${k}`, 'Booking ID', members));
   byEmail.forEach((members, k) => addGroup(`email:${k}`, 'Email', members));
   byPhone.forEach((members, k) => addGroup(`phone:${k}`, 'Phone', members));
 
@@ -139,7 +131,7 @@ export default function DuplicatesReview() {
               <Copy className="w-4 h-4 text-primary" /> Duplicate Lead Review
             </CardTitle>
             <p className="text-xs text-muted-foreground mt-1">
-              Potential duplicates flagged by booking ID, email, phone, or name + address near-match. Admin-only — no notifications are sent to reps.
+              Potential duplicates flagged by email, phone, or name + address near-match. Admin-only — no notifications are sent to reps.
             </p>
           </div>
           <div className="relative">
