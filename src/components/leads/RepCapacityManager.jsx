@@ -37,7 +37,7 @@ export default function RepCapacityManager() {
   });
 
   const reps = useMemo(
-    () => users.filter(u => u.email && u.role && u.role !== 'admin')
+    () => users.filter(u => u.email && (u.role === 'user' || u.role === 'consultant'))
       .sort((a, b) => (a.full_name || '').localeCompare(b.full_name || '')),
     [users]
   );
