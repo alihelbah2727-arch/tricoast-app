@@ -277,6 +277,7 @@ export default function MaterialOrder() {
           sku: o.sku ?? m.sku,
           store: o.store ?? m.store,
           quantity: parseFloat(o.quantity) ?? m.quantity ?? 1,
+          qty_unit: o.qty_unit ?? m.qty_unit ?? 'Each',
           unit_price: parseFloat(o.unit_price) ?? m.unit_price ?? 0,
           description: o.description ?? m.description,
         };

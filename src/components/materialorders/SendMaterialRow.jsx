@@ -68,13 +68,28 @@ export default function SendMaterialRow({
         <div className="mt-3 pt-3 border-t border-primary/10 grid grid-cols-2 sm:grid-cols-4 gap-2">
           <div>
             <label className="text-xs text-muted-foreground mb-0.5 block">Qty</label>
-            <Input
-              type="number"
-              value={o.quantity ?? 1}
-              onChange={(e) => onOverrideChange('quantity', e.target.value)}
-              onBlur={(e) => onOverrideChange('quantity', parseFloat(e.target.value) || 1)}
-              className="h-8 text-sm"
-            />
+            <div className="flex gap-2">
+              <Input
+                type="number"
+                value={o.quantity ?? 1}
+                onChange={(e) => onOverrideChange('quantity', e.target.value)}
+                onBlur={(e) => onOverrideChange('quantity', parseFloat(e.target.value) || 1)}
+                className="h-8 text-sm flex-1"
+              />
+              <Select
+                value={o.qty_unit || 'Each'}
+                onValueChange={(value) => onOverrideChange('qty_unit', value)}
+              >
+                <SelectTrigger className="h-8 w-24 text-xs shrink-0">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Each">Each</SelectItem>
+                  <SelectItem value="FT">FT</SelectItem>
+                  <SelectItem value="SQFT">SQFT</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
           <div>
             <label className="text-xs text-muted-foreground mb-0.5 block">Unit Price</label>
