@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useNavigationGuard } from '@/lib/NavigationGuardContext';
-import {   LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, Webhook, Workflow } from 'lucide-react';
+import {   LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, CalendarDays, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, Webhook, Workflow } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import NotificationBell from '@/components/NotificationBell';
 import GlobalSearch from '@/components/GlobalSearch';
@@ -13,6 +13,7 @@ import AIAssistantWidget from '@/components/AIAssistantWidget';
 // Nav groups definition — each group can be a direct link or a dropdown
 const NAV_GROUPS = [
   { type: 'link', path: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { type: 'link', path: '/master-calendar', label: 'Calendar', icon: CalendarDays, masterCalendar: true },
   { type: 'link', path: '/sales', label: 'Sales', icon: UserCheck },
   {
     type: 'dropdown', label: 'Operations', icon: PackageSearch,
@@ -58,6 +59,7 @@ export default function Layout() {
   const [isContractor, setIsContractor] = useState(false);
   const [isSubcontractor, setIsSubcontractor] = useState(false);
   const [isFinance, setIsFinance] = useState(false);
+  const [isProjectManager, setIsProjectManager] = useState(false);
   const [isDataAdmin, setIsDataAdmin] = useState(false);
   const [userEmail, setUserEmail] = useState('');
   const dropdownRefs = useRef({});
@@ -80,6 +82,7 @@ export default function Layout() {
       setIsContractor(u?.role === 'contractor');
       setIsSubcontractor(u?.role === 'subcontractor');
       setIsFinance(u?.role === 'finance');
+      setIsProjectManager(u?.role === 'project_manager');
       setIsDataAdmin(u?.role === 'data_admin');
       setUserEmail(u?.email || '');
       if (u && !u.first_sign_in_date) {
@@ -100,10 +103,12 @@ export default function Layout() {
     return () => document.removeEventListener('click', handler);
   }, []);
 
-  const isUser = !isAdmin && !isScheduling && !isPOOrderer && !isContractor && !isSubcontractor && !isFinance && !isDataAdmin;
+  const isUser = !isAdmin && !isScheduling && !isPOOrderer && !isContractor && !isSubcontractor && !isFinance && !isProjectManager && !isDataAdmin;
 
   const filterItem = (item) => {
     if (!item) return false;
+    if (item.masterCalendar && !isAdmin && !isFinance && !isScheduling && !isPOOrderer && !isProjectManager) return false;
+    if (item.masterCalendar) return true;
     if (item.adminOnly && !isAdmin) return false;
     if (item.hideFromAdmin && isAdmin) return false;
     if (item.hideFromContractor && (isContractor || isSubcontractor)) return false;
