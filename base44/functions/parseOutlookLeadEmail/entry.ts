@@ -152,23 +152,70 @@ Deno.serve(async (req) => {
           console.log('Could not generate lead number:', e.message);
         }
 
-        // Assign rep via the lead-automation system: LeadTypeAssignment -> StoreAssignment -> RepCapacityConfig -> fallback.
+        // Detect high-value Repeat Customer: same customer (email) returning for a DIFFERENT project scope.
+        let isRepeatCustomer = false;
+        let previousRenovationType: string | null = null;
+        if (extracted.email && extracted.renovation_type) {
+          try {
+            const priorLeads = await base44.asServiceRole.entities.Lead.filter({ email: extracted.email }, '-created_date', 20);
+            const priorDifferent = priorLeads.find((l: any) =>
+              l.renovation_type &&
+              String(l.renovation_type).toLowerCase() !== String(extracted.renovation_type).toLowerCase()
+            );
+            if (priorDifferent) {
+              isRepeatCustomer = true;
+              previousRenovationType = priorDifferent.renovation_type;
+              console.log(`Repeat customer detected: prior ${previousRenovationType}, now ${extracted.renovation_type}`);
+            }
+          } catch (e) {
+            console.log('Repeat-customer check failed:', (e as Error).message);
+          }
+        }
+
+        // Assign rep. Repeat-customer leads bypass the standard lead-automation routing and
+        // are routed directly to the active Sales Manager with the lightest open-lead load.
         let assignedEmail: string | null = null;
         let assignedName: string | null = null;
         let matchedRule = 'none';
-        try {
-          const assignment = await autoAssignRep(base44, {
-            renovation_type: extracted.renovation_type || null,
-            store_number: extracted.store_number || null,
-            store_name: null,
-            region: extracted.region || null,
-          });
-          assignedEmail = assignment.rep_email || null;
-          assignedName = assignment.rep_name || null;
-          matchedRule = assignment.matched_rule;
-          console.log(`Auto-assigned to ${assignedName} (${assignedEmail}) via rule=${matchedRule}`);
-        } catch (e) {
-          console.log('Auto-assignment failed:', (e as Error).message);
+        if (isRepeatCustomer) {
+          try {
+            const allUsers = await base44.asServiceRole.entities.User.list();
+            const salesManagers = allUsers.filter((u: any) => u.role === 'sales_manager' && u.is_active !== false);
+            if (salesManagers.length > 0) {
+              const recentLeads = await base44.asServiceRole.entities.Lead.list('-created_date', 200);
+              const counts: Record<string, number> = {};
+              salesManagers.forEach((u: any) => { counts[u.email] = 0; });
+              recentLeads.forEach((l: any) => {
+                if (l.assigned_to_email && counts[l.assigned_to_email] !== undefined) counts[l.assigned_to_email]++;
+              });
+              const min = salesManagers.reduce((p: any, c: any) => (counts[c.email] || 0) < (counts[p.email] || 0) ? c : p);
+              assignedEmail = min.email;
+              assignedName = min.full_name;
+              matchedRule = 'repeat_customer_sales_manager';
+              console.log(`Repeat-customer routed to Sales Manager ${assignedName} (${assignedEmail})`);
+            } else {
+              console.log('No active sales managers available for repeat-customer routing');
+            }
+          } catch (e) {
+            console.log('Sales Manager routing failed:', (e as Error).message);
+          }
+        }
+
+        if (!assignedEmail) {
+          try {
+            const assignment = await autoAssignRep(base44, {
+              renovation_type: extracted.renovation_type || null,
+              store_number: extracted.store_number || null,
+              store_name: null,
+              region: extracted.region || null,
+            });
+            assignedEmail = assignment.rep_email || null;
+            assignedName = assignment.rep_name || null;
+            matchedRule = assignment.matched_rule;
+            console.log(`Auto-assigned to ${assignedName} (${assignedEmail}) via rule=${matchedRule}`);
+          } catch (e) {
+            console.log('Auto-assignment failed:', (e as Error).message);
+          }
         }
 
         // Create the lead
@@ -185,8 +232,10 @@ Deno.serve(async (req) => {
           booking_id: extracted.booking_id || null,
           store_number: extracted.store_number || null,
           region: extracted.region || null,
-          notes: extracted.notes || null,
-          source: extracted.source || 'Home Depot',
+          notes: isRepeatCustomer
+            ? `🔥 HIGH-VALUE REPEAT CUSTOMER — previously completed ${previousRenovationType}, now requesting ${extracted.renovation_type}. Auto-routed to Sales Manager.${extracted.notes ? ' — ' + extracted.notes : ''}`
+            : extracted.notes || null,
+          source: isRepeatCustomer ? 'Repeat Customer' : (extracted.source || 'Home Depot'),
           status: 'New',
           date_lead_captured: new Date().toISOString().split('T')[0],
           assigned_to_email: assignedEmail,
@@ -201,9 +250,13 @@ Deno.serve(async (req) => {
           try {
             await base44.asServiceRole.integrations.Core.SendEmail({
               to: assignedEmail,
-              subject: `New Lead Assigned: ${leadData.customer_name}`,
+              subject: isRepeatCustomer
+                ? `🔥 HIGH-VALUE REPEAT CUSTOMER Lead: ${leadData.customer_name}`
+                : `New Lead Assigned: ${leadData.customer_name}`,
               body: `
 <p>Hi ${assignedName || assignedEmail},</p>
+
+${isRepeatCustomer ? `<p style="border-left: 4px solid #ea580c; padding: 12px 16px; background: #fff7ed; color: #9a3412; margin-bottom: 16px;"><strong>🔥 HIGH-VALUE REPEAT CUSTOMER</strong><br />This customer previously completed a <strong>${previousRenovationType}</strong> project with Tri Coast and is now requesting a <strong>${extracted.renovation_type || 'new'}</strong> renovation. Please give this lead priority personal attention.</p>` : ''}
 
 <p>A new lead has been assigned to you from <strong>${leadData.source || 'Home Depot'}</strong>.</p>
 
