@@ -32,6 +32,23 @@ const ACTION_META = {
   deleted: { label: 'Removed', icon: Trash2, badge: 'bg-red-100 text-red-700', dot: 'bg-red-500' },
 };
 
+const FIELD_LABELS = {
+  material: 'Material',
+  sku: 'SKU',
+  store: 'Store',
+  source: 'Source',
+  eta: 'ETA',
+  quantity: 'Quantity',
+  qty_unit: 'Qty Unit',
+  unit_price: 'Unit Price',
+  material_allowance: 'Material Allowance',
+  retail: 'Retail',
+  price_per_unit_sold: 'Price Per Unit Sold',
+  total_allowance: 'Total Allowance',
+  description: 'Description',
+  vendor_name: 'Vendor',
+};
+
 // Parses a MaterialLineItemLog "changes" JSON string into readable field rows.
 function parseChanges(log) {
   if (!log.changes) return [];
@@ -56,7 +73,7 @@ function ChangesTable({ log }) {
         <tbody>
           {changes.map(({ field, old, new: newVal }, i) => (
             <tr key={i} className={i % 2 ? 'bg-muted/30' : 'bg-card'}>
-              <td className="px-2 py-1 font-medium align-top text-muted-foreground w-28">{field}</td>
+              <td className="px-2 py-1 font-medium align-top text-muted-foreground w-28">{FIELD_LABELS[field] || field}</td>
               <td className="px-2 py-1 align-top">
                 <span className="text-muted-foreground line-through">{String(old ?? '') || '—'}</span>
                 <span className="mx-1 text-muted-foreground">→</span>

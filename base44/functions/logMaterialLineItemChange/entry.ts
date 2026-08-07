@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 
-const TRACKED_FIELDS = ['material', 'sku', 'store', 'source', 'eta', 'quantity', 'unit_price', 'material_allowance', 'retail', 'price_per_unit_sold', 'total_allowance', 'description', 'vendor_name'];
+const TRACKED_FIELDS = ['material', 'sku', 'store', 'source', 'eta', 'quantity', 'qty_unit', 'unit_price', 'material_allowance', 'retail', 'price_per_unit_sold', 'total_allowance', 'description', 'vendor_name'];
 
 const FIELD_LABELS = {
   material: 'Material',
@@ -9,6 +9,7 @@ const FIELD_LABELS = {
   source: 'Source',
   eta: 'ETA',
   quantity: 'Quantity',
+  qty_unit: 'Qty Unit',
   unit_price: 'Unit Price',
   material_allowance: 'Material Allowance',
   retail: 'Retail',
