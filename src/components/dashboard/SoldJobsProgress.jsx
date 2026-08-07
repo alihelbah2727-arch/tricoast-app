@@ -387,8 +387,8 @@ const FILTER_GROUPS = [
   { key: 'all',          label: 'All',               stageLabels: null },
   { key: 'pre_contract', label: 'Awaiting Contract',  stageLabels: ['Awaiting Contract', 'Awaiting Customer Signature'] },
   { key: 'p1_pending',   label: 'Awaiting P1',        stageLabels: ['Contract Signed'] },
-  { key: 'scheduling',   label: 'P1 Collected',       stageLabels: ['Payment 1 Verified', 'Tentative Dates Scheduled', 'Tentative Start Called', 'Start Date Confirmed'] },
-  { key: 'in_progress',  label: 'Scheduling',         stageLabels: ['Awaiting 2nd Payment', 'In Progress', 'Awaiting Final Payment'] },
+  { key: 'scheduling',   label: 'Scheduling',         stageLabels: ['Payment 1 Verified', 'Tentative Dates Scheduled', 'Tentative Start Called', 'Start Date Confirmed'] },
+  { key: 'in_progress',  label: 'In Progress',         stageLabels: ['Awaiting 2nd Payment', 'In Progress', 'Awaiting Final Payment'] },
   { key: 'finalizing',   label: 'Finalizing',         stageLabels: ['Paid in Full', 'Completed'] },
 ];
 
