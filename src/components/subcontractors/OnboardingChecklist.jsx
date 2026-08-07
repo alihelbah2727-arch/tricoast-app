@@ -104,19 +104,26 @@ export default function OnboardingChecklist({ subcontractor }) {
   };
 
   const confirmSendEmail = async () => {
-    setSendingStep(emailDialogStep.key);
+    const step = emailDialogStep;
+    setSendingStep(step.key);
     setEmailDialogStep(null);
-    await base44.functions.invoke('sendOnboardingEmail', {
-      to: subcontractor.email,
-      subject: emailPreview.subject,
-      body: emailPreview.body,
-      subcontractor_name: subcontractor.name,
-    });
-    // Auto-mark as done if it's a send action
-    const updated = { ...checklist, [emailDialogStep.key]: true };
-    updateMutation.mutate({ onboarding_checklist: updated });
-    toast.success(`Admins notified to forward onboarding email to ${subcontractor.email}`);
-    setSendingStep(null);
+    try {
+      await base44.functions.invoke('sendOnboardingEmail', {
+        to: subcontractor.email,
+        subject: emailPreview.subject,
+        body: emailPreview.body,
+        subcontractor_name: subcontractor.name,
+      });
+      const updated = { ...checklist, [step.key]: true };
+      updateMutation.mutate({ onboarding_checklist: updated });
+      toast.success(`Onboarding email sent to ${subcontractor.email}`);
+    } catch (err) {
+      console.error('sendOnboardingEmail failed', err);
+      const msg = err?.response?.data?.error || err?.message || 'Failed to send email';
+      toast.error(`Email failed: ${msg}`);
+    } finally {
+      setSendingStep(null);
+    }
   };
 
   const handleSaveNotes = async () => {
