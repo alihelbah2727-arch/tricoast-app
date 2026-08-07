@@ -159,8 +159,8 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, allReports, allMaterialOrd
             <span className="line-clamp-2 break-words" title={lead.notes}>{lead.notes}</span>
           ) : '—'}
         </td>
-        <td className="px-2 py-3" onClick={e => e.stopPropagation()}>
-          <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+        <td className={`px-2 py-3 sticky right-0 z-10 border-l border-border ${isChild ? 'bg-muted/20' : 'bg-card'} group-hover:bg-muted/40`} onClick={e => e.stopPropagation()}>
+          <div className="flex items-center justify-end gap-0.5">
             <QuickActionsToolbar
               lead={lead}
               onEmail={onQuickEmail}
@@ -332,7 +332,7 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
               <th className="w-[90px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Quote</th>
               <th className="w-[90px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('created_date')}><div className="flex items-center gap-1">Created<SortIcon column="created_date" sortCol={sortCol} sortDir={sortDir} /></div></th>
               <th className="w-[160px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Notes</th>
-              <th className="w-[210px] px-2 py-3 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider pr-3">Actions</th>
+              <th className="w-[210px] px-2 py-3 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider pr-3 sticky right-0 z-10 bg-muted/50 border-l border-border">Actions</th>
             </tr>
           </thead>
           <tbody>
