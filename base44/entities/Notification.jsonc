@@ -13,14 +13,6 @@
     "quote_number": {
       "type": "string"
     },
-    "lead_id": {
-      "type": "string",
-      "description": "Reference to the Lead (used by team_mention notifications)"
-    },
-    "lead_number": {
-      "type": "string",
-      "description": "Snapshot of the lead number / booking ID for display"
-    },
     "service_line_item_id": {
       "type": "string",
       "description": "Reference to the ServiceLineItem"
@@ -35,8 +27,7 @@
         "approved",
         "rejected",
         "po_message",
-        "scheduling",
-        "team_mention"
+        "scheduling"
       ],
       "description": "Type of notification"
     },

@@ -16,7 +16,6 @@ const typeStyles = {
   rejected: 'bg-red-50 text-red-700',
   po_message: 'bg-blue-50 text-blue-700',
   scheduling: 'bg-purple-50 text-purple-700',
-  team_mention: 'bg-slate-100 text-slate-700',
 };
 
 const typeLabel = {
@@ -25,7 +24,6 @@ const typeLabel = {
   rejected: 'Rejected',
   po_message: 'PO',
   scheduling: 'Scheduling',
-  team_mention: 'Mention',
 };
 
 // Subtle two-note chime via Web Audio API (no asset files needed)
@@ -207,8 +205,6 @@ export default function NotificationBell({ userEmail }) {
     setOpen(false);
     if (n.quote_id) {
       navigate(n.type === 'po_message' ? `/material-order/${n.quote_id}` : `/quote/${n.quote_id}`);
-    } else if (n.lead_id) {
-      navigate(`/leads?leadId=${n.lead_id}`);
     }
   };
 
