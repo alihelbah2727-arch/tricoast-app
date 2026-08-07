@@ -18,6 +18,7 @@ import { toast } from 'sonner';
 import VendorPOView from '@/components/materialorders/VendorPOView';
 import MaterialOrderHistory from '@/components/materialorders/MaterialOrderHistory';
 import MaterialOrderActivitySummary from '@/components/materialorders/MaterialOrderActivitySummary';
+import SendMaterialRow from '@/components/materialorders/SendMaterialRow';
 
 const PO_TYPES = [
   { key: 'finished', label: 'Finished Materials PO', icon: Hammer, description: 'Material allowances & products from the quote' },
@@ -49,6 +50,7 @@ export default function MaterialOrder() {
   const [sendingPO, setSendingPO] = useState(false);
   const [selectedMaterialIds, setSelectedMaterialIds] = useState(new Set());
   const [sendMessage, setSendMessage] = useState('');
+  const [sendOverrides, setSendOverrides] = useState({});
 
   const { data: quotes = [] } = useQuery({
     queryKey: ['quote', id],
@@ -177,6 +179,28 @@ export default function MaterialOrder() {
     [validMaterials]
   );
 
+  // Transient per-material edits applied ONLY to the outgoing PO; never written back to the order.
+  useEffect(() => {
+    setSendOverrides(prev => {
+      const next = {};
+      for (const m of notSentMaterials) {
+        next[m.id] = prev[m.id] || {
+          material: m.material,
+          sku: m.sku || '',
+          store: m.store || '',
+          quantity: m.quantity ?? 1,
+          unit_price: m.unit_price ?? 0,
+          description: m.description || '',
+        };
+      }
+      return next;
+    });
+  }, [notSentMaterials]);
+
+  const setOverrideField = (id, field, value) => {
+    setSendOverrides(prev => ({ ...prev, [id]: { ...(prev[id] || {}), [field]: value } }));
+  };
+
   const handleMarkNotSent = async (materialId) => {
     try {
       await base44.entities.MaterialLineItem.update(materialId, {
@@ -240,10 +264,23 @@ export default function MaterialOrder() {
     }
     setSendingPO(true);
     try {
-      // Get selected materials or all valid materials if none selected
-      const itemsToSend = selectedMaterialIds.size > 0 
+      // Selected materials (or all valid if none selected), with any transient send-panel edits
+      // applied. Edits only affect this PO — originals are never mutated by them.
+      const baseItems = selectedMaterialIds.size > 0 
         ? validMaterials.filter(m => selectedMaterialIds.has(m.id))
         : validMaterials;
+      const itemsToSend = baseItems.map(m => {
+        const o = sendOverrides[m.id] || {};
+        return {
+          ...m,
+          material: o.material ?? m.material,
+          sku: o.sku ?? m.sku,
+          store: o.store ?? m.store,
+          quantity: parseFloat(o.quantity) ?? m.quantity ?? 1,
+          unit_price: parseFloat(o.unit_price) ?? m.unit_price ?? 0,
+          description: o.description ?? m.description,
+        };
+      });
       
       if (itemsToSend.length === 0) {
         toast.error('No materials selected to send');
@@ -615,56 +652,24 @@ export default function MaterialOrder() {
             </div>
             <div className="space-y-2">
               {notSentMaterials.map(m => (
-                <div key={m.id} className="flex items-center justify-between p-3 rounded-lg border hover:bg-muted/50 gap-4">
-                  <div className="flex items-center gap-3 flex-1">
-                    <input
-                      type="checkbox"
-                      checked={selectedMaterialIds.has(m.id)}
-                      onChange={() => {
-                        setSelectedMaterialIds(prev => {
-                          const next = new Set(prev);
-                          if (next.has(m.id)) {
-                            next.delete(m.id);
-                          } else {
-                            next.add(m.id);
-                          }
-                          return next;
-                        });
-                      }}
-                      className="w-4 h-4 rounded border-gray-300 text-primary focus:ring-primary"
-                    />
-                    <div className="flex-1">
-                      <p className="text-sm font-medium">{m.material}</p>
-                      <p className="text-xs text-muted-foreground">{m.sku || 'No SKU'}</p>
-                    </div>
-                  </div>
-                  {m.source === 'Online' && (
-                    <Select
-                      value={m.online_order_status || 'N/A'}
-                      onValueChange={(value) => {
-                        base44.entities.MaterialLineItem.update(m.id, { online_order_status: value });
-                      }}
-                    >
-                      <SelectTrigger className="h-8 w-32 text-xs">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="N/A">N/A</SelectItem>
-                        <SelectItem value="Ordered">Ordered</SelectItem>
-                        <SelectItem value="Shipped">Shipped</SelectItem>
-                        <SelectItem value="Delivered">Delivered</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  )}
-                  <Button
-                    size="sm"
-                    variant={highlightedIds.has(m.id) ? 'default' : 'outline'}
-                    className={highlightedIds.has(m.id) ? 'bg-yellow-400 hover:bg-yellow-500 text-black' : ''}
-                    onClick={() => toggleHighlight(m.id)}
-                  >
-                    {highlightedIds.has(m.id) ? '★' : '☆'}
-                  </Button>
-                </div>
+                <SendMaterialRow
+                  key={m.id}
+                  material={m}
+                  selected={selectedMaterialIds.has(m.id)}
+                  highlighted={highlightedIds.has(m.id)}
+                  overrides={sendOverrides}
+                  onToggle={() => {
+                    setSelectedMaterialIds(prev => {
+                      const next = new Set(prev);
+                      if (next.has(m.id)) next.delete(m.id);
+                      else next.add(m.id);
+                      return next;
+                    });
+                  }}
+                  onToggleHighlight={() => toggleHighlight(m.id)}
+                  onOverrideChange={(field, value) => setOverrideField(m.id, field, value)}
+                  onOnlineStatusChange={(value) => base44.entities.MaterialLineItem.update(m.id, { online_order_status: value })}
+                />
               ))}
             </div>
           </Card>
@@ -818,9 +823,15 @@ export default function MaterialOrder() {
               <p className="text-xs text-muted-foreground">Finished Materials PO</p>
               <p className="text-sm font-semibold mt-1">
                 Total: {formatCurrency(
-                  selectedMaterialIds.size > 0 
-                    ? notSentMaterials.filter(m => selectedMaterialIds.has(m.id)).reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0)
-                    : notSentMaterials.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0)
+                  (selectedMaterialIds.size > 0
+                    ? notSentMaterials.filter(m => selectedMaterialIds.has(m.id))
+                    : notSentMaterials
+                  ).reduce((sum, m) => {
+                    const o = sendOverrides[m.id] || {};
+                    const qty = parseFloat(o.quantity) ?? m.quantity ?? 1;
+                    const price = parseFloat(o.unit_price) ?? m.unit_price ?? 0;
+                    return sum + price * qty;
+                  }, 0)
                 )}
               </p>
               {selectedMaterialIds.size > 0 ? (
