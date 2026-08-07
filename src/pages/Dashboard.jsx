@@ -12,48 +12,12 @@ import {
 import { Card } from '@/components/ui/card';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import SoldJobsProgress from '@/components/dashboard/SoldJobsProgress';
+import BentoStatCard from '@/components/dashboard/BentoStatCard';
+import BentoQuickLink from '@/components/dashboard/BentoQuickLink';
 
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format, subDays } from 'date-fns';
 import DateRangeFilter, { getDateBounds } from '@/components/shared/DateRangeFilter';
-
-function StatCard({ label, value, sub, icon: Icon, color, to, onClick }) {
-  const strVal = String(value);
-  const valueSizeClass = strVal.length > 12 ? 'text-xs' : strVal.length > 10 ? 'text-sm' : strVal.length > 7 ? 'text-base' : 'text-2xl';
-  const content = (
-    <Card className={`p-4 flex items-center gap-3 hover:shadow-md transition-shadow ${to || onClick ? 'cursor-pointer' : ''}`}>
-      <div className={`p-2 rounded-lg ${color} shrink-0`}>
-        <Icon className="w-4 h-4" />
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide truncate">{label}</p>
-        <p className={`${valueSizeClass} font-bold mt-0.5 leading-tight truncate`}>{value}</p>
-        {sub && <p className="text-xs text-muted-foreground mt-0.5 truncate">{sub}</p>}
-      </div>
-      {(to || onClick) && <ArrowRight className="w-4 h-4 text-muted-foreground self-center shrink-0" />}
-    </Card>
-  );
-  if (to) return <Link to={to}>{content}</Link>;
-  if (onClick) return <div onClick={onClick}>{content}</div>;
-  return content;
-}
-
-function QuickLinkCard({ label, description, icon: Icon, to, color }) {
-  return (
-    <Link to={to}>
-      <Card className="p-4 flex items-center gap-3 hover:shadow-md transition-shadow cursor-pointer h-full">
-        <div className={`p-2 rounded-lg ${color} shrink-0`}>
-          <Icon className="w-4 h-4" />
-        </div>
-        <div className="min-w-0">
-          <p className="text-sm font-semibold">{label}</p>
-          {description && <p className="text-xs text-muted-foreground mt-0.5 truncate">{description}</p>}
-        </div>
-        <ArrowRight className="w-3.5 h-3.5 text-muted-foreground ml-auto shrink-0" />
-      </Card>
-    </Link>
-  );
-}
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -340,41 +304,44 @@ export default function Dashboard() {
         )}
       </div>
 
+      {/* Bento KPI shell — Executive Pulse + At a Glance + Quick Access */}
+      <div className="rounded-3xl bg-neutral-900 ring-1 ring-white/5 shadow-xl shadow-neutral-900/20 p-4 sm:p-6 space-y-6">
+
       {/* Executive KPIs — Admin only (not scheduling) */}
       {isAdmin && !isEstimator && (
         <section>
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Executive Pulse</h2>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatCard
+          <h2 className="text-xs font-semibold uppercase tracking-[0.15em] text-white/45 mb-3">Executive Pulse</h2>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <BentoStatCard
               label="Lead Conversion"
               value={`${conversionRate}%`}
               sub={`${soldQuotes.filter(q => q.lead_id).map(q => q.lead_id).filter((v, i, a) => a.indexOf(v) === i).length} of ${allLeadsForConversion.length} leads`}
               icon={Target}
-              color="bg-emerald-100 text-emerald-700"
+              gaugePct={conversionRate}
               to="/leads"
             />
-            <StatCard
+            <BentoStatCard
               label="Avg Margin"
               value={`${avgMarginPct}%`}
               sub="Across sold quotes"
               icon={Percent}
-              color="bg-blue-100 text-blue-700"
+              gaugePct={avgMarginPct}
               to="/reporting"
             />
-            <StatCard
+            <BentoStatCard
               label="Avg Cycle Time"
               value={avgCycleTimeDays !== null ? `${avgCycleTimeDays}d` : 'N/A'}
               sub="Site visit → signed"
               icon={Timer}
-              color={avgCycleTimeDays !== null && avgCycleTimeDays > 14 ? 'bg-amber-100 text-amber-700' : 'bg-indigo-100 text-indigo-700'}
+              gaugePct={avgCycleTimeDays !== null ? Math.max(8, Math.min(100, 100 - avgCycleTimeDays * 3)) : 0}
               to="/sales"
             />
-            <StatCard
+            <BentoStatCard
               label="Contractor Compliance"
               value={complianceRate !== null ? `${complianceRate}%` : 'N/A'}
               sub={`${subcontractors.length} active subs`}
               icon={BadgeCheck}
-              color={complianceRate !== null && complianceRate < 80 ? 'bg-red-100 text-red-700' : 'bg-teal-100 text-teal-600'}
+              gaugePct={complianceRate ?? 0}
               to="/subcontractors"
             />
           </div>
@@ -384,41 +351,37 @@ export default function Dashboard() {
       {/* KPI Cards — Admin / Sales Manager / Data Admin */}
       {(isAdmin || isSalesManager || isDataAdmin) && (
         <section>
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">At a Glance</h2>
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+          <h2 className="text-xs font-semibold uppercase tracking-[0.15em] text-white/45 mb-3">At a Glance</h2>
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
             {!isDataAdmin && (
-              <StatCard
+              <BentoStatCard
                 label="Revenue"
                 value={formatCurrency(totalRevenue)}
                 sub={`${kpis.soldQuotes.length} sold jobs`}
                 icon={DollarSign}
-                color="bg-emerald-100 text-emerald-700"
                 to="/sales"
               />
             )}
-            <StatCard
+            <BentoStatCard
               label="Leads"
               value={kpis.activeLeads.length}
               sub={`${kpis.newLeads.length} in "New" status`}
               icon={TrendingUp}
-              color="bg-blue-100 text-blue-700"
               to="/leads"
             />
-            <StatCard
+            <BentoStatCard
               label="Sold Quotes"
               value={kpis.soldQuotes.length}
               sub={`${formatCurrency(totalRevenue)} total`}
               icon={CheckCircle2}
-              color="bg-amber-100 text-amber-700"
               onClick={() => setSoldDrilldownOpen(true)}
             />
             {(isAdmin || isSalesManager) && (
-              <StatCard
+              <BentoStatCard
                 label="Pending Approvals"
                 value={approvals.length}
                 sub={approvals.length > 0 ? 'Needs attention' : 'All clear'}
                 icon={ShieldCheck}
-                color={approvals.length > 0 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}
                 onClick={() => setApprovalsDrilldownOpen(true)}
               />
             )}
@@ -429,28 +392,25 @@ export default function Dashboard() {
       {/* Finance KPIs */}
       {isFinance && !isAdmin && (
         <section>
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">At a Glance</h2>
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-            <StatCard
+          <h2 className="text-xs font-semibold uppercase tracking-[0.15em] text-white/45 mb-3">At a Glance</h2>
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+            <BentoStatCard
               label="Revenue (30d)"
               value={formatCurrency(kpis.revenue30d)}
               sub={`${kpis.recentSold.length} sold`}
               icon={DollarSign}
-              color="bg-emerald-100 text-emerald-700"
               to="/finance"
             />
-            <StatCard
+            <BentoStatCard
               label="Incomplete POs"
               value={kpis.incompleteOrders.length}
               icon={PackageSearch}
-              color="bg-amber-100 text-amber-700"
               to="/purchasing"
             />
-            <StatCard
+            <BentoStatCard
               label="Open Quotes"
               value={kpis.pendingQuotes.length}
               icon={FileText}
-              color="bg-blue-100 text-blue-700"
               to="/sales"
             />
           </div>
@@ -460,54 +420,48 @@ export default function Dashboard() {
       {/* Consultant KPIs — sales rep role */}
       {isSalesRep && (
         <section>
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">At a Glance</h2>
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-            <StatCard
+          <h2 className="text-xs font-semibold uppercase tracking-[0.15em] text-white/45 mb-3">At a Glance</h2>
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+            <BentoStatCard
               label="Sold Jobs"
               value={repSoldQuotes.length}
               sub={formatCurrency(repSoldRevenue)}
               icon={CheckCircle2}
-              color="bg-emerald-100 text-emerald-700"
               onClick={() => setSoldDrilldownOpen(true)}
             />
-            <StatCard
+            <BentoStatCard
               label="Revenue (Sold)"
               value={formatCurrency(repSoldRevenue)}
               sub={`${repSoldQuotes.length} sold jobs`}
               icon={DollarSign}
-              color="bg-emerald-100 text-emerald-700"
               to="/sales"
             />
-            <StatCard
+            <BentoStatCard
               label="Commissions"
               value={formatCurrency(repCommission)}
               sub="From sold jobs"
               icon={BadgeCheck}
-              color="bg-purple-100 text-purple-700"
               to={user?.email ? `/sales-rep/${encodeURIComponent(user.email)}` : '/sales'}
             />
-            <StatCard
+            <BentoStatCard
               label="Active Leads"
               value={repActiveLeads.length}
               sub={`${repLeads.length} total assigned`}
               icon={TrendingUp}
-              color="bg-blue-100 text-blue-700"
               to="/leads"
             />
-            <StatCard
+            <BentoStatCard
               label="Quote Engagement"
               value={repViewsCount}
               sub="Customer views on your quotes"
               icon={Eye}
-              color="bg-sky-100 text-sky-700"
               to="/quote-engagement"
             />
-            <StatCard
+            <BentoStatCard
               label="Pending Approvals"
               value={repPendingApprovals.length}
               sub={repPendingApprovals.length > 0 ? 'Awaiting approval' : 'All clear'}
               icon={ShieldCheck}
-              color={repPendingApprovals.length > 0 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}
               to="/quotes"
             />
           </div>
@@ -516,64 +470,66 @@ export default function Dashboard() {
 
       {/* Quick Links */}
       <section>
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Quick Access</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <h2 className="text-xs font-semibold uppercase tracking-[0.15em] text-white/45 mb-3">Quick Access</h2>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           {(isAdmin || isSalesManager || isFinance || isEstimator || isDataAdmin) && (
-            <QuickLinkCard label="All Quotes" description="Full quotes table & search" icon={FileText} to="/quotes" color="bg-blue-100 text-blue-700" />
+            <BentoQuickLink label="All Quotes" description="Full quotes table & search" icon={FileText} to="/quotes" />
           )}
           {(isAdmin || isSalesManager || isDataAdmin) && (
-            <QuickLinkCard label="Sales Dashboard" description="Quotes, pipeline, targets" icon={UserCheck} to="/sales" color="bg-blue-100 text-blue-700" />
+            <BentoQuickLink label="Sales Dashboard" description="Quotes, pipeline, targets" icon={UserCheck} to="/sales" />
           )}
           {(isAdmin || isSalesManager || isDataAdmin) && (
-            <QuickLinkCard label="Leads" description="Manage incoming leads" icon={TrendingUp} to="/leads" color="bg-emerald-100 text-emerald-700" />
+            <BentoQuickLink label="Leads" description="Manage incoming leads" icon={TrendingUp} to="/leads" />
           )}
           {(isAdmin || isEstimator) && (
-            <QuickLinkCard label="Scheduling Hub" description="Scheduling & job management" icon={CalendarClock} to="/scheduling" color="bg-amber-100 text-amber-700" />
+            <BentoQuickLink label="Scheduling Hub" description="Scheduling & job management" icon={CalendarClock} to="/scheduling" />
           )}
           {(isAdmin || isFinance) && (
-            <QuickLinkCard label="Finance Hub" description="Payments, commissions, reporting" icon={DollarSign} to="/finance" color="bg-purple-100 text-purple-700" />
+            <BentoQuickLink label="Finance Hub" description="Payments, commissions, reporting" icon={DollarSign} to="/finance" />
           )}
           {isAdmin && (
-            <QuickLinkCard label="Approvals" description="Quotes pending approval" icon={ShieldCheck} to="/approvals" color="bg-red-100 text-red-700" />
+            <BentoQuickLink label="Approvals" description="Quotes pending approval" icon={ShieldCheck} to="/approvals" />
           )}
           {isAdmin && (
-            <QuickLinkCard label="Purchasing Hub" description="Material orders & POs" icon={PackageSearch} to="/purchasing" color="bg-teal-100 text-teal-600" />
+            <BentoQuickLink label="Purchasing Hub" description="Material orders & POs" icon={PackageSearch} to="/purchasing" />
           )}
           {(isAdmin || isFinance) && (
-            <QuickLinkCard label="Reporting" description="Performance analytics" icon={BarChart2} to="/reporting" color="bg-slate-100 text-slate-600" />
+            <BentoQuickLink label="Reporting" description="Performance analytics" icon={BarChart2} to="/reporting" />
           )}
           {isAdmin && (
-            <QuickLinkCard label="HR Portal" description="Staff & subcontractors" icon={Users} to="/hr" color="bg-indigo-100 text-indigo-700" />
+            <BentoQuickLink label="HR Portal" description="Staff & subcontractors" icon={Users} to="/hr" />
           )}
           {isAdmin && (
-            <QuickLinkCard label="Operations Dashboard" description="Projects overview" icon={Wrench} to="/operations" color="bg-orange-100 text-orange-700" />
+            <BentoQuickLink label="Operations Dashboard" description="Projects overview" icon={Wrench} to="/operations" />
           )}
           {(isAdmin || isSalesManager || isDataAdmin) && (
-            <QuickLinkCard label="Quote Engagement" description="Track customer quote views" icon={Eye} to="/quote-engagement" color="bg-sky-100 text-sky-700" />
+            <BentoQuickLink label="Quote Engagement" description="Track customer quote views" icon={Eye} to="/quote-engagement" />
           )}
           {isSalesManager && (
-            <QuickLinkCard label="Manager Analytics" description="Sales trends, margins & store KPIs" icon={BarChart2} to="/sales-manager" color="bg-purple-100 text-purple-700" />
+            <BentoQuickLink label="Manager Analytics" description="Sales trends, margins & store KPIs" icon={BarChart2} to="/sales-manager" />
           )}
           {(isAdmin || isSalesManager || isEstimator || isDataAdmin) && (
-            <QuickLinkCard label="Materials Advisor" description="AI rough materials assistant" icon={Hammer} to="/rough-materials-advisor" color="bg-amber-100 text-amber-700" />
+            <BentoQuickLink label="Materials Advisor" description="AI rough materials assistant" icon={Hammer} to="/rough-materials-advisor" />
           )}
           {isSalesRep && (
-            <QuickLinkCard label="All Quotes" description="Your quotes & pipeline" icon={FileText} to="/quotes" color="bg-blue-100 text-blue-700" />
+            <BentoQuickLink label="All Quotes" description="Your quotes & pipeline" icon={FileText} to="/quotes" />
           )}
           {isSalesRep && (
-            <QuickLinkCard label="Leads" description="Manage your leads" icon={TrendingUp} to="/leads" color="bg-emerald-100 text-emerald-700" />
+            <BentoQuickLink label="Leads" description="Manage your leads" icon={TrendingUp} to="/leads" />
           )}
           {isSalesRep && (
-            <QuickLinkCard label="Quote Engagement" description="Track customer quote views" icon={Eye} to="/quote-engagement" color="bg-sky-100 text-sky-700" />
+            <BentoQuickLink label="Quote Engagement" description="Track customer quote views" icon={Eye} to="/quote-engagement" />
           )}
           {isSalesRep && (
-            <QuickLinkCard label="Sales Dashboard" description="Quotes, pipeline & targets" icon={UserCheck} to="/sales" color="bg-blue-100 text-blue-700" />
+            <BentoQuickLink label="Sales Dashboard" description="Quotes, pipeline & targets" icon={UserCheck} to="/sales" />
           )}
           {isSalesRep && user?.email && (
-            <QuickLinkCard label="My Profile" description="Your sales performance" icon={Users} to={`/sales-rep/${encodeURIComponent(user.email)}`} color="bg-purple-100 text-purple-700" />
+            <BentoQuickLink label="My Profile" description="Your sales performance" icon={Users} to={`/sales-rep/${encodeURIComponent(user.email)}`} />
           )}
         </div>
       </section>
+
+      </div>{/* end bento KPI shell */}
 
       {/* Sold Jobs Progress — admin/manager roles see all; sales rep sees only their own */}
       {(isAdmin || isSalesManager || isEstimator || isFinance || isDataAdmin) && soldQuotes.length > 0 && (
