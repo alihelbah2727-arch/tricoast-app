@@ -128,6 +128,22 @@
       "default": false,
       "description": "Whether a quote has already been auto-created from the site visit date"
     },
+    "buzz_code": {
+      "type": "string",
+      "description": "Building buzzer / intercom code for site access"
+    },
+    "lockbox_code": {
+      "type": "string",
+      "description": "Lockbox code for key access to the property"
+    },
+    "parking_instructions": {
+      "type": "string",
+      "description": "Parking instructions for contractors visiting the site"
+    },
+    "secondary_contact": {
+      "type": "string",
+      "description": "Secondary contact name and phone for the project (e.g. property manager, spouse)"
+    },
     "notes": {
       "type": "string",
       "description": "Additional notes about the lead"

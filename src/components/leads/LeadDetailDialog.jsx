@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import {
   Phone, Mail, Calendar, MessageSquare, MapPin, UserCheck,
   Loader2, Send, PhoneCall, CalendarClock, Clock, ArrowRight,
-  User, FileText, ExternalLink, Image, Upload, Trash2, Paperclip, Download, ArrowUpRight, Hammer, Inbox, Copy, Check
+  User, FileText, ExternalLink, Image, Upload, Trash2, Paperclip, Download, ArrowUpRight, Hammer, Inbox, Copy, Check, KeyRound
 } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
@@ -298,6 +298,18 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
     }
   };
 
+  const handleJobAccessSave = async (field, value) => {
+    // Avoid noisy saves unless the value actually changed
+    if ((lead[field] || '') === (value || '')) return;
+    try {
+      await base44.entities.Lead.update(lead.id, { [field]: value || null });
+      onLeadUpdate();
+      toast.success('Job access info updated');
+    } catch (err) {
+      toast.error('Could not update: ' + (err?.message || err));
+    }
+  };
+
   const handleSendEmail = async () => {
     if (!lead.email || !emailForm.subject) return;
     setSendingEmail(true);
@@ -443,6 +455,55 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
             {lead.is_private && (
               <span className="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-medium">Uses TriCoast contract</span>
             )}
+          </div>
+
+          {/* Job Access Info — editable site access details */}
+          <div className="mt-3 rounded-lg border border-border bg-muted/20 p-3">
+            <p className="text-xs font-semibold mb-2 flex items-center gap-1.5">
+              <KeyRound className="w-3.5 h-3.5 text-muted-foreground" /> Job Access Info
+            </p>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+              <div>
+                <Label className="text-[10px] text-muted-foreground">Buzz Code</Label>
+                <input
+                  type="text"
+                  defaultValue={lead.buzz_code || ''}
+                  onBlur={e => handleJobAccessSave('buzz_code', e.target.value)}
+                  placeholder="e.g. 1234"
+                  className="w-full text-xs border border-input rounded-md px-2 py-1 bg-white focus:outline-none focus:ring-1 focus:ring-ring"
+                />
+              </div>
+              <div>
+                <Label className="text-[10px] text-muted-foreground">Lockbox Code</Label>
+                <input
+                  type="text"
+                  defaultValue={lead.lockbox_code || ''}
+                  onBlur={e => handleJobAccessSave('lockbox_code', e.target.value)}
+                  placeholder="e.g. 5678"
+                  className="w-full text-xs border border-input rounded-md px-2 py-1 bg-white focus:outline-none focus:ring-1 focus:ring-ring"
+                />
+              </div>
+              <div>
+                <Label className="text-[10px] text-muted-foreground">Secondary Contact</Label>
+                <input
+                  type="text"
+                  defaultValue={lead.secondary_contact || ''}
+                  onBlur={e => handleJobAccessSave('secondary_contact', e.target.value)}
+                  placeholder="Name + phone"
+                  className="w-full text-xs border border-input rounded-md px-2 py-1 bg-white focus:outline-none focus:ring-1 focus:ring-ring"
+                />
+              </div>
+              <div className="col-span-2 md:col-span-1">
+                <Label className="text-[10px] text-muted-foreground">Parking Instructions</Label>
+                <input
+                  type="text"
+                  defaultValue={lead.parking_instructions || ''}
+                  onBlur={e => handleJobAccessSave('parking_instructions', e.target.value)}
+                  placeholder="e.g. Driveway, street only"
+                  className="w-full text-xs border border-input rounded-md px-2 py-1 bg-white focus:outline-none focus:ring-1 focus:ring-ring"
+                />
+              </div>
+            </div>
           </div>
 
           {/* Win / Loss Reason — shown only when Sold or Lost */}
