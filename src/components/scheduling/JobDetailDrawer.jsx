@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { format, formatDistanceToNow } from 'date-fns';
-import { X, User, Wrench, FileText, DollarSign, CheckCircle2, Clock, Package, CalendarDays, Activity, HardHat, AlertTriangle, ChevronDown, ChevronRight, ShieldCheck, AlertCircle, MessageSquare, Send, Loader2, Image, ExternalLink, PenLine, UserCog, Save, PhoneCall, CalendarClock, Mail, ArrowRight, ClipboardList } from 'lucide-react';
+import { X, User, Wrench, FileText, DollarSign, CheckCircle2, Clock, Package, CalendarDays, Activity, HardHat, AlertTriangle, ChevronDown, ChevronRight, ShieldCheck, AlertCircle, MessageSquare, Send, Loader2, Image, ExternalLink, PenLine, UserCog, Save, PhoneCall, CalendarClock, Mail, ArrowRight, ClipboardList, KeyRound } from 'lucide-react';
 import TradeContractorAssigner from '@/components/scheduling/TradeContractorAssigner';
 import JobMessagingThread from '@/components/scheduling/JobMessagingThread';
 import { Button } from '@/components/ui/button';
@@ -291,6 +291,16 @@ export default function JobDetailDrawer({ quote, onClose }) {
             <InfoRow label="Lead Created" value={lead?.created_date ? format(new Date(lead.created_date), 'MMM d, yyyy') : null} />
             <InfoRow label="Sold Date" value={quote.updated_date && (quote.status === 'Sold' || quote.status === 'Sold Paid in Full') ? format(new Date(quote.updated_date), 'MMM d, yyyy') : null} />
           </Section>
+
+          {/* Job Access Info — from the linked Lead */}
+          {lead && (lead.buzz_code || lead.lockbox_code || lead.parking_instructions || lead.secondary_contact) ? (
+            <Section title="Job Access Info" icon={KeyRound} defaultOpen={true}>
+              <InfoRow label="Buzz Code" value={lead.buzz_code} />
+              <InfoRow label="Lockbox Code" value={lead.lockbox_code} />
+              <InfoRow label="Secondary Contact" value={lead.secondary_contact} />
+              <InfoRow label="Parking Instructions" value={lead.parking_instructions} />
+            </Section>
+          ) : null}
 
           {/* Financials — hidden from data_admin */}
           {user?.role !== 'data_admin' && (
