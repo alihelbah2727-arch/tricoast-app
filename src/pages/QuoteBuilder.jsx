@@ -383,27 +383,31 @@ export default function QuoteBuilder() {
         await base44.entities.Quote.update(id, quoteData);
       }
 
-      // Delete old service lines in parallel, then create new ones in parallel
+      // Persist line items through a service-role backend function so the
+      // "wipe old -> create new" step is idempotent even when the current user
+      // can't delete lines created by another user / the system (RLS would
+      // otherwise silently drop the delete and the creates would accumulate).
       const validServices = serviceItems.filter(s => s.line_item_name && s.line_item_name.trim() !== '');
-      if (!isNew) {
-        await Promise.all(existingServices.map(s => base44.entities.ServiceLineItem.delete(s.id).catch(() => {})));
-      }
-      const savedServices = await Promise.all(validServices.map(s => {
-        const { _key, id: sid, created_date, updated_date, created_by, ...sData } = s;
-        const preservedApprovalStatus = s.is_custom && (s.approval_status === 'Approved' || s.approval_status === 'Rejected')
-          ? s.approval_status : sData.approval_status;
-        return base44.entities.ServiceLineItem.create({ ...sData, approval_status: preservedApprovalStatus, quote_id: quoteId, is_optional: s.is_optional ?? false });
-      }));
-
-      // Delete old material lines in parallel, then create new ones in parallel
       const validMaterials = materialItems.filter(m => m.material);
+      const stripLine = (o) => { const { _key, id, created_date, updated_date, created_by, ...rest } = o; return rest; };
+      let savedServices = [];
+      let savedMaterials = [];
       if (!isNew) {
-        await Promise.all(existingMaterials.map(m => base44.entities.MaterialLineItem.delete(m.id).catch(() => {})));
+        const lineRes = await base44.functions.invoke('saveQuoteLineItems', {
+          quoteId,
+          services: validServices.map(stripLine),
+          materials: validMaterials.map(stripLine),
+        });
+        savedServices = lineRes?.data?.savedServices || [];
+        savedMaterials = lineRes?.data?.savedMaterials || [];
+      } else {
+        savedServices = await Promise.all(validServices.map(s =>
+          base44.entities.ServiceLineItem.create({ ...stripLine(s), quote_id: quoteId, is_optional: s.is_optional ?? false })
+        ));
+        savedMaterials = await Promise.all(validMaterials.map(m =>
+          base44.entities.MaterialLineItem.create({ ...stripLine(m), quote_id: quoteId })
+        ));
       }
-      const savedMaterials = await Promise.all(validMaterials.map(m => {
-        const { _key, id: mid, created_date, updated_date, created_by, ...mData } = m;
-        return base44.entities.MaterialLineItem.create({ ...mData, quote_id: quoteId });
-      }));
 
       // Save QuoteReport
       const reportData = { ...report, quote_id: quoteId };
@@ -975,19 +979,14 @@ export default function QuoteBuilder() {
       delete quoteData.signed_contract_uploaded_date;
       await base44.entities.Quote.update(id, quoteData);
 
-      // Replace service lines
-      for (const s of existingServices) { try { await base44.entities.ServiceLineItem.delete(s.id); } catch {} }
-      for (const s of servicesSnapshot.filter(s => s.line_item_name?.trim())) {
-        const { _key, id: sid, created_date, updated_date, created_by, ...sData } = s;
-        await base44.entities.ServiceLineItem.create({ ...sData, quote_id: id });
-      }
-
-      // Replace material lines
-      for (const m of existingMaterials) { try { await base44.entities.MaterialLineItem.delete(m.id); } catch {} }
-      for (const m of materialsSnapshot.filter(m => m.material)) {
-        const { _key, id: mid, created_date, updated_date, created_by, ...mData } = m;
-        await base44.entities.MaterialLineItem.create({ ...mData, quote_id: id });
-      }
+      // Replace service + material lines through the service-role function so
+      // the wipe step can't be silently blocked by RLS (which would duplicate).
+      const stripR = (o) => { const { _key, id, created_date, updated_date, created_by, ...rest } = o; return rest; };
+      await base44.functions.invoke('saveQuoteLineItems', {
+        quoteId: id,
+        services: servicesSnapshot.filter(s => s.line_item_name?.trim()).map(stripR),
+        materials: materialsSnapshot.filter(m => m.material).map(stripR),
+      });
 
       queryClient.invalidateQueries({ queryKey: ['quote', id] });
       queryClient.invalidateQueries({ queryKey: ['serviceLines', id] });
