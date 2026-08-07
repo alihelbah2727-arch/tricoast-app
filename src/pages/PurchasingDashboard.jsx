@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Package, ClipboardList, PackageSearch, CheckCircle2, Building2, ReceiptText, Plus, FileText, Layers, RotateCcw } from 'lucide-react';
+import { Package, ClipboardList, PackageSearch, CheckCircle2, Building2, ReceiptText, Plus, FileText, Layers, RotateCcw, History } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/AuthContext';
@@ -15,9 +15,11 @@ import DailyBriefingSummary from '@/components/purchasing/DailyBriefingSummary';
 import VendorPendingOrders from '@/components/purchasing/VendorPendingOrders';
 import PurchasingChecklist from '@/components/purchasing/PurchasingChecklist';
 import MaterialReturns from '@/components/purchasing/MaterialReturns';
+import LatestMaterialEdits from '@/components/purchasing/LatestMaterialEdits';
 
 const TABS = [
   { id: 'orders',    label: 'Material Orders',       icon: Package,          desc: 'POs & allowances' },
+  { id: 'edits',     label: 'Material Edits',         icon: History,          desc: 'Recent material changes on sold jobs' },
   { id: 'sold',      label: 'Sold Quotes',            icon: FileText,         desc: 'Sold quote details' },
   { id: 'po',        label: 'PO Tracking',            icon: ClipboardList,    desc: 'Order status' },
   { id: 'status',    label: 'Materials Status',       icon: PackageSearch,    desc: 'Completeness check' },
@@ -25,8 +27,8 @@ const TABS = [
   { id: 'recon',     label: 'Invoice Reconciliation', icon: ReceiptText,      desc: 'PO vs invoice' },
   { id: 'by-vendor',  label: 'By Vendor',              icon: Layers,           desc: 'Pending per supplier' },
   { id: 'checklist', label: 'Checklist',              icon: CheckCircle2,     desc: 'Purchasing steps per job' },
-  { id: 'returns',   label: 'Returns',                icon: RotateCcw,        desc: 'Returned items & COGS credits' },
-  { id: 'vendors',   label: 'Vendors',                icon: Building2,        desc: 'Directory & PO gen' },
+  { id: 'returns',   label: 'Returns',               icon: RotateCcw,        desc: 'Returned items & COGS credits' },
+  { id: 'vendors',   label: 'Vendors',               icon: Building2,        desc: 'Directory & PO gen' },
 ];
 
 export default function PurchasingDashboard() {
@@ -84,6 +86,7 @@ export default function PurchasingDashboard() {
       {/* Tab Content */}
       <div>
         {activeTab === 'orders'  && <MaterialOrders />}
+        {activeTab === 'edits'   && <LatestMaterialEdits />}
         {activeTab === 'sold'    && <SoldQuotesList />}
         {activeTab === 'po'      && <POTracking />}
         {activeTab === 'status'  && <MaterialsStatus />}
