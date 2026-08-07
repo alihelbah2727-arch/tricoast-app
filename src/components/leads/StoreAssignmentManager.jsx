@@ -22,7 +22,7 @@ export default function StoreAssignmentManager() {
   const { data: assignments = [] } = useQuery({ queryKey: ['store-assignments'], queryFn: () => base44.entities.StoreAssignment.list('-created_date', 1000) });
 
   const reps = useMemo(
-    () => users.filter(u => u.email && u.role && u.role !== 'admin' && u.role !== 'contractor' && u.role !== 'subcontractor')
+    () => users.filter(u => u.email && (u.role === 'user' || u.role === 'consultant'))
       .sort((a, b) => (a.full_name || '').localeCompare(b.full_name || '')),
     [users]
   );
