@@ -15,21 +15,26 @@ const isContractSigned = (q) =>
  * Blocks manual selection of "Sold" / "Sold Paid in Full" until the contract is signed,
  * and blocks "Sent" while custom line items are pending approval.
  */
-export default function QuoteStatusSelect({ quote, hasPendingCustomItems, onChange, readOnly }) {
+export default function QuoteStatusSelect({ quote, hasPendingCustomItems, onChange, readOnly, isAdmin }) {
   if (readOnly) {
     return <Input value={quote.status} readOnly className="bg-muted/50" />;
   }
 
   const contractSigned = isContractSigned(quote);
+  // Admins can override a quote into Sold even before the contract is signed.
+  const soldAllowed = isAdmin || contractSigned;
 
   const handleSelect = (v) => {
     if (v === 'Sent' && hasPendingCustomItems) {
       toast.error('Cannot mark as Sent: custom line items are pending approval');
       return;
     }
-    if (SOLD_STATUSES.includes(v) && !contractSigned) {
+    if (SOLD_STATUSES.includes(v) && !soldAllowed) {
       toast.error('Contract must be signed before marking as Sold');
       return;
+    }
+    if (SOLD_STATUSES.includes(v) && isAdmin && !contractSigned) {
+      toast.success('Admin override — marking as Sold without a signed contract');
     }
     onChange(v);
   };
@@ -42,7 +47,7 @@ export default function QuoteStatusSelect({ quote, hasPendingCustomItems, onChan
           <SelectItem
             key={s}
             value={s}
-            disabled={(s === 'Sent' && hasPendingCustomItems) || (SOLD_STATUSES.includes(s) && !contractSigned)}
+            disabled={(s === 'Sent' && hasPendingCustomItems) || (SOLD_STATUSES.includes(s) && !soldAllowed)}
           >
             {s}
           </SelectItem>

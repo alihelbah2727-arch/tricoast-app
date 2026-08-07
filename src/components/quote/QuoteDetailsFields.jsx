@@ -66,6 +66,7 @@ export default function QuoteDetailsFields({
           <QuoteStatusSelect
             quote={quote}
             hasPendingCustomItems={hasPendingCustomItems}
+            isAdmin={isAdmin}
             onChange={v => setQuote(p => ({ ...p, status: v }))}
           />
         </div>
