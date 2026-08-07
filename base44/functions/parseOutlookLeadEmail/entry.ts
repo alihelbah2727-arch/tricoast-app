@@ -121,6 +121,17 @@ Deno.serve(async (req) => {
           continue;
         }
 
+        // TEMPORARY FILTER: only ingest "Tub to Shower Conversion" leads for now.
+        const isTubToShower = (extracted.renovation_type || '')
+          .trim()
+          .toLowerCase()
+          .includes('tub to shower');
+        if (!isTubToShower) {
+          console.log(`Email "${subject}" renovation_type="${extracted.renovation_type}" is not Tub to Shower Conversion, skipping (current filter)`);
+          results.push({ messageId, skipped: true, reason: 'filtered_out_renovation_type', renovation_type: extracted.renovation_type || null });
+          continue;
+        }
+
         // De-duplicate narrowly so returning customers with a new job/store still flow through.
         let existingLead: any = null;
         if (extracted.booking_id) {
