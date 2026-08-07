@@ -56,29 +56,27 @@ export default function StoreAssignmentManager() {
   const addMutation = useMutation({
     mutationFn: async () => {
       if (!addStores.length || !addRep) throw new Error('Pick at least one store and a rep');
-      const count = addStores.length;
       const repLabel = repName(addRep);
-      // one rep per store — for each selected store, replace existing if present
+      let created = 0, skipped = 0;
+      // a store can have multiple reps — add a new assignment, skipping exact (store+rep) duplicates
       for (const storeNum of addStores) {
-        const existing = assignments.find(a => a.store_number === storeNum);
-        const payload = {
+        const dup = assignments.find(a => a.store_number === storeNum && a.rep_email === addRep);
+        if (dup) { skipped++; continue; }
+        await base44.entities.StoreAssignment.create({
           store_number: storeNum,
           rep_email: addRep,
           ...buildRepPayload(addRep),
           ...storeData(storeNum),
-        };
-        if (existing) {
-          await base44.entities.StoreAssignment.update(existing.id, payload);
-        } else {
-          await base44.entities.StoreAssignment.create(payload);
-        }
+        });
+        created++;
       }
-      return { count, repLabel };
+      return { created, skipped, repLabel };
     },
-    onSuccess: ({ count, repLabel }) => {
+    onSuccess: ({ created, skipped, repLabel }) => {
       setAddStores([]); setAddRep('');
       queryClient.invalidateQueries({ queryKey: ['store-assignments'] });
-      toast({ title: 'Assignments saved', description: `${count} store${count !== 1 ? 's' : ''} routed to ${repLabel}` });
+      const desc = `${created} assignment${created !== 1 ? 's' : ''} added${skipped ? ` · ${skipped} skipped (already assigned)` : ''}`;
+      toast({ title: 'Assignments saved', description: desc });
     },
     onError: e => toast({ variant: 'destructive', title: 'Save failed', description: e?.message || 'Could not save' }),
   });
@@ -114,7 +112,7 @@ export default function StoreAssignmentManager() {
           <Store className="w-4 h-4 text-primary" /> Store → Rep Assignments
         </h3>
         <p className="text-xs text-muted-foreground mt-0.5">
-          Maps stores to the rep who should receive their new leads — a rep can cover multiple stores. Select all the stores a rep should handle, then add. Unassigned stores fall back to the active rep with the lightest load.
+          Maps stores to the reps who should receive their new leads — each store can have multiple reps, and a rep can cover multiple stores. New leads round-robin to whichever assigned rep has the lightest open-lead load.
         </p>
       </div>
 
