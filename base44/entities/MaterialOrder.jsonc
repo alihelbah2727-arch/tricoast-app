@@ -223,6 +223,9 @@
       "type": "string",
       "format": "date"
     },
+    "finished_online_order_number": {
+      "type": "string"
+    },
     "rough_vendor_order_number": {
       "type": "string"
     },
@@ -233,6 +236,9 @@
       "type": "string",
       "format": "date"
     },
+    "rough_online_order_number": {
+      "type": "string"
+    },
     "po_email_sent_date": {
       "type": "string",
       "format": "date"
@@ -241,6 +247,40 @@
       "type": "string",
       "format": "date",
       "description": "Date when materials were confirmed as arrived on-site"
+    },
+    "hd_order_attachments": {
+      "type": "array",
+      "default": [],
+      "description": "Home Depot order confirmation documents attached by purchasing (e.g. order confirmations, receipts). Tagged by section: 'finished' or 'rough'.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "section": {
+            "type": "string",
+            "enum": [
+              "finished",
+              "rough"
+            ]
+          },
+          "uploaded_by": {
+            "type": "string"
+          },
+          "uploaded_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "url",
+          "section"
+        ]
+      }
     }
   },
   "required": [

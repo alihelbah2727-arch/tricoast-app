@@ -19,6 +19,7 @@ import ETAChangeDialog from '@/components/materialorders/ETAChangeDialog';
 import POApprovalBanner from '@/components/materialorders/POApprovalBanner';
 import MaterialsNotReceivedDialog from '@/components/materialorders/MaterialsNotReceivedDialog';
 import POAuditLogPanel from '@/components/materialorders/POAuditLog';
+import HDOrderAttachments from '@/components/materialorders/HDOrderAttachments';
 import { useAuth } from '@/lib/AuthContext';
 
 export default function MaterialOrderEdit() {
@@ -266,6 +267,42 @@ export default function MaterialOrderEdit() {
   const removeSubOrder = (section, idx) => {
     const key = section === 'finished' ? 'finished_sub_orders' : 'rough_sub_orders';
     setPO(p => ({ ...p, [key]: (p[key] || []).filter((_, i) => i !== idx) }));
+  };
+
+  // Home Depot order attachments (HD Order Info tab) — persisted on upload.
+  const attachToPO = async (section, url, name) => {
+    const entry = {
+      url,
+      name,
+      section,
+      uploaded_by: user?.email || user?.full_name || '',
+      uploaded_at: new Date().toISOString(),
+    };
+    const next = [...(po.hd_order_attachments || []), entry];
+    setPO(p => ({ ...p, hd_order_attachments: next }));
+    try {
+      await base44.entities.MaterialOrder.update(id, { hd_order_attachments: next });
+      await logAuditEntry('updated', `Uploaded HD order attachment to ${section} section — "${name}"`);
+      queryClient.invalidateQueries({ queryKey: ['materialOrder', id] });
+      queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
+      toast({ title: 'Attachment added', description: name, variant: 'default' });
+    } catch (e) {
+      setPO(p => ({ ...p, hd_order_attachments: (po.hd_order_attachments || []) })); // revert optimistic write on failure
+      toast({ title: 'Attachment save failed', description: e?.message || 'Please click Save to persist attachments.', variant: 'destructive' });
+    }
+  };
+
+  const removeAttachment = async (idx) => {
+    const target = (po.hd_order_attachments || [])[idx];
+    if (!target) return;
+    if (!window.confirm(`Remove attachment "${target.name || 'attachment'}"?`)) return;
+    const next = (po.hd_order_attachments || []).filter((_, i) => i !== idx);
+    setPO(p => ({ ...p, hd_order_attachments: next }));
+    await base44.entities.MaterialOrder.update(id, { hd_order_attachments: next })
+      .then(() => logAuditEntry('updated', `Removed HD order attachment — "${target.name || 'attachment'}"`))
+      .then(() => queryClient.invalidateQueries({ queryKey: ['materialOrder', id] }))
+      .then(() => queryClient.invalidateQueries({ queryKey: ['materialOrders'] }))
+      .catch(e => toast({ title: 'Remove failed', description: e?.message || 'Failed to remove attachment.', variant: 'destructive' }));
   };
 
   const updatePOApproval = async (updatedFields) => {
@@ -703,6 +740,12 @@ export default function MaterialOrderEdit() {
                   <Textarea value={po.finished_vendor_order_details || ''} onChange={e => setPO(p => ({ ...p, finished_vendor_order_details: e.target.value }))} placeholder="Paste or type any details from Home Depot..." rows={3} />
                 </div>
                 <SubOrderList section="finished" accentClass="border-border/60 bg-muted/20" />
+                <HDOrderAttachments
+                  section="finished"
+                  attachments={po.hd_order_attachments || []}
+                  onAdd={(url, name) => attachToPO('finished', url, name)}
+                  onRemove={removeAttachment}
+                />
               </div>
 
               {/* Rough Materials Order */}
@@ -728,6 +771,12 @@ export default function MaterialOrderEdit() {
                   <Textarea value={po.rough_vendor_order_details || ''} onChange={e => setPO(p => ({ ...p, rough_vendor_order_details: e.target.value }))} placeholder="Paste or type any details from Home Depot..." rows={3} />
                 </div>
                 <SubOrderList section="rough" accentClass="border-blue-200/60 bg-blue-50/20" />
+                <HDOrderAttachments
+                  section="rough"
+                  attachments={po.hd_order_attachments || []}
+                  onAdd={(url, name) => attachToPO('rough', url, name)}
+                  onRemove={removeAttachment}
+                />
               </div>
             </div>
           </Card>
