@@ -6,8 +6,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/components/ui/use-toast';
-import { Tags, Plus, Trash2, Pencil } from 'lucide-react';
+import { Tags, Plus, Trash2, Pencil, ChevronDown } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { useAllUsers } from '@/lib/useAllUsers';
 
 const DEFAULT_RENOVATION_TYPES = [
@@ -52,7 +55,7 @@ export default function LeadTypeAssignmentManager() {
 
   const [search, setSearch] = useState('');
   const [addType, setAddType] = useState('');
-  const [addRep, setAddRep] = useState('');
+  const [addReps, setAddReps] = useState([]);
   const [editingId, setEditingId] = useState(null);
   const [editRep, setEditRep] = useState('');
 
@@ -71,20 +74,21 @@ export default function LeadTypeAssignmentManager() {
 
   const addMutation = useMutation({
     mutationFn: async () => {
-      if (!addType || !addRep) throw new Error('Pick a lead type and a rep');
-      // one rep per lead type — replace existing if present
-      const existing = assignments.find(a => a.renovation_type === addType);
-      const payload = { renovation_type: addType, rep_email: addRep, ...buildRepPayload(addRep) };
-      if (existing) {
-        await base44.entities.LeadTypeAssignment.update(existing.id, payload);
-      } else {
-        await base44.entities.LeadTypeAssignment.create(payload);
+      if (!addType || !addReps.length) throw new Error('Pick a lead type and at least one rep');
+      let created = 0, skipped = 0;
+      for (const email of addReps) {
+        const dup = assignments.find(a => a.renovation_type === addType && a.rep_email === email);
+        if (dup) { skipped++; continue; }
+        await base44.entities.LeadTypeAssignment.create({ renovation_type: addType, rep_email: email, ...buildRepPayload(email) });
+        created++;
       }
+      return { created, skipped, typeLabel: addType };
     },
-    onSuccess: () => {
-      setAddType(''); setAddRep('');
+    onSuccess: ({ created, skipped, typeLabel }) => {
+      setAddType(''); setAddReps([]);
       queryClient.invalidateQueries({ queryKey: ['lead-type-assignments'] });
-      toast({ title: 'Assignment saved', description: 'New leads of this type will route to the selected rep' });
+      const desc = `${created} assignment${created !== 1 ? 's' : ''} added${skipped ? ` · ${skipped} skipped (already assigned)` : ''}`;
+      toast({ title: 'Assignments saved', description: `${typeLabel}: ${desc}` });
     },
     onError: e => toast({ variant: 'destructive', title: 'Save failed', description: e?.message || 'Could not save' }),
   });
@@ -136,15 +140,40 @@ export default function LeadTypeAssignmentManager() {
           </Select>
         </div>
         <div>
-          <Label className="text-[11px] text-muted-foreground">Assign to rep</Label>
-          <Select value={addRep} onValueChange={setAddRep}>
-            <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="Select rep" /></SelectTrigger>
-            <SelectContent>
-              {reps.map(r => <SelectItem key={r.id} value={r.email}>{r.full_name || r.email}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <Label className="text-[11px] text-muted-foreground">Assign to reps</Label>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" role="combobox" className="h-9 w-full justify-between text-sm font-normal">
+                <span className="truncate">
+                  {addReps.length === 0
+                    ? 'Select reps…'
+                    : `${addReps.length} rep${addReps.length !== 1 ? 's' : ''} selected`}
+                </span>
+                <ChevronDown className="w-4 h-4 opacity-50 shrink-0" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[280px] p-0" align="start" onFocusOutside={(e) => e.preventDefault()}>
+              <div className="flex items-center justify-between border-b px-3 py-2">
+                <Button variant="ghost" size="sm" className="h-6 text-xs px-2" onClick={() => setAddReps(reps.map(r => r.email))} disabled={reps.length === 0}>Select all</Button>
+                <span className="text-xs font-medium">{addReps.length} selected</span>
+                <Button variant="ghost" size="sm" className="h-6 text-xs px-2" onClick={() => setAddReps([])} disabled={!addReps.length}>Clear</Button>
+              </div>
+              <div className="max-h-64 overflow-y-auto p-1">
+                {reps.length === 0 && <div className="px-2 py-3 text-xs text-muted-foreground">No reps available</div>}
+                {reps.map(r => {
+                  const checked = addReps.includes(r.email);
+                  return (
+                    <button type="button" key={r.id} onClick={() => setAddReps(prev => prev.includes(r.email) ? prev.filter(e => e !== r.email) : [...prev, r.email])} className={cn("flex w-full items-center gap-2 rounded px-2 py-1.5 cursor-pointer hover:bg-accent text-left", checked && "bg-accent/50")}>
+                      <Checkbox checked={checked} className="pointer-events-none" />
+                      <span className="text-xs">{r.full_name || r.email}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </PopoverContent>
+          </Popover>
         </div>
-        <Button className="h-9 gap-1" onClick={() => addMutation.mutate()} disabled={addMutation.isPending || !addType || !addRep}>
+        <Button className="h-9 gap-1" onClick={() => addMutation.mutate()} disabled={addMutation.isPending || !addType || addReps.length === 0}>
           <Plus className="w-4 h-4" /> Add Assignment
         </Button>
       </div>
