@@ -121,18 +121,31 @@ export async function autoAssignRep(
     }
   }
 
-  // 2. StoreAssignment — route to an assigned store rep with the lightest load (one-to-many)
+  // 2. StoreAssignment — round-robin across the store's assigned reps (true 50/50 split):
+  //    route to the assigned rep who did NOT receive the most recent lead from this store,
+  //    still respecting RepCapacityConfig (is_active / on_leave / max_open_leads).
   if (ctx.store_number) {
     const storeReps = storeAssignments.filter(
       (a: any) => String(a.store_number) === String(ctx.store_number)
     );
-    if (storeReps.length > 0) {
-      const chosen = pickLightest(storeReps.map((a: any) => a.rep_email));
-      if (chosen) {
-        const u = userByEmail.get(norm(chosen));
-        const repName = u?.full_name || storeReps.find((a: any) => a.rep_email === chosen)?.rep_name || '';
-        return { rep_email: chosen, rep_name: repName, matched_rule: 'store' };
+    const availableReps = storeReps.filter(
+      (a: any) => isAvailable(a.rep_email) && hasCapacity(a.rep_email)
+    );
+    if (availableReps.length > 0) {
+      let chosen: string | null = null;
+      // Find the most recent lead for this store to determine who is "next" in rotation
+      const recentForStore = recentLeads.find(
+        (l: any) => l.assigned_to_email && String(l.store_number) === String(ctx.store_number)
+      );
+      if (recentForStore && availableReps.length > 1) {
+        chosen = (availableReps.find(
+          (a: any) => norm(a.rep_email) !== norm(recentForStore.assigned_to_email)
+        )?.rep_email) || null;
       }
+      if (!chosen) chosen = availableReps[0].rep_email;
+      const u = userByEmail.get(norm(chosen));
+      const repName = u?.full_name || storeReps.find((a: any) => a.rep_email === chosen)?.rep_name || '';
+      return { rep_email: chosen, rep_name: repName, matched_rule: 'store' };
     }
   }
 
