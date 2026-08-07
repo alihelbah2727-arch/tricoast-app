@@ -6,8 +6,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/components/ui/use-toast';
-import { Store, Plus, Trash2, Pencil } from 'lucide-react';
+import { Store, Plus, Trash2, Pencil, ChevronDown } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 export default function StoreAssignmentManager() {
   const queryClient = useQueryClient();
@@ -27,8 +30,10 @@ export default function StoreAssignmentManager() {
   const storeName = num => stores.find(s => s.store_number === num)?.store_name || '';
 
   const [search, setSearch] = useState('');
-  const [addStore, setAddStore] = useState('');
+  const [addStores, setAddStores] = useState([]);
   const [addRep, setAddRep] = useState('');
+
+  const toggleAddStore = num => setAddStores(prev => prev.includes(num) ? prev.filter(n => n !== num) : [...prev, num]);
   const [editingId, setEditingId] = useState(null);
   const [editRep, setEditRep] = useState('');
 
@@ -49,25 +54,30 @@ export default function StoreAssignmentManager() {
 
   const addMutation = useMutation({
     mutationFn: async () => {
-      if (!addStore || !addRep) throw new Error('Pick a store and a rep');
-      // one rep per store — replace existing if present
-      const existing = assignments.find(a => a.store_number === addStore);
-      const payload = {
-        store_number: addStore,
-        rep_email: addRep,
-        ...buildRepPayload(addRep),
-        ...storeData(addStore),
-      };
-      if (existing) {
-        await base44.entities.StoreAssignment.update(existing.id, payload);
-      } else {
-        await base44.entities.StoreAssignment.create(payload);
+      if (!addStores.length || !addRep) throw new Error('Pick at least one store and a rep');
+      const count = addStores.length;
+      const repLabel = repName(addRep);
+      // one rep per store — for each selected store, replace existing if present
+      for (const storeNum of addStores) {
+        const existing = assignments.find(a => a.store_number === storeNum);
+        const payload = {
+          store_number: storeNum,
+          rep_email: addRep,
+          ...buildRepPayload(addRep),
+          ...storeData(storeNum),
+        };
+        if (existing) {
+          await base44.entities.StoreAssignment.update(existing.id, payload);
+        } else {
+          await base44.entities.StoreAssignment.create(payload);
+        }
       }
+      return { count, repLabel };
     },
-    onSuccess: () => {
-      setAddStore(''); setAddRep('');
+    onSuccess: ({ count, repLabel }) => {
+      setAddStores([]); setAddRep('');
       queryClient.invalidateQueries({ queryKey: ['store-assignments'] });
-      toast({ title: 'Assignment saved', description: 'New leads for this store will route to the selected rep' });
+      toast({ title: 'Assignments saved', description: `${count} store${count !== 1 ? 's' : ''} routed to ${repLabel}` });
     },
     onError: e => toast({ variant: 'destructive', title: 'Save failed', description: e?.message || 'Could not save' }),
   });
@@ -103,22 +113,45 @@ export default function StoreAssignmentManager() {
           <Store className="w-4 h-4 text-primary" /> Store → Rep Assignments
         </h3>
         <p className="text-xs text-muted-foreground mt-0.5">
-          Maps each store to the rep who should receive its new leads. Unassigned stores fall back to the active rep with the lightest load.
+          Maps stores to the rep who should receive their new leads — a rep can cover multiple stores. Select all the stores a rep should handle, then add. Unassigned stores fall back to the active rep with the lightest load.
         </p>
       </div>
 
       {/* Add new */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end mb-4 p-3 rounded-lg bg-muted/40">
         <div>
-          <Label className="text-[11px] text-muted-foreground">Store</Label>
-          <Select value={addStore} onValueChange={setAddStore}>
-            <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="Select store" /></SelectTrigger>
-            <SelectContent>
-              {stores.map(s => (
-                <SelectItem key={s.id} value={s.store_number}>{s.store_number} – {s.store_name || 'Unnamed'}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Label className="text-[11px] text-muted-foreground">Store(s)</Label>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" role="combobox" className="h-9 w-full justify-between text-sm font-normal">
+                <span className="truncate">
+                  {addStores.length === 0
+                    ? 'Select stores…'
+                    : `${addStores.length} store${addStores.length !== 1 ? 's' : ''} selected`}
+                </span>
+                <ChevronDown className="w-4 h-4 opacity-50 shrink-0" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[280px] p-0" align="start">
+              <div className="flex items-center justify-between border-b px-3 py-2">
+                <span className="text-xs font-medium">{addStores.length} selected</span>
+                <Button variant="ghost" size="sm" className="h-6 text-xs px-2" onClick={() => setAddStores([])} disabled={!addStores.length}>Clear</Button>
+              </div>
+              <div className="max-h-64 overflow-y-auto p-1">
+                {stores.length === 0 && <div className="px-2 py-3 text-xs text-muted-foreground">No stores in catalog</div>}
+                {stores.map(s => {
+                  const checked = addStores.includes(s.store_number);
+                  return (
+                    <div key={s.id} onClick={() => toggleAddStore(s.store_number)} className={cn("flex items-center gap-2 rounded px-2 py-1.5 cursor-pointer hover:bg-accent", checked && "bg-accent/50")}>
+                      <Checkbox checked={checked} className="pointer-events-none" />
+                      <span className="text-xs font-mono">{s.store_number}</span>
+                      <span className="text-xs text-muted-foreground truncate">{s.store_name || 'Unnamed'}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </PopoverContent>
+          </Popover>
         </div>
         <div>
           <Label className="text-[11px] text-muted-foreground">Assign to rep</Label>
@@ -129,7 +162,7 @@ export default function StoreAssignmentManager() {
             </SelectContent>
           </Select>
         </div>
-        <Button className="h-9 gap-1" onClick={() => addMutation.mutate()} disabled={addMutation.isPending || !addStore || !addRep}>
+        <Button className="h-9 gap-1" onClick={() => addMutation.mutate()} disabled={addMutation.isPending || addStores.length === 0 || !addRep}>
           <Plus className="w-4 h-4" /> Add Assignment
         </Button>
       </div>
