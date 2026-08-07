@@ -651,7 +651,7 @@ export default function Leads() {
       {/* Filters */}
       <Card className="p-4 mb-6 space-y-3">
         {/* Row 1: search + dropdowns */}
-        <div className="flex flex-col sm:flex-row gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-end gap-3">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
@@ -698,24 +698,21 @@ export default function Leads() {
               </SelectContent>
             </Select>
           )}
-          <div className="flex items-center gap-1.5">
-            <div className="flex flex-col">
-              <span className="text-[10px] text-muted-foreground mb-0.5 px-1">Date From</span>
+          <div className="flex flex-col gap-1">
+            <span className="text-[10px] text-muted-foreground">Date Range</span>
+            <div className="flex gap-1.5">
               <input
                 type="date"
                 value={dateFrom}
                 onChange={e => setDateFrom(e.target.value)}
-                className="h-9 w-full sm:w-36 text-sm border border-input rounded-md px-3 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                className="h-9 w-full sm:w-32 text-sm border border-input rounded-md px-2 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
                 max={dateTo || undefined}
               />
-            </div>
-            <div className="flex flex-col">
-              <span className="text-[10px] text-muted-foreground mb-0.5 px-1">Date To</span>
               <input
                 type="date"
                 value={dateTo}
                 onChange={e => setDateTo(e.target.value)}
-                className="h-9 w-full sm:w-36 text-sm border border-input rounded-md px-3 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                className="h-9 w-full sm:w-32 text-sm border border-input rounded-md px-2 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
                 min={dateFrom || undefined}
               />
             </div>
