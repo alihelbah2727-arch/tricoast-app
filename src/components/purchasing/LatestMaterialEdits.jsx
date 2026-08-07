@@ -6,7 +6,25 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PencilLine, Plus, Trash2, History, Loader2 } from 'lucide-react';
 import { format, formatDistanceToNow, parseISO } from 'date-fns';
-import { computeEditedSoldQuotes } from '@/lib/editedSoldQuotes';
+
+const STATUS_STYLES = {
+  'Sold': 'bg-emerald-100 text-emerald-700',
+  'Sold Paid in Full': 'bg-emerald-100 text-emerald-700',
+  'Sent': 'bg-blue-100 text-blue-700',
+  'Pending': 'bg-amber-100 text-amber-700',
+  'New': 'bg-slate-100 text-slate-600',
+  'Merged': 'bg-purple-100 text-purple-700',
+  'Cancelled': 'bg-red-100 text-red-700',
+};
+
+function StatusBadge({ status }) {
+  if (!status) return null;
+  return (
+    <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${STATUS_STYLES[status] || 'bg-muted text-muted-foreground'}`}>
+      {status}
+    </span>
+  );
+}
 
 const ACTION_META = {
   created: { label: 'Added', icon: Plus, badge: 'bg-emerald-100 text-emerald-700', dot: 'bg-emerald-500' },
@@ -70,7 +88,7 @@ function EditRow({ log, quoteByQuoteId }) {
           <p className="text-xs text-muted-foreground mt-0.5">
             {quote ? (
               <>
-                {quote.quote_number} · {quote.customer_name}
+                {quote.quote_number} · {quote.customer_name} <StatusBadge status={quote.status} />
               </>
             ) : (
               <>
@@ -98,8 +116,8 @@ export default function LatestMaterialEdits() {
   const [quoteFilter, setQuoteFilter] = useState('all');
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
-    queryKey: ['purchasing-action-quotes'],
-    queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] } }, '-created_date', 2000),
+    queryKey: ['purchasing-action-quotes-all'],
+    queryFn: () => base44.entities.Quote.list('-updated_date', 2000),
     staleTime: 60000,
   });
 
@@ -115,22 +133,26 @@ export default function LatestMaterialEdits() {
     return m;
   }, [quotes]);
 
-  // Sold jobs that have post-sale edits — powers the per-quote filter list.
-  const editedSoldQuotes = useMemo(() => computeEditedSoldQuotes(quotes, materialLogs), [quotes, materialLogs]);
+  // Jobs that have any material edits — powers the per-quote filter list.
+  const jobsWithEdits = useMemo(() => {
+    const counts = {};
+    materialLogs.forEach(log => {
+      if (log.quote_id && quoteByQuoteId[log.quote_id]) {
+        counts[log.quote_id] = (counts[log.quote_id] || 0) + 1;
+      }
+    });
+    return Object.entries(counts)
+      .map(([id, count]) => ({ quote: quoteByQuoteId[id], count }))
+      .sort((a, b) => new Date(b.quote.updated_date) - new Date(a.quote.updated_date));
+  }, [materialLogs, quoteByQuoteId]);
 
-  // All post-sale edits across sold jobs, newest first.
+  // Every material edit log, newest first, joined to its quote (if found).
   const allEdits = useMemo(() => {
-    const sold = new Set(quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').map(q => q.id));
     return materialLogs
-      .filter(log => log.quote_id && sold.has(log.quote_id))
-      .map(log => {
-        const q = quoteByQuoteId[log.quote_id];
-        const soldAt = q?.sold_date ? new Date(q.sold_date) : null;
-        return { log, q, sinceSold: !soldAt || isNaN(soldAt.valueOf()) || new Date(log.created_date) >= soldAt };
-      })
-      .filter(x => x.sinceSold)
+      .filter(log => log.quote_id)
+      .map(log => ({ log, q: quoteByQuoteId[log.quote_id] }))
       .sort((a, b) => new Date(b.log.created_date) - new Date(a.log.created_date));
-  }, [materialLogs, quotes, quoteByQuoteId]);
+  }, [materialLogs, quoteByQuoteId]);
 
   const filtered = useMemo(() => {
     if (quoteFilter === 'all') return allEdits;
@@ -154,8 +176,8 @@ export default function LatestMaterialEdits() {
               <History className="w-4 h-4 text-primary" />
             </div>
             <div>
-              <p className="text-sm font-semibold">Material Edit Activity (Sold Jobs)</p>
-              <p className="text-xs text-muted-foreground">Every material change logged since each job was sold</p>
+              <p className="text-sm font-semibold">Material Edit Activity</p>
+              <p className="text-xs text-muted-foreground">Every material change logged across all jobs</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -165,8 +187,8 @@ export default function LatestMaterialEdits() {
                 <SelectValue placeholder="All sold jobs" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All sold jobs ({allEdits.length})</SelectItem>
-                {editedSoldQuotes.map(({ quote: q, count }) => (
+                <SelectItem value="all">All jobs ({allEdits.length})</SelectItem>
+                {jobsWithEdits.map(({ quote: q, count }) => (
                   <SelectItem key={q.id} value={q.id}>
                     {q.quote_number} — {q.customer_name} ({count})
                   </SelectItem>
@@ -180,8 +202,8 @@ export default function LatestMaterialEdits() {
       {filtered.length === 0 ? (
         <Card className="p-10 text-center">
           <History className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
-          <p className="text-sm font-medium">No material edits since these jobs were sold</p>
-          <p className="text-xs text-muted-foreground mt-1">Changes made before a quote is sold aren't shown here.</p>
+          <p className="text-sm font-medium">No material edits found</p>
+          <p className="text-xs text-muted-foreground mt-1">No material line item changes have been logged yet.</p>
         </Card>
       ) : (
         <div className="space-y-2">
