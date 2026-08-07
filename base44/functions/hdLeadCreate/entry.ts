@@ -11,6 +11,7 @@ import {
   parseXml, validateApiKey, checkRateLimit, getSourceIp, getIdempotencyKey,
   safeGet, buildLeadAck, buildErrorAck
 } from '../../shared/hdXmlUtils.ts';
+import { autoAssignRep } from '../../shared/autoAssignRep.ts';
 
 const INTERFACE = 'MI_LeadCreateSAM_oa_OB';
 
@@ -186,24 +187,18 @@ Deno.serve(async (req) => {
       );
     }
 
-    // ── AUTO-ASSIGN REP ──────────────────────────────────────────────────────
+    // ── AUTO-ASSIGN REP (lead-automation system) ──────────────────────────────
     let assignedEmail = '', assignedName = '';
     try {
-      const allUsers = await base44.asServiceRole.entities.User.list();
-      const reps = allUsers.filter((u: any) => u.is_active !== false && u.role !== 'admin');
-      const storeReps = storeNumber ? reps.filter((r: any) => (r.assigned_stores || []).includes(storeNumber)) : [];
-      const regionReps = province ? reps.filter((r: any) => r.region === province) : [];
-      const eligible = storeReps.length > 0 ? storeReps : regionReps.length > 0 ? regionReps : reps;
-
-      if (eligible.length > 0) {
-        const recentLeads = await base44.asServiceRole.entities.Lead.filter({ status: 'New' }, '-created_date', 200);
-        const counts: Record<string, number> = {};
-        eligible.forEach((r: any) => { counts[r.email] = 0; });
-        recentLeads.forEach((l: any) => { if (counts[l.assigned_to_email] !== undefined) counts[l.assigned_to_email]++; });
-        const minRep = eligible.reduce((p: any, c: any) => (counts[c.email] || 0) < (counts[p.email] || 0) ? c : p);
-        assignedEmail = minRep.email;
-        assignedName = minRep.full_name;
-      }
+      const assignment = await autoAssignRep(base44, {
+        renovation_type: leadType,
+        store_number: storeNumber,
+        store_name: storeName,
+        region: province,
+      });
+      assignedEmail = assignment.rep_email || '';
+      assignedName = assignment.rep_name || '';
+      console.log(`[${INTERFACE}] Auto-assigned to ${assignedName} (${assignedEmail}) via rule=${assignment.matched_rule}`);
     } catch (e) {
       console.error(`[${INTERFACE}] Auto-assign error:`, e);
     }

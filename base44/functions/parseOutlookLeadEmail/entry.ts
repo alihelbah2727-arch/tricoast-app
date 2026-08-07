@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
+import { autoAssignRep } from '../../shared/autoAssignRep.ts';
 
 async function graphRequest(accessToken, path, options = {}) {
   const res = await fetch(`https://graph.microsoft.com/v1.0${path}`, {
@@ -120,14 +121,26 @@ Deno.serve(async (req) => {
           continue;
         }
 
-        // Check for duplicate by email or phone
-        if (extracted.email) {
-          const existing = await base44.asServiceRole.entities.Lead.filter({ email: extracted.email });
-          if (existing.length > 0) {
-            console.log(`Duplicate lead detected for email ${extracted.email}, skipping`);
-            results.push({ messageId, skipped: true, reason: 'duplicate_email', existing_lead_id: existing[0].id });
-            continue;
-          }
+        // De-duplicate narrowly so returning customers with a new job/store still flow through.
+        let existingLead: any = null;
+        if (extracted.booking_id) {
+          const byBooking = await base44.asServiceRole.entities.Lead.filter({ booking_id: extracted.booking_id });
+          if (byBooking.length > 0) existingLead = byBooking[0];
+        }
+        if (!existingLead && extracted.email && extracted.store_number) {
+          const byEmailStore = await base44.asServiceRole.entities.Lead.filter({ email: extracted.email, store_number: extracted.store_number });
+          if (byEmailStore.length > 0) existingLead = byEmailStore[0];
+        }
+        if (!existingLead && extracted.email) {
+          // Only skip when the same customer emailed very recently and we have no booking/store to disambiguate
+          const byEmail = await base44.asServiceRole.entities.Lead.filter({ email: extracted.email }, '-created_date', 20);
+          const cutoff = Date.now() - 1000 * 60 * 60 * 24 * 45;
+          existingLead = byEmail.find((l: any) => l.created_date && new Date(l.created_date).getTime() > cutoff) || null;
+        }
+        if (existingLead) {
+          console.log(`Duplicate lead detected (email=${extracted.email}, booking=${extracted.booking_id}, store=${extracted.store_number}), skipping`);
+          results.push({ messageId, skipped: true, reason: 'duplicate_email', existing_lead_id: existingLead.id });
+          continue;
         }
 
         // Generate lead number
@@ -139,43 +152,23 @@ Deno.serve(async (req) => {
           console.log('Could not generate lead number:', e.message);
         }
 
-        // Auto-assign rep based on store number, then region, then fewest leads
-        let assignedEmail = null;
-        let assignedName = null;
+        // Assign rep via the lead-automation system: LeadTypeAssignment -> StoreAssignment -> RepCapacityConfig -> fallback.
+        let assignedEmail: string | null = null;
+        let assignedName: string | null = null;
+        let matchedRule = 'none';
         try {
-          const storeNumber = extracted.store_number || null;
-          const region = extracted.region || null;
-
-          const allUsers = await base44.asServiceRole.entities.User.list();
-          const salesReps = allUsers.filter(u => u.role !== 'admin');
-
-          if (salesReps.length > 0) {
-            const storeReps = storeNumber
-              ? salesReps.filter(r => (r.assigned_stores || []).includes(storeNumber))
-              : [];
-            const regionReps = region
-              ? salesReps.filter(r => r.region === region)
-              : [];
-            const eligible = storeReps.length > 0 ? storeReps : regionReps.length > 0 ? regionReps : salesReps;
-
-            const allLeads = await base44.asServiceRole.entities.Lead.list('-created_date', 500);
-            const repCounts = {};
-            eligible.forEach(r => { repCounts[r.email] = 0; });
-            allLeads.forEach(l => {
-              if (l.assigned_to_email && repCounts[l.assigned_to_email] !== undefined) {
-                repCounts[l.assigned_to_email]++;
-              }
-            });
-
-            const minRep = eligible.reduce((prev, curr) =>
-              (repCounts[curr.email] || 0) < (repCounts[prev.email] || 0) ? curr : prev
-            );
-            assignedEmail = minRep.email;
-            assignedName = minRep.full_name;
-            console.log(`Auto-assigned to ${assignedName} (${assignedEmail}) via store=${storeNumber}, region=${region}`);
-          }
+          const assignment = await autoAssignRep(base44, {
+            renovation_type: extracted.renovation_type || null,
+            store_number: extracted.store_number || null,
+            store_name: null,
+            region: extracted.region || null,
+          });
+          assignedEmail = assignment.rep_email || null;
+          assignedName = assignment.rep_name || null;
+          matchedRule = assignment.matched_rule;
+          console.log(`Auto-assigned to ${assignedName} (${assignedEmail}) via rule=${matchedRule}`);
         } catch (e) {
-          console.log('Auto-assignment failed:', e.message);
+          console.log('Auto-assignment failed:', (e as Error).message);
         }
 
         // Create the lead
