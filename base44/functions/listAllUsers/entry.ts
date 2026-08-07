@@ -5,7 +5,7 @@ Deno.serve(async (req) => {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me();
 
-    if (!['admin', 'sales_manager'].includes(user?.role)) {
+    if (!['admin', 'sales_manager', 'data_admin'].includes(user?.role)) {
       return Response.json({ error: 'Forbidden' }, { status: 403 });
     }
 

@@ -11,12 +11,13 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/components/ui/use-toast';
 import { Store, Plus, Trash2, Pencil, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useAllUsers } from '@/lib/useAllUsers';
 
 export default function StoreAssignmentManager() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  const { data: users = [] } = useQuery({ queryKey: ['users'], queryFn: () => base44.entities.User.list() });
+  const { data: users = [] } = useAllUsers();
   const { data: stores = [] } = useQuery({ queryKey: ['stores'], queryFn: () => base44.entities.StoreCatalog.list('store_number', 500) });
   const { data: assignments = [] } = useQuery({ queryKey: ['store-assignments'], queryFn: () => base44.entities.StoreAssignment.list('-created_date', 1000) });
 

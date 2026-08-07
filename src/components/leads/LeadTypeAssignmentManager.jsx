@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/use-toast';
 import { Tags, Plus, Trash2, Pencil } from 'lucide-react';
+import { useAllUsers } from '@/lib/useAllUsers';
 
 const DEFAULT_RENOVATION_TYPES = [
   '3PC Bathroom',
@@ -24,7 +25,7 @@ export default function LeadTypeAssignmentManager() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  const { data: users = [] } = useQuery({ queryKey: ['users'], queryFn: () => base44.entities.User.list() });
+  const { data: users = [] } = useAllUsers();
   const { data: renoSettings = [] } = useQuery({
     queryKey: ['appSettings', 'renovation_types'],
     queryFn: () => base44.entities.AppSettings.filter({ key: 'renovation_types' }),
