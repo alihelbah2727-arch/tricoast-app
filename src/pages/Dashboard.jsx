@@ -9,7 +9,6 @@ import {
   BarChart2, Wrench, ShieldCheck, Activity, ArrowRight, X, Eye,
   Target, Percent, Timer, BadgeCheck, Hammer
 } from 'lucide-react';
-import { Card } from '@/components/ui/card';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import SoldJobsProgress from '@/components/dashboard/SoldJobsProgress';
 
@@ -17,40 +16,59 @@ import { formatCurrency } from '@/lib/quoteUtils';
 import { format, subDays } from 'date-fns';
 import DateRangeFilter, { getDateBounds } from '@/components/shared/DateRangeFilter';
 
+const TONE_STYLES = {
+  emerald: { bar: 'from-emerald-400 to-teal-500', chip: 'bg-emerald-500/15 text-emerald-300' },
+  blue: { bar: 'from-sky-400 to-blue-500', chip: 'bg-blue-500/15 text-blue-300' },
+  amber: { bar: 'from-amber-400 to-orange-500', chip: 'bg-amber-500/15 text-amber-300' },
+  red: { bar: 'from-rose-400 to-red-500', chip: 'bg-red-500/15 text-red-300' },
+  slate: { bar: 'from-slate-400 to-slate-500', chip: 'bg-slate-500/15 text-slate-300' },
+  indigo: { bar: 'from-indigo-400 to-violet-500', chip: 'bg-indigo-500/15 text-indigo-300' },
+  teal: { bar: 'from-teal-400 to-emerald-500', chip: 'bg-teal-500/15 text-teal-300' },
+  violet: { bar: 'from-violet-400 to-purple-500', chip: 'bg-violet-500/15 text-violet-300' },
+  purple: { bar: 'from-fuchsia-400 to-purple-500', chip: 'bg-purple-500/15 text-purple-300' },
+  sky: { bar: 'from-sky-400 to-cyan-500', chip: 'bg-sky-500/15 text-sky-300' },
+  orange: { bar: 'from-orange-400 to-amber-500', chip: 'bg-orange-500/15 text-orange-300' },
+};
+const toneFromColor = (color = '') => {
+  const m = color.match(/bg-([a-z]+)-/);
+  return TONE_STYLES[m?.[1]] || TONE_STYLES.slate;
+};
+
 function StatCard({ label, value, sub, icon: Icon, color, to, onClick }) {
   const strVal = String(value);
-  const valueSizeClass = strVal.length > 12 ? 'text-xs' : strVal.length > 10 ? 'text-sm' : strVal.length > 7 ? 'text-base' : 'text-2xl';
+  const valueSizeClass = strVal.length > 12 ? 'text-xl' : strVal.length > 10 ? 'text-2xl' : strVal.length > 7 ? 'text-3xl' : 'text-4xl';
+  const t = toneFromColor(color);
   const content = (
-    <Card className={`p-4 flex items-center gap-3 hover:shadow-md transition-shadow ${to || onClick ? 'cursor-pointer' : ''}`}>
-      <div className={`p-2 rounded-lg ${color} shrink-0`}>
-        <Icon className="w-4 h-4" />
+    <div className={`relative rounded-2xl bg-[#16181E] border border-white/[0.06] p-5 overflow-hidden group hover:border-white/20 hover:-translate-y-0.5 transition-all duration-200 ${to || onClick ? 'cursor-pointer' : ''}`}>
+      <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${t.bar}`} />
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex-1 min-w-0">
+          <p className="text-[11px] text-slate-400 font-medium uppercase tracking-wider truncate">{label}</p>
+          <p className={`${valueSizeClass} font-bold mt-1.5 leading-none text-white truncate`}>{value}</p>
+          {sub && <p className="text-xs text-slate-500 mt-2 truncate">{sub}</p>}
+        </div>
+        <span className={`grid place-items-center w-10 h-10 rounded-xl shrink-0 ${t.chip}`}>
+          <Icon className="w-5 h-5" />
+        </span>
       </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide truncate">{label}</p>
-        <p className={`${valueSizeClass} font-bold mt-0.5 leading-tight truncate`}>{value}</p>
-        {sub && <p className="text-xs text-muted-foreground mt-0.5 truncate">{sub}</p>}
-      </div>
-      {(to || onClick) && <ArrowRight className="w-4 h-4 text-muted-foreground self-center shrink-0" />}
-    </Card>
+      {(to || onClick) && <ArrowRight className="absolute bottom-4 right-4 w-4 h-4 text-slate-600 group-hover:text-slate-300 transition-colors" />}
+    </div>
   );
-  if (to) return <Link to={to}>{content}</Link>;
-  if (onClick) return <div onClick={onClick}>{content}</div>;
+  if (to) return <Link to={to} className="block h-full">{content}</Link>;
+  if (onClick) return <div onClick={onClick} className="h-full">{content}</div>;
   return content;
 }
 
-function QuickLinkCard({ label, description, icon: Icon, to, color }) {
+function QuickLinkCard({ label, icon: Icon, to, color }) {
+  const t = toneFromColor(color);
   return (
-    <Link to={to}>
-      <Card className="p-4 flex items-center gap-3 hover:shadow-md transition-shadow cursor-pointer h-full">
-        <div className={`p-2 rounded-lg ${color} shrink-0`}>
+    <Link to={to} className="block">
+      <div className="rounded-xl bg-[#16181E] border border-white/[0.06] px-3.5 py-3 flex items-center gap-2.5 hover:border-white/20 hover:-translate-y-0.5 transition-all duration-200">
+        <span className={`grid place-items-center w-8 h-8 rounded-lg shrink-0 ${t.chip}`}>
           <Icon className="w-4 h-4" />
-        </div>
-        <div className="min-w-0">
-          <p className="text-sm font-semibold">{label}</p>
-          {description && <p className="text-xs text-muted-foreground mt-0.5 truncate">{description}</p>}
-        </div>
-        <ArrowRight className="w-3.5 h-3.5 text-muted-foreground ml-auto shrink-0" />
-      </Card>
+        </span>
+        <span className="text-sm font-medium text-slate-100 truncate">{label}</span>
+      </div>
     </Link>
   );
 }
@@ -343,7 +361,7 @@ export default function Dashboard() {
       {/* Executive KPIs — Admin only (not scheduling) */}
       {isAdmin && !isEstimator && (
         <section>
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Executive Pulse</h2>
+          <h2 className="flex items-center gap-2 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-4"><span className="w-1.5 h-1.5 rounded-full bg-primary" />Executive Pulse</h2>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard
               label="Lead Conversion"
@@ -384,7 +402,7 @@ export default function Dashboard() {
       {/* KPI Cards — Admin / Sales Manager / Data Admin */}
       {(isAdmin || isSalesManager || isDataAdmin) && (
         <section>
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">At a Glance</h2>
+          <h2 className="flex items-center gap-2 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-4"><span className="w-1.5 h-1.5 rounded-full bg-primary" />At a Glance</h2>
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
             {!isDataAdmin && (
               <StatCard
@@ -429,7 +447,7 @@ export default function Dashboard() {
       {/* Finance KPIs */}
       {isFinance && !isAdmin && (
         <section>
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">At a Glance</h2>
+          <h2 className="flex items-center gap-2 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-4"><span className="w-1.5 h-1.5 rounded-full bg-primary" />At a Glance</h2>
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
             <StatCard
               label="Revenue (30d)"
@@ -460,7 +478,7 @@ export default function Dashboard() {
       {/* Consultant KPIs — sales rep role */}
       {isSalesRep && (
         <section>
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">At a Glance</h2>
+          <h2 className="flex items-center gap-2 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-4"><span className="w-1.5 h-1.5 rounded-full bg-primary" />At a Glance</h2>
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
             <StatCard
               label="Sold Jobs"
@@ -516,8 +534,8 @@ export default function Dashboard() {
 
       {/* Quick Links */}
       <section>
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Quick Access</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <h2 className="flex items-center gap-2 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-4"><span className="w-1.5 h-1.5 rounded-full bg-primary" />Quick Access</h2>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
           {(isAdmin || isSalesManager || isFinance || isEstimator || isDataAdmin) && (
             <QuickLinkCard label="All Quotes" description="Full quotes table & search" icon={FileText} to="/quotes" color="bg-blue-100 text-blue-700" />
           )}
