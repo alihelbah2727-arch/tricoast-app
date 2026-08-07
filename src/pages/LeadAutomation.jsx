@@ -2,10 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import RepCapacityManager from '@/components/leads/RepCapacityManager';
-import StoreAssignmentManager from '@/components/leads/StoreAssignmentManager';
-import LeadTypeAssignmentManager from '@/components/leads/LeadTypeAssignmentManager';
+import RoutingRulesTabs from '@/components/leads/RoutingRulesTabs';
 import DuplicatesReview from '@/components/leads/DuplicatesReview';
-import { Workflow, Users, Store, Wrench, Copy } from 'lucide-react';
+import { Workflow, Users, Store, Copy } from 'lucide-react';
 
 export default function LeadAutomation() {
   const [currentUser, setCurrentUser] = useState(null);
@@ -39,13 +38,11 @@ export default function LeadAutomation() {
       <Tabs defaultValue="capacity" className="w-full">
         <TabsList>
           <TabsTrigger value="capacity" className="gap-2"><Users className="w-4 h-4" /> Rep Capacity</TabsTrigger>
-          <TabsTrigger value="stores" className="gap-2"><Store className="w-4 h-4" /> Store Routing</TabsTrigger>
-          <TabsTrigger value="types" className="gap-2"><Wrench className="w-4 h-4" /> Lead Type Routing</TabsTrigger>
+          <TabsTrigger value="routing" className="gap-2"><Store className="w-4 h-4" /> Routing Rules</TabsTrigger>
           <TabsTrigger value="duplicates" className="gap-2"><Copy className="w-4 h-4" /> Duplicates Review</TabsTrigger>
         </TabsList>
         <TabsContent value="capacity" className="mt-6"><RepCapacityManager /></TabsContent>
-        <TabsContent value="stores" className="mt-6"><StoreAssignmentManager /></TabsContent>
-        <TabsContent value="types" className="mt-6"><LeadTypeAssignmentManager /></TabsContent>
+        <TabsContent value="routing" className="mt-6"><RoutingRulesTabs /></TabsContent>
         <TabsContent value="duplicates" className="mt-6"><DuplicatesReview /></TabsContent>
       </Tabs>
     </div>
