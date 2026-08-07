@@ -66,7 +66,9 @@ export default function QuoteRow({
               <DropdownMenuItem onClick={() => navigate(`/quote/${q.id}`)}><FileText className="w-4 h-4 mr-2" /> Open</DropdownMenuItem>
               <DropdownMenuItem onClick={() => navigate(`/quote-preview/${q.id}`)}><Eye className="w-4 h-4 mr-2" /> Preview</DropdownMenuItem>
               <DropdownMenuItem onClick={() => duplicateMutation.mutate(q)}><Copy className="w-4 h-4 mr-2" /> Duplicate</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => addOnMutation.mutate(q)}><FileText className="w-4 h-4 mr-2" /> Add-on Contract</DropdownMenuItem>
+              {['Sold', 'Sold Paid in Full'].includes(q.status) && (
+                <DropdownMenuItem onClick={() => addOnMutation.mutate(q)}><FileText className="w-4 h-4 mr-2" /> Add-on Contract</DropdownMenuItem>
+              )}
               <DropdownMenuItem onClick={() => navigate(`/material-order/${q.id}`)}><Package className="w-4 h-4 mr-2" /> Material Order</DropdownMenuItem>
               {(isSalesRep || !['Sent', 'Sold', 'Sold Paid in Full'].includes(q.status) || q.is_active === false) && (
                 <DropdownMenuItem onClick={() => {
