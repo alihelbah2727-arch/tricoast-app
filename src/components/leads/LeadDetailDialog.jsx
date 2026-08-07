@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import {
   Phone, Mail, Calendar, MessageSquare, MapPin, UserCheck,
   Loader2, Send, PhoneCall, CalendarClock, Clock, ArrowRight,
-  User, FileText, ExternalLink, Image, Upload, Trash2, Paperclip, Download, ArrowUpRight, Hammer, Inbox, Copy, Check, KeyRound
+  User, FileText, ExternalLink, Image, Upload, Trash2, Paperclip, Download, ArrowUpRight, Hammer, Inbox, Copy, Check, KeyRound, Users2
 } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
@@ -21,6 +21,7 @@ import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 import { formatCurrency } from '@/lib/quoteUtils';
 import LeadProjectSummary from '@/components/leads/LeadProjectSummary';
+import LeadTeamNotes from '@/components/leads/LeadTeamNotes';
 
 const STATUS_COLORS = {
   New: 'bg-blue-50 text-blue-700',
@@ -129,6 +130,13 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
       return results.flat().sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
     },
     enabled: quoteIds.length > 0 && open,
+  });
+
+  // Internal team notes thread (kept separate from customer-facing communication logs)
+  const { data: teamNotes = [] } = useQuery({
+    queryKey: ['leadTeamNotes', lead?.id],
+    queryFn: () => base44.entities.LeadTeamNote.filter({ lead_id: lead.id }, 'created_date', 200),
+    enabled: !!lead?.id && open,
   });
 
   const handlePhotoUpload = async (e) => {
@@ -598,6 +606,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
             { key: 'attachments', label: 'Attachments', icon: <Paperclip className="w-3.5 h-3.5" />, badge: (lead.email_attachments || []).length },
             { key: 'documents', label: 'Documents', icon: <FileText className="w-3.5 h-3.5" />, badge: (lead.lead_documents || []).length },
             { key: 'emails', label: 'Email Thread', icon: <Inbox className="w-3.5 h-3.5" />, badge: allEmailLogs.length },
+            { key: 'team_notes', label: 'Team Notes', icon: <Users2 className="w-3.5 h-3.5" />, badge: teamNotes.length },
             { key: 'discussion', label: 'Discussion', icon: <MessageSquare className="w-3.5 h-3.5" />, badge: (lead.conversation || []).length },
           ].map(tab => (
             <button
@@ -623,6 +632,11 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
           {/* Project Overview */}
           {activeTab === 'overview' && (
             <LeadProjectSummary lead={lead} linkedCustomer={linkedCustomer} customerQuotes={customerQuotes} childLeads={childLeads} isParentLead={isParentLead} onClose={onClose} />
+          )}
+
+          {/* Team Notes — internal team thread (separate from customer-facing logs) */}
+          {activeTab === 'team_notes' && (
+            <LeadTeamNotes lead={lead} currentUser={currentUser} />
           )}
 
           {/* Activity Log */}
