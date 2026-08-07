@@ -133,7 +133,7 @@ export default function StoreAssignmentManager() {
                 <ChevronDown className="w-4 h-4 opacity-50 shrink-0" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-[280px] p-0" align="start">
+            <PopoverContent className="w-[280px] p-0" align="start" onFocusOutside={(e) => e.preventDefault()}>
               <div className="flex items-center justify-between border-b px-3 py-2">
                 <span className="text-xs font-medium">{addStores.length} selected</span>
                 <Button variant="ghost" size="sm" className="h-6 text-xs px-2" onClick={() => setAddStores([])} disabled={!addStores.length}>Clear</Button>
