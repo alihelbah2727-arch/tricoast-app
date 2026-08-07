@@ -19,6 +19,7 @@ import VendorPOView from '@/components/materialorders/VendorPOView';
 import MaterialOrderHistory from '@/components/materialorders/MaterialOrderHistory';
 import MaterialOrderActivitySummary from '@/components/materialorders/MaterialOrderActivitySummary';
 import SendMaterialRow from '@/components/materialorders/SendMaterialRow';
+import PreviouslySentPOs from '@/components/materialorders/PreviouslySentPOs';
 
 const PO_TYPES = [
   { key: 'finished', label: 'Finished Materials PO', icon: Hammer, description: 'Material allowances & products from the quote' },
@@ -772,6 +773,7 @@ export default function MaterialOrder() {
             <DialogTitle>Send Purchase Order to Vendor</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 py-2">
+            <PreviouslySentPOs quoteId={id} />
             <div>
               <Label className="text-xs text-muted-foreground mb-1.5 block">Select Vendor (optional)</Label>
               <Select value={selectedVendorId} onValueChange={handleVendorSelect}>
