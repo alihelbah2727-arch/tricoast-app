@@ -227,17 +227,6 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
     afsCreatingRef.current = true;
     setCreatingAddon(true);
     try {
-      // Check if an AFS Add-on already exists for this quote
-      const existingAddons = await base44.entities.Quote.filter({ parent_quote_id: quoteId });
-      const existingAfsAddon = existingAddons.find(q => q.renovation_type === 'AFS Add-on');
-      if (existingAfsAddon) {
-        toast(`AFS Add-on contract already exists for this quote`, {
-          description: `Quote ${existingAfsAddon.quote_number || ''} · $${(existingAfsAddon.total || 0).toFixed(2)} · ${existingAfsAddon.status || ''}`,
-          action: { label: 'View', onClick: () => window.open(`/quote/${existingAfsAddon.id}`, '_blank') },
-        });
-        return;
-      }
-
       const taxRate = parentQuote.tax_rate || 13;
       const totalDiff = afsItems.reduce((sum, item) => {
         const qty = item.quantity || 1;
@@ -254,31 +243,54 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
         const diffSign = diff >= 0 ? '+' : '-';
         return `${item.material} (${item.sku || ''}): Original $${originalVal.toFixed(2)}, AFS $${afsTotal.toFixed(2)}, Diff ${diffSign}$${Math.abs(diff).toFixed(2)}`;
       });
-      const addonQuote = await base44.entities.Quote.create({
-        quote_number: generateQuoteNumber(),
-        parent_quote_id: quoteId,
-        customer_id: parentQuote.customer_id || '',
-        customer_name: parentQuote.customer_name || '',
-        customer_email: parentQuote.customer_email || '',
-        customer_phone: parentQuote.customer_phone || '',
-        customer_address: parentQuote.customer_address || '',
-        store_number: parentQuote.store_number || '',
-        store_name: parentQuote.store_name || '',
-        district: parentQuote.district || '',
-        region: parentQuote.region || '',
-        sales_rep_name: parentQuote.sales_rep_name || '',
-        sales_rep_email: parentQuote.sales_rep_email || '',
-        renovation_type: 'AFS Add-on',
-        quote_date: new Date().toISOString().split('T')[0],
-        status: 'Pending',
-        tax_rate: taxRate,
-        service_total: totalDiff,
-        material_total: 0,
-        subtotal: totalDiff,
-        tax_amount: taxAmount,
-        total,
-        notes: `AFS Add-on:\n${notesLines.join('\n')}`,
-      });
+
+      // Reuse the existing AFS Add-on if one already exists for this quote — refresh its
+      // line items + total so the contract always reflects the current AFS values entered.
+      const existingAddons = await base44.entities.Quote.filter({ parent_quote_id: quoteId });
+      const existingAfsAddon = existingAddons.find(q => q.renovation_type === 'AFS Add-on');
+      let addonQuote;
+      if (existingAfsAddon) {
+        // Wipe the old AFS line items before rebuilding so updated values replace (never accumulate)
+        const oldLines = await base44.entities.ServiceLineItem.filter({ quote_id: existingAfsAddon.id });
+        await Promise.all(oldLines.map(s => base44.entities.ServiceLineItem.delete(s.id).catch(() => {})));
+        await base44.entities.Quote.update(existingAfsAddon.id, {
+          quote_date: new Date().toISOString().split('T')[0],
+          tax_rate: taxRate,
+          service_total: totalDiff,
+          material_total: 0,
+          subtotal: totalDiff,
+          tax_amount: taxAmount,
+          total,
+          notes: `AFS Add-on:\n${notesLines.join('\n')}`,
+        });
+        addonQuote = existingAfsAddon;
+      } else {
+        addonQuote = await base44.entities.Quote.create({
+          quote_number: generateQuoteNumber(),
+          parent_quote_id: quoteId,
+          customer_id: parentQuote.customer_id || '',
+          customer_name: parentQuote.customer_name || '',
+          customer_email: parentQuote.customer_email || '',
+          customer_phone: parentQuote.customer_phone || '',
+          customer_address: parentQuote.customer_address || '',
+          store_number: parentQuote.store_number || '',
+          store_name: parentQuote.store_name || '',
+          district: parentQuote.district || '',
+          region: parentQuote.region || '',
+          sales_rep_name: parentQuote.sales_rep_name || '',
+          sales_rep_email: parentQuote.sales_rep_email || '',
+          renovation_type: 'AFS Add-on',
+          quote_date: new Date().toISOString().split('T')[0],
+          status: 'Pending',
+          tax_rate: taxRate,
+          service_total: totalDiff,
+          material_total: 0,
+          subtotal: totalDiff,
+          tax_amount: taxAmount,
+          total,
+          notes: `AFS Add-on:\n${notesLines.join('\n')}`,
+        });
+      }
       // Create one service line item per AFS material
       await Promise.all(afsItems.map(item => {
         const qty = item.quantity || 1;
@@ -301,7 +313,8 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
         });
       }));
       queryClient.invalidateQueries({ queryKey: ['quotes'] });
-      toast.success(`AFS add-on contract created (${afsItems.length} item${afsItems.length > 1 ? 's' : ''}) · Net: $${total.toFixed(2)}`, {
+      const action = existingAfsAddon ? 'updated' : 'created';
+      toast.success(`AFS add-on contract ${action} (${afsItems.length} item${afsItems.length > 1 ? 's' : ''}) · Net: $${total.toFixed(2)}`, {
         action: { label: 'View', onClick: () => window.open(`/quote/${addonQuote.id}`, '_blank') },
       });
     } catch (e) {
