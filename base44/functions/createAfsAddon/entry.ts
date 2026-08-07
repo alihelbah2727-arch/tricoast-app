@@ -7,7 +7,7 @@ export default async function(req) {
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await req.json();
-    let { quoteId, taxRate, afsItems, parentQuote } = body || {};
+    const { quoteId, taxRate, afsItems, parentQuote } = body || {};
     if (!quoteId || quoteId === 'new') return Response.json({ error: 'quoteId required' }, { status: 400 });
     if (!Array.isArray(afsItems) || afsItems.length === 0) return Response.json({ error: 'No AFS items provided' }, { status: 400 });
 
@@ -28,16 +28,6 @@ export default async function(req) {
       const diff = afsTotal - originalVal;
       return { qty, originalVal, afsTotal, diff };
     };
-    // Dedupe AFS items by material+sku so duplicate parent material rows can't produce duplicate adjustment lines
-    {
-      const seen = new Set();
-      afsItems = afsItems.filter((it) => {
-        const key = `${it.material}__${it.sku || ''}`;
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      });
-    }
     const totalDiff = afsItems.reduce((sum, it) => sum + compute(it).diff, 0);
     const taxAmount = totalDiff * (rate / 100);
     const total = totalDiff + taxAmount;
@@ -65,9 +55,8 @@ export default async function(req) {
     let addonId;
     let action;
     if (existing) {
-      // Clear prior adjustment lines cleanly so re-editing never leaves stale/orphaned lines.
-      // deleteMany is a single bulk op (more reliable than parallel single deletes whose errors were swallowed).
-      await base44.asServiceRole.entities.ServiceLineItem.deleteMany({ quote_id: existing.id });
+      const oldLines = await base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id: existing.id });
+      await Promise.all(oldLines.map((s) => base44.asServiceRole.entities.ServiceLineItem.delete(s.id).catch(() => {})));
       await base44.asServiceRole.entities.Quote.update(existing.id, { ...shared, quote_date: today });
       addonId = existing.id;
       action = 'updated';
