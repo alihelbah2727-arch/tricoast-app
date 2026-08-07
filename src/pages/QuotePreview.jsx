@@ -65,10 +65,7 @@ export default function QuotePreview() {
     queryFn: () => base44.entities.ScopeLineItem.filter({ quote_id: id }),
   });
 
-  const { data: dependencies = [] } = useQuery({
-    queryKey: ['serviceDependencies'],
-    queryFn: () => base44.entities.ServiceDependency.filter({ is_active: true }),
-  });
+
 
   // Fetch Services entity to map service_number → line_item_name
   const { data: catalogData = [] } = useQuery({
@@ -274,14 +271,7 @@ export default function QuotePreview() {
     return map;
   }, [catalogData]);
 
-  // Set of service_numbers that are dependents (add-ons) and should be hidden from the scope view.
-  const dependentServiceNumbers = useMemo(() => {
-    return new Set(dependencies.map(d => String(d.service_number)));
-  }, [dependencies]);
 
-  const getDependentLineItemNames = (_serviceList) => {
-    return new Set();
-  };
 
   // For merged quotes, use stored totals (condo charge is a sum of source quotes, not recalculable).
   // For regular quotes, recalculate fresh from live service/material data.
@@ -351,8 +341,6 @@ export default function QuotePreview() {
       .filter(s => {
         if (!s.line_item_name || s.line_item_name === 'Plumbing Minimum Labour Fee' || s.is_optional) return false;
         if (!s.category && !s.service_type && !s.is_custom) return false;
-        // Only suppress via dependency if the item has an explicit service_number stored on it
-        if (s.service_number && dependentServiceNumbers.has(String(s.service_number))) return false;
         return true;
       })
       .sort((a, b) => {
@@ -639,8 +627,6 @@ export default function QuotePreview() {
     .filter(s => {
       if (!s.line_item_name || s.line_item_name === 'Plumbing Minimum Labour Fee' || s.is_optional) return false;
       if (!s.category && !s.service_type && !s.is_custom) return false;
-      // Only suppress via dependency if the item has an explicit service_number stored on it
-      if (s.service_number && dependentServiceNumbers.has(String(s.service_number))) return false;
       return true;
       })
       .sort((a, b) => {

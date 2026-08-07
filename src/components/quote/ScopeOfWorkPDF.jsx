@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+
 import { Button } from '@/components/ui/button';
 import { FileText } from 'lucide-react';
 import { CONSTRUCTION_ORDER, formatCurrency } from '@/lib/quoteUtils';
@@ -15,19 +14,10 @@ const getTaxLabel = (region) => {
 export default function ScopeOfWorkPDF({ quote, services, materials }) {
   const [notesPlacement, setNotesPlacement] = useState('Bottom');
 
-  const { data: dependencies = [] } = useQuery({
-    queryKey: ['serviceDependencies'],
-    queryFn: () => base44.entities.ServiceDependency.filter({ is_active: true }),
-  });
-
-  // Set of service_numbers that are dependents (should be hidden from SOW PDF)
-  const dependentServiceNumbers = new Set(dependencies.map(d => String(d.service_number)));
-
   const generatePDF = () => {
-    // Valid services grouped by service_type (exclude optional items and dependent services)
+    // Valid services grouped by service_type (exclude optional items)
     const validServices = services
-      .filter(s => s.service_type && s.line_item_name && !s.is_optional &&
-        !(s.service_number && dependentServiceNumbers.has(String(s.service_number))))
+      .filter(s => s.service_type && s.line_item_name && !s.is_optional)
       .sort((a, b) => {
         const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
         const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
