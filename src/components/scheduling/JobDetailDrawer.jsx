@@ -165,6 +165,30 @@ export default function JobDetailDrawer({ quote, onClose }) {
     enabled: !!quoteId,
   });
 
+  // Home Depot order attachments stored on linked MaterialOrder records
+  const { data: hdOrderAttachments = [] } = useQuery({
+    queryKey: ['drawer-hd-attachments', quoteId, quote?.quote_number],
+    queryFn: async () => {
+      const [byQid, byNum] = await Promise.all([
+        base44.entities.MaterialOrder.filter({ quote_id: quoteId }),
+        quote?.quote_number ? base44.entities.MaterialOrder.filter({ order_number: quote.quote_number }) : Promise.resolve([]),
+      ]);
+      const seen = new Set();
+      const all = [];
+      [...byQid, ...byNum].forEach(mo => {
+        (mo.hd_order_attachments || []).forEach(att => {
+          if (!att?.url) return;
+          const key = att.url + '|' + (att.name || '') + '|' + (att.section || '');
+          if (seen.has(key)) return;
+          seen.add(key);
+          all.push({ url: att.url, name: att.name || att.url, section: att.section });
+        });
+      });
+      return all;
+    },
+    enabled: !!quoteId,
+  });
+
   const { data: warranties = [] } = useQuery({
     queryKey: ['drawer-warranties', quoteId, quote?.quote_number],
     queryFn: async () => {
@@ -722,7 +746,8 @@ export default function JobDetailDrawer({ quote, onClose }) {
               ...(lead?.project_photo_urls || []).map(url => ({ url, name: 'Lead Photo' })),
             ];
             const quotePhotos = attachments.map(a => ({ url: a.file_url || a.url, name: a.file_name || a.label || 'Attachment' }));
-            const allPhotos = [...leadPhotos, ...quotePhotos].filter(p => p.url);
+            const poInfoFiles = hdOrderAttachments.map(a => ({ url: a.url, name: `PO Info · ${a.name || 'HD Order Doc'}` }));
+            const allPhotos = [...leadPhotos, ...quotePhotos, ...poInfoFiles].filter(p => p.url);
             if (allPhotos.length === 0) return null;
             return (
               <Section title={`Photos & Drawings (${allPhotos.length})`} icon={Image} defaultOpen={false}>
