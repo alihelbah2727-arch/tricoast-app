@@ -20,7 +20,8 @@ import UpcomingActivities from '@/components/leads/UpcomingActivities';
 import LeadsSummaryCard from '@/components/leads/LeadsSummaryCard';
 import NewQuoteDialog from '@/components/quote/NewQuoteDialog';
 import LeadsAnalytics from '@/components/leads/LeadsAnalytics';
-import { BarChart2 } from 'lucide-react';
+import RegionDashboard from '@/components/leads/RegionDashboard';
+import { BarChart2, MapPin } from 'lucide-react';
 
 const DEFAULT_RENOVATION_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
 const SOURCES = ['Walk-in', 'Phone', 'Online', 'Home Depot', 'Referral', 'Other'];
@@ -520,6 +521,16 @@ export default function Leads() {
             >
               <BarChart2 className="w-3.5 h-3.5" /> Analytics
             </button>
+            {isAdmin && (
+              <button
+                onClick={() => setActiveView('regions')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+                  activeView === 'regions' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                <MapPin className="w-3.5 h-3.5" /> Regions
+              </button>
+            )}
           </div>
           {isAdmin && (
             <Button variant="outline" onClick={() => setShowImport(true)} className="gap-2">
@@ -538,6 +549,11 @@ export default function Leads() {
       {/* Analytics View */}
       {activeView === 'analytics' && (
         <LeadsAnalytics leads={leads} salesReps={salesReps} isAdmin={isAdmin || isDataAdmin} showRepPerformance={isAdmin} />
+      )}
+
+      {/* Regions View */}
+      {activeView === 'regions' && isAdmin && (
+        <RegionDashboard leads={leads} quotes={allQuotes} salesReps={salesReps} />
       )}
 
       {/* Calendar View */}
