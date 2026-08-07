@@ -13,7 +13,7 @@ import {
   format, isSameDay, isSameMonth, isToday, addMonths, subMonths
 } from 'date-fns';
 
-const ALLOWED_ROLES = ['admin', 'finance', 'scheduling', 'po_orderer', 'project_manager'];
+const ALLOWED_ROLES = ['admin', 'finance', 'scheduling', 'po_orderer', 'project_manager', 'data_admin'];
 
 const EVENT_TYPES = {
   site_visit:        { label: 'Site Visit',        dot: 'bg-blue-500',    chip: 'bg-blue-50 text-blue-700',    icon: Clock },

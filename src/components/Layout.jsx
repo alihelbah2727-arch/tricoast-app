@@ -107,7 +107,7 @@ export default function Layout() {
 
   const filterItem = (item) => {
     if (!item) return false;
-    if (item.masterCalendar && !isAdmin && !isFinance && !isScheduling && !isPOOrderer && !isProjectManager) return false;
+    if (item.masterCalendar && !isAdmin && !isFinance && !isScheduling && !isPOOrderer && !isProjectManager && !isDataAdmin) return false;
     if (item.masterCalendar) return true;
     if (item.adminOnly && !isAdmin) return false;
     if (item.hideFromAdmin && isAdmin) return false;
