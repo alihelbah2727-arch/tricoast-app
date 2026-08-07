@@ -49,16 +49,13 @@ Deno.serve(async (req) => {
       return Response.json({ skipped: `Material ratio ${(ratio * 100).toFixed(1)}% is within threshold` });
     }
 
-    // Avoid re-flagging: once a quote is already flagged, only re-notify if the material
-    // ratio has meaningfully changed (avoids duplicate floods from rapid autosaves).
-    if (data.documentation_status === 'flagged' && old_data?.documentation_status === 'flagged') {
-      const oldSubtotalBeforeMarkup = Math.max(((old_data?.subtotal || 0) - (old_data?.materials_markup || 0)), 1);
-      const oldRatio = (old_data?.material_total || 0) / oldSubtotalBeforeMarkup;
-      // Only re-notify if the ratio crossed the threshold again by at least 2 percentage points
-      // compared to the previously-notified state (prevents churn from sub-cent recalculations)
-      if (Math.abs(ratio - oldRatio) < 0.02) {
-        return Response.json({ skipped: 'Already flagged and ratio change is negligible (<2pp)' });
-      }
+    // Avoid re-flagging floods on rapid autosaves: only re-notify when the ratio
+    // is meaningfully different (>=2pp) from the prior update. Decoupled from
+    // documentation_status so high-material-cost alerts no longer touch the docs flag.
+    const oldSubtotalBeforeMarkup = Math.max(((old_data?.subtotal || 0) - (old_data?.materials_markup || 0)), 1);
+    const oldRatio = (old_data?.material_total || 0) / oldSubtotalBeforeMarkup;
+    if (oldRatio >= MATERIAL_COST_THRESHOLD && Math.abs(ratio - oldRatio) < 0.02) {
+      return Response.json({ skipped: 'Material ratio change is negligible (<2pp); no re-notify' });
     }
 
     const quoteNumber = data.quote_number || 'N/A';
@@ -69,12 +66,6 @@ Deno.serve(async (req) => {
     const materialFmt = `$${materialTotal.toFixed(2)}`;
     const subtotalFmt = `$${subtotalBeforeMarkup.toFixed(2)}`;
     const totalFmt = `$${(data.total || 0).toFixed(2)}`;
-
-    // Flag the quote
-    await base44.asServiceRole.entities.Quote.update(data.id, {
-      documentation_status: 'flagged',
-      documentation_notes: `⚠️ Auto-flagged: Material/product cost (${materialFmt}) is ${pct}% of subtotal excl. markup (${subtotalFmt}), exceeding the 30% threshold. Finance & Admin review required.`,
-    });
 
     // Get Finance and Admin users
     const allUsers = await base44.asServiceRole.entities.User.list();
