@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import RepCapacityManager from '@/components/leads/RepCapacityManager';
 import StoreAssignmentManager from '@/components/leads/StoreAssignmentManager';
+import LeadTypeAssignmentManager from '@/components/leads/LeadTypeAssignmentManager';
 import { Workflow } from 'lucide-react';
 
 export default function LeadAutomation() {
@@ -34,6 +35,7 @@ export default function LeadAutomation() {
       </div>
       <RepCapacityManager />
       <StoreAssignmentManager />
+      <LeadTypeAssignmentManager />
     </div>
   );
 }

@@ -188,6 +188,12 @@ export default function Leads() {
     queryFn: () => base44.entities.StoreAssignment.list('-created_date', 1000),
   });
 
+  // Lead type → rep routing (Lead Automation)
+  const { data: leadTypeAssignments = [] } = useQuery({
+    queryKey: ['lead-type-assignments'],
+    queryFn: () => base44.entities.LeadTypeAssignment.list('-created_date', 1000),
+  });
+
   const OPEN_ASSIGN_STATUSES = ['New', 'In Progress', 'On Hold', 'Pending', 'Sent'];
   const openCountByRep = useMemo(() => {
     const m = {};
@@ -210,9 +216,9 @@ export default function Leads() {
 
   const selectedLead = selectedLeadId ? (leads.find(l => l.id === selectedLeadId) || null) : null;
 
-  // Auto-assign: respect Lead Automation rules (active, leave windows, max open leads)
-  // and store → rep routing; fall back to active rep with the lightest load.
-  const autoAssign = (region, storeNumber) => {
+  // Auto-assign: respect Lead Automation rules (active, leave windows, max open leads),
+  // store → rep routing, and lead-type → rep routing; fall back to active rep with the lightest load.
+  const autoAssign = (region, storeNumber, renovationType) => {
     if (!salesReps.length) return { email: '', name: '' };
 
     const cfgByRep = {};
@@ -237,17 +243,27 @@ export default function Leads() {
       return (openCountByRep[email] || 0) < cfg.max_open_leads;
     };
 
+    const eligible = (r) => r.email && isAvailable(r.email) && hasCapacity(r.email);
+
     // 1. Reps explicitly routed to this store via StoreAssignment
     const routedRepEmails = storeNumber
       ? storeAssignments.filter(a => a.store_number === storeNumber).map(a => a.rep_email)
       : [];
     const routedReps = routedRepEmails.length
-      ? salesReps.filter(r => routedRepEmails.includes(r.email) && isAvailable(r.email) && hasCapacity(r.email))
+      ? salesReps.filter(r => routedRepEmails.includes(r.email) && eligible(r))
       : [];
 
-    // 2. Fallback: all available reps with capacity
-    const eligibleReps = salesReps.filter(r => r.email && isAvailable(r.email) && hasCapacity(r.email));
-    const pool = routedReps.length > 0 ? routedReps : eligibleReps;
+    // 2. Reps routed to this lead type via LeadTypeAssignment (when store routing yields no one)
+    const typedRepEmails = renovationType
+      ? leadTypeAssignments.filter(a => a.renovation_type === renovationType).map(a => a.rep_email)
+      : [];
+    const typedReps = routedReps.length === 0 && typedRepEmails.length
+      ? salesReps.filter(r => typedRepEmails.includes(r.email) && eligible(r))
+      : [];
+
+    // 3. Fallback: all available reps with capacity
+    const eligibleReps = salesReps.filter(eligible);
+    const pool = routedReps.length > 0 ? routedReps : (typedReps.length > 0 ? typedReps : eligibleReps);
     if (pool.length === 0) return { email: '', name: '' };
 
     // Pick the rep with the fewest open leads
@@ -365,7 +381,7 @@ export default function Leads() {
 
   const handleStoreChange = (storeNum) => {
     const store = stores.find(s => s.store_number === storeNum);
-    const assigned = autoAssign(form.region, storeNum);
+    const assigned = autoAssign(form.region, storeNum, form.renovation_type);
     setForm(p => ({
       ...p,
       store_number: storeNum,
@@ -376,10 +392,20 @@ export default function Leads() {
   };
 
   const handleRegionChange = (region) => {
-    const assigned = autoAssign(region, form.store_number);
+    const assigned = autoAssign(region, form.store_number, form.renovation_type);
     setForm(p => ({
       ...p,
       region,
+      assigned_to_email: assigned.email,
+      assigned_to_name: assigned.name,
+    }));
+  };
+
+  const handleRenoTypeChange = (renovationType) => {
+    const assigned = autoAssign(form.region, form.store_number, renovationType);
+    setForm(p => ({
+      ...p,
+      renovation_type: renovationType,
       assigned_to_email: assigned.email,
       assigned_to_name: assigned.name,
     }));
@@ -868,7 +894,7 @@ export default function Leads() {
               </div>
               <div>
                 <Label>Renovation Type</Label>
-                <Select value={form.renovation_type} onValueChange={v => setForm(p => ({ ...p, renovation_type: v }))}>
+                <Select value={form.renovation_type} onValueChange={handleRenoTypeChange}>
                   <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
                   <SelectContent>
                     {RENOVATION_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}

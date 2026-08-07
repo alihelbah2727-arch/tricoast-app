@@ -1,0 +1,41 @@
+{
+  "name": "LeadTypeAssignment",
+  "type": "object",
+  "description": "Maps a lead type (renovation type) to the sales rep responsible for it. Used by lead auto-assignment to route new leads to the correct rep based on the lead's renovation_type, as a complement to store-based routing.",
+  "properties": {
+    "renovation_type": {
+      "type": "string",
+      "description": "Renovation / lead type this assignment routes (matches Lead.renovation_type enum)"
+    },
+    "rep_email": {
+      "type": "string",
+      "description": "Sales rep email leads of this type should be assigned to"
+    },
+    "rep_name": {
+      "type": "string",
+      "description": "Rep display name snapshot"
+    }
+  },
+  "required": [
+    "renovation_type",
+    "rep_email"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": true,
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
