@@ -28,7 +28,9 @@ export default function DailyBriefingSummary() {
   const { data: materialLogs = [] } = useQuery({
     queryKey: ['purchasing-action-material-logs'],
     queryFn: () => base44.entities.MaterialLineItemLog.list('-created_date', 2000),
-    staleTime: 60000,
+    staleTime: 0,
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
   });
 
   const today = new Date();
