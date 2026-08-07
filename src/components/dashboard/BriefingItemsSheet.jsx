@@ -24,7 +24,7 @@ export default function BriefingItemsSheet({ open, onClose, title, items = [], t
     } else if (type === 'lead' || type === 'newLeadsToday' || type === 'siteVisitsToday' || type === 'staleLeads' || type === 'inProgressLeads') {
       navigate('/leads');
       onClose();
-    } else if (type === 'materialOrder' || type === 'incompletePOs' || type === 'deliveriesToday') {
+    } else if (type === 'materialOrder' || type === 'incompletePOs' || type === 'deliveriesToday' || type === 'editedQuotes') {
       navigate(`/material-order/${item.id}`);
       onClose();
     } else if (type === 'overdueLineItem') {

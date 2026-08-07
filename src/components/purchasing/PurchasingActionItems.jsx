@@ -5,10 +5,12 @@ import { format, isToday, isPast, parseISO } from 'date-fns';
 import {
   AlertTriangle, CheckCircle2, Clock, Package, Truck,
   ChevronDown, ChevronRight, Zap, ExternalLink, ClipboardList,
-  Edit, CheckCheck, ArrowRight, Loader2
+  Edit, CheckCheck, ArrowRight, Loader2, PencilLine
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { computeEditedSoldQuotes } from '@/lib/editedSoldQuotes';
+import { format as fmtDate, parseISO as fmtParseISO } from 'date-fns';
 
 const isMaterialComplete = (m) =>
   m.material && m.material.trim() !== '' &&
@@ -91,6 +93,12 @@ export default function PurchasingActionItems({ onTabChange }) {
     staleTime: 60000,
   });
 
+  const { data: materialLogs = [] } = useQuery({
+    queryKey: ['purchasing-action-material-logs'],
+    queryFn: () => base44.entities.MaterialLineItemLog.list('-created_date', 2000),
+    staleTime: 60000,
+  });
+
   // --- Compute action items ---
 
   // 1. Overdue POs (sent/partial, past expected delivery)
@@ -146,6 +154,12 @@ export default function PurchasingActionItems({ onTabChange }) {
   const pendingDeliveries = useMemo(() =>
     orders.filter(o => o.status === 'sent' || o.status === 'partial').slice(0, 8),
     [orders]
+  );
+
+  // 6. Materials edited on a sold job since it was sold
+  const editedSoldQuotes = useMemo(
+    () => computeEditedSoldQuotes(quotes, materialLogs),
+    [quotes, materialLogs]
   );
 
   const markArrived = async (orderId) => {
@@ -219,6 +233,19 @@ export default function PurchasingActionItems({ onTabChange }) {
       badgeColor: 'bg-slate-100 text-slate-600',
       actions: [
         { label: 'Edit & Send', icon: Edit, to: `/material-order-edit/${o.id}`, className: 'bg-primary/10 text-primary hover:bg-primary/20' },
+      ],
+    })),
+    ...editedSoldQuotes.map(({ quote: q, count, latest }) => ({
+      id: `edited-${q.id}`,
+      icon: PencilLine,
+      iconBg: 'bg-purple-50',
+      iconColor: 'text-purple-700',
+      label: `Materials edited — ${q.customer_name}`,
+      sub: `${count} change${count !== 1 ? 's' : ''} since sold${latest ? ` · last ${fmtDate(fmtParseISO(latest), 'MMM d')}` : ''} · ${q.quote_number}`,
+      badge: `${count} edit${count !== 1 ? 's' : ''}`,
+      badgeColor: 'bg-purple-100 text-purple-700',
+      actions: [
+        { label: 'Review', icon: ArrowRight, to: `/material-order/${q.id}`, className: 'bg-purple-50 text-purple-700 hover:bg-purple-100' },
       ],
     })),
   ];

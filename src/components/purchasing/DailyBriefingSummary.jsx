@@ -2,9 +2,10 @@ import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
-import { ClipboardList, AlertTriangle, CheckCircle2, Package, TrendingUp } from 'lucide-react';
+import { ClipboardList, AlertTriangle, CheckCircle2, Package, TrendingUp, PencilLine } from 'lucide-react';
 import { format, isToday, isPast, parseISO } from 'date-fns';
 import BriefingItemsSheet from '@/components/dashboard/BriefingItemsSheet';
+import { computeEditedSoldQuotes } from '@/lib/editedSoldQuotes';
 
 export default function DailyBriefingSummary() {
   const [sheet, setSheet] = useState(null);
@@ -22,6 +23,12 @@ export default function DailyBriefingSummary() {
   const { data: materialOrders = [] } = useQuery({
     queryKey: ['materialOrders-briefing'],
     queryFn: () => base44.entities.MaterialOrder.list('-created_date', 500),
+  });
+
+  const { data: materialLogs = [] } = useQuery({
+    queryKey: ['purchasing-action-material-logs'],
+    queryFn: () => base44.entities.MaterialLineItemLog.list('-created_date', 2000),
+    staleTime: 60000,
   });
 
   const today = new Date();
@@ -73,6 +80,8 @@ export default function DailyBriefingSummary() {
       .slice(0, 3)
       .map(([store, { count, total }]) => ({ store, count, total }));
 
+    const editedSoldQuotes = computeEditedSoldQuotes(soldQuotes, materialLogs);
+
     return {
       stats: {
         totalOrders: soldQuotes.length,
@@ -82,6 +91,7 @@ export default function DailyBriefingSummary() {
         completePOs: completePOs.length,
         arrivedToday: arrivedToday.length,
         pendingDelivery: pendingDelivery.length,
+        editedJobs: editedSoldQuotes.length,
         topStores,
       },
       itemLists: {
@@ -91,9 +101,10 @@ export default function DailyBriefingSummary() {
         pendingDelivery,
         allSoldQuotes: soldQuotes,
         overdueOnline,
+        editedSoldQuotes: editedSoldQuotes.map(e => e.quote),
       },
     };
-  }, [quotes, materials, materialOrders, today]);
+  }, [quotes, materials, materialOrders, materialLogs, today]);
 
   function openSheet(title, key, type) {
     setSheet({ title, items: itemLists[key] || [], type });
@@ -147,6 +158,19 @@ export default function DailyBriefingSummary() {
               <span className="text-xs font-medium text-muted-foreground">Complete POs</span>
             </div>
             <p className="text-xl font-bold text-emerald-600">{stats.completePOs}/{stats.incompletePOs + stats.completePOs}</p>
+          </div>
+
+          <div
+            className={`p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-all ${stats.editedJobs > 0 ? 'hover:border-purple-400 border-purple-200' : 'hover:border-muted-foreground/30'}`}
+            onClick={() => openSheet('Materials Edited Since Sold', 'editedSoldQuotes', 'editedQuotes')}
+          >
+            <div className="flex items-center gap-2 mb-1">
+              <PencilLine className={`w-4 h-4 ${stats.editedJobs > 0 ? 'text-purple-700' : 'text-muted-foreground'}`} />
+              <span className="text-xs font-medium text-muted-foreground">Materials Edited</span>
+            </div>
+            <p className={`text-xl font-bold ${stats.editedJobs > 0 ? 'text-purple-700' : 'text-foreground'}`}>
+              {stats.editedJobs} job{stats.editedJobs !== 1 ? 's' : ''}
+            </p>
           </div>
         </div>
 
