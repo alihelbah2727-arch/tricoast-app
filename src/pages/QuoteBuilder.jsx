@@ -386,7 +386,11 @@ export default function QuoteBuilder() {
       // Delete old service lines in parallel, then create new ones in parallel
       const validServices = serviceItems.filter(s => s.line_item_name && s.line_item_name.trim() !== '');
       if (!isNew) {
-        await Promise.all(existingServices.map(s => base44.entities.ServiceLineItem.delete(s.id).catch(() => {})));
+        // Delete ALL current service lines for this quote straight from the DB (not the
+        // potentially-stale cached existingServices snapshot) so a stale cache can never
+        // leave rows behind and re-create duplicates on re-save.
+        const currentServices = await base44.entities.ServiceLineItem.filter({ quote_id: id });
+        await Promise.all(currentServices.map(s => base44.entities.ServiceLineItem.delete(s.id).catch(() => {})));
       }
       const savedServices = await Promise.all(validServices.map(s => {
         const { _key, id: sid, created_date, updated_date, created_by, ...sData } = s;
@@ -398,7 +402,11 @@ export default function QuoteBuilder() {
       // Delete old material lines in parallel, then create new ones in parallel
       const validMaterials = materialItems.filter(m => m.material);
       if (!isNew) {
-        await Promise.all(existingMaterials.map(m => base44.entities.MaterialLineItem.delete(m.id).catch(() => {})));
+        // Delete ALL current material lines for this quote straight from the DB (not the
+        // potentially-stale cached existingMaterials snapshot) so a stale cache can never
+        // leave rows behind and re-create duplicates on re-save.
+        const currentMaterials = await base44.entities.MaterialLineItem.filter({ quote_id: id });
+        await Promise.all(currentMaterials.map(m => base44.entities.MaterialLineItem.delete(m.id).catch(() => {})));
       }
       const savedMaterials = await Promise.all(validMaterials.map(m => {
         const { _key, id: mid, created_date, updated_date, created_by, ...mData } = m;
