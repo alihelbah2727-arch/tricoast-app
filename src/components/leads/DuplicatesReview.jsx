@@ -4,9 +4,8 @@ import { base44 } from '@/api/base44Client';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Copy, Eye, Link2, CheckCircle2, Phone, Mail, MapPin, Hash, Search, Trash2 } from 'lucide-react';
+import { Copy, Eye, Link2, CheckCircle2, Phone, Mail, MapPin, Hash, Search } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
-import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
 
 const norm = (s) => (s || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
 const tokens = (s) => new Set(norm(s).split(' ').filter(Boolean));
@@ -129,25 +128,6 @@ export default function DuplicatesReview() {
     onError: () => toast({ title: 'Failed to link', variant: 'destructive' }),
   });
 
-  const [pendingRemove, setPendingRemove] = useState(null);
-
-  const removeDuplicatesMutation = useMutation({
-    mutationFn: async (g) => {
-      const [keep, ...dups] = g.leads;
-      for (const d of dups) {
-        await base44.entities.Lead.delete(d.id);
-      }
-      return { kept: keep, removed: dups.length, groupId: g.id };
-    },
-    onSuccess: ({ kept, removed, groupId }) => {
-      queryClient.invalidateQueries({ queryKey: ['leads'] });
-      persistDismiss({ ...dismissed, [groupId]: true });
-      toast({ title: 'Duplicates removed', description: `${removed} duplicate lead${removed !== 1 ? 's' : ''} deleted · kept ${kept.customer_name || kept.lead_number || kept.id}` });
-      setPendingRemove(null);
-    },
-    onError: () => toast({ title: 'Failed to remove duplicates', variant: 'destructive' }),
-  });
-
   const dismiss = (g) => persistDismiss({ ...dismissed, [g.id]: true });
 
   return (
@@ -188,11 +168,6 @@ export default function DuplicatesReview() {
                   <Copy className="w-3 h-3" /> {g.reason} · {g.leads.length} leads
                 </Badge>
                 <div className="flex gap-2">
-                  {g.id.startsWith('booking:') && g.leads.length > 1 && (
-                    <Button size="sm" variant="outline" className="h-7 text-xs gap-1.5 text-red-600 hover:text-red-700 border-red-200 hover:bg-red-50" onClick={() => setPendingRemove(g)}>
-                      <Trash2 className="w-3 h-3" /> Remove duplicates
-                    </Button>
-                  )}
                   <Button size="sm" variant="ghost" onClick={() => dismiss(g)} className="h-7 text-xs">
                     Dismiss
                   </Button>
@@ -241,24 +216,6 @@ export default function DuplicatesReview() {
             </Button>
           </div>
         )}
-        <ConfirmDeleteDialog
-          open={!!pendingRemove}
-          onCancel={() => setPendingRemove(null)}
-          title="Remove duplicate leads?"
-          description={
-            pendingRemove ? (
-              <>
-                This will permanently delete the {pendingRemove.leads.length - 1} duplicate lead(s) sharing Booking ID{' '}
-                <strong>{pendingRemove.id.replace('booking:', '')}</strong>, keeping the first lead
-                ({pendingRemove.leads[0].customer_name || pendingRemove.leads[0].lead_number || pendingRemove.leads[0].id}).
-                This action cannot be undone.
-              </>
-            ) : null
-          }
-          onConfirm={() => {
-            if (pendingRemove) removeDuplicatesMutation.mutate(pendingRemove);
-          }}
-        />
       </CardContent>
     </Card>
   );
