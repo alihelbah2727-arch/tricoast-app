@@ -133,24 +133,35 @@ export default function LatestMaterialEdits() {
     return m;
   }, [quotes]);
 
-  // Jobs that have any material edits — powers the per-quote filter list.
+  const isSold = q => q && (q.status === 'Sold' || q.status === 'Sold Paid in Full');
+
+  // Sold jobs that have edits made AFTER they were sold — powers the per-job filter.
   const jobsWithEdits = useMemo(() => {
     const counts = {};
     materialLogs.forEach(log => {
-      if (log.quote_id && quoteByQuoteId[log.quote_id]) {
-        counts[log.quote_id] = (counts[log.quote_id] || 0) + 1;
-      }
+      const q = log.quote_id ? quoteByQuoteId[log.quote_id] : null;
+      if (!isSold(q)) return;
+      const soldAt = q.sold_date ? new Date(q.sold_date) : null;
+      if (soldAt && !isNaN(soldAt.valueOf()) && new Date(log.created_date) < soldAt) return;
+      counts[log.quote_id] = (counts[log.quote_id] || 0) + 1;
     });
     return Object.entries(counts)
       .map(([id, count]) => ({ quote: quoteByQuoteId[id], count }))
       .sort((a, b) => new Date(b.quote.updated_date) - new Date(a.quote.updated_date));
   }, [materialLogs, quoteByQuoteId]);
 
-  // Every material edit log, newest first, joined to its quote (if found).
+  // Edits made during the sold phase (post sold_date) on sold jobs, newest first.
   const allEdits = useMemo(() => {
     return materialLogs
       .filter(log => log.quote_id)
-      .map(log => ({ log, q: quoteByQuoteId[log.quote_id] }))
+      .map(log => {
+        const q = quoteByQuoteId[log.quote_id];
+        if (!isSold(q)) return null;
+        const soldAt = q.sold_date ? new Date(q.sold_date) : null;
+        if (soldAt && !isNaN(soldAt.valueOf()) && new Date(log.created_date) < soldAt) return null;
+        return { log, q };
+      })
+      .filter(Boolean)
       .sort((a, b) => new Date(b.log.created_date) - new Date(a.log.created_date));
   }, [materialLogs, quoteByQuoteId]);
 
@@ -176,8 +187,8 @@ export default function LatestMaterialEdits() {
               <History className="w-4 h-4 text-primary" />
             </div>
             <div>
-              <p className="text-sm font-semibold">Material Edit Activity</p>
-              <p className="text-xs text-muted-foreground">Every material change logged across all jobs</p>
+              <p className="text-sm font-semibold">Material Edit Activity (Sold Jobs)</p>
+              <p className="text-xs text-muted-foreground">Material changes made after each job was sold</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -187,7 +198,7 @@ export default function LatestMaterialEdits() {
                 <SelectValue placeholder="All sold jobs" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All jobs ({allEdits.length})</SelectItem>
+                <SelectItem value="all">All sold jobs ({allEdits.length})</SelectItem>
                 {jobsWithEdits.map(({ quote: q, count }) => (
                   <SelectItem key={q.id} value={q.id}>
                     {q.quote_number} — {q.customer_name} ({count})
@@ -202,8 +213,8 @@ export default function LatestMaterialEdits() {
       {filtered.length === 0 ? (
         <Card className="p-10 text-center">
           <History className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
-          <p className="text-sm font-medium">No material edits found</p>
-          <p className="text-xs text-muted-foreground mt-1">No material line item changes have been logged yet.</p>
+          <p className="text-sm font-medium">No material edits on sold jobs</p>
+          <p className="text-xs text-muted-foreground mt-1">No materials have been changed on a job since it was sold.</p>
         </Card>
       ) : (
         <div className="space-y-2">
