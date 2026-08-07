@@ -1,6 +1,6 @@
 {
   "name": "Notify PO & Admin on Material Change in Sold Quote",
-  "description": "Sends email and in-app notifications to PO orderers and admins when a material line item is added or updated on a Sold quote.",
+  "description": "Sends in-app + email notifications to PO orderers (purchasing) whenever a material line item is added, updated, or removed on a Sold / Sold Paid in Full quote.",
   "trigger": {
     "condition": null,
     "config": {
@@ -26,15 +26,7 @@
           "call": "invoke_backend_function",
           "with": {
             "function_name": "notifyPOOrderers",
-            "args": {
-              "event": {
-                "type": "${ .trigger.event_type }",
-                "entity_name": "${ .trigger.entity_name }",
-                "entity_id": "${ .trigger.entity_id }"
-              },
-              "data": "${ .trigger.data }",
-              "old_data": "${ .trigger.old_data }"
-            }
+            "args": {}
           },
           "then": "end"
         }

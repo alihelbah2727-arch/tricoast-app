@@ -14,16 +14,17 @@ Deno.serve(async (req) => {
             return Response.json({ status: 'skipped', message: 'No quote_id on material line item.' });
         }
 
-        // Fetch quote — only act on sold quotes with a confirmed start date
+        // Fetch quote — alert on any Sold / Sold Paid in Full / Ready for Scheduling quote
         const quote = await base44.asServiceRole.entities.Quote.get(quoteId);
         const soldStatuses = ['Sold', 'Sold Paid in Full', 'Ready for Scheduling'];
         if (!quote || !soldStatuses.includes(quote.status)) {
             return Response.json({ status: 'skipped', message: `Quote status is "${quote?.status}" — not a sold quote.` });
         }
 
-        // Only notify PO orderers once a confirmed start date has been set
-        if (!quote.called_confirmed_start && !quote.job_start_date) {
-            return Response.json({ status: 'skipped', message: 'No confirmed start date yet — skipping PO notification.' });
+        // Only alert on human (consultant / sales) edits — skip automated/system material generation
+        const actorEmail = (data.updated_by || data.created_by || '').trim();
+        if (!actorEmail || actorEmail === 'system' || actorEmail.endsWith('@no-reply.base44.com')) {
+            return Response.json({ status: 'skipped', message: 'Automated/system material change — skipping PO notification.' });
         }
 
         const materialName = data.material || 'Unknown material';
