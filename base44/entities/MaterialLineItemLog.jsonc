@@ -71,6 +71,11 @@
         },
         {
           "user_condition": {
+            "role": "purchasing"
+          }
+        },
+        {
+          "user_condition": {
             "role": "sales_manager"
           }
         },
