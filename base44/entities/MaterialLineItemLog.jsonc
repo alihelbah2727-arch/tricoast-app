@@ -58,17 +58,38 @@
   "rls": {
     "create": true,
     "read": {
-      "user_condition": {
-        "role": {
-          "$in": [
-            "admin",
-            "po_orderer",
-            "sales_manager",
-            "scheduling",
-            "finance"
-          ]
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
         }
-      }
+      ]
     },
     "update": false,
     "delete": {
