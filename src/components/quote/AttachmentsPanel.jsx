@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
@@ -51,6 +51,57 @@ export default function AttachmentsPanel({ quoteId, tempKey }) {
     queryFn: () => base44.entities.QuoteAttachment.filter({ quote_id: effectiveId }),
     enabled: !!effectiveId,
   });
+
+  // Pull the Quote to reach its Lead, then surface the HD lead email's attachments (PDFs/photos)
+  const { data: quote } = useQuery({
+    queryKey: ['quote-for-attachments', quoteId],
+    queryFn: () => base44.entities.Quote.get(quoteId),
+    enabled: !!quoteId && quoteId !== 'new',
+  });
+
+  const leadId = quote?.lead_id;
+  const { data: lead } = useQuery({
+    queryKey: ['lead-hd-attachments', leadId],
+    queryFn: async () => {
+      if (!leadId) return null;
+      try {
+        // quote.lead_id is either the Lead UUID or the HD booking_id — match either
+        const list = await base44.entities.Lead.filter({ $or: [{ id: leadId }, { booking_id: leadId }] });
+        return list[0] || null;
+      } catch {
+        return null;
+      }
+    },
+    enabled: !!leadId,
+  });
+
+  const hdAttachments = useMemo(() => {
+    const list = [];
+    (lead?.email_attachments || []).forEach((a) => {
+      if (!a?.url) return;
+      list.push({
+        id: `hd-${a.url}`,
+        file_url: a.url,
+        file_name: a.name || (a.url.split('/').pop() || 'HD attachment'),
+        file_type: a.content_type || '',
+        isHD: true,
+      });
+    });
+    (lead?.project_photo_urls || []).forEach((u) => {
+      if (!u) return;
+      list.push({
+        id: `hd-photo-${u}`,
+        file_url: u,
+        file_name: u.split('/').pop() || 'HD photo',
+        file_type: 'image/jpeg',
+        isHD: true,
+      });
+    });
+    const seen = new Set();
+    return list.filter(item => !seen.has(item.file_url) && seen.add(item.file_url));
+  }, [lead]);
+
+  const displayAttachments = useMemo(() => [...hdAttachments, ...attachments], [hdAttachments, attachments]);
 
   const handleFileChange = (e) => {
     const files = Array.from(e.target.files);
@@ -109,7 +160,7 @@ export default function AttachmentsPanel({ quoteId, tempKey }) {
     <div>
       {lightboxIndex !== null && (
         <AttachmentLightbox
-          attachments={attachments}
+          attachments={displayAttachments}
           startIndex={lightboxIndex}
           onClose={() => setLightboxIndex(null)}
         />
@@ -172,7 +223,8 @@ export default function AttachmentsPanel({ quoteId, tempKey }) {
       )}
       <div className="flex items-center justify-between mb-3">
         <p className="text-xs text-muted-foreground">
-          {attachments.length} attachment{attachments.length !== 1 ? 's' : ''}
+          {displayAttachments.length} attachment{displayAttachments.length !== 1 ? 's' : ''}
+          {hdAttachments.length > 0 && <span className="ml-1 text-amber-600">({hdAttachments.length} from Home Depot lead)</span>}
         </p>
         <Button
           variant="outline"
@@ -194,7 +246,7 @@ export default function AttachmentsPanel({ quoteId, tempKey }) {
         <div className="flex justify-center py-4">
           <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
         </div>
-      ) : attachments.length === 0 ? (
+      ) : displayAttachments.length === 0 ? (
         <div
           className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${isDragging ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50 hover:bg-muted/20'}`}
           onClick={() => fileInputRef.current?.click()}
@@ -213,31 +265,35 @@ export default function AttachmentsPanel({ quoteId, tempKey }) {
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
         >
-          {attachments.map(att => {
+          {displayAttachments.map(att => {
             const typeKey = att.attachment_type || 'Other';
             const cfg = TYPE_CONFIG[typeKey] || TYPE_CONFIG.Other;
             const Icon = cfg.icon;
             return (
-              <div key={att.id} className="flex items-center gap-3 p-3 rounded-lg border border-border/50 bg-muted/20">
+              <div key={att.id} className={`flex items-center gap-3 p-3 rounded-lg border ${att.isHD ? 'border-amber-200 bg-amber-50/40' : 'border-border/50 bg-muted/20'}`}>
                 <button
                   className="shrink-0 hover:opacity-80 transition-opacity"
-                  onClick={() => setLightboxIndex(attachments.indexOf(att))}
+                  onClick={() => setLightboxIndex(displayAttachments.indexOf(att))}
                   title="Preview"
                 >
-                  <FileText className="w-4 h-4 text-muted-foreground" />
+                  <FileText className={`w-4 h-4 ${att.isHD ? 'text-amber-600' : 'text-muted-foreground'}`} />
                 </button>
                 <div className="flex-1 min-w-0">
-                  <Input
-                    value={getDisplayName(att)}
-                    onChange={e => handleNameChange(att.id, e.target.value)}
-                    onBlur={() => handleNameBlur(att)}
-                    className="h-7 text-sm px-2 py-0 font-medium border-transparent hover:border-input focus:border-input bg-transparent"
-                  />
+                  {att.isHD ? (
+                    <p className="text-sm font-medium break-all py-1">{att.file_name}</p>
+                  ) : (
+                    <Input
+                      value={getDisplayName(att)}
+                      onChange={e => handleNameChange(att.id, e.target.value)}
+                      onBlur={() => handleNameBlur(att)}
+                      className="h-7 text-sm px-2 py-0 font-medium border-transparent hover:border-input focus:border-input bg-transparent"
+                    />
+                  )}
                   <div className="flex items-center gap-2 mt-0.5">
-                    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium ${cfg.color}`}>
-                      <Icon className="w-3 h-3" />{cfg.label}
+                    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium ${att.isHD ? 'text-amber-700 bg-amber-100' : cfg.color}`}>
+                      <Icon className="w-3 h-3" />{att.isHD ? 'HD Email' : cfg.label}
                     </span>
-                    {att.file_size && (
+                    {att.file_size && !att.isHD && (
                       <p className="text-xs text-muted-foreground">{formatFileSize(att.file_size)}</p>
                     )}
                   </div>
@@ -246,7 +302,7 @@ export default function AttachmentsPanel({ quoteId, tempKey }) {
                   variant="ghost"
                   size="icon"
                   className="h-8 w-8 text-muted-foreground hover:text-foreground"
-                  onClick={() => setLightboxIndex(attachments.indexOf(att))}
+                  onClick={() => setLightboxIndex(displayAttachments.indexOf(att))}
                   title="Preview"
                 >
                   <Eye className="w-4 h-4" />
@@ -256,14 +312,16 @@ export default function AttachmentsPanel({ quoteId, tempKey }) {
                     <ExternalLink className="w-4 h-4" />
                   </Button>
                 </a>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 text-destructive hover:text-destructive"
-                  onClick={() => handleDelete(att)}
-                >
-                  <Trash2 className="w-4 h-4" />
-                </Button>
+                {!att.isHD && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-destructive hover:text-destructive"
+                    onClick={() => handleDelete(att)}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                )}
               </div>
             );
           })}
