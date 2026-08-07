@@ -7,7 +7,8 @@
       "trigger_type": "entity",
       "events": [
         "create",
-        "update"
+        "update",
+        "delete"
       ],
       "entity_name": "MaterialLineItem"
     }
@@ -25,7 +26,15 @@
           "call": "invoke_backend_function",
           "with": {
             "function_name": "notifyPOOrderers",
-            "args": {}
+            "args": {
+              "event": {
+                "type": "${ .trigger.event_type }",
+                "entity_name": "${ .trigger.entity_name }",
+                "entity_id": "${ .trigger.entity_id }"
+              },
+              "data": "${ .trigger.data }",
+              "old_data": "${ .trigger.old_data }"
+            }
           },
           "then": "end"
         }
