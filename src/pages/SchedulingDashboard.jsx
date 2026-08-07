@@ -432,9 +432,6 @@ export default function SchedulingDashboard() {
   };
 
   const addOnCount = statusQuotes.filter(q => !!q.parent_quote_id).length;
-  const needsActionCount = statusQuotes.filter(q => !isActioned(q)).length;
-  const actionedCount = statusQuotes.filter(q => isActioned(q) && !isCompleted(q)).length;
-  const completedCount = statusQuotes.filter(q => isCompleted(q)).length;
 
   const payment1VerifiedByQuote = useMemo(() => {
     const map = {};
@@ -446,6 +443,14 @@ export default function SchedulingDashboard() {
     });
     return map;
   }, [quoteReports]);
+
+  const visibleByView = statusQuotes.filter(q =>
+    (viewMode !== 'p1_verified' || payment1VerifiedByQuote[q.id] === true) &&
+    (viewMode !== 'all_sold' || q.status === 'Sold' || q.status === 'Sold Paid in Full')
+  );
+  const needsActionCount = visibleByView.filter(q => !isActioned(q)).length;
+  const actionedCount = visibleByView.filter(q => isActioned(q) && !isCompleted(q)).length;
+  const completedCount = visibleByView.filter(q => isCompleted(q)).length;
 
   const now = new Date();
   const filtered = statusQuotes.filter(q => {
