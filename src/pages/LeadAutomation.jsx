@@ -19,7 +19,7 @@ export default function LeadAutomation() {
       </div>
     );
   }
-  if (currentUser.role !== 'admin') {
+  if (currentUser.role !== 'admin' && currentUser.role !== 'data_admin') {
     return (
       <div className="py-20 text-center text-muted-foreground">You do not have access to this page.</div>
     );
