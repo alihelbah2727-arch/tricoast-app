@@ -105,23 +105,78 @@ export async function autoAssignRep(
     return best;
   }
 
-  // 1. LeadTypeAssignment — explicit per-renovation-type routing
-  if (ctx.renovation_type) {
+  // 1. LeadTypeAssignment + StoreAssignment intersection — reps who cover BOTH this
+  //    store and this lead type. These are the most specific match; round-robin to the
+  //    lightest-loaded available rep among them.
+  if (ctx.renovation_type && ctx.store_number) {
     const type = String(ctx.renovation_type).toLowerCase();
-    const match = typeAssignments.find(
-      (a: any) => a.renovation_type && String(a.renovation_type).toLowerCase() === type
+    const typeReps = new Set(
+      typeAssignments
+        .filter((a: any) => a.renovation_type && String(a.renovation_type).toLowerCase() === type)
+        .map((a: any) => a.rep_email)
+        .filter(Boolean)
     );
-    if (match?.rep_email && isAvailable(match.rep_email) && hasCapacity(match.rep_email)) {
-      const u = userByEmail.get(norm(match.rep_email));
-      return {
-        rep_email: match.rep_email,
-        rep_name: u?.full_name || match.rep_name || '',
-        matched_rule: 'lead_type',
-      };
+    const bothReps = storeAssignments
+      .filter(
+        (a: any) =>
+          String(a.store_number) === String(ctx.store_number) &&
+          typeReps.has(a.rep_email)
+      )
+      .filter((a: any) => isAvailable(a.rep_email) && hasCapacity(a.rep_email));
+    if (bothReps.length > 0) {
+      let chosen: string | null = null;
+      const recentForStoreType = recentLeads.find(
+        (l: any) =>
+          l.assigned_to_email &&
+          String(l.store_number) === String(ctx.store_number)
+      );
+      if (recentForStoreType && bothReps.length > 1) {
+        chosen = (bothReps.find(
+          (a: any) => norm(a.rep_email) !== norm(recentForStoreType.assigned_to_email)
+        )?.rep_email) || null;
+      }
+      if (!chosen) chosen = bothReps[0].rep_email;
+      const u = userByEmail.get(norm(chosen));
+      const repName = u?.full_name || bothReps.find((a: any) => a.rep_email === chosen)?.rep_name || '';
+      return { rep_email: chosen, rep_name: repName, matched_rule: 'lead_type' };
     }
   }
 
-  // 2. StoreAssignment — round-robin across the store's assigned reps (true 50/50 split):
+  // 2. LeadTypeAssignment — explicit per-renovation-type routing. Round-robin across
+  //    every rep assigned to this lead type (a type may have multiple reps), picking the
+  //    lightest-loaded available one.
+  if (ctx.renovation_type) {
+    const type = String(ctx.renovation_type).toLowerCase();
+    const typeReps = typeAssignments.filter(
+      (a: any) => a.renovation_type && String(a.renovation_type).toLowerCase() === type
+    );
+    const availableTypeReps = typeReps.filter(
+      (a: any) => isAvailable(a.rep_email) && hasCapacity(a.rep_email)
+    );
+    if (availableTypeReps.length > 0) {
+      let chosen: string | null = null;
+      const recentForType = recentLeads.find(
+        (l: any) =>
+          l.assigned_to_email &&
+          l.renovation_type &&
+          String(l.renovation_type).toLowerCase() === type
+      );
+      if (recentForType && availableTypeReps.length > 1) {
+        chosen = (availableTypeReps.find(
+          (a: any) => norm(a.rep_email) !== norm(recentForType.assigned_to_email)
+        )?.rep_email) || null;
+      }
+      if (!chosen) {
+        const picked = pickLightest(availableTypeReps.map((a: any) => a.rep_email));
+        chosen = picked || availableTypeReps[0].rep_email;
+      }
+      const u = userByEmail.get(norm(chosen));
+      const repName = u?.full_name || availableTypeReps.find((a: any) => a.rep_email === chosen)?.rep_name || '';
+      return { rep_email: chosen, rep_name: repName, matched_rule: 'lead_type' };
+    }
+  }
+
+  // 3. StoreAssignment — round-robin across the store's assigned reps (true 50/50 split):
   //    route to the assigned rep who did NOT receive the most recent lead from this store,
   //    still respecting RepCapacityConfig (is_active / on_leave / max_open_leads).
   if (ctx.store_number) {
@@ -149,7 +204,7 @@ export async function autoAssignRep(
     }
   }
 
-  // 3. RepCapacityConfig active reps in the lead's region
+  // 4. RepCapacityConfig active reps in the lead's region
   const regionActive = capacityConfigs
     .filter((c: any) => c.rep_email && isAvailable(c.rep_email) && hasCapacity(c.rep_email))
     .filter((c: any) => {
@@ -166,7 +221,7 @@ export async function autoAssignRep(
     }
   }
 
-  // 4. Fallback — any active non-admin rep, lightest load
+  // 5. Fallback — any active non-admin rep, lightest load
   const fallbackEmails = users
     .filter((u: any) => u.email && u.role !== 'admin' && u.is_active !== false)
     .map((u: any) => u.email);
