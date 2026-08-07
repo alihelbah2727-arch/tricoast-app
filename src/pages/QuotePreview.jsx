@@ -234,7 +234,9 @@ export default function QuotePreview() {
         quote_id: quote.id,
         customer_name: quote.customer_name,
       });
-      await base44.entities.Quote.update(id, { status: 'Sent' });
+      if (!['Sold', 'Sold Paid in Full', 'Cancelled'].includes(quote.status)) {
+        await base44.entities.Quote.update(id, { status: 'Sent' });
+      }
       toast({ title: `Contract sent to ${recipients.join(', ')}` });
     } catch (err) {
       const msg = err?.response?.data?.error || err?.message || 'Failed to send contract';
@@ -588,7 +590,9 @@ export default function QuotePreview() {
         quote_number: quote.quote_number,
         customer_name: quote.customer_name,
       });
-      await base44.entities.Quote.update(id, { status: 'Sent' });
+      if (!['Sold', 'Sold Paid in Full', 'Cancelled'].includes(quote.status)) {
+        await base44.entities.Quote.update(id, { status: 'Sent' });
+      }
       toast({ title: `Quote sent to ${recipients.join(', ')}` });
     } catch (error) {
       toast({ title: error.message?.includes('connection') ? 'Outlook not connected — go to Profile to connect your email' : 'Failed to send quote', variant: 'destructive' });
@@ -734,7 +738,9 @@ export default function QuotePreview() {
         quote_number: quote.quote_number,
         customer_name: quote.customer_name,
       });
-      await base44.entities.Quote.update(id, { status: 'Sent' });
+      if (!['Sold', 'Sold Paid in Full', 'Cancelled'].includes(quote.status)) {
+        await base44.entities.Quote.update(id, { status: 'Sent' });
+      }
       toast({ title: `Quote sent to ${recipients.join(', ')}` });
     } catch (error) {
       toast({ title: error.message?.includes('connection') ? 'Outlook not connected — go to Profile to connect your email' : 'Failed to send: ' + error.message, variant: 'destructive' });
