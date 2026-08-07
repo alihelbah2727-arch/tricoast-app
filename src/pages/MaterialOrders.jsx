@@ -1016,8 +1016,8 @@ export default function MaterialOrders() {
       {/* Filters */}
       <Card className="p-4 mb-6">
         {/* Primary filters row */}
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-[2] min-w-0">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
+          <div className="relative flex-1 sm:flex-[2] min-w-[240px]">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input placeholder="Search by quote, customer, store, or rep..." value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} className="pl-9" />
           </div>
