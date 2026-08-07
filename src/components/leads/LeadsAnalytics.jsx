@@ -3,8 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line, CartesianGrid, Legend } from 'recharts';
-import { TrendingUp, Users, Target, AlertCircle } from 'lucide-react';
-import { format, subMonths, startOfMonth, endOfMonth, isWithinInterval, parseISO } from 'date-fns';
+import { TrendingUp, Users, Target, AlertCircle, Clock, Filter } from 'lucide-react';
+import { format, subMonths, startOfMonth, endOfMonth, isWithinInterval, parseISO, differenceInCalendarDays } from 'date-fns';
 
 const COLORS = ['#ea6c2e', '#1e3a5f', '#10b981', '#8b5cf6', '#f59e0b', '#ef4444', '#06b6d4', '#84cc16'];
 
@@ -113,6 +113,95 @@ export default function LeadsAnalytics({ leads, salesReps, isAdmin, showRepPerfo
       .sort((a, b) => b.sold - a.sold);
   }, [leads, soldQuotes, isAdmin]);
 
+  // Conversion funnel: Total → Site Visit Scheduled → Quote Created → Sold
+  const funnelData = useMemo(() => {
+    const totalLeads = leads.length;
+    const siteVisit = leads.filter(l => !!l.site_visit_date).length;
+    const quoteCreated = leads.filter(l => l.quote_created_from_site_visit === true).length;
+    const sold = leads.filter(l => l.status === 'Sold').length;
+
+    const steps = [
+      { name: 'Total Leads', value: totalLeads, fill: '#1e3a5f' },
+      { name: 'Site Visit Scheduled', value: siteVisit, fill: '#f59e0b' },
+      { name: 'Quote Created', value: quoteCreated, fill: '#8b5cf6' },
+      { name: 'Sold', value: sold, fill: '#10b981' },
+    ];
+
+    // Drop-off metrics between consecutive steps
+    return steps.map((step, i) => {
+      const prev = i === 0 ? null : steps[i - 1];
+      const convFromPrev = prev && prev.value > 0 ? ((step.value / prev.value) * 100).toFixed(0) : null;
+      const convFromTotal = totalLeads > 0 ? ((step.value / totalLeads) * 100).toFixed(0) : '0';
+      return { ...step, convFromPrev, convFromTotal };
+    });
+  }, [leads]);
+
+  // Lead velocity: avg time in each status + stale detection.
+  // We use created_date as the entry time (best available signal — status-change
+  // timestamps aren't logged) and map sold quotes back to leads for true close time.
+  const velocityData = useMemo(() => {
+    // Map lead_id -> sold_date from sold quotes (for real close-time calc)
+    const soldDateByLeadId = {};
+    soldQuotes.forEach(q => {
+      if (q.lead_id && q.sold_date) soldDateByLeadId[q.lead_id] = parseISO(q.sold_date);
+    });
+
+    const allStatuses = ['New', 'In Progress', 'On Hold', 'Pending', 'Lost', 'Sold'];
+    const now = new Date();
+
+    const byStatus = {};
+    allStatuses.forEach(s => { byStatus[s] = { count: 0, totalDays: 0 }; });
+
+    // Precise close time for sold leads that have a matching sold quote
+    const closeDaysList = [];
+
+    leads.forEach(l => {
+      if (!l.created_date) return;
+      const created = parseISO(l.created_date);
+      if (!byStatus[l.status]) return;
+      byStatus[l.status].count++;
+      if (l.status === 'Sold') {
+        const soldDate = soldDateByLeadId[l.id];
+        if (soldDate) {
+          const d = differenceInCalendarDays(soldDate, created);
+          if (d >= 0) { byStatus[l.status].totalDays += d; closeDaysList.push(d); return; }
+        }
+        // Fallback: age from creation if no sold date available
+        byStatus[l.status].totalDays += Math.max(0, differenceInCalendarDays(now, created));
+      } else {
+        byStatus[l.status].totalDays += Math.max(0, differenceInCalendarDays(now, created));
+      }
+    });
+
+    const avgByStatus = allStatuses
+      .map(s => ({
+        name: s,
+        count: byStatus[s].count,
+        avgDays: byStatus[s].count > 0 ? (byStatus[s].totalDays / byStatus[s].count).toFixed(1) : 0,
+      }))
+      .filter(s => s.count > 0);
+
+    // Average closing time (used as the "stale" threshold)
+    const avgCloseDays =
+      closeDaysList.length > 0
+        ? closeDaysList.reduce((a, b) => a + b, 0) / closeDaysList.length
+        : null;
+
+    // Stale leads: open "Pending" or "In Progress" older than the average close time
+    // (fallback to 14 days if we couldn't compute an average close time)
+    const threshold = avgCloseDays !== null ? Math.round(avgCloseDays) : 14;
+    const staleLeads = leads
+      .filter(l => (l.status === 'Pending' || l.status === 'In Progress') && l.created_date)
+      .map(l => ({
+        ...l,
+        ageDays: differenceInCalendarDays(now, parseISO(l.created_date)),
+      }))
+      .filter(l => l.ageDays > threshold)
+      .sort((a, b) => b.ageDays - a.ageDays);
+
+    return { avgByStatus, avgCloseDays, threshold, staleLeads };
+  }, [leads, soldQuotes]);
+
   // Region breakdown
   const regionData = useMemo(() => {
     const counts = {};
@@ -194,7 +283,120 @@ export default function LeadsAnalytics({ leads, salesReps, isAdmin, showRepPerfo
         </CardContent>
       </Card>
 
+      {/* Conversion Funnel */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-semibold flex items-center gap-2">
+            <Filter className="w-4 h-4 text-primary" />
+            Conversion Funnel
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-end gap-2 min-h-[200px]">
+            {funnelData.map((step, i) => {
+              const widthPct = stats.total > 0 ? Math.max(6, (step.value / stats.total) * 100) : (step.value > 0 ? 6 : 0);
+              return (
+                <div key={i} className="flex-1 flex flex-col items-center">
+                  <div className="flex flex-col items-center justify-end w-full h-[200px]">
+                    <div
+                      className="w-full rounded-t-md transition-all flex items-center justify-center text-white font-semibold text-sm"
+                      style={{ height: `${(200 * (step.value / Math.max(1, stats.total || 1))) || (step.value > 0 ? 8 : 0)}px`, minHeight: step.value > 0 ? 28 : 0, backgroundColor: step.fill }}
+                      title={`${step.name}: ${step.value}`}
+                    >
+                      {step.value}
+                    </div>
+                  </div>
+                  <div className="text-center mt-2 w-full px-1">
+                    <p className="text-xs font-semibold leading-tight">{step.name}</p>
+                    <p className="text-xs text-muted-foreground">{step.convFromTotal}% of total{step.convFromPrev !== null && (<span className="text-primary font-medium"> · {step.convFromPrev}% from prev</span>)}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="mt-3 pt-3 border-t text-xs text-muted-foreground">
+            Shows where leads drop off across the pipeline: Total Leads → Site Visit Scheduled → Quote Created → Sold.
+          </div>
+        </CardContent>
+      </Card>
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Lead Velocity Tracking */}
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-semibold flex items-center gap-2">
+              <Clock className="w-4 h-4 text-primary" />
+              Lead Velocity (Avg Days in Status)
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={200}>
+              <BarChart data={velocityData.avgByStatus} margin={{ left: 0, right: 8 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                <XAxis dataKey="name" tick={{ fontSize: 10 }} interval={0} angle={-20} textAnchor="end" height={50} />
+                <YAxis tick={{ fontSize: 11 }} />
+                <Tooltip formatter={(v) => `${v} days`} />
+                <Bar dataKey="avgDays" radius={[4, 4, 0, 0]}>
+                  {velocityData.avgByStatus.map((entry, i) => (
+                    <Cell key={i} fill={STATUS_COLORS[entry.name] || COLORS[i % COLORS.length]} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+            <div className="mt-2 text-xs text-muted-foreground">
+              Avg closing time: <span className="font-semibold text-foreground">
+                {velocityData.avgCloseDays !== null ? `${velocityData.avgCloseDays.toFixed(1)} days` : 'Not enough sold data'}
+              </span>
+              {velocityData.avgCloseDays !== null && (
+                <> · Stale threshold: <span className="font-semibold text-foreground">{velocityData.threshold} days</span></>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Stale Leads */}
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-semibold flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-amber-600" />
+              Stale Leads ({velocityData.staleLeads.length})
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-xs text-muted-foreground mb-3">
+              Pending / In Progress leads sitting longer than the average closing time ({velocityData.threshold} days).
+            </div>
+            {velocityData.staleLeads.length === 0 ? (
+              <div className="text-sm text-muted-foreground py-8 text-center bg-emerald-50 rounded-md text-emerald-700 font-medium">
+                No stale leads — your pipeline is moving well 🎯
+              </div>
+            ) : (
+              <div className="overflow-y-auto max-h-[200px] space-y-1.5 pr-1">
+                {velocityData.staleLeads.slice(0, 25).map((l) => (
+                  <div key={l.id} className="flex items-center justify-between text-sm p-2 rounded-md border bg-amber-50/50">
+                    <div className="min-w-0">
+                      <div className="font-medium truncate">{l.customer_name || 'Unknown'}</div>
+                      <div className="text-xs text-muted-foreground truncate">
+                        {l.assigned_to_name || 'Unassigned'} · {l.renovation_type || '—'}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-xs px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 font-semibold">
+                        {l.ageDays}d
+                      </span>
+                    </div>
+                  </div>
+                ))}
+                {velocityData.staleLeads.length > 25 && (
+                  <div className="text-xs text-muted-foreground text-center pt-1">
+                    +{velocityData.staleLeads.length - 25} more
+                  </div>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
         {/* Status Breakdown */}
         <Card>
           <CardHeader className="pb-2">
