@@ -19,6 +19,7 @@ import JobAttachmentsDialog from '@/components/materialorders/JobAttachmentsDial
 import RoughMaterialsTab from '@/components/quote/RoughMaterialsTab';
 import PurchasingActionMenu from '@/components/purchasing/PurchasingActionMenu';
 import PODuplicateAlert from '@/components/materialorders/PODuplicateAlert';
+import MaterialBatchActionsBar from '@/components/materialorders/MaterialBatchActionsBar';
 import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
 import { getAddOnType } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
@@ -451,28 +452,15 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
       {/* Expandable materials table */}
       {expanded && (
         <div>
-          {isPurchasing && selectedMaterialIds.size > 0 && (
-            <div className="flex flex-wrap items-center gap-2 px-4 py-2 bg-primary/5 border-b border-primary/20">
-              <span className="text-xs font-medium text-primary">{selectedMaterialIds.size} selected</span>
-              <div className="h-4 w-px bg-primary/20" />
-              <span className="text-xs text-muted-foreground">Set source:</span>
-              <Select onValueChange={applyBatchSource}>
-                <SelectTrigger className="h-7 w-36 text-xs"><SelectValue placeholder="Choose source..." /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Stock">Stock</SelectItem>
-                  <SelectItem value="Online">Online</SelectItem>
-                  <SelectItem value="N/A">N/A</SelectItem>
-                </SelectContent>
-              </Select>
-              <Button size="sm" variant="outline" onClick={() => applyBatchHighlight(true)} disabled={batchUpdating} className="h-7 text-xs gap-1.5">
-                <Highlighter className="w-3.5 h-3.5 text-amber-500" /> Highlight
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => applyBatchHighlight(false)} disabled={batchUpdating} className="h-7 text-xs gap-1.5">
-                <Highlighter className="w-3.5 h-3.5 opacity-40" /> Clear flag
-              </Button>
-              {batchUpdating && <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />}
-              <button className="text-xs text-muted-foreground hover:text-foreground ml-auto" onClick={() => setSelectedMaterialIds(new Set())}>Clear selection</button>
-            </div>
+          {isPurchasing && (
+            <MaterialBatchActionsBar
+              selectedCount={selectedMaterialIds.size}
+              onApplySource={applyBatchSource}
+              onApplyHighlight={applyBatchHighlight}
+              onClearFlag={() => applyBatchHighlight(false)}
+              onClearSelection={() => setSelectedMaterialIds(new Set())}
+              batchUpdating={batchUpdating}
+            />
           )}
           <MaterialsTable
             materials={visibleMaterials}
@@ -544,12 +532,31 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
   );
 }
 
-function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, sendingEmail, deletingId, vendorMap, isSelected, onToggleSelect, quoteReport, currentUser, onSaveComments }) {
+function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, sendingEmail, deletingId, vendorMap, isSelected, onToggleSelect, quoteReport, currentUser, onSaveComments, isPurchasing }) {
   const [expanded, setExpanded] = useState(false);
   const totalAllowance = poMaterials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
   const validationIssues = useMemo(() => getPOValidationIssues(po, poMaterials), [po, poMaterials]);
   const visibleMaterials = expanded ? poMaterials : poMaterials.slice(0, 4);
   const commentCount = po.comments?.length || 0;
+  const queryClient = useQueryClient();
+  const [selectedMaterialIds, setSelectedMaterialIds] = useState(new Set());
+  const [batchUpdating, setBatchUpdating] = useState(false);
+
+  const toggleMaterial = (id) => setSelectedMaterialIds(prev => { const next = new Set(prev); next.has(id) ? next.delete(id) : next.add(id); return next; });
+  const toggleAllMaterials = () => {
+    if (poMaterials.length > 0 && selectedMaterialIds.size === poMaterials.length) setSelectedMaterialIds(new Set());
+    else setSelectedMaterialIds(new Set(poMaterials.map(m => m.id).filter(Boolean)));
+  };
+  const applyBatchSource = async (source) => {
+    const ids = Array.from(selectedMaterialIds).filter(Boolean); if (!ids.length) return;
+    setBatchUpdating(true);
+    try { await base44.entities.MaterialLineItem.bulkUpdate(ids.map(id => ({ id, source }))); queryClient.invalidateQueries({ queryKey: ['standalonePOLineItems'] }); toast.success(`Source set to ${source} for ${ids.length} item${ids.length !== 1 ? 's' : ''}`); } catch { toast.error('Failed to update source'); } finally { setBatchUpdating(false); }
+  };
+  const applyBatchHighlight = async (value) => {
+    const ids = Array.from(selectedMaterialIds).filter(Boolean); if (!ids.length) return;
+    setBatchUpdating(true);
+    try { await base44.entities.MaterialLineItem.bulkUpdate(ids.map(id => ({ id, is_highlighted: value }))); queryClient.invalidateQueries({ queryKey: ['standalonePOLineItems'] }); toast.success(`${value ? 'Highlighted' : 'Unhighlighted'} ${ids.length} item${ids.length !== 1 ? 's' : ''}`); } catch { toast.error('Failed to update highlight'); } finally { setBatchUpdating(false); }
+  };
 
   return (
     <div className="border rounded-lg bg-card overflow-hidden">
@@ -612,7 +619,23 @@ function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, s
         <div>
           {poMaterials.length > 0 && (
             <>
-              <MaterialsTable materials={visibleMaterials} isPurchasing={false} vendorMap={vendorMap} />
+              <MaterialBatchActionsBar
+                selectedCount={selectedMaterialIds.size}
+                onApplySource={applyBatchSource}
+                onApplyHighlight={applyBatchHighlight}
+                onClearFlag={() => applyBatchHighlight(false)}
+                onClearSelection={() => setSelectedMaterialIds(new Set())}
+                batchUpdating={batchUpdating}
+              />
+              <MaterialsTable
+                materials={visibleMaterials}
+                isPurchasing={isPurchasing}
+                selectedMaterialIds={selectedMaterialIds}
+                toggleMaterial={toggleMaterial}
+                vendorMap={vendorMap}
+                allSelected={poMaterials.length > 0 && selectedMaterialIds.size === poMaterials.length}
+                onToggleAll={toggleAllMaterials}
+              />
               {poMaterials.length > 4 && (
                 <div className="px-4 py-2 border-t bg-muted/10">
                   <button className="text-xs text-primary hover:underline flex items-center gap-1" onClick={() => setExpanded(e => !e)}>
@@ -1373,6 +1396,7 @@ export default function MaterialOrders() {
                   onSend={(po) => { sendDialogPORef.current = po; setSendDialogPO(po); }}
                   onDelete={async (id) => { setDeletingId(id); await deleteMutation.mutateAsync(id); setDeletingId(null); }}
                   onStatusChange={updatePOStatus}
+                  isPurchasing={isPurchasing}
                   sendingEmail={sendingEmail}
                   deletingId={deletingId}
                   vendorMap={vendorMap}
