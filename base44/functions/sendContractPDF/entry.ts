@@ -2,7 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
-async function sendViaResend({ recipients, subject, verbiage, fromName, replyTo }) {
+async function sendViaResend({ recipients, subject, verbiage, fromName, replyTo, consultantName, consultantPhone }) {
   const validRecipients = (Array.isArray(recipients) ? recipients : [recipients]).filter(Boolean);
 
   const emailHtml = `<!DOCTYPE html>
@@ -11,8 +11,11 @@ async function sendViaResend({ recipients, subject, verbiage, fromName, replyTo 
 <body style="font-family:Arial,sans-serif;font-size:15px;color:#333;max-width:600px;margin:0 auto;padding:24px;">
   <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="Tri Coast Renovations" style="height:50px;margin-bottom:24px;"/>
   <div>${verbiage || ''}</div>
-  <hr style="border:none;border-top:1px solid #eee;margin:32px 0;"/>
-  <p style="font-size:12px;color:#999;">Tri Coast Renovations &bull; 1-888-510-RENO (7366)</p>
+  <div style="margin-top:24px;padding-top:16px;border-top:1px solid #eee;">
+    <p style="margin:0;font-size:13px;color:#333;"><strong>${consultantName || fromName || 'Tri Coast Renovations'}</strong></p>
+    ${consultantPhone ? `<p style="margin:2px 0;font-size:12px;color:#555;">Direct: ${consultantPhone}</p>` : ''}
+    <p style="margin:2px 0;font-size:12px;color:#999;">Tri Coast Renovations &bull; 1-888-510-RENO (7366)</p>
+  </div>
 </body>
 </html>`;
 
@@ -52,7 +55,20 @@ Deno.serve(async (req) => {
     const displayName = user.full_name
       ? user.full_name.replace(/[._]/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).trim()
       : 'Tri Coast Renovations';
-    await sendViaResend({ recipients, subject: emailSubject, verbiage, fromName: displayName, replyTo: user.email });
+
+    let consultantName = displayName;
+    let consultantPhone = '';
+    if (quote_id) {
+      try {
+        const quotes = await base44.asServiceRole.entities.Quote.filter({ id: quote_id });
+        const q = quotes[0];
+        if (q) {
+          if (q.sales_rep_name) consultantName = q.sales_rep_name;
+          consultantPhone = q.sales_rep_phone || '';
+        }
+      } catch (_) {}
+    }
+    await sendViaResend({ recipients, subject: emailSubject, verbiage, fromName: displayName, replyTo: user.email, consultantName, consultantPhone });
 
     await base44.asServiceRole.entities.EmailLog.create({
       type: 'contract',
