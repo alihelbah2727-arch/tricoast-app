@@ -22,7 +22,7 @@ function saveRecentEmail(email) {
 // vendors: optional array of {id, name, trade, email} for vendor picker
 // stores: optional array of {store_number, store_name, district} for store picker
 // poDetails: optional {quoteNumber, customerName, total, itemCount} for summary block
-export default function SendPODialog({ open, onClose, onSend, sending, defaultEmail = '', poNumber = '', vendors = [], stores = [], poDetails = null }) {
+export default function SendPODialog({ open, onClose, onSend, sending, defaultEmail = '', poNumber = '', vendors = [], stores = [], poDetails = null, topContent = null }) {
   const [selectedVendorId, setSelectedVendorId] = useState('');
   const [selectedStoreNumber, setSelectedStoreNumber] = useState('');
   const [toEmails, setToEmails] = useState([]);
@@ -101,6 +101,7 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
         </DialogHeader>
 
         <div className="space-y-4 py-2">
+          {topContent}
           {vendors.length > 0 && (
             <div>
               <Label className="text-xs text-muted-foreground mb-1.5 block">Select Vendor (optional)</Label>

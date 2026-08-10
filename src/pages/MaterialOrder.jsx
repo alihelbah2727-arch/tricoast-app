@@ -19,6 +19,7 @@ import VendorPOView from '@/components/materialorders/VendorPOView';
 import MaterialOrderHistory from '@/components/materialorders/MaterialOrderHistory';
 import MaterialOrderActivitySummary from '@/components/materialorders/MaterialOrderActivitySummary';
 import SendMaterialRow from '@/components/materialorders/SendMaterialRow';
+import PreviouslySentPOs from '@/components/materialorders/PreviouslySentPOs';
 import SendPODialog from '@/components/materialorders/SendPODialog';
 
 const PO_TYPES = [
@@ -775,6 +776,7 @@ export default function MaterialOrder() {
           total: sendPoTotal,
           itemCount: sendPoItems.length,
         }}
+        topContent={<PreviouslySentPOs quoteId={id} />}
       />
 
       <Dialog open={showMessageDialog} onOpenChange={setShowMessageDialog}>
