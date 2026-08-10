@@ -53,6 +53,11 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
+    // Stamp the actual send date on the scope document (relabels "Issued:" → "Sent:")
+    const sentDateStr = new Date().toLocaleDateString('en-CA', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
+    const sentHtmlContent = htmlContent.replace(/<div class="meta-value">Issued:\s*[^<]*<\/div>/,
+      `<div class="meta-value">Sent: ${sentDateStr}</div>`);
+
     const quotes = await base44.entities.Quote.filter({ id: quoteId });
     const quote = quotes[0];
     if (!quote) return Response.json({ error: 'Quote not found' }, { status: 404 });
@@ -66,7 +71,7 @@ Deno.serve(async (req) => {
     const attachments = [];
 
     // Main scope PDF attachment via DocRaptor
-    const scopePdfBase64 = await htmlToPdfBase64(htmlContent);
+    const scopePdfBase64 = await htmlToPdfBase64(sentHtmlContent);
     attachments.push({
       filename: `scope-${trade}-${quote.quote_number || quoteId}.pdf`,
       content: scopePdfBase64,
