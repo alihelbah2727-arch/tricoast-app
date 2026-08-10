@@ -7,7 +7,7 @@ export function generateFinishedPOHtml(quote, items, storeInfo = null, deliveryT
 
   const itemsHtml = items.map((m, i) => `
     <tr style="background:${i % 2 === 0 ? '#ffffff' : '#f8f9fa'}">
-      <td style="padding:8px 12px;border-bottom:1px solid #eee">${m.quantity || 1}</td>
+      <td style="padding:8px 12px;border-bottom:1px solid #eee">${m.quantity || 1}<span style="font-size:10px;color:#888;margin-left:2px">${m.qty_unit || 'Each'}</span></td>
       <td style="padding:8px 12px;border-bottom:1px solid #eee;font-weight:500">${m.material}</td>
       <td style="padding:8px 12px;border-bottom:1px solid #eee;font-family:monospace;color:#555;font-size:11px">${m.sku || '—'}</td>
       <td style="padding:8px 12px;border-bottom:1px solid #eee;color:#666;font-size:11px">${m.description || '—'}</td>
@@ -48,7 +48,7 @@ export function generateFinishedPOHtml(quote, items, storeInfo = null, deliveryT
 <table>
   <thead>
     <tr>
-      <th>Qty</th>
+      <th>Qty / Unit</th>
       <th>Item</th>
       <th>SKU</th>
       <th>Description</th>

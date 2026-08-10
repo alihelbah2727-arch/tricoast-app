@@ -20,7 +20,7 @@ function VendorPOCard({ vendor, items, quote, printRef }) {
         <td style="padding:8px 12px;font-size:11px;border-bottom:1px solid #eee;font-family:monospace;color:#555">${m.sku || '—'}</td>
         <td style="padding:8px 12px;font-size:11px;border-bottom:1px solid #eee;color:#555">${m.store || '—'}</td>
         <td style="padding:8px 12px;font-size:11px;color:#666;border-bottom:1px solid #eee">${m.description || ''}</td>
-        <td style="padding:8px 12px;font-size:12px;text-align:center;border-bottom:1px solid #eee">${m.quantity || 1}</td>
+        <td style="padding:8px 12px;font-size:12px;text-align:center;border-bottom:1px solid #eee">${m.quantity || 1}<span style="font-size:10px;color:#888;margin-left:2px">${m.qty_unit || 'Each'}</span></td>
         <td style="padding:8px 12px;font-size:12px;text-align:right;border-bottom:1px solid #eee;font-weight:600">${formatCurrency(m.unit_price)}</td>
         <td style="padding:8px 12px;font-size:12px;text-align:right;border-bottom:1px solid #eee;font-weight:600">${formatCurrency((m.unit_price || 0) * (m.quantity || 1))}</td>
       </tr>
@@ -61,7 +61,7 @@ function VendorPOCard({ vendor, items, quote, printRef }) {
           <thead>
             <tr>
               <th>Material</th><th>SKU</th><th>Store</th><th>Description</th>
-              <th style="text-align:center">Qty</th>
+              <th style="text-align:center">Qty / Unit</th>
               <th style="text-align:right">Unit Price</th>
               <th style="text-align:right">Total</th>
             </tr>
@@ -121,7 +121,7 @@ function VendorPOCard({ vendor, items, quote, printRef }) {
               <tr className="border-b bg-muted/20">
                 <th className="text-left px-4 py-2 font-medium text-xs text-muted-foreground">Material</th>
                 <th className="text-left px-4 py-2 font-medium text-xs text-muted-foreground">SKU</th>
-                <th className="text-center px-4 py-2 font-medium text-xs text-muted-foreground">Qty</th>
+                <th className="text-center px-4 py-2 font-medium text-xs text-muted-foreground">Qty / Unit</th>
                 <th className="text-right px-4 py-2 font-medium text-xs text-muted-foreground">Unit Price</th>
                 <th className="text-right px-4 py-2 font-medium text-xs text-muted-foreground">Total</th>
                 <th className="text-left px-4 py-2 font-medium text-xs text-muted-foreground">Description</th>
@@ -132,7 +132,7 @@ function VendorPOCard({ vendor, items, quote, printRef }) {
                 <tr key={i} className="border-b last:border-0 hover:bg-muted/20">
                   <td className="px-4 py-2.5 font-medium">{m.material}</td>
                   <td className="px-4 py-2.5 text-muted-foreground font-mono text-xs">{m.sku || '—'}</td>
-                  <td className="px-4 py-2.5 text-center">{m.quantity || 1}</td>
+                  <td className="px-4 py-2.5 text-center">{m.quantity || 1}<span className="text-xs text-muted-foreground ml-1">{m.qty_unit || 'Each'}</span></td>
                   <td className="px-4 py-2.5 text-right">{formatCurrency(m.unit_price)}</td>
                   <td className="px-4 py-2.5 text-right font-semibold">{formatCurrency((m.unit_price || 0) * (m.quantity || 1))}</td>
                   <td className="px-4 py-2.5 text-muted-foreground text-xs">{m.description || '—'}</td>
