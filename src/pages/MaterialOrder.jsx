@@ -255,6 +255,27 @@ export default function MaterialOrder() {
     }
   };
 
+  // Builds the outgoing PO item list (selected materials, or all not-yet-sent if none selected),
+  // with any transient send-panel edits applied. Edits only affect this PO — originals are never mutated.
+  const buildItemsToSend = () => {
+    const baseItems = selectedMaterialIds.size > 0
+      ? validMaterials.filter(m => selectedMaterialIds.has(m.id))
+      : notSentMaterials;
+    return baseItems.map(m => {
+      const o = sendOverrides[m.id] || {};
+      return {
+        ...m,
+        material: o.material ?? m.material,
+        sku: o.sku ?? m.sku,
+        store: o.store ?? m.store,
+        quantity: parseFloat(o.quantity) ?? m.quantity ?? 1,
+        qty_unit: o.qty_unit ?? m.qty_unit ?? 'Each',
+        unit_price: parseFloat(o.unit_price) ?? m.unit_price ?? 0,
+        description: o.description ?? m.description,
+      };
+    });
+  };
+
   // --- Send PO (uses the same SendPODialog as standalone PO sends) ---
   const handleSendPO = async (primary, ccEmails, message, selectedStore) => {
     if (!primary || !primary.trim()) {
@@ -263,24 +284,7 @@ export default function MaterialOrder() {
     }
     setSendingPO(true);
     try {
-      // Selected materials (or all not-yet-sent if none selected), with any transient send-panel edits
-      // applied. Edits only affect this PO — originals are never mutated by them.
-      const baseItems = selectedMaterialIds.size > 0
-        ? validMaterials.filter(m => selectedMaterialIds.has(m.id))
-        : notSentMaterials;
-      const itemsToSend = baseItems.map(m => {
-        const o = sendOverrides[m.id] || {};
-        return {
-          ...m,
-          material: o.material ?? m.material,
-          sku: o.sku ?? m.sku,
-          store: o.store ?? m.store,
-          quantity: parseFloat(o.quantity) ?? m.quantity ?? 1,
-          qty_unit: o.qty_unit ?? m.qty_unit ?? 'Each',
-          unit_price: parseFloat(o.unit_price) ?? m.unit_price ?? 0,
-          description: o.description ?? m.description,
-        };
-      });
+      const itemsToSend = buildItemsToSend();
 
       if (itemsToSend.length === 0) {
         toast.error('No materials to send');
@@ -777,6 +781,12 @@ export default function MaterialOrder() {
           itemCount: sendPoItems.length,
         }}
         topContent={<PreviouslySentPOs quoteId={id} />}
+        onBuildPreview={(selectedStore) => {
+          const items = buildItemsToSend();
+          if (items.length === 0) return '<p style="font-family:Arial;padding:24px;color:#888">No materials to include in this PO.</p>';
+          const poStoreInfo = selectedStore || (targetStoreNumber ? storeCatalog.find(s => s.store_number === targetStoreNumber) : null);
+          return generateFinishedPOHtml(quote, items, poStoreInfo, deliveryType, lead?.lead_number, creatorUser?.full_name);
+        }}
       />
 
       <Dialog open={showMessageDialog} onOpenChange={setShowMessageDialog}>

@@ -405,6 +405,10 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
           total: poTotalAmount,
           itemCount: allMaterials.length,
         }}
+        onBuildPreview={(selectedStore) => {
+          if (allMaterials.length === 0) return '<p style="font-family:Arial;padding:24px;color:#888">No materials on this quote.</p>';
+          return generateFinishedPOHtml(quote, allMaterials, selectedStore, 'Delivery', null, user?.full_name);
+        }}
       />
     </>
   );
