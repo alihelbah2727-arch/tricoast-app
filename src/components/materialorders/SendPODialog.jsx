@@ -90,7 +90,8 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
     // Pass first as primary "to", rest in cc
     const [primary, ...extraTos] = finalToEmails;
     const selectedStore = stores.find(s => s.store_number === selectedStoreNumber) || null;
-    onSend(primary, [...extraTos, ...validCcs], message.trim(), selectedStore);
+    const selectedVendor = vendors.find(v => v.id === selectedVendorId) || null;
+    onSend(primary, [...extraTos, ...validCcs], message.trim(), selectedStore, selectedVendor);
   };
 
   const allToEmails = [...toEmails, ...(toInput.trim() ? [toInput.trim()] : [])];
@@ -98,7 +99,8 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
   const handlePreview = () => {
     if (!onBuildPreview) return;
     const selectedStore = stores.find(s => s.store_number === selectedStoreNumber) || null;
-    setPreviewHtml(onBuildPreview(selectedStore));
+    const selectedVendor = vendors.find(v => v.id === selectedVendorId) || null;
+    setPreviewHtml(onBuildPreview(selectedStore, selectedVendor));
   };
 
   return (
