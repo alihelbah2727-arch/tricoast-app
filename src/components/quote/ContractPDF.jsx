@@ -1,7 +1,7 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { FileText } from 'lucide-react';
-import { buildContractHTML, buildAddOnContractHTML, buildPrivateContractHTML, buildAlbertaContractHTML } from '@/lib/contractUtils';
+import { buildContractHTML, buildAddOnContractHTML, buildPrivateContractHTML, buildAlbertaContractHTML, buildBCContractHTML, isBC } from '@/lib/contractUtils';
 
 const isAlbertaRegion = (region) => region === 'Calgary' || region === 'Edmonton';
 
@@ -13,9 +13,11 @@ export default function ContractPDF({ quote, services, materials, sourceQuotes =
       ? buildPrivateContractHTML(quote, services, materials, null)
       : isAddOn
         ? buildAddOnContractHTML(quote, services, materials, null)
-        : isAlbertaRegion(quote.region)
-          ? buildAlbertaContractHTML(quote, services, materials, null, sourceQuotes)
-          : buildContractHTML(quote, services, materials, null, sourceQuotes);
+        : isBC(quote.region)
+          ? buildBCContractHTML(quote, services, materials, null, sourceQuotes)
+          : isAlbertaRegion(quote.region)
+            ? buildAlbertaContractHTML(quote, services, materials, null, sourceQuotes)
+            : buildContractHTML(quote, services, materials, null, sourceQuotes);
     const label = isAddOn ? `Change Order – ${quote.quote_number}` : `Contract – ${quote.quote_number}`;
     if (onPreview) {
       onPreview(htmlContent, label);
