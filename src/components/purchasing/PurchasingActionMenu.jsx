@@ -397,7 +397,7 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
         onSend={handleSendPO}
         sending={sendingPO || loadingMaterials}
         poNumber={quote.quote_number}
-        vendors={vendors.filter(v => v.email)}
+        vendors={vendors}
         stores={storeCatalog}
         poDetails={{
           quoteNumber: quote.quote_number,

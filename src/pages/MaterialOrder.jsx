@@ -772,7 +772,7 @@ export default function MaterialOrder() {
         onSend={handleSendPO}
         sending={sendingPO}
         poNumber={quote.quote_number}
-        vendors={vendors.filter(v => v.email)}
+        vendors={vendors}
         stores={storeCatalog}
         poDetails={{
           quoteNumber: quote.quote_number,

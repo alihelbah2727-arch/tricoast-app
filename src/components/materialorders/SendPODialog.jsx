@@ -141,7 +141,7 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
                 <SelectContent>
                   {vendors.map(v => (
                     <SelectItem key={v.id} value={v.id}>
-                      {v.name}{v.trade ? ` (${v.trade})` : ''}{v.email ? ` — ${v.email}` : ''}
+                      {v.name}{v.trade ? ` (${v.trade})` : ''}{v.email ? ` — ${v.email}` : ' — no email on file'}
                     </SelectItem>
                   ))}
                 </SelectContent>
