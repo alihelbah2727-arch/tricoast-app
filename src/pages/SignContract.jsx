@@ -2,7 +2,7 @@ import React, { useRef, useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { formatCurrency, CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
-import { buildPrivateContractHTML } from '@/lib/contractUtils';
+import { buildContractHTML, buildPrivateContractHTML } from '@/lib/contractUtils';
 import { format } from 'date-fns';
 import { Loader2, CheckCircle2 } from 'lucide-react';
 
@@ -409,7 +409,7 @@ ${validMats.length > 0 ? `<div class="section">Material Allowances</div>
           </div>
           <iframe
             ref={iframeRef}
-            srcDoc={quote.is_private ? buildPrivateContractHTML(quote, services, materials) : buildContractIframeHtml(quote, services, materials)}
+            srcDoc={quote.is_private ? buildPrivateContractHTML(quote, services, materials) : buildContractHTML(quote, services, materials)}
             onLoad={setupIframeScrollListener}
             className="w-full border-0"
             style={{ height: '600px' }}
