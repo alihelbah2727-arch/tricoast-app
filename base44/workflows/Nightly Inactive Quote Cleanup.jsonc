@@ -1,0 +1,45 @@
+{
+  "description": "Every night at 2am, permanently deletes quotes with is_active=false that haven't been updated in over 60 days, including their service/material line items and quote reports.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 2 * * *",
+      "one_time_date": null,
+      "timezone": "America/Toronto",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "name": "Nightly Inactive Quote Cleanup",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "nightly_inactive_quote_cleanup",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "cleanup": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "cleanupInactiveQuotes",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Clean up inactive quotes",
+            "description": "Delete is_active=false quotes older than 60 days"
+          }
+        }
+      }
+    ]
+  }
+}

@@ -24,22 +24,23 @@ Deno.serve(async (req) => {
     }
 
     // This is a scheduled/admin function — use service role
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-    const cutoffISO = thirtyDaysAgo.toISOString();
+    const cutoffDays = 60;
+    const cutoffAgo = new Date();
+    cutoffAgo.setDate(cutoffAgo.getDate() - cutoffDays);
+    const cutoffISO = cutoffAgo.toISOString();
 
     // Fetch all inactive quotes regardless of status
     const quotes = await base44.asServiceRole.entities.Quote.filter({
         is_active: false
     });
 
-    // Filter to only those updated more than 30 days ago
+    // Filter to only those updated more than ${cutoffDays} days ago
     const staleQuotes = quotes.filter(q => {
         const updatedAt = new Date(q.updated_date);
-        return updatedAt < thirtyDaysAgo;
+        return updatedAt < cutoffAgo;
     });
 
-    console.log(`Found ${staleQuotes.length} inactive quotes older than 30 days to delete.`);
+    console.log(`Found ${staleQuotes.length} inactive quotes older than ${cutoffDays} days to delete.`);
 
     let deleted = 0;
     let errors = 0;
