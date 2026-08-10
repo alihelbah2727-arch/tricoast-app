@@ -52,7 +52,124 @@ Deno.serve(async (req) => {
       return `<tr><td>${qty}</td><td>${m.sku || ''}</td><td><strong>${m.material}</strong></td><td>${formatCurrency(allowance * qty)}</td></tr>`;
     }).join('');
 
-    const contractHtml = `<!DOCTYPE html>
+    const isAlberta = quote.region === 'Calgary' || quote.region === 'Edmonton';
+    const gstAmount = isAlberta ? (subtotal * 0.05) : taxAmount;
+
+    const contractHtml = isAlberta ? `<!DOCTYPE html>
+<html>
+<head>
+<meta charset='utf-8'>
+<title>Alberta — Home Services Proposal and Agreement</title>
+<style>
+  @page { size: letter; margin: 0.4in; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 10px; margin: 0; background: #fff; color: #111; }
+  .page { width: 100%; background: #fff; border: 1px solid #000; padding: 14px 18px; box-sizing: border-box; page-break-after: always; }
+  table { border-collapse: collapse; }
+  .fg td { border: 1px solid #999; padding: 4px 6px; vertical-align: top; font-size: 10px; }
+  .fg td.lbl { background: #f0f0f0; font-weight: 700; font-size: 9px; width: 110px; }
+  .desc-box { border: 1px solid #999; min-height: 80px; padding: 6px; font-size: 10px; }
+  .totals-row { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px solid #eee; font-size: 10px; }
+  .terms-h { font-weight: 800; font-size: 10px; margin: 8px 0 3px 0; }
+  .terms-p { font-size: 9px; line-height: 1.5; margin: 3px 0; text-align: justify; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div style="text-align:center; font-size:14px; font-weight:800; margin-bottom:4px;">Home Depot of Canada Inc.</div>
+  <div style="text-align:center; font-size:9px; color:#555; margin-bottom:8px;">400-1 Concorde Gate | Toronto, Ontario M3C 4H9 | Phone: 1-800-628-0525</div>
+  <div style="text-align:center; font-size:13px; font-weight:800; text-transform:uppercase; margin-bottom:10px;">Proposal and Agreement for Home Services</div>
+  <div style="text-align:right; font-size:9px; margin-bottom:6px;">Page 1 of 4 &nbsp; <strong>Alberta Prepaid Contractor's License #351990</strong></div>
+  <table class="fg" style="width:100%;margin-bottom:6px;">
+    <tr><td class="lbl">CUSTOMER NAME</td><td colspan="3">${quote.customer_name||''}</td><td class="lbl">INSTALLATION ADDRESS</td><td colspan="3">${address}</td></tr>
+    <tr><td class="lbl">DAY PHONE</td><td>${quote.customer_phone||''}</td><td class="lbl">EMAIL</td><td colspan="5">${quote.customer_email||''}</td></tr>
+    <tr><td class="lbl">SERVICE PROVIDER REP</td><td>${quote.sales_rep_name||''}</td><td class="lbl">COMPANY</td><td colspan="2">Tri Coast Renovations</td><td class="lbl">PHONE</td><td colspan="2">1-888-510-7366</td></tr>
+    <tr><td class="lbl">STORE</td><td colspan="7">${quote.store_name||''}${quote.store_number?' #'+quote.store_number:''}</td></tr>
+  </table>
+  <div style="font-weight:700;font-size:10px;margin-bottom:4px;">DETAILED DESCRIPTION OF PRODUCTS PURCHASED AND SERVICES TO BE PERFORMED</div>
+  <div class="desc-box">${serviceDescHtml}</div>
+  <table style="width:100%;margin-top:8px;border-collapse:collapse;">
+    <tr>
+      <td style="width:45%;border:1px solid #999;padding:8px;font-size:9px;">Price quoted will be valid for a period of <strong>30 days</strong> from the proposal date of this contract.<br/><br/><em>Note: The Commencement Date and Completion Date are estimates only.</em></td>
+      <td style="width:25%;border:1px solid #999;padding:6px;">
+        <div style="font-weight:700;font-size:9px;border-bottom:1px solid #ccc;margin-bottom:6px;">COMMENCEMENT DATE</div>
+        <div style="margin-bottom:14px;">&nbsp;</div>
+        <div style="font-weight:700;font-size:9px;border-bottom:1px solid #ccc;margin-bottom:6px;">COMPLETION DATE</div>
+        <div>&nbsp;</div>
+      </td>
+      <td style="width:30%;border:1px solid #999;padding:6px;">
+        <div class="totals-row"><span>PRODUCTS AND SERVICES</span><span>${formatCurrency(subtotal)}</span></div>
+        <div class="totals-row"><span>SUBTOTAL</span><span>${formatCurrency(subtotal)}</span></div>
+        <div class="totals-row"><span>GST/TPS (5%)</span><span>${formatCurrency(gstAmount)}</span></div>
+        <div class="totals-row"><span>PST/TVQ</span><span>—</span></div>
+        <div class="totals-row"><span>HST</span><span>—</span></div>
+        <div class="totals-row" style="font-weight:800;font-size:11px;border-top:2px solid #000;margin-top:4px;padding-top:4px;"><span>TOTAL PAYABLE</span><span>${formatCurrency(total)}</span></div>
+      </td>
+    </tr>
+  </table>
+  <table style="width:100%;border-collapse:collapse;margin-top:6px;">
+    <tr>
+      <td style="border:1px solid #999;padding:5px;width:33%;"><div style="font-size:9px;font-weight:700;margin-bottom:3px;">Deposit (At Contract Date)</div><strong>${formatCurrency(payment1)}</strong></td>
+      <td style="border:1px solid #999;padding:5px;width:33%;border-left:none;"><div style="font-size:9px;font-weight:700;margin-bottom:3px;">Payment #1 (At Start Date)</div><strong>${formatCurrency(payment2)}</strong></td>
+      <td style="border:1px solid #999;padding:5px;width:34%;border-left:none;"><div style="font-size:9px;font-weight:700;margin-bottom:3px;">Payment #2 (At Completion)</div><strong>${formatCurrency(payment3)}</strong></td>
+    </tr>
+  </table>
+  <div style="text-align:center;font-weight:800;font-size:11px;border:2px solid #000;padding:5px;margin-top:6px;">SEE REVERSE OF CONTRACT FOR YOUR RIGHT TO CANCEL</div>
+  <table class="fg" style="width:100%;margin-top:8px;">
+    <tr><td class="lbl">BUYERS SIGNATURE</td><td style="width:40%;">${quote.customer_signature?`<img src='${quote.customer_signature}' style='max-height:30px;display:inline-block;background:white;border-bottom:1px solid #000;'/>`:'&nbsp;'}</td><td class="lbl">DATE SIGNED</td><td>${quote.customer_signature_date||''}</td></tr>
+    <tr><td class="lbl">SERVICE PROVIDER'S AUTHORIZED SIGNATURE</td><td>${quote.rep_signature?`<img src='${quote.rep_signature}' style='max-height:30px;display:inline-block;background:white;border-bottom:1px solid #000;'/>`:'&nbsp;'}</td><td class="lbl">DATE SIGNED</td><td>${quote.rep_signature_date||''}</td></tr>
+  </table>
+</div>
+<div class="page">
+  <div style="text-align:center; font-size:14px; font-weight:800; margin-bottom:4px;">Home Depot of Canada Inc.</div>
+  <div style="text-align:center; font-size:13px; font-weight:800; text-transform:uppercase; margin-bottom:8px;">Proposal and Agreement for Home Services</div>
+  <div style="text-align:right; font-size:9px; margin-bottom:8px;">Page 2 of 4 &nbsp; <strong>Alberta Prepaid Contractor's License #351990</strong></div>
+  <div style="font-size:9px;text-align:center;font-style:italic;margin-bottom:8px;">This contract is not considered to be valid without the signature of a SERVICE PROVIDER'S representative.</div>
+  <div style="text-align:center;font-weight:800;font-size:12px;margin:8px 0;">TERMS AND CONDITIONS</div>
+  <div class="terms-h">Buyer's Right to Cancel</div>
+  <p class="terms-p" style="font-size:11px;">You may cancel this contract from the day You enter into the contract until <strong>10 days</strong> after you receive a copy of the contract. You do not need a reason to cancel.</p>
+  <p class="terms-p">If you do not receive the goods or services within 30 days of the date stated in the contract, you may cancel this contract within one year of the contract date. You lose that right if you accept delivery after the 30 days.</p>
+  <p class="terms-p">If you cancel this contract, the seller has 15 days to refund your money and any trade-in, or the cash value of the trade-in. You must then return the goods.</p>
+  <p class="terms-p">To cancel, you must give notice of cancellation at the address in this contract by a method that will allow you to prove that you gave notice, including registered mail, fax or by personal delivery.</p>
+  <p class="terms-p">You may cancel this contract by sending an email to "<strong>customercare_canada@homedepot.com</strong>" and including your full name, the contact phone # used to initiate this contract as well as your address as identified on this contract.</p>
+  <div class="terms-h">Returns</div>
+  <p class="terms-p">Special order returns are subject to a 15% restocking charge. Custom made products such as cabinetry, countertops, flooring, roofing, windows, doors and window treatments are non-returnable and their purchase price cannot be refunded.</p>
+  <div class="terms-h">Mediation</div>
+  <p class="terms-p">If Your transaction is valued over $10,000.00, You agree before taking legal action to participate in non-binding mediation using a professional mediation service acceptable to You and Home Depot. Home Depot will pay for the service.</p>
+  <div class="terms-h">Entire Agreement and Governing Law</div>
+  <p class="terms-p">Once signed by you, this Agreement constitutes the entire agreement for the purchase of the goods and services listed therein. Once You and Home Depot have signed the Agreement, no changes or modifications shall be valid or binding on either party unless made in conformity with this Agreement.</p>
+</div>
+<div class="page">
+  <div style="text-align:center; font-size:14px; font-weight:800; margin-bottom:4px;">Home Depot of Canada Inc.</div>
+  <div style="text-align:center; font-size:13px; font-weight:800; text-transform:uppercase; margin-bottom:8px;">Proposal and Agreement for Home Services</div>
+  <div style="text-align:right; font-size:9px; margin-bottom:8px;">Page 3 of 4 &nbsp; <strong>Alberta Prepaid Contractor's License #351990</strong></div>
+  <div style="font-weight:700;font-size:10px;margin-bottom:6px;">DETAILED DESCRIPTION OF PRODUCTS AND SERVICES TO BE PROVIDED:</div>
+  <table style="width:100%;border-collapse:collapse;margin-bottom:10px;">
+    <tr style="background:#222;color:#fff;"><th style="border:1px solid #999;padding:4px 6px;font-size:9px;width:45px;">QTY</th><th style="border:1px solid #999;padding:4px 6px;font-size:9px;width:90px;">SKU / MODEL #</th><th style="border:1px solid #999;padding:4px 6px;font-size:9px;">DESCRIPTION</th><th style="border:1px solid #999;padding:4px 6px;font-size:9px;width:90px;text-align:right;">AMOUNT $</th></tr>
+    ${materialRowsHtml||'<tr><td colspan="4" style="text-align:center;color:#888;padding:8px;">No materials listed.</td></tr>'}
+  </table>
+</div>
+<div class="page">
+  <div style="text-align:center; font-size:14px; font-weight:800; margin-bottom:4px;">Home Depot of Canada Inc.</div>
+  <div style="text-align:center; font-size:13px; font-weight:800; text-transform:uppercase; margin-bottom:8px;">Proposal and Agreement for Home Services</div>
+  <div style="text-align:right; font-size:9px; margin-bottom:8px;">Page 4 of 4 &nbsp; <strong>Alberta Prepaid Contractor's License #351990</strong></div>
+  <div class="terms-h">Installation Information</div>
+  <p class="terms-p">You acknowledge that Home Depot will not install the goods listed in this Agreement, but will arrange for the Installation to be performed by the Service Provider. The Installation is limited to the description of work in this Agreement.</p>
+  <div class="terms-h">Your Responsibilities</div>
+  <p class="terms-p">You agree to pay Home Depot for the Installation according to the terms of the order. You agree to give the Service Provider access to work areas during working hours and to make drinking water and sanitary facilities available. Pets must be kept under control and away from work areas. You agree not to allow unattended minors or any persons under eighteen years of age on Your property while the Service Provider is present.</p>
+  <div class="terms-h">Responsibilities of Service Provider</div>
+  <p class="terms-p">The Service Provider will complete the Installation in a workmanlike manner and in accordance with all applicable laws, codes and ordinances. Home Depot has no responsibility for any injuries or damages caused to You, directly or indirectly by the Service Provider or the Installation.</p>
+  <div class="terms-h">Warranty and Handling</div>
+  <p class="terms-p">Home Depot warrants the workmanship of the Installation for one year from its completion date. Home Depot will repair at no charge to You, any defects due to faulty workmanship. Products and materials are covered exclusively by the manufacturer's warranty, if any.</p>
+  <div class="terms-h">Finance Charges</div>
+  <p class="terms-p">*Payment is for labour and services rendered. Please do not pay cash to service provider's representative; payments can be made in store once contract is created. Cheques are accepted and should be made payable to Home Depot.</p>
+  <div class="terms-h">Costs and Expenses</div>
+  <p class="terms-p">If Home Depot incurs any costs or expenses to enforce any of its rights under this Agreement or to collect any amounts due, You agree to reimburse Home Depot for all such costs and expenses, including legal fees on a substantial indemnity basis.</p>
+  <div class="terms-h">Taxes</div>
+  <p class="terms-p">The Goods and Services tax rate charged herein is based on information You provided to Home Depot. Should such information change, You shall reimburse Home Depot for any additional taxes due.</p>
+  <div style="text-align:center;font-weight:800;font-size:10px;margin-top:16px;">Alberta Prepaid Contractor's License #351990</div>
+</div>
+</body>
+</html>` : `<!DOCTYPE html>
 <html>
 <head>
 <meta charset='utf-8'>

@@ -1,6 +1,7 @@
 import { formatCurrency, CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 
 const getTaxLabel = (region) => region === 'British Columbia' ? 'GST' : 'HST';
+const isAlberta = (region) => region === 'Calgary' || region === 'Edmonton';
 
 export const buildAddOnContractHTML = (quote, services, materials, signatureData = null) => {
   const logoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/1ee799ab9_image.png';
@@ -595,6 +596,383 @@ ${signatureData ? `
     By signing above, the customer confirms they have read, understood, and agreed to all terms and conditions set out in this Proposal and Agreement for Interior Renovations.
   </div>
 </div>` : ''}
+</body>
+</html>`;
+};
+
+// Alberta-specific HD contract layout — mirrors the "Alberta Prepaid Contractor's License #351990"
+// Proposal and Agreement for Home Services form (GST only, deposit + two payment structure).
+export const buildAlbertaContractHTML = (quote, services, materials, signatureData = null, sourceQuotes = []) => {
+  const validMaterials = materials.filter(m => m.material);
+  const validServices = services.filter(s => s.line_item_name && !s.is_optional);
+
+  const subtotal = quote.subtotal || 0;
+  const taxAmount = quote.tax_amount || 0;
+  const total = quote.total || 0;
+  const deposit = total * 0.40;
+  const payment1 = total * 0.40;
+  const payment2 = total * 0.20;
+
+  const logoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/1ee799ab9_image.png';
+
+  const today = new Date();
+  const dateStr = today.toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' });
+  const quoteDate = quote.quote_date ? new Date(quote.quote_date).toLocaleDateString('en-CA') : dateStr;
+
+  const address = quote.customer_address || '';
+  const addressParts = address.split(',').map(p => p.trim());
+  const streetAddr = addressParts[0] || '';
+  const city = addressParts[1] || '';
+  const province = addressParts[2] || quote.region || 'AB';
+  const postal = addressParts[3] || '';
+
+  const customerSig = signatureData?.signatureDataUrl || quote.customer_signature || '';
+  const customerSigDate = signatureData?.dateSigned || quote.customer_signature_date || '';
+  const repSig = quote.rep_signature || '';
+  const repSigDate = quote.rep_signature_date || '';
+
+  const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
+  const formatDescForHTML = (desc) => {
+    if (!desc) return '';
+    const lines = desc.split('\n');
+    const hasBullets = lines.some(line => line.trim().startsWith('-') || line.trim().startsWith('•'));
+    if (hasBullets) {
+      const bulletItems = lines.filter(line => line.trim().startsWith('-') || line.trim().startsWith('•')).map(line => line.replace(/^[-•]\s*/, '').trim());
+      return `<ul style="margin:3px 0 3px 16px;padding:0;list-style-type:disc;">${bulletItems.map(item => `<li style="margin-bottom:2px;font-size:10px;">${item}</li>`).join('')}</ul>`;
+    }
+    return desc.replace(/\n/g, '<br/>');
+  };
+
+  // Group services by type for description
+  const grouped = {};
+  validServices.forEach(s => {
+    const key = s.service_type || s.category || 'Services';
+    if (!grouped[key]) grouped[key] = [];
+    grouped[key].push(s);
+  });
+  const serviceDescHtml = Object.keys(grouped).map(scope => {
+    const items = grouped[scope];
+    return `<div style="font-weight:700;font-size:11px;margin:8px 0 3px 0;text-transform:uppercase;">${scope}</div><ul style="margin:0 0 8px 0;padding-left:18px;list-style-type:disc;">${items.map(s => `<li style="margin-bottom:2px;font-size:10px;">${formatDescForHTML(getDesc(s)) || s.line_item_name}</li>`).join('')}</ul>`;
+  }).join('');
+
+  // Material rows for page 3
+  const materialRowsHtml = validMaterials.map((m, i) => {
+    const qty = m.quantity || 1;
+    const allowance = m.material_allowance || 0;
+    return `<tr style="background:${i%2===0?'white':'#fafafa'}">
+      <td style="border:1px solid #999;padding:3px 5px;text-align:center;">${qty}</td>
+      <td style="border:1px solid #999;padding:3px 5px;font-family:monospace;font-size:10px;">${m.sku||''}</td>
+      <td style="border:1px solid #999;padding:3px 5px;">${m.material}</td>
+      <td style="border:1px solid #999;padding:3px 5px;">${m.description||''}</td>
+      <td style="border:1px solid #999;padding:3px 5px;text-align:right;">${formatCurrency(allowance*qty)}</td>
+    </tr>`;
+  }).join('');
+
+  const hdHeader = () => `
+    <table style="width:100%;border-collapse:collapse;margin-bottom:10px;">
+      <tr>
+        <td style="width:120px;vertical-align:top;">
+          <div style="border:2px solid #000;padding:5px;text-align:center;">
+            <img src="${logoUrl}" alt="Home Depot Home Services" style="height:48px;max-width:110px;object-fit:contain;"/>
+          </div>
+        </td>
+        <td style="text-align:center;vertical-align:middle;padding:0 16px;">
+          <div style="font-size:15px;font-weight:800;line-height:1.3;">Home Depot of Canada Inc.</div>
+          <div style="font-size:9px;color:#555;margin:3px 0 6px 0;">400-1 Concorde Gate | Toronto, Ontario M3C 4H9 | Phone: 1-800-628-0525</div>
+          <div style="font-size:14px;font-weight:800;text-transform:uppercase;letter-spacing:0.5px;">Proposal and Agreement for Home Services</div>
+        </td>
+        <td style="width:120px;"></td>
+      </tr>
+    </table>`;
+
+  return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset='utf-8'>
+<title>Alberta — Home Services Proposal and Agreement</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 11px; margin: 0; background: #fff; color: #111; }
+  .page { width: 100%; max-width: 850px; margin: 0 auto; background: #fff; border: 1px solid #000; padding: 16px 20px; box-sizing: border-box; }
+  .page + .page { page-break-before: always; }
+  table { border-collapse: collapse; }
+  .fg td { border: 1px solid #999; padding: 4px 6px; vertical-align: top; font-size: 10px; }
+  .fg td.lbl { background: #f0f0f0; font-weight: 700; font-size: 9px; width: 120px; }
+  .desc-box { border: 1px solid #999; min-height: 100px; padding: 6px; font-size: 10px; }
+  .totals-box { border: 1px solid #999; padding: 4px 8px; font-size: 11px; }
+  .totals-row { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px solid #eee; }
+  .totals-row:last-child { border-bottom: none; }
+  .sig-line { display: inline-block; border-bottom: 1px solid #000; min-width: 200px; height: 14px; }
+  .footer-note { text-align: center; font-size: 9px; font-weight: 800; margin-top: 12px; }
+  .terms-h { font-weight: 800; font-size: 11px; margin: 10px 0 4px 0; }
+  .terms-p { font-size: 10px; line-height: 1.5; margin: 4px 0; text-align: justify; }
+  @media print { @page { size: letter; margin: 0.4in; } }
+</style>
+</head>
+<body>
+
+<!-- PAGE 1 -->
+<div class="page">
+  ${hdHeader()}
+  <div style="text-align:right;font-size:9px;margin-bottom:6px;">Page 1 of 4 &nbsp;&nbsp; <strong>Alberta Prepaid Contractor's License #351990</strong></div>
+
+  <!-- Customer Info grid -->
+  <table class="fg" style="width:100%;margin-bottom:6px;">
+    <tr>
+      <td class="lbl">CUSTOMER NAME (Mr., Mrs., Miss, Ms.)</td>
+      <td colspan="3">${quote.customer_name || ''}</td>
+      <td class="lbl">INSTALLATION ADDRESS</td>
+      <td colspan="3">${streetAddr}</td>
+    </tr>
+    <tr>
+      <td class="lbl">CITY</td><td>${city}</td>
+      <td class="lbl">PROVINCE</td><td>${province}</td>
+      <td class="lbl">POSTAL CODE</td><td>${postal}</td>
+      <td class="lbl">DATE</td><td>${quoteDate}</td>
+    </tr>
+    <tr>
+      <td class="lbl">DAY PHONE</td><td>${quote.customer_phone || ''}</td>
+      <td class="lbl">EMAIL</td><td colspan="5">${quote.customer_email || ''}</td>
+    </tr>
+    <tr>
+      <td class="lbl">SERVICE PROVIDER REPRESENTATIVE</td>
+      <td>${quote.sales_rep_name || ''}</td>
+      <td class="lbl">SERVICE PROVIDER NAME</td>
+      <td colspan="2">Tri Coast Renovations</td>
+      <td class="lbl">PHONE NO.</td>
+      <td colspan="2">O: 1-888-510-7366${quote.sales_rep_phone ? ' C: ' + quote.sales_rep_phone : ''}</td>
+    </tr>
+    <tr>
+      <td class="lbl">SERVICE PROVIDER ADDRESS</td>
+      <td colspan="5">4 Abacus Rd, Brampton, Ontario L6T 5J6</td>
+      <td class="lbl">FAX NO.</td><td></td>
+    </tr>
+    <tr>
+      <td class="lbl">STORE</td>
+      <td colspan="7">${quote.store_name || ''}${quote.store_number ? ' #' + quote.store_number : ''}</td>
+    </tr>
+  </table>
+
+  <!-- Description of products/services -->
+  <div style="font-weight:700;font-size:10px;margin-bottom:4px;">DETAILED DESCRIPTION OF PRODUCTS PURCHASED AND SERVICES TO BE PERFORMED (Continue on page 3 where needed)</div>
+  <div class="desc-box">${serviceDescHtml}${quote.notes ? `<div style="margin-top:8px;border-top:1px solid #ddd;padding-top:6px;"><strong>Notes:</strong><br/>${quote.notes.replace(/\n/g,'<br/>')}</div>` : ''}</div>
+
+  <!-- Dates + Totals -->
+  <table style="width:100%;margin-top:8px;border-collapse:collapse;">
+    <tr>
+      <td style="width:45%;vertical-align:top;padding-right:10px;border:1px solid #999;padding:8px;">
+        <div style="font-size:10px;margin-bottom:6px;">Price quoted will be valid for a period of <strong>30 days</strong> from the proposal date of this contract.</div>
+        <div style="font-size:10px;font-style:italic;"><strong>Note:</strong> The Commencement Date and Completion Date are estimates only and are dependent upon all preconditions being met.</div>
+      </td>
+      <td style="width:25%;vertical-align:top;border:1px solid #999;padding:6px;">
+        <div style="font-weight:700;font-size:10px;border-bottom:1px solid #ccc;padding-bottom:4px;margin-bottom:6px;">COMMENCEMENT DATE</div>
+        <div style="font-size:10px;margin-bottom:12px;">${quote.site_visit_date || ''}</div>
+        <div style="font-weight:700;font-size:10px;border-bottom:1px solid #ccc;padding-bottom:4px;margin-bottom:6px;">COMPLETION DATE</div>
+        <div style="font-size:10px;margin-bottom:12px;">&nbsp;</div>
+        <div style="font-weight:700;font-size:10px;border-bottom:1px solid #ccc;padding-bottom:4px;margin-bottom:4px;">DELIVERY DATE</div>
+        <div style="font-size:10px;">&nbsp;</div>
+      </td>
+      <td style="width:30%;vertical-align:top;border:1px solid #999;padding:0;">
+        <div class="totals-box">
+          <div class="totals-row"><span>PRODUCTS AND SERVICES</span><span>${formatCurrency(subtotal)}</span></div>
+          <div class="totals-row"><span>PROMO DISCOUNT</span><span>—</span></div>
+          <div class="totals-row"><span>SUBTOTAL</span><span>${formatCurrency(subtotal)}</span></div>
+          <div class="totals-row"><span>GST/TPS (5%)</span><span>${formatCurrency(taxAmount)}</span></div>
+          <div class="totals-row"><span>PST/TVQ</span><span>—</span></div>
+          <div class="totals-row"><span>HST</span><span>—</span></div>
+          <div class="totals-row" style="font-weight:800;font-size:12px;border-top:2px solid #000;margin-top:4px;padding-top:4px;"><span>TOTAL PAYABLE</span><span>${formatCurrency(total)}</span></div>
+        </div>
+      </td>
+    </tr>
+  </table>
+
+  <!-- Payment schedule -->
+  <table style="width:100%;border-collapse:collapse;margin-top:6px;">
+    <tr>
+      <td style="border:1px solid #999;padding:5px;width:33%;vertical-align:top;">
+        <div style="font-size:9px;font-weight:700;margin-bottom:4px;">Deposit (At Contract Date)</div>
+        <div style="font-size:12px;font-weight:600;">${formatCurrency(deposit)}</div>
+      </td>
+      <td style="border:1px solid #999;padding:5px;width:33%;vertical-align:top;border-left:none;">
+        <div style="font-size:9px;font-weight:700;margin-bottom:4px;">Payment #1 (At Start Date)</div>
+        <div style="font-size:12px;font-weight:600;">${formatCurrency(payment1)}</div>
+      </td>
+      <td style="border:1px solid #999;padding:5px;width:34%;vertical-align:top;border-left:none;">
+        <div style="font-size:9px;font-weight:700;margin-bottom:4px;">Payment #2 (At Completion)</div>
+        <div style="font-size:12px;font-weight:600;">${formatCurrency(payment2)}</div>
+      </td>
+    </tr>
+  </table>
+  <div style="font-size:9px;margin-top:5px;border:1px solid #999;padding:5px;">Full payment of the TOTAL PAYABLE PRICE is due upon completion of the Installation. For certain Installations, Customer is required to pay a deposit in the amount stipulated above.</div>
+
+  <!-- SEE REVERSE notice -->
+  <div style="text-align:center;font-weight:800;font-size:12px;border:2px solid #000;padding:6px;margin-top:6px;">SEE REVERSE OF CONTRACT FOR YOUR RIGHT TO CANCEL</div>
+
+  <!-- Signatures -->
+  <table style="width:100%;border-collapse:collapse;margin-top:10px;">
+    <tr>
+      <td style="width:50%;vertical-align:top;padding-right:10px;font-size:10px;">
+        <strong>Customer's Signature:</strong> By agreeing to the terms and conditions You agree that You have read and accepted the terms and conditions at the bottom of this agreement. You also agree that You and the provider have certain rights against each other as reflected in the bottom of this agreement.<br/><br/>
+        <span>&#9744; I agree to the terms and conditions</span>
+      </td>
+      <td style="width:50%;vertical-align:top;font-size:10px;">
+        <strong>Seller's Signature:</strong> (by an Authorized Contractor, as a representative or agent of the Service Provider, and authorized to sign on behalf of Home Depot)
+      </td>
+    </tr>
+  </table>
+  <table class="fg" style="width:100%;margin-top:8px;">
+    <tr>
+      <td class="lbl" style="width:18%;">BUYERS SIGNATURE</td>
+      <td style="width:32%;">
+        ${customerSig ? `<img src='${customerSig}' style='max-height:36px;max-width:180px;display:inline-block;vertical-align:middle;background:white;border-bottom:1px solid #000;' alt='Customer Signature'/>` : '<span class="sig-line"></span>'}
+      </td>
+      <td class="lbl" style="width:14%;">DATE SIGNED</td>
+      <td style="width:20%;">${customerSigDate || ''}</td>
+      <td class="lbl" style="width:8%;">ADDRESS SIGNED</td>
+      <td>${address}</td>
+    </tr>
+    <tr>
+      <td class="lbl">SERVICE PROVIDER'S AUTHORIZED SIGNATURE</td>
+      <td>
+        ${repSig ? `<img src='${repSig}' style='max-height:36px;max-width:180px;display:inline-block;vertical-align:middle;background:white;border-bottom:1px solid #000;' alt='Rep Signature'/>` : '<span class="sig-line"></span>'}
+      </td>
+      <td class="lbl">DATE SIGNED</td>
+      <td>${repSigDate || ''}</td>
+      <td class="lbl">ADDRESS SIGNED</td>
+      <td>4 Abacus Rd, Brampton, ON</td>
+    </tr>
+  </table>
+</div>
+
+<!-- PAGE 2 — Terms and Conditions -->
+<div class="page">
+  ${hdHeader()}
+  <div style="text-align:right;font-size:9px;margin-bottom:6px;">Page 2 of 4 &nbsp;&nbsp; <strong>Alberta Prepaid Contractor's License #351990</strong></div>
+  <div style="font-size:10px;text-align:center;font-style:italic;margin-bottom:10px;">This contract is not considered to be valid without the signature of a SERVICE PROVIDER'S representative. By signing this contract, the authorized contractor of Home Depot acknowledges that all work to be performed will be in accordance with all federal, provincial and local codes.</div>
+
+  <div style="text-align:center;font-weight:800;font-size:13px;margin:10px 0;">TERMS AND CONDITIONS</div>
+
+  <div class="terms-h">Buyer's Right to Cancel</div>
+  <p class="terms-p" style="font-size:12px;">You may cancel this contract from the day You enter into the contract until <strong>10 days</strong> after you receive a copy of the contract. You do not need a reason to cancel.</p>
+  <p class="terms-p">If you do not receive the goods or services within 30 days of the date stated in the contract, you may cancel this contract within one year of the contract date. You lose that right if you accept delivery after the 30 days. There are other grounds for extended cancellation. For more information, you may contact your provincial/territorial consumer affairs office.</p>
+  <p class="terms-p">If you cancel this contract, the seller has 15 days to refund your money and any trade-in, or the cash value of the trade-in. You must then return the goods.</p>
+  <p class="terms-p">To cancel, you must give notice of cancellation at the address in this contract. You must give notice of cancellation by a method that will allow you to prove that you gave notice, including registered mail, fax or by personal delivery.</p>
+  <p class="terms-p">You may cancel this contract by sending an email to "<strong>customercare_canada@homedepot.com</strong>" and including your full name, the contact phone # used to initiate this contract as well as your address as identified on this contract. A representative will contact you if any additional information is required or to arrange for the return of any material.</p>
+
+  <div class="terms-h">Returns</div>
+  <p class="terms-p">Special order returns are subject to a 15% restocking charge. Custom made products such as cabinetry, countertops, flooring, roofing, windows, doors and window treatments are non-returnable and their purchase price cannot be refunded. A copy of this Proposal and Agreement must be presented to Home Depot at the time of any and all returns.</p>
+
+  <div class="terms-h">Mediation</div>
+  <p class="terms-p">If Your transaction is valued over $10,000.00, You agree before taking legal action to participate in non-binding mediation using a professional mediation service acceptable to You and Home Depot. Mediation should take about half a day. Home Depot will pay for the service.</p>
+
+  <div class="terms-h">Entire Agreement and Governing Law</div>
+  <p class="terms-p">"You" means the customer set forth on this Proposal and Agreement for Installation and any attached or incorporated documents (collectively, the "Agreement"). You authorize Home Depot or its agents: 1) to arrange for an independent contractor, licensed where required by law (the "Service Provider") to provide the installation of goods and services specified in this Agreement (the "Installation"); 2) to inspect the Installation and 3) to pay the balance due, if any, to the Service Provider when the installation is complete, from monies paid by You to Home Depot.</p>
+
+  <div class="terms-h">Authorization</div>
+  <p class="terms-p">Once signed by you, this Agreement constitutes the entire agreement, for the purchase of the goods and services listed therein. Once You and Home Depot have signed the Agreement, no changes or modifications of any term and or condition contained herein or on Customer's purchase order shall be valid or binding on either party unless made in conformity with this Agreement.</p>
+</div>
+
+<!-- PAGE 3 — Detailed products / materials -->
+<div class="page">
+  ${hdHeader()}
+  <div style="text-align:right;font-size:9px;margin-bottom:6px;">Page 3 of 4 &nbsp;&nbsp; <strong>Alberta Prepaid Contractor's License #351990</strong></div>
+
+  <table class="fg" style="width:100%;margin-bottom:10px;">
+    <tr>
+      <td class="lbl">CUSTOMER NAME (Mr., Mrs., Miss, Ms.)</td>
+      <td colspan="2">${quote.customer_name || ''}</td>
+      <td class="lbl">BILLING ADDRESS</td>
+      <td colspan="2">${streetAddr}</td>
+      <td class="lbl">CITY</td>
+      <td>${city}</td>
+    </tr>
+    <tr>
+      <td class="lbl">PROVINCE</td><td>${province}</td>
+      <td class="lbl">POSTAL CODE</td><td colspan="5">${postal}</td>
+    </tr>
+  </table>
+
+  <div style="font-weight:700;font-size:10px;margin-bottom:6px;">DETAILED DESCRIPTION OF PRODUCTS AND SERVICES TO BE PROVIDED:</div>
+  <table style="width:100%;border-collapse:collapse;margin-bottom:10px;">
+    <tr style="background:#222;color:#fff;">
+      <th style="border:1px solid #999;padding:5px 6px;font-size:10px;width:50px;">QTY</th>
+      <th style="border:1px solid #999;padding:5px 6px;font-size:10px;width:100px;">SKU / MODEL #</th>
+      <th style="border:1px solid #999;padding:5px 6px;font-size:10px;width:130px;">STYLE</th>
+      <th style="border:1px solid #999;padding:5px 6px;font-size:10px;">COLOUR &amp; DESCRIPTION</th>
+      <th style="border:1px solid #999;padding:5px 6px;font-size:10px;width:100px;text-align:right;">AMOUNT $</th>
+    </tr>
+    ${materialRowsHtml || Array(10).fill(0).map(() => `<tr><td style="border:1px solid #eee;padding:10px;">&nbsp;</td><td style="border:1px solid #eee;">&nbsp;</td><td style="border:1px solid #eee;">&nbsp;</td><td style="border:1px solid #eee;">&nbsp;</td><td style="border:1px solid #eee;">&nbsp;</td></tr>`).join('')}
+  </table>
+
+  <div style="border:1px solid #999;padding:6px;min-height:60px;margin-bottom:10px;font-size:10px;">
+    <strong>DESCRIPTION OF SECURITY UNDER CREDIT AGREEMENT(S) RELATED TO THIS AGREEMENT.</strong> If Home Depot arranged credit for You related to this Agreement, please include a description of the subject matter of any security interest under that credit agreement here:
+  </div>
+
+  <div style="font-size:9px;margin-top:12px;">Customer's Initials: By initialing this page, you agree that you have read and accepted all the Terms and Conditions on pages 1 through 4 of this agreement. You also agree that you and the Service Provider have certain rights against each other as reflected in these terms and conditions.</div>
+  <table style="width:100%;border-collapse:collapse;margin-top:6px;">
+    <tr>
+      <td style="border-bottom:1px solid #000;width:60%;">&nbsp;</td>
+      <td style="width:20%;padding:0 8px;font-size:9px;font-weight:700;">INITIALS</td>
+      <td style="border-bottom:1px solid #000;font-size:9px;font-weight:700;">DATE</td>
+    </tr>
+  </table>
+</div>
+
+<!-- PAGE 4 — Installation Info & responsibilities -->
+<div class="page">
+  ${hdHeader()}
+  <div style="text-align:right;font-size:9px;margin-bottom:6px;">Page 4 of 4 &nbsp;&nbsp; <strong>Alberta Prepaid Contractor's License #351990</strong></div>
+
+  <div class="terms-h">Installation Information</div>
+  <p class="terms-p">You acknowledge that Home Depot will not install the goods listed in this Agreement, but will arrange for the Installation to be performed by the Service Provider. The Installation is limited to the description of work in this Agreement. It does not include any changes to Your electrical, gas, or plumbing systems unless specifically noted. Home Depot does not provide, or arrange for, any architectural or engineering services, nor provide or arrange for structural changes to any dwelling. You understand that the expected delivery date in this Agreement is an approximate date and is subject to change. Home Depot and the Service Provider are not responsible for any delays in the Installation caused by unavailability of materials, manufacturer's delay, the funding of any home improvement loans, changes or alterations in the work requested by You or required by applicable law, or resulting from incorrect information or measurements supplied by You, Your failure to do those things required of You under this Agreement, Your acts of negligence, acts of God, weather, fire, strikes, war, governmental regulations or any causes beyond the control of Home Depot or the Service Provider. If You have claims against Home Depot or Service Provider for problems or defects arising out of this Agreement or the Installation, You agree to give Home Depot written notice within ten (10) days of their first occurrence or Your first being aware of such problem or defect.</p>
+
+  <div class="terms-h">Your Responsibilities</div>
+  <p class="terms-p">You agree to pay Home Depot for the Installation according to the terms of the order. If Your property is subject to any covenants and/or other restrictions that may affect the Installation, You agree to let Home Depot know about them before the Installation. You agree to give the Service Provider access to work areas during working hours and to make drinking water and sanitary facilities available to the Service Provider or pay the rental costs. You agree to provide power to, and, as applicable, climate control in, work areas. You agree not to allow unattended minors or any persons under eighteen years of age on Your property or in or near work areas while the Service Provider is present. Pets must be kept under control and away from work areas. Permits posted by the Service Provider must be displayed at all times. You agree not to ask Home Depot or the Service Provider to perform work without a permit, if one is required. You agree that if You or anyone You control interferes with or delays the Installation, You may be subject to storage fees or other resulting charges. You agree any claims against Home Depot or the Service Provider for problems or defects regarding the Installation must be made to Home Depot in writing within ten (10) days of the date You first became aware of them. You agree not to assign or transfer this Agreement. You assume the risk and the full liability of assisting Home Depot or the Service Provider with any work You performed in connection with the delivery of materials or with the Installation.</p>
+
+  <div class="terms-h">Responsibilities of Service Provider</div>
+  <p class="terms-p">The Service Provider will complete the Installation in a workmanlike manner and in accordance with all applicable laws, codes and ordinances. However, the Service Provider is under no obligation to begin or complete the Installation if it cannot be performed in accordance with applicable laws, codes or ordinances. The Service Provider may, at Your request, perform additional work to comply with applicable laws, codes and ordinances, subject to Your and Home Depot's prior written approval and for an additional fee to be paid to Home Depot. You agree that Home Depot has no responsibility for any injuries or damages caused to You, directly or indirectly by the Service Provider or the Installation. The manufacturer of the goods is responsible for problems with the goods themselves. The Service Provider's responsibility is limited to the Installation warranty described below. Home Depot will help You with any claims You may have against the Service Provider.</p>
+
+  <div class="terms-h">Construction or Mechanic's Liens</div>
+  <p class="terms-p">If You make all payments as required under this Agreement, no lien or other security interest will be placed against Your property by Home Depot. If a security interest is placed on Your property by another party, it creates a mortgage, lien or other claim against Your property to secure payment and may cause a loss of Your property if You fail to pay. In such a case, You may want to consult a lawyer about Your rights to discharge any security interest.</p>
+
+  <div class="terms-h">Changes</div>
+  <p class="terms-p">Any changes to the Installation's original scope will require You, Home Depot and the Service Provider to first sign a Change Order that will become part of this Agreement. Any Change Order must (i) be clear in its scope; (ii) specify any additional payment(s) You will have to make; and (iii) specify any change in the anticipated finish date. Hidden conditions that could not have been reasonably determined at time of inspection at Your property, or conditions differing from what You represented, may entitle Home Depot to discontinue the Installation without further obligation to You or ask for a Change Order.</p>
+
+  <div class="terms-h">Warranty and Handling</div>
+  <p class="terms-p">Home Depot warrants the workmanship of the Installation for one year from its completion date. Home Depot will repair at no charge to You, any defects due to faulty workmanship appearing during the one year period. Home Depot's warranty does not cover damage caused by improper use, improper cleaning, abuse or neglect. Products and materials are covered exclusively by the manufacturer's warranty, if any. Home Depot will help You with warranty claims against manufacturers. These are the only warranties provided by Home Depot and the Service Provider. Any others, either expressly stated or implied, are not valid.</p>
+
+  <div class="terms-h">Finance Charges</div>
+  <p class="terms-p">*Payment is for labour and services rendered. Any interest payments or other finance charges are determined by Customer's separate cardholder or loan agreement, to which Home Depot is NOT a party. Please do not pay cash to service provider's representative, payments can be made in store once contract is created. Cheques are accepted and should be made payable to Home Depot.</p>
+
+  <div class="terms-h">Costs and Expenses</div>
+  <p class="terms-p">If Home Depot incurs any costs or expenses to enforce any of its rights under this Agreement or to collect any amounts due, You agree to reimburse Home Depot for all such costs and expenses, including legal fees on a substantial indemnity basis.</p>
+
+  <div class="terms-h">Taxes</div>
+  <p class="terms-p">The Goods and Services tax rate charged herein is based on information You provided to Home Depot. Should such information change, You shall reimburse Home Depot for any additional taxes due to the appropriate governmental authority due to the aforementioned change.</p>
+
+  <div class="footer-note" style="margin-top:16px;">Alberta Prepaid Contractor's License #351990</div>
+</div>
+
+${signatureData ? `
+<div style='page-break-before:always; padding:40px 50px; font-family:Arial,Helvetica,sans-serif; box-sizing:border-box;'>
+  <div style='text-align:center; margin-bottom:20px;'><img src='${logoUrl}' alt='Logo' style='height:50px;'/></div>
+  <div style='text-align:center; font-size:16px; font-weight:bold; margin-bottom:6px;'>CUSTOMER SIGNATURE PAGE</div>
+  <div style='text-align:center; font-size:10px; color:#555; margin-bottom:30px;'>This agreement has been signed by the customer.</div>
+  <table style='width:100%; border-collapse:collapse; margin-bottom:30px; font-size:11px;'>
+    <tr><td style='padding:6px 10px; border:1px solid #ccc; background:#f5f5f5; font-weight:bold; width:30%;'>Customer Name</td><td style='padding:6px 10px; border:1px solid #ccc;'>${quote.customer_name || ''}</td></tr>
+    <tr><td style='padding:6px 10px; border:1px solid #ccc; background:#f5f5f5; font-weight:bold;'>Installation Address</td><td style='padding:6px 10px; border:1px solid #ccc;'>${quote.customer_address || ''}</td></tr>
+    <tr><td style='padding:6px 10px; border:1px solid #ccc; background:#f5f5f5; font-weight:bold;'>Quote / Contract No.</td><td style='padding:6px 10px; border:1px solid #ccc;'>${quote.quote_number || ''}</td></tr>
+    <tr><td style='padding:6px 10px; border:1px solid #ccc; background:#f5f5f5; font-weight:bold;'>Total Amount</td><td style='padding:6px 10px; border:1px solid #ccc;'>${formatCurrency(total)}</td></tr>
+    <tr><td style='padding:6px 10px; border:1px solid #ccc; background:#f5f5f5; font-weight:bold;'>Date Signed</td><td style='padding:6px 10px; border:1px solid #ccc;'>${signatureData.dateSigned || ''}</td></tr>
+  </table>
+  <div style='margin-bottom:8px; font-size:11px; font-weight:bold;'>CUSTOMER SIGNATURE</div>
+  <div style='border:2px solid #16a34a; border-radius:6px; padding:16px; background:#f0fdf4; display:inline-block;'>
+    <img src='${signatureData.signatureDataUrl}' alt='Customer Signature' style='max-height:100px; max-width:600px; display:block; background:white;'/>
+  </div>
+  <div style='margin-top:24px; font-size:10px; color:#555; border-top:1px solid #ddd; padding-top:16px; line-height:1.5;'>
+    By signing above, the customer confirms they have read, understood, and agreed to all terms and conditions set out in this Proposal and Agreement for Home Services (Alberta).
+  </div>
+</div>` : ''}
+
 </body>
 </html>`;
 };
