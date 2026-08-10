@@ -8,7 +8,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown, AlertTriangle, Bell, MessageSquare, HardHat, Paperclip } from 'lucide-react';
+import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown, AlertTriangle, Bell, MessageSquare, HardHat, Paperclip, Highlighter } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import SendPODialog from '@/components/materialorders/SendPODialog';
 import SourceBadge from '@/components/materialorders/SourceBadge';
@@ -93,13 +93,17 @@ function StatusPill({ status }) {
   );
 }
 
-function MaterialsTable({ materials, isPurchasing, selectedMaterialIds, toggleMaterial, vendorMap }) {
+function MaterialsTable({ materials, isPurchasing, selectedMaterialIds, toggleMaterial, vendorMap, allSelected, onToggleAll }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b bg-muted/20">
-            {isPurchasing && <th className="px-3 py-2 w-8" />}
+            {isPurchasing && (
+              <th className="px-3 py-2 w-8">
+                {onToggleAll && <Checkbox checked={allSelected} onCheckedChange={onToggleAll} aria-label="Select all materials" />}
+              </th>
+            )}
             <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">Material</th>
             <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">SKU</th>
             <th className="text-center px-3 py-2 font-medium text-xs text-muted-foreground">Qty / Unit</th>
@@ -107,6 +111,7 @@ function MaterialsTable({ materials, isPurchasing, selectedMaterialIds, toggleMa
             <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Allowance</th>
             <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Total</th>
             <th className="text-center px-3 py-2 font-medium text-xs text-muted-foreground">Source</th>
+            <th className="text-center px-3 py-2 font-medium text-xs text-muted-foreground">Flag</th>
             <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">Vendor</th>
             <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground hidden lg:table-cell">Description</th>
           </tr>
@@ -115,7 +120,7 @@ function MaterialsTable({ materials, isPurchasing, selectedMaterialIds, toggleMa
           {materials.map((m, idx) => {
             const vendor = vendorMap?.[m.vendor_id] || vendorMap?.[m.vendor_name];
             return (
-              <tr key={idx} className={`border-b last:border-0 hover:bg-muted/30 transition-colors ${isPurchasing && selectedMaterialIds?.has(m.id) ? 'bg-primary/5' : ''}`}>
+              <tr key={idx} className={`border-b last:border-0 hover:bg-muted/30 transition-colors ${m.is_highlighted ? 'bg-amber-50/50' : ''} ${isPurchasing && selectedMaterialIds?.has(m.id) ? 'bg-primary/5' : ''}`}>
                 {isPurchasing && (
                   <td className="px-3 py-2">
                     <Checkbox checked={selectedMaterialIds?.has(m.id)} onCheckedChange={() => toggleMaterial(m.id)} />
@@ -128,6 +133,11 @@ function MaterialsTable({ materials, isPurchasing, selectedMaterialIds, toggleMa
                 <td className="px-3 py-2 text-right">${(m.material_allowance || 0).toFixed(2)}</td>
                 <td className="px-3 py-2 text-right font-semibold">${(m.total_allowance || 0).toFixed(2)}</td>
                 <td className="px-3 py-2 text-center"><SourceBadge source={m.source} itemId={m.id} eta={m.eta} materialName={m.material} /></td>
+                <td className="px-3 py-2 text-center">
+                  {m.is_highlighted
+                    ? <Highlighter className="w-3.5 h-3.5 text-amber-500 inline" />
+                    : <Highlighter className="w-3.5 h-3.5 text-muted-foreground/30 inline" />}
+                </td>
                 <td className="px-3 py-2 text-xs">
                   {vendor ? (
                     <div>
@@ -265,6 +275,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
   const [showSelectedSendDialog, setShowSelectedSendDialog] = useState(false);
   const [sendingSelected, setSendingSelected] = useState(false);
   const [showAttachments, setShowAttachments] = useState(false);
+  const [batchUpdating, setBatchUpdating] = useState(false);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const totalAllowance = materials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
@@ -316,6 +327,36 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
 
   const toggleMaterial = (id) => {
     setSelectedMaterialIds(prev => { const next = new Set(prev); next.has(id) ? next.delete(id) : next.add(id); return next; });
+  };
+
+  const toggleAllMaterials = () => {
+    if (materials.length > 0 && selectedMaterialIds.size === materials.length) {
+      setSelectedMaterialIds(new Set());
+    } else {
+      setSelectedMaterialIds(new Set(materials.map(m => m.id).filter(Boolean)));
+    }
+  };
+
+  const applyBatchSource = async (source) => {
+    const ids = Array.from(selectedMaterialIds).filter(Boolean);
+    if (!ids.length) return;
+    setBatchUpdating(true);
+    try {
+      await base44.entities.MaterialLineItem.bulkUpdate(ids.map(id => ({ id, source })));
+      queryClient.invalidateQueries({ queryKey: ['allMaterials'] });
+      toast.success(`Source set to ${source} for ${ids.length} item${ids.length !== 1 ? 's' : ''}`);
+    } catch { toast.error('Failed to update source'); } finally { setBatchUpdating(false); }
+  };
+
+  const applyBatchHighlight = async (value) => {
+    const ids = Array.from(selectedMaterialIds).filter(Boolean);
+    if (!ids.length) return;
+    setBatchUpdating(true);
+    try {
+      await base44.entities.MaterialLineItem.bulkUpdate(ids.map(id => ({ id, is_highlighted: value })));
+      queryClient.invalidateQueries({ queryKey: ['allMaterials'] });
+      toast.success(`${value ? 'Highlighted' : 'Unhighlighted'} ${ids.length} item${ids.length !== 1 ? 's' : ''}`);
+    } catch { toast.error('Failed to update highlight'); } finally { setBatchUpdating(false); }
   };
 
   const handleSendSelected = async (toEmail, ccEmails, message) => {
@@ -411,9 +452,26 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
       {expanded && (
         <div>
           {isPurchasing && selectedMaterialIds.size > 0 && (
-            <div className="flex items-center gap-3 px-4 py-2 bg-primary/5 border-b border-primary/20">
+            <div className="flex flex-wrap items-center gap-2 px-4 py-2 bg-primary/5 border-b border-primary/20">
               <span className="text-xs font-medium text-primary">{selectedMaterialIds.size} selected</span>
-              <button className="text-xs text-muted-foreground hover:text-foreground ml-auto" onClick={() => setSelectedMaterialIds(new Set())}>Clear</button>
+              <div className="h-4 w-px bg-primary/20" />
+              <span className="text-xs text-muted-foreground">Set source:</span>
+              <Select onValueChange={applyBatchSource}>
+                <SelectTrigger className="h-7 w-36 text-xs"><SelectValue placeholder="Choose source..." /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Stock">Stock</SelectItem>
+                  <SelectItem value="Online">Online</SelectItem>
+                  <SelectItem value="N/A">N/A</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button size="sm" variant="outline" onClick={() => applyBatchHighlight(true)} disabled={batchUpdating} className="h-7 text-xs gap-1.5">
+                <Highlighter className="w-3.5 h-3.5 text-amber-500" /> Highlight
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => applyBatchHighlight(false)} disabled={batchUpdating} className="h-7 text-xs gap-1.5">
+                <Highlighter className="w-3.5 h-3.5 opacity-40" /> Clear flag
+              </Button>
+              {batchUpdating && <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />}
+              <button className="text-xs text-muted-foreground hover:text-foreground ml-auto" onClick={() => setSelectedMaterialIds(new Set())}>Clear selection</button>
             </div>
           )}
           <MaterialsTable
@@ -422,6 +480,8 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
             selectedMaterialIds={selectedMaterialIds}
             toggleMaterial={toggleMaterial}
             vendorMap={vendorMap}
+            allSelected={materials.length > 0 && selectedMaterialIds.size === materials.length}
+            onToggleAll={toggleAllMaterials}
           />
           {materials.length > 4 && (
             <div className="px-4 py-2 border-t bg-muted/10 flex items-center justify-between">
