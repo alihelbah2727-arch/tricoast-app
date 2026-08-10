@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Package, ClipboardList, PackageSearch, CheckCircle2, Building2, ReceiptText, Plus, FileText, Layers, RotateCcw, History } from 'lucide-react';
+import { Package, ClipboardList, PackageSearch, CheckCircle2, Building2, ReceiptText, Plus, FileText, RotateCcw, History } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/AuthContext';
@@ -12,7 +12,6 @@ import InvoiceReconciliation from './InvoiceReconciliation';
 import SoldQuotesList from '@/components/purchasing/SoldQuotesList';
 import PurchasingActionItems from '@/components/purchasing/PurchasingActionItems';
 import DailyBriefingSummary from '@/components/purchasing/DailyBriefingSummary';
-import VendorPendingOrders from '@/components/purchasing/VendorPendingOrders';
 import PurchasingChecklist from '@/components/purchasing/PurchasingChecklist';
 import MaterialReturns from '@/components/purchasing/MaterialReturns';
 import LatestMaterialEdits from '@/components/purchasing/LatestMaterialEdits';
@@ -25,7 +24,6 @@ const TABS = [
   { id: 'status',    label: 'Materials Status',       icon: PackageSearch,    desc: 'Completeness check' },
   { id: 'arrived',   label: 'Arrived Materials',      icon: CheckCircle2,     desc: 'On-site confirmations' },
   { id: 'recon',     label: 'Invoice Reconciliation', icon: ReceiptText,      desc: 'PO vs invoice' },
-  { id: 'by-vendor',  label: 'By Vendor',              icon: Layers,           desc: 'Pending per supplier' },
   { id: 'checklist', label: 'Checklist',              icon: CheckCircle2,     desc: 'Purchasing steps per job' },
   { id: 'returns',   label: 'Returns',               icon: RotateCcw,        desc: 'Returned items & COGS credits' },
   { id: 'vendors',   label: 'Vendors',               icon: Building2,        desc: 'Directory & PO gen' },
@@ -92,7 +90,6 @@ export default function PurchasingDashboard() {
         {activeTab === 'status'  && <MaterialsStatus />}
         {activeTab === 'arrived' && <ArrivedMaterialsReport />}
         {activeTab === 'recon'   && <InvoiceReconciliation />}
-        {activeTab === 'by-vendor' && <VendorPendingOrders />}
         {activeTab === 'checklist' && <PurchasingChecklist />}
         {activeTab === 'returns'   && <MaterialReturns />}
         {activeTab === 'vendors' && <PurchasingVendors />}
