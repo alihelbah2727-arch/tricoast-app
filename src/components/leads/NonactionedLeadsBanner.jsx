@@ -56,7 +56,7 @@ export default function NonactionedLeadsBanner({ leads = [], leadActivities = []
 
   if (nonactioned.length === 0) return null;
 
-  const oldestHours = Math.round((Date.now() - nonactioned[0].lastActivity) / (60 * 60 * 1000));
+  const oldestDays = Math.max(1, Math.round((Date.now() - nonactioned[0].lastActivity) / (24 * 60 * 60 * 1000)));
 
   return (
     <Card className="p-0 mb-6 border-amber-200 bg-amber-50 overflow-hidden">
@@ -71,7 +71,7 @@ export default function NonactionedLeadsBanner({ leads = [], leadActivities = []
             </p>
             <p className="text-xs text-amber-700 mt-0.5 flex items-center gap-1">
               <Clock className="w-3 h-3" />
-              Oldest untouched: {oldestHours}h ago
+              Oldest untouched: {oldestDays} day{oldestDays !== 1 ? 's' : ''} ago
             </p>
           </div>
         </div>
@@ -87,7 +87,7 @@ export default function NonactionedLeadsBanner({ leads = [], leadActivities = []
       {expanded && (
         <div className="border-t border-amber-200 bg-white/60 max-h-64 overflow-y-auto">
           {nonactioned.map(({ lead, lastActivity }) => {
-            const hoursAgo = Math.round((Date.now() - lastActivity) / (60 * 60 * 1000));
+            const daysAgo = Math.max(1, Math.round((Date.now() - lastActivity) / (24 * 60 * 60 * 1000)));
             return (
               <button
                 key={lead.id}
@@ -102,7 +102,7 @@ export default function NonactionedLeadsBanner({ leads = [], leadActivities = []
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <Badge variant="outline" className="text-xs border-amber-300 text-amber-700 bg-amber-50">
-                    {hoursAgo}h ago
+                    {daysAgo} day{daysAgo !== 1 ? 's' : ''} ago
                   </Badge>
                   <Badge variant="outline" className="text-xs">{lead.status}</Badge>
                 </div>
