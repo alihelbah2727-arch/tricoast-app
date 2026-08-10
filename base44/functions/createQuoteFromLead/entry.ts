@@ -70,6 +70,8 @@ Deno.serve(async (req) => {
       customer_email: lead.email || '',
       customer_phone: lead.phone || '',
       customer_address: lead.address || '',
+      lockbox_code: lead.lockbox_code || '',
+      parking_instructions: lead.parking_instructions || '',
       store_number: lead.store_number || '',
       store_name: lead.store_name || '',
       district: lead.district || '',

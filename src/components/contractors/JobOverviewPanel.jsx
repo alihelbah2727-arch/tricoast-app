@@ -1,7 +1,7 @@
 import React from 'react';
 import {
   User, Mail, Phone, MapPin, Calendar, Wrench, ClipboardList,
-  HardHat, Crown, Clock, Package, FileText
+  HardHat, Crown, Clock, Package, FileText, KeyRound, Car
 } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -89,6 +89,12 @@ export default function JobOverviewPanel({ quote, allMaterials = [] }) {
         </Field>
         <Field icon={MapPin} label="Address">
           {quote.customer_address || null}
+        </Field>
+        <Field icon={KeyRound} label="Lockbox Code">
+          {quote.lockbox_code || null}
+        </Field>
+        <Field icon={Car} label="Parking Instructions">
+          {quote.parking_instructions || null}
         </Field>
         <Field icon={Wrench} label="Renovation Type">
           {quote.renovation_type || null}

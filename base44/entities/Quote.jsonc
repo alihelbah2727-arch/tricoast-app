@@ -153,6 +153,14 @@
     "customer_address": {
       "type": "string"
     },
+    "lockbox_code": {
+      "type": "string",
+      "description": "Lockbox / key access code for the property site. Copied from the source Lead at quote creation so contractors can access the site."
+    },
+    "parking_instructions": {
+      "type": "string",
+      "description": "Parking instructions for contractors visiting the site. Copied from the source Lead at quote creation."
+    },
     "store_number": {
       "type": "string"
     },
