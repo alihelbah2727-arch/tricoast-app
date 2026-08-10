@@ -17,6 +17,7 @@ import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
 import FollowUpCalendar from '@/components/leads/FollowUpCalendar';
 import BulkImportDialog from '@/components/leads/BulkImportDialog';
 import UpcomingActivities from '@/components/leads/UpcomingActivities';
+import NonactionedLeadsBanner from '@/components/leads/NonactionedLeadsBanner';
 import LeadsSummaryCard from '@/components/leads/LeadsSummaryCard';
 import NewQuoteDialog from '@/components/quote/NewQuoteDialog';
 import LeadsAnalytics from '@/components/leads/LeadsAnalytics';
@@ -158,6 +159,13 @@ export default function Leads() {
   const { data: allActivityLogs = [] } = useQuery({
     queryKey: ['activity-logs-for-leads'],
     queryFn: () => base44.entities.QuoteActivityLog.list('-created_date', 500),
+    enabled: !!currentUser,
+  });
+
+  // Fetch lead activity logs (to flag nonactioned leads — no activity in 48h+)
+  const { data: allLeadActivities = [] } = useQuery({
+    queryKey: ['lead-activities-for-flag', currentUser?.email],
+    queryFn: () => base44.entities.LeadActivity.list('-created_date', 500),
     enabled: !!currentUser,
   });
 
@@ -656,6 +664,13 @@ export default function Leads() {
           showSummary
         />
       )}
+
+      {/* Nonactioned leads — no activity in 48h+ */}
+      <NonactionedLeadsBanner
+        leads={leads}
+        leadActivities={allLeadActivities}
+        onLeadClick={lead => setSelectedLeadId(lead?.id || null)}
+      />
 
       {/* Filters */}
       <Card className="p-4 mb-6 space-y-3">
