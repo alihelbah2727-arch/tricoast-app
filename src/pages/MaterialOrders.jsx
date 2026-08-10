@@ -746,6 +746,15 @@ export default function MaterialOrders() {
     return map;
   }, [vendors]);
 
+  // Resolves the vendor to show on a standalone PO: an explicit dialog selection wins,
+  // otherwise derive it from the material line items' stamped vendor info.
+  const resolveStandaloneVendor = (poMats, selectedVendor) => {
+    if (selectedVendor) return selectedVendor;
+    const withVendor = (poMats || []).find(m => m.vendor_id || m.vendor_name);
+    if (!withVendor) return null;
+    return vendorMap[withVendor.vendor_id] || vendorMap[withVendor.vendor_name] || (withVendor.vendor_name ? { name: withVendor.vendor_name, phone: null, email: null, contact_person: null } : null);
+  };
+
   const deleteMutation = useMutation({
     mutationFn: (id) => base44.entities.MaterialOrder.delete(id),
     onSuccess: () => {
@@ -951,17 +960,18 @@ export default function MaterialOrders() {
     setSendingEmail(po.id);
     try {
       const poMaterials = standalonePOLineItems.filter(m => m.material_order_id === po.id);
+      const effectiveVendor = resolveStandaloneVendor(poMaterials, selectedVendor);
       const storeLabel = selectedStore ? ` — Store #${selectedStore.store_number} ${selectedStore.store_name}` : '';
       const messageBlock = message ? `<p style="background:#f8f9fa;border-left:3px solid #F26522;padding:10px 14px;margin:16px 0;font-style:italic;color:#444">${message}</p>` : '';
       const storeBlock = selectedStore ? `<p><strong>Store:</strong> #${selectedStore.store_number} — ${selectedStore.store_name}${selectedStore.district ? ` (${selectedStore.district})` : ''}</p>` : '';
-      const vendorBlock = selectedVendor ? `<p><strong>Vendor:</strong> ${selectedVendor.name}${selectedVendor.contact_person ? ` — ${selectedVendor.contact_person}` : ''}${selectedVendor.phone ? ` &middot; ${selectedVendor.phone}` : ''}${selectedVendor.email ? ` &middot; ${selectedVendor.email}` : ''}</p>` : '';
+      const vendorBlock = effectiveVendor ? `<p><strong>Vendor:</strong> ${effectiveVendor.name}${effectiveVendor.contact_person ? ` — ${effectiveVendor.contact_person}` : ''}${effectiveVendor.phone ? ` &middot; ${effectiveVendor.phone}` : ''}${effectiveVendor.email ? ` &middot; ${effectiveVendor.email}` : ''}</p>` : '';
       const body = `<p>Please find the attached Purchase Order <strong>${po.order_number}</strong> for <strong>${po.customer_name}</strong>.</p>${vendorBlock}${storeBlock}${messageBlock}<p>Best regards,<br/>Tri Coast Renovations<br/>+1 (888) 510-7366</p>`;
       const effectiveStoreNumber = selectedStore?.store_number || po.target_store_number;
       const poHtml = buildPOHtml(
         { quote_number: po.order_number, customer_name: po.customer_name, customer_address: po.customer_address, order_date: po.order_date, store_number: effectiveStoreNumber },
         poMaterials,
         selectedStore,
-        selectedVendor
+        effectiveVendor
       );
       const recipients = [toEmail, ...ccEmails].filter(Boolean);
       await base44.functions.invoke('sendPOEmail', { to: recipients, subject: `Purchase Order ${po.order_number}${storeLabel} from Tri Coast Renovations`, body, po_html: poHtml, po_filename: `${po.order_number}.pdf`, quote_number: po.order_number, customer_name: po.customer_name });
@@ -1373,7 +1383,7 @@ export default function MaterialOrders() {
             { quote_number: sendDialogPO.order_number, customer_name: sendDialogPO.customer_name, customer_address: sendDialogPO.customer_address, order_date: sendDialogPO.order_date, store_number: effectiveStoreNumber },
             poMats,
             selectedStore,
-            selectedVendor
+            resolveStandaloneVendor(poMats, selectedVendor)
           );
         }}
       />
