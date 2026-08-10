@@ -10,10 +10,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Combobox } from '@/components/ui/combobox';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Plus, Trash2, Loader2, Save, Package, User, ClipboardList, FileText, ExternalLink, Clock } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Loader2, Save, Package, User, ClipboardList, FileText, ExternalLink, Clock, Building2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatCurrency } from '@/lib/quoteUtils';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
+import VendorFormDialog from '@/components/vendors/VendorFormDialog';
 
 function MaterialRow({ m, idx, updateMaterial, removeMaterial }) {
   return (
@@ -144,6 +145,32 @@ export default function MaterialOrderCreate() {
     queryFn: () => base44.entities.MaterialOrder.list('-created_date', 200),
   });
 
+  const { data: vendors = [], refetch: refetchVendors } = useQuery({
+    queryKey: ['vendors'],
+    queryFn: () => base44.entities.Vendor.list('name', 500),
+  });
+
+  const [selectedVendorId, setSelectedVendorId] = useState('');
+  const [vendorDialogOpen, setVendorDialogOpen] = useState(false);
+  const [savingVendor, setSavingVendor] = useState(false);
+
+  const selectedVendor = vendors.find(v => v.id === selectedVendorId) || null;
+
+  const handleSaveVendor = async (form) => {
+    setSavingVendor(true);
+    try {
+      const created = await base44.entities.Vendor.create({ ...form, is_active: true });
+      await refetchVendors();
+      setSelectedVendorId(created.id);
+      setVendorDialogOpen(false);
+      toast.success('Vendor added');
+    } catch (e) {
+      toast.error('Failed to add vendor');
+    } finally {
+      setSavingVendor(false);
+    }
+  };
+
   const handleLeadSelect = (lead) => {
     if (!lead) {
       setSelectedLead(null);
@@ -207,10 +234,12 @@ export default function MaterialOrderCreate() {
       const poData = { ...po, total_amount: totalAmount };
       const poId = await createMutation.mutateAsync(poData);
 
+      const vendorStamp = selectedVendor ? { vendor_id: selectedVendor.id, vendor_name: selectedVendor.name } : {};
       for (const m of materials) {
         const { _key, ...mData } = m;
         await base44.entities.MaterialLineItem.create({
           ...mData,
+          ...vendorStamp,
           material_order_id: poId,
         });
       }
@@ -336,6 +365,31 @@ export default function MaterialOrderCreate() {
           </div>
         </div>
 
+        <div className="pt-4 border-t">
+          <Label className="text-xs text-muted-foreground mb-1.5 block">Vendor (Optional)</Label>
+          <div className="flex gap-2">
+            <Select value={selectedVendorId} onValueChange={setSelectedVendorId}>
+              <SelectTrigger><SelectValue placeholder="Choose a vendor..." /></SelectTrigger>
+              <SelectContent>
+                {vendors.map(v => (
+                  <SelectItem key={v.id} value={v.id}>
+                    {v.name}{v.trade ? ` (${v.trade})` : ''}{v.email ? ` — ${v.email}` : ' — no email on file'}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button type="button" variant="outline" size="sm" className="gap-2 shrink-0" onClick={() => setVendorDialogOpen(true)}>
+              <Plus className="w-4 h-4" /> New Vendor
+            </Button>
+          </div>
+          {selectedVendor && (
+            <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1">
+              <Building2 className="w-3 h-3" />
+              {selectedVendor.contact_person ? `${selectedVendor.contact_person} · ` : ''}{selectedVendor.phone || selectedVendor.email || 'No contact info'}
+            </p>
+          )}
+        </div>
+
         <h3 className="text-sm font-semibold text-foreground mb-4 pt-4 border-t">Customer Information</h3>
         <div className="mb-4">
           <Label className="text-xs text-muted-foreground mb-1.5 block">Link to Lead (Optional)</Label>
@@ -454,6 +508,13 @@ export default function MaterialOrderCreate() {
           {saving ? 'Creating...' : 'Create PO'}
         </Button>
       </div>
+
+      <VendorFormDialog
+        open={vendorDialogOpen}
+        onClose={() => setVendorDialogOpen(false)}
+        onSave={handleSaveVendor}
+        isSaving={savingVendor}
+      />
     </div>
   );
 }
