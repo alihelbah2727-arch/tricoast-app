@@ -42,7 +42,7 @@ export function generateFinishedPOHtml(quote, items, storeInfo = null, deliveryT
     <div style="font-size:11px;color:#666">${quote.customer_name || ''}</div>
     ${quote.customer_address ? `<div style="font-size:11px;color:#666">${quote.customer_address}</div>` : ''}
     ${creatorName ? `<div style="font-size:11px;color:#666">Created by: ${creatorName}</div>` : ''}
-    ${storeInfo ? `<div style="font-size:11px;color:#F26522;font-weight:600;margin-top:4px">PO Store: #${storeInfo.store_number} — ${storeInfo.store_name}${storeInfo.district ? ` (${storeInfo.district})` : ''}</div>` : ''}
+    <div style="font-size:11px;color:#F26522;font-weight:600;margin-top:4px">PO Store: ${storeInfo ? `#${storeInfo.store_number} — ${storeInfo.store_name}${storeInfo.district ? ` (${storeInfo.district})` : ''}` : '#____________'}</div>
   </div>
 </div>
 <table>
