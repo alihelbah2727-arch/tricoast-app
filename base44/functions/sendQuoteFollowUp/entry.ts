@@ -1,0 +1,132 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+
+const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
+const LOGO_URL = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png';
+const FOLLOW_UP_DETAIL = 'auto_quote_follow_up';
+const MIN_AGE_MS = 24 * 60 * 60 * 1000;       // 24 hours after send
+const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;    // skip if quote sent more than 7 days ago
+
+function firstName(full) {
+  if (!full) return 'there';
+  const first = String(full).trim().split(/\s+/)[0];
+  return first || 'there';
+}
+
+function fmtDate(iso) {
+  try {
+    return new Date(iso).toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' });
+  } catch {
+    return '';
+  }
+}
+
+async function sendViaResend({ to, subject, html, replyTo, fromName }) {
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      from: `${fromName || 'Tri Coast Renovations'} <noreply@tricoast-os.com>`,
+      to: [to],
+      reply_to: replyTo,
+      subject,
+      html,
+    }),
+  });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(`Resend error: ${err}`);
+  }
+}
+
+Deno.serve(async (_req) => {
+  try {
+    const base44 = createClientFromRequest(_req);
+
+    // Scheduled function — runs as service role, no user auth required
+    const sent = await base44.asServiceRole.entities.Quote.filter({ status: 'Sent' }, '-last_sent_at', 500);
+    const now = Date.now();
+    let sentCount = 0;
+    const skipped = { noLastSent: 0, ageRange: 0, noEmail: 0, alreadySent: 0, engaged: 0, sendError: 0 };
+
+    for (const q of sent) {
+      if (!q.last_sent_at) { skipped.noLastSent++; continue; }
+      const age = now - new Date(q.last_sent_at).getTime();
+      if (age < MIN_AGE_MS || age > MAX_AGE_MS) { skipped.ageRange++; continue; }
+      if (!q.customer_email) { skipped.noEmail++; continue; }
+
+      // Skip if we already sent an auto follow-up for this quote
+      try {
+        const already = await base44.asServiceRole.entities.EmailLog.filter(
+          { quote_id: q.id, type: 'general', details: FOLLOW_UP_DETAIL },
+          null,
+          1
+        );
+        if (already && already.length > 0) { skipped.alreadySent++; continue; }
+      } catch (_) { /* proceed */ }
+
+      // Skip if the customer has already engaged (opened the quote)
+      try {
+        const views = await base44.asServiceRole.entities.QuoteView.filter({ quote_id: q.id }, null, 1);
+        if (views && views.length > 0) { skipped.engaged++; continue; }
+      } catch (_) { /* if QuoteView lookup fails, still send the follow-up */ }
+
+      const repName = q.sales_rep_name || 'Tri Coast Renovations';
+      const repPhone = q.sales_rep_phone || '';
+      const repEmail = q.sales_rep_email || 'noreply@tricoast-os.com';
+      const subject = `Following up on your quote from Tri Coast Renovations${q.quote_number ? ` (${q.quote_number})` : ''}`;
+
+      const bodyHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"/></head>
+<body style="font-family:Arial,sans-serif;font-size:15px;color:#333;max-width:600px;margin:0 auto;padding:24px;">
+  <div style="margin-bottom:24px;padding-bottom:16px;border-bottom:3px solid #F26522;">
+    <img src="${LOGO_URL}" alt="Tri Coast Renovations" style="max-width:180px;height:auto;display:block;"/>
+    <div style="font-size:11px;color:#F26522;font-weight:700;margin-top:6px;">The Home Depot's Trusted National Renovator</div>
+  </div>
+  <p>Hi ${firstName(q.customer_name)},</p>
+  <p>Just following up to make sure you received the quote we sent on <strong>${fmtDate(q.last_sent_at)}</strong>${q.renovation_type ? ` for your ${q.renovation_type} project` : ''}. I want to make sure it didn't end up in your spam folder and see if you have any questions.</p>
+  <p>Your quote${q.quote_number ? ` (#${q.quote_number})` : ''} is valid for 30 days. If you'd like to move forward or discuss any adjustments, just reply to this email${repPhone ? ` or call me directly at <strong>${repPhone}</strong>` : ''}.</p>
+  <p>Looking forward to hearing from you.</p>
+  <div style="margin-top:24px;padding-top:16px;border-top:1px solid #eee;">
+    <p style="margin:0;font-size:13px;color:#333;"><strong>${repName}</strong></p>
+    ${repPhone ? `<p style="margin:2px 0;font-size:12px;color:#555;">Direct: ${repPhone}</p>` : ''}
+    <p style="margin:2px 0;font-size:12px;color:#999;">Tri Coast Renovations &bull; 1-888-510-RENO (7366)</p>
+  </div>
+</body></html>`;
+
+      try {
+        await sendViaResend({ to: q.customer_email, subject, html: bodyHtml, replyTo: repEmail, fromName: repName });
+        await base44.asServiceRole.entities.EmailLog.create({
+          type: 'general',
+          quote_id: q.id,
+          quote_number: q.quote_number || '',
+          customer_name: q.customer_name || '',
+          recipient_email: q.customer_email,
+          subject,
+          sent_by_email: repEmail,
+          status: 'success',
+          details: FOLLOW_UP_DETAIL,
+        });
+        sentCount++;
+      } catch (err) {
+        skipped.sendError++;
+        try {
+          await base44.asServiceRole.entities.EmailLog.create({
+            type: 'general',
+            quote_id: q.id,
+            quote_number: q.quote_number || '',
+            customer_name: q.customer_name || '',
+            recipient_email: q.customer_email,
+            subject,
+            sent_by_email: repEmail,
+            status: 'failed',
+            error_details: err.message,
+            details: FOLLOW_UP_DETAIL,
+          });
+        } catch (_) {}
+      }
+    }
+
+    return Response.json({ ok: true, sent: sentCount, skipped });
+  } catch (error) {
+    return Response.json({ error: error.message }, { status: 500 });
+  }
+});
