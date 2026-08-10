@@ -191,7 +191,6 @@ export default function JobAttachmentsDialog({ open, onClose, quoteId, quoteName
                         {isHD && canManageHD && (
                           <div className="flex gap-2">
                             <input ref={finishedInputRef} type="file" className="hidden" accept="image/*,application/pdf" onChange={(e) => handleAddHD('finished', e)} />
-                            <input ref={roughInputRef} type="file" className="hidden" accept="image/*,application/pdf" onChange={(e) => handleAddHD('rough', e)} />
                             <button
                               type="button"
                               onClick={() => finishedInputRef.current?.click()}
@@ -199,16 +198,7 @@ export default function JobAttachmentsDialog({ open, onClose, quoteId, quoteName
                               className="flex items-center gap-1 text-xs text-primary hover:text-primary/80 disabled:opacity-50"
                             >
                               {uploading === 'finished' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-                              Add Finished
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => roughInputRef.current?.click()}
-                              disabled={!!uploading}
-                              className="flex items-center gap-1 text-xs text-primary hover:text-primary/80 disabled:opacity-50"
-                            >
-                              {uploading === 'rough' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-                              Add Rough
+                              Add attachment
                             </button>
                           </div>
                         )}
@@ -227,7 +217,7 @@ export default function JobAttachmentsDialog({ open, onClose, quoteId, quoteName
                         })}
                       </div>
                       {isHD && items.length === 0 && canManageHD && (
-                        <p className="text-xs text-muted-foreground mt-1">No Home Depot order files yet. Use “Add Finished” or “Add Rough” to upload.</p>
+                        <p className="text-xs text-muted-foreground mt-1">No Home Depot order files yet. Use “Add attachment” to upload.</p>
                       )}
                     </div>
                   );
@@ -238,18 +228,13 @@ export default function JobAttachmentsDialog({ open, onClose, quoteId, quoteName
                       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Home Depot Orders (0)</p>
                       <div className="flex gap-2">
                         <input ref={finishedInputRef} type="file" className="hidden" accept="image/*,application/pdf" onChange={(e) => handleAddHD('finished', e)} />
-                        <input ref={roughInputRef} type="file" className="hidden" accept="image/*,application/pdf" onChange={(e) => handleAddHD('rough', e)} />
                         <button type="button" onClick={() => finishedInputRef.current?.click()} disabled={!!uploading} className="flex items-center gap-1 text-xs text-primary hover:text-primary/80 disabled:opacity-50">
                           {uploading === 'finished' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-                          Add Finished
-                        </button>
-                        <button type="button" onClick={() => roughInputRef.current?.click()} disabled={!!uploading} className="flex items-center gap-1 text-xs text-primary hover:text-primary/80 disabled:opacity-50">
-                          {uploading === 'rough' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-                          Add Rough
+                          Add attachment
                         </button>
                       </div>
                     </div>
-                    <p className="text-xs text-muted-foreground">No Home Depot order files yet. Use “Add Finished” or “Add Rough” to upload.</p>
+                    <p className="text-xs text-muted-foreground">No Home Depot order files yet. Use “Add attachment” to upload.</p>
                   </div>
                 )}
               </>
