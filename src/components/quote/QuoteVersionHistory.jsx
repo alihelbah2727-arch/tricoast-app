@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
-import { Clock, RotateCcw, Trash2, PenLine, UserCheck } from 'lucide-react';
+import { Clock, RotateCcw, Trash2, PenLine, UserCheck, Eye } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
@@ -12,6 +12,19 @@ export default function QuoteVersionHistory({ quoteId, onRestore }) {
   const queryClient = useQueryClient();
   const [confirmRestore, setConfirmRestore] = useState(null);
   const [restoring, setRestoring] = useState(false);
+  const [viewVersion, setViewVersion] = useState(null);
+
+  const buildViewData = (version) => {
+    const quoteSnapshot = safeParse(version.quote_snapshot, {});
+    const servicesSnapshot = safeParse(version.services_snapshot, []);
+    const materialsSnapshot = safeParse(version.materials_snapshot, []);
+    return { quoteSnapshot, servicesSnapshot, materialsSnapshot };
+  };
+
+  const safeParse = (raw, fallback) => {
+    try { return JSON.parse(raw ?? (Array.isArray(fallback) ? '[]' : '{}')) || fallback; }
+    catch { return fallback; }
+  };
 
   const { data: versions = [], isLoading } = useQuery({
     queryKey: ['quoteVersions', quoteId],
@@ -120,6 +133,14 @@ export default function QuoteVersionHistory({ quoteId, onRestore }) {
                 size="sm"
                 variant="outline"
                 className="gap-1.5 text-xs h-8"
+                onClick={() => setViewVersion(v)}
+              >
+                <Eye className="w-3.5 h-3.5" /> Open
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="gap-1.5 text-xs h-8"
                 onClick={() => setConfirmRestore(v)}
               >
                 <RotateCcw className="w-3.5 h-3.5" /> Restore
@@ -149,6 +170,115 @@ export default function QuoteVersionHistory({ quoteId, onRestore }) {
             <Button variant="outline" onClick={() => setConfirmRestore(null)}>Cancel</Button>
             <Button onClick={() => handleRestore(confirmRestore)} disabled={restoring}>
               {restoring ? 'Restoring...' : 'Restore'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!viewVersion} onOpenChange={() => setViewVersion(null)}>
+        <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              Version {viewVersion?.version_number}
+              {viewVersion?.label ? ` — ${viewVersion.label}` : ''}
+            </DialogTitle>
+            <DialogDescription>
+              Read-only snapshot saved
+              {viewVersion?.saved_by_name ? ` by ${viewVersion.saved_by_name}` : ''}
+              {viewVersion?.created_date ? ` · ${format(new Date(viewVersion.created_date), 'MMM d, yyyy h:mm a')}` : ''}.
+            </DialogDescription>
+          </DialogHeader>
+          {viewVersion && (() => {
+            const { quoteSnapshot, servicesSnapshot, materialsSnapshot } = buildViewData(viewVersion);
+            return (
+              <div className="space-y-5 py-2">
+                <div className="rounded-lg border bg-muted/20 p-4 grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
+                  <div>
+                    <div className="text-xs text-muted-foreground">Customer</div>
+                    <div className="font-medium truncate">{quoteSnapshot.customer_name || '—'}</div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-muted-foreground">Status</div>
+                    <div className="font-medium">{quoteSnapshot.status || '—'}</div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-muted-foreground">Quote Date</div>
+                    <div className="font-medium">{quoteSnapshot.quote_date ? format(new Date(quoteSnapshot.quote_date), 'MMM d, yyyy') : '—'}</div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-muted-foreground">Total</div>
+                    <div className="font-semibold text-primary">{quoteSnapshot.total ? formatCurrency(quoteSnapshot.total) : (viewVersion.total ? formatCurrency(viewVersion.total) : '—')}</div>
+                  </div>
+                </div>
+
+                {servicesSnapshot.length > 0 && (
+                  <div>
+                    <h4 className="text-sm font-semibold mb-2">Services ({servicesSnapshot.length})</h4>
+                    <div className="overflow-x-auto rounded-lg border">
+                      <table className="w-full text-xs">
+                        <thead className="bg-muted/40">
+                          <tr>
+                            <th className="text-left font-medium px-3 py-2">Line Item</th>
+                            <th className="text-left font-medium px-3 py-2">Category</th>
+                            <th className="text-center font-medium px-3 py-2">Qty</th>
+                            <th className="text-right font-medium px-3 py-2">Unit Price</th>
+                            <th className="text-right font-medium px-3 py-2">Total</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {servicesSnapshot.map((s, i) => (
+                            <tr key={i} className="border-t">
+                              <td className="px-3 py-2">{s.line_item_name || '—'}</td>
+                              <td className="px-3 py-2 text-muted-foreground">{s.service_type || s.category || '—'}</td>
+                              <td className="px-3 py-2 text-center">{s.quantity ?? 1}</td>
+                              <td className="px-3 py-2 text-right">{formatCurrency(s.unit_price || 0)}</td>
+                              <td className="px-3 py-2 text-right font-medium">{formatCurrency(s.total_price || (s.unit_price || 0) * (s.quantity || 1))}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {materialsSnapshot.length > 0 && (
+                  <div>
+                    <h4 className="text-sm font-semibold mb-2">Materials ({materialsSnapshot.length})</h4>
+                    <div className="overflow-x-auto rounded-lg border">
+                      <table className="w-full text-xs">
+                        <thead className="bg-muted/40">
+                          <tr>
+                            <th className="text-left font-medium px-3 py-2">Material</th>
+                            <th className="text-left font-medium px-3 py-2">SKU</th>
+                            <th className="text-center font-medium px-3 py-2">Qty</th>
+                            <th className="text-right font-medium px-3 py-2">Unit Price</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {materialsSnapshot.map((m, i) => (
+                            <tr key={i} className="border-t">
+                              <td className="px-3 py-2">{m.material || '—'}</td>
+                              <td className="px-3 py-2 text-muted-foreground font-mono">{m.sku || '—'}</td>
+                              <td className="px-3 py-2 text-center">{m.quantity ?? 1}</td>
+                              <td className="px-3 py-2 text-right">{formatCurrency(m.unit_price || 0)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {servicesSnapshot.length === 0 && materialsSnapshot.length === 0 && (
+                  <p className="text-sm text-muted-foreground text-center py-4">This version has no line items.</p>
+                )}
+              </div>
+            );
+          })()}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setViewVersion(null)}>Close</Button>
+            <Button onClick={() => { const v = viewVersion; setViewVersion(null); setConfirmRestore(v); }}>
+              <RotateCcw className="w-3.5 h-3.5 mr-1.5" /> Restore this version
             </Button>
           </DialogFooter>
         </DialogContent>
