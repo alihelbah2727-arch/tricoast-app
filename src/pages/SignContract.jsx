@@ -262,6 +262,7 @@ export default function SignContract() {
 
 <div class="section">Scope of Work — ${q.renovation_type || ''}</div>
 <ul>${serviceHtml || '<li>No services listed.</li>'}</ul>
+${q.notes ? `<div style="margin-top:10px; padding:10px 12px; border:1px solid #e5e7eb; border-radius:6px; background:#fffbf0; font-size:11px; color:#333;"><strong>Notes:</strong><br/>${q.notes.replace(/\n/g, '<br/>')}</div>` : ''}
 
 ${validMats.length > 0 ? `<div class="section">Material Allowances</div>
 <table>

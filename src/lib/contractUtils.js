@@ -740,6 +740,7 @@ body { font-family: Arial, Helvetica, sans-serif; font-size: 10px; margin: 0; co
 
 <div class="section-label">Description Of Work:</div>
 <div class="desc-box work">${descriptionOfWork}</div>
+${quote.notes ? `<div class="section-label" style="margin-top:8px;">Notes:</div><div class="desc-box" style="min-height:30px;">${quote.notes.replace(/\n/g, '<br/>')}</div>` : ''}
 
 <table class="totals-table">
   <tr>
