@@ -5,7 +5,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem,
   DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -17,16 +16,13 @@ import {
   Tooltip, TooltipContent, TooltipProvider, TooltipTrigger,
 } from '@/components/ui/tooltip';
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
-import {
   ChevronDown, Package, ExternalLink, Sparkles, CheckCircle2,
-  CalendarDays, Loader2, Send, Lock, Eye, ArrowLeft,
+  CalendarDays, Loader2, Send, Lock,
 } from 'lucide-react';
 import { generateFinishedPOHtml } from '@/lib/poHtmlUtils';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
+import SendPODialog from '@/components/materialorders/SendPODialog';
 
 /**
  * PurchasingActionMenu
@@ -45,17 +41,11 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
   const [onlineDateOpen, setOnlineDateOpen] = useState(false);
   const [onlineDateValue, setOnlineDateValue] = useState('');
   const [sendPoOpen, setSendPoOpen] = useState(false);
-  const [sendToEmail, setSendToEmail] = useState('');
-  const [ccEmail, setCcEmail] = useState('');
   const [sendingPO, setSendingPO] = useState(false);
   const [allMaterials, setAllMaterials] = useState([]);
-  const [selectedItemIds, setSelectedItemIds] = useState(new Set());
   const [loadingMaterials, setLoadingMaterials] = useState(false);
   const [vendors, setVendors] = useState([]);
   const [storeCatalog, setStoreCatalog] = useState([]);
-  const [selectedStoreNumber, setSelectedStoreNumber] = useState('');
-  const [poMessage, setPoMessage] = useState('');
-  const [previewHtml, setPreviewHtml] = useState(null); // null = form, string = preview
   const [roughDoneOpen, setRoughDoneOpen] = useState(false);
   const [roughItemCount, setRoughItemCount] = useState(0);
   const [roughPolling, setRoughPolling] = useState(false);
@@ -76,9 +66,7 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
       base44.entities.Vendor.list(),
       base44.entities.StoreCatalog.list('store_number', 500),
     ]).then(([items, vends, stores]) => {
-      const valid = items.filter(m => m.material);
-      setAllMaterials(valid);
-      setSelectedItemIds(new Set(valid.map(m => m.id)));
+      setAllMaterials(items.filter(m => m.material));
       setVendors(vends);
       setStoreCatalog(stores);
     }).catch(() => toast.error('Failed to load materials'))
@@ -172,36 +160,27 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
     setOnlineDateOpen(false);
   };
 
-  const selectedStoreInfo = storeCatalog.find(s => s.store_number === selectedStoreNumber) || null;
-
-  // --- Preview PO ---
-  const handlePreview = () => {
-    if (selectedItemIds.size === 0) { toast.error('Please select at least one material item'); return; }
-    const selectedItems = allMaterials.filter(m => selectedItemIds.has(m.id));
-    const html = generateFinishedPOHtml(quote, selectedItems, selectedStoreInfo);
-    setPreviewHtml(html);
-  };
-
-  // --- Send PO email ---
-  const handleSendPO = async () => {
-    if (!sendToEmail.trim()) { toast.error('Please enter a recipient email'); return; }
-    if (selectedItemIds.size === 0) { toast.error('Please select at least one material item'); return; }
+  // --- Send PO email (uses the same SendPODialog as standalone POs) ---
+  const handleSendPO = async (primary, ccEmails, message, selectedStore) => {
+    if (!primary || !primary.trim()) { toast.error('Please enter a recipient email'); return; }
+    if (allMaterials.length === 0) { toast.error('No materials found for this quote'); return; }
     setSendingPO(true);
     try {
-      const selectedItems = allMaterials.filter(m => selectedItemIds.has(m.id));
-      const totalAmount = selectedItems.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0);
-      const poHtml = generateFinishedPOHtml(quote, selectedItems, selectedStoreInfo);
+      const totalAmount = allMaterials.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0);
+      const poHtml = generateFinishedPOHtml(quote, allMaterials, selectedStore, 'Delivery', null, user?.full_name);
+      const messageBlock = message ? `<p><strong>Message:</strong><br/>${message}</p>` : '';
+      const storeBlock = selectedStore ? `<p><strong>Store:</strong> #${selectedStore.store_number} — ${selectedStore.store_name}${selectedStore.district ? ` (${selectedStore.district})` : ''}</p>` : '';
       const body = `
         <p>Dear Vendor,</p>
         <p>Please find the attached Purchase Order for quote <strong>${quote.quote_number}</strong>.</p>
         <p><strong>Customer:</strong> ${quote.customer_name}<br/>
         <strong>Total Amount:</strong> $${totalAmount.toFixed(2)}<br/>
-        <strong>Items:</strong> ${selectedItems.length}</p>
-        ${poMessage.trim() ? `<p><strong>Message:</strong><br/>${poMessage.trim().replace(/\n/g, '<br/>')}</p>` : ''}
+        <strong>Items:</strong> ${allMaterials.length}</p>
+        ${storeBlock}
+        ${messageBlock}
         <p>Best regards,<br/>Tri Coast Renovations</p>
       `;
-      const recipients = [sendToEmail.trim()];
-      if (ccEmail.trim()) recipients.push(ccEmail.trim());
+      const recipients = [primary.trim(), ...ccEmails.filter(e => e && e.trim())];
       await base44.functions.invoke('sendPOEmail', {
         to: recipients,
         subject: `Purchase Order ${quote.quote_number} — ${quote.customer_name}`,
@@ -214,18 +193,13 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
         quote_number: quote.quote_number,
         customer_name: quote.customer_name,
       });
-      toast.success(`PO sent to ${sendToEmail}${ccEmail.trim() ? ` (CC: ${ccEmail.trim()})` : ''}`);
+      toast.success(`PO sent to ${recipients.join(', ')}`);
       if (materialOrder?.id) {
         await base44.entities.MaterialOrder.update(materialOrder.id, {
           po_email_sent_date: new Date().toISOString().split('T')[0],
         });
       }
       setSendPoOpen(false);
-      setSendToEmail('');
-      setCcEmail('');
-      setSelectedStoreNumber('');
-      setPoMessage('');
-      setPreviewHtml(null);
       refresh();
     } catch { toast.error('Failed to send PO'); }
     setSendingPO(false);
@@ -260,6 +234,8 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
       </TooltipProvider>
     );
   }
+
+  const poTotalAmount = allMaterials.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0);
 
   return (
     <>
@@ -414,179 +390,22 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
         </DialogContent>
       </Dialog>
 
-      {/* Send PO Dialog */}
-      <Dialog open={sendPoOpen} onOpenChange={open => { setSendPoOpen(open); if (!open) { setSendToEmail(''); setCcEmail(''); setSelectedStoreNumber(''); setPoMessage(''); setPreviewHtml(null); } }}>
-        <DialogContent className={previewHtml ? "max-w-4xl h-[90vh] flex flex-col" : "max-w-lg"}>
-          <DialogHeader>
-            <DialogTitle className="text-base flex items-center gap-2">
-              {previewHtml ? (
-                <>
-                  <Eye className="w-4 h-4" />
-                  PO Preview — {quote.quote_number}
-                </>
-              ) : (
-                <>
-                  <Send className="w-4 h-4" />
-                  Send PO to Vendor — {quote.quote_number}
-                </>
-              )}
-            </DialogTitle>
-          </DialogHeader>
-
-          {previewHtml ? (
-            /* ── Preview Mode ── */
-            <>
-              <div className="flex-1 border rounded-md overflow-hidden">
-                <iframe
-                  srcDoc={previewHtml}
-                  className="w-full h-full"
-                  title="PO Preview"
-                />
-              </div>
-              <DialogFooter className="mt-3">
-                <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setPreviewHtml(null)}>
-                  <ArrowLeft className="w-3.5 h-3.5" /> Back to Form
-                </Button>
-                <Button size="sm" disabled={sendingPO || !sendToEmail.trim()} onClick={handleSendPO} className="gap-1.5">
-                  {sendingPO ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-                  {sendingPO ? 'Sending…' : `Send to ${sendToEmail || 'Vendor'}`}
-                </Button>
-              </DialogFooter>
-            </>
-          ) : (
-            /* ── Form Mode ── */
-            <>
-              <div className="py-2 space-y-4">
-                {/* Recipient + CC */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <Label className="text-xs text-muted-foreground block">To (Vendor) <span className="text-destructive">*</span></Label>
-                    {vendors.filter(v => v.email).length > 0 && (
-                      <Select onValueChange={val => setSendToEmail(val)}>
-                        <SelectTrigger className="h-9 text-xs">
-                          <SelectValue placeholder="Select a vendor…" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {vendors.filter(v => v.email).map(v => (
-                            <SelectItem key={v.id} value={v.email} className="text-xs">
-                              {v.name} — {v.email}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                    <Input
-                      type="email"
-                      placeholder="Or enter email manually…"
-                      value={sendToEmail}
-                      onChange={e => setSendToEmail(e.target.value)}
-                      className="h-9"
-                    />
-                  </div>
-                  <div>
-                    <Label className="text-xs text-muted-foreground mb-1.5 block">CC (optional)</Label>
-                    <Input
-                      type="email"
-                      placeholder="cc@example.com"
-                      value={ccEmail}
-                      onChange={e => setCcEmail(e.target.value)}
-                      className="h-9"
-                    />
-                  </div>
-                </div>
-
-                {/* PO Store # */}
-                <div>
-                  <Label className="text-xs text-muted-foreground mb-1.5 block">PO Store # (optional)</Label>
-                  <Select value={selectedStoreNumber} onValueChange={setSelectedStoreNumber}>
-                    <SelectTrigger className="h-9 text-xs">
-                      <SelectValue placeholder="Select store to route PO to…" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {storeCatalog.map(s => (
-                        <SelectItem key={s.store_number} value={s.store_number} className="text-xs">
-                          #{s.store_number} — {s.store_name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {/* Message */}
-                <div>
-                  <Label className="text-xs text-muted-foreground mb-1.5 block">Message (optional)</Label>
-                  <Textarea
-                    placeholder="Add a note or special instructions for the vendor…"
-                    value={poMessage}
-                    onChange={e => setPoMessage(e.target.value)}
-                    className="text-xs resize-none h-20"
-                  />
-                </div>
-
-                {/* Material item selection */}
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <Label className="text-xs text-muted-foreground">Select Items to Include</Label>
-                    <div className="flex gap-2 text-xs">
-                      <button type="button" className="text-primary underline-offset-2 hover:underline"
-                        onClick={() => setSelectedItemIds(new Set(allMaterials.map(m => m.id)))}>
-                        All
-                      </button>
-                      <button type="button" className="text-muted-foreground underline-offset-2 hover:underline"
-                        onClick={() => setSelectedItemIds(new Set())}>
-                        None
-                      </button>
-                    </div>
-                  </div>
-                  {loadingMaterials ? (
-                    <div className="flex items-center gap-2 py-4 justify-center text-sm text-muted-foreground">
-                      <Loader2 className="w-4 h-4 animate-spin" /> Loading materials…
-                    </div>
-                  ) : allMaterials.length === 0 ? (
-                    <p className="text-sm text-muted-foreground py-2 text-center">No materials found for this quote.</p>
-                  ) : (
-                    <div className="border rounded-md max-h-52 overflow-y-auto divide-y">
-                      {allMaterials.map(m => (
-                        <label key={m.id} className="flex items-center gap-3 px-3 py-2 hover:bg-muted/40 cursor-pointer">
-                          <Checkbox
-                            checked={selectedItemIds.has(m.id)}
-                            onCheckedChange={checked => {
-                              setSelectedItemIds(prev => {
-                                const next = new Set(prev);
-                                checked ? next.add(m.id) : next.delete(m.id);
-                                return next;
-                              });
-                            }}
-                          />
-                          <div className="flex-1 min-w-0">
-                            <div className="text-xs font-medium truncate">{m.material}</div>
-                            <div className="text-[10px] text-muted-foreground">{m.sku ? `SKU: ${m.sku}` : ''}{m.sku && m.store ? ' · ' : ''}{m.store || ''}</div>
-                          </div>
-                          <div className="text-xs text-right shrink-0">
-                            <div>Qty: {m.quantity || 1}</div>
-                            <div className="text-muted-foreground">${((m.unit_price || 0) * (m.quantity || 1)).toFixed(2)}</div>
-                          </div>
-                        </label>
-                      ))}
-                    </div>
-                  )}
-                  <p className="text-[11px] text-muted-foreground mt-1">{selectedItemIds.size} of {allMaterials.length} item(s) selected</p>
-                </div>
-              </div>
-              <DialogFooter>
-                <Button variant="outline" size="sm" onClick={() => setSendPoOpen(false)}>Cancel</Button>
-                <Button variant="outline" size="sm" className="gap-1.5" disabled={selectedItemIds.size === 0} onClick={handlePreview}>
-                  <Eye className="w-3.5 h-3.5" /> Preview PO
-                </Button>
-                <Button size="sm" disabled={sendingPO || !sendToEmail.trim() || selectedItemIds.size === 0} onClick={handleSendPO} className="gap-1.5">
-                  {sendingPO ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-                  {sendingPO ? 'Sending…' : `Send PO (${selectedItemIds.size} items)`}
-                </Button>
-              </DialogFooter>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+      {/* Send PO Dialog — same component used for standalone POs */}
+      <SendPODialog
+        open={sendPoOpen}
+        onClose={() => setSendPoOpen(false)}
+        onSend={handleSendPO}
+        sending={sendingPO || loadingMaterials}
+        poNumber={quote.quote_number}
+        vendors={vendors.filter(v => v.email)}
+        stores={storeCatalog}
+        poDetails={{
+          quoteNumber: quote.quote_number,
+          customerName: quote.customer_name,
+          total: poTotalAmount,
+          itemCount: allMaterials.length,
+        }}
+      />
     </>
   );
 }
