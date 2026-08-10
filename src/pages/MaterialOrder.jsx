@@ -19,7 +19,7 @@ import VendorPOView from '@/components/materialorders/VendorPOView';
 import MaterialOrderHistory from '@/components/materialorders/MaterialOrderHistory';
 import MaterialOrderActivitySummary from '@/components/materialorders/MaterialOrderActivitySummary';
 import SendMaterialRow from '@/components/materialorders/SendMaterialRow';
-import PreviouslySentPOs from '@/components/materialorders/PreviouslySentPOs';
+import SendPODialog from '@/components/materialorders/SendPODialog';
 
 const PO_TYPES = [
   { key: 'finished', label: 'Finished Materials PO', icon: Hammer, description: 'Material allowances & products from the quote' },
@@ -45,12 +45,8 @@ export default function MaterialOrder() {
   const [highlightedIds, setHighlightedIds] = useState(new Set());
   const [deliveryType, setDeliveryType] = useState('Delivery'); // 'Pickup' | 'Delivery'
   const [showSendDialog, setShowSendDialog] = useState(false);
-  const [selectedVendorId, setSelectedVendorId] = useState('');
-  const [sendToEmail, setSendToEmail] = useState('');
-  const [sendCcEmails, setSendCcEmails] = useState([]);
   const [sendingPO, setSendingPO] = useState(false);
   const [selectedMaterialIds, setSelectedMaterialIds] = useState(new Set());
-  const [sendMessage, setSendMessage] = useState('');
   const [sendOverrides, setSendOverrides] = useState({});
 
   const { data: quotes = [] } = useQuery({
@@ -258,18 +254,19 @@ export default function MaterialOrder() {
     }
   };
 
-  const handleSendPO = async () => {
-    if (!sendToEmail.trim()) {
+  // --- Send PO (uses the same SendPODialog as standalone PO sends) ---
+  const handleSendPO = async (primary, ccEmails, message, selectedStore) => {
+    if (!primary || !primary.trim()) {
       toast.error('Please enter recipient email');
       return;
     }
     setSendingPO(true);
     try {
-      // Selected materials (or all valid if none selected), with any transient send-panel edits
+      // Selected materials (or all not-yet-sent if none selected), with any transient send-panel edits
       // applied. Edits only affect this PO — originals are never mutated by them.
-      const baseItems = selectedMaterialIds.size > 0 
+      const baseItems = selectedMaterialIds.size > 0
         ? validMaterials.filter(m => selectedMaterialIds.has(m.id))
-        : validMaterials;
+        : notSentMaterials;
       const itemsToSend = baseItems.map(m => {
         const o = sendOverrides[m.id] || {};
         return {
@@ -283,36 +280,35 @@ export default function MaterialOrder() {
           description: o.description ?? m.description,
         };
       });
-      
+
       if (itemsToSend.length === 0) {
-        toast.error('No materials selected to send');
+        toast.error('No materials to send');
         setSendingPO(false);
         return;
       }
 
       const totalAmount = itemsToSend.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0);
-      
-      const poStoreInfo = targetStoreNumber
-        ? storeCatalog.find(s => s.store_number === targetStoreNumber)
-        : null;
+
+      const poStoreInfo = selectedStore || (targetStoreNumber ? storeCatalog.find(s => s.store_number === targetStoreNumber) : null);
 
       const poHtml = generateFinishedPOHtml(quote, itemsToSend, poStoreInfo, deliveryType, lead?.lead_number, creatorUser?.full_name);
 
-      const messageBlock = sendMessage.trim() ? `<p style="background:#f8f9fa;border-left:3px solid #F26522;padding:10px 14px;margin:16px 0;font-style:italic;color:#444">${sendMessage.trim()}</p>` : '';
+      const messageBlock = message ? `<p style="background:#f8f9fa;border-left:3px solid #F26522;padding:10px 14px;margin:16px 0;font-style:italic;color:#444">${message}</p>` : '';
+      const storeLine = poStoreInfo ? `<strong>PO Store:</strong> #${poStoreInfo.store_number} — ${poStoreInfo.store_name}<br/>` : '';
       const body = `
         <p>Dear Vendor,</p>
         <p>Please find the attached Purchase Order for quote <strong>${quote.quote_number}</strong>.</p>
         ${messageBlock}
         <p><strong>Customer:</strong> ${quote.customer_name}<br/>
-        ${poStoreInfo ? `<strong>PO Store:</strong> #${poStoreInfo.store_number} — ${poStoreInfo.store_name}<br/>` : ''}
+        ${storeLine}
         <strong>Total Amount:</strong> $${totalAmount.toFixed(2)}<br/>
         <strong>Items:</strong> ${itemsToSend.length}</p>
         <p>Best regards,<br/>Tri Coast Renovations</p>
       `;
-      
-      const ccList = sendCcEmails.filter(e => e.trim());
+
+      const ccList = (ccEmails || []).filter(e => e && e.trim());
       const poSubject = `Purchase Order ${quote.quote_number} - ${quote.customer_name}`;
-      const allRecipients = [sendToEmail.trim(), ...ccList].filter(Boolean);
+      const allRecipients = [primary.trim(), ...ccList].filter(Boolean);
       await base44.functions.invoke('sendPOEmail', {
         to: allRecipients,
         subject: poSubject,
@@ -326,12 +322,12 @@ export default function MaterialOrder() {
         customer_name: quote.customer_name,
       });
 
-      // Mark selected materials as sent
+      // Mark sent materials
       const now = new Date().toISOString();
-      await Promise.all(itemsToSend.map(m => 
-        base44.entities.MaterialLineItem.update(m.id, { 
+      await Promise.all(itemsToSend.map(m =>
+        base44.entities.MaterialLineItem.update(m.id, {
           po_sent_date: now,
-          po_sent_to: sendToEmail
+          po_sent_to: primary.trim()
         })
       ));
 
@@ -350,23 +346,11 @@ export default function MaterialOrder() {
 
       toast.success(`PO sent to ${allRecipients.join(', ')}`);
       setShowSendDialog(false);
-      setSelectedVendorId('');
-      setSendToEmail('');
-      setSendCcEmails([]);
       setSelectedMaterialIds(new Set());
-      setSendMessage('');
     } catch (error) {
       toast.error('Failed to send PO');
     } finally {
       setSendingPO(false);
-    }
-  };
-
-  const handleVendorSelect = (vendorId) => {
-    setSelectedVendorId(vendorId);
-    const vendor = vendors.find(v => v.id === vendorId);
-    if (vendor?.email) {
-      setSendToEmail(vendor.email);
     }
   };
 
@@ -410,6 +394,15 @@ export default function MaterialOrder() {
       </div>
     );
   }
+
+  // PO details summary for the SendPODialog
+  const sendPoItems = selectedMaterialIds.size > 0 ? notSentMaterials.filter(m => selectedMaterialIds.has(m.id)) : notSentMaterials;
+  const sendPoTotal = sendPoItems.reduce((sum, m) => {
+    const o = sendOverrides[m.id] || {};
+    const qty = parseFloat(o.quantity) ?? m.quantity ?? 1;
+    const price = parseFloat(o.unit_price) ?? m.unit_price ?? 0;
+    return sum + price * qty;
+  }, 0);
 
   // ─── PO Type Selection Screen ────────────────────────────────────────────
   if (!poType) {
@@ -767,92 +760,22 @@ export default function MaterialOrder() {
       {/* Change History */}
       {poType && <MaterialOrderHistory quoteId={id} />}
 
-      <Dialog open={showSendDialog} onOpenChange={setShowSendDialog}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Send Purchase Order to Vendor</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3 py-2">
-            <PreviouslySentPOs quoteId={id} />
-            <div>
-              <Label className="text-xs text-muted-foreground mb-1.5 block">Select Vendor (optional)</Label>
-              <Select value={selectedVendorId} onValueChange={handleVendorSelect}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Choose from existing vendors..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {vendors.length === 0 ? (
-                    <SelectItem value="none">No vendors available</SelectItem>
-                  ) : (
-                    vendors.map(v => (
-                      <SelectItem key={v.id} value={v.id}>
-                        {v.name} {v.trade ? `(${v.trade})` : ''} {v.email ? `— ${v.email}` : ''}
-                      </SelectItem>
-                    ))
-                  )}
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label className="text-xs text-muted-foreground mb-1.5 block">Or Enter Email</Label>
-              <Input
-                placeholder="vendor@example.com"
-                value={sendToEmail}
-                onChange={e => setSendToEmail(e.target.value)}
-                type="email"
-              />
-            </div>
-            <div>
-              <Label className="text-xs text-muted-foreground mb-1.5 block">CC (optional, comma separated)</Label>
-              <Input
-                placeholder="cc1@example.com, cc2@example.com"
-                value={sendCcEmails.join(', ')}
-                onChange={e => setSendCcEmails(e.target.value.split(',').map(s => s.trim()))}
-                type="email"
-              />
-            </div>
-            <div>
-              <Label className="text-xs text-muted-foreground mb-1.5 block">Message (optional)</Label>
-              <Textarea
-                placeholder="Add a message to include with the PO email..."
-                value={sendMessage}
-                onChange={e => setSendMessage(e.target.value)}
-                className="min-h-[80px] resize-none text-sm"
-              />
-            </div>
-            <div className="bg-muted/50 p-3 rounded-lg">
-              <p className="text-xs text-muted-foreground mb-1">PO Details:</p>
-              <p className="text-sm font-medium">{quote.quote_number} — {quote.customer_name}</p>
-              <p className="text-xs text-muted-foreground">Finished Materials PO</p>
-              <p className="text-sm font-semibold mt-1">
-                Total: {formatCurrency(
-                  (selectedMaterialIds.size > 0
-                    ? notSentMaterials.filter(m => selectedMaterialIds.has(m.id))
-                    : notSentMaterials
-                  ).reduce((sum, m) => {
-                    const o = sendOverrides[m.id] || {};
-                    const qty = parseFloat(o.quantity) ?? m.quantity ?? 1;
-                    const price = parseFloat(o.unit_price) ?? m.unit_price ?? 0;
-                    return sum + price * qty;
-                  }, 0)
-                )}
-              </p>
-              {selectedMaterialIds.size > 0 ? (
-                <p className="text-xs text-primary mt-1">{selectedMaterialIds.size} materials selected</p>
-              ) : (
-                <p className="text-xs text-muted-foreground mt-1">All {notSentMaterials.length} unsent materials will be sent</p>
-              )}
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowSendDialog(false)}>Cancel</Button>
-            <Button onClick={handleSendPO} disabled={sendingPO || !sendToEmail.trim()} className="gap-2">
-              {sendingPO ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-              {sendingPO ? 'Sending...' : 'Send PO'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* Send PO Dialog — same component used for standalone POs */}
+      <SendPODialog
+        open={showSendDialog}
+        onClose={() => setShowSendDialog(false)}
+        onSend={handleSendPO}
+        sending={sendingPO}
+        poNumber={quote.quote_number}
+        vendors={vendors.filter(v => v.email)}
+        stores={storeCatalog}
+        poDetails={{
+          quoteNumber: quote.quote_number,
+          customerName: quote.customer_name,
+          total: sendPoTotal,
+          itemCount: sendPoItems.length,
+        }}
+      />
 
       <Dialog open={showMessageDialog} onOpenChange={setShowMessageDialog}>
         <DialogContent className="max-w-md">
