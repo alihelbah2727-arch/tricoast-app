@@ -1351,8 +1351,24 @@ export default function MaterialOrders() {
         sending={!!sendingEmail}
         defaultEmail={sendDialogPO?.customer_email || ''}
         poNumber={sendDialogPO?.order_number || ''}
+        poDetails={sendDialogPO ? {
+          quoteNumber: sendDialogPO.order_number,
+          customerName: sendDialogPO.customer_name,
+          total: standalonePOLineItems.filter(m => m.material_order_id === sendDialogPO.id).reduce((s, m) => s + (m.total_allowance || 0), 0),
+          itemCount: standalonePOLineItems.filter(m => m.material_order_id === sendDialogPO.id).length,
+        } : null}
         vendors={vendors.filter(v => v.email)}
         stores={storeCatalog}
+        onBuildPreview={(selectedStore) => {
+          if (!sendDialogPO) return '<p style="font-family:Arial;padding:24px;color:#888">No PO selected.</p>';
+          const poMats = standalonePOLineItems.filter(m => m.material_order_id === sendDialogPO.id);
+          if (poMats.length === 0) return '<p style="font-family:Arial;padding:24px;color:#888">No materials on this PO.</p>';
+          const effectiveStoreNumber = selectedStore?.store_number || sendDialogPO.target_store_number;
+          return buildPOHtml(
+            { quote_number: sendDialogPO.order_number, customer_name: sendDialogPO.customer_name, customer_address: sendDialogPO.customer_address, order_date: sendDialogPO.order_date, store_number: effectiveStoreNumber },
+            poMats
+          );
+        }}
       />
       <SendPODialog
         open={showBatchDialog}
