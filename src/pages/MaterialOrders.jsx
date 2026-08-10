@@ -8,7 +8,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown, AlertTriangle, Bell, MessageSquare, HardHat, Paperclip, Highlighter } from 'lucide-react';
+import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown, AlertTriangle, Bell, MessageSquare, HardHat, Paperclip, Highlighter, FileText } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import SendPODialog from '@/components/materialorders/SendPODialog';
 import SourceBadge from '@/components/materialorders/SourceBadge';
@@ -662,6 +662,7 @@ export default function MaterialOrders() {
   const [storeDistrictFilter, setStoreDistrictFilter] = useState('All');
   const [showAllSoldJobs, setShowAllSoldJobs] = useState(false);
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const [subTab, setSubTab] = useState('jobs');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -1088,8 +1089,36 @@ export default function MaterialOrders() {
         <MaterialETATimeline materials={materials} quotes={quotes} />
       )}
 
+      {/* Sub-tabs: Job Materials vs Standalone POs */}
+      {!isSalesRep && (
+        <div className="flex gap-1 border-b mb-5">
+          <button
+            onClick={() => setSubTab('jobs')}
+            className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors whitespace-nowrap ${
+              subTab === 'jobs'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-muted-foreground hover:text-foreground hover:border-muted-foreground/40'
+            }`}
+          >
+            <Package className="w-4 h-4" /> Job Materials
+            <span className="text-xs opacity-70">({filteredQuotes.length})</span>
+          </button>
+          <button
+            onClick={() => setSubTab('standalone')}
+            className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors whitespace-nowrap ${
+              subTab === 'standalone'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-muted-foreground hover:text-foreground hover:border-muted-foreground/40'
+            }`}
+          >
+            <FileText className="w-4 h-4" /> Standalone POs
+            <span className="text-xs opacity-70">({allStandalonePOs.length})</span>
+          </button>
+        </div>
+      )}
+
       {/* Filters */}
-      <Card className="p-4 mb-6">
+      <Card className={`p-4 mb-6 ${subTab === 'jobs' ? '' : 'hidden'}`}>
         {/* Primary filters row */}
         <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
           <div className="relative flex-1 sm:flex-[2] min-w-[240px]">
@@ -1215,7 +1244,7 @@ export default function MaterialOrders() {
       </Card>
 
       {/* Batch Actions */}
-      {!isSalesRep && selectedIds.size > 0 && (
+      {!isSalesRep && selectedIds.size > 0 && subTab === 'jobs' && (
         <div className="flex items-center gap-3 mb-4 p-3 bg-primary/5 border border-primary/20 rounded-lg">
           <span className="text-sm font-medium">{selectedIds.size} selected</span>
           <Button size="sm" variant="outline" onClick={() => setShowBatchDialog(true)} disabled={batchSending} className="gap-1.5">
@@ -1226,7 +1255,7 @@ export default function MaterialOrders() {
         </div>
       )}
 
-      {isLoading ? (
+      {subTab !== 'jobs' ? null : isLoading ? (
         <div className="flex justify-center py-20">
           <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
         </div>
@@ -1276,7 +1305,7 @@ export default function MaterialOrders() {
       )}
 
       {/* Overdue Deliveries Banner */}
-      {!isSalesRep && !isLoading && overdueDeliveryPOs.length > 0 && (
+      {!isSalesRep && !isLoading && overdueDeliveryPOs.length > 0 && subTab === 'jobs' && (
         <div className="mt-8 mb-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3">
           <div className="flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
@@ -1304,7 +1333,7 @@ export default function MaterialOrders() {
       )}
 
       {/* Standalone POs */}
-      {!isSalesRep && allStandalonePOs.length > 0 && (
+      {!isSalesRep && allStandalonePOs.length > 0 && subTab === 'standalone' && (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3 mt-10 mb-4">
             <h2 className="text-lg font-semibold">Standalone Purchase Orders</h2>
