@@ -472,6 +472,7 @@ export default function MaterialOrder() {
           {lead?.lead_number && <p style={{ fontSize: '11px', color: '#888' }}>Lead #: {lead.lead_number}</p>}
           <p style={{ fontSize: '11px', color: '#666' }}>{quote.customer_name}</p>
           {quote.customer_address && <p style={{ fontSize: '11px', color: '#666' }}>{quote.customer_address}</p>}
+          {quote.sales_rep_name && <p style={{ fontSize: '11px', color: '#666' }}>Consultant: {quote.sales_rep_name}</p>}
           <p style={{ fontSize: '11px', color: '#888' }}>{quote.quote_date ? format(new Date(quote.quote_date), 'MMM d, yyyy') : ''}</p>
           {creatorUser?.full_name && <p style={{ fontSize: '11px', color: '#666' }}>Created by: {creatorUser.full_name}</p>}
           {poStore && <p style={{ fontSize: '11px', color: '#F26522', fontWeight: '600', marginTop: '4px' }}>PO Store: #{poStore.store_number} — {poStore.store_name}{poStore.district ? ` (${poStore.district})` : ''}</p>}
