@@ -149,8 +149,26 @@ export default function MasterCalendar() {
       const jobD = q?.job_start_date ? asDate(q.job_start_date) : null;
       const late = !!(etaD && jobD && etaD > jobD);
       push(m.eta, 'material_eta', `Material ETA — ${m.material || m.vendor_name || 'Material'}`, m.vendor_name, null, { kind: 'material', id: m.id, field: 'eta', late }, ctxM);
-      const mCust = q?.customer_name || m.vendor_name || 'Material';
-      if (m.po_sent_date) push(m.po_sent_date, 'po_sent', `PO Sent — ${mCust}`, m.vendor_name, '/material-orders', ctxM);
+    });
+    // Aggregate PO Sent events: one entry per day per customer, listing what was sent
+    // (instead of one row per material line item sent the same day).
+    const poGroups = {};
+    data.materials.forEach(m => {
+      if (!m.po_sent_date) return;
+      const d = asDate(m.po_sent_date);
+      if (!d) return;
+      const q = m.quote_id ? quoteMap[m.quote_id] : null;
+      const cust = q?.customer_name || m.customer_name || m.vendor_name || 'Material';
+      const ctx = { customer: cust, rep: q?.sales_rep_name || '', region: q?.region || '', reno: q?.renovation_type || '' };
+      const key = `${d}|${cust}`;
+      const g = poGroups[key] ||= { date: d, customer: cust, ctx, qid: m.quote_id, items: [] };
+      g.items.push(m.material || m.sku || m.vendor_name || 'Item');
+    });
+    Object.values(poGroups).forEach(g => {
+      const count = g.items.length;
+      const preview = g.items.slice(0, 3).join(', ');
+      const more = count > 3 ? ` +${count - 3} more` : '';
+      push(g.date, 'po_sent', `PO Sent — ${g.customer} (${count})`, `${preview}${more}`, g.qid ? `/quote/${g.qid}` : '/material-orders', null, g.ctx);
     });
     data.activities.forEach(a => {
       const l = leadMap[a.lead_id];
