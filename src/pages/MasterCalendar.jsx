@@ -20,7 +20,7 @@ import {
   addWeeks, subWeeks, addDays, subDays
 } from 'date-fns';
 
-const ALLOWED_ROLES = ['admin', 'finance', 'scheduling', 'po_orderer', 'project_manager', 'data_admin'];
+const ALLOWED_ROLES = ['admin', 'sales_manager', 'finance', 'scheduling', 'po_orderer', 'project_manager', 'data_admin', 'contractor', 'subcontractor'];
 
 const EVENT_TYPES = {
   site_visit:        { label: 'Site Visit',        dot: 'bg-blue-500',    chip: 'bg-blue-50 text-blue-700',    icon: Clock },
@@ -348,7 +348,7 @@ export default function MasterCalendar() {
         <AlertCircle className="w-10 h-10 text-amber-500 mb-3" />
         <h2 className="text-lg font-semibold">Access restricted</h2>
         <p className="text-sm text-muted-foreground max-w-sm">
-          The shared calendar is available to Admin, Finance, Scheduling, Purchasing, and Project Manager roles.
+          The shared calendar is available to all team roles except sales consultants.
         </p>
       </div>
     );
