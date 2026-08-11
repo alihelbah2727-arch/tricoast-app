@@ -2,7 +2,7 @@
  * Generates the full PO HTML document for finished materials.
  * Used by both MaterialOrder (Send to Vendor) and PurchasingActionMenu (Send PO).
  */
-export function generateFinishedPOHtml(quote, items, storeInfo = null, deliveryType = 'Delivery', leadNumber = null, creatorName = null) {
+export function generateFinishedPOHtml(quote, items, storeInfo = null, deliveryType = 'Delivery', leadNumber = null, creatorName = null, vendorInfo = null) {
   const totalAmount = items.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0);
 
   const itemsHtml = items.map((m, i) => `
@@ -43,6 +43,13 @@ export function generateFinishedPOHtml(quote, items, storeInfo = null, deliveryT
     ${quote.customer_address ? `<div style="font-size:11px;color:#666">${quote.customer_address}</div>` : ''}
     ${creatorName ? `<div style="font-size:11px;color:#666">Created by: ${creatorName}</div>` : ''}
     <div style="font-size:11px;color:#F26522;font-weight:600;margin-top:4px">PO Store: ${storeInfo ? `#${storeInfo.store_number} — ${storeInfo.store_name}${storeInfo.district ? ` (${storeInfo.district})` : ''}` : '#____________'}</div>
+    ${vendorInfo ? `
+    <div style="font-size:11px;color:#666;margin-top:8px;padding-top:6px;border-top:1px solid #eee;text-align:left">
+      ${vendorInfo.name ? `<div style="font-weight:600;color:#1B2A4A">Vendor: ${vendorInfo.name}</div>` : ''}
+      ${vendorInfo.address ? `<div>${vendorInfo.address}</div>` : ''}
+      ${vendorInfo.contact_person ? `<div>Attn: ${vendorInfo.contact_person}</div>` : ''}
+      ${vendorInfo.phone ? `<div>${vendorInfo.phone}</div>` : ''}
+    </div>` : ''}
   </div>
 </div>
 <table>

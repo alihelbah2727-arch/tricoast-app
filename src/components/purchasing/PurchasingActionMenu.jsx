@@ -161,13 +161,14 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
   };
 
   // --- Send PO email (uses the same SendPODialog as standalone POs) ---
-  const handleSendPO = async (primary, ccEmails, message, selectedStore) => {
+  const handleSendPO = async (primary, ccEmails, message, selectedStore, selectedVendor) => {
     if (!primary || !primary.trim()) { toast.error('Please enter a recipient email'); return; }
     if (allMaterials.length === 0) { toast.error('No materials found for this quote'); return; }
     setSendingPO(true);
     try {
       const totalAmount = allMaterials.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0);
-      const poHtml = generateFinishedPOHtml(quote, allMaterials, selectedStore, 'Delivery', null, user?.full_name);
+      const vendorInfo = selectedVendor ? { name: selectedVendor.name, address: selectedVendor.address, contact_person: selectedVendor.contact_person, phone: selectedVendor.phone } : null;
+      const poHtml = generateFinishedPOHtml(quote, allMaterials, selectedStore, 'Delivery', null, user?.full_name, vendorInfo);
       const messageBlock = message ? `<p><strong>Message:</strong><br/>${message}</p>` : '';
       const storeBlock = selectedStore ? `<p><strong>Store:</strong> #${selectedStore.store_number} — ${selectedStore.store_name}${selectedStore.district ? ` (${selectedStore.district})` : ''}</p>` : '';
       const body = `
@@ -405,9 +406,10 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
           total: poTotalAmount,
           itemCount: allMaterials.length,
         }}
-        onBuildPreview={(selectedStore) => {
+        onBuildPreview={(selectedStore, selectedVendor) => {
           if (allMaterials.length === 0) return '<p style="font-family:Arial;padding:24px;color:#888">No materials on this quote.</p>';
-          return generateFinishedPOHtml(quote, allMaterials, selectedStore, 'Delivery', null, user?.full_name);
+          const vendorInfo = selectedVendor ? { name: selectedVendor.name, address: selectedVendor.address, contact_person: selectedVendor.contact_person, phone: selectedVendor.phone } : null;
+          return generateFinishedPOHtml(quote, allMaterials, selectedStore, 'Delivery', null, user?.full_name, vendorInfo);
         }}
       />
     </>
