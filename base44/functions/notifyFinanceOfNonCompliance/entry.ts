@@ -21,7 +21,10 @@ Deno.serve(async (req) => {
       : (await base44.asServiceRole.entities.Vendor.filter({ id: data.owner_id }))[0];
 
     if (!entity) {
-      return Response.json({ error: `${entityType} not found` }, { status: 404 });
+      // The referenced vendor/installer was deleted before this notification fired
+      // (expected race condition with the daily cron) — nothing to flag, skip cleanly.
+      console.log(`${entityType} ${data.owner_id} no longer exists (likely deleted) — skipping notification`);
+      return Response.json({ skipped: true, reason: `${entityType} not found (likely deleted)` });
     }
 
     // Get finance users
