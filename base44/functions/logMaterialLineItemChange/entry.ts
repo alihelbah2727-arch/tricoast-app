@@ -21,6 +21,24 @@ const FIELD_LABELS = {
 
 const SOLD_STATUSES = ['Sold', 'Sold Paid in Full', 'Ready for Scheduling'];
 
+// Retry transient rate-limit errors with exponential backoff so bursts of
+// material change events don't fail the audit log.
+async function withRetry(fn, attempts = 5) {
+  for (let i = 0; i < attempts; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (i === attempts - 1) throw e;
+      const msg = (e?.message || '').toLowerCase();
+      if (msg.includes('rate limit') || msg.includes('429') || msg.includes('too many requests')) {
+        await new Promise(r => setTimeout(r, 200 * Math.pow(2, i)));
+        continue;
+      }
+      throw e;
+    }
+  }
+}
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
@@ -35,30 +53,34 @@ Deno.serve(async (req) => {
     // Check if this is a sold quote to flag for email digest
     let emailPending = false;
     try {
-      const quote = await base44.asServiceRole.entities.Quote.get(quoteId);
+      const quote = await withRetry(() => base44.asServiceRole.entities.Quote.get(quoteId));
       if (quote && SOLD_STATUSES.includes(quote.status)) emailPending = true;
     } catch {}
 
     const actorEmail = data.updated_by || data.created_by || 'unknown';
     let actorName = actorEmail;
     try {
-      const users = await base44.asServiceRole.entities.User.filter({ email: actorEmail });
+      const users = await withRetry(() => base44.asServiceRole.entities.User.filter({ email: actorEmail }));
       if (users[0]?.full_name) actorName = users[0].full_name;
     } catch {}
 
+    const baseLog = {
+      quote_id: quoteId,
+      material_line_item_id: data.id,
+      material_name: data.material || 'Unknown material',
+      actor_email: actorEmail,
+      actor_name: actorName,
+      email_sent: false,
+    };
+
     if (event.type === 'create') {
-      await base44.asServiceRole.entities.MaterialLineItemLog.create({
-        quote_id: quoteId,
-        material_line_item_id: data.id,
-        material_name: data.material || 'Unknown material',
-        actor_email: actorEmail,
-        actor_name: actorName,
+      await withRetry(() => base44.asServiceRole.entities.MaterialLineItemLog.create({
+        ...baseLog,
         action: 'created',
         description: `Added "${data.material || 'item'}" to the material order`,
         changes: null,
         email_pending: emailPending,
-        email_sent: false,
-      });
+      }));
     } else if (event.type === 'update' && old_data) {
       const diffs = {};
       for (const field of TRACKED_FIELDS) {
@@ -73,35 +95,26 @@ Deno.serve(async (req) => {
       const changedLabels = Object.keys(diffs).map(f => FIELD_LABELS[f] || f);
       const description = `Updated ${changedLabels.join(', ')} on "${data.material || 'item'}"`;
 
-      await base44.asServiceRole.entities.MaterialLineItemLog.create({
-        quote_id: quoteId,
-        material_line_item_id: data.id,
-        material_name: data.material || 'Unknown material',
-        actor_email: actorEmail,
-        actor_name: actorName,
+      await withRetry(() => base44.asServiceRole.entities.MaterialLineItemLog.create({
+        ...baseLog,
         action: 'updated',
         description,
         changes: JSON.stringify(diffs),
         email_pending: emailPending,
-        email_sent: false,
-      });
+      }));
     } else if (event.type === 'delete') {
-      await base44.asServiceRole.entities.MaterialLineItemLog.create({
-        quote_id: quoteId,
-        material_line_item_id: data.id,
-        material_name: data.material || 'Unknown material',
-        actor_email: actorEmail,
-        actor_name: actorName,
+      await withRetry(() => base44.asServiceRole.entities.MaterialLineItemLog.create({
+        ...baseLog,
         action: 'deleted',
         description: `Removed "${data.material || 'item'}" from the material order`,
         changes: null,
         email_pending: emailPending,
-        email_sent: false,
-      });
+      }));
     }
 
     return Response.json({ ok: true });
   } catch (error) {
+    console.error('logMaterialLineItemChange error:', error.message);
     return Response.json({ error: error.message }, { status: 500 });
   }
 });

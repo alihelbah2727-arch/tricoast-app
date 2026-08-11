@@ -1,7 +1,25 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 
-Deno.serve(async (req) => {
+// Retry transient rate-limit errors with exponential backoff so bursts of
+// material change events don't fail PO/admin notifications.
+async function withRetry(fn, attempts = 5) {
+  for (let i = 0; i < attempts; i++) {
     try {
+      return await fn();
+    } catch (e) {
+      if (i === attempts - 1) throw e;
+      const msg = (e?.message || '').toLowerCase();
+      if (msg.includes('rate limit') || msg.includes('429') || msg.includes('too many requests')) {
+        await new Promise(r => setTimeout(r, 200 * Math.pow(2, i)));
+        continue;
+      }
+      throw e;
+    }
+  }
+}
+
+Deno.serve(async (req) => {
+  try {
         const base44 = createClientFromRequest(req);
         const { event, data } = await req.json();
 
@@ -15,7 +33,7 @@ Deno.serve(async (req) => {
         }
 
         // Fetch quote — alert on any Sold / Sold Paid in Full / Ready for Scheduling quote
-        const quote = await base44.asServiceRole.entities.Quote.get(quoteId);
+        const quote = await withRetry(() => base44.asServiceRole.entities.Quote.get(quoteId));
         const soldStatuses = ['Sold', 'Sold Paid in Full', 'Ready for Scheduling'];
         if (!quote || !soldStatuses.includes(quote.status)) {
             return Response.json({ status: 'skipped', message: `Quote status is "${quote?.status}" — not a sold quote.` });
@@ -37,10 +55,10 @@ Deno.serve(async (req) => {
             : `Material "${materialName}" updated on sold quote ${quoteNumber} (${customerName})`;
 
         // Send in-app notifications only — email is handled by daily digest
-        const recipients = await base44.asServiceRole.entities.User.filter({ role: 'po_orderer' });
+        const recipients = await withRetry(() => base44.asServiceRole.entities.User.filter({ role: 'po_orderer' }));
         await Promise.all(
             recipients.map(u =>
-                base44.asServiceRole.entities.Notification.create({
+                withRetry(() => base44.asServiceRole.entities.Notification.create({
                     user_email: u.email,
                     type: 'po_message',
                     message: inAppMessage,
@@ -48,7 +66,7 @@ Deno.serve(async (req) => {
                     quote_number: quoteNumber,
                     line_item_name: materialName,
                     read: false,
-                })
+                }))
             )
         );
 
