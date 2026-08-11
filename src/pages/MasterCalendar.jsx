@@ -11,8 +11,9 @@ import {
 } from '@/components/ui/select';
 import {
   ChevronLeft, ChevronRight, CalendarDays, Clock, Truck, CreditCard,
-  HardHat, FileText, PhoneCall, AlertCircle, RefreshCw, Search, X, Users
+  HardHat, FileText, PhoneCall, AlertCircle, RefreshCw, Search, X, Users, Plus
 } from 'lucide-react';
+import QuickAddDialog from '@/components/calendar/QuickAddDialog';
 import {
   startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval,
   format, isSameDay, isSameMonth, isToday, addMonths, subMonths,
@@ -180,6 +181,7 @@ export default function MasterCalendar() {
   const selectedEvents = byDate[selectedDateStr] || [];
 
   const [rescheduling, setRescheduling] = useState(null);
+  const [quickAdd, setQuickAdd] = useState({ open: false, date: null });
   const draggedEventRef = useRef(null);
 
   const reschedule = async (event, newDateStr) => {
@@ -517,7 +519,7 @@ export default function MasterCalendar() {
                       onClick={() => setSelectedDate(day)}
                       onDragOver={handleDragOver}
                       onDrop={(e) => handleDrop(e, day)}
-                      className={`${cellMin} p-1.5 rounded-md border text-left flex flex-col gap-1 transition-colors ${
+                      className={`group ${cellMin} p-1.5 rounded-md border text-left flex flex-col gap-1 transition-colors ${
                         isSel ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/30'
                       } ${!inMonth ? 'opacity-40' : ''}`}
                     >
@@ -525,15 +527,25 @@ export default function MasterCalendar() {
                         <span className={`text-xs font-medium ${today ? 'bg-primary text-primary-foreground rounded-full w-5 h-5 flex items-center justify-center' : ''}`}>
                           {format(day, 'd')}
                         </span>
-                        {(() => {
-                          const dm = dayMeta[ds];
-                          if (!dm) return null;
-                          const conflict = dm.tradeQuotes.size >= 2 || dm.lateMaterials > 0;
-                          if (!conflict) return null;
-                          const tip = [dm.tradeQuotes.size >= 2 ? `${dm.tradeQuotes.size} jobs with trades starting` : null, dm.lateMaterials > 0 ? `${dm.lateMaterials} material ETA after job start` : null].filter(Boolean).join(' · ');
-                          const tag = [dm.tradeQuotes.size >= 2 ? 'T' : null, dm.lateMaterials > 0 ? 'M' : null].filter(Boolean).join('');
-                          return <span title={tip} className="text-[9px] px-1 py-0.5 rounded bg-red-50 text-red-700 border border-red-200 flex items-center gap-0.5"><AlertCircle className="w-2.5 h-2.5" />{tag}</span>;
-                        })()}
+                        <div className="flex items-center gap-1">
+                          {(() => {
+                            const dm = dayMeta[ds];
+                            if (!dm) return null;
+                            const conflict = dm.tradeQuotes.size >= 2 || dm.lateMaterials > 0;
+                            if (!conflict) return null;
+                            const tip = [dm.tradeQuotes.size >= 2 ? `${dm.tradeQuotes.size} jobs with trades starting` : null, dm.lateMaterials > 0 ? `${dm.lateMaterials} material ETA after job start` : null].filter(Boolean).join(' · ');
+                            const tag = [dm.tradeQuotes.size >= 2 ? 'T' : null, dm.lateMaterials > 0 ? 'M' : null].filter(Boolean).join('');
+                            return <span title={tip} className="text-[9px] px-1 py-0.5 rounded bg-red-50 text-red-700 border border-red-200 flex items-center gap-0.5"><AlertCircle className="w-2.5 h-2.5" />{tag}</span>;
+                          })()}
+                          <button
+                            type="button"
+                            title="Quick add on this day"
+                            onClick={(ev) => { ev.stopPropagation(); setSelectedDate(day); setQuickAdd({ open: true, date: ds }); }}
+                            className="opacity-0 group-hover:opacity-100 transition-opacity text-[12px] leading-none w-4 h-4 rounded flex items-center justify-center text-muted-foreground/80 hover:text-primary hover:bg-primary/10"
+                          >
+                            +
+                          </button>
+                        </div>
                       </div>
                       <div className="flex flex-col gap-0.5 mt-0.5">
                         {(() => {
@@ -614,11 +626,16 @@ export default function MasterCalendar() {
         <Card className="p-4">
           <div className="flex items-center justify-between mb-1">
             <h3 className="text-sm font-semibold">{format(selectedDate, 'EEEE, MMM d, yyyy')}</h3>
-            {rescheduling && (
-              <span className="text-[11px] text-muted-foreground flex items-center gap-1">
-                <RefreshCw className="w-3 h-3 animate-spin" /> saving…
-              </span>
-            )}
+            <div className="flex items-center gap-2">
+              {rescheduling && (
+                <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+                  <RefreshCw className="w-3 h-3 animate-spin" /> saving…
+                </span>
+              )}
+              <Button variant="outline" size="sm" onClick={() => setQuickAdd({ open: true, date: selectedDateStr })}>
+                <Plus className="w-3.5 h-3.5" /> Quick add
+              </Button>
+            </div>
           </div>
           <p className="text-xs text-muted-foreground mb-3">{selectedEvents.length} event{selectedEvents.length !== 1 ? 's' : ''}</p>
           <div className="space-y-2 max-h-[60vh] overflow-y-auto pr-1">
@@ -689,6 +706,15 @@ export default function MasterCalendar() {
         </Card>
       </div>
       )}
+
+      <QuickAddDialog
+        open={quickAdd.open}
+        date={quickAdd.date || selectedDateStr}
+        leads={data?.leads || []}
+        quotes={data?.quotes || []}
+        onClose={() => setQuickAdd({ open: false, date: null })}
+        onSaved={async () => { toast.success('Added'); await refetch(); }}
+      />
     </div>
   );
 }
