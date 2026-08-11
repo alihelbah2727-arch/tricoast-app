@@ -82,13 +82,22 @@ export default function MasterCalendar() {
   const { data, isLoading, refetch } = useQuery({
     queryKey: ['masterCalendarEvents'],
     queryFn: async () => {
-      const [leads, quotes, reports, materials, activities] = await Promise.all([
+      const [leads, recentQuotes, soldActive, soldPaid, reports, materials, activities] = await Promise.all([
         base44.entities.Lead.list('-created_date', 500),
         base44.entities.Quote.list('-created_date', 500),
+        base44.entities.Quote.filter({ status: 'Sold' }, '-sold_date', 1000),
+        base44.entities.Quote.filter({ status: 'Sold Paid in Full' }, '-sold_date', 1000),
         base44.entities.QuoteReport.list('-created_date', 500),
-        base44.entities.MaterialLineItem.list('-created_date', 1000),
+        base44.entities.MaterialLineItem.list('-created_date', 2000),
         base44.entities.LeadActivity.filter({ type: 'follow_up' }, 'follow_up_date', 500),
       ]);
+      // Sold jobs are often scheduled long after they're created, so merge all sold quotes in
+      // alongside the 500 newest — otherwise their trade/job dates never reach the calendar.
+      const seen = new Set();
+      const quotes = [];
+      [...soldActive, ...soldPaid, ...recentQuotes].forEach(q => {
+        if (!seen.has(q.id)) { seen.add(q.id); quotes.push(q); }
+      });
       return { leads, quotes, reports, materials, activities };
     },
     enabled: !!role && ALLOWED_ROLES.includes(role),
@@ -117,7 +126,7 @@ export default function MasterCalendar() {
       if (q.trade_start_dates && typeof q.trade_start_dates === 'object') {
         Object.entries(q.trade_start_dates).forEach(([trade, dt]) => {
           const td = typeof dt === 'object' ? (dt?.date ?? null) : dt;
-          push(td, 'trade_start', `${trade} Start — ${q.customer_name || q.quote_number}`, q.quote_number, `/quote/${q.id}`, { kind: 'quote', id: q.id, field: 'trade_start_dates', trade }, ctxQ);
+          push(td, 'trade_start', `${q.customer_name || q.quote_number} — ${trade} Start`, q.quote_number, `/quote/${q.id}`, { kind: 'quote', id: q.id, field: 'trade_start_dates', trade }, ctxQ);
         });
       }
     });
