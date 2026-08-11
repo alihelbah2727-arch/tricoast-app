@@ -149,7 +149,8 @@ export default function MasterCalendar() {
       const jobD = q?.job_start_date ? asDate(q.job_start_date) : null;
       const late = !!(etaD && jobD && etaD > jobD);
       push(m.eta, 'material_eta', `Material ETA — ${m.material || m.vendor_name || 'Material'}`, m.vendor_name, null, { kind: 'material', id: m.id, field: 'eta', late }, ctxM);
-      if (m.po_sent_date) push(m.po_sent_date, 'po_sent', `PO Sent — ${m.material || m.vendor_name || 'Material'}`, m.vendor_name, '/material-orders', ctxM);
+      const mCust = q?.customer_name || m.vendor_name || 'Material';
+      if (m.po_sent_date) push(m.po_sent_date, 'po_sent', `PO Sent — ${mCust}`, m.vendor_name, '/material-orders', ctxM);
     });
     data.activities.forEach(a => {
       const l = leadMap[a.lead_id];
