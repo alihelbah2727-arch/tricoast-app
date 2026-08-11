@@ -69,6 +69,12 @@ export default function JobDetailDrawer({ quote, onClose }) {
     enabled: !!quoteId,
   });
 
+  const { data: scopeLineItems = [] } = useQuery({
+    queryKey: ['drawer-scope-line-items', quoteId],
+    queryFn: () => base44.entities.ScopeLineItem.filter({ quote_id: quoteId }),
+    enabled: !!quoteId,
+  });
+
   const { data: materials = [] } = useQuery({
     queryKey: ['drawer-materials', quoteId],
     queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: quoteId }),
@@ -375,8 +381,11 @@ export default function JobDetailDrawer({ quote, onClose }) {
                   }
                   return false;
                 });
-                if (tradeItems.length === 0) return;
-                let subtotal = tradeItems.reduce((sum, s) => {
+                // Reporting-only items (ScopeLineItem) belong to this trade
+                const scopeItems = scopeLineItems.filter(s => s.trade === trade);
+                const allItems = [...tradeItems, ...scopeItems];
+                if (allItems.length === 0) return;
+                let subtotal = allItems.reduce((sum, s) => {
                   const base = (s.scope_labour_prices?.[trade] || 0) * (s.quantity || 1);
                   return sum + base + (s.include_management_fee ? base * 0.25 : 0);
                 }, 0);
