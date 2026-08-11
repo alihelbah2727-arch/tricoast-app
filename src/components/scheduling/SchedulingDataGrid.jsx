@@ -95,6 +95,7 @@ export default function SchedulingDataGrid({
   const [completingId, setCompletingId] = useState(null);
   const [confirmCompleteId, setConfirmCompleteId] = useState(null);
   const [sortDir, setSortDir] = useState('asc');
+  const [acknowledgingScopeId, setAcknowledgingScopeId] = useState(null);
   const queryClient = useQueryClient();
   const now = new Date();
 
@@ -128,6 +129,20 @@ export default function SchedulingDataGrid({
       toast.error('Failed to mark as complete');
     }
     setCompletingId(null);
+  };
+
+  const handleAcknowledgeScopeChange = async (q) => {
+    if (!window.confirm('Acknowledge the scope change and clear the flag for this job?')) return;
+    setAcknowledgingScopeId(q.id);
+    try {
+      await base44.entities.Quote.update(q.id, { scope_change_for_scheduling: false });
+      queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+      toast.success('Scope change acknowledged');
+    } catch (e) {
+      toast.error('Failed to acknowledge scope change');
+    } finally {
+      setAcknowledgingScopeId(null);
+    }
   };
 
   const toggleSort = (col) => {
@@ -288,6 +303,17 @@ export default function SchedulingDataGrid({
                             <ClipboardList className="w-3 h-3" />{pendingReviewsByQuote[q.id].length} Scope Review{pendingReviewsByQuote[q.id].length > 1 ? 's' : ''} Pending
                           </span>
                         )}
+                        {q.scope_change_for_scheduling && (
+                          <button
+                            type="button"
+                            title={`After Sold notes updated${q.scope_change_for_scheduling_at ? ` · ${new Date(q.scope_change_for_scheduling_at).toLocaleString('en-CA')}` : ''}${q.scope_change_for_scheduling_note ? `\n\n"${q.scope_change_for_scheduling_note}"` : ''}\n\nClick to acknowledge & clear flag`}
+                            onClick={(e) => { e.stopPropagation(); handleAcknowledgeScopeChange(q); }}
+                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-xs font-medium hover:bg-rose-200 transition-colors"
+                          >
+                            {acknowledgingScopeId === q.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <ShieldAlert className="w-3 h-3" />}
+                            Scope Changed
+                          </button>
+                        )}
                       </div>
                     </td>
 
@@ -420,6 +446,35 @@ export default function SchedulingDataGrid({
                               </Button>
                             )}
                           </div>
+
+                          {/* Scope Change Flag (After Sold Notes) */}
+                          {q.scope_change_for_scheduling && (
+                            <div className="mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200">
+                              <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                  <p className="text-xs font-semibold text-rose-700 flex items-center gap-1.5 mb-1">
+                                    <ShieldAlert className="w-3.5 h-3.5" />Scope Changed — After Sold Notes Updated
+                                  </p>
+                                  {q.scope_change_for_scheduling_at && (
+                                    <p className="text-xs text-rose-600 mb-1">{new Date(q.scope_change_for_scheduling_at).toLocaleString('en-CA')}</p>
+                                  )}
+                                  {q.scope_change_for_scheduling_note && (
+                                    <p className="text-sm text-foreground whitespace-pre-wrap bg-white/60 rounded px-2 py-1.5 border border-rose-100">{q.scope_change_for_scheduling_note}</p>
+                                  )}
+                                </div>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="h-7 text-xs gap-1 border-rose-300 text-rose-700 hover:bg-rose-100 shrink-0"
+                                  disabled={acknowledgingScopeId === q.id}
+                                  onClick={(e) => { e.stopPropagation(); handleAcknowledgeScopeChange(q); }}
+                                >
+                                  {acknowledgingScopeId === q.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3 h-3" />}
+                                  Acknowledge
+                                </Button>
+                              </div>
+                            </div>
+                          )}
 
                           {/* Pending Scope Reviews */}
                           {pendingReviewsByQuote[q.id]?.length > 0 && (

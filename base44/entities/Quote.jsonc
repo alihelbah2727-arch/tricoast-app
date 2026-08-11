@@ -349,6 +349,24 @@
     "after_sold_notes": {
       "type": "string"
     },
+    "scope_change_for_scheduling": {
+      "type": "boolean",
+      "default": false,
+      "description": "Set true whenever after_sold_notes is updated, so scheduling is flagged that the job scope changed"
+    },
+    "scope_change_for_scheduling_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp of the most recent after_sold_notes update that flagged scheduling"
+    },
+    "scope_change_for_scheduling_by": {
+      "type": "string",
+      "description": "Email of the user whose after_sold_notes update triggered the flag (best-effort)"
+    },
+    "scope_change_for_scheduling_note": {
+      "type": "string",
+      "description": "Snapshot of the after_sold_notes value that triggered the flag"
+    },
     "optional_line_items": {
       "type": "string"
     },
