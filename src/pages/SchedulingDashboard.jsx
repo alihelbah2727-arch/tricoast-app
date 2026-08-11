@@ -375,7 +375,7 @@ export default function SchedulingDashboard() {
   const [showDistrictFilter, setShowDistrictFilter] = useState(false);
   const [statusTab, setStatusTab] = useState(['Sold', 'Sold Paid in Full']);
   const [viewMode, setViewMode] = useState('p1_verified');
-  const [actionFilter, setActionFilter] = useState('needs_action');
+  const [actionFilter, setActionFilter] = useState('all');
   const [viewTab, setViewTab] = useState('list');
   const [capacityExpanded, setCapacityExpanded] = useState(false);
   const [addOnFilter, setAddOnFilter] = useState(false);
@@ -461,7 +461,8 @@ export default function SchedulingDashboard() {
     const matchRegion = regionFilter === 'All' || q.region === regionFilter;
     const matchStore = storeFilter === 'All' || q.store_name === storeFilter || q.store_number === storeFilter;
     const matchDistrict = districtFilter === 'All' || q.district === districtFilter;
-    const matchAction = actionFilter === 'needs_action' ? !isActioned(q)
+    const matchAction = actionFilter === 'all' ? true
+      : actionFilter === 'needs_action' ? !isActioned(q)
       : actionFilter === 'actioned' ? (isActioned(q) && !isCompleted(q))
       : isCompleted(q);
     const matchAssigned = !activeDistricts || activeDistricts.size === 0 || activeDistricts.has(q.district);
@@ -680,6 +681,10 @@ export default function SchedulingDashboard() {
                     
                     {/* Row 2: Status Filters - Aligned Right */}
                     <div className="flex gap-2">
+                      <button onClick={() => setActionFilter('all')} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${actionFilter === 'all' ? 'bg-slate-100 border-slate-300 text-slate-800' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}>
+                        <Eye className="w-4 h-4" />All
+                        <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${actionFilter === 'all' ? 'bg-slate-200 text-slate-800' : 'bg-muted text-muted-foreground'}`}>{visibleByView.length}</span>
+                      </button>
                       <button onClick={() => setActionFilter('needs_action')} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${actionFilter === 'needs_action' ? 'bg-amber-50 border-amber-300 text-amber-800' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}>
                         <Clock className="w-4 h-4" />Needs Action
                         <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${actionFilter === 'needs_action' ? 'bg-amber-200 text-amber-800' : 'bg-muted text-muted-foreground'}`}>{needsActionCount}</span>
