@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/select';
 import {
   ChevronLeft, ChevronRight, CalendarDays, Clock, Truck, CreditCard,
-  HardHat, FileText, PhoneCall, AlertCircle, RefreshCw, Search, X
+  HardHat, FileText, PhoneCall, AlertCircle, RefreshCw, Search, X, Users
 } from 'lucide-react';
 import {
   startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval,
@@ -119,7 +119,10 @@ export default function MasterCalendar() {
     data.materials.forEach(m => {
       const q = m.quote_id ? quoteMap[m.quote_id] : null;
       const ctxM = { customer: q?.customer_name || '', rep: q?.sales_rep_name || '', region: q?.region || '', reno: q?.renovation_type || '' };
-      push(m.eta, 'material_eta', `Material ETA — ${m.material || m.vendor_name || 'Material'}`, m.vendor_name, null, { kind: 'material', id: m.id, field: 'eta' }, ctxM);
+      const etaD = asDate(m.eta);
+      const jobD = q?.job_start_date ? asDate(q.job_start_date) : null;
+      const late = !!(etaD && jobD && etaD > jobD);
+      push(m.eta, 'material_eta', `Material ETA — ${m.material || m.vendor_name || 'Material'}`, m.vendor_name, null, { kind: 'material', id: m.id, field: 'eta', late }, ctxM);
       if (m.po_sent_date) push(m.po_sent_date, 'po_sent', `PO Sent — ${m.material || m.vendor_name || 'Material'}`, m.vendor_name, '/material-orders', ctxM);
     });
     data.activities.forEach(a => {
@@ -266,6 +269,36 @@ export default function MasterCalendar() {
     return map;
   }, [listEvents]);
 
+  // Per-day conflict & capacity metadata
+  const dayMeta = useMemo(() => {
+    const map = {};
+    filteredEvents.forEach(e => {
+      const m = (map[e.date] ||= { tradeQuotes: new Set(), lateMaterials: 0, repLoad: {}, conLoad: {}, jobCount: 0, tradeCount: 0 });
+      if (e.type === 'trade_start') {
+        m.tradeCount += 1;
+        if (e.meta?.id) m.tradeQuotes.add(e.meta.id);
+        if (e.filter?.rep) m.repLoad[e.filter.rep] = (m.repLoad[e.filter.rep] || 0) + 1;
+        const q = e.meta?.id ? quoteMap[e.meta.id] : null;
+        const con = q?.trade_contractors?.[e.meta.trade];
+        if (con) m.conLoad[con] = (m.conLoad[con] || 0) + 1;
+      } else if (e.type === 'job_start') {
+        m.jobCount += 1;
+        if (e.filter?.rep) m.repLoad[e.filter.rep] = (m.repLoad[e.filter.rep] || 0) + 1;
+      } else if (e.type === 'material_eta') {
+        if (e.meta?.late) m.lateMaterials += 1;
+      }
+    });
+    return map;
+  }, [filteredEvents, quoteMap]);
+
+  const visibleConflicts = useMemo(() => {
+    if (!days.length) return 0;
+    return days.filter(d => {
+      const dm = dayMeta[format(d, 'yyyy-MM-dd')];
+      return dm && (dm.tradeQuotes.size >= 2 || dm.lateMaterials > 0);
+    }).length;
+  }, [days, dayMeta]);
+
   if (role && !ALLOWED_ROLES.includes(role)) {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center">
@@ -375,6 +408,13 @@ export default function MasterCalendar() {
         })}
       </div>
 
+      {visibleConflicts > 0 && (
+        <div className="flex items-center gap-2 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span><b>{visibleConflicts}</b> day{visibleConflicts !== 1 ? 's' : ''} in this view with scheduling conflicts — overlapping trade starts or material ETAs after job start.</span>
+        </div>
+      )}
+
       {viewMode === 'list' ? (
         <Card className="p-4">
           <div className="flex items-center justify-between mb-3">
@@ -389,8 +429,10 @@ export default function MasterCalendar() {
             <div className="space-y-4 max-h-[72vh] overflow-y-auto pr-1">
               {Object.entries(listByDate).map(([date, evs]) => (
                 <div key={date} onDragOver={handleDragOver} onDrop={(e) => handleDrop(e, new Date(date + 'T00:00:00'))}>
-                  <div className="sticky top-0 z-10 bg-card py-1 mb-1 text-xs font-semibold text-muted-foreground border-b border-border">
+                  <div className="sticky top-0 z-10 bg-card py-1 mb-1 text-xs font-semibold text-muted-foreground border-b border-border flex items-center gap-2">
                     {format(new Date(date + 'T00:00:00'), 'EEE, MMM d, yyyy')}
+                    {(() => { const dm = dayMeta[date]; if (!dm || (dm.tradeQuotes.size < 2 && dm.lateMaterials === 0)) return null; return <span className="text-[10px] px-1 py-0.5 rounded bg-red-50 text-red-700 border border-red-200 inline-flex items-center gap-0.5"><AlertCircle className="w-2.5 h-2.5" />conflict</span>; })()}
+                    {(() => { const dm = dayMeta[date]; if (!dm) return null; const repN = Object.keys(dm.repLoad).length; const conN = Object.keys(dm.conLoad).length; if (!repN && !conN) return null; return <span className="text-[10px] text-muted-foreground inline-flex items-center gap-1"><Users className="w-2.5 h-2.5" />{repN}{conN > 0 && <><HardHat className="w-2.5 h-2.5" />{conN}</>}</span>; })()}
                   </div>
                   <div className="space-y-2">
                     {evs.map((e, i) => {
@@ -448,20 +490,32 @@ export default function MasterCalendar() {
                         isSel ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/30'
                       } ${!inMonth ? 'opacity-40' : ''}`}
                     >
-                      <span className={`text-xs font-medium ${today ? 'bg-primary text-primary-foreground rounded-full w-5 h-5 flex items-center justify-center' : ''}`}>
-                        {format(day, 'd')}
-                      </span>
+                      <div className="flex items-center justify-between">
+                        <span className={`text-xs font-medium ${today ? 'bg-primary text-primary-foreground rounded-full w-5 h-5 flex items-center justify-center' : ''}`}>
+                          {format(day, 'd')}
+                        </span>
+                        {(() => {
+                          const dm = dayMeta[ds];
+                          if (!dm) return null;
+                          const conflict = dm.tradeQuotes.size >= 2 || dm.lateMaterials > 0;
+                          if (!conflict) return null;
+                          const tip = [dm.tradeQuotes.size >= 2 ? `${dm.tradeQuotes.size} jobs with trades starting` : null, dm.lateMaterials > 0 ? `${dm.lateMaterials} material ETA after job start` : null].filter(Boolean).join(' · ');
+                          const tag = [dm.tradeQuotes.size >= 2 ? 'T' : null, dm.lateMaterials > 0 ? 'M' : null].filter(Boolean).join('');
+                          return <span title={tip} className="text-[9px] px-1 py-0.5 rounded bg-red-50 text-red-700 border border-red-200 flex items-center gap-0.5"><AlertCircle className="w-2.5 h-2.5" />{tag}</span>;
+                        })()}
+                      </div>
                       <div className="flex flex-col gap-0.5 mt-0.5">
                         {dayEvents.slice(0, chipsMax).map((e, i) => {
                           const cfg = EVENT_TYPES[e.type];
                           const canDrag = DRAGGABLE_TYPES.has(e.type) && !!e.meta;
+                          const isLate = e.type === 'material_eta' && e.meta?.late;
                           return (
                             <div
                               key={i}
                               title={canDrag ? `${e.title} — drag to reschedule` : e.title}
                               draggable={canDrag}
                               onDragStart={canDrag ? (ev) => handleDragStart(ev, e) : undefined}
-                              className={`flex items-center gap-1 text-[10px] leading-tight px-1 py-0.5 rounded truncate ${cfg.chip} ${canDrag ? 'cursor-grab active:cursor-grabbing hover:ring-1 hover:ring-primary/40' : 'cursor-default'}`}
+                              className={`flex items-center gap-1 text-[10px] leading-tight px-1 py-0.5 rounded truncate ${cfg.chip} ${isLate ? 'ring-1 ring-red-400' : ''} ${canDrag ? 'cursor-grab active:cursor-grabbing hover:ring-1 hover:ring-primary/40' : 'cursor-default'}`}
                             >
                               <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot} shrink-0`} />
                               <span className="truncate">{e.title.replace(/^[^—]+—\s*/, '')}</span>
@@ -470,6 +524,19 @@ export default function MasterCalendar() {
                         })}
                         {viewMode === 'month' && dayEvents.length > chipsMax && <span className="text-[10px] text-muted-foreground px-1">+{dayEvents.length - chipsMax} more</span>}
                       </div>
+                      {(() => {
+                        const dm = dayMeta[ds];
+                        if (!dm) return null;
+                        const repN = Object.keys(dm.repLoad).length;
+                        const conN = Object.keys(dm.conLoad).length;
+                        if (!repN && !conN) return null;
+                        return (
+                          <div className="mt-auto pt-1 flex flex-wrap items-center gap-1.5 text-[9px] text-muted-foreground">
+                            {repN > 0 && <span className="inline-flex items-center gap-0.5" title={`${repN} rep(s) with jobs/trades starting`}><Users className="w-2.5 h-2.5" />{repN}</span>}
+                            {conN > 0 && <span className="inline-flex items-center gap-0.5" title={`${conN} contractor(s) with trade starts`}><HardHat className="w-2.5 h-2.5" />{conN}</span>}
+                          </div>
+                        );
+                      })()}
                     </div>
                   );
                 })}
@@ -516,6 +583,41 @@ export default function MasterCalendar() {
               );
             })}
           </div>
+          {(() => {
+            const dm = dayMeta[selectedDateStr];
+            if (!dm) return null;
+            const repEntries = Object.entries(dm.repLoad).sort((a, b) => b[1] - a[1]);
+            const conEntries = Object.entries(dm.conLoad).sort((a, b) => b[1] - a[1]);
+            const conflict = dm.tradeQuotes.size >= 2 || dm.lateMaterials > 0;
+            if (!conflict && !repEntries.length && !conEntries.length) return null;
+            return (
+              <div className="mt-3 pt-3 border-t border-border space-y-2 text-xs">
+                <p className="font-semibold flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> Capacity & conflicts</p>
+                {dm.tradeQuotes.size >= 2 && (
+                  <div className="flex items-start gap-1.5 text-red-700 bg-red-50 border border-red-200 rounded p-2"><AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" /><span><b>Overlapping trade starts:</b> {dm.tradeQuotes.size} different jobs have trades starting this day — verify crew availability.</span></div>
+                )}
+                {dm.lateMaterials > 0 && (
+                  <div className="flex items-start gap-1.5 text-amber-700 bg-amber-50 border border-amber-200 rounded p-2"><AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" /><span><b>{dm.lateMaterials} material ETA{dm.lateMaterials !== 1 ? 's' : ''} after job start</b> — materials may arrive after work begins.</span></div>
+                )}
+                {repEntries.length > 0 && (
+                  <div>
+                    <p className="text-muted-foreground mb-1">Rep workload</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {repEntries.map(([r, c]) => <span key={r} className="px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">{r}: {c}</span>)}
+                    </div>
+                  </div>
+                )}
+                {conEntries.length > 0 && (
+                  <div>
+                    <p className="text-muted-foreground mb-1">Contractor workload</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {conEntries.map(([c, n]) => <span key={c} className="px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">{c}: {n}</span>)}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
           <p className="text-[11px] text-muted-foreground/80 mt-3 flex items-center gap-1">
             <AlertCircle className="w-3 h-3" /> Drag job / trade / material chips onto another day to reschedule.
           </p>
