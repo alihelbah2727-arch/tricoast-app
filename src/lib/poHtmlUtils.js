@@ -31,7 +31,7 @@ export function generateFinishedPOHtml(quote, items, storeInfo = null, deliveryT
 <div class="header">
   <div>
     <div style="font-size:22px;font-weight:800;color:#1B2A4A"><span style="color:#F26522">Tri Coast</span> Renovations</div>
-    <div style="font-size:11px;color:#555;margin-top:2px">4 Abacus Rd, Brampton, Ontario L6T 5J6, CA</div>
+    <div style="font-size:11px;color:#555;margin-top:2px">4 Abacus Rd, Brampton, Unit 10, Ontario L6T 5J6, CA</div>
     <div style="font-size:11px;color:#555">+1 (888) 510-7366</div>
     <div style="font-size:11px;color:#888;margin-top:4px">Finished Materials PO</div>
     <div style="font-size:11px;font-weight:700;color:${deliveryType === 'Pickup' ? '#1B2A4A' : '#F26522'};margin-top:4px">${deliveryType === 'Pickup' ? '📦 Pickup' : '🚚 Delivery'}</div>
