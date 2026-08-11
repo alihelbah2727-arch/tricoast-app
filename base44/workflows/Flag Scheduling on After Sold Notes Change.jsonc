@@ -2,14 +2,14 @@
   "name": "Flag Scheduling on After Sold Notes Change",
   "description": "When a Quote's after_sold_notes is updated, flag scheduling that the job scope changed for that job",
   "trigger": {
+    "condition": "${ ((.trigger.changed_fields | index(\"after_sold_notes\") != null) and (.trigger.data.after_sold_notes != null and .trigger.data.after_sold_notes != \"\")) }",
     "config": {
       "trigger_type": "entity",
-      "entity_name": "Quote",
       "events": [
         "update"
-      ]
-    },
-    "condition": "${ .trigger.changed_fields | index(\"after_sold_notes\") != null and .trigger.data.after_sold_notes != \"\" }"
+      ],
+      "entity_name": "Quote"
+    }
   },
   "definition": {
     "document": {
