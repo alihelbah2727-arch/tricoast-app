@@ -343,8 +343,6 @@ export default function MaterialOrderEdit() {
 
   // A standalone PO has no linked quote — these always require approval
   const isStandalonePO = !po.quote_id && !quotes.some(q => q.quote_number === po.order_number);
-  const isApproved = po.approval_status === 'approved';
-  const saveBlocked = isStandalonePO && !isApproved;
 
   const SubOrderList = ({ section, accentClass }) => {
     const key = section === 'finished' ? 'finished_sub_orders' : 'rough_sub_orders';
@@ -809,9 +807,9 @@ export default function MaterialOrderEdit() {
         >
           <AlertTriangle className="w-4 h-4" /> Materials Not Received
         </Button>
-        <Button onClick={handleSave} disabled={saving || saveBlocked} title={saveBlocked ? 'This PO must be approved before saving' : undefined} className="gap-2">
+        <Button onClick={handleSave} disabled={saving} className="gap-2">
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-          {saving ? 'Saving...' : saveBlocked ? 'Approval Required' : 'Save Changes'}
+          {saving ? 'Saving...' : 'Save Changes'}
         </Button>
       </div>
 
