@@ -11,6 +11,9 @@ import {
 } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import SoldJobsProgress from '@/components/dashboard/SoldJobsProgress';
+import DashboardHero from '@/components/dashboard/DashboardHero';
+import RevenueTrendChart from '@/components/dashboard/RevenueTrendChart';
+import LeadStatusVisual from '@/components/dashboard/LeadStatusVisual';
 
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format, subDays } from 'date-fns';
@@ -331,37 +334,19 @@ export default function Dashboard() {
     incompleteOrders: materialOrders,
   }), [filteredSold, recentSold, filteredLeadsDate, newLeads, pendingQuotes, totalRevenue, materialOrders, managerRegion, isSalesManager]);
 
-  const greeting = () => {
-    const h = new Date().getHours();
-    if (h < 12) return 'Good morning';
-    if (h < 17) return 'Good afternoon';
-    return 'Good evening';
-  };
-
   return (
     <div className="space-y-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">{greeting()}, {user?.full_name ? user.full_name.split(' ')[0].replace(/[._]/g, ' ').trim().split(' ')[0].charAt(0).toUpperCase() + user.full_name.split(' ')[0].replace(/[._]/g, ' ').trim().split(' ')[0].slice(1) : 'there'} 👋</h1>
-          <p className="text-sm text-muted-foreground mt-1">{format(new Date(), 'EEEE, MMMM d, yyyy')}</p>
-          {isSalesManager && managerRegion && (
-            <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 mt-1 inline-block">Region: {managerRegion}</span>
-          )}
-        </div>
-        {(isAdmin || isSalesManager || isFinance || isDataAdmin) && (
-          <div className="bg-muted/40 border rounded-xl px-3 py-2">
-            <DateRangeFilter
-              dateRange={dateRange}
-              setDateRange={setDateRange}
-              startDate={startDate}
-              setStartDate={setStartDate}
-              endDate={endDate}
-              setEndDate={setEndDate}
-            />
-          </div>
-        )}
-      </div>
+      <DashboardHero
+        user={user}
+        showFilter={isAdmin || isSalesManager || isFinance || isDataAdmin}
+        dateRange={dateRange}
+        setDateRange={setDateRange}
+        startDate={startDate}
+        setStartDate={setStartDate}
+        endDate={endDate}
+        setEndDate={setEndDate}
+        managerRegion={isSalesManager ? managerRegion : null}
+      />
 
       {/* Executive KPIs — Admin only (not scheduling) */}
       {isAdmin && !isEstimator && (
@@ -545,6 +530,22 @@ export default function Dashboard() {
               color={repPendingApprovals.length > 0 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}
               to="/quotes"
             />
+          </div>
+        </section>
+      )}
+
+      {/* Visual Insights */}
+      {(isAdmin || isSalesManager || isFinance || isDataAdmin || isEstimator) && soldQuotes.length > 0 && (
+        <section>
+          <div className="flex items-center gap-2 mb-4">
+            <span className="h-4 w-1 rounded-full bg-gradient-to-b from-orange-400 to-emerald-400" />
+            <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">Visual Insights</h2>
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div className="lg:col-span-2">
+              <RevenueTrendChart soldQuotes={regionFilter(soldQuotes)} />
+            </div>
+            <LeadStatusVisual leads={regionFilter(activeLeads)} />
           </div>
         </section>
       )}
