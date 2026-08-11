@@ -43,10 +43,15 @@ Deno.serve(async (req) => {
       return Response.json({ skipped: true, reason: `Quote status is "${quote.status}", not Sold` });
     }
 
-    const { customer_name: customerName, region } = quote;
+    const { customer_name: rawCustomerName, region } = quote;
+    // SharePoint rejects folder names with leading/trailing spaces and invalid characters
+    const customerName = (rawCustomerName || '')
+      .replace(/["*<>?\\/|#:~%&{}]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
 
     if (!customerName || !region) {
-      console.error('Missing customer_name or region:', { customerName, region });
+      console.error('Missing customer_name or region:', { customerName: rawCustomerName, region });
       return Response.json({ error: 'Missing customer_name or region from quote' }, { status: 400 });
     }
 

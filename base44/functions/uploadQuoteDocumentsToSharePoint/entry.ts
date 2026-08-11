@@ -481,8 +481,13 @@ async function uploadFileToSharePoint(accessToken, driveId, folderPath, fileName
     }
   );
   if (!uploadRes.ok) {
-    const err = await uploadRes.text();
-    throw new Error(`Failed to upload ${fileName}: ${err}`);
+    const errText = await uploadRes.text();
+    // Idempotent re-runs: if the file already exists (nameAlreadyExists), treat as success
+    if (uploadRes.status === 409 || errText.includes('nameAlreadyExists')) {
+      console.warn(`File already exists, skipping: ${fileName}`);
+      return { id: null, name: fileName, skipped: true };
+    }
+    throw new Error(`Failed to upload ${fileName}: ${errText}`);
   }
   return await uploadRes.json();
 }
@@ -537,7 +542,11 @@ Deno.serve(async (req) => {
     const { accessToken } = await base44.asServiceRole.connectors.getConnection('share_point');
     const driveId = await getSharePointDrive(accessToken, region);
 
-    const folderPath = quote.customer_name;
+    const folderPath = (quote.customer_name || '')
+      .replace(/["*<>?\\/|#:~%&{}]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!folderPath) return Response.json({ error: 'Missing customer_name for folder path' }, { status: 400 });
     const quoteNum = quote.quote_number || quoteId;
 
     console.log(`Generating PDFs for quote: ${quoteNum}`);
