@@ -9,7 +9,7 @@
         "update"
       ]
     },
-    "condition": "${ (.trigger.changed_fields // []) | index(\"after_sold_notes\") != null and (.trigger.data.after_sold_notes // \"\") != \"\" and (.trigger.data.after_sold_notes // \"\") != (.trigger.old_data.after_sold_notes // \"\") }"
+    "condition": "${ .trigger.changed_fields | index(\"after_sold_notes\") != null and .trigger.data.after_sold_notes != \"\" }"
   },
   "definition": {
     "document": {
