@@ -19,7 +19,7 @@ const NAV_GROUPS = [
     type: 'dropdown', label: 'Operations', icon: PackageSearch,
     schedulingOrPOOrAdmin: true, hideFromSalesRep: true,
     items: [
-      { path: '/operations', label: 'Operations Dashboard', icon: PackageSearch },
+      { path: '/operations', label: 'Ops Dashboard', icon: PackageSearch },
       { path: '/lead-automation', label: 'Lead Automation', icon: Workflow, adminOrDataAdmin: true },
       { path: '/scheduling', label: 'Scheduling Hub', icon: CalendarClock },
       { path: '/purchasing', label: 'Purchasing Hub', icon: PackageSearch },
