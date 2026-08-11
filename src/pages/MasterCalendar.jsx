@@ -1,5 +1,6 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
@@ -26,6 +27,9 @@ const EVENT_TYPES = {
   follow_up:         { label: 'Follow-up',         dot: 'bg-indigo-500',   chip: 'bg-indigo-50 text-indigo-700', icon: PhoneCall },
 };
 
+// Event types that can be dragged on the calendar grid to reschedule
+const DRAGGABLE_TYPES = new Set(['job_start', 'trade_start', 'material_eta', 'site_visit', 'follow_up']);
+
 function asDate(v) {
   if (!v || typeof v !== 'string') return null;
   const s = v.slice(0, 10);
@@ -47,7 +51,7 @@ export default function MasterCalendar() {
     },
   });
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, refetch } = useQuery({
     queryKey: ['masterCalendarEvents'],
     queryFn: async () => {
       const [leads, quotes, reports, materials, activities] = await Promise.all([
@@ -68,20 +72,21 @@ export default function MasterCalendar() {
   const events = useMemo(() => {
     if (!data) return [];
     const evs = [];
-    const push = (dateStr, type, title, subtitle, link) => {
+    const push = (dateStr, type, title, subtitle, link, meta) => {
       const d = asDate(dateStr);
       if (!d) return;
-      evs.push({ date: d, type, title, subtitle, link });
+      evs.push({ date: d, type, title, subtitle, link, meta });
     };
 
     data.leads.forEach(l => {
-      push(l.site_visit_date, 'site_visit', `Site Visit — ${l.customer_name || 'Lead'}`, l.renovation_type, '/leads');
+      push(l.site_visit_date, 'site_visit', `Site Visit — ${l.customer_name || 'Lead'}`, l.renovation_type, '/leads', { kind: 'lead', id: l.id, field: 'site_visit_date' });
     });
     data.quotes.forEach(q => {
-      push(q.job_start_date, 'job_start', `Job Start — ${q.customer_name || q.quote_number}`, q.renovation_type, `/quote/${q.id}`);
+      push(q.job_start_date, 'job_start', `Job Start — ${q.customer_name || q.quote_number}`, q.renovation_type, `/quote/${q.id}`, { kind: 'quote', id: q.id, field: 'job_start_date' });
       if (q.trade_start_dates && typeof q.trade_start_dates === 'object') {
         Object.entries(q.trade_start_dates).forEach(([trade, dt]) => {
-          push(dt, 'trade_start', `${trade} Start — ${q.customer_name || q.quote_number}`, q.quote_number, `/quote/${q.id}`);
+          const td = typeof dt === 'object' ? (dt?.date ?? null) : dt;
+          push(td, 'trade_start', `${trade} Start — ${q.customer_name || q.quote_number}`, q.quote_number, `/quote/${q.id}`, { kind: 'quote', id: q.id, field: 'trade_start_dates', trade });
         });
       }
     });
@@ -89,20 +94,20 @@ export default function MasterCalendar() {
       const q = quoteMap[r.quote_id];
       const cust = q?.customer_name || r.quote_number;
       const link = q ? `/quote/${q.id}` : null;
-      push(r.payment_1_date, 'payment_due', `Payment 1 Due — ${cust}`, r.quote_number, link);
-      push(r.payment_2_date, 'payment_due', `Payment 2 Due — ${cust}`, r.quote_number, link);
-      push(r.payment_3_date, 'payment_due', `Payment 3 Due — ${cust}`, r.quote_number, link);
-      push(r.payment_1_reprocess_date, 'payment_reprocess', `Payment 1 Re-process — ${cust}`, r.quote_number, link);
-      push(r.payment_2_reprocess_date, 'payment_reprocess', `Payment 2 Re-process — ${cust}`, r.quote_number, link);
-      push(r.payment_3_reprocess_date, 'payment_reprocess', `Payment 3 Re-process — ${cust}`, r.quote_number, link);
+      push(r.payment_1_date, 'payment_due', `Payment 1 Due — ${cust}`, r.quote_number, link, { kind: 'report', id: r.id, field: 'payment_1_date' });
+      push(r.payment_2_date, 'payment_due', `Payment 2 Due — ${cust}`, r.quote_number, link, { kind: 'report', id: r.id, field: 'payment_2_date' });
+      push(r.payment_3_date, 'payment_due', `Payment 3 Due — ${cust}`, r.quote_number, link, { kind: 'report', id: r.id, field: 'payment_3_date' });
+      push(r.payment_1_reprocess_date, 'payment_reprocess', `Payment 1 Re-process — ${cust}`, r.quote_number, link, { kind: 'report', id: r.id, field: 'payment_1_reprocess_date' });
+      push(r.payment_2_reprocess_date, 'payment_reprocess', `Payment 2 Re-process — ${cust}`, r.quote_number, link, { kind: 'report', id: r.id, field: 'payment_2_reprocess_date' });
+      push(r.payment_3_reprocess_date, 'payment_reprocess', `Payment 3 Re-process — ${cust}`, r.quote_number, link, { kind: 'report', id: r.id, field: 'payment_3_reprocess_date' });
     });
     data.materials.forEach(m => {
-      push(m.eta, 'material_eta', `Material ETA — ${m.material || m.vendor_name || 'Material'}`, m.vendor_name, null);
+      push(m.eta, 'material_eta', `Material ETA — ${m.material || m.vendor_name || 'Material'}`, m.vendor_name, null, { kind: 'material', id: m.id, field: 'eta' });
       if (m.po_sent_date) push(m.po_sent_date, 'po_sent', `PO Sent — ${m.material || m.vendor_name || 'Material'}`, m.vendor_name, '/material-orders');
     });
     data.activities.forEach(a => {
       const l = leadMap[a.lead_id];
-      push(a.follow_up_date, 'follow_up', `Follow-up — ${l?.customer_name || 'Lead'}`, a.notes || '', '/leads');
+      push(a.follow_up_date, 'follow_up', `Follow-up — ${l?.customer_name || 'Lead'}`, a.notes || '', '/leads', { kind: 'activity', id: a.id, field: 'follow_up_date' });
     });
     return evs;
   }, [data, quoteMap, leadMap]);
@@ -122,6 +127,63 @@ export default function MasterCalendar() {
 
   const selectedDateStr = format(selectedDate, 'yyyy-MM-dd');
   const selectedEvents = byDate[selectedDateStr] || [];
+
+  const [rescheduling, setRescheduling] = useState(null);
+  const draggedEventRef = useRef(null);
+
+  const reschedule = async (event, newDateStr) => {
+    const meta = event.meta || {};
+    if (!meta.kind || !meta.id) return;
+    if (event.date === newDateStr) return;
+    setRescheduling(event.title);
+    try {
+      if (meta.kind === 'quote') {
+        if (meta.field === 'trade_start_dates') {
+          const q = quoteMap[meta.id] || await base44.entities.Quote.get(meta.id);
+          const existing = q?.trade_start_dates || {};
+          const entry = existing[meta.trade];
+          const type = typeof entry === 'object' ? (entry?.type || 'tentative') : 'tentative';
+          await base44.entities.Quote.update(meta.id, { trade_start_dates: { ...existing, [meta.trade]: { date: newDateStr, type } } });
+        } else {
+          await base44.entities.Quote.update(meta.id, { [meta.field]: newDateStr });
+        }
+      } else if (meta.kind === 'material') {
+        await base44.entities.MaterialLineItem.update(meta.id, { [meta.field]: newDateStr });
+      } else if (meta.kind === 'lead') {
+        await base44.entities.Lead.update(meta.id, { [meta.field]: newDateStr });
+      } else if (meta.kind === 'activity') {
+        await base44.entities.LeadActivity.update(meta.id, { [meta.field]: newDateStr });
+      } else if (meta.kind === 'report') {
+        await base44.entities.QuoteReport.update(meta.id, { [meta.field]: newDateStr });
+      }
+      toast.success(`Rescheduled to ${format(new Date(newDateStr), 'MMM d, yyyy')}`);
+      await refetch();
+    } catch (e) {
+      console.error('reschedule error', e);
+      toast.error('Failed to reschedule — please try again');
+    } finally {
+      setRescheduling(null);
+    }
+  };
+
+  const handleDragStart = (e, event) => {
+    draggedEventRef.current = event;
+    if (e.dataTransfer) {
+      e.dataTransfer.effectAllowed = 'move';
+      try { e.dataTransfer.setData('text/plain', event.title); } catch (_) {}
+    }
+  };
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+  };
+  const handleDrop = (e, day) => {
+    e.preventDefault();
+    const evt = draggedEventRef.current;
+    draggedEventRef.current = null;
+    if (!evt) return;
+    reschedule(evt, format(day, 'yyyy-MM-dd'));
+  };
 
   if (role && !ALLOWED_ROLES.includes(role)) {
     return (
@@ -195,24 +257,38 @@ export default function MasterCalendar() {
                   const isSel = isSameDay(day, selectedDate);
                   const today = isToday(day);
                   return (
-                    <button
+                    <div
                       key={ds}
                       onClick={() => setSelectedDate(day)}
-                      className={`min-h-[72px] sm:min-h-[84px] p-1.5 rounded-md border text-left flex flex-col gap-1 transition-colors ${
+                      onDragOver={handleDragOver}
+                      onDrop={(e) => handleDrop(e, day)}
+                      className={`min-h-[88px] sm:min-h-[100px] p-1.5 rounded-md border text-left flex flex-col gap-1 transition-colors ${
                         isSel ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/30'
                       } ${!inMonth ? 'opacity-40' : ''}`}
                     >
                       <span className={`text-xs font-medium ${today ? 'bg-primary text-primary-foreground rounded-full w-5 h-5 flex items-center justify-center' : ''}`}>
                         {format(day, 'd')}
                       </span>
-                      <div className="flex flex-wrap gap-0.5">
-                        {dayEvents.slice(0, 4).map((e, i) => {
+                      <div className="flex flex-col gap-0.5 mt-0.5">
+                        {dayEvents.slice(0, 3).map((e, i) => {
                           const cfg = EVENT_TYPES[e.type];
-                          return <span key={i} title={e.title} className={`w-2 h-2 rounded-full ${cfg.dot}`} />;
+                          const canDrag = DRAGGABLE_TYPES.has(e.type) && !!e.meta;
+                          return (
+                            <div
+                              key={i}
+                              title={canDrag ? `${e.title} — drag to reschedule` : e.title}
+                              draggable={canDrag}
+                              onDragStart={canDrag ? (ev) => handleDragStart(ev, e) : undefined}
+                              className={`flex items-center gap-1 text-[10px] leading-tight px-1 py-0.5 rounded truncate ${cfg.chip} ${canDrag ? 'cursor-grab active:cursor-grabbing hover:ring-1 hover:ring-primary/40' : 'cursor-default'}`}
+                            >
+                              <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot} shrink-0`} />
+                              <span className="truncate">{e.title.replace(/^[^—]+—\s*/, '')}</span>
+                            </div>
+                          );
                         })}
-                        {dayEvents.length > 4 && <span className="text-[10px] text-muted-foreground">+{dayEvents.length - 4}</span>}
+                        {dayEvents.length > 3 && <span className="text-[10px] text-muted-foreground px-1">+{dayEvents.length - 3} more</span>}
                       </div>
-                    </button>
+                    </div>
                   );
                 })}
               </div>
@@ -222,7 +298,14 @@ export default function MasterCalendar() {
 
         {/* Day agenda */}
         <Card className="p-4">
-          <h3 className="text-sm font-semibold mb-1">{format(selectedDate, 'EEEE, MMM d, yyyy')}</h3>
+          <div className="flex items-center justify-between mb-1">
+            <h3 className="text-sm font-semibold">{format(selectedDate, 'EEEE, MMM d, yyyy')}</h3>
+            {rescheduling && (
+              <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+                <RefreshCw className="w-3 h-3 animate-spin" /> saving…
+              </span>
+            )}
+          </div>
           <p className="text-xs text-muted-foreground mb-3">{selectedEvents.length} event{selectedEvents.length !== 1 ? 's' : ''}</p>
           <div className="space-y-2 max-h-[60vh] overflow-y-auto pr-1">
             {selectedEvents.length === 0 ? (
@@ -230,8 +313,13 @@ export default function MasterCalendar() {
             ) : selectedEvents.map((e, i) => {
               const cfg = EVENT_TYPES[e.type];
               const Icon = cfg.icon;
+              const canDrag = DRAGGABLE_TYPES.has(e.type) && !!e.meta;
               const content = (
-                <div className="flex items-start gap-2.5 p-2.5 rounded-lg border border-border hover:bg-muted/30 transition-colors">
+                <div
+                  draggable={canDrag}
+                  onDragStart={canDrag ? (ev) => handleDragStart(ev, e) : undefined}
+                  className={`flex items-start gap-2.5 p-2.5 rounded-lg border border-border hover:bg-muted/30 transition-colors ${canDrag ? 'cursor-grab active:cursor-grabbing' : ''}`}
+                >
                   <span className={`p-1.5 rounded-md ${cfg.chip} shrink-0`}><Icon className="w-3.5 h-3.5" /></span>
                   <div className="min-w-0">
                     <p className="text-sm font-medium leading-snug">{e.title}</p>
@@ -246,6 +334,9 @@ export default function MasterCalendar() {
               );
             })}
           </div>
+          <p className="text-[11px] text-muted-foreground/80 mt-3 flex items-center gap-1">
+            <AlertCircle className="w-3 h-3" /> Drag job / trade / material chips onto another day to reschedule.
+          </p>
         </Card>
       </div>
     </div>
