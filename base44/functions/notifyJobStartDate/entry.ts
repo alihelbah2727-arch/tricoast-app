@@ -28,8 +28,13 @@ export default async function(req) {
     const startDateFormatted = formatDate(startDate);
     const materialOrderDate = subtractDays(startDate, 2);
 
-    const allUsers = await base44.asServiceRole.entities.User.list();
-    const recipients = allUsers.filter(u => u.role === 'po_orderer' || u.role === 'admin');
+    const [poOrderers, admins] = await Promise.all([
+      base44.asServiceRole.entities.User.filter({ role: 'po_orderer' }),
+      base44.asServiceRole.entities.User.filter({ role: 'admin' }),
+    ]);
+    const recipients = [...poOrderers, ...admins].filter(
+      (u, i, arr) => arr.findIndex(x => x.email === u.email) === i
+    );
 
     if (recipients.length === 0) {
       return Response.json({ success: true, message: 'No purchasing recipients configured.', notified: 0 });
@@ -37,20 +42,57 @@ export default async function(req) {
 
     const message = `📅 Job start date set for ${quote.customer_name || '—'} (${quote.quote_number || quoteId}): ${startDateFormatted}. Please ensure all materials are ordered by ${materialOrderDate} (2 days prior).`;
 
-    await Promise.all(recipients.map(u =>
-      base44.asServiceRole.entities.Notification.create({
-        user_email: u.email,
-        quote_id: quoteId,
-        quote_number: quote.quote_number,
-        type: 'po_message',
-        message,
-        read: false,
-      })
-    ));
+    const subject = `📅 Job Start Date Set — ${quote.customer_name || '—'} (${quote.quote_number || quoteId}) starts ${startDateFormatted}`;
+    const emailBody = `
+    <div style="font-family:Arial,sans-serif;max-width:650px;margin:0 auto;color:#1a1a1a;">
+      <div style="background:#1B2A4A;padding:20px 28px;border-radius:8px 8px 0 0;">
+        <h2 style="color:white;margin:0;font-size:18px;">📅 Job Start Date Set</h2>
+        <p style="color:#ccc;margin:4px 0 0;font-size:13px;">Purchasing notification — Tri Coast Renovations</p>
+      </div>
+      <div style="background:#fff8ed;padding:14px 28px;border-bottom:2px solid #f97316;">
+        <p style="margin:0;font-size:14px;color:#b45309;">
+          <strong>Action Required:</strong> A job start date has been set for <strong>${startDateFormatted}</strong>.
+          Please ensure all materials are ordered and confirmed for delivery by <strong>${materialOrderDate}</strong> (2 days prior).
+        </p>
+      </div>
+      <div style="background:white;padding:20px 28px;">
+        <table style="width:100%;border-collapse:collapse;border:1px solid #e5e7eb;border-radius:6px;overflow:hidden;font-size:13px;">
+          <tr><td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;background:#f1f5f9;color:#555;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;width:40%;">Quote #</td><td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;font-weight:600;">${quote.quote_number || quoteId}</td></tr>
+          <tr><td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;background:#f1f5f9;color:#555;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;">Customer</td><td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;">${quote.customer_name || '—'}</td></tr>
+          <tr><td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;background:#f1f5f9;color:#555;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;">Address</td><td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;">${quote.customer_address || '—'}</td></tr>
+          <tr><td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;background:#f1f5f9;color:#555;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;">Start Date</td><td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;font-weight:600;">${startDateFormatted}</td></tr>
+          <tr><td style="padding:8px 12px;background:#fffbeb;color:#b45309;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;">Order Materials By</td><td style="padding:8px 12px;background:#fffbeb;color:#b45309;font-weight:600;">${materialOrderDate}</td></tr>
+        </table>
+      </div>
+      <div style="background:#f8f9fa;padding:14px 28px;border-radius:0 0 8px 8px;border-top:1px solid #e5e7eb;font-size:11px;color:#999;text-align:center;">
+        Tri Coast Renovations • Automated Purchasing Notification
+      </div>
+    </div>`;
+
+    await Promise.all([
+      ...recipients.map(u =>
+        base44.asServiceRole.entities.Notification.create({
+          user_email: u.email,
+          quote_id: quoteId,
+          quote_number: quote.quote_number,
+          type: 'po_message',
+          message,
+          read: false,
+        })
+      ),
+      ...recipients.map(u =>
+        base44.asServiceRole.integrations.Core.SendEmail({
+          from_name: 'Tri Coast Renovations',
+          to: u.email,
+          subject,
+          body: emailBody,
+        })
+      ),
+    ]);
 
     return Response.json({
       success: true,
-      message: `Purchasing notified of job start date (${startDateFormatted}) — ${recipients.length} recipient(s).`,
+      message: `Purchasing emailed & notified of job start date (${startDateFormatted}) — ${recipients.length} recipient(s).`,
       notified: recipients.length,
     });
   } catch (error) {
