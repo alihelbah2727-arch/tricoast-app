@@ -592,6 +592,13 @@ Email: admin@tricoastrenos.com<br/>
       }),
     },
     {
+      key: 'send_scope',
+      label: 'Send Scope to Contractor',
+      icon: FileText,
+      lockedBy: !tentativeDone ? 'Complete "Contact Customer — Tentative Start Date" first' : null,
+      send: () => setSendScopeOpen(true),
+    },
+    {
       key: 'assign_pm',
       label: quote.project_manager_name ? `PM: ${quote.project_manager_name}` : 'Assign Project Manager',
       icon: HardHat,
@@ -792,13 +799,6 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
           setSending(null);
         }
       },
-    },
-    {
-      key: 'send_scope',
-      label: 'Send Scope to Contractor',
-      icon: FileText,
-      lockedBy: !confirmedDone ? 'Complete "Contact Customer — Confirmed Start Date" first' : null,
-      send: () => setSendScopeOpen(true),
     },
     {
       key: 'notes',
