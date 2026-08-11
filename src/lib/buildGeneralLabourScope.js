@@ -106,7 +106,8 @@ export function buildGeneralLabourScopeHtml(quote, services = [], materials = []
     <div style="text-align:right;">
       <div style="font-size:16px; font-weight:800; color:#1B2A4A;">SCOPE OF WORK</div>
       <div style="font-size:12px; color:#555; margin-top:2px;">${quote.quote_number || ''}</div>
-      <div style="font-size:11px; color:#888;">${quoteDate}</div>
+      <div style="font-size:11px; color:#888;">Quote Date: ${quoteDate}</div>
+      <div style="font-size:11px; color:#888;">Issued: ${format(new Date(), 'dd-MMM-yyyy').toUpperCase()}</div>
     </div>
   </div>
 
