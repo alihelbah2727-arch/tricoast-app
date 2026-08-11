@@ -1192,10 +1192,9 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                               value={item.scope_labour_prices?.[scope] || 0}
                               onChange={e => {
                                 const newPrices = { ...item.scope_labour_prices, [scope]: parseFloat(e.target.value) || 0 };
-                                const totalUnitPrice = Object.values(newPrices).reduce((sum, p) => sum + p, 0);
                                 setServiceItems(prev => {
                                   const updated = [...prev];
-                                  updated[idx] = { ...updated[idx], scope_labour_prices: newPrices, unit_price: totalUnitPrice, total_price: totalUnitPrice * (updated[idx].quantity || 1) };
+                                  updated[idx] = { ...updated[idx], scope_labour_prices: newPrices };
                                   return updated;
                                 });
                               }}
@@ -1428,8 +1427,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                                     value={item.scope_labour_prices?.[scope] || 0}
                                     onChange={e => {
                                       const newPrices = { ...item.scope_labour_prices, [scope]: parseFloat(e.target.value) || 0 };
-                                      const totalUnitPrice = Object.values(newPrices).reduce((sum, p) => sum + p, 0);
-                                      setServiceItems(prev => { const updated = [...prev]; updated[idx] = { ...updated[idx], scope_labour_prices: newPrices, unit_price: totalUnitPrice, total_price: totalUnitPrice * (updated[idx].quantity || 1) }; return updated; });
+                                      setServiceItems(prev => { const updated = [...prev]; updated[idx] = { ...updated[idx], scope_labour_prices: newPrices }; return updated; });
                                     }}
                                     placeholder="0.00" readOnly={readOnly} disabled={readOnly}
                                   />
