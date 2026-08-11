@@ -16,6 +16,7 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
     const actioned = soldQuotes.filter(q => q.scheduling_notified);
     const readyToSchedule = soldQuotes.filter(q => q.scheduling_ready);
     const docFlagged = soldQuotes.filter(q => q.documentation_status === 'flagged');
+    const scopeChanges = soldQuotes.filter(q => q.scope_change_for_scheduling);
 
     const materialsByQuote = {};
     materialLineItems.forEach(m => {
@@ -57,6 +58,7 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
         overdueOnline: overdueOnline.length,
         incompletePOs: incompletePOs.length,
         docFlagged: docFlagged.length,
+        scopeChanges: scopeChanges.length,
         topRegions,
       },
       itemLists: {
@@ -65,6 +67,7 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
         readyToSchedule,
         incompletePOs,
         docFlagged,
+        scopeChanges,
       },
     };
   }, [quotes, materialLineItems, materialOrders, today]);
@@ -134,6 +137,10 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
               <div className="flex justify-between text-sm cursor-pointer hover:opacity-70" onClick={() => openSheet('Documentation Flagged', 'docFlagged', 'quote')}>
                 <span className="flex items-center gap-1 text-foreground"><Flag className="w-3 h-3 text-red-500" />Doc Flagged</span>
                 <span className={`font-semibold ${stats.docFlagged > 0 ? 'text-red-600' : 'text-emerald-600'}`}>{stats.docFlagged}</span>
+              </div>
+              <div className="flex justify-between text-sm cursor-pointer hover:opacity-70" onClick={() => openSheet('Scope Changes (After Sold Notes)', 'scopeChanges', 'quote')}>
+                <span className="flex items-center gap-1 text-foreground"><AlertTriangle className="w-3 h-3 text-orange-500" />Scope Changes</span>
+                <span className={`font-semibold ${stats.scopeChanges > 0 ? 'text-red-600' : 'text-emerald-600'}`}>{stats.scopeChanges}</span>
               </div>
             </div>
           </div>

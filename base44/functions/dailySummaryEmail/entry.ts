@@ -63,6 +63,9 @@ Deno.serve(async (req) => {
 
         overdueRows.sort((a, b) => b.daysSince - a.daysSince);
 
+        // Fetch sold quotes with active scheduling scope-change flags
+        const scopeChangeRows = filteredSold.filter(q => q.scope_change_for_scheduling);
+
         // Fetch quote map for pending approvals
         const quoteIds = [...new Set(pendingLines.map(l => l.quote_id).filter(Boolean))];
         const quoteMap = {};
@@ -131,6 +134,28 @@ Deno.serve(async (req) => {
                 </tbody>
             </table>`;
 
+        const scopeChangeSection = scopeChangeRows.length === 0
+            ? `<p style="color:#64748b;font-size:14px;">✅ No active scope changes.</p>`
+            : `
+            <table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;">
+                <thead>
+                    <tr style="background:#f1f5f9;">
+                        <th style="padding:8px 12px;border:1px solid #e2e8f0;text-align:left;">Quote #</th>
+                        <th style="padding:8px 12px;border:1px solid #e2e8f0;text-align:left;">Customer</th>
+                        <th style="padding:8px 12px;border:1px solid #e2e8f0;text-align:left;">Sales Rep</th>
+                        <th style="padding:8px 12px;border:1px solid #e2e8f0;text-align:left;">Updated After Sold Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${scopeChangeRows.map(q => `<tr>
+                        <td style="padding:8px 12px;border:1px solid #e2e8f0;font-family:monospace;">${q.quote_number || '—'}</td>
+                        <td style="padding:8px 12px;border:1px solid #e2e8f0;">${q.customer_name || '—'}</td>
+                        <td style="padding:8px 12px;border:1px solid #e2e8f0;">${q.sales_rep_name || '—'}</td>
+                        <td style="padding:8px 12px;border:1px solid #e2e8f0;white-space:pre-wrap;max-width:320px;">${(q.scope_change_for_scheduling_note || q.after_sold_notes || '').slice(0, 300)}</td>
+                    </tr>`).join('')}
+                </tbody>
+            </table>`;
+
         const totalOutstanding = overdueRows.reduce((s, r) => s + (r.amount || 0), 0);
         const dateLabel = today.toLocaleDateString('en-CA', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
@@ -155,6 +180,10 @@ Deno.serve(async (req) => {
         <div style="font-size:28px;font-weight:700;color:${overdueRows.length > 0 ? '#dc2626' : '#10b981'};">${overdueRows.length}</div>
         <div style="font-size:12px;color:#64748b;margin-top:2px;">Overdue Milestones</div>
       </div>
+      <div style="flex:1;padding:16px 24px;border-right:1px solid #e2e8f0;text-align:center;">
+        <div style="font-size:28px;font-weight:700;color:${scopeChangeRows.length > 0 ? '#be123c' : '#10b981'};">${scopeChangeRows.length}</div>
+        <div style="font-size:12px;color:#64748b;margin-top:2px;">Scope Changes</div>
+      </div>
       <div style="flex:1;padding:16px 24px;text-align:center;">
         <div style="font-size:28px;font-weight:700;color:${totalOutstanding > 0 ? '#dc2626' : '#10b981'};">${formatCurrency(totalOutstanding)}</div>
         <div style="font-size:12px;color:#64748b;margin-top:2px;">Outstanding Balance</div>
@@ -178,6 +207,15 @@ Deno.serve(async (req) => {
         <span style="background:#fee2e2;color:#b91c1c;font-size:12px;font-weight:600;padding:2px 8px;border-radius:12px;">${overdueRows.length}</span>
       </h2>
       ${overdueSection}
+
+      <hr style="border:none;border-top:1px solid #e2e8f0;margin:28px 0;" />
+
+      <!-- Scope Changes -->
+      <h2 style="font-size:16px;color:#1e293b;margin:0 0 12px;display:flex;align-items:center;gap:8px;">
+        📋 Scope Changes (After Sold Notes)
+        <span style="background:#fce7f3;color:#be123c;font-size:12px;font-weight:600;padding:2px 8px;border-radius:12px;">${scopeChangeRows.length}</span>
+      </h2>
+      ${scopeChangeSection}
 
     </div>
 
@@ -231,6 +269,7 @@ Deno.serve(async (req) => {
             sent_to: results,
             pending_approvals: pendingLines.length,
             overdue_payments: overdueRows.length,
+            scope_changes: scopeChangeRows.length,
         });
 
     } catch (error) {
