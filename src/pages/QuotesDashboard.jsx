@@ -102,7 +102,10 @@ export default function QuotesDashboard() {
       else if (siteVisitFilter === 'Not Booked') filterQuery.site_visit_date = { $in: [null, undefined] };
       // Cancelled jobs are inactive — surface them only when explicitly filtering for Cancelled
       filterQuery.is_active = (statusFilter === 'Cancelled' || showInactive) ? false : true;
-      return base44.entities.Quote.filter(filterQuery, '-created_date', 500);
+      // When searching, pull a much larger set so older quotes that fall outside the newest-500
+      // (but sit within the newest-500 of a single status) still surface under 'All'.
+      const limit = search.trim() ? 5000 : 500;
+      return base44.entities.Quote.filter(filterQuery, '-created_date', limit);
     },
     enabled: !!user,
   });
