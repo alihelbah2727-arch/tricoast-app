@@ -1,5 +1,20 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
 
+// Wrap external requests with a timeout so a stalled provider can't hold the
+// function open past the platform's 120s proxy read timeout.
+async function fetchWithTimeout(url, options, timeoutMs = 20000) {
+  const controller = new AbortController();
+  const id = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } catch (e) {
+    if (e?.name === 'AbortError') throw new Error(`Request timed out after ${timeoutMs}ms`);
+    throw e;
+  } finally {
+    clearTimeout(id);
+  }
+}
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
@@ -100,7 +115,7 @@ Deno.serve(async (req) => {
           </div>
         `;
 
-        const resendRes = await fetch('https://api.resend.com/emails', {
+        const resendRes = await fetchWithTimeout('https://api.resend.com/emails', {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${RESEND_API_KEY}`,
@@ -179,7 +194,7 @@ Deno.serve(async (req) => {
             </div>
           `;
 
-          const resendRes = await fetch('https://api.resend.com/emails', {
+          const resendRes = await fetchWithTimeout('https://api.resend.com/emails', {
             method: 'POST',
             headers: {
               'Authorization': `Bearer ${RESEND_API_KEY}`,
