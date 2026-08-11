@@ -8,7 +8,7 @@ import TradeContractorAssigner from '@/components/scheduling/TradeContractorAssi
 import JobMessagingThread from '@/components/scheduling/JobMessagingThread';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { formatCurrency } from '@/lib/quoteUtils';
+import { formatCurrency, computeTradeCosts } from '@/lib/quoteUtils';
 import StatusPill from '@/components/StatusPill';
 import LeadProgressBar from '@/components/leads/LeadProgressBar';
 import { toast } from 'sonner';
@@ -66,6 +66,12 @@ export default function JobDetailDrawer({ quote, onClose }) {
   const { data: services = [] } = useQuery({
     queryKey: ['drawer-services', quoteId],
     queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: quoteId }),
+    enabled: !!quoteId,
+  });
+
+  const { data: scopeLineItems = [] } = useQuery({
+    queryKey: ['drawer-scope-line-items', quoteId],
+    queryFn: () => base44.entities.ScopeLineItem.filter({ quote_id: quoteId }),
     enabled: !!quoteId,
   });
 
@@ -359,33 +365,7 @@ export default function JobDetailDrawer({ quote, onClose }) {
             })()}
             {/* Margin Calculation */}
             {(() => {
-              const TRADE_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
-              const TRADE_MINIMUM = 750;
-              let totalScopeCosts = 0;
-              TRADE_SCOPES.forEach(trade => {
-                const tradeItems = services.filter(s => {
-                  if (s.assigned_scopes?.length > 0) return s.assigned_scopes.includes(trade);
-                  if ((s.scope_labour_prices?.[trade] || 0) > 0) return true;
-                  const cat = s.service_type || s.category || '';
-                  if (cat === trade) return true;
-                  if (trade === 'Labour') {
-                    const hasAnyPrice = TRADE_SCOPES.some(t => (s.scope_labour_prices?.[t] || 0) > 0);
-                    const isOtherTrade = ['Plumbing', 'Electrical', 'HVAC'].includes(cat);
-                    return !hasAnyPrice && !isOtherTrade;
-                  }
-                  return false;
-                });
-                if (tradeItems.length === 0) return;
-                let subtotal = tradeItems.reduce((sum, s) => {
-                  const base = (s.scope_labour_prices?.[trade] || 0) * (s.quantity || 1);
-                  return sum + base + (s.include_management_fee ? base * 0.25 : 0);
-                }, 0);
-                if (['Plumbing', 'Electrical', 'HVAC'].includes(trade) && subtotal > 0 && subtotal < TRADE_MINIMUM) {
-                  subtotal = TRADE_MINIMUM;
-                }
-                if (quote.condo_charge_enabled) subtotal *= 1.10;
-                totalScopeCosts += subtotal;
-              });
+              const { totalScopeCosts } = computeTradeCosts(services, scopeLineItems, quote.condo_charge_enabled);
               const material = quote.material_total || 0;
               const hdFee = (quote.subtotal || 0) * 0.12;
               const additionalHdFee = (quote.subtotal || 0) * 0.0125;

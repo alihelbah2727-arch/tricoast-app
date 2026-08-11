@@ -160,6 +160,64 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
   }
 }
 
+/**
+ * Compute trade cost breakdown for a quote, combining ServiceLineItem and
+ * ScopeLineItem records. Scope-only line items added in the by-trade scope
+ * documents are folded into the trade cost so they reflect in the cost
+ * breakdown just like regular service line items.
+ *
+ * @param {Array} services       ServiceLineItem records for the quote
+ * @param {Array} scopeLineItems ScopeLineItem records for the quote
+ * @param {boolean} condoChargeEnabled
+ * @returns {{ totalScopeCosts: number, breakdown: Object<string, number> }}
+ */
+export function computeTradeCosts(services = [], scopeLineItems = [], condoChargeEnabled = false) {
+  const TRADE_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
+  const TRADE_MINIMUM = 750;
+
+  // ScopeLineItems carry an explicit `trade` field. Normalize them so the
+  // existing matching rules (which key off assigned_scopes / category) pick
+  // them up for the trade they were added under.
+  const normalizedScope = (scopeLineItems || []).map(s => ({
+    ...s,
+    assigned_scopes: s.assigned_scopes?.length > 0 ? s.assigned_scopes : [s.trade],
+    service_type: s.service_type || s.trade,
+    category: s.category || s.trade,
+  }));
+  const combined = [...(services || []), ...normalizedScope];
+
+  const breakdown = {};
+  let totalScopeCosts = 0;
+
+  TRADE_SCOPES.forEach(trade => {
+    const tradeItems = combined.filter(s => {
+      if (s.assigned_scopes?.length > 0) return s.assigned_scopes.includes(trade);
+      if ((s.scope_labour_prices?.[trade] || 0) > 0) return true;
+      const cat = s.service_type || s.category || '';
+      if (cat === trade) return true;
+      if (trade === 'Labour') {
+        const hasAnyPrice = TRADE_SCOPES.some(t => (s.scope_labour_prices?.[t] || 0) > 0);
+        const isOtherTrade = ['Plumbing', 'Electrical', 'HVAC'].includes(cat);
+        return !hasAnyPrice && !isOtherTrade;
+      }
+      return false;
+    });
+    if (tradeItems.length === 0) return;
+    let subtotal = tradeItems.reduce((sum, s) => {
+      const base = (s.scope_labour_prices?.[trade] || 0) * (s.quantity || 1);
+      return sum + base + (s.include_management_fee ? base * 0.25 : 0);
+    }, 0);
+    if (['Plumbing', 'Electrical', 'HVAC'].includes(trade) && subtotal > 0 && subtotal < TRADE_MINIMUM) {
+      subtotal = TRADE_MINIMUM;
+    }
+    if (condoChargeEnabled) subtotal *= 1.10;
+    breakdown[trade] = subtotal;
+    totalScopeCosts += subtotal;
+  });
+
+  return { totalScopeCosts, breakdown };
+}
+
 export function getCommission(total, slabs = [], salesRepRate = null, subtotal = null, afsDifference = 0) {
   // Commission is calculated on subtotal (pre-tax) — AFS add-on contracts are tracked separately. Fallback to total if not provided.
   const rawBase = subtotal !== null ? subtotal : total;
