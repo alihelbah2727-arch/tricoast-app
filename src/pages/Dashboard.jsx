@@ -534,21 +534,26 @@ export default function Dashboard() {
         </section>
       )}
 
-      {/* Visual Insights */}
-      {(isAdmin || isSalesManager || isFinance || isDataAdmin || isEstimator) && soldQuotes.length > 0 && (
-        <section>
-          <div className="flex items-center gap-2 mb-4">
-            <span className="h-4 w-1 rounded-full bg-gradient-to-b from-orange-400 to-emerald-400" />
-            <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">Visual Insights</h2>
-          </div>
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div className="lg:col-span-2">
-              <RevenueTrendChart soldQuotes={regionFilter(soldQuotes)} />
+      {/* Visual Insights — scoped to each user's own data */}
+      {(() => {
+        const insightsSold = isSalesRep ? repSoldQuotes : regionFilter(soldQuotes);
+        const insightsLeads = isSalesRep ? repLeads : regionFilter(activeLeads);
+        if (insightsSold.length === 0 && insightsLeads.length === 0) return null;
+        return (
+          <section>
+            <div className="flex items-center gap-2 mb-4">
+              <span className="h-4 w-1 rounded-full bg-gradient-to-b from-orange-400 to-emerald-400" />
+              <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">Visual Insights</h2>
             </div>
-            <LeadStatusVisual leads={regionFilter(activeLeads)} />
-          </div>
-        </section>
-      )}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <div className="lg:col-span-2">
+                <RevenueTrendChart soldQuotes={insightsSold} />
+              </div>
+              <LeadStatusVisual leads={insightsLeads} />
+            </div>
+          </section>
+        );
+      })()}
 
       {/* Quick Links */}
       <section>
