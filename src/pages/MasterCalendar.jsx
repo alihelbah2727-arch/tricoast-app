@@ -41,6 +41,22 @@ function asDate(v) {
   return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null;
 }
 
+// Best-effort parse of free-text projected_duration (e.g. "5 days", "1-2 weeks", "3w") into days.
+function parseDurationDays(v) {
+  if (!v || typeof v !== 'string') return 0;
+  const s = v.toLowerCase();
+  let weeks = 0, days = 0;
+  const wm = s.match(/(\d+(?:\.\d+)?)\s*(?:[-–]|to)\s*(\d+(?:\.\d+)?)\s*(?:w|wk|week)s?\b/);
+  if (wm) weeks = Math.max(parseFloat(wm[1]), parseFloat(wm[2]));
+  else { const m = s.match(/(\d+(?:\.\d+)?)\s*(?:w|wk|week)s?\b/); if (m) weeks = parseFloat(m[1]); }
+  const dm = s.match(/(\d+(?:\.\d+)?)\s*(?:[-–]|to)\s*(\d+(?:\.\d+)?)\s*(?:d|day)s?\b/);
+  if (dm) days = Math.max(parseFloat(dm[1]), parseFloat(dm[2]));
+  else { const m = s.match(/(\d+(?:\.\d+)?)\s*(?:d|day)s?\b/); if (m) days = parseFloat(m[1]); }
+  let total = Math.round(weeks * 7 + days);
+  if (!total && /\bmonth/.test(s)) total = 30;
+  return total;
+}
+
 export default function MasterCalendar() {
   const [month, setMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(new Date());
@@ -299,6 +315,21 @@ export default function MasterCalendar() {
     }).length;
   }, [days, dayMeta]);
 
+  // Multi-day job spans (parsed from free-text projected_duration)
+  const jobSpans = useMemo(() => {
+    const spans = [];
+    filteredEvents.forEach(e => {
+      if (e.type !== 'job_start' || !e.meta?.id) return;
+      const q = quoteMap[e.meta.id];
+      const days = parseDurationDays(q?.projected_duration);
+      if (!days || days < 2) return;
+      const end = format(addDays(new Date(e.date + 'T00:00:00'), days - 1), 'yyyy-MM-dd');
+      spans.push({ key: e.meta.id, start: e.date, end, days, title: e.title, subtitle: e.subtitle, link: e.link, meta: e.meta, filter: e.filter });
+    });
+    return spans;
+  }, [filteredEvents, quoteMap]);
+  const spannedQuoteIds = useMemo(() => new Set(jobSpans.map(s => s.key)), [jobSpans]);
+
   if (role && !ALLOWED_ROLES.includes(role)) {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center">
@@ -505,24 +536,58 @@ export default function MasterCalendar() {
                         })()}
                       </div>
                       <div className="flex flex-col gap-0.5 mt-0.5">
-                        {dayEvents.slice(0, chipsMax).map((e, i) => {
-                          const cfg = EVENT_TYPES[e.type];
-                          const canDrag = DRAGGABLE_TYPES.has(e.type) && !!e.meta;
-                          const isLate = e.type === 'material_eta' && e.meta?.late;
+                        {(() => {
+                          const cellSpans = jobSpans.filter(s => ds >= s.start && ds <= s.end);
+                          const otherEvs = dayEvents.filter(e => !(e.type === 'job_start' && spannedQuoteIds.has(e.meta?.id)));
+                          const rows = [
+                            ...cellSpans.map(sp => ({ kind: 'span', sp, isStart: sp.start === ds, isEnd: sp.end === ds })),
+                            ...otherEvs.map(e => ({ kind: 'ev', e })),
+                          ];
+                          const total = rows.length;
                           return (
-                            <div
-                              key={i}
-                              title={canDrag ? `${e.title} — drag to reschedule` : e.title}
-                              draggable={canDrag}
-                              onDragStart={canDrag ? (ev) => handleDragStart(ev, e) : undefined}
-                              className={`flex items-center gap-1 text-[10px] leading-tight px-1 py-0.5 rounded truncate ${cfg.chip} ${isLate ? 'ring-1 ring-red-400' : ''} ${canDrag ? 'cursor-grab active:cursor-grabbing hover:ring-1 hover:ring-primary/40' : 'cursor-default'}`}
-                            >
-                              <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot} shrink-0`} />
-                              <span className="truncate">{e.title.replace(/^[^—]+—\s*/, '')}</span>
-                            </div>
+                            <>
+                              {rows.slice(0, chipsMax).map((row, i) => {
+                                if (row.kind === 'span') {
+                                  const sp = row.sp;
+                                  const cfg = EVENT_TYPES.job_start;
+                                  const radius = row.isStart && row.isEnd ? 'rounded' : row.isStart ? 'rounded-l' : row.isEnd ? 'rounded-r' : 'rounded-none';
+                                  const ml = row.isStart ? '' : '-ml-1.5';
+                                  const mr = row.isEnd ? '' : '-mr-1.5';
+                                  const dragEv = { date: sp.start, type: 'job_start', title: sp.title, subtitle: sp.subtitle, link: sp.link, meta: sp.meta, filter: sp.filter };
+                                  return (
+                                    <div
+                                      key={'sp' + i}
+                                      title={`${sp.title} · ${sp.days}-day job — drag to reschedule`}
+                                      draggable
+                                      onDragStart={(ev) => handleDragStart(ev, dragEv)}
+                                      className={`flex items-center gap-1 text-[10px] leading-tight px-1 py-0.5 ${cfg.chip} ${radius} ${ml} ${mr} ${!row.isStart ? 'border-l-2 border-emerald-400/70' : ''} cursor-grab active:cursor-grabbing truncate`}
+                                    >
+                                      <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot} shrink-0 ${row.isStart ? '' : 'invisible'}`} />
+                                      <span className="truncate">{row.isStart ? `${sp.title.replace(/^[^—]+—\s*/, '')} · ${sp.days}d` : '↳'}</span>
+                                    </div>
+                                  );
+                                }
+                                const e = row.e;
+                                const cfg = EVENT_TYPES[e.type];
+                                const canDrag = DRAGGABLE_TYPES.has(e.type) && !!e.meta;
+                                const isLate = e.type === 'material_eta' && e.meta?.late;
+                                return (
+                                  <div
+                                    key={'ev' + i}
+                                    title={canDrag ? `${e.title} — drag to reschedule` : e.title}
+                                    draggable={canDrag}
+                                    onDragStart={canDrag ? (ev) => handleDragStart(ev, e) : undefined}
+                                    className={`flex items-center gap-1 text-[10px] leading-tight px-1 py-0.5 rounded truncate ${cfg.chip} ${isLate ? 'ring-1 ring-red-400' : ''} ${canDrag ? 'cursor-grab active:cursor-grabbing hover:ring-1 hover:ring-primary/40' : 'cursor-default'}`}
+                                  >
+                                    <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot} shrink-0`} />
+                                    <span className="truncate">{e.title.replace(/^[^—]+—\s*/, '')}</span>
+                                  </div>
+                                );
+                              })}
+                              {viewMode === 'month' && total > chipsMax && <span className="text-[10px] text-muted-foreground px-1">+{total - chipsMax} more</span>}
+                            </>
                           );
-                        })}
-                        {viewMode === 'month' && dayEvents.length > chipsMax && <span className="text-[10px] text-muted-foreground px-1">+{dayEvents.length - chipsMax} more</span>}
+                        })()}
                       </div>
                       {(() => {
                         const dm = dayMeta[ds];
