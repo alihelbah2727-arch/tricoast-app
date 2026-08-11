@@ -11,6 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { formatCurrency } from '@/lib/quoteUtils';
 import StatusPill from '@/components/StatusPill';
 import LeadProgressBar from '@/components/leads/LeadProgressBar';
+import { toast } from 'sonner';
 
 const ACTION_CONFIG = {
   quote_created:        { label: 'Quote Created',        color: 'bg-blue-100 text-blue-700' },
@@ -484,8 +485,22 @@ export default function JobDetailDrawer({ quote, onClose }) {
                   onBlur={async () => {
                     if (jobStartDate === (quote?.job_start_date || '')) return;
                     setSavingJobStart(true);
-                    await base44.entities.Quote.update(quoteId, { job_start_date: jobStartDate || null });
-                    queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+                    try {
+                      await base44.entities.Quote.update(quoteId, { job_start_date: jobStartDate || null });
+                      if (jobStartDate) {
+                        try {
+                          const res = await base44.functions.invoke('notifyJobStartDate', { quoteId, startDate: jobStartDate });
+                          toast.success(res?.data?.message || 'Saved — Purchasing notified');
+                        } catch {
+                          toast.success('Job start date saved');
+                        }
+                      } else {
+                        toast.success('Job start date cleared');
+                      }
+                      queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+                    } catch (e) {
+                      toast.error('Failed to save job start date');
+                    }
                     setSavingJobStart(false);
                   }}
                 />
