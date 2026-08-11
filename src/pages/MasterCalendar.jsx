@@ -5,13 +5,18 @@ import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import {
+  Select, SelectTrigger, SelectValue, SelectContent, SelectItem,
+} from '@/components/ui/select';
 import {
   ChevronLeft, ChevronRight, CalendarDays, Clock, Truck, CreditCard,
-  HardHat, FileText, PhoneCall, AlertCircle, RefreshCw
+  HardHat, FileText, PhoneCall, AlertCircle, RefreshCw, Search, X
 } from 'lucide-react';
 import {
   startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval,
-  format, isSameDay, isSameMonth, isToday, addMonths, subMonths
+  format, isSameDay, isSameMonth, isToday, addMonths, subMonths,
+  addWeeks, subWeeks, addDays, subDays
 } from 'date-fns';
 
 const ALLOWED_ROLES = ['admin', 'finance', 'scheduling', 'po_orderer', 'project_manager', 'data_admin'];
@@ -41,6 +46,12 @@ export default function MasterCalendar() {
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [enabledTypes, setEnabledTypes] = useState(() => Object.keys(EVENT_TYPES));
   const [role, setRole] = useState(null);
+  const [viewMode, setViewMode] = useState('month');
+  const [search, setSearch] = useState('');
+  const [matchesOpen, setMatchesOpen] = useState(false);
+  const [repFilter, setRepFilter] = useState('all');
+  const [regionFilter, setRegionFilter] = useState('all');
+  const [renoFilter, setRenoFilter] = useState('all');
 
   useQuery({
     queryKey: ['me', 'mastercalendar'],
@@ -72,21 +83,24 @@ export default function MasterCalendar() {
   const events = useMemo(() => {
     if (!data) return [];
     const evs = [];
-    const push = (dateStr, type, title, subtitle, link, meta) => {
+    const push = (dateStr, type, title, subtitle, link, meta, ctx) => {
       const d = asDate(dateStr);
       if (!d) return;
-      evs.push({ date: d, type, title, subtitle, link, meta });
+      evs.push({ date: d, type, title, subtitle, link, meta, filter: ctx || {} });
     };
 
     data.leads.forEach(l => {
-      push(l.site_visit_date, 'site_visit', `Site Visit — ${l.customer_name || 'Lead'}`, l.renovation_type, '/leads', { kind: 'lead', id: l.id, field: 'site_visit_date' });
+      push(l.site_visit_date, 'site_visit', `Site Visit — ${l.customer_name || 'Lead'}`, l.renovation_type, '/leads',
+        { kind: 'lead', id: l.id, field: 'site_visit_date' },
+        { customer: l.customer_name || '', rep: l.assigned_to_name || '', region: l.region || '', reno: l.renovation_type || '' });
     });
     data.quotes.forEach(q => {
-      push(q.job_start_date, 'job_start', `Job Start — ${q.customer_name || q.quote_number}`, q.renovation_type, `/quote/${q.id}`, { kind: 'quote', id: q.id, field: 'job_start_date' });
+      const ctxQ = { customer: q.customer_name || q.quote_number || '', rep: q.sales_rep_name || '', region: q.region || '', reno: q.renovation_type || '' };
+      push(q.job_start_date, 'job_start', `Job Start — ${q.customer_name || q.quote_number}`, q.renovation_type, `/quote/${q.id}`, { kind: 'quote', id: q.id, field: 'job_start_date' }, ctxQ);
       if (q.trade_start_dates && typeof q.trade_start_dates === 'object') {
         Object.entries(q.trade_start_dates).forEach(([trade, dt]) => {
           const td = typeof dt === 'object' ? (dt?.date ?? null) : dt;
-          push(td, 'trade_start', `${trade} Start — ${q.customer_name || q.quote_number}`, q.quote_number, `/quote/${q.id}`, { kind: 'quote', id: q.id, field: 'trade_start_dates', trade });
+          push(td, 'trade_start', `${trade} Start — ${q.customer_name || q.quote_number}`, q.quote_number, `/quote/${q.id}`, { kind: 'quote', id: q.id, field: 'trade_start_dates', trade }, ctxQ);
         });
       }
     });
@@ -94,25 +108,43 @@ export default function MasterCalendar() {
       const q = quoteMap[r.quote_id];
       const cust = q?.customer_name || r.quote_number;
       const link = q ? `/quote/${q.id}` : null;
-      push(r.payment_1_date, 'payment_due', `Payment 1 Due — ${cust}`, r.quote_number, link, { kind: 'report', id: r.id, field: 'payment_1_date' });
-      push(r.payment_2_date, 'payment_due', `Payment 2 Due — ${cust}`, r.quote_number, link, { kind: 'report', id: r.id, field: 'payment_2_date' });
-      push(r.payment_3_date, 'payment_due', `Payment 3 Due — ${cust}`, r.quote_number, link, { kind: 'report', id: r.id, field: 'payment_3_date' });
-      push(r.payment_1_reprocess_date, 'payment_reprocess', `Payment 1 Re-process — ${cust}`, r.quote_number, link, { kind: 'report', id: r.id, field: 'payment_1_reprocess_date' });
-      push(r.payment_2_reprocess_date, 'payment_reprocess', `Payment 2 Re-process — ${cust}`, r.quote_number, link, { kind: 'report', id: r.id, field: 'payment_2_reprocess_date' });
-      push(r.payment_3_reprocess_date, 'payment_reprocess', `Payment 3 Re-process — ${cust}`, r.quote_number, link, { kind: 'report', id: r.id, field: 'payment_3_reprocess_date' });
+      const ctxR = { customer: cust || '', rep: q?.sales_rep_name || '', region: q?.region || '', reno: q?.renovation_type || '' };
+      push(r.payment_1_date, 'payment_due', `Payment 1 Due — ${cust}`, r.quote_number, link, { kind: 'report', id: r.id, field: 'payment_1_date' }, ctxR);
+      push(r.payment_2_date, 'payment_due', `Payment 2 Due — ${cust}`, r.quote_number, link, { kind: 'report', id: r.id, field: 'payment_2_date' }, ctxR);
+      push(r.payment_3_date, 'payment_due', `Payment 3 Due — ${cust}`, r.quote_number, link, { kind: 'report', id: r.id, field: 'payment_3_date' }, ctxR);
+      push(r.payment_1_reprocess_date, 'payment_reprocess', `Payment 1 Re-process — ${cust}`, r.quote_number, link, { kind: 'report', id: r.id, field: 'payment_1_reprocess_date' }, ctxR);
+      push(r.payment_2_reprocess_date, 'payment_reprocess', `Payment 2 Re-process — ${cust}`, r.quote_number, link, { kind: 'report', id: r.id, field: 'payment_2_reprocess_date' }, ctxR);
+      push(r.payment_3_reprocess_date, 'payment_reprocess', `Payment 3 Re-process — ${cust}`, r.quote_number, link, { kind: 'report', id: r.id, field: 'payment_3_reprocess_date' }, ctxR);
     });
     data.materials.forEach(m => {
-      push(m.eta, 'material_eta', `Material ETA — ${m.material || m.vendor_name || 'Material'}`, m.vendor_name, null, { kind: 'material', id: m.id, field: 'eta' });
-      if (m.po_sent_date) push(m.po_sent_date, 'po_sent', `PO Sent — ${m.material || m.vendor_name || 'Material'}`, m.vendor_name, '/material-orders');
+      const q = m.quote_id ? quoteMap[m.quote_id] : null;
+      const ctxM = { customer: q?.customer_name || '', rep: q?.sales_rep_name || '', region: q?.region || '', reno: q?.renovation_type || '' };
+      push(m.eta, 'material_eta', `Material ETA — ${m.material || m.vendor_name || 'Material'}`, m.vendor_name, null, { kind: 'material', id: m.id, field: 'eta' }, ctxM);
+      if (m.po_sent_date) push(m.po_sent_date, 'po_sent', `PO Sent — ${m.material || m.vendor_name || 'Material'}`, m.vendor_name, '/material-orders', ctxM);
     });
     data.activities.forEach(a => {
       const l = leadMap[a.lead_id];
-      push(a.follow_up_date, 'follow_up', `Follow-up — ${l?.customer_name || 'Lead'}`, a.notes || '', '/leads', { kind: 'activity', id: a.id, field: 'follow_up_date' });
+      const ctxA = { customer: l?.customer_name || '', rep: l?.assigned_to_name || '', region: l?.region || '', reno: l?.renovation_type || '' };
+      push(a.follow_up_date, 'follow_up', `Follow-up — ${l?.customer_name || 'Lead'}`, a.notes || '', '/leads', { kind: 'activity', id: a.id, field: 'follow_up_date' }, ctxA);
     });
     return evs;
   }, [data, quoteMap, leadMap]);
 
-  const filteredEvents = useMemo(() => events.filter(e => enabledTypes.includes(e.type)), [events, enabledTypes]);
+  const filteredEvents = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return events.filter(e => {
+      if (!enabledTypes.includes(e.type)) return false;
+      if (repFilter !== 'all' && (e.filter?.rep || '') !== repFilter) return false;
+      if (regionFilter !== 'all' && (e.filter?.region || '') !== regionFilter) return false;
+      if (renoFilter !== 'all' && (e.filter?.reno || '') !== renoFilter) return false;
+      if (q) {
+        const hay = `${e.title} ${e.subtitle || ''} ${e.filter?.customer || ''} ${e.filter?.rep || ''} ${e.filter?.reno || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [events, enabledTypes, search, repFilter, regionFilter, renoFilter]);
+
   const byDate = useMemo(() => {
     const map = {};
     filteredEvents.forEach(e => { (map[e.date] ||= []).push(e); });
@@ -120,10 +152,10 @@ export default function MasterCalendar() {
   }, [filteredEvents]);
 
   const days = useMemo(() => {
-    const start = startOfWeek(startOfMonth(month), { weekStartsOn: 0 });
-    const end = endOfWeek(endOfMonth(month), { weekStartsOn: 0 });
-    return eachDayOfInterval({ start, end });
-  }, [month]);
+    if (viewMode === 'week') return eachDayOfInterval({ start: startOfWeek(selectedDate, { weekStartsOn: 0 }), end: endOfWeek(selectedDate, { weekStartsOn: 0 }) });
+    if (viewMode === 'day') return [selectedDate];
+    return eachDayOfInterval({ start: startOfWeek(startOfMonth(month), { weekStartsOn: 0 }), end: endOfWeek(endOfMonth(month), { weekStartsOn: 0 }) });
+  }, [viewMode, month, selectedDate]);
 
   const selectedDateStr = format(selectedDate, 'yyyy-MM-dd');
   const selectedEvents = byDate[selectedDateStr] || [];
@@ -185,6 +217,55 @@ export default function MasterCalendar() {
     reschedule(evt, format(day, 'yyyy-MM-dd'));
   };
 
+  const reps = useMemo(() => [...new Set(events.map(e => e.filter?.rep).filter(Boolean))].sort(), [events]);
+  const regions = useMemo(() => [...new Set(events.map(e => e.filter?.region).filter(Boolean))].sort(), [events]);
+  const renos = useMemo(() => [...new Set(events.map(e => e.filter?.reno).filter(Boolean))].sort(), [events]);
+
+  const matches = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return [];
+    return [...filteredEvents].sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title)).slice(0, 12);
+  }, [search, filteredEvents]);
+
+  const jumpTo = (ev) => {
+    const d = new Date(ev.date + 'T00:00:00');
+    setSelectedDate(d);
+    setMonth(d);
+    setMatchesOpen(false);
+  };
+
+  const navPrev = () => {
+    if (viewMode === 'week') { const d = subWeeks(selectedDate, 1); setSelectedDate(d); setMonth(d); }
+    else if (viewMode === 'day') { const d = subDays(selectedDate, 1); setSelectedDate(d); setMonth(d); }
+    else setMonth(subMonths(month, 1));
+  };
+  const navNext = () => {
+    if (viewMode === 'week') { const d = addWeeks(selectedDate, 1); setSelectedDate(d); setMonth(d); }
+    else if (viewMode === 'day') { const d = addDays(selectedDate, 1); setSelectedDate(d); setMonth(d); }
+    else setMonth(addMonths(month, 1));
+  };
+  const navLabel = useMemo(() => {
+    if (viewMode === 'week') {
+      const s = startOfWeek(selectedDate, { weekStartsOn: 0 }); const e = endOfWeek(selectedDate, { weekStartsOn: 0 });
+      return `${format(s, 'MMM d')} – ${format(e, 'MMM d, yyyy')}`;
+    }
+    if (viewMode === 'day') return format(selectedDate, 'EEEE, MMM d, yyyy');
+    return format(month, 'MMMM yyyy');
+  }, [viewMode, selectedDate, month]);
+
+  const cellMin = viewMode === 'week' ? 'min-h-[150px]' : viewMode === 'day' ? 'min-h-[460px]' : 'min-h-[88px] sm:min-h-[100px]';
+  const chipsMax = viewMode === 'month' ? 3 : 999;
+
+  const listEvents = useMemo(() => {
+    const anchor = format(startOfMonth(month), 'yyyy-MM-dd');
+    return filteredEvents.filter(e => e.date >= anchor).sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
+  }, [filteredEvents, month]);
+  const listByDate = useMemo(() => {
+    const map = {};
+    listEvents.forEach(e => { (map[e.date] ||= []).push(e); });
+    return map;
+  }, [listEvents]);
+
   if (role && !ALLOWED_ROLES.includes(role)) {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center">
@@ -209,11 +290,70 @@ export default function MasterCalendar() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => { setMonth(new Date()); setSelectedDate(new Date()); }}>Today</Button>
-          <Button variant="outline" size="icon" onClick={() => setMonth(subMonths(month, 1))}><ChevronLeft className="w-4 h-4" /></Button>
-          <span className="text-sm font-semibold min-w-[140px] text-center">{format(month, 'MMMM yyyy')}</span>
-          <Button variant="outline" size="icon" onClick={() => setMonth(addMonths(month, 1))}><ChevronRight className="w-4 h-4" /></Button>
+          <Button variant="outline" size="sm" onClick={() => { const t = new Date(); setMonth(t); setSelectedDate(t); }}>Today</Button>
+          <Button variant="outline" size="icon" onClick={navPrev}><ChevronLeft className="w-4 h-4" /></Button>
+          <span className="text-sm font-semibold min-w-[170px] text-center">{navLabel}</span>
+          <Button variant="outline" size="icon" onClick={navNext}><ChevronRight className="w-4 h-4" /></Button>
         </div>
+      </div>
+
+      {/* Toolbar: views + search + filters */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="inline-flex items-center rounded-md border border-border bg-card overflow-hidden text-xs">
+          {['month', 'week', 'day', 'list'].map(m => (
+            <button key={m} onClick={() => setViewMode(m)} className={`px-3 py-1.5 capitalize font-medium ${viewMode === m ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/50'}`}>{m}</button>
+          ))}
+        </div>
+
+        <div className="relative">
+          <div className="relative">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+            <Input value={search} onChange={e => { setSearch(e.target.value); setMatchesOpen(true); }} onFocus={() => setMatchesOpen(true)} onBlur={() => setTimeout(() => setMatchesOpen(false), 150)} placeholder="Search customer / job…" className="pl-8 pr-8 h-9 w-full sm:w-[240px]" />
+            {search && <button type="button" onClick={() => setSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"><X className="w-3.5 h-3.5" /></button>}
+          </div>
+          {matchesOpen && search && (
+            <div className="absolute z-30 mt-1 w-full sm:w-[320px] bg-popover border border-border rounded-md shadow-lg max-h-80 overflow-auto">
+              {matches.length === 0 ? (
+                <div className="px-3 py-2 text-sm text-muted-foreground">No matches.</div>
+              ) : matches.map((ev, i) => {
+                const cfg = EVENT_TYPES[ev.type];
+                return (
+                  <button key={i} type="button" onMouseDown={e => { e.preventDefault(); jumpTo(ev); }} className="w-full text-left px-2.5 py-2 flex items-center gap-2 hover:bg-muted/50 border-b border-border last:border-0">
+                    <span className={`w-2 h-2 rounded-full ${cfg.dot} shrink-0`} />
+                    <span className="text-xs text-muted-foreground w-[88px] shrink-0">{format(new Date(ev.date + 'T00:00:00'), 'MMM d, yy')}</span>
+                    <span className="text-sm truncate">{ev.title}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <Select value={repFilter} onValueChange={setRepFilter}>
+          <SelectTrigger className="h-9 w-[150px]"><SelectValue placeholder="All reps" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All reps</SelectItem>
+            {reps.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={regionFilter} onValueChange={setRegionFilter}>
+          <SelectTrigger className="h-9 w-[150px]"><SelectValue placeholder="All regions" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All regions</SelectItem>
+            {regions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={renoFilter} onValueChange={setRenoFilter}>
+          <SelectTrigger className="h-9 w-[170px]"><SelectValue placeholder="All renovation types" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All renovation types</SelectItem>
+            {renos.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+          </SelectContent>
+        </Select>
+
+        {(repFilter !== 'all' || regionFilter !== 'all' || renoFilter !== 'all' || search) && (
+          <Button variant="ghost" size="sm" onClick={() => { setRepFilter('all'); setRegionFilter('all'); setRenoFilter('all'); setSearch(''); }}>Clear filters</Button>
+        )}
       </div>
 
       {/* Legend / type filters */}
@@ -235,6 +375,46 @@ export default function MasterCalendar() {
         })}
       </div>
 
+      {viewMode === 'list' ? (
+        <Card className="p-4">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-sm font-semibold">{format(month, 'MMMM yyyy')} — forward agenda</h3>
+            <span className="text-xs text-muted-foreground">{listEvents.length} event{listEvents.length !== 1 ? 's' : ''}</span>
+          </div>
+          {isLoading ? (
+            <div className="flex justify-center py-12"><div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" /></div>
+          ) : listEvents.length === 0 ? (
+            <p className="text-sm text-muted-foreground py-8 text-center">No events in this range.</p>
+          ) : (
+            <div className="space-y-4 max-h-[72vh] overflow-y-auto pr-1">
+              {Object.entries(listByDate).map(([date, evs]) => (
+                <div key={date} onDragOver={handleDragOver} onDrop={(e) => handleDrop(e, new Date(date + 'T00:00:00'))}>
+                  <div className="sticky top-0 z-10 bg-card py-1 mb-1 text-xs font-semibold text-muted-foreground border-b border-border">
+                    {format(new Date(date + 'T00:00:00'), 'EEE, MMM d, yyyy')}
+                  </div>
+                  <div className="space-y-2">
+                    {evs.map((e, i) => {
+                      const cfg = EVENT_TYPES[e.type];
+                      const Icon = cfg.icon;
+                      const canDrag = DRAGGABLE_TYPES.has(e.type) && !!e.meta;
+                      const content = (
+                        <div draggable={canDrag} onDragStart={canDrag ? (ev) => handleDragStart(ev, e) : undefined} className={`flex items-start gap-2.5 p-2.5 rounded-lg border border-border hover:bg-muted/30 transition-colors ${canDrag ? 'cursor-grab active:cursor-grabbing' : ''}`}>
+                          <span className={`p-1.5 rounded-md ${cfg.chip} shrink-0`}><Icon className="w-3.5 h-3.5" /></span>
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium leading-snug">{e.title}</p>
+                            {e.subtitle && <p className="text-xs text-muted-foreground truncate mt-0.5">{e.subtitle}</p>}
+                          </div>
+                        </div>
+                      );
+                      return e.link ? <Link key={i} to={e.link}>{content}</Link> : <div key={i}>{content}</div>;
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      ) : (
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Calendar grid */}
         <Card className="p-4 lg:col-span-2">
@@ -244,12 +424,14 @@ export default function MasterCalendar() {
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-7 mb-2">
-                {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d => (
-                  <div key={d} className="text-center text-xs font-semibold text-muted-foreground py-1">{d}</div>
-                ))}
-              </div>
-              <div className="grid grid-cols-7 gap-1">
+              {viewMode !== 'day' && (
+                <div className="grid grid-cols-7 mb-2">
+                  {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d => (
+                    <div key={d} className="text-center text-xs font-semibold text-muted-foreground py-1">{d}</div>
+                  ))}
+                </div>
+              )}
+              <div className={`grid grid-cols-7 gap-1 ${viewMode === 'day' ? '!grid-cols-1' : ''}`}>
                 {days.map(day => {
                   const ds = format(day, 'yyyy-MM-dd');
                   const dayEvents = byDate[ds] || [];
@@ -262,7 +444,7 @@ export default function MasterCalendar() {
                       onClick={() => setSelectedDate(day)}
                       onDragOver={handleDragOver}
                       onDrop={(e) => handleDrop(e, day)}
-                      className={`min-h-[88px] sm:min-h-[100px] p-1.5 rounded-md border text-left flex flex-col gap-1 transition-colors ${
+                      className={`${cellMin} p-1.5 rounded-md border text-left flex flex-col gap-1 transition-colors ${
                         isSel ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/30'
                       } ${!inMonth ? 'opacity-40' : ''}`}
                     >
@@ -270,7 +452,7 @@ export default function MasterCalendar() {
                         {format(day, 'd')}
                       </span>
                       <div className="flex flex-col gap-0.5 mt-0.5">
-                        {dayEvents.slice(0, 3).map((e, i) => {
+                        {dayEvents.slice(0, chipsMax).map((e, i) => {
                           const cfg = EVENT_TYPES[e.type];
                           const canDrag = DRAGGABLE_TYPES.has(e.type) && !!e.meta;
                           return (
@@ -286,7 +468,7 @@ export default function MasterCalendar() {
                             </div>
                           );
                         })}
-                        {dayEvents.length > 3 && <span className="text-[10px] text-muted-foreground px-1">+{dayEvents.length - 3} more</span>}
+                        {viewMode === 'month' && dayEvents.length > chipsMax && <span className="text-[10px] text-muted-foreground px-1">+{dayEvents.length - chipsMax} more</span>}
                       </div>
                     </div>
                   );
@@ -339,6 +521,7 @@ export default function MasterCalendar() {
           </p>
         </Card>
       </div>
+      )}
     </div>
   );
 }
