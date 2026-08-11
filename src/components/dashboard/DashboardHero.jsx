@@ -29,7 +29,7 @@ export default function DashboardHero({ user, showFilter, dateRange, setDateRang
           <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
             <span className="h-1.5 w-1.5 rounded-full bg-primary" /> Tri Coast OS
           </span>
-          <h1 className="mt-3 text-2xl sm:text-3xl font-bold tracking-tight">{greeting()}, {firstName} 👋</h1>
+          <h1 className="mt-3 text-2xl sm:text-3xl font-bold tracking-tight">{greeting}, {firstName} 👋</h1>
           <p className="mt-1.5 text-sm text-white/70">{format(new Date(), 'EEEE, MMMM d, yyyy')}</p>
           {managerRegion && (
             <span className="mt-3 inline-block text-xs font-medium px-2.5 py-1 rounded-full bg-white/10 text-white/90 ring-1 ring-white/20">{managerRegion} Region</span>
