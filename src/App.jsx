@@ -90,6 +90,7 @@ import AgentLearning from '@/pages/AgentLearning';
 import VocResponse from '@/pages/VocResponse';
 import SystemWireframe from '@/pages/SystemWireframe';
 import HDIntegrationDashboard from '@/pages/HDIntegrationDashboard';
+import OAuthConsent from '@/pages/OAuthConsent';
 
 const AuthenticatedApp = () => {
   return (
@@ -98,6 +99,7 @@ const AuthenticatedApp = () => {
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/oauth/consent" element={<OAuthConsent />} />
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
       <Route element={<Layout />}>
         <Route path="/" element={<Dashboard />} />
