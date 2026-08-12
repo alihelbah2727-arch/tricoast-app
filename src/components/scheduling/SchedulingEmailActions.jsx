@@ -337,7 +337,8 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
       const current = new Set(sentTrades);
       current.add(tradeName);
       const versions = { ...(quote.scope_sent_versions || {}) };
-      versions[tradeName] = { option: optionLabel || '', sent_at: new Date().toISOString(), sent_to: sentTo || '' };
+      const prior = Array.isArray(versions[tradeName]) ? versions[tradeName] : (versions[tradeName] ? [versions[tradeName]] : []);
+      versions[tradeName] = [...prior, { option: optionLabel || '', sent_at: new Date().toISOString(), sent_to: sentTo || '' }];
       await base44.entities.Quote.update(quote.id, {
         scope_sent_trades: Array.from(current),
         scope_sent_versions: versions,
@@ -1201,13 +1202,20 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
                         <span className="text-[10px] text-muted-foreground">No trade scope items</span>
                       ) : expectedTrades.map(t => {
                         const isSent = sentTrades.includes(t);
-                        const v = sentVersions[t];
+                        const sentList = (() => {
+                          const raw = sentVersions[t];
+                          if (Array.isArray(raw)) return raw;
+                          if (raw) return [raw];
+                          return [];
+                        })();
+                        const latest = sentList[sentList.length - 1];
+                        const multi = sentList.length > 1;
                         return (
                           <button
                             key={t}
                             type="button"
                             disabled={isLocked}
-                            title={isSent && v ? `${v.option || 'Sent'}${v.sent_to ? ' → ' + v.sent_to : ''}${v.sent_at ? ' · ' + new Date(v.sent_at).toLocaleString() : ''}` : `Send ${t} scope`}
+                            title={isSent && sentList.length ? sentList.map((s, i) => `#${i + 1} ${s.option || 'Sent'}${s.sent_to ? ' → ' + s.sent_to : ''}${s.sent_at ? ' · ' + new Date(s.sent_at).toLocaleString() : ''}`).join('\n') : `Send ${t} scope`}
                             onClick={(e) => {
                               e.stopPropagation();
                               if (isLocked) return;
@@ -1216,10 +1224,13 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
                             }}
                             className={`text-[10px] px-1.5 py-0.5 rounded font-medium transition-colors disabled:opacity-50 flex flex-col items-start leading-tight ${isSent ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-muted text-muted-foreground hover:bg-muted/70'}`}
                           >
-                            <span>{isSent ? '✓ ' : ''}{t}</span>
-                            {isSent && v && (
+                            <span className="flex items-center gap-1">
+                              {isSent ? '✓ ' : ''}{t}
+                              {multi && <span className="px-1 rounded-full bg-emerald-600 text-white text-[9px] leading-none">{sentList.length}×</span>}
+                            </span>
+                            {isSent && latest && (
                               <span className="text-[9px] font-normal opacity-80">
-                                {v.option ? `${v.option} · ` : ''}{v.sent_at ? new Date(v.sent_at).toLocaleDateString() : ''}
+                                {latest.option ? `${latest.option} · ` : ''}{latest.sent_at ? new Date(latest.sent_at).toLocaleDateString() : ''}
                               </span>
                             )}
                           </button>

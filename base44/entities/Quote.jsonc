@@ -567,19 +567,22 @@
     "scope_sent_versions": {
       "type": "object",
       "default": {},
-      "description": "Per-trade record of the most recent scope send: { trade: { option, sent_at, sent_to } }. Drives the version + date highlight on the per-trade scope chips.",
+      "description": "Per-trade history of scope sends: { trade: [{ option, sent_at, sent_to }, ...] } with the most recent entry last. Drives the version + date + count on the per-trade scope chips.",
       "additionalProperties": {
-        "type": "object",
-        "properties": {
-          "option": {
-            "type": "string"
-          },
-          "sent_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "sent_to": {
-            "type": "string"
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "option": {
+              "type": "string"
+            },
+            "sent_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "sent_to": {
+              "type": "string"
+            }
           }
         }
       }
