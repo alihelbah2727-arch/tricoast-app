@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { generateSchedule } from '@/lib/scheduleUtils';
-import { CalendarPlus, Loader2 } from 'lucide-react';
+import { CalendarPlus, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 
@@ -13,8 +13,10 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
   const canEdit = user?.role === 'admin' || user?.role === 'scheduling' || user?.role === 'project_manager';
   const [templateId, setTemplateId] = useState('');
   const [generating, setGenerating] = useState(false);
+  const [status, setStatus] = useState(null); // { type: 'success'|'error', msg }
+  const [justGenerated, setJustGenerated] = useState(0);
 
-  const { data: templates = [] } = useQuery({
+  const { data: templates = [], isLoading } = useQuery({
     queryKey: ['scheduling-templates'],
     queryFn: () => base44.entities.SchedulingTemplate.filter({ is_active: true }),
   });
@@ -24,74 +26,121 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
     [templates, quote?.renovation_type]
   );
 
+  // Auto-select the matched template, or fall back to the first available template
   useEffect(() => {
-    if (!templateId && matched) setTemplateId(matched.id);
-  }, [matched]);
+    if (templateId || templates.length === 0) return;
+    const pick = matched || templates[0];
+    if (pick) setTemplateId(pick.id);
+  }, [matched, templates, templateId]);
 
+  // Clear success status if the start date changes
   const projectStart = startOverride || quote?.job_start_date;
+  useEffect(() => { setStatus(null); }, [projectStart]);
+
+  const selectedTemplate = templates.find(t => t.id === templateId) || matched;
+  const taskCount = selectedTemplate?.tasks?.length || 0;
 
   const generate = async () => {
-    if (!projectStart) { toast.error('Set a start date first'); return; }
-    const tpl = templates.find(t => t.id === templateId) || matched;
-    if (!tpl) { toast.error('Select a template'); return; }
+    if (!canEdit) { setStatus({ type: 'error', msg: 'You do not have permission to generate schedules.' }); return; }
+    if (!projectStart) { setStatus({ type: 'error', msg: 'Pick a trade start date above first.' }); return; }
+    const tpl = selectedTemplate;
+    if (!tpl) { setStatus({ type: 'error', msg: 'Select a template first.' }); return; }
     setGenerating(true);
+    setStatus(null);
     try {
       const existing = await base44.entities.ScheduleTask.filter({ quote_id: quote.id });
       if (existing.length) {
         await base44.entities.ScheduleTask.deleteMany({ quote_id: quote.id });
       }
       const scheduled = generateSchedule(tpl.tasks || [], projectStart);
-      const records = scheduled.map(t => ({
-        quote_id: quote.id,
-        template_id: tpl.id,
-        task_id: t.task_id,
-        name: t.name,
-        trade: t.trade || 'General',
-        sequence: t.sequence || 0,
-        duration_days: t.duration_days || 1,
-        start_date: t.start_date,
-        end_date: t.end_date,
-        depends_on: t.depends_on || [],
-        same_day_with_prev: !!t.same_day_with_prev,
-        status: 'Not Started',
-        assigned_contractor_name: '',
-      }));
+      const records = scheduled
+        .filter(t => t.start_date && t.end_date)
+        .map(t => ({
+          quote_id: quote.id,
+          template_id: tpl.id,
+          task_id: t.task_id,
+          name: t.name,
+          trade: t.trade || 'General',
+          sequence: t.sequence || 0,
+          duration_days: t.duration_days || 1,
+          start_date: t.start_date,
+          end_date: t.end_date,
+          depends_on: t.depends_on || [],
+          same_day_with_prev: !!t.same_day_with_prev,
+          status: 'Not Started',
+          assigned_contractor_name: '',
+        }));
+      if (records.length === 0) {
+        setStatus({ type: 'error', msg: 'Template has no schedulable tasks.' });
+        setGenerating(false);
+        return;
+      }
       await base44.entities.ScheduleTask.bulkCreate(records);
       queryClient.invalidateQueries({ queryKey: ['job-schedule-tasks', quote.id] });
       queryClient.invalidateQueries({ queryKey: ['gantt-schedule-tasks'] });
       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
       onSaved?.();
+      setJustGenerated(records.length);
+      setStatus({ type: 'success', msg: `Generated ${records.length} tasks starting ${projectStart}. View them in the Gantt timeline on the dashboard.` });
       toast.success(`Schedule generated (${records.length} tasks)`);
-    } catch {
-      toast.error('Failed to generate schedule');
+    } catch (e) {
+      setStatus({ type: 'error', msg: e?.message || 'Failed to generate schedule.' });
     }
     setGenerating(false);
   };
 
+  const buttonDisabled = !canEdit || generating || !projectStart || !selectedTemplate;
+
   return (
-    <div className="flex items-end gap-2">
-      <div className="flex-1 min-w-0">
-        <label className="text-[10px] text-muted-foreground mb-0.5 block">Template</label>
-        <select
-          className="h-8 w-full rounded-md border border-input bg-transparent px-2 text-xs"
-          value={templateId}
-          onChange={e => setTemplateId(e.target.value)}
-          disabled={!canEdit}
+    <div className="space-y-2">
+      <div className="flex items-end gap-2">
+        <div className="flex-1 min-w-0">
+          <label className="text-[10px] text-muted-foreground mb-0.5 block">Template</label>
+          <select
+            className="h-8 w-full rounded-md border border-input bg-transparent px-2 text-xs"
+            value={templateId}
+            onChange={e => { setTemplateId(e.target.value); setStatus(null); }}
+            disabled={!canEdit || isLoading}
+          >
+            {isLoading && <option value="">Loading…</option>}
+            {!isLoading && templates.length === 0 && <option value="">No templates available</option>}
+            {templates.map(t => (
+              <option key={t.id} value={t.id}>
+                {t.name}{t.renovation_type ? ` · ${t.renovation_type}` : ''}
+                {matched && matched.id === t.id ? ' (matched)' : ''}
+              </option>
+            ))}
+          </select>
+        </div>
+        <Button
+          size="sm"
+          className="h-8 text-xs gap-1.5 bg-teal-600 hover:bg-teal-700 text-white border-0 shrink-0"
+          onClick={generate}
+          disabled={buttonDisabled}
+          title={!canEdit ? 'No permission' : !projectStart ? 'Pick a trade start date above first' : !selectedTemplate ? 'Select a template' : 'Generate construction schedule from template'}
         >
-          <option value="">{matched ? `Matched: ${matched.name}` : 'Select template…'}</option>
-          {templates.map(t => <option key={t.id} value={t.id}>{t.name} · {t.renovation_type}</option>)}
-        </select>
+          {generating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CalendarPlus className="w-3.5 h-3.5" />}
+          Generate {taskCount > 0 && `(${taskCount})`}
+        </Button>
       </div>
-      <Button
-        size="sm"
-        className="h-8 text-xs gap-1.5 bg-teal-600 hover:bg-teal-700 text-white border-0"
-        onClick={generate}
-        disabled={!canEdit || generating || !projectStart}
-        title={!projectStart ? 'Set a start date first' : 'Generate construction schedule from template'}
-      >
-        {generating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CalendarPlus className="w-3.5 h-3.5" />}
-        Generate
-      </Button>
+
+      {/* Inline — see reason when disabled */}
+      {!canEdit && <p className="text-[11px] text-muted-foreground">Your role cannot generate schedules.</p>}
+      {canEdit && !projectStart && (
+        <p className="text-[11px] text-amber-700 flex items-center gap-1"><AlertCircle className="w-3 h-3" /> Pick a trade start date above to enable generation.</p>
+      )}
+      {canEdit && projectStart && !selectedTemplate && templates.length === 0 && (
+        <p className="text-[11px] text-muted-foreground">No schedule templates exist. Create one in <span className="font-medium">Scheduling Templates</span>.</p>
+      )}
+
+      {/* Inline feedback (visible inside the dialog) */}
+      {status?.type === 'error' && (
+        <p className="text-[11px] text-red-600 flex items-center gap-1"><AlertCircle className="w-3 h-3" /> {status.msg}</p>
+      )}
+      {status?.type === 'success' && (
+        <p className="text-[11px] text-emerald-700 flex items-start gap-1"><CheckCircle2 className="w-3 h-3 mt-0.5 shrink-0" /> {status.msg}</p>
+      )}
+      {justGenerated > 0 && status?.type !== 'success' && null}
     </div>
   );
 }
