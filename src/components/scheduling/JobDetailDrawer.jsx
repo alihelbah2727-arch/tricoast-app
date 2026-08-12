@@ -461,11 +461,13 @@ export default function JobDetailDrawer({ quote, onClose }) {
           <Section title="Scheduling" icon={CalendarDays}>
             {/* Delivery Date */}
             <div className="flex items-center justify-between gap-3 py-1.5 border-b mb-2">
-              <span className="text-xs text-muted-foreground shrink-0">Delivery Date</span>
+              <span className="text-xs text-muted-foreground shrink-0 flex items-center gap-1.5">
+                <CalendarDays className="w-3.5 h-3.5" />Delivery Date
+              </span>
               <div className="flex items-center gap-2">
                 <input
                   type="date"
-                  className="text-xs border border-input rounded px-2 py-1 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                  className="text-xs border border-input rounded px-2 py-1 bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed"
                   value={deliveryDate}
                   disabled={!materialOrder || (user?.role !== 'admin' && user?.role !== 'scheduling')}
                   onChange={e => setDeliveryDate(e.target.value)}
