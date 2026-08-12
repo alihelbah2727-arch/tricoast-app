@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import {
   ChevronDown, ChevronRight, CheckCircle2, Clock, AlertTriangle,
   Wrench, User, UserCog, MessageSquare, Eye, HardHat, ArrowUpDown, CalendarCheck, ExternalLink,
-  Package, CalendarClock, Truck, FileText, ClipboardList, BadgeCheck, Loader2, ShieldAlert
+  Package, CalendarClock, CalendarDays, Truck, FileText, ClipboardList, BadgeCheck, Loader2, ShieldAlert
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
@@ -389,40 +389,76 @@ export default function SchedulingDataGrid({
 
                     {/* Delivery Date */}
                     <td className="px-1 py-2" onClick={e => e.stopPropagation()}>
-                      <div className="flex items-center justify-center w-[104px]">
+                      <div className="relative flex items-center justify-center w-[104px]">
                         <input
                           type="date"
                           key={`${q.id}-d-${materialOrderByQuote[q.id]?.delivery_date || ''}`}
                           defaultValue={materialOrderByQuote[q.id]?.delivery_date || ''}
                           disabled={!canEditScopes || !materialOrderByQuote[q.id]}
                           title={!materialOrderByQuote[q.id] ? 'Create a material order first to set a delivery date' : 'Expected delivery date'}
-                          className="text-[11px] border border-input rounded px-1 py-0.5 w-full bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="text-[11px] border border-input rounded px-1 py-0.5 w-full bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed pr-6 [&::-webkit-calendar-picker-indicator]:hidden"
                           onBlur={(e) => {
                             const mo = materialOrderByQuote[q.id];
                             if (!mo || e.target.value === (mo.delivery_date || '')) return;
                             saveDeliveryDate(q.id, e.target.value);
                           }}
                         />
-                        {savingDate === `deliver:${q.id}` && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground shrink-0" />}
+                        {savingDate === `deliver:${q.id}` ? (
+                          <Loader2 className="absolute right-1 w-3.5 h-3.5 animate-spin text-muted-foreground" />
+                        ) : (
+                          <button
+                            type="button"
+                            tabIndex={-1}
+                            disabled={!canEditScopes || !materialOrderByQuote[q.id]}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              const inp = e.currentTarget.parentNode.querySelector('input');
+                              if (inp?.showPicker) { try { inp.showPicker(); } catch (_) {} }
+                              inp?.focus();
+                            }}
+                            className="absolute right-0.5 inset-y-0.5 flex items-center text-muted-foreground hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed"
+                            title="Pick delivery date"
+                          >
+                            <CalendarDays className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                       </div>
                     </td>
 
                     {/* Job Start Date */}
                     <td className="px-1 py-2" onClick={e => e.stopPropagation()}>
-                      <div className="flex items-center justify-center w-[104px]">
+                      <div className="relative flex items-center justify-center w-[104px]">
                         <input
                           type="date"
                           key={`${q.id}-s-${q.job_start_date || ''}-${materialOrderByQuote[q.id]?.delivery_date || ''}`}
                           defaultValue={q.job_start_date || ''}
                           disabled={!canEditScopes || !materialOrderByQuote[q.id]?.delivery_date}
                           title={!materialOrderByQuote[q.id]?.delivery_date ? 'Set the delivery date first' : 'Job start date'}
-                          className="text-[11px] border border-input rounded px-1 py-0.5 w-full bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="text-[11px] border border-input rounded px-1 py-0.5 w-full bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed pr-6 [&::-webkit-calendar-picker-indicator]:hidden"
                           onBlur={(e) => {
                             if (e.target.value === (q.job_start_date || '')) return;
                             saveStartDate(q.id, e.target.value);
                           }}
                         />
-                        {savingDate === `start:${q.id}` && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground shrink-0" />}
+                        {savingDate === `start:${q.id}` ? (
+                          <Loader2 className="absolute right-1 w-3.5 h-3.5 animate-spin text-muted-foreground" />
+                        ) : (
+                          <button
+                            type="button"
+                            tabIndex={-1}
+                            disabled={!canEditScopes || !materialOrderByQuote[q.id]?.delivery_date}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              const inp = e.currentTarget.parentNode.querySelector('input');
+                              if (inp?.showPicker) { try { inp.showPicker(); } catch (_) {} }
+                              inp?.focus();
+                            }}
+                            className="absolute right-0.5 inset-y-0.5 flex items-center text-muted-foreground hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed"
+                            title="Pick job start date"
+                          >
+                            <CalendarDays className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                       </div>
                     </td>
 
