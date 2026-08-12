@@ -163,7 +163,7 @@ function CostBreakdown({ quote, services = [] }) {
   );
 }
 
-function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, autoOpenSchedule, isScheduling, initialScheduleTrade }) {
+function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, autoOpenSchedule, isScheduling }) {
   const queryClient = useQueryClient();
 
   const { data: services = [] } = useQuery({
@@ -208,13 +208,12 @@ function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, auto
         suggestedScheduleDate={suggestedScheduleDate}
         autoOpenSchedule={autoOpenSchedule}
         isScheduling={isScheduling}
-        initialScheduleTrade={initialScheduleTrade}
       />
     </>
   );
 }
 
-export default function ScopeSlidePanel({ quote, materialLineItems, onSendGeneralLabour, onClose, autoOpenSchedule = false, initialScheduleTrade }) {
+export default function ScopeSlidePanel({ quote, materialLineItems, onSendGeneralLabour, onClose, autoOpenSchedule = false }) {
   const { user } = useAuth();
   const isScheduling = user?.role === 'scheduling';
   if (!quote) return null;
@@ -262,7 +261,6 @@ export default function ScopeSlidePanel({ quote, materialLineItems, onSendGenera
             onSendGeneralLabour={onSendGeneralLabour}
             autoOpenSchedule={autoOpenSchedule}
             isScheduling={isScheduling}
-            initialScheduleTrade={initialScheduleTrade}
           />
         </div>
       </div>
