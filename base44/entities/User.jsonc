@@ -22,6 +22,10 @@
     "phone": {
       "type": "string"
     },
+    "region": {
+      "type": "string",
+      "description": "Geographic region assigned to this user (used for filtering and lead routing)"
+    },
     "signature": {
       "type": "string"
     },
