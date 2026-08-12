@@ -27,6 +27,7 @@ import InvoiceSubmission from '@/components/contractors/InvoiceSubmission';
 import JobRoughMaterials from '@/components/contractors/JobRoughMaterials';
 import ContractorJobDetail from '@/components/contractors/ContractorJobDetail';
 import ContractorCalendarDrawer from '@/components/contractors/ContractorCalendarDrawer';
+import GanttChart from '@/components/scheduling/GanttChart';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
 const SCOPE_COLORS = {
@@ -393,6 +394,13 @@ export default function ContractorDashboard() {
           >
             <BarChart3 className="w-4 h-4 mr-1" /> Availability
           </Button>
+          <Button
+            variant={mainTab === 'gantt' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setMainTab(t => t === 'gantt' ? 'active' : 'gantt')}
+          >
+            <Calendar className="w-4 h-4 mr-1" /> Schedule Gantt
+          </Button>
         </div>
       </div>
 
@@ -400,6 +408,15 @@ export default function ContractorDashboard() {
         <ContractorAvailability subcontractor={resolvedSubcontractor} />
       ) : mainTab === 'timeline' ? (
         <JobTimeline quotes={quotes} contractorLookupName={contractorLookupName} />
+      ) : mainTab === 'gantt' ? (
+        <Card className="p-4">
+          <div className="flex items-center gap-2 mb-3">
+            <Calendar className="w-4 h-4 text-primary" />
+            <h2 className="text-sm font-semibold">My Scheduled Jobs</h2>
+            <span className="text-xs text-muted-foreground">· booked trade dates only</span>
+          </div>
+          <GanttChart quotes={quotes} />
+        </Card>
       ) : (
         <>
           {/* Invoice Submission */}
