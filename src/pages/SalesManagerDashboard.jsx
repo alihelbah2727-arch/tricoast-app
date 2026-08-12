@@ -233,19 +233,12 @@ export default function SalesManagerDashboard() {
         return s + (r ? (r.commission_paid_1 || 0) + (r.commission_paid_2 || 0) + (r.commission_paid_3 || 0) : 0);
       }, 0);
 
-      // Quotes-per-lead ratio — how many quotes the rep generated from each lead.
-      // Shown in the Leads column as a productivity metric instead of a raw lead count.
-      const quotesPerLead = repLeads.length > 0
-        ? (repQuotes.length / repLeads.length).toFixed(1)
-        : '0.0';
-
       return {
         name: rep.full_name?.split(' ')[0] || rep.email?.split('@')[0] || '?',
         fullName: rep.full_name || rep.email,
         email: rep.email,
         leads: repLeads.length,
         quotes: repQuotes.length,
-        quotesPerLead,
         sold: repSold.length,
         revenue: repRevenue,
         avgDeal,
@@ -528,7 +521,7 @@ export default function SalesManagerDashboard() {
                 <thead className="bg-muted/40">
                   <tr>
                     <th className="text-left px-5 py-3 font-medium text-xs text-muted-foreground">Consultant</th>
-                    <th className="text-right px-4 py-3 font-medium text-xs text-muted-foreground" title="Quotes generated per 1 lead assigned">Quotes / Lead</th>
+                    <th className="text-right px-4 py-3 font-medium text-xs text-muted-foreground">Leads</th>
                     <th className="text-right px-4 py-3 font-medium text-xs text-muted-foreground">Quotes</th>
                     <th className="text-right px-4 py-3 font-medium text-xs text-muted-foreground">Sold</th>
                     <th className="text-right px-4 py-3 font-medium text-xs text-muted-foreground" title="Sold ÷ Quotes (quote-to-close rate)">Close Rate</th>
@@ -549,11 +542,7 @@ export default function SalesManagerDashboard() {
                           {rep.fullName}
                         </button>
                       </td>
-                      <td className="text-right px-4 py-3 text-sm" title={`${rep.quotes} quotes from ${rep.leads} leads`}>
-                        <span className={`font-semibold ${parseFloat(rep.quotesPerLead) >= 1.5 ? 'text-emerald-600' : parseFloat(rep.quotesPerLead) >= 0.8 ? 'text-amber-600' : 'text-red-500'}`}>
-                          {rep.quotesPerLead}×
-                        </span>
-                      </td>
+                      <td className="text-right px-4 py-3 text-sm">{rep.leads}</td>
                       <td className="text-right px-4 py-3 text-sm">{rep.quotes}</td>
                       <td className="text-right px-4 py-3 text-sm font-semibold text-emerald-600">{rep.sold}</td>
                       <td className="text-right px-4 py-3" title={`${rep.sold} sold of ${rep.quotes} quotes`}>
