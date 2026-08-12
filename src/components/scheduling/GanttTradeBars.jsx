@@ -126,6 +126,17 @@ export default function GanttTradeBars({
     }
   };
 
+  const handleDeleteTemplate = async (quoteId, templateId) => {
+    if (!window.confirm('Delete the entire generated schedule for this job? This removes all tasks from this template.')) return;
+    try {
+      const res = await base44.entities.ScheduleTask.deleteMany({ quote_id: quoteId, template_id: templateId });
+      queryClient.invalidateQueries({ queryKey: ['gantt-schedule-tasks'] });
+      toast.success('Schedule deleted');
+    } catch {
+      toast.error('Failed to delete schedule');
+    }
+  };
+
   return (
     <div ref={containerRef} className="relative space-y-1 px-0.5">
       <GanttDependencies trades={trades} windowStart={windowStart} daysVisible={daysVisible} />
@@ -164,7 +175,9 @@ export default function GanttTradeBars({
               canEdit={canEdit && !!tr.taskId}
               taskName={tr.name || tr.trade}
               taskEntityId={tr.taskId ? (rawTasks.find(t => t.task_id === tr.taskId)?.id) : null}
+              templateId={tr.taskId ? (rawTasks.find(t => t.task_id === tr.taskId)?.template_id) : null}
               onDeleteTask={handleDeleteTask}
+              onDeleteTemplate={handleDeleteTemplate}
               onPointerDown={canEdit && tr.taskId ? (e) => startDrag(e, tr) : undefined}
             >
               {label}

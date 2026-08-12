@@ -5,7 +5,7 @@ import { ExternalLink, MapPin, User, Wrench, Calendar, Phone, Trash2 } from 'luc
 import { format } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 
-export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, barStyle, barClass, extraBarClass = '', canEdit = false, taskName, taskEntityId, onDeleteTask, onPointerDown, children }) {
+export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, barStyle, barClass, extraBarClass = '', canEdit = false, taskName, taskEntityId, templateId, onDeleteTask, onDeleteTemplate, onPointerDown, children }) {
   const navigate = useNavigate();
 
   const tradeDates = quote.trade_start_dates || {};
@@ -99,7 +99,7 @@ export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, ba
           )}
 
           {canEdit && taskEntityId && (
-            <div className="p-3 pt-2 border-t">
+            <div className="p-3 pt-2 border-t space-y-2">
               <Button
                 size="sm"
                 variant="outline"
@@ -109,6 +109,17 @@ export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, ba
                 <Trash2 className="w-3.5 h-3.5" />
                 Delete Task{taskName ? `: ${taskName}` : ''}
               </Button>
+              {templateId && (
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  className="w-full h-8 text-xs gap-1.5"
+                  onClick={() => onDeleteTemplate?.(quote.id, templateId)}
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Delete Entire Schedule (Template)
+                </Button>
+              )}
             </div>
           )}
         </div>
