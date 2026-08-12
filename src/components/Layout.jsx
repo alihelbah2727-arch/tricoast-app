@@ -34,6 +34,7 @@ const NAV_GROUPS = [
       { path: '/support-tickets', label: 'Support Tickets', icon: Headphones },
       { path: '/email-logs', label: 'Email Logs', icon: Mail },
       { path: '/settings', label: 'Settings', icon: Settings },
+      { path: '/scheduling-templates', label: 'Scheduling Templates', icon: CalendarClock },
       { path: '/tax-rates', label: 'Tax Rates', icon: DollarSign },
       { path: '/system-docs', label: 'SOPs', icon: BookOpen },
       { path: '/hd-intake', label: 'HD Lead Intake', icon: Webhook },

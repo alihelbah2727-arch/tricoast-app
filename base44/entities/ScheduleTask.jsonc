@@ -1,0 +1,143 @@
+{
+  "name": "ScheduleTask",
+  "type": "object",
+  "description": "A single task in a job's generated construction schedule, snapped to Monday\u2013Friday workdays. Moving a task reschedules its dependents.",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to the Quote this task belongs to"
+    },
+    "template_id": {
+      "type": "string",
+      "description": "Reference to the SchedulingTemplate used to generate this schedule"
+    },
+    "task_id": {
+      "type": "string",
+      "description": "Stable id copied from the template task (e.g. t1)"
+    },
+    "name": {
+      "type": "string"
+    },
+    "trade": {
+      "type": "string",
+      "enum": [
+        "General",
+        "Labour",
+        "Plumbing",
+        "Electrical",
+        "HVAC",
+        "Tile",
+        "Carpentry"
+      ],
+      "default": "General"
+    },
+    "sequence": {
+      "type": "number",
+      "default": 0
+    },
+    "duration_days": {
+      "type": "number",
+      "default": 1
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "end_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "depends_on": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "task_ids this task depends on within the same schedule"
+    },
+    "same_day_with_prev": {
+      "type": "boolean",
+      "default": false
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Not Started",
+        "In Progress",
+        "Completed",
+        "Delayed"
+      ],
+      "default": "Not Started"
+    },
+    "assigned_contractor_name": {
+      "type": "string",
+      "description": "Contractor/subcontractor assigned to this task"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "quote_id",
+    "name"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

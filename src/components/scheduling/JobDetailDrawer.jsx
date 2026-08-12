@@ -6,6 +6,7 @@ import { format, formatDistanceToNow } from 'date-fns';
 import { X, User, Wrench, FileText, DollarSign, CheckCircle2, Clock, Package, CalendarDays, Activity, HardHat, AlertTriangle, ChevronDown, ChevronRight, ShieldCheck, AlertCircle, MessageSquare, Send, Loader2, Image, ExternalLink, PenLine, UserCog, Save, PhoneCall, CalendarClock, Mail, ArrowRight, ClipboardList, KeyRound } from 'lucide-react';
 import TradeContractorAssigner from '@/components/scheduling/TradeContractorAssigner';
 import JobMessagingThread from '@/components/scheduling/JobMessagingThread';
+import JobSchedulePanel from '@/components/scheduling/JobSchedulePanel';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { formatCurrency, computeTradeCosts } from '@/lib/quoteUtils';
@@ -543,6 +544,11 @@ export default function JobDetailDrawer({ quote, onClose }) {
                 })}
               </div>
             )}
+          </Section>
+
+          {/* Construction Schedule (Gantt) */}
+          <Section title="Construction Schedule" icon={CalendarDays} defaultOpen={false}>
+            <JobSchedulePanel quote={quote} onSaved={() => queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] })} />
           </Section>
 
           {/* Pending Scope Reviews */}

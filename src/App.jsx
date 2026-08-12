@@ -38,6 +38,7 @@ import OverduePayments from '@/pages/OverduePayments';
 import PaymentSummary from '@/pages/PaymentSummary';
 import FinancialOperations from '@/pages/FinancialOperations';
 import SchedulingDashboard from '@/pages/SchedulingDashboard';
+import SchedulingTemplates from '@/pages/SchedulingTemplates';
 import MaterialsStatus from '@/pages/MaterialsStatus';
 import SignedContracts from '@/pages/SignedContracts';
 import PaymentAlerts from '@/pages/PaymentAlerts';
@@ -123,6 +124,7 @@ const AuthenticatedApp = () => {
         <Route path="/payment-summary" element={<PaymentSummary />} />
         <Route path="/financial-operations" element={<FinancialOperations />} />
         <Route path="/scheduling" element={<SchedulingDashboard />} />
+        <Route path="/scheduling-templates" element={<SchedulingTemplates />} />
         <Route path="/materials-status" element={<MaterialsStatus />} />
         <Route path="/signed-contracts" element={<SignedContracts />} />
         <Route path="/payment-alerts" element={<PaymentAlerts />} />

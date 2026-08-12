@@ -1,0 +1,262 @@
+import React, { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
+import { RENOVATION_TYPES, TRADES } from '@/lib/scheduleUtils';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { Plus, Trash2, ArrowUp, ArrowDown, Save, Loader2, ListChecks, AlertTriangle } from 'lucide-react';
+import { toast } from 'sonner';
+
+export default function SchedulingTemplates() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const [selectedId, setSelectedId] = useState(null);
+  const [draft, setDraft] = useState(null);
+  const [saving, setSaving] = useState(false);
+
+  const { data: templates = [], isLoading } = useQuery({
+    queryKey: ['scheduling-templates'],
+    queryFn: () => base44.entities.SchedulingTemplate.list(),
+  });
+
+  const isAdmin = user?.role === 'admin';
+
+  const selected = templates.find((t) => t.id === selectedId);
+
+  const startEdit = (tpl) => {
+    setSelectedId(tpl.id);
+    setDraft(JSON.parse(JSON.stringify({ ...tpl, tasks: tpl.tasks || [] })));
+  };
+
+  const newTaskId = () => {
+    const used = new Set((draft?.tasks || []).map((t) => t.task_id));
+    let n = 1;
+    while (used.has(`t${n}`)) n++;
+    return `t${n}`;
+  };
+
+  const updateTask = (idx, patch) => {
+    setDraft((d) => {
+      const tasks = [...d.tasks];
+      tasks[idx] = { ...tasks[idx], ...patch };
+      return { ...d, tasks };
+    });
+  };
+
+  const addTask = () => {
+    setDraft((d) => ({
+      ...d,
+      tasks: [
+        ...d.tasks,
+        {
+          task_id: newTaskId(),
+          name: 'New Task',
+          trade: 'General',
+          duration_days: 1,
+          sequence: d.tasks.length + 1,
+          depends_on: d.tasks.length ? [d.tasks[d.tasks.length - 1].task_id] : [],
+          same_day_with_prev: false,
+        },
+      ],
+    }));
+  };
+
+  const removeTask = (idx) => {
+    setDraft((d) => {
+      const removedId = d.tasks[idx].task_id;
+      const tasks = d.tasks
+        .filter((_, i) => i !== idx)
+        .map((t) => ({ ...t, depends_on: (t.depends_on || []).filter((dep) => dep !== removedId) }))
+        .map((t, i) => ({ ...t, sequence: i + 1 }));
+      return { ...d, tasks };
+    });
+  };
+
+  const moveTask = (idx, dir) => {
+    setDraft((d) => {
+      const tasks = [...d.tasks];
+      const j = idx + dir;
+      if (j < 0 || j >= tasks.length) return d;
+      [tasks[idx], tasks[j]] = [tasks[j], tasks[idx]];
+      return { ...d, tasks: tasks.map((t, i) => ({ ...t, sequence: i + 1 })) };
+    });
+  };
+
+  const toggleDep = (idx, depId) => {
+    setDraft((d) => {
+      const tasks = [...d.tasks];
+      const cur = tasks[idx];
+      const deps = new Set(cur.depends_on || []);
+      if (deps.has(depId)) deps.delete(depId);
+      else deps.add(depId);
+      tasks[idx] = { ...cur, depends_on: Array.from(deps) };
+      return { ...d, tasks };
+    });
+  };
+
+  const patch = (field, value) => setDraft((d) => ({ ...d, [field]: value }));
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      const payload = {
+        name: draft.name,
+        renovation_type: draft.renovation_type,
+        description: draft.description,
+        is_active: draft.is_active !== false,
+        tasks: draft.tasks.map((t, i) => ({
+          task_id: t.task_id,
+          name: t.name,
+          trade: t.trade || 'General',
+          duration_days: Number(t.duration_days) || 1,
+          sequence: i + 1,
+          depends_on: t.depends_on || [],
+          same_day_with_prev: !!t.same_day_with_prev,
+        })),
+      };
+      await base44.entities.SchedulingTemplate.update(draft.id, payload);
+      queryClient.invalidateQueries({ queryKey: ['scheduling-templates'] });
+      toast.success('Template saved');
+    } catch (e) {
+      toast.error('Failed to save template');
+    }
+    setSaving(false);
+  };
+
+  if (!isAdmin) {
+    return (
+      <div className="flex items-center justify-center p-10">
+        <div className="text-center text-muted-foreground flex flex-col items-center gap-2">
+          <AlertTriangle className="w-6 h-6" />
+          <p>Only admins can edit scheduling templates.</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-3">
+        <ListChecks className="w-6 h-6 text-primary" />
+        <div>
+          <h1 className="text-2xl font-bold">Scheduling Templates</h1>
+          <p className="text-sm text-muted-foreground">Define the construction task order, durations, trades, and dependencies for each renovation type.</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        {/* Template list */}
+        <div className="space-y-2">
+          {isLoading && <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />}
+          {templates.map((tpl) => (
+            <button
+              key={tpl.id}
+              onClick={() => startEdit(tpl)}
+              className={`w-full text-left border rounded-lg p-3 transition-colors ${
+                selectedId === tpl.id ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/50'
+              }`}
+            >
+              <p className="font-semibold text-sm">{tpl.name}</p>
+              <p className="text-xs text-muted-foreground">{tpl.renovation_type}</p>
+              <p className="text-xs text-muted-foreground/70 mt-0.5">{tpl.tasks?.length || 0} tasks</p>
+            </button>
+          ))}
+        </div>
+
+        {/* Editor */}
+        <div className="lg:col-span-2">
+          {!draft ? (
+            <div className="border border-dashed rounded-lg p-10 text-center text-muted-foreground text-sm">
+              Select a template to edit its tasks.
+            </div>
+          ) : (
+            <div className="border rounded-lg p-4 space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <Label className="text-xs">Template Name</Label>
+                  <Input value={draft.name} onChange={(e) => patch('name', e.target.value)} />
+                </div>
+                <div>
+                  <Label className="text-xs">Renovation Type</Label>
+                  <select
+                    className="w-full h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                    value={draft.renovation_type}
+                    onChange={(e) => patch('renovation_type', e.target.value)}
+                  >
+                    {RENOVATION_TYPES.map((r) => <option key={r} value={r}>{r}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div>
+                <Label className="text-xs">Description</Label>
+                <Input value={draft.description || ''} onChange={(e) => patch('description', e.target.value)} />
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t">
+                <h3 className="text-sm font-semibold">Tasks ({draft.tasks.length})</h3>
+                <Button size="sm" variant="outline" onClick={addTask} className="h-7 text-xs gap-1">
+                  <Plus className="w-3.5 h-3.5" /> Add Task
+                </Button>
+              </div>
+
+              <div className="space-y-2">
+                {draft.tasks.map((t, idx) => (
+                  <div key={t.task_id} className="border rounded-md p-3 space-y-2 bg-muted/20">
+                    <div className="flex items-start gap-2">
+                      <div className="flex flex-col">
+                        <button onClick={() => moveTask(idx, -1)} className="text-muted-foreground hover:text-foreground" title="Move up"><ArrowUp className="w-3.5 h-3.5" /></button>
+                        <button onClick={() => moveTask(idx, 1)} className="text-muted-foreground hover:text-foreground" title="Move down"><ArrowDown className="w-3.5 h-3.5" /></button>
+                      </div>
+                      <div className="flex-1 grid grid-cols-1 md:grid-cols-12 gap-2">
+                        <Input className="md:col-span-5" value={t.name} onChange={(e) => updateTask(idx, { name: e.target.value })} placeholder="Task name" />
+                        <select className="md:col-span-3 h-9 rounded-md border border-input bg-transparent px-2 text-sm" value={t.trade} onChange={(e) => updateTask(idx, { trade: e.target.value })}>
+                          {TRADES.map((tr) => <option key={tr} value={tr}>{tr}</option>)}
+                        </select>
+                        <Input className="md:col-span-2" type="number" min={1} value={t.duration_days} onChange={(e) => updateTask(idx, { duration_days: Number(e.target.value) })} placeholder="Days" />
+                        <div className="md:col-span-2 flex items-center gap-2">
+                          <Switch checked={!!t.same_day_with_prev} onCheckedChange={(c) => updateTask(idx, { same_day_with_prev: c })} />
+                          <span className="text-xs text-muted-foreground whitespace-nowrap" title="If on, this task may start the same workday its predecessor ends">Same-day</span>
+                        </div>
+                      </div>
+                      <button onClick={() => removeTask(idx)} className="text-red-500 hover:text-red-700 pt-1"><Trash2 className="w-4 h-4" /></button>
+                    </div>
+                    {draft.tasks.length > 1 && (
+                      <div className="pl-7">
+                        <p className="text-[10px] text-muted-foreground mb-1 uppercase">Depends on</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {draft.tasks.filter((o) => o.task_id !== t.task_id).map((o) => (
+                            <button
+                              key={o.task_id}
+                              onClick={() => toggleDep(idx, o.task_id)}
+                              className={`px-1.5 py-0.5 rounded text-[11px] border transition-colors ${
+                                (t.depends_on || []).includes(o.task_id)
+                                  ? 'bg-primary text-primary-foreground border-primary'
+                                  : 'bg-background text-muted-foreground border-border hover:bg-muted'
+                              }`}
+                            >
+                              {o.name}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex justify-end pt-2 border-t">
+                <Button onClick={save} disabled={saving} className="gap-1.5">
+                  {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                  Save Template
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
