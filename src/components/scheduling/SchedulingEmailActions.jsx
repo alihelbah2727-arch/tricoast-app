@@ -1161,12 +1161,12 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
           <Button
             size="sm"
             variant="outline"
-            className={`h-7 px-2 gap-1 text-xs font-medium ${anyCallDone ? 'border-teal-300 text-teal-700 bg-teal-50' : ''}`}
+            className={`h-7 px-2 gap-1 text-xs font-medium ${anyCallDone ? 'border-emerald-300 text-emerald-700 bg-emerald-50' : ''}`}
             disabled={isAnySending}
           >
             {isAnySending
               ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              : <CheckCircle2 className={`w-3.5 h-3.5 ${anyCallDone ? 'text-teal-600' : ''}`} />}
+              : <CheckCircle2 className={`w-3.5 h-3.5 ${anyCallDone ? 'text-emerald-600' : ''}`} />}
             {!compact && 'Actions'}
             <ChevronDown className="w-3 h-3 opacity-60" />
           </Button>
@@ -1186,14 +1186,14 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
                 key={action.key}
                 disabled={action.disabled || isLocked || sending === action.key}
                 onClick={isLocked ? undefined : action.send}
-                className={`text-xs flex items-start gap-2 cursor-pointer h-auto py-2 ${isLocked ? 'opacity-50' : ''} ${action.isCall && action.done ? 'bg-teal-50/60' : action.sent ? 'bg-emerald-50/50' : action.done && !action.isCall ? 'bg-teal-50/40' : ''}`}
+                className={`text-xs flex items-start gap-2 cursor-pointer h-auto py-2 ${isLocked ? 'opacity-50' : ''} ${action.isCall && action.done ? 'bg-emerald-50/60' : action.sent ? 'bg-emerald-50/50' : action.done && !action.isCall ? 'bg-teal-50/40' : ''}`}
                 title={action.lockedBy || action.tooltip}
               >
                 {sending === action.key
                   ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
                   : isLocked
                     ? <Lock className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
-                    : <Icon className={`w-3.5 h-3.5 shrink-0 ${action.isCall ? (action.done ? 'text-teal-600' : 'text-muted-foreground') : action.done ? 'text-teal-600' : action.sent ? 'text-emerald-600' : 'text-muted-foreground'}`} />}
+                    : <Icon className={`w-3.5 h-3.5 shrink-0 ${action.isCall ? (action.done ? 'text-emerald-600' : 'text-muted-foreground') : action.done ? 'text-teal-600' : action.sent ? 'text-emerald-600' : 'text-muted-foreground'}`} />}
                 {action.key === 'send_scope' ? (
                   <div className="flex-1 min-w-0">
                     <span className="font-medium">{action.label}</span>
@@ -1252,7 +1252,7 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
                 )}
                 {!isLocked && action.isCall && (
                   <div className="ml-auto flex flex-col items-end gap-0.5 shrink-0 min-w-0">
-                    <span className={`text-xs px-1.5 py-0.5 rounded whitespace-nowrap ${action.done ? 'text-teal-700 bg-teal-100' : 'text-muted-foreground bg-muted'}`}>
+                    <span className={`text-xs px-1.5 py-0.5 rounded whitespace-nowrap ${action.done ? 'text-emerald-700 bg-emerald-100' : 'text-muted-foreground bg-muted'}`}>
                       {action.done ? 'Done ✓' : 'Action'}
                     </span>
                     {action.done && actionTimestamps[action.key]?.at && (

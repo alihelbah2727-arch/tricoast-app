@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CalendarDays, Loader2, Bell, Package, UserCheck, Trash2, Send, CheckCircle, AlertTriangle, CalendarPlus } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import ScheduleTemplateGenerator from '@/components/scheduling/ScheduleTemplateGenerator';
 import { toast } from 'sonner';
 import { format, subDays } from 'date-fns';
@@ -37,6 +38,7 @@ const TRADE_COLORS = {
 
 export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, suggestedDate, onSaved }) {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
   const [applyAllDate, setApplyAllDate] = useState(suggestedDate || '');
   const [tradeDates, setTradeDates] = useState({});
   const [tradeTimes, setTradeTimes] = useState({});
@@ -133,9 +135,19 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       });
 
       // Auto-check the appropriate scheduling action checkbox
+      const nowIso = new Date().toISOString();
+      const actorName = user?.full_name || user?.email || 'Unknown';
       const scheduleFlags = {};
-      if (dateType === 'tentative') scheduleFlags.called_tentative_start = true;
-      if (dateType === 'confirmed') scheduleFlags.called_confirmed_start = true;
+      if (dateType === 'tentative') {
+        scheduleFlags.called_tentative_start = true;
+        scheduleFlags.called_tentative_start_at = nowIso;
+        scheduleFlags.called_tentative_start_by = actorName;
+      }
+      if (dateType === 'confirmed') {
+        scheduleFlags.called_confirmed_start = true;
+        scheduleFlags.called_confirmed_start_at = nowIso;
+        scheduleFlags.called_confirmed_start_by = actorName;
+      }
 
       // Mirror the Labour start date into the job-level "Job Start Date" field
       // so scheduling doesn't have to set it separately in the job drawer.
