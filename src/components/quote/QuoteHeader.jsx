@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { Save, Eye, ArrowLeft, Loader2, Calculator, GitBranch, FileText, MessageSquare, Package, FileDown, CheckCircle2, BellRing, ClipboardList, EyeOff, Pencil, Check, X } from 'lucide-react';
+import { Save, Eye, ArrowLeft, Loader2, Calculator, GitBranch, FileText, MessageSquare, Package, FileDown, CheckCircle2, BellRing, ClipboardList, EyeOff, Pencil, Check, X, UserCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -137,6 +137,11 @@ export default function QuoteHeader({
         )}
         {!isNew && (
           <>
+            {quote.lead_id && !String(quote.lead_id).startsWith('PL-') && (
+              <Button variant="outline" onClick={() => onNavigate(`/leads?leadId=${quote.lead_id}`)} className="gap-2" title="Open parent lead card">
+                <UserCircle className="w-4 h-4" /> View Lead
+              </Button>
+            )}
             <Button variant="outline" onClick={() => onOpenComments(quote.id, `Quote ${quote.quote_number}`)} className="gap-2">
               <MessageSquare className="w-4 h-4" /> Comments
             </Button>
