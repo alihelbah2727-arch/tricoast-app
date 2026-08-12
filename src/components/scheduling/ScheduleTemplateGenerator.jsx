@@ -7,7 +7,7 @@ import { CalendarPlus, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 
-export default function ScheduleTemplateGenerator({ quote, onSaved }) {
+export default function ScheduleTemplateGenerator({ quote, onSaved, startOverride }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const canEdit = user?.role === 'admin' || user?.role === 'scheduling' || user?.role === 'project_manager';
@@ -28,10 +28,10 @@ export default function ScheduleTemplateGenerator({ quote, onSaved }) {
     if (!templateId && matched) setTemplateId(matched.id);
   }, [matched]);
 
-  const startDate = quote?.job_start_date;
+  const projectStart = startOverride || quote?.job_start_date;
 
   const generate = async () => {
-    if (!startDate) { toast.error('Set a job start date first'); return; }
+    if (!projectStart) { toast.error('Set a start date first'); return; }
     const tpl = templates.find(t => t.id === templateId) || matched;
     if (!tpl) { toast.error('Select a template'); return; }
     setGenerating(true);
@@ -40,7 +40,7 @@ export default function ScheduleTemplateGenerator({ quote, onSaved }) {
       if (existing.length) {
         await base44.entities.ScheduleTask.deleteMany({ quote_id: quote.id });
       }
-      const scheduled = generateSchedule(tpl.tasks || [], startDate);
+      const scheduled = generateSchedule(tpl.tasks || [], projectStart);
       const records = scheduled.map(t => ({
         quote_id: quote.id,
         template_id: tpl.id,
@@ -69,11 +69,11 @@ export default function ScheduleTemplateGenerator({ quote, onSaved }) {
   };
 
   return (
-    <div className="flex items-end gap-2 pt-2 mt-2 border-t">
+    <div className="flex items-end gap-2">
       <div className="flex-1 min-w-0">
-        <label className="text-[10px] text-muted-foreground mb-0.5 block">Generate from Template</label>
+        <label className="text-[10px] text-muted-foreground mb-0.5 block">Template</label>
         <select
-          className="h-7 w-full rounded-md border border-input bg-transparent px-1.5 text-xs"
+          className="h-8 w-full rounded-md border border-input bg-transparent px-2 text-xs"
           value={templateId}
           onChange={e => setTemplateId(e.target.value)}
           disabled={!canEdit}
@@ -84,10 +84,10 @@ export default function ScheduleTemplateGenerator({ quote, onSaved }) {
       </div>
       <Button
         size="sm"
-        className="h-7 text-xs gap-1.5"
+        className="h-8 text-xs gap-1.5 bg-teal-600 hover:bg-teal-700 text-white border-0"
         onClick={generate}
-        disabled={!canEdit || generating || !startDate}
-        title={!startDate ? 'Set a job start date first' : 'Generate construction schedule from template'}
+        disabled={!canEdit || generating || !projectStart}
+        title={!projectStart ? 'Set a start date first' : 'Generate construction schedule from template'}
       >
         {generating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CalendarPlus className="w-3.5 h-3.5" />}
         Generate

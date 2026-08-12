@@ -118,7 +118,7 @@ export default function JobSchedulePanel({ quote, onSaved }) {
   if (!tasks.length) {
     return (
       <p className="text-xs text-muted-foreground italic py-3">
-        No construction schedule yet. Set a <span className="font-medium not-italic">Job Start Date</span> above and click <span className="font-medium not-italic">Generate</span> to build it from a template.
+        No construction schedule generated. Use <span className="font-medium not-italic">Schedule Job Start</span> → <span className="font-medium not-italic">Generate from Template</span> to build it.
       </p>
     );
   }

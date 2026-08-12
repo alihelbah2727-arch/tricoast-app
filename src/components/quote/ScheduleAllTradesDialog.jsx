@@ -5,8 +5,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { CalendarDays, Loader2, Bell, Package, UserCheck, Trash2, Send, CheckCircle, AlertTriangle } from 'lucide-react';
+import { CalendarDays, Loader2, Bell, Package, UserCheck, Trash2, Send, CheckCircle, AlertTriangle, CalendarPlus } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import ScheduleTemplateGenerator from '@/components/scheduling/ScheduleTemplateGenerator';
 import { toast } from 'sonner';
 import { format, subDays } from 'date-fns';
 import { isBlockedDate, getBlockedReason } from '@/lib/canadianHolidays';
@@ -102,6 +103,10 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
   const materialOrderDate = firstTradeDate
     ? format(subDays(new Date(firstTradeDate + 'T12:00:00'), 2), 'MMMM d, yyyy')
     : null;
+
+  // Earliest selected trade date — used to anchor a generated construction schedule
+  const earliestSelectedDate = selectedTrades.map(t => tradeDates[t]).filter(Boolean).sort()[0] || '';
+  const generateStart = earliestSelectedDate || applyAllDate || suggestedDate || '';
 
   const handleSave = async () => {
     if (selectedTrades.length === 0) {
@@ -589,6 +594,19 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
               })}
             </div>
           )}
+
+          {/* Generate construction schedule from template */}
+          <div className="rounded-lg border border-teal-200 bg-teal-50/40 p-3 space-y-2">
+            <p className="text-xs font-semibold text-teal-800 flex items-center gap-1.5">
+              <CalendarPlus className="w-3.5 h-3.5" /> Construction Schedule from Template
+            </p>
+            <p className="text-[11px] text-muted-foreground">
+              {generateStart
+                ? <>Builds the full task-by-task schedule starting <strong>{format(new Date(generateStart + 'T12:00:00'), 'MMM d, yyyy')}</strong>.</>
+                : 'Pick a trade date above, then generate the full task-by-task build schedule.'}
+            </p>
+            <ScheduleTemplateGenerator quote={quote} startOverride={generateStart} onSaved={() => {}} />
+          </div>
 
           {/* Suggested ETA notice */}
           {suggestedDate && (
