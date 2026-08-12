@@ -134,7 +134,7 @@ export default function Layout() {
       <div className="min-h-screen bg-background flex flex-col">
 
         {/* Top Navigation Bar */}
-        <header className="print-hide fixed top-0 left-0 right-0 z-40 bg-secondary text-secondary-foreground shadow-md h-14 flex items-center px-4 gap-2">
+        <header className="print-hide fixed top-0 left-0 right-0 z-40 bg-secondary text-secondary-foreground shadow-md min-h-14 flex items-center px-4 gap-2">
           {/* Logo */}
           <NavLink path="/" className="flex-shrink-0 mr-4 text-left">
             <h1 className="text-lg font-bold tracking-tight whitespace-nowrap">
@@ -143,7 +143,7 @@ export default function Layout() {
           </NavLink>
 
           {/* Desktop Nav Items */}
-          <nav className="hidden lg:flex items-center gap-1 flex-1 min-w-0 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+          <nav className="hidden lg:flex items-center gap-1 flex-1 min-w-0 flex-wrap [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
             {visibleGroups.map((group, idx) => {
               if (group.type === 'link') {
                 const active = location.pathname === group.path;
@@ -287,7 +287,7 @@ export default function Layout() {
         )}
 
         {/* Main content */}
-        <main className="flex-1 pt-14">
+        <main className="flex-1 pt-14 lg:pt-20">
           <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
             {location.pathname !== '/' && !(isUser && location.pathname === '/sales') && location.pathname !== '/scheduling' && !location.pathname.startsWith('/quote/') && (
               <button
