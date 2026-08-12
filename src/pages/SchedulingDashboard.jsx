@@ -377,6 +377,8 @@ export default function SchedulingDashboard() {
   const [viewMode, setViewMode] = useState('p1_verified');
   const [actionFilter, setActionFilter] = useState('all');
   const [viewTab, setViewTab] = useState('list');
+  const [calendarTradeFilter, setCalendarTradeFilter] = useState(null);
+  const openTradeCalendar = (trade) => { setCalendarTradeFilter(trade); setViewTab('calendar'); };
   const [capacityExpanded, setCapacityExpanded] = useState(false);
   const [addOnFilter, setAddOnFilter] = useState(false);
   const [generalLabourSendQuote, setGeneralLabourSendQuote] = useState(null);
@@ -771,7 +773,7 @@ export default function SchedulingDashboard() {
 
           {viewTab === 'calendar' && !loadingQuotes && quotes.length > 0 && (
             <div className="mb-8">
-              <div className="bg-card border rounded-xl p-4"><TradeCalendarView quotes={quotes} /></div>
+              <div className="bg-card border rounded-xl p-4"><TradeCalendarView quotes={quotes} selectedTrade={calendarTradeFilter} onClearTradeFilter={() => setCalendarTradeFilter(null)} /></div>
             </div>
           )}
 
@@ -819,6 +821,7 @@ export default function SchedulingDashboard() {
                   onDetailOpen={(q) => { setDetailAutoSchedule(false); setDetailQuote(q); }}
                   onScopeOpen={(q) => { setScopePanelAutoSchedule(false); setScopePanelQuote(q); }}
                   onScheduleOpen={(q) => { setScopePanelAutoSchedule(true); setScopePanelQuote(q); }}
+                  onOpenTradeCalendar={openTradeCalendar}
                   onSendGeneralLabour={(q) => setGeneralLabourSendQuote(q)}
                   contractors={contractors}
                   quoteReports={quoteReports}
