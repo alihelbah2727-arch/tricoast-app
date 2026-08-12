@@ -53,7 +53,7 @@ function InfoRow({ label, value }) {
   );
 }
 
-export default function JobDetailDrawer({ quote, onClose }) {
+export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
   const quoteId = quote?.id;
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -547,7 +547,7 @@ export default function JobDetailDrawer({ quote, onClose }) {
           </Section>
 
           {/* Construction Schedule (Gantt) */}
-          <Section title="Construction Schedule" icon={CalendarDays} defaultOpen={false}>
+          <Section title="Construction Schedule" icon={CalendarDays} defaultOpen={!!autoOpenSchedule}>
             <JobSchedulePanel quote={quote} onSaved={() => queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] })} />
           </Section>
 

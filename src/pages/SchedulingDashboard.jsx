@@ -381,6 +381,7 @@ export default function SchedulingDashboard() {
   const [addOnFilter, setAddOnFilter] = useState(false);
   const [generalLabourSendQuote, setGeneralLabourSendQuote] = useState(null);
   const [detailQuote, setDetailQuote] = useState(null);
+  const [detailAutoSchedule, setDetailAutoSchedule] = useState(false);
   const [scopePanelQuote, setScopePanelQuote] = useState(null);
   const [scopePanelAutoSchedule, setScopePanelAutoSchedule] = useState(false);
 
@@ -803,7 +804,8 @@ export default function SchedulingDashboard() {
                   canEditScopes={canEditScopes}
                   servicesByQuote={servicesByQuote}
                   onCommentOpen={(id, num) => openComments(id, num)}
-                  onDetailOpen={(q) => setDetailQuote(q)}
+                  onDetailOpen={(q) => { setDetailAutoSchedule(false); setDetailQuote(q); }}
+                  onGenerateSchedule={(q) => { setDetailAutoSchedule(true); setDetailQuote(q); }}
                   onScopeOpen={(q) => { setScopePanelAutoSchedule(false); setScopePanelQuote(q); }}
                   onScheduleOpen={(q) => { setScopePanelAutoSchedule(true); setScopePanelQuote(q); }}
                   onSendGeneralLabour={(q) => setGeneralLabourSendQuote(q)}
@@ -847,7 +849,7 @@ export default function SchedulingDashboard() {
         />
       )}
 
-      {detailQuote && <JobDetailDrawer quote={detailQuote} onClose={() => setDetailQuote(null)} />}
+      {detailQuote && <JobDetailDrawer quote={detailQuote} autoOpenSchedule={detailAutoSchedule} onClose={() => { setDetailAutoSchedule(false); setDetailQuote(null); }} />}
 
       {scopePanelQuote && (
         <ScopeSlidePanel
