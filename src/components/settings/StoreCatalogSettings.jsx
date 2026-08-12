@@ -4,14 +4,18 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Plus, Pencil, Trash2, Store, Search } from 'lucide-react';
 import { toast } from 'sonner';
-import StoreEditForm from '@/components/settings/StoreEditForm';
+
+const EMPTY_FORM = { store_number: '', store_name: '', district: '' };
 
 export default function StoreCatalogSettings() {
   const [search, setSearch] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState(EMPTY_FORM);
   const queryClient = useQueryClient();
 
   const { data: stores = [], isLoading } = useQuery({
@@ -47,11 +51,13 @@ export default function StoreCatalogSettings() {
 
   const openCreate = () => {
     setEditing(null);
+    setForm(EMPTY_FORM);
     setShowForm(true);
   };
 
   const openEdit = (store) => {
     setEditing(store);
+    setForm({ store_number: store.store_number, store_name: store.store_name, district: store.district || '' });
     setShowForm(true);
   };
 
@@ -60,12 +66,12 @@ export default function StoreCatalogSettings() {
     setEditing(null);
   };
 
-  const handleSubmit = (data) => {
-    if (!data.store_number.trim() || !data.store_name.trim()) return;
+  const handleSubmit = () => {
+    if (!form.store_number.trim() || !form.store_name.trim()) return;
     if (editing) {
-      updateMutation.mutate({ id: editing.id, data });
+      updateMutation.mutate({ id: editing.id, data: form });
     } else {
-      createMutation.mutate(data);
+      createMutation.mutate(form);
     }
   };
 
@@ -155,12 +161,51 @@ export default function StoreCatalogSettings() {
       )}
 
       {/* Create / Edit Dialog */}
-      <StoreEditForm
-        open={showForm}
-        onOpenChange={(o) => { if (!o) closeForm(); }}
-        store={editing}
-        onSaved={handleSubmit}
-      />
+      <Dialog open={showForm} onOpenChange={setShowForm}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Store className="w-5 h-5 text-primary" />
+              {editing ? 'Edit Store' : 'Add Store'}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div>
+              <Label>Store Number *</Label>
+              <Input
+                value={form.store_number}
+                onChange={e => setForm(p => ({ ...p, store_number: e.target.value }))}
+                placeholder="e.g. 7003"
+              />
+            </div>
+            <div>
+              <Label>Store Name *</Label>
+              <Input
+                value={form.store_name}
+                onChange={e => setForm(p => ({ ...p, store_name: e.target.value }))}
+                placeholder="e.g. Home Depot Toronto North"
+              />
+            </div>
+            <div>
+              <Label>District</Label>
+              <Input
+                value={form.district}
+                onChange={e => setForm(p => ({ ...p, district: e.target.value }))}
+                placeholder="e.g. GTA North"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={closeForm}>Cancel</Button>
+            <Button
+              onClick={handleSubmit}
+              disabled={!form.store_number.trim() || !form.store_name.trim() || createMutation.isPending || updateMutation.isPending}
+            >
+              {editing ? 'Save Changes' : 'Add Store'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }

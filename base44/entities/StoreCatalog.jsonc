@@ -10,34 +10,6 @@
     },
     "district": {
       "type": "string"
-    },
-    "address": {
-      "type": "string",
-      "description": "Store / location address"
-    },
-    "status": {
-      "type": "string",
-      "enum": [
-        "Active",
-        "Inactive"
-      ],
-      "default": "Active"
-    },
-    "lead_types": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      },
-      "default": [],
-      "description": "Lead types (renovation types / lead categories) this store handles. Drives per-store lead automation routing."
-    },
-    "rep_emails": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      },
-      "default": [],
-      "description": "Emails of the sales reps assigned to receive this store's leads (round-robin by open-lead load)."
     }
   },
   "required": [
