@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -36,6 +36,7 @@ const TRADE_COLORS = {
 };
 
 export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, suggestedDate, onSaved }) {
+  const queryClient = useQueryClient();
   const [applyAllDate, setApplyAllDate] = useState(suggestedDate || '');
   const [tradeDates, setTradeDates] = useState({});
   const [tradeTimes, setTradeTimes] = useState({});
@@ -144,6 +145,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       }
 
       await base44.entities.Quote.update(quote.id, updatePayload);
+      queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
 
       // Assign contractors to service line items for each selected trade
       const contractorUpdates = [];

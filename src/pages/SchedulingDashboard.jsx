@@ -860,7 +860,7 @@ export default function SchedulingDashboard() {
         />
       )}
 
-      {detailQuote && <JobDetailDrawer quote={detailQuote} autoOpenSchedule={detailAutoSchedule} onClose={() => { setDetailAutoSchedule(false); setDetailQuote(null); }} />}
+      {detailQuote && <JobDetailDrawer quote={(quotes.find(q => q.id === detailQuote.id) || detailQuote)} autoOpenSchedule={detailAutoSchedule} onClose={() => { setDetailAutoSchedule(false); setDetailQuote(null); }} />}
 
       {scopePanelQuote && (
         <ScopeSlidePanel
