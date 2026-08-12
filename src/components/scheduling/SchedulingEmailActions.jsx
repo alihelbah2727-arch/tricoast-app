@@ -890,13 +890,6 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
       },
     },
     {
-      key: 'notes',
-      label: `Notes${existingNotes.length > 0 ? ` (${existingNotes.length})` : ''}`,
-      icon: StickyNote,
-      isNotes: true,
-      send: () => setNotesOpen(true),
-    },
-    {
       key: 'ism',
       label: 'Send Email to ISM',
       icon: Mail,
@@ -930,6 +923,13 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
           setSending(null);
         }
       },
+    },
+    {
+      key: 'notes',
+      label: `Notes${existingNotes.length > 0 ? ` (${existingNotes.length})` : ''}`,
+      icon: StickyNote,
+      isNotes: true,
+      send: () => setNotesOpen(true),
     },
   ];
 
