@@ -6,6 +6,7 @@ import { addDays, format, parseISO, startOfDay, differenceInDays, addWeeks, subW
 import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import GanttJobPopover from './GanttJobPopover';
+import GanttDependencies from './GanttDependencies';
 import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
 
 const TRADE_COLORS = {
@@ -46,6 +47,8 @@ function buildRows(quotes, tasksByQuote = {}) {
           address: q.customer_address,
           trade: t.trade || 'General',
           name: t.name,
+          taskId: t.task_id,
+          dependsOn: t.depends_on || [],
           start,
           end,
         };
@@ -293,6 +296,7 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
 
                   {/* Trade bars */}
                   <div className="relative space-y-1 px-0.5">
+                    <GanttDependencies trades={trades} windowStart={windowStart} daysVisible={DAYS_VISIBLE} />
                     {trades.map(tr => {
                       const style = getBarStyle(tr.start, tr.end);
                       if (!style) return null;
