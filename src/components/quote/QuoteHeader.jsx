@@ -90,6 +90,17 @@ export default function QuoteHeader({
           </div>
           <div className="flex items-center gap-2 mt-1 flex-wrap">
             <StatusPill status={quote.status} />
+            {quote.lead_id && !String(quote.lead_id).startsWith('PL-') && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onNavigate(`/leads?leadId=${quote.lead_id}`)}
+                className="gap-1 h-6 px-2 text-xs"
+                title="Open parent lead card"
+              >
+                <UserCircle className="w-3.5 h-3.5" /> View Lead
+              </Button>
+            )}
             {!isNew && (
               <div className={`text-xs font-medium px-2 py-1 rounded transition-all ${
                 autoSaveStatus === 'saving' ? 'text-amber-600 bg-amber-50' :
@@ -137,11 +148,6 @@ export default function QuoteHeader({
         )}
         {!isNew && (
           <>
-            {quote.lead_id && !String(quote.lead_id).startsWith('PL-') && (
-              <Button variant="outline" onClick={() => onNavigate(`/leads?leadId=${quote.lead_id}`)} className="gap-2" title="Open parent lead card">
-                <UserCircle className="w-4 h-4" /> View Lead
-              </Button>
-            )}
             <Button variant="outline" onClick={() => onOpenComments(quote.id, `Quote ${quote.quote_number}`)} className="gap-2">
               <MessageSquare className="w-4 h-4" /> Comments
             </Button>
