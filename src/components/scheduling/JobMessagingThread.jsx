@@ -18,7 +18,7 @@ export default function JobMessagingThread({ quoteId, quoteNumber }) {
   const queryClient = useQueryClient();
   const [text, setText] = useState('');
   const [saving, setSaving] = useState(false);
-  const bottomRef = useRef(null);
+  const scrollRef = useRef(null);
 
   const { data: messages = [], isLoading } = useQuery({
     queryKey: ['job-messages', quoteId],
@@ -28,9 +28,11 @@ export default function JobMessagingThread({ quoteId, quoteNumber }) {
   });
 
   useEffect(() => {
-    if (bottomRef.current) {
-      bottomRef.current.scrollIntoView({ behavior: 'smooth' });
-    }
+    // Scroll only within the thread's own box so opening the drawer
+    // doesn't jump the entire drawer body down to the messages.
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
   }, [messages]);
 
   const handleSend = async () => {
@@ -63,7 +65,7 @@ export default function JobMessagingThread({ quoteId, quoteNumber }) {
       </div>
 
       {/* Messages */}
-      <div className="space-y-2 max-h-64 overflow-y-auto pr-1 py-1 border rounded-xl p-3 bg-muted/20">
+      <div ref={scrollRef} className="space-y-2 max-h-64 overflow-y-auto pr-1 py-1 border rounded-xl p-3 bg-muted/20">
         {isLoading ? (
           <div className="flex justify-center py-4"><Loader2 className="w-4 h-4 animate-spin text-muted-foreground" /></div>
         ) : messages.length === 0 ? (
@@ -88,7 +90,6 @@ export default function JobMessagingThread({ quoteId, quoteNumber }) {
             );
           })
         )}
-        <div ref={bottomRef} />
       </div>
 
       {/* Input */}
