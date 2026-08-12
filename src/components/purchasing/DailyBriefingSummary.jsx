@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
-import { ClipboardList, AlertTriangle, CheckCircle2, Package, TrendingUp, PencilLine } from 'lucide-react';
+import { ClipboardList, AlertTriangle, CheckCircle2, Package, TrendingUp, PencilLine, CalendarClock } from 'lucide-react';
 import { format, isToday, isPast, parseISO } from 'date-fns';
 import BriefingItemsSheet from '@/components/dashboard/BriefingItemsSheet';
 import { computeEditedSoldQuotes } from '@/lib/editedSoldQuotes';
@@ -84,6 +84,23 @@ export default function DailyBriefingSummary() {
 
     const editedSoldQuotes = computeEditedSoldQuotes(soldQuotes, materialLogs);
 
+    // Sold jobs with an upcoming customer delivery date and/or job start date
+    // (today or in the future) — surfaced as a weekly purchasing flag.
+    const pad = n => String(n).padStart(2, '0');
+    const todayStr = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+    const upcomingDates = soldQuotes
+      .filter(q => {
+        const dd = q.customer_delivery_date || '';
+        const sd = q.job_start_date || '';
+        if (!dd && !sd) return false;
+        return dd >= todayStr || sd >= todayStr;
+      })
+      .sort((a, b) => {
+        const ae = a.customer_delivery_date || a.job_start_date || '';
+        const be = b.customer_delivery_date || b.job_start_date || '';
+        return ae.localeCompare(be);
+      });
+
     return {
       stats: {
         totalOrders: soldQuotes.length,
@@ -94,6 +111,7 @@ export default function DailyBriefingSummary() {
         arrivedToday: arrivedToday.length,
         pendingDelivery: pendingDelivery.length,
         editedJobs: editedSoldQuotes.length,
+        upcomingDates: upcomingDates.length,
         topStores,
       },
       itemLists: {
@@ -104,6 +122,7 @@ export default function DailyBriefingSummary() {
         allSoldQuotes: soldQuotes,
         overdueOnline,
         editedSoldQuotes: editedSoldQuotes.map(e => e.quote),
+        upcomingDates,
       },
     };
   }, [quotes, materials, materialOrders, materialLogs, today]);
@@ -172,6 +191,19 @@ export default function DailyBriefingSummary() {
             </div>
             <p className={`text-xl font-bold ${stats.editedJobs > 0 ? 'text-purple-700' : 'text-foreground'}`}>
               {stats.editedJobs} job{stats.editedJobs !== 1 ? 's' : ''}
+            </p>
+          </div>
+
+          <div
+            className={`p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-all ${stats.upcomingDates > 0 ? 'border-amber-200 hover:border-amber-300' : 'hover:border-muted-foreground/30'}`}
+            onClick={() => openSheet('Upcoming Delivery / Start Dates', 'upcomingDates', 'upcomingDates')}
+          >
+            <div className="flex items-center gap-2 mb-1">
+              <CalendarClock className={`w-4 h-4 ${stats.upcomingDates > 0 ? 'text-amber-600' : 'text-muted-foreground'}`} />
+              <span className="text-xs font-medium text-muted-foreground">Upcoming Dates</span>
+            </div>
+            <p className={`text-xl font-bold ${stats.upcomingDates > 0 ? 'text-amber-700' : 'text-foreground'}`}>
+              {stats.upcomingDates} job{stats.upcomingDates !== 1 ? 's' : ''}
             </p>
           </div>
         </div>

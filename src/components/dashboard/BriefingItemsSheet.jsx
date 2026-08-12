@@ -18,7 +18,7 @@ export default function BriefingItemsSheet({ open, onClose, title, items = [], t
   const navigate = useNavigate();
 
   function handleItemClick(item) {
-    if (type === 'quote' || type === 'pendingQuotes' || type === 'newQuotes' || type === 'soldThisWeek' || type === 'pendingApproval') {
+    if (type === 'quote' || type === 'pendingQuotes' || type === 'newQuotes' || type === 'soldThisWeek' || type === 'pendingApproval' || type === 'upcomingDates') {
       navigate(`/quote/${item.id}`);
       onClose();
     } else if (type === 'lead' || type === 'newLeadsToday' || type === 'siteVisitsToday' || type === 'staleLeads' || type === 'inProgressLeads') {
@@ -79,6 +79,12 @@ export default function BriefingItemsSheet({ open, onClose, title, items = [], t
                       )}
                       {item.site_visit_date && <span className="text-xs text-amber-600">Visit: {fmtDate(item.site_visit_date)}</span>}
                       {item.delivery_date && <span className="text-xs text-blue-600">Delivery: {fmtDate(item.delivery_date)}</span>}
+                      {type === 'upcomingDates' && (
+                        <>
+                          {item.customer_delivery_date && <span className="text-xs text-amber-700 font-medium">Cust. Delivery: {fmtDate(item.customer_delivery_date)}</span>}
+                          {item.job_start_date && <span className="text-xs text-teal-700 font-medium">Start: {fmtDate(item.job_start_date)}</span>}
+                        </>
+                      )}
                       {item.renovation_type && <span className="text-xs text-muted-foreground">{item.renovation_type}</span>}
                       {item.region && <span className="text-xs text-muted-foreground">{item.region}</span>}
                       {(item.status === 'Sold' || item.status === 'Sold Paid in Full') && (item.quote_date || item.created_date) && (
