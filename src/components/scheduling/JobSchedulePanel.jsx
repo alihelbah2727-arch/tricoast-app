@@ -1,23 +1,19 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import {
-  generateSchedule,
   rescheduleDownstream,
   formatDate,
   addWorkdays,
   parseDate,
   isWorkday,
-  countWorkdays,
   formatRange,
   STATUS_STYLES,
   TRADE_STYLES,
   STATUS_VALUES,
 } from '@/lib/scheduleUtils';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { CalendarDays, Plus, Loader2, RefreshCw, Clock, User, CalendarCheck, Wrench, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 const TRADE_COLORS = {
@@ -36,12 +32,6 @@ export default function JobSchedulePanel({ quote, onSaved }) {
   const queryClient = useQueryClient();
   const canEdit = user?.role === 'admin' || user?.role === 'scheduling' || user?.role === 'project_manager';
 
-  const { data: templates = [], isLoading: templatesLoading } = useQuery({
-    queryKey: ['scheduling-templates'],
-    queryFn: () => base44.entities.SchedulingTemplate.filter({ is_active: true }),
-    enabled: !!quoteId,
-  });
-
   const { data: tasks = [], isLoading: tasksLoading } = useQuery({
     queryKey: ['job-schedule-tasks', quoteId],
     queryFn: () => base44.entities.ScheduleTask.filter({ quote_id: quoteId }, 'sequence', 100),
@@ -49,19 +39,7 @@ export default function JobSchedulePanel({ quote, onSaved }) {
     placeholderData: [],
   });
 
-  const [genOpen, setGenOpen] = React.useState(false);
-  const [startDate, setStartDate] = React.useState(quote?.job_start_date || '');
-  const [templateId, setTemplateId] = React.useState('');
-  const [generating, setGenerating] = React.useState(false);
-  const [saving, setSaving] = React.useState(false);
-
-  const matchedTemplate = useMemo(() => {
-    return templates.find((t) => t.renovation_type === quote?.renovation_type) || null;
-  }, [templates, quote?.renovation_type]);
-
-  React.useEffect(() => {
-    if (!templateId && matchedTemplate) setTemplateId(matchedTemplate.id);
-  }, [matchedTemplate]);
+  const [saving, setSaving] = useState(false);
 
   const chartSpan = useMemo(() => {
     if (!tasks.length) return null;
@@ -82,47 +60,6 @@ export default function JobSchedulePanel({ quote, onSaved }) {
     return { min, max, days };
   }, [tasks]);
 
-  const generate = async () => {
-    if (!startDate) { toast.error('Pick a project start date'); return; }
-    const tpl = templates.find((t) => t.id === templateId) || matchedTemplate;
-    if (!tpl) { toast.error('Select a template'); return; }
-    setGenerating(true);
-    try {
-      const existing = await base44.entities.ScheduleTask.filter({ quote_id: quoteId });
-      if (existing.length) {
-        await base44.entities.ScheduleTask.deleteMany({ quote_id: quoteId });
-      }
-      const scheduled = generateSchedule(tpl.tasks || [], startDate);
-      const records = scheduled.map((t) => ({
-        quote_id: quoteId,
-        template_id: tpl.id,
-        task_id: t.task_id,
-        name: t.name,
-        trade: t.trade || 'General',
-        sequence: t.sequence || 0,
-        duration_days: t.duration_days || 1,
-        start_date: t.start_date,
-        end_date: t.end_date,
-        depends_on: t.depends_on || [],
-        same_day_with_prev: !!t.same_day_with_prev,
-        status: 'Not Started',
-        assigned_contractor_name: '',
-      }));
-      await base44.entities.ScheduleTask.bulkCreate(records);
-      if (quote?.job_start_date !== startDate) {
-        try { await base44.entities.Quote.update(quoteId, { job_start_date: startDate }); } catch {}
-      }
-      queryClient.invalidateQueries({ queryKey: ['job-schedule-tasks', quoteId] });
-      queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
-      onSaved?.();
-      toast.success(`Schedule generated (${records.length} tasks)`);
-      setGenOpen(false);
-    } catch (e) {
-      toast.error('Failed to generate schedule');
-    }
-    setGenerating(false);
-  };
-
   const updateTaskField = async (task, patch) => {
     setSaving(true);
     try {
@@ -136,7 +73,6 @@ export default function JobSchedulePanel({ quote, onSaved }) {
   };
 
   const handleMove = async (task, field, value) => {
-    // Adjust end_date when duration/start changes, then reschedule downstream
     let updated = { ...task, [field]: value };
     if (field === 'start_date') {
       const s = parseDate(value);
@@ -181,26 +117,9 @@ export default function JobSchedulePanel({ quote, onSaved }) {
 
   if (!tasks.length) {
     return (
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-end gap-3 p-3 border border-dashed rounded-lg bg-muted/20">
-          <div>
-            <label className="text-xs text-muted-foreground flex items-center gap-1 mb-1"><CalendarDays className="w-3 h-3" />Project Start Date</label>
-            <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} disabled={!canEdit} className="h-8 w-44 text-xs" />
-            <p className="text-[10px] text-muted-foreground mt-1">Weekends are skipped; tasks run Mon–Fri.</p>
-          </div>
-          <div>
-            <label className="text-xs text-muted-foreground mb-1 block">Template</label>
-            <select className="h-8 rounded-md border border-input bg-transparent px-2 text-xs" value={templateId} onChange={(e) => setTemplateId(e.target.value)} disabled={!canEdit}>
-              <option value="">{matchedTemplate ? `Matched: ${matchedTemplate.name}` : 'Select…'}</option>
-              {templates.map((t) => <option key={t.id} value={t.id}>{t.name} · {t.renovation_type}</option>)}
-            </select>
-          </div>
-          <Button onClick={generate} disabled={!canEdit || generating || !startDate} size="sm" className="h-8 gap-1.5">
-            {generating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
-            Generate Schedule
-          </Button>
-        </div>
-      </div>
+      <p className="text-xs text-muted-foreground italic py-3">
+        No construction schedule yet. Set a <span className="font-medium not-italic">Job Start Date</span> above and click <span className="font-medium not-italic">Generate</span> to build it from a template.
+      </p>
     );
   }
 
@@ -210,32 +129,8 @@ export default function JobSchedulePanel({ quote, onSaved }) {
         <div className="text-xs text-muted-foreground">
           {tasks.length} tasks · {chartSpan ? `${formatRange(formatDate(chartSpan.min), formatDate(chartSpan.max))}` : ''}
         </div>
-        <div className="flex items-center gap-2">
-          {saving && <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />}
-          <Button onClick={() => setGenOpen((v) => !v)} size="sm" variant="ghost" className="h-7 text-xs gap-1" disabled={!canEdit}>
-            <RefreshCw className="w-3.5 h-3.5" /> Regenerate
-          </Button>
-        </div>
+        {saving && <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />}
       </div>
-
-      {genOpen && (
-        <div className="flex flex-wrap items-end gap-3 p-3 border border-dashed rounded-lg bg-amber-50/40">
-          <div>
-            <label className="text-xs text-muted-foreground flex items-center gap-1 mb-1"><CalendarDays className="w-3 h-3" />New Project Start Date</label>
-            <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} disabled={!canEdit} className="h-8 w-44 text-xs" />
-          </div>
-          <div>
-            <label className="text-xs text-muted-foreground mb-1 block">Template</label>
-            <select className="h-8 rounded-md border border-input bg-transparent px-2 text-xs" value={templateId} onChange={(e) => setTemplateId(e.target.value)} disabled={!canEdit}>
-              {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-            </select>
-          </div>
-          <Button onClick={generate} disabled={!canEdit || generating || !startDate} size="sm" variant="destructive" className="h-8 gap-1.5">
-            <AlertTriangle className="w-3.5 h-3.5" /> Replace Schedule
-          </Button>
-          <span className="text-[11px] text-muted-foreground">This overwrites all current task dates.</span>
-        </div>
-      )}
 
       {/* Gantt table */}
       <div className="border rounded-lg overflow-x-auto">

@@ -7,6 +7,7 @@ import { X, User, Wrench, FileText, DollarSign, CheckCircle2, Clock, Package, Ca
 import TradeContractorAssigner from '@/components/scheduling/TradeContractorAssigner';
 import JobMessagingThread from '@/components/scheduling/JobMessagingThread';
 import JobSchedulePanel from '@/components/scheduling/JobSchedulePanel';
+import ScheduleTemplateGenerator from '@/components/scheduling/ScheduleTemplateGenerator';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { formatCurrency, computeTradeCosts } from '@/lib/quoteUtils';
@@ -544,6 +545,7 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
                 })}
               </div>
             )}
+            <ScheduleTemplateGenerator quote={quote} onSaved={() => queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] })} />
           </Section>
 
           {/* Construction Schedule (Gantt) */}

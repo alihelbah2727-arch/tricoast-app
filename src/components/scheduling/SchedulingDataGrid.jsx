@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import {
   ChevronDown, ChevronRight, CheckCircle2, Clock, AlertTriangle,
   Wrench, User, UserCog, MessageSquare, Eye, HardHat, ArrowUpDown, CalendarCheck, ExternalLink,
-  Package, CalendarClock, CalendarDays, Truck, FileText, ClipboardList, BadgeCheck, Loader2, ShieldAlert, CalendarPlus
+  Package, CalendarClock, CalendarDays, Truck, FileText, ClipboardList, BadgeCheck, Loader2, ShieldAlert
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
@@ -54,7 +54,6 @@ export default function SchedulingDataGrid({
   onSendGeneralLabour,
   onScopeOpen,
   onScheduleOpen,
-  onGenerateSchedule,
   contractors,
   quoteReports = [],
   materialOrders = [],
@@ -511,11 +510,6 @@ export default function SchedulingDataGrid({
                           }
                           return <SchedulingReadinessBadge quote={q} onRefreshed={() => queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] })} />;
                         })()}
-                        {canEditScopes && (
-                          <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-teal-600 hover:text-teal-700 hover:bg-teal-50" title="Generate Schedule from Template" onClick={(e) => { e.stopPropagation(); onGenerateSchedule?.(q); }}>
-                            <CalendarPlus className="w-3.5 h-3.5" />
-                          </Button>
-                        )}
                         {canEditScopes && (
                           <Button size="sm" variant="ghost" className="h-7 w-7 p-0" title="Scope Documents" onClick={(e) => { e.stopPropagation(); onScopeOpen(q); }}>
                             <HardHat className="w-3.5 h-3.5" />

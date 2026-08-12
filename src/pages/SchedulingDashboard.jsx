@@ -805,7 +805,6 @@ export default function SchedulingDashboard() {
                   servicesByQuote={servicesByQuote}
                   onCommentOpen={(id, num) => openComments(id, num)}
                   onDetailOpen={(q) => { setDetailAutoSchedule(false); setDetailQuote(q); }}
-                  onGenerateSchedule={(q) => { setDetailAutoSchedule(true); setDetailQuote(q); }}
                   onScopeOpen={(q) => { setScopePanelAutoSchedule(false); setScopePanelQuote(q); }}
                   onScheduleOpen={(q) => { setScopePanelAutoSchedule(true); setScopePanelQuote(q); }}
                   onSendGeneralLabour={(q) => setGeneralLabourSendQuote(q)}
