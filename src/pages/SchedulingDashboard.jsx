@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   Search, CalendarClock, ChevronDown, ChevronRight,
-  Zap, Droplets, Wind, X, CheckCircle2, Clock,
+  Zap, Droplets, Wind, X, CheckCircle2, Clock, CalendarCheck,
   CalendarDays, Filter, LayoutList, Calendar,
   Package, ShoppingCart, TrendingUp, ArrowRight, Boxes, ExternalLink, Eye, AlertTriangle,
   HardHat, Pencil, Save, Wrench, User, MapPin, MessageSquare, BadgeCheck
@@ -452,6 +452,13 @@ export default function SchedulingDashboard() {
   const needsActionCount = visibleByView.filter(q => !isActioned(q)).length;
   const actionedCount = visibleByView.filter(q => isActioned(q) && !isCompleted(q)).length;
   const completedCount = visibleByView.filter(q => isCompleted(q)).length;
+  // Jobs flagged ready for scheduling but not yet scheduled
+  const isReadyToSchedule = (q) => {
+    if (!q.scheduling_ready) return false;
+    const dates = Object.values(q.trade_start_dates || {}).filter(v => v);
+    return dates.length === 0; // already-scheduled jobs leave the queue
+  };
+  const readyToScheduleCount = visibleByView.filter(q => isReadyToSchedule(q)).length;
 
   const now = new Date();
   const filtered = statusQuotes.filter(q => {
@@ -465,6 +472,7 @@ export default function SchedulingDashboard() {
     const matchAction = actionFilter === 'all' ? true
       : actionFilter === 'needs_action' ? !isActioned(q)
       : actionFilter === 'actioned' ? (isActioned(q) && !isCompleted(q))
+      : actionFilter === 'ready_to_schedule' ? isReadyToSchedule(q)
       : isCompleted(q);
     const matchAssigned = !activeDistricts || activeDistricts.size === 0 || activeDistricts.has(q.district);
     const matchAllSold = viewMode !== 'all_sold' || q.status === 'Sold' || q.status === 'Sold Paid in Full';
@@ -689,6 +697,10 @@ export default function SchedulingDashboard() {
                       <button onClick={() => setActionFilter('needs_action')} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${actionFilter === 'needs_action' ? 'bg-amber-50 border-amber-300 text-amber-800' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}>
                         <Clock className="w-4 h-4" />Needs Action
                         <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${actionFilter === 'needs_action' ? 'bg-amber-200 text-amber-800' : 'bg-muted text-muted-foreground'}`}>{needsActionCount}</span>
+                      </button>
+                      <button onClick={() => setActionFilter('ready_to_schedule')} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${actionFilter === 'ready_to_schedule' ? 'bg-teal-50 border-teal-300 text-teal-800' : 'bg-card border-border text-muted-foreground hover:border-teal-300'}`}>
+                        <CalendarCheck className="w-4 h-4" />Ready to Schedule
+                        <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${actionFilter === 'ready_to_schedule' ? 'bg-teal-200 text-teal-800' : 'bg-muted text-muted-foreground'}`}>{readyToScheduleCount}</span>
                       </button>
                       <button onClick={() => setActionFilter('actioned')} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${actionFilter === 'actioned' ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}>
                         <CheckCircle2 className="w-4 h-4" />Actioned
