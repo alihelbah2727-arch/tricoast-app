@@ -963,80 +963,91 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-base flex items-center gap-2">
-              <Send className="w-4 h-4" /> Send Scope — {quote.quote_number}
+              <Send className="w-4 h-4 text-teal-600" /> Send Scope — {quote.quote_number}
             </DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 py-1">
-            {/* Trade selector */}
-            <div>
-              <Label className="text-xs text-muted-foreground mb-1.5 block">Select Trade</Label>
-              <div className="flex gap-1.5 flex-wrap">
-                {['Labour', 'Plumbing', 'Electrical', 'HVAC'].map(t => (
-                  <button
-                    key={t}
-                    onClick={() => setScopeTrade(t)}
-                    className={`text-xs px-3 py-1.5 rounded-md border font-medium transition-colors ${
-                      scopeTrade === t
-                        ? 'bg-secondary text-secondary-foreground border-secondary'
-                        : 'bg-muted/30 text-muted-foreground border-border hover:bg-muted/60'
-                    }`}
-                  >
-                    {t}
-                    {getTradeItems(scopeServices, scopeLineItems, t).length > 0 && (
-                      <span className="ml-1.5 text-[10px] opacity-60">{getTradeItems(scopeServices, scopeLineItems, t).length}</span>
-                    )}
-                  </button>
-                ))}
+          <div className="space-y-3 py-1 max-h-[68vh] overflow-y-auto pr-1 -mr-1">
+
+            {/* Panel 1 — Trade & Assignment */}
+            <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3">
+              <div className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                <UserCheck className="w-4 h-4 text-muted-foreground" />
+                Trade & Assignment
               </div>
-            </div>
+              {/* Trade selector */}
+              <div>
+                <Label className="text-[11px] text-muted-foreground mb-1.5 block">Select Trade</Label>
+                <div className="flex gap-1.5 flex-wrap">
+                  {['Labour', 'Plumbing', 'Electrical', 'HVAC'].map(t => (
+                    <button
+                      key={t}
+                      onClick={() => setScopeTrade(t)}
+                      className={`text-xs px-2.5 py-1 rounded-md border font-medium transition-colors ${
+                        scopeTrade === t
+                          ? 'bg-secondary text-secondary-foreground border-secondary shadow-sm'
+                          : 'bg-muted/20 text-muted-foreground border-border opacity-40 hover:opacity-70'
+                      }`}
+                    >
+                      {t}
+                      {getTradeItems(scopeServices, scopeLineItems, t).length > 0 && (
+                        <span className="ml-1.5 text-[10px] opacity-60">{getTradeItems(scopeServices, scopeLineItems, t).length}</span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-            {/* Contractor assignment */}
-            <div>
-              <Label className="text-xs text-muted-foreground mb-1.5 flex items-center gap-1">
-                <UserCheck className="w-3 h-3" /> Assign Contractor
-                {savingContractor && <Loader2 className="w-3 h-3 animate-spin ml-1" />}
-              </Label>
-              <select
-                className="w-full text-xs border border-input rounded px-2 py-1.5 bg-transparent focus:outline-none focus:ring-1 focus:ring-ring"
-                value={scopeContractorName}
-                onChange={e => handleAssignScopeContractor(e.target.value)}
-                disabled={savingContractor}
+              {/* Contractor assignment */}
+              <div>
+                <Label className="text-[11px] text-muted-foreground mb-1.5 flex items-center gap-1">
+                  Assign Contractor
+                  {savingContractor && <Loader2 className="w-3 h-3 animate-spin ml-1" />}
+                </Label>
+                <select
+                  className="w-full text-xs border border-input rounded px-2 py-1.5 bg-transparent focus:outline-none focus:ring-1 focus:ring-ring"
+                  value={scopeContractorName}
+                  onChange={e => handleAssignScopeContractor(e.target.value)}
+                  disabled={savingContractor}
+                >
+                  <option value="">— Select contractor —</option>
+                  {tradeContractors.map(c => (
+                    <option key={c.id} value={c.name}>{c.name}{c.email ? ` (${c.email})` : ''}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Email override */}
+              <div>
+                <Label className="text-[11px] text-muted-foreground mb-1.5 block">Recipient Email</Label>
+                <Input
+                  type="email"
+                  placeholder={assignedContractor?.email ? `Default: ${assignedContractor.email}` : 'Recipient email'}
+                  value={scopeEmail}
+                  onChange={e => setScopeEmail(e.target.value)}
+                  className="h-9"
+                />
+              </div>
+
+              {/* Line amounts toggle */}
+              <button
+                onClick={() => setScopeShowLineAmounts(v => !v)}
+                className={`flex items-center gap-1.5 text-xs px-3 py-2 rounded-md border w-full transition-colors ${
+                  scopeShowLineAmounts
+                    ? 'bg-blue-50 text-blue-700 border-blue-300'
+                    : 'bg-muted/30 text-muted-foreground border-border hover:bg-muted/60'
+                }`}
               >
-                <option value="">— Select contractor —</option>
-                {tradeContractors.map(c => (
-                  <option key={c.id} value={c.name}>{c.name}{c.email ? ` (${c.email})` : ''}</option>
-                ))}
-              </select>
+                {scopeShowLineAmounts ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                Line amounts: {scopeShowLineAmounts ? 'Shown' : 'Hidden'}
+              </button>
             </div>
 
-            {/* Email override */}
-            <div>
-              <Label className="text-xs text-muted-foreground mb-1.5 block">Recipient Email</Label>
-              <Input
-                type="email"
-                placeholder={assignedContractor?.email ? `Default: ${assignedContractor.email}` : 'Recipient email'}
-                value={scopeEmail}
-                onChange={e => setScopeEmail(e.target.value)}
-                className="h-9"
-              />
-            </div>
-
-            {/* Line amounts toggle */}
-            <button
-              onClick={() => setScopeShowLineAmounts(v => !v)}
-              className={`flex items-center gap-1.5 text-xs px-3 py-2 rounded-md border w-full transition-colors ${
-                scopeShowLineAmounts
-                  ? 'bg-blue-50 text-blue-700 border-blue-300'
-                  : 'bg-muted/30 text-muted-foreground border-border hover:bg-muted/60'
-              }`}
-            >
-              {scopeShowLineAmounts ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-              Line amounts: {scopeShowLineAmounts ? 'Shown' : 'Hidden'}
-            </button>
-
-            {/* Optional message */}
-            <div>
-              <Label className="text-xs text-muted-foreground mb-1.5 block">Message (optional)</Label>
+            {/* Panel 2 — Message */}
+            <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+              <div className="flex items-center gap-1.5 text-sm font-semibold text-foreground mb-2">
+                <StickyNote className="w-4 h-4 text-muted-foreground" />
+                Message (optional)
+              </div>
               <textarea
                 className="w-full px-3 py-2 rounded-md border border-input bg-background text-sm resize-none focus:outline-none focus:ring-1 focus:ring-ring"
                 rows={3}
@@ -1046,9 +1057,13 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
               />
             </div>
 
-            {/* Version / price mode selection */}
-            <div>
-              <Label className="text-xs text-muted-foreground mb-1.5 block">Select Scope Version to Send</Label>
+            {/* Panel 3 — Scope Version & Attachments */}
+            <div className="rounded-xl border border-teal-200 bg-teal-50/40 p-3.5 space-y-3">
+              <div className="flex items-center gap-1.5 text-sm font-semibold text-teal-800">
+                <Send className="w-4 h-4" />
+                Scope Version to Send
+              </div>
+              <p className="text-[11px] text-muted-foreground -mt-1">Choose a version to email the contractor now.</p>
               <div className="grid gap-2">
                 {SEND_OPTIONS.map(opt => (
                   <Button
@@ -1057,7 +1072,7 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
                     variant="outline"
                     disabled={!!sendingScopeOption || sendingGeneralLabour}
                     onClick={() => handleSendScope(opt)}
-                    className="justify-start gap-2 h-9 text-xs"
+                    className="justify-start gap-2 h-9 text-xs bg-white"
                   >
                     {sendingScopeOption === opt.label
                       ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1066,13 +1081,13 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
                     {sendingScopeOption === opt.label && <span className="ml-auto text-muted-foreground">Sending…</span>}
                   </Button>
                 ))}
-                <div className="border-t pt-2 mt-1 space-y-1.5">
+                <div className="border-t border-teal-200/70 pt-2 mt-1 space-y-1.5">
                   <Button
                     size="sm"
                     variant="outline"
                     disabled={!!sendingScopeOption || sendingGeneralLabour}
                     onClick={handleSendGeneralLabour}
-                    className="justify-start gap-2 h-9 text-xs w-full border-orange-200 text-orange-700 hover:bg-orange-50"
+                    className="justify-start gap-2 h-9 text-xs w-full border-orange-200 text-orange-700 hover:bg-orange-50 bg-white"
                   >
                     {sendingGeneralLabour
                       ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
