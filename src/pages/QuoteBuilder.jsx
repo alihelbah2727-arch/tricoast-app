@@ -426,6 +426,21 @@ export default function QuoteBuilder() {
         base44.entities.Lead.update(quoteData.lead_id, { site_visit_date: report.site_visit_date }).catch(() => {});
       }
 
+      // Sync job access info (buzz code, concierge, lockbox, parking) back to the linked lead
+      // so the lead card reflects edits made in the quote builder
+      if (quoteData.lead_id && !quote.is_private_lead && !String(quoteData.lead_id).startsWith('PL-')) {
+        const accessFields = ['buzz_code', 'has_concierge', 'concierge_info', 'lockbox_code', 'parking_instructions'];
+        const accessUpdate = {};
+        accessFields.forEach(f => {
+          if (quoteData[f] !== undefined && quoteData[f] !== null && quoteData[f] !== '') {
+            accessUpdate[f] = quoteData[f];
+          }
+        });
+        if (Object.keys(accessUpdate).length > 0) {
+          base44.entities.Lead.update(quoteData.lead_id, accessUpdate).catch(() => {});
+        }
+      }
+
       queryClient.invalidateQueries({ queryKey: ['quotes'] });
       queryClient.invalidateQueries({ queryKey: ['quote', quoteId] });
       queryClient.invalidateQueries({ queryKey: ['quoteReport', quoteId] });
