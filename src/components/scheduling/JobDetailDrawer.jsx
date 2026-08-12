@@ -350,8 +350,8 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
             </Section>
           ) : null}
 
-          {/* Financials — hidden from data_admin */}
-          {user?.role !== 'data_admin' && (
+          {/* Financials — hidden from data_admin and consultants */}
+          {user?.role !== 'data_admin' && user?.role !== 'user' && (
           <Section title="Financials" icon={DollarSign} defaultOpen={false}>
             {(() => {
               const computedMgmtFee = quote.management_fee_enabled
