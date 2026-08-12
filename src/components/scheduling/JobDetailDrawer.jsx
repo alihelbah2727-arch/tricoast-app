@@ -65,11 +65,6 @@ export default function JobDetailDrawer({ quote, onClose }) {
   const [deliveryDate, setDeliveryDate] = useState('');
   const [savingDelivery, setSavingDelivery] = useState(false);
 
-  // Sync delivery date from the linked MaterialOrder when it loads
-  useEffect(() => {
-    if (materialOrder) setDeliveryDate(materialOrder.delivery_date || '');
-  }, [materialOrder]);
-
   const { data: services = [] } = useQuery({
     queryKey: ['drawer-services', quoteId],
     queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: quoteId }),
@@ -160,6 +155,11 @@ export default function JobDetailDrawer({ quote, onClose }) {
     },
     enabled: !!quoteId,
   });
+
+  // Sync delivery date from the linked MaterialOrder when it loads
+  useEffect(() => {
+    if (materialOrder) setDeliveryDate(materialOrder.delivery_date || '');
+  }, [materialOrder]);
 
   const { data: escalations = [] } = useQuery({
     queryKey: ['drawer-escalations', quoteId],
