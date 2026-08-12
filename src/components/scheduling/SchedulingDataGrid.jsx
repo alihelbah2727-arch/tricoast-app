@@ -138,6 +138,10 @@ export default function SchedulingDataGrid({
     try {
       await base44.entities.Quote.update(quoteId, { customer_delivery_date: value || null });
       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+      if (value) {
+        try { await base44.functions.invoke('notifyCustomerDeliveryDate', { quoteId, deliveryDate: value }); }
+        catch (e) { /* notification is best-effort */ }
+      }
       toast.success(value ? 'Delivery date saved' : 'Delivery date cleared');
     } catch (e) {
       toast.error('Failed to save delivery date');

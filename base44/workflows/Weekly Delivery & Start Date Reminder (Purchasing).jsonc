@@ -1,0 +1,44 @@
+{
+  "name": "Weekly Delivery & Start Date Reminder (Purchasing)",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 9 * * 1",
+      "one_time_date": null,
+      "timezone": "America/Toronto",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "description": "Every Monday, remind the Purchasing team (po_orderer + admins) of sold jobs with an upcoming customer delivery date and/or job start date, until that date arrives.",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "weekly_delivery_start_reminder",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "send_reminder": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "weeklyDeliveryStartReminder"
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Send weekly delivery/start reminder",
+            "description": "Email purchasing about upcoming delivery & start dates"
+          }
+        }
+      }
+    ]
+  }
+}

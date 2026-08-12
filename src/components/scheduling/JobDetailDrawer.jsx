@@ -478,6 +478,10 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
                     try {
                       await base44.entities.Quote.update(quoteId, { customer_delivery_date: deliveryDate || null });
                       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+                      if (deliveryDate) {
+                        try { await base44.functions.invoke('notifyCustomerDeliveryDate', { quoteId, deliveryDate }); }
+                        catch { /* notification is best-effort */ }
+                      }
                       toast.success(deliveryDate ? 'Delivery date saved' : 'Delivery date cleared');
                     } catch {
                       toast.error('Failed to save delivery date');
