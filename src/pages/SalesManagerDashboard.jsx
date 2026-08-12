@@ -190,8 +190,13 @@ export default function SalesManagerDashboard() {
 
   const repPerformanceData = useMemo(() => {
     return salesReps.map(rep => {
-      // Leads assigned to this rep in the date range
-      const repLeads = filteredLeads.filter(l => l.assigned_to_email === rep.email);
+      // Leads assigned to this rep in the date range — match by email, then fall back
+      // to created_by_id / assigned_to_name so leads without an assigned email still count.
+      const repLeads = filteredLeads.filter(l =>
+        l.assigned_to_email === rep.email ||
+        (rep.id && l.created_by_id === rep.id) ||
+        (rep.full_name && l.assigned_to_name === rep.full_name)
+      );
       // All quotes created for this rep in the date range (excluding Merged/Cancelled).
       // Match fallbacks (created_by_id / sales_rep_name) to keep sold ÷ quotes consistent.
       const repQuotes = filteredQuotes.filter(q =>
