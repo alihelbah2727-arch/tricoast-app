@@ -1,5 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
 import { addDays, format, parseISO, startOfDay, differenceInDays, addWeeks, subWeeks, isToday } from 'date-fns';
 import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -26,29 +28,47 @@ function parseDate(val) {
   try { return startOfDay(parseISO(s.slice(0, 10))); } catch { return null; }
 }
 
-function buildRows(quotes) {
+function buildRows(quotes, tasksByQuote = {}) {
   const rows = [];
   quotes.forEach(q => {
-    const trades = q.trade_start_dates && typeof q.trade_start_dates === 'object'
-      ? Object.entries(q.trade_start_dates)
-      : [];
-
-    if (trades.length === 0) return; // skip quotes with no trade dates
-
-    const projectRows = trades.map(([trade, dateVal]) => {
-      const start = parseDate(dateVal);
-      if (!start) return null;
-      return {
-        id: `${q.id}-${trade}`,
-        quoteId: q.id,
-        quoteNumber: q.quote_number,
-        customer: q.customer_name,
-        address: q.customer_address,
-        trade,
-        start,
-        end: addDays(start, DEFAULT_DURATION_DAYS - 1),
-      };
-    }).filter(Boolean);
+    const taskList = tasksByQuote[q.id] || [];
+    let projectRows;
+    if (taskList.length > 0) {
+      projectRows = taskList.map(t => {
+        const start = parseDate(t.start_date);
+        if (!start) return null;
+        const end = parseDate(t.end_date) || addDays(start, (t.duration_days || 1) - 1);
+        return {
+          id: `${q.id}-task-${t.id}`,
+          quoteId: q.id,
+          quoteNumber: q.quote_number,
+          customer: q.customer_name,
+          address: q.customer_address,
+          trade: t.trade || 'General',
+          name: t.name,
+          start,
+          end,
+        };
+      }).filter(Boolean);
+    } else {
+      const trades = q.trade_start_dates && typeof q.trade_start_dates === 'object'
+        ? Object.entries(q.trade_start_dates)
+        : [];
+      projectRows = trades.map(([trade, dateVal]) => {
+        const start = parseDate(dateVal);
+        if (!start) return null;
+        return {
+          id: `${q.id}-${trade}`,
+          quoteId: q.id,
+          quoteNumber: q.quote_number,
+          customer: q.customer_name,
+          address: q.customer_address,
+          trade,
+          start,
+          end: addDays(start, DEFAULT_DURATION_DAYS - 1),
+        };
+      }).filter(Boolean);
+    }
 
     if (projectRows.length > 0) {
       rows.push({ quote: q, trades: projectRows });
@@ -83,7 +103,32 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
   const windowEnd = addDays(windowStart, DAYS_VISIBLE - 1);
   const days = Array.from({ length: DAYS_VISIBLE }, (_, i) => addDays(windowStart, i));
 
-  const rows = useMemo(() => buildRows(quotes), [quotes]);
+  const quoteIds = useMemo(() => quotes.map(q => q.id), [quotes]);
+  const { data: scheduleTasks = [] } = useQuery({
+    queryKey: ['gantt-schedule-tasks', quoteIds],
+    queryFn: () => base44.entities.ScheduleTask.filter({ quote_id: { $in: quoteIds } }, 'sequence', 2000),
+    enabled: quoteIds.length > 0,
+    staleTime: 60000,
+  });
+  const tasksByQuote = useMemo(() => {
+    const map = {};
+    scheduleTasks.forEach(t => { (map[t.quote_id] = map[t.quote_id] || []).push(t); });
+    return map;
+  }, [scheduleTasks]);
+  const rows = useMemo(() => buildRows(quotes, tasksByQuote), [quotes, tasksByQuote]);
+
+  // Re-anchor the visible window to the earliest bar (incl. generated tasks) once on load
+  const anchoredRef = useRef(false);
+  useEffect(() => {
+    if (anchoredRef.current) return;
+    const allStarts = rows.flatMap(r => r.trades.map(t => t.start.getTime()));
+    if (allStarts.length === 0) return;
+    const earliest = new Date(Math.min(...allStarts));
+    if (earliest < windowStart || earliest > addDays(windowStart, DAYS_VISIBLE - 1)) {
+      setWindowStart(startOfDay(earliest));
+    }
+    anchoredRef.current = true;
+  }, [rows]);
 
   if (rows.length === 0) {
     return (
@@ -262,7 +307,7 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
                             barStyle={style}
                             barClass={colors.bar}
                           >
-                            {quote.customer_name} · {tr.trade}
+                            {quote.customer_name} · {tr.name || tr.trade}
                           </GanttJobPopover>
                         </div>
                       );
