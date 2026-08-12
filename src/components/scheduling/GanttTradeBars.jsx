@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { addDays, format, parseISO, startOfDay } from 'date-fns';
@@ -25,6 +25,25 @@ function parseDate(val) {
   try { return startOfDay(parseISO(s.slice(0, 10))); } catch { return null; }
 }
 
+// Returns the set of bar ids whose [start, end] day-range overlaps another
+// bar's range within the same job (inclusive day overlap = scheduling conflict).
+export function getConflictIds(trades) {
+  const conflict = new Set();
+  for (let i = 0; i < trades.length; i++) {
+    for (let j = i + 1; j < trades.length; j++) {
+      const a = trades[i], b = trades[j];
+      if (!a?.start || !a?.end || !b?.start || !b?.end) continue;
+      const overlapStart = a.start >= b.start ? a.start : b.start;
+      const overlapEnd = a.end <= b.end ? a.end : b.end;
+      if (overlapStart <= overlapEnd) {
+        conflict.add(a.id);
+        conflict.add(b.id);
+      }
+    }
+  }
+  return conflict;
+}
+
 export default function GanttTradeBars({
   quote, trades, windowStart, daysVisible, getBarStyle, rawTasks, canEdit,
   payment1, payment2, poOrdered, contractSigned,
@@ -34,6 +53,7 @@ export default function GanttTradeBars({
   const dragStateRef = useRef(null);
   const [drag, setDrag] = useState(null);
   const today = startOfDay(new Date());
+  const conflictIds = useMemo(() => getConflictIds(trades), [trades]);
 
   const startDrag = (e, tr) => {
     if (!canEdit || !tr.taskId) return;
@@ -111,13 +131,15 @@ export default function GanttTradeBars({
         const colors = TRADE_COLORS[tr.trade] || TRADE_COLORS.General;
         const slipped = !!(tr.startDateStr && (isBlockedDate(tr.startDateStr) || isBlockedDate(tr.endDateStr)));
         const overdue = !!(tr.status && tr.end < today && tr.status !== 'Completed');
+        const conflict = conflictIds.has(tr.id);
         const extraBarClass = [
-          overdue ? 'ring-2 ring-red-500 ring-offset-0' : '',
-          slipped ? 'ring-1 ring-amber-500 ring-offset-0' : '',
+          conflict ? 'ring-2 ring-red-800 ring-offset-0' : '',
+          !conflict && overdue ? 'ring-2 ring-red-500 ring-offset-0' : '',
+          !conflict && slipped ? 'ring-1 ring-amber-500 ring-offset-0' : '',
           drag && drag.taskId === tr.taskId ? 'opacity-90 z-20 cursor-grabbing' : '',
           canEdit && tr.taskId ? 'cursor-grab' : '',
         ].filter(Boolean).join(' ');
-        const label = slipped ? `⚠ ${tr.name || tr.trade}` : (tr.name || tr.trade);
+        const label = conflict ? `⚠ ${tr.name || tr.trade}` : (slipped ? `⚠ ${tr.name || tr.trade}` : (tr.name || tr.trade));
         return (
           <div key={tr.id} className="relative h-5">
             <GanttJobPopover
@@ -126,7 +148,7 @@ export default function GanttTradeBars({
               tradeStart={tr.start}
               tradeEnd={tr.end}
               barStyle={style}
-              barClass={colors.bar}
+              barClass={conflict ? 'bg-red-600' : colors.bar}
               extraBarClass={extraBarClass}
               onPointerDown={canEdit && tr.taskId ? (e) => startDrag(e, tr) : undefined}
             >

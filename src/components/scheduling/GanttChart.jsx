@@ -3,10 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { addDays, format, parseISO, startOfDay, differenceInDays, addWeeks, subWeeks, isToday } from 'date-fns';
-import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ExternalLink, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import GanttTradeBars from './GanttTradeBars';
-import { TRADE_COLORS } from './GanttTradeBars';
+import { TRADE_COLORS, getConflictIds } from './GanttTradeBars';
 import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
 import { isBlockedDate } from '@/lib/canadianHolidays';
 import { useAuth } from '@/lib/AuthContext';
@@ -120,12 +120,15 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
   // Flag counts across all visible rows: overdue tasks + tasks landing on weekends/holidays
   const today = startOfDay(new Date());
   const flagCounts = useMemo(() => {
-    let overdue = 0, slipped = 0;
-    rows.forEach(r => r.trades.forEach(tr => {
-      if (tr.status && tr.end < today && tr.status !== 'Completed') overdue++;
-      if (tr.startDateStr && (isBlockedDate(tr.startDateStr) || isBlockedDate(tr.endDateStr))) slipped++;
-    }));
-    return { overdue, slipped };
+    let overdue = 0, slipped = 0, conflicts = 0;
+    rows.forEach(r => {
+      r.trades.forEach(tr => {
+        if (tr.status && tr.end < today && tr.status !== 'Completed') overdue++;
+        if (tr.startDateStr && (isBlockedDate(tr.startDateStr) || isBlockedDate(tr.endDateStr))) slipped++;
+      });
+      conflicts += getConflictIds(r.trades).size;
+    });
+    return { overdue, slipped, conflicts };
   }, [rows, today]);
 
   // Re-anchor the visible window to the earliest bar (incl. generated tasks) once on load
@@ -205,6 +208,12 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
                 {flagCounts.slipped} on weekend/holiday
               </span>
             )}
+            {flagCounts.conflicts > 0 && (
+              <span className="flex items-center gap-1 text-xs font-medium text-red-700 bg-red-100 px-2 py-0.5 rounded-full">
+                <AlertTriangle className="w-3 h-3" />
+                {flagCounts.conflicts} overlap conflict{flagCounts.conflicts !== 1 ? 's' : ''}
+              </span>
+            )}
             <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => setWindowStart(startOfDay(subWeeks(new Date(), 1)))}>
               Today
             </Button>
@@ -234,6 +243,10 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
           <span className="flex items-center gap-1.5">
             <span className="w-3 h-3 rounded bg-violet-500" />
             <span className="text-muted-foreground">Contract Signed</span>
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded bg-red-600 ring-2 ring-red-800" />
+            <span className="text-muted-foreground">Overlap Conflict</span>
           </span>
         </div>
 
