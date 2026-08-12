@@ -1,11 +1,11 @@
 import React from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
-import { ExternalLink, MapPin, User, Wrench, Calendar, Phone } from 'lucide-react';
+import { ExternalLink, MapPin, User, Wrench, Calendar, Phone, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 
-export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, barStyle, barClass, extraBarClass = '', onPointerDown, children }) {
+export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, barStyle, barClass, extraBarClass = '', canEdit = false, taskName, taskEntityId, onDeleteTask, onPointerDown, children }) {
   const navigate = useNavigate();
 
   const tradeDates = quote.trade_start_dates || {};
@@ -95,6 +95,20 @@ export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, ba
           {quote.notes && (
             <div className="pt-1 border-t">
               <p className="text-muted-foreground italic line-clamp-2">{quote.notes}</p>
+            </div>
+          )}
+
+          {canEdit && taskEntityId && (
+            <div className="p-3 pt-2 border-t">
+              <Button
+                size="sm"
+                variant="outline"
+                className="w-full h-8 text-xs gap-1.5 border-red-300 text-red-600 hover:bg-red-50 hover:text-red-700"
+                onClick={() => onDeleteTask?.(taskEntityId)}
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Delete Task{taskName ? `: ${taskName}` : ''}
+              </Button>
             </div>
           )}
         </div>

@@ -115,6 +115,17 @@ export default function GanttTradeBars({
     }
   };
 
+  const handleDeleteTask = async (taskEntityId) => {
+    if (!window.confirm('Delete this scheduled task? Dependent tasks will not be rescheduled.')) return;
+    try {
+      await base44.entities.ScheduleTask.delete(taskEntityId);
+      queryClient.invalidateQueries({ queryKey: ['gantt-schedule-tasks'] });
+      toast.success('Task deleted');
+    } catch {
+      toast.error('Failed to delete task');
+    }
+  };
+
   return (
     <div ref={containerRef} className="relative space-y-1 px-0.5">
       <GanttDependencies trades={trades} windowStart={windowStart} daysVisible={daysVisible} />
@@ -150,6 +161,10 @@ export default function GanttTradeBars({
               barStyle={style}
               barClass={conflict ? 'bg-red-600' : colors.bar}
               extraBarClass={extraBarClass}
+              canEdit={canEdit && !!tr.taskId}
+              taskName={tr.name || tr.trade}
+              taskEntityId={tr.taskId ? (rawTasks.find(t => t.task_id === tr.taskId)?.id) : null}
+              onDeleteTask={handleDeleteTask}
               onPointerDown={canEdit && tr.taskId ? (e) => startDrag(e, tr) : undefined}
             >
               {label}
