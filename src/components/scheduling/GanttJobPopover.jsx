@@ -5,7 +5,7 @@ import { ExternalLink, MapPin, User, Wrench, Calendar, Phone, Trash2 } from 'luc
 import { format } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 
-export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, barStyle, barClass, extraBarClass = '', canEdit = false, taskName, taskEntityId, templateId, onDeleteTask, onDeleteTemplate, onPointerDown, children }) {
+export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, barStyle, barClass, extraBarClass = '', canEdit = false, taskName, taskEntityId, templateId, taskStatus, onDeleteTask, onDeleteTemplate, onUpdateStatus, onPointerDown, children }) {
   const navigate = useNavigate();
 
   const tradeDates = quote.trade_start_dates || {};
@@ -100,6 +100,31 @@ export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, ba
 
           {canEdit && taskEntityId && (
             <div className="p-3 pt-2 border-t space-y-2">
+              <div className="space-y-1">
+                <p className="text-xs font-semibold text-muted-foreground">Task Status</p>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {['Not Started', 'In Progress', 'Completed', 'Delayed'].map(st => {
+                    const active = (taskStatus || 'Not Started') === st;
+                    const palette = {
+                      'Not Started': active ? 'bg-slate-200 text-slate-700 border-slate-300' : 'bg-transparent text-slate-500 border-border hover:bg-muted',
+                      'In Progress': active ? 'bg-blue-600 text-white border-blue-600' : 'bg-transparent text-blue-600 border-blue-300 hover:bg-blue-50',
+                      'Completed':   active ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-transparent text-emerald-600 border-emerald-300 hover:bg-emerald-50',
+                      'Delayed':     active ? 'bg-amber-600 text-white border-amber-600' : 'bg-transparent text-amber-600 border-amber-300 hover:bg-amber-50',
+                    }[st];
+                    return (
+                      <button
+                        key={st}
+                        type="button"
+                        disabled={active}
+                        className={`h-7 rounded-md border text-xs font-medium transition-colors px-2 disabled:opacity-50 ${palette}`}
+                        onClick={() => onUpdateStatus?.(taskEntityId, st)}
+                      >
+                        {st}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
               <Button
                 size="sm"
                 variant="outline"

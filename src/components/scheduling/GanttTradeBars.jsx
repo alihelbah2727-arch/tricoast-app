@@ -137,6 +137,16 @@ export default function GanttTradeBars({
     }
   };
 
+  const handleUpdateStatus = async (taskEntityId, newStatus) => {
+    try {
+      await base44.entities.ScheduleTask.update(taskEntityId, { status: newStatus });
+      queryClient.invalidateQueries({ queryKey: ['gantt-schedule-tasks'] });
+      toast.success(`Status set to ${newStatus}`);
+    } catch {
+      toast.error('Failed to update status');
+    }
+  };
+
   return (
     <div ref={containerRef} className="relative space-y-1 px-0.5">
       <GanttDependencies trades={trades} windowStart={windowStart} daysVisible={daysVisible} />
@@ -176,8 +186,10 @@ export default function GanttTradeBars({
               taskName={tr.name || tr.trade}
               taskEntityId={tr.taskId ? (rawTasks.find(t => t.task_id === tr.taskId)?.id) : null}
               templateId={tr.taskId ? (rawTasks.find(t => t.task_id === tr.taskId)?.template_id) : null}
+              taskStatus={tr.status || 'Not Started'}
               onDeleteTask={handleDeleteTask}
               onDeleteTemplate={handleDeleteTemplate}
+              onUpdateStatus={handleUpdateStatus}
               onPointerDown={canEdit && tr.taskId ? (e) => startDrag(e, tr) : undefined}
             >
               {label}
