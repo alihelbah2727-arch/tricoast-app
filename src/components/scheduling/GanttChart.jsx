@@ -307,7 +307,7 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
                             barStyle={style}
                             barClass={colors.bar}
                           >
-                            {quote.customer_name} · {tr.name || tr.trade}
+                            {tr.name || tr.trade}
                           </GanttJobPopover>
                         </div>
                       );
