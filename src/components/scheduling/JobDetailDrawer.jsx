@@ -66,6 +66,15 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
   const [deliveryDate, setDeliveryDate] = useState(quote?.customer_delivery_date || '');
   const [savingDelivery, setSavingDelivery] = useState(false);
 
+  // Keep local scheduling fields in sync when the live quote prop updates
+  // (e.g. after "Schedule Job Start" sets job_start_date on the server).
+  useEffect(() => {
+    if (!savingJobStart) setJobStartDate(quote?.job_start_date || '');
+  }, [quote?.job_start_date, savingJobStart]);
+  useEffect(() => {
+    if (!savingDelivery) setDeliveryDate(quote?.customer_delivery_date || '');
+  }, [quote?.customer_delivery_date, savingDelivery]);
+
   const { data: services = [] } = useQuery({
     queryKey: ['drawer-services', quoteId],
     queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: quoteId }),
