@@ -210,7 +210,7 @@ export default function SchedulingDataGrid({
 
   const SortTh = ({ col, label, className = '' }) => (
     <th
-      className={`px-3 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer select-none hover:text-foreground whitespace-nowrap ${className}`}
+      className={`px-2 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer select-none hover:text-foreground whitespace-nowrap ${className}`}
       onClick={() => toggleSort(col)}
     >
       <span className="flex items-center gap-1">
@@ -230,11 +230,15 @@ export default function SchedulingDataGrid({
               <SortTh col="quote_number" label="Quote / Job" />
               <SortTh col="customer_name" label="Customer" />
               <SortTh col="urgency" label="Priority" />
-              <th className="px-3 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Status</th>
-              <th className="px-3 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">Materials</th>
-              <th className="px-3 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap flex items-center gap-1"><CalendarClock className="w-3 h-3" />Deliv.</th>
-              <th className="px-3 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap flex items-center gap-1"><CalendarCheck className="w-3 h-3" />Start</th>
-              <th className="px-3 py-2.5 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider">Actions</th>
+              <th className="px-2 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Status</th>
+              <th className="px-2 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">Materials</th>
+              <th className="px-1 py-2.5 text-center text-[10px] font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">
+                <span className="flex flex-col items-center leading-none gap-0.5"><CalendarClock className="w-3 h-3" />Deliv.</span>
+              </th>
+              <th className="px-1 py-2.5 text-center text-[10px] font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">
+                <span className="flex flex-col items-center leading-none gap-0.5"><CalendarCheck className="w-3 h-3" />Start</span>
+              </th>
+              <th className="px-2 py-2.5 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -268,8 +272,8 @@ export default function SchedulingDataGrid({
                     </td>
 
                     {/* Quote / Job # */}
-                    <td className="px-3 py-3">
-                      <div className="flex flex-col gap-0.5 min-w-[120px]">
+                    <td className="px-2 py-2">
+                      <div className="flex flex-col gap-0.5 min-w-[100px]">
                         <span className="font-mono text-xs font-semibold text-primary flex items-center gap-1.5">
                           {q.status === 'Sold' || q.status === 'Sold Paid in Full' ? 'Job' : 'Quote'} {q.quote_number || '—'}
                           <AddOnTypeBadge quote={q} />
@@ -283,7 +287,7 @@ export default function SchedulingDataGrid({
                     </td>
 
                     {/* Customer */}
-                    <td className="px-3 py-3">
+                    <td className="px-2 py-2">
                       <div className="flex flex-col gap-0.5">
                         <span className="font-medium text-foreground flex items-center gap-1.5">
                           {q.customer_name}
@@ -306,7 +310,7 @@ export default function SchedulingDataGrid({
                     </td>
 
                     {/* Priority / Urgency */}
-                    <td className="px-3 py-3">
+                    <td className="px-2 py-2">
                       {urgency ? (
                         <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-medium ${urgency.color}`}>
                           {urgency.emoji} {urgency.label}
@@ -321,7 +325,7 @@ export default function SchedulingDataGrid({
                     </td>
 
                     {/* Status */}
-                    <td className="px-3 py-3">
+                    <td className="px-2 py-2">
                       <div className="flex flex-col gap-1">
                         <StatusPill status={q.status} />
                         {p1Known && (
@@ -358,7 +362,7 @@ export default function SchedulingDataGrid({
                     </td>
 
                     {/* Materials ETA */}
-                    <td className="px-3 py-3">
+                    <td className="px-2 py-2">
                       {!hasOnlineMaterials ? (
                         <span className="text-xs text-muted-foreground/40">—</span>
                       ) : allEtaEntered ? (
@@ -384,41 +388,41 @@ export default function SchedulingDataGrid({
                     </td>
 
                     {/* Delivery Date */}
-                    <td className="px-3 py-3" onClick={e => e.stopPropagation()}>
-                      <div className="flex items-center gap-1 min-w-[110px]">
+                    <td className="px-1 py-2" onClick={e => e.stopPropagation()}>
+                      <div className="flex items-center justify-center w-[104px]">
                         <input
                           type="date"
                           key={`${q.id}-d-${materialOrderByQuote[q.id]?.delivery_date || ''}`}
                           defaultValue={materialOrderByQuote[q.id]?.delivery_date || ''}
                           disabled={!canEditScopes || !materialOrderByQuote[q.id]}
                           title={!materialOrderByQuote[q.id] ? 'Create a material order first to set a delivery date' : 'Expected delivery date'}
-                          className="text-xs border border-input rounded px-1.5 py-1 bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="text-[11px] border border-input rounded px-1 py-0.5 w-full bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed"
                           onBlur={(e) => {
                             const mo = materialOrderByQuote[q.id];
                             if (!mo || e.target.value === (mo.delivery_date || '')) return;
                             saveDeliveryDate(q.id, e.target.value);
                           }}
                         />
-                        {savingDate === `deliver:${q.id}` && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
+                        {savingDate === `deliver:${q.id}` && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground shrink-0" />}
                       </div>
                     </td>
 
                     {/* Job Start Date */}
-                    <td className="px-3 py-3" onClick={e => e.stopPropagation()}>
-                      <div className="flex items-center gap-1 min-w-[110px]">
+                    <td className="px-1 py-2" onClick={e => e.stopPropagation()}>
+                      <div className="flex items-center justify-center w-[104px]">
                         <input
                           type="date"
                           key={`${q.id}-s-${q.job_start_date || ''}-${materialOrderByQuote[q.id]?.delivery_date || ''}`}
                           defaultValue={q.job_start_date || ''}
                           disabled={!canEditScopes || !materialOrderByQuote[q.id]?.delivery_date}
                           title={!materialOrderByQuote[q.id]?.delivery_date ? 'Set the delivery date first' : 'Job start date'}
-                          className="text-xs border border-input rounded px-1.5 py-1 bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="text-[11px] border border-input rounded px-1 py-0.5 w-full bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed"
                           onBlur={(e) => {
                             if (e.target.value === (q.job_start_date || '')) return;
                             saveStartDate(q.id, e.target.value);
                           }}
                         />
-                        {savingDate === `start:${q.id}` && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
+                        {savingDate === `start:${q.id}` && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground shrink-0" />}
                       </div>
                     </td>
 
