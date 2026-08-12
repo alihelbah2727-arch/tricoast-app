@@ -107,6 +107,7 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
   const queryClient = useQueryClient();
 
   const sentTrades = quote.scope_sent_trades || [];
+  const sentVersions = quote.scope_sent_versions || {};
 
   const { data: ismSettings = [] } = useQuery({
     queryKey: ['appSettings', ISM_SETTING_KEY],
@@ -280,7 +281,7 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
       });
       if (res.data?.success) {
         toast.success(`${scopeTrade} scope sent to ${toEmail}`);
-        markScopeTradeSent(scopeTrade);
+        markScopeTradeSent(scopeTrade, option.label, toEmail);
         setScopeEmail('');
         setSendScopeOpen(false);
       } else {
@@ -321,7 +322,7 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
       });
       if (res.data?.success) {
         toast.success(`General Labour scope sent to ${toEmail}`);
-        markScopeTradeSent('Labour');
+        markScopeTradeSent('Labour', 'General Labour', toEmail);
         setScopeEmail('');
         setSendScopeOpen(false);
       } else {
@@ -331,11 +332,16 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
     finally { setSendingGeneralLabour(false); }
   };
 
-  const markScopeTradeSent = async (tradeName) => {
+  const markScopeTradeSent = async (tradeName, optionLabel, sentTo) => {
     try {
       const current = new Set(sentTrades);
       current.add(tradeName);
-      await base44.entities.Quote.update(quote.id, { scope_sent_trades: Array.from(current) });
+      const versions = { ...(quote.scope_sent_versions || {}) };
+      versions[tradeName] = { option: optionLabel || '', sent_at: new Date().toISOString(), sent_to: sentTo || '' };
+      await base44.entities.Quote.update(quote.id, {
+        scope_sent_trades: Array.from(current),
+        scope_sent_versions: versions,
+      });
       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
       queryClient.invalidateQueries({ queryKey: ['quote', quote.id] });
     } catch (e) {
@@ -1195,20 +1201,27 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
                         <span className="text-[10px] text-muted-foreground">No trade scope items</span>
                       ) : expectedTrades.map(t => {
                         const isSent = sentTrades.includes(t);
+                        const v = sentVersions[t];
                         return (
                           <button
                             key={t}
                             type="button"
                             disabled={isLocked}
+                            title={isSent && v ? `${v.option || 'Sent'}${v.sent_to ? ' → ' + v.sent_to : ''}${v.sent_at ? ' · ' + new Date(v.sent_at).toLocaleString() : ''}` : `Send ${t} scope`}
                             onClick={(e) => {
                               e.stopPropagation();
                               if (isLocked) return;
                               setScopeTrade(t);
                               setSendScopeOpen(true);
                             }}
-                            className={`text-[10px] px-1.5 py-0.5 rounded font-medium transition-colors disabled:opacity-50 ${isSent ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-muted text-muted-foreground hover:bg-muted/70'}`}
+                            className={`text-[10px] px-1.5 py-0.5 rounded font-medium transition-colors disabled:opacity-50 flex flex-col items-start leading-tight ${isSent ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-muted text-muted-foreground hover:bg-muted/70'}`}
                           >
-                            {isSent ? '✓ ' : ''}{t}
+                            <span>{isSent ? '✓ ' : ''}{t}</span>
+                            {isSent && v && (
+                              <span className="text-[9px] font-normal opacity-80">
+                                {v.option ? `${v.option} · ` : ''}{v.sent_at ? new Date(v.sent_at).toLocaleDateString() : ''}
+                              </span>
+                            )}
                           </button>
                         );
                       })}

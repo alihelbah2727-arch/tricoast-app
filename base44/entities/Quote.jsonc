@@ -564,6 +564,26 @@
       "default": [],
       "description": "Trade names whose scope of work has already been emailed to a contractor from the scheduling Send Scope action. Drives the green per-trade status in the scheduling actions menu."
     },
+    "scope_sent_versions": {
+      "type": "object",
+      "default": {},
+      "description": "Per-trade record of the most recent scope send: { trade: { option, sent_at, sent_to } }. Drives the version + date highlight on the per-trade scope chips.",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "option": {
+            "type": "string"
+          },
+          "sent_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sent_to": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "called_customer": {
       "type": "boolean",
       "default": false,
