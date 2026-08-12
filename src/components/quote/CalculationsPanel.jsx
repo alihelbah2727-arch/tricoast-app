@@ -116,12 +116,13 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
             <p className="text-xs font-semibold text-muted-foreground">Condo Site Access</p>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <Label className="text-[10px] text-muted-foreground">Buzz Code</Label>
+                <Label className="text-[10px] text-muted-foreground">Buzz Code <span className="text-destructive">*</span></Label>
                 <Input
                   value={quote.buzz_code || ''}
                   onChange={e => !readOnly && setQuote(p => ({ ...p, buzz_code: e.target.value }))}
                   placeholder="e.g. 1234"
                   className="h-8 text-xs"
+                  required
                   disabled={readOnly}
                 />
               </div>
@@ -139,12 +140,13 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
             </div>
             {quote.has_concierge && (
               <div>
-                <Label className="text-[10px] text-muted-foreground">Concierge Info</Label>
+                <Label className="text-[10px] text-muted-foreground">Concierge Info <span className="text-destructive">*</span></Label>
                 <Input
                   value={quote.concierge_info || ''}
                   onChange={e => !readOnly && setQuote(p => ({ ...p, concierge_info: e.target.value }))}
                   placeholder="Name, phone, hours..."
                   className="h-8 text-xs"
+                  required
                   disabled={readOnly}
                 />
               </div>
