@@ -556,6 +556,14 @@
       "type": "boolean",
       "default": false
     },
+    "scope_sent_trades": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Trade names whose scope of work has already been emailed to a contractor from the scheduling Send Scope action. Drives the green per-trade status in the scheduling actions menu."
+    },
     "called_customer": {
       "type": "boolean",
       "default": false,

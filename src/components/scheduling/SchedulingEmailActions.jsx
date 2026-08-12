@@ -100,10 +100,13 @@ function buildIsmEmailBody(weekQuotes, weekLabel) {
 }
 
 const ISM_SETTING_KEY = 'ism_email_recipients';
+const SCOPE_TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
 export default function SchedulingEmailActions({ quote, allQuotes = [], compact = false, onScheduleOpen }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+
+  const sentTrades = quote.scope_sent_trades || [];
 
   const { data: ismSettings = [] } = useQuery({
     queryKey: ['appSettings', ISM_SETTING_KEY],
@@ -270,6 +273,7 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
       });
       if (res.data?.success) {
         toast.success(`${scopeTrade} scope sent to ${toEmail}`);
+        markScopeTradeSent(scopeTrade);
         setScopeEmail('');
         setSendScopeOpen(false);
       } else {
@@ -306,6 +310,7 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
       });
       if (res.data?.success) {
         toast.success(`General Labour scope sent to ${toEmail}`);
+        markScopeTradeSent('Labour');
         setScopeEmail('');
         setSendScopeOpen(false);
       } else {
@@ -313,6 +318,18 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
       }
     } catch { toast.error('Failed to send general labour scope'); }
     finally { setSendingGeneralLabour(false); }
+  };
+
+  const markScopeTradeSent = async (tradeName) => {
+    try {
+      const current = new Set(sentTrades);
+      current.add(tradeName);
+      await base44.entities.Quote.update(quote.id, { scope_sent_trades: Array.from(current) });
+      queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+      queryClient.invalidateQueries({ queryKey: ['quote', quote.id] });
+    } catch (e) {
+      console.error('Failed to record scope send', e);
+    }
   };
 
   const existingNotes = quote.scheduling_notes || [];
@@ -618,6 +635,7 @@ Email: admin@tricoastrenos.com<br/>
       key: 'send_scope',
       label: 'Send Scope to Contractor',
       icon: FileText,
+      sent: sentTrades.length > 0,
       lockedBy: !tentativeDone ? 'Complete "Contact Customer — Tentative Start Date" first' : null,
       send: () => setSendScopeOpen(true),
     },
@@ -1153,9 +1171,25 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
                   : isLocked
                     ? <Lock className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
                     : <Icon className={`w-3.5 h-3.5 shrink-0 ${action.isCall ? (action.done ? 'text-teal-600' : 'text-muted-foreground') : action.done ? 'text-teal-600' : action.sent ? 'text-emerald-600' : 'text-muted-foreground'}`} />}
+                {action.key === 'send_scope' ? (
+                  <div className="flex-1 min-w-0">
+                    <span className="font-medium">{action.label}</span>
+                    <div className="flex flex-wrap gap-1 mt-1">
+                      {SCOPE_TRADES.map(t => {
+                        const isSent = sentTrades.includes(t);
+                        return (
+                          <span key={t} className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${isSent ? 'bg-emerald-100 text-emerald-700' : 'bg-muted text-muted-foreground'}`}>
+                            {isSent ? '✓ ' : ''}{t}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
                 <span className={action.isCall && action.done ? 'line-through text-muted-foreground' : action.sent ? 'line-through text-muted-foreground' : action.isCall ? 'font-medium' : 'font-medium'}>
                   {action.label}
                 </span>
+                )}
                 {isLocked && (
                   <span className="ml-auto text-xs px-1.5 py-0.5 rounded text-amber-700 bg-amber-100">Locked</span>
                 )}
