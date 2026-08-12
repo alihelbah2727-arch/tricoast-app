@@ -1230,7 +1230,11 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
                             </span>
                             {isSent && latest && (
                               <span className="text-[9px] font-normal opacity-80">
-                                {latest.option ? `${latest.option} · ` : ''}{latest.sent_at ? new Date(latest.sent_at).toLocaleDateString() : ''}
+                                {(() => {
+                                  const seen = [];
+                                  sentList.forEach(s => { const o = s.option || 'Sent'; if (!seen.includes(o)) seen.push(o); });
+                                  return `${seen.join(' + ')}${latest.sent_at ? ' · ' + new Date(latest.sent_at).toLocaleDateString() : ''}`;
+                                })()}
                               </span>
                             )}
                           </button>
