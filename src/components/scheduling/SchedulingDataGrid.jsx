@@ -410,7 +410,7 @@ export default function SchedulingDataGrid({
                           defaultValue={materialOrderByQuote[q.id]?.delivery_date || ''}
                           disabled={!canEditScopes}
                           title="Expected delivery date"
-                          className="text-[11px] border border-input rounded px-1 py-0.5 w-full bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed pr-6 [&::-webkit-calendar-picker-indicator]:hidden"
+                          className="text-[11px] border border-input rounded px-1 py-0.5 w-full bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed"
                           onChange={(e) => {
                             const existing = materialOrderByQuote[q.id]?.delivery_date || '';
                             if (e.target.value && e.target.value !== existing) saveDeliveryDate(q.id, e.target.value);
@@ -421,24 +421,8 @@ export default function SchedulingDataGrid({
                             saveDeliveryDate(q.id, e.target.value);
                           }}
                         />
-                        {savingDate === `deliver:${q.id}` ? (
-                          <Loader2 className="absolute right-1 w-3.5 h-3.5 animate-spin text-muted-foreground" />
-                        ) : (
-                          <button
-                            type="button"
-                            tabIndex={-1}
-                            disabled={!canEditScopes}
-                            onClick={(e) => {
-                              e.preventDefault();
-                              const inp = e.currentTarget.parentNode.querySelector('input');
-                              if (inp?.showPicker) { try { inp.showPicker(); } catch (_) {} }
-                              inp?.focus();
-                            }}
-                            className="absolute right-0.5 inset-y-0.5 flex items-center text-muted-foreground hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed"
-                            title="Pick delivery date"
-                          >
-                            <CalendarDays className="w-3.5 h-3.5" />
-                          </button>
+                        {savingDate === `deliver:${q.id}` && (
+                          <Loader2 className="absolute right-1 w-3.5 h-3.5 animate-spin text-muted-foreground pointer-events-none" />
                         )}
                       </div>
                     </td>
@@ -452,7 +436,7 @@ export default function SchedulingDataGrid({
                           defaultValue={q.job_start_date || ''}
                           disabled={!canEditScopes || !materialOrderByQuote[q.id]?.delivery_date}
                           title={!materialOrderByQuote[q.id]?.delivery_date ? 'Set the delivery date first' : 'Job start date'}
-                          className="text-[11px] border border-input rounded px-1 py-0.5 w-full bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed pr-6 [&::-webkit-calendar-picker-indicator]:hidden"
+                          className="text-[11px] border border-input rounded px-1 py-0.5 w-full bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed"
                           onChange={(e) => {
                             if (e.target.value && e.target.value !== (q.job_start_date || '')) saveStartDate(q.id, e.target.value);
                           }}
@@ -461,24 +445,8 @@ export default function SchedulingDataGrid({
                             saveStartDate(q.id, e.target.value);
                           }}
                         />
-                        {savingDate === `start:${q.id}` ? (
-                          <Loader2 className="absolute right-1 w-3.5 h-3.5 animate-spin text-muted-foreground" />
-                        ) : (
-                          <button
-                            type="button"
-                            tabIndex={-1}
-                            disabled={!canEditScopes || !materialOrderByQuote[q.id]?.delivery_date}
-                            onClick={(e) => {
-                              e.preventDefault();
-                              const inp = e.currentTarget.parentNode.querySelector('input');
-                              if (inp?.showPicker) { try { inp.showPicker(); } catch (_) {} }
-                              inp?.focus();
-                            }}
-                            className="absolute right-0.5 inset-y-0.5 flex items-center text-muted-foreground hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed"
-                            title="Pick job start date"
-                          >
-                            <CalendarDays className="w-3.5 h-3.5" />
-                          </button>
+                        {savingDate === `start:${q.id}` && (
+                          <Loader2 className="absolute right-1 w-3.5 h-3.5 animate-spin text-muted-foreground pointer-events-none" />
                         )}
                       </div>
                     </td>
