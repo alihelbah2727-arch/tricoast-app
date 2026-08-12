@@ -63,18 +63,6 @@ export default function JobSchedulePanel({ quote, onSaved }) {
     if (!templateId && matchedTemplate) setTemplateId(matchedTemplate.id);
   }, [matchedTemplate]);
 
-  // Auto-generate the schedule when a matched template exists and a start date is present,
-  // so the Gantt fills as soon as the date is entered (no manual button click required).
-  const autoGenRan = React.useRef(false);
-  React.useEffect(() => {
-    if (autoGenRan.current) return;
-    if (tasks.length > 0) return;
-    if (!startDate || !matchedTemplate || generating) return;
-    autoGenRan.current = true;
-    generate(startDate, matchedTemplate.id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [matchedTemplate, startDate, tasks.length, generating]);
-
   const chartSpan = useMemo(() => {
     if (!tasks.length) return null;
     let min = null, max = null;
@@ -94,10 +82,9 @@ export default function JobSchedulePanel({ quote, onSaved }) {
     return { min, max, days };
   }, [tasks]);
 
-  const generate = async (overrideStart, overrideTemplateId) => {
-    const s = overrideStart || startDate;
-    if (!s) { toast.error('Pick a project start date'); return; }
-    const tpl = templates.find((t) => t.id === (overrideTemplateId || templateId)) || matchedTemplate;
+  const generate = async () => {
+    if (!startDate) { toast.error('Pick a project start date'); return; }
+    const tpl = templates.find((t) => t.id === templateId) || matchedTemplate;
     if (!tpl) { toast.error('Select a template'); return; }
     setGenerating(true);
     try {
@@ -105,7 +92,7 @@ export default function JobSchedulePanel({ quote, onSaved }) {
       if (existing.length) {
         await base44.entities.ScheduleTask.deleteMany({ quote_id: quoteId });
       }
-      const scheduled = generateSchedule(tpl.tasks || [], s);
+      const scheduled = generateSchedule(tpl.tasks || [], startDate);
       const records = scheduled.map((t) => ({
         quote_id: quoteId,
         template_id: tpl.id,
@@ -122,8 +109,8 @@ export default function JobSchedulePanel({ quote, onSaved }) {
         assigned_contractor_name: '',
       }));
       await base44.entities.ScheduleTask.bulkCreate(records);
-      if (quote?.job_start_date !== s) {
-        try { await base44.entities.Quote.update(quoteId, { job_start_date: s }); } catch {}
+      if (quote?.job_start_date !== startDate) {
+        try { await base44.entities.Quote.update(quoteId, { job_start_date: startDate }); } catch {}
       }
       queryClient.invalidateQueries({ queryKey: ['job-schedule-tasks', quoteId] });
       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
