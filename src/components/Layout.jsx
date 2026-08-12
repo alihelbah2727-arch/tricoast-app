@@ -5,7 +5,7 @@ import { useNavigationGuard } from '@/lib/NavigationGuardContext';
 import {   LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, CalendarDays, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, Webhook, Workflow } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import NotificationBell from '@/components/NotificationBell';
-import SearchSubBar from '@/components/SearchSubBar';
+import GlobalSearch from '@/components/GlobalSearch';
 import { CommentSidebarProvider } from '@/lib/CommentSidebarContext';
 import CommentSidebar from '@/components/CommentSidebar';
 import AIAssistantWidget from '@/components/AIAssistantWidget';
@@ -62,7 +62,6 @@ export default function Layout() {
   const [isProjectManager, setIsProjectManager] = useState(false);
   const [isDataAdmin, setIsDataAdmin] = useState(false);
   const [userEmail, setUserEmail] = useState('');
-  const [userRole, setUserRole] = useState('');
   const dropdownRefs = useRef({});
   const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
 
@@ -85,7 +84,6 @@ export default function Layout() {
       setIsFinance(u?.role === 'finance');
       setIsProjectManager(u?.role === 'project_manager');
       setIsDataAdmin(u?.role === 'data_admin');
-      setUserRole(u?.role || '');
       setUserEmail(u?.email || '');
       if (u && !u.first_sign_in_date) {
         base44.functions.invoke('recordFirstSignIn', {}).catch(() => {});
@@ -243,6 +241,9 @@ export default function Layout() {
 
           {/* Right side actions */}
           <div className="ml-auto flex items-center gap-3">
+            <div className="hidden md:block w-64">
+              <GlobalSearch />
+            </div>
             <NotificationBell userEmail={userEmail} />
             <button
               onClick={() => base44.auth.logout()}
@@ -256,9 +257,6 @@ export default function Layout() {
             </button>
           </div>
         </header>
-
-        {/* Search sub-row (quick search + filters) */}
-        <SearchSubBar userRole={userRole} />
 
         {/* Mobile dropdown menu */}
         {mobileOpen && (
@@ -314,7 +312,7 @@ export default function Layout() {
         )}
 
         {/* Main content */}
-        <main className="flex-1 pt-24">
+        <main className="flex-1 pt-14">
           <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
             {location.pathname !== '/' && !(isUser && location.pathname === '/sales') && location.pathname !== '/scheduling' && !location.pathname.startsWith('/quote/') && (
               <button
