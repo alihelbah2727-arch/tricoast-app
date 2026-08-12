@@ -1,0 +1,149 @@
+{
+  "name": "ConstructionScheduleTask",
+  "type": "object",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to the Quote/job this construction schedule belongs to"
+    },
+    "quote_number": {
+      "type": "string"
+    },
+    "task_name": {
+      "type": "string",
+      "description": "Construction task name (e.g. Demo, Rebuild)"
+    },
+    "trade": {
+      "type": "string",
+      "description": "Trade category (General, Electrical, Plumbing, Finance)"
+    },
+    "role": {
+      "type": "string",
+      "description": "Team/trade responsible for completing the task"
+    },
+    "order": {
+      "type": "number",
+      "default": 0,
+      "description": "Sequence order of the task in the template"
+    },
+    "duration_days": {
+      "type": "number",
+      "default": 1,
+      "description": "Duration in working days (Mon\u2013Fri)"
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Computed (or manually overridden) start date"
+    },
+    "end_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Computed end date (start + duration workdays, inclusive)"
+    },
+    "depends_on": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "description": "Task names this task depends on (must finish before this starts)"
+    },
+    "is_milestone": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this task is a milestone (start, payment, closeout)"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "quote_id",
+    "task_name",
+    "order"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        }
+      ]
+    }
+  }
+}

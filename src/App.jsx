@@ -26,6 +26,7 @@ import Customers from '@/pages/Customers';
 import Leads from '@/pages/Leads';
 import LeadAutomation from '@/pages/LeadAutomation';
 import MasterCalendar from '@/pages/MasterCalendar';
+import ConstructionSchedule from '@/pages/ConstructionSchedule';
 import Settings from '@/pages/Settings';
 import Reporting from '@/pages/Reporting';
 import ReceiptBreakdown from '@/pages/ReceiptBreakdown';
@@ -174,6 +175,7 @@ const AuthenticatedApp = () => {
         <Route path="/system-wireframe" element={<SystemWireframe />} />
         <Route path="/lead-automation" element={<LeadAutomation />} />
         <Route path="/master-calendar" element={<MasterCalendar />} />
+        <Route path="/construction-schedule" element={<ConstructionSchedule />} />
       </Route>
       </Route>{/* end ProtectedRoute */}
       <Route path="/customer-portal" element={<CustomerPortal />} />
