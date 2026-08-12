@@ -5,7 +5,7 @@ import { useNavigationGuard } from '@/lib/NavigationGuardContext';
 import {   LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, CalendarDays, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, Webhook, Workflow } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import NotificationBell from '@/components/NotificationBell';
-import GlobalSearch from '@/components/GlobalSearch';
+import SearchPopover from '@/components/SearchPopover';
 import { CommentSidebarProvider } from '@/lib/CommentSidebarContext';
 import CommentSidebar from '@/components/CommentSidebar';
 import AIAssistantWidget from '@/components/AIAssistantWidget';
@@ -241,8 +241,8 @@ export default function Layout() {
 
           {/* Right side actions */}
           <div className="ml-auto flex items-center gap-3">
-            <div className="hidden md:block w-64">
-              <GlobalSearch />
+            <div className="hidden md:block">
+              <SearchPopover />
             </div>
             <NotificationBell userEmail={userEmail} />
             <button
