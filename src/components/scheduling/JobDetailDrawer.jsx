@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -62,6 +62,13 @@ export default function JobDetailDrawer({ quote, onClose }) {
   const [savingPM, setSavingPM] = useState(false);
   const [jobStartDate, setJobStartDate] = useState(quote?.job_start_date || '');
   const [savingJobStart, setSavingJobStart] = useState(false);
+  const [deliveryDate, setDeliveryDate] = useState('');
+  const [savingDelivery, setSavingDelivery] = useState(false);
+
+  // Sync delivery date from the linked MaterialOrder when it loads
+  useEffect(() => {
+    if (materialOrder) setDeliveryDate(materialOrder.delivery_date || '');
+  }, [materialOrder]);
 
   const { data: services = [] } = useQuery({
     queryKey: ['drawer-services', quoteId],
@@ -452,6 +459,32 @@ export default function JobDetailDrawer({ quote, onClose }) {
 
           {/* Scheduling */}
           <Section title="Scheduling" icon={CalendarDays}>
+            {/* Delivery Date */}
+            <div className="flex items-center justify-between gap-3 py-1.5 border-b mb-2">
+              <span className="text-xs text-muted-foreground shrink-0">Delivery Date</span>
+              <div className="flex items-center gap-2">
+                <input
+                  type="date"
+                  className="text-xs border border-input rounded px-2 py-1 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                  value={deliveryDate}
+                  disabled={!materialOrder || (user?.role !== 'admin' && user?.role !== 'scheduling')}
+                  onChange={e => setDeliveryDate(e.target.value)}
+                  onBlur={async () => {
+                    if (!materialOrder || deliveryDate === (materialOrder?.delivery_date || '')) return;
+                    setSavingDelivery(true);
+                    try {
+                      await base44.entities.MaterialOrder.update(materialOrder.id, { delivery_date: deliveryDate || null });
+                      queryClient.invalidateQueries({ queryKey: ['drawer-material-order', quoteId] });
+                      toast.success(deliveryDate ? 'Delivery date saved' : 'Delivery date cleared');
+                    } catch {
+                      toast.error('Failed to save delivery date');
+                    }
+                    setSavingDelivery(false);
+                  }}
+                />
+                {savingDelivery && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
+              </div>
+            </div>
             {/* Job Start Date */}
             <div className="flex items-center justify-between gap-3 py-1.5 border-b mb-2">
               <span className="text-xs text-muted-foreground shrink-0">Job Start Date</span>
