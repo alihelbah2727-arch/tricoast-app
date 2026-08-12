@@ -101,7 +101,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
   // For the Labour trade (first selected), use for material order date hint
   const firstTradeDate = tradeDates[selectedTrades[0]] || '';
   const materialOrderDate = firstTradeDate
-    ? format(subDays(new Date(firstTradeDate + 'T12:00:00'), 2), 'MMMM d, yyyy')
+    ? format(subDays(new Date(firstTradeDate + 'T12:00:00'), 3), 'MMMM d, yyyy')
     : null;
 
   // Earliest selected trade date — used to anchor a generated construction schedule
@@ -623,7 +623,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
               </div>
               <ul className="space-y-1 text-amber-700 pl-5 list-disc">
                 {selectedTrades.includes('Labour') && (
-                  <li><strong>PO Orderer:</strong> Order materials by <strong>{materialOrderDate}</strong> (2 days before Labour start)</li>
+                  <li><strong>PO Orderer:</strong> Order materials by <strong>{materialOrderDate}</strong> (3 days before Labour start)</li>
                 )}
                 {selectedTrades.includes('Labour') && (
                   <li><strong>Finance:</strong> Verify 2nd payment for quote <strong>{quote?.quote_number}</strong></li>

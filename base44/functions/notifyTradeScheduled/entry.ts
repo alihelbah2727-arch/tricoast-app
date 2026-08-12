@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
     const quote = await base44.asServiceRole.entities.Quote.get(quoteId);
     if (!quote) return Response.json({ error: 'Quote not found' }, { status: 404 });
 
-    const materialOrderDate = subtractDays(startDate, 2);
+    const materialOrderDate = subtractDays(startDate, 3);
     const startDateFormatted = formatDate(startDate);
 
     // Find all po_orderer and finance/admin users
@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
 
     const notifications = [];
 
-    // Notify PO orderers — order materials 2 days before (only for Labour)
+    // Notify PO orderers — order materials 3 days before (only for Labour)
     if (trade === 'Labour') {
       for (const u of poUsers) {
         notifications.push(
@@ -44,7 +44,7 @@ Deno.serve(async (req) => {
             quote_id: quoteId,
             quote_number: quote.quote_number,
             type: 'po_message',
-            message: `📦 Materials needed for ${quote.customer_name} (${quote.quote_number}). Labour start date: ${startDateFormatted}. Please ensure materials are ordered by ${materialOrderDate} (2 days prior).`,
+            message: `📦 Materials needed for ${quote.customer_name} (${quote.quote_number}). Labour start date: ${startDateFormatted}. Please ensure materials are ordered by ${materialOrderDate} (3 days prior).`,
           })
         );
       }

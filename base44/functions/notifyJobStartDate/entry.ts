@@ -26,7 +26,7 @@ export default async function(req) {
     if (!quote) return Response.json({ error: 'Quote not found' }, { status: 404 });
 
     const startDateFormatted = formatDate(startDate);
-    const materialOrderDate = subtractDays(startDate, 2);
+    const materialOrderDate = subtractDays(startDate, 3);
 
     const [poOrderers, admins] = await Promise.all([
       base44.asServiceRole.entities.User.filter({ role: 'po_orderer' }),
@@ -40,7 +40,7 @@ export default async function(req) {
       return Response.json({ success: true, message: 'No purchasing recipients configured.', notified: 0 });
     }
 
-    const message = `📅 Job start date set for ${quote.customer_name || '—'} (${quote.quote_number || quoteId}): ${startDateFormatted}. Please ensure all materials are ordered by ${materialOrderDate} (2 days prior).`;
+    const message = `📅 Job start date set for ${quote.customer_name || '—'} (${quote.quote_number || quoteId}): ${startDateFormatted}. Please ensure all materials are ordered by ${materialOrderDate} (3 days prior).`;
 
     const subject = `📅 Job Start Date Set — ${quote.customer_name || '—'} (${quote.quote_number || quoteId}) starts ${startDateFormatted}`;
     const emailBody = `
@@ -52,7 +52,7 @@ export default async function(req) {
       <div style="background:#fff8ed;padding:14px 28px;border-bottom:2px solid #f97316;">
         <p style="margin:0;font-size:14px;color:#b45309;">
           <strong>Action Required:</strong> A job start date has been set for <strong>${startDateFormatted}</strong>.
-          Please ensure all materials are ordered and confirmed for delivery by <strong>${materialOrderDate}</strong> (2 days prior).
+          Please ensure all materials are ordered and confirmed for delivery by <strong>${materialOrderDate}</strong> (3 days prior).
         </p>
       </div>
       <div style="background:white;padding:20px 28px;">

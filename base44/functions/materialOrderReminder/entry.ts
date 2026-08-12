@@ -7,16 +7,16 @@ Deno.serve(async (req) => {
         const today = new Date();
         today.setHours(0, 0, 0, 0);
 
-        // Target date = today + 2 days
+        // Target date = today + 3 days
         const targetDate = new Date(today);
-        targetDate.setDate(targetDate.getDate() + 2);
+        targetDate.setDate(targetDate.getDate() + 3);
         const targetDateStr = targetDate.toISOString().split('T')[0];
 
         // Fetch all active sold quotes
         const soldStatuses = ['Sold', 'Sold Paid in Full', 'Ready for Scheduling'];
         const allQuotes = await base44.asServiceRole.entities.Quote.list('-created_date', 500);
 
-        // Find quotes that have a trade_start_date exactly 2 days from now
+        // Find quotes that have a trade_start_date exactly 3 days from now
         const matchingQuotes = allQuotes.filter(q => {
             if (!soldStatuses.includes(q.status)) return false;
             if (!q.trade_start_dates || typeof q.trade_start_dates !== 'object') return false;
@@ -28,7 +28,7 @@ Deno.serve(async (req) => {
         });
 
         if (matchingQuotes.length === 0) {
-            return Response.json({ status: 'success', message: 'No projects starting in 2 days.' });
+            return Response.json({ status: 'success', message: 'No projects starting in 3 days.' });
         }
 
         // Get purchasing team (po_orderer role) and admins
@@ -69,7 +69,7 @@ Deno.serve(async (req) => {
         <div style="font-family:Arial,sans-serif;max-width:650px;margin:0 auto;color:#1a1a1a;">
             <div style="background:#1B2A4A;padding:20px 28px;border-radius:8px 8px 0 0;">
                 <h2 style="color:white;margin:0;font-size:18px;">⚠️ Materials Order Reminder</h2>
-                <p style="color:#ccc;margin:4px 0 0;font-size:13px;">Projects starting in 2 days — Tri Coast Renovations</p>
+                <p style="color:#ccc;margin:4px 0 0;font-size:13px;">Projects starting in 3 days — Tri Coast Renovations</p>
             </div>
             <div style="background:#fff8ed;padding:14px 28px;border-bottom:2px solid #f97316;">
                 <p style="margin:0;font-size:14px;color:#b45309;">
