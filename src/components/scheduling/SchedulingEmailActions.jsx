@@ -213,14 +213,6 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
   const expectedTrades = SCOPE_TRADES.filter(t => getTradeItems(scopeServices, scopeLineItems, t).length > 0);
   const allScopesSent = expectedTrades.length > 0 && expectedTrades.every(t => sentTrades.includes(t));
 
-  // "Schedule All Trades" must have produced start dates for every trade scope
-  // before the Confirmed Start Date action can green out.
-  const tradeStartDates = quote.trade_start_dates || {};
-  const hasTradeStartDate = (t) => !!tradeStartDates[t];
-  const schedulingDone = expectedTrades.length > 0
-    ? expectedTrades.every(hasTradeStartDate)
-    : Object.keys(tradeStartDates).length > 0;
-
   useEffect(() => {
     if (!sendScopeOpen) return;
     const withContractor = tradeItems.find(s => s.assigned_contractor_name);
@@ -682,22 +674,15 @@ Email: admin@tricoastrenos.com<br/>
       key: 'confirmed',
       label: 'Contact Customer — Confirmed Start Date',
       isCall: true,
-      done: confirmedDone && schedulingDone,
+      done: confirmedDone,
       lockedBy: !tentativeDone
         ? 'Complete "Contact Customer — Tentative Start Date" first'
         : !materialsComplete
           ? 'Materials must be marked complete / arrived on-site before booking a confirmed start date'
-          : !schedulingDone
-            ? 'Schedule all trade start dates first (Schedule All Trades)'
-            : null,
+          : null,
       send: async () => {
         if (!materialsComplete) {
           toast.error('Cannot book a confirmed start date — material list is not marked complete.');
-          return;
-        }
-        if (!confirmedDone && !schedulingDone) {
-          toast.error('Schedule all trade start dates first, then confirm the start date.');
-          if (onScheduleOpen) onScheduleOpen(quote);
           return;
         }
         // Open the schedule panel to book the confirmed start date
