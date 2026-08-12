@@ -136,7 +136,14 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       if (dateType === 'tentative') scheduleFlags.called_tentative_start = true;
       if (dateType === 'confirmed') scheduleFlags.called_confirmed_start = true;
 
-      await base44.entities.Quote.update(quote.id, { trade_start_dates: newDates, ...scheduleFlags });
+      // Mirror the Labour start date into the job-level "Job Start Date" field
+      // so scheduling doesn't have to set it separately in the job drawer.
+      const updatePayload = { trade_start_dates: newDates, ...scheduleFlags };
+      if (selectedTrades.includes('Labour') && tradeDates['Labour']) {
+        updatePayload.job_start_date = tradeDates['Labour'];
+      }
+
+      await base44.entities.Quote.update(quote.id, updatePayload);
 
       // Assign contractors to service line items for each selected trade
       const contractorUpdates = [];
