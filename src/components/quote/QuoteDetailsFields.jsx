@@ -39,6 +39,43 @@ export default function QuoteDetailsFields({
         </div>
       </div>
 
+      {quote.condo_charge_enabled && (
+        <div className="flex flex-wrap items-end gap-4 pb-4 border-b bg-blue-50/40 -mx-1 px-1 py-3 rounded-md">
+          <div className="flex flex-col gap-1 w-28">
+            <Label className="text-xs text-muted-foreground whitespace-nowrap">Buzz Code</Label>
+            <Input
+              value={quote.buzz_code || ''}
+              onChange={e => setQuote(p => ({ ...p, buzz_code: e.target.value }))}
+              placeholder="e.g. 1234"
+              className="h-8 text-xs"
+              readOnly={isSold && !isAdmin}
+              disabled={isSold && !isAdmin}
+            />
+          </div>
+          <div className="flex items-center gap-2 h-8">
+            <Switch
+              checked={!!quote.has_concierge}
+              onCheckedChange={v => setQuote(p => ({ ...p, has_concierge: v }))}
+              disabled={isSold && !isAdmin}
+            />
+            <Label className="text-xs text-muted-foreground whitespace-nowrap">Concierge?</Label>
+          </div>
+          {quote.has_concierge && (
+            <div className="flex flex-col gap-1 flex-1 min-w-[180px]">
+              <Label className="text-xs text-muted-foreground whitespace-nowrap">Concierge Info</Label>
+              <Input
+                value={quote.concierge_info || ''}
+                onChange={e => setQuote(p => ({ ...p, concierge_info: e.target.value }))}
+                placeholder="Name, phone, hours..."
+                className="h-8 text-xs"
+                readOnly={isSold && !isAdmin}
+                disabled={isSold && !isAdmin}
+              />
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <div>
           <Label className="text-xs text-muted-foreground mb-1.5 block">Quote Number</Label>
