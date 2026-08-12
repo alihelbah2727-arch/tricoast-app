@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -148,6 +148,29 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
     queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: quote.id }),
     enabled: sendScopeOpen && !!quote.id,
   });
+
+  // Always-on lookups so the Confirmed Start Date action can be gated on
+  // whether the material list has been marked complete/arrived on-site.
+  const { data: gatingMaterialOrder = null } = useQuery({
+    queryKey: ['scheduling-material-order', quote.id],
+    queryFn: async () => {
+      const orders = await base44.entities.MaterialOrder.filter({ quote_id: quote.id }, '-created_date', 5);
+      return orders[0] || null;
+    },
+    enabled: !!quote.id,
+    staleTime: 30000,
+  });
+  const { data: gatingMaterialItems = [] } = useQuery({
+    queryKey: ['scheduling-material-items-gate', quote.id],
+    queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: quote.id }),
+    enabled: !!quote.id,
+    staleTime: 30000,
+  });
+  // Mirrors the SchedulingChecklist "Materials Arrived On-Site" logic.
+  const materialsComplete = useMemo(() => {
+    const allArrived = gatingMaterialItems.length > 0 && gatingMaterialItems.every(m => m.received_on_site);
+    return !!gatingMaterialOrder?.materials_arrived_date || allArrived;
+  }, [gatingMaterialOrder, gatingMaterialItems]);
 
   const mergedFromIds = quote.merged_from_quote_ids || [];
   const { data: sourceQuotes = [] } = useQuery({
@@ -611,8 +634,16 @@ Email: admin@tricoastrenos.com<br/>
       label: 'Contact Customer — Confirmed Start Date',
       isCall: true,
       done: confirmedDone,
-      lockedBy: !tentativeDone ? 'Complete "Contact Customer — Tentative Start Date" first' : null,
+      lockedBy: !tentativeDone
+        ? 'Complete "Contact Customer — Tentative Start Date" first'
+        : !materialsComplete
+          ? 'Materials must be marked complete / arrived on-site before booking a confirmed start date'
+          : null,
       send: async () => {
+        if (!materialsComplete) {
+          toast.error('Cannot book a confirmed start date — material list is not marked complete.');
+          return;
+        }
         // Open the schedule panel to book the confirmed start date
         if (!confirmedDone && onScheduleOpen) {
           onScheduleOpen(quote);
