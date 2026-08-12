@@ -436,12 +436,12 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
     .map(v => (typeof v === 'object' && v.date ? v.date : v))
     .sort();
   const tradeScheduled = scheduledDatesSorted.length > 0;
-  const confirmedDone = tradeScheduled;
+  const confirmedDone = !!quote.called_confirmed_start;
 
   const actionTimestamps = {
     call_customer:  { at: quote.called_customer_at,        by: quote.called_customer_by },
     tentative:      { at: quote.called_tentative_start_at, by: quote.called_tentative_start_by },
-    confirmed:      { at: quote.called_confirmed_start_at || (scheduledDatesSorted[0] ? new Date(scheduledDatesSorted[0] + 'T12:00:00').toISOString() : null), by: quote.called_confirmed_start_by },
+    confirmed:      { at: quote.called_confirmed_start_at, by: quote.called_confirmed_start_by },
   };
 
   const toggleCallAction = async (key, field, currentValue, label) => {
@@ -695,15 +695,20 @@ Email: admin@tricoastrenos.com<br/>
           toast.error('Cannot book a confirmed start date — material list is not marked complete.');
           return;
         }
-        // Open the schedule panel to book the confirmed start date.
-        // This action does NOT mark itself done on click — done is driven by
-        // whether a trade has been scheduled (see confirmedDone above).
-        if (onScheduleOpen) {
-          onScheduleOpen(quote);
+        // Already marked done — allow unchecking to correct a mistake.
+        if (confirmedDone) {
+          await toggleCallAction('confirmed', 'called_confirmed_start', true, 'Confirmed call');
+          return;
         }
-        // Auto-send the confirmation email only once a trade has actually been
-        // scheduled (a real start date exists) — not on a pre-scheduling click.
-        if (tradeScheduled && customerEmail && !confirmationEmailSent) {
+        // Not done yet — a trade must be scheduled before this can be marked done.
+        if (!tradeScheduled) {
+          if (onScheduleOpen) onScheduleOpen(quote);
+          toast.info('Schedule a trade first, then mark "Confirmed Start Date" as done.');
+          return;
+        }
+        // A trade is scheduled — mark done now and auto-send the confirmation email.
+        await toggleCallAction('confirmed', 'called_confirmed_start', false, 'Confirmed call');
+        if (customerEmail && !confirmationEmailSent) {
           setSending('confirmation');
           try {
             await base44.integrations.Core.SendEmail({
