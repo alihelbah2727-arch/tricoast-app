@@ -134,12 +134,12 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
   const { data: scopeServices = [] } = useQuery({
     queryKey: ['service-line-items', quote.id],
     queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: quote.id }),
-    enabled: sendScopeOpen && !!quote.id,
+    enabled: !!quote.id,
   });
   const { data: scopeLineItems = [] } = useQuery({
     queryKey: ['scope-line-items', quote.id],
     queryFn: () => base44.entities.ScopeLineItem.filter({ quote_id: quote.id }),
-    enabled: sendScopeOpen && !!quote.id,
+    enabled: !!quote.id,
   });
   const { data: contractors = [] } = useQuery({
     queryKey: ['subcontractors-scope'],
@@ -208,6 +208,9 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
   const tradeItems = getTradeItems(scopeServices, scopeLineItems, scopeTrade);
   const tradeContractors = contractors.filter(c => c.trade === scopeTrade || c.trade === 'Multiple');
   const assignedContractor = contractors.find(c => c.name === scopeContractorName) || null;
+
+  const expectedTrades = SCOPE_TRADES.filter(t => getTradeItems(scopeServices, scopeLineItems, t).length > 0);
+  const allScopesSent = expectedTrades.length > 0 && expectedTrades.every(t => sentTrades.includes(t));
 
   useEffect(() => {
     if (!sendScopeOpen) return;
@@ -634,8 +637,9 @@ Email: admin@tricoastrenos.com<br/>
     {
       key: 'send_scope',
       label: 'Send Scope to Contractor',
-      icon: FileText,
+      icon: allScopesSent ? CheckCircle2 : FileText,
       sent: sentTrades.length > 0,
+      done: allScopesSent,
       lockedBy: !tentativeDone ? 'Complete "Contact Customer — Tentative Start Date" first' : null,
       send: () => setSendScopeOpen(true),
     },
@@ -644,7 +648,11 @@ Email: admin@tricoastrenos.com<br/>
       label: quote.project_manager_name ? `PM: ${quote.project_manager_name}` : 'Assign Project Manager',
       icon: HardHat,
       done: !!quote.project_manager_name,
-      lockedBy: !tentativeDone ? 'Complete "Contact Customer — Tentative Start Date" first' : null,
+      lockedBy: !tentativeDone
+        ? 'Complete "Contact Customer — Tentative Start Date" first'
+        : !allScopesSent
+          ? 'Send scope for all trades first'
+          : null,
       send: () => setPmDialogOpen(true),
     },
     {
@@ -1175,7 +1183,9 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
                   <div className="flex-1 min-w-0">
                     <span className="font-medium">{action.label}</span>
                     <div className="flex flex-wrap gap-1 mt-1">
-                      {SCOPE_TRADES.map(t => {
+                      {expectedTrades.length === 0 ? (
+                        <span className="text-[10px] text-muted-foreground">No trade scope items</span>
+                      ) : expectedTrades.map(t => {
                         const isSent = sentTrades.includes(t);
                         return (
                           <button
@@ -1220,7 +1230,10 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
                 {!isLocked && !action.isCall && action.done && action.key === 'assign_pm' && (
                   <span className="ml-auto text-xs px-1.5 py-0.5 rounded text-teal-700 bg-teal-100">Assigned ✓</span>
                 )}
-                {!isLocked && action.sent && !action.isCall && action.key !== 'assign_pm' && (
+                {!isLocked && action.key === 'send_scope' && action.done && (
+                  <span className="ml-auto text-xs px-1.5 py-0.5 rounded text-teal-700 bg-teal-100">Done ✓</span>
+                )}
+                {!isLocked && action.sent && !action.isCall && action.key !== 'assign_pm' && !(action.key === 'send_scope' && action.done) && (
                   <span className="ml-auto text-xs px-1.5 py-0.5 rounded text-emerald-700 bg-emerald-100">Sent ✓</span>
                 )}
                 {!isLocked && action.disabled && !action.sent && <span className="ml-auto text-muted-foreground/50 text-xs">No email</span>}
