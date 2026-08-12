@@ -1260,9 +1260,14 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
                     </div>
                   </div>
                 ) : (
-                <span className={action.isCall && action.done ? 'line-through text-muted-foreground' : action.sent ? 'line-through text-muted-foreground' : action.isCall ? 'font-medium' : 'font-medium'}>
-                  {action.label}
-                </span>
+                <div className="flex-1 min-w-0">
+                  <span className={action.isCall && action.done ? 'line-through text-muted-foreground' : action.sent ? 'line-through text-muted-foreground' : action.isCall ? 'font-medium' : 'font-medium'}>
+                    {action.label}
+                  </span>
+                  {action.key === 'confirmed' && startDate && (
+                    <span className="block text-[10px] text-muted-foreground mt-0.5">Start: {startDateStr}</span>
+                  )}
+                </div>
                 )}
                 {isLocked && (
                   <span className="ml-auto text-xs px-1.5 py-0.5 rounded text-amber-700 bg-amber-100">Locked</span>
