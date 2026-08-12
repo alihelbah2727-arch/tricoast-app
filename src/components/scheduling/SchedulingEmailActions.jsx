@@ -246,6 +246,10 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
   };
 
   const handleSendScope = async (option) => {
+    if (!scopeContractorName) {
+      toast.error('Assign a contractor before sending scope');
+      return;
+    }
     const toEmail = scopeEmail.trim() || assignedContractor?.email;
     if (!toEmail || !toEmail.includes('@')) {
       toast.error('Enter a valid email address or assign a contractor with an email');
@@ -293,6 +297,10 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
   };
 
   const handleSendGeneralLabour = async () => {
+    if (!scopeContractorName) {
+      toast.error('Assign a contractor before sending scope');
+      return;
+    }
     const toEmail = scopeEmail.trim() || assignedContractor?.email;
     if (!toEmail || !toEmail.includes('@')) {
       toast.error('Enter a valid email address or assign a contractor with an email');
