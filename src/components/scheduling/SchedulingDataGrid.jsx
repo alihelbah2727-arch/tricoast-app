@@ -410,10 +410,14 @@ export default function SchedulingDataGrid({
                           defaultValue={materialOrderByQuote[q.id]?.delivery_date || ''}
                           disabled={!canEditScopes}
                           title="Expected delivery date"
-                          className="text-[11px] border border-input rounded px-1 py-0.5 w-full bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed pr-6 [&::-webkit-calendar-picker-indicator]:hidden"
+                          className="text-[11px] border border-input rounded px-1 py-0.5 w-full bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed pr-6"
+                          onChange={(e) => {
+                            const existing = materialOrderByQuote[q.id]?.delivery_date || '';
+                            if (e.target.value && e.target.value !== existing) saveDeliveryDate(q.id, e.target.value);
+                          }}
                           onBlur={(e) => {
-                            const mo = materialOrderByQuote[q.id];
-                            if (!mo || e.target.value === (mo.delivery_date || '')) return;
+                            const existing = materialOrderByQuote[q.id]?.delivery_date || '';
+                            if (e.target.value === existing) return;
                             saveDeliveryDate(q.id, e.target.value);
                           }}
                         />
@@ -448,7 +452,10 @@ export default function SchedulingDataGrid({
                           defaultValue={q.job_start_date || ''}
                           disabled={!canEditScopes || !materialOrderByQuote[q.id]?.delivery_date}
                           title={!materialOrderByQuote[q.id]?.delivery_date ? 'Set the delivery date first' : 'Job start date'}
-                          className="text-[11px] border border-input rounded px-1 py-0.5 w-full bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed pr-6 [&::-webkit-calendar-picker-indicator]:hidden"
+                          className="text-[11px] border border-input rounded px-1 py-0.5 w-full bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed pr-6"
+                          onChange={(e) => {
+                            if (e.target.value && e.target.value !== (q.job_start_date || '')) saveStartDate(q.id, e.target.value);
+                          }}
                           onBlur={(e) => {
                             if (e.target.value === (q.job_start_date || '')) return;
                             saveStartDate(q.id, e.target.value);
