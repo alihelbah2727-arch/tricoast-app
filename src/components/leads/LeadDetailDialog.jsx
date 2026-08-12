@@ -484,6 +484,26 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                 />
               </div>
               <div>
+                <Label className="text-[10px] text-muted-foreground">Concierge?</Label>
+                <div className="flex items-center gap-2 h-[26px]">
+                  <Switch
+                    checked={!!lead.has_concierge}
+                    onCheckedChange={(checked) => handleJobAccessSave('has_concierge', checked)}
+                  />
+                  <span className="text-xs text-muted-foreground">{lead.has_concierge ? 'Yes' : 'No'}</span>
+                </div>
+              </div>
+              <div className={lead.has_concierge ? 'col-span-2 md:col-span-1' : 'col-span-2 md:col-span-1'}>
+                <Label className="text-[10px] text-muted-foreground">Concierge Info</Label>
+                <input
+                  type="text"
+                  defaultValue={lead.concierge_info || ''}
+                  onBlur={e => handleJobAccessSave('concierge_info', e.target.value)}
+                  placeholder="Name, phone, hours..."
+                  className="w-full text-xs border border-input rounded-md px-2 py-1 bg-white focus:outline-none focus:ring-1 focus:ring-ring"
+                />
+              </div>
+              <div>
                 <Label className="text-[10px] text-muted-foreground">Secondary Contact</Label>
                 <input
                   type="text"

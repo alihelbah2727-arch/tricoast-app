@@ -161,6 +161,19 @@
       "type": "string",
       "description": "Parking instructions for contractors visiting the site. Copied from the source Lead at quote creation."
     },
+    "buzz_code": {
+      "type": "string",
+      "description": "Building buzzer / intercom code for site access. Copied from the source Lead at quote creation; editable when condo charge is enabled."
+    },
+    "has_concierge": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the building has a concierge for site access. Copied from the source Lead at quote creation; editable when condo charge is enabled."
+    },
+    "concierge_info": {
+      "type": "string",
+      "description": "Concierge contact details / instructions (e.g. name, phone, hours). Copied from the source Lead at quote creation; editable when condo charge is enabled."
+    },
     "store_number": {
       "type": "string"
     },

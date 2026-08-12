@@ -132,6 +132,15 @@
       "type": "string",
       "description": "Building buzzer / intercom code for site access"
     },
+    "has_concierge": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the building has a concierge for site access"
+    },
+    "concierge_info": {
+      "type": "string",
+      "description": "Concierge contact details / instructions (e.g. name, phone, hours)"
+    },
     "lockbox_code": {
       "type": "string",
       "description": "Lockbox code for key access to the property"

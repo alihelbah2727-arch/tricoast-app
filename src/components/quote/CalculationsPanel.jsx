@@ -110,6 +110,48 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
         </div>
         )}
 
+        {/* Condo site access fields — shown only when condo charge is enabled */}
+        {!hidePrices && quote.condo_charge_enabled && (
+          <div className="mt-3 pl-6 border-l-2 border-blue-200 space-y-2">
+            <p className="text-xs font-semibold text-muted-foreground">Condo Site Access</p>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <Label className="text-[10px] text-muted-foreground">Buzz Code</Label>
+                <Input
+                  value={quote.buzz_code || ''}
+                  onChange={e => !readOnly && setQuote(p => ({ ...p, buzz_code: e.target.value }))}
+                  placeholder="e.g. 1234"
+                  className="h-8 text-xs"
+                  disabled={readOnly}
+                />
+              </div>
+              <div>
+                <Label className="text-[10px] text-muted-foreground">Concierge?</Label>
+                <div className="flex items-center gap-2 h-8">
+                  <Switch
+                    checked={!!quote.has_concierge}
+                    onCheckedChange={v => !readOnly && setQuote(p => ({ ...p, has_concierge: v }))}
+                    disabled={readOnly}
+                  />
+                  <span className="text-xs text-muted-foreground">{quote.has_concierge ? 'Yes' : 'No'}</span>
+                </div>
+              </div>
+            </div>
+            {quote.has_concierge && (
+              <div>
+                <Label className="text-[10px] text-muted-foreground">Concierge Info</Label>
+                <Input
+                  value={quote.concierge_info || ''}
+                  onChange={e => !readOnly && setQuote(p => ({ ...p, concierge_info: e.target.value }))}
+                  placeholder="Name, phone, hours..."
+                  className="h-8 text-xs"
+                  disabled={readOnly}
+                />
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Permit — only shown for BC when condo charge is enabled */}
         {!hidePrices && quote.region === 'British Columbia' && quote.condo_charge_enabled && (
           <div className="flex items-center justify-between gap-3 mt-2 pl-6 border-l-2 border-blue-200">
