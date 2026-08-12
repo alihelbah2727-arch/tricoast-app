@@ -143,7 +143,7 @@ export default function Layout() {
           </NavLink>
 
           {/* Desktop Nav Items */}
-          <nav className="hidden lg:flex items-center gap-1">
+          <nav className="hidden lg:flex items-center gap-1 flex-1 min-w-0 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
             {visibleGroups.map((group, idx) => {
               if (group.type === 'link') {
                 const active = location.pathname === group.path;
@@ -215,7 +215,7 @@ export default function Layout() {
           </nav>
 
           {/* Right side actions */}
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex items-center gap-3 flex-shrink-0">
             <div className="hidden md:block w-64">
               <GlobalSearch />
             </div>
