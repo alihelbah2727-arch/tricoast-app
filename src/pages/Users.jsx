@@ -67,7 +67,7 @@ export default function UsersPage() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.User.update(id, data),
+    mutationFn: ({ id, data }) => base44.functions.invoke('adminUpdateUser', { userId: id, data }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['users'] }),
   });
 
