@@ -452,38 +452,9 @@ export default function SchedulingDashboard() {
   const needsActionCount = visibleByView.filter(q => !isActioned(q)).length;
   const actionedCount = visibleByView.filter(q => isActioned(q) && !isCompleted(q)).length;
   const completedCount = visibleByView.filter(q => isCompleted(q)).length;
-  const { data: materialLineItems = [] } = useQuery({
-    queryKey: ['scheduling-material-line-items'],
-    queryFn: () => base44.entities.MaterialLineItem.list(null, 2000),
-    enabled: quotes.length > 0,
-  });
-
-  const { data: materialOrders = [] } = useQuery({
-    queryKey: ['scheduling-material-orders'],
-    queryFn: () => base44.entities.MaterialOrder.list(null, 500),
-    enabled: quotes.length > 0,
-  });
-
-  const materialEtaByQuote = useMemo(() => {
-    const map = {};
-    materialLineItems.forEach(item => {
-      if (!item.quote_id || item.source !== 'Online') return;
-      if (!map[item.quote_id]) map[item.quote_id] = { total: 0, withEta: 0 };
-      map[item.quote_id].total++;
-      if (item.eta) map[item.quote_id].withEta++;
-    });
-    return map;
-  }, [materialLineItems]);
-
-  // Jobs flagged ready for scheduling but not yet scheduled.
-  // Require documentation complete AND an online material order with an ETA
-  // before the job is eligible for scheduling.
+  // Jobs flagged ready for scheduling but not yet scheduled
   const isReadyToSchedule = (q) => {
     if (!q.scheduling_ready) return false;
-    if (q.documentation_status !== 'complete') return false;
-    const etaInfo = materialEtaByQuote[q.id];
-    const hasOnlineOrderWithEta = !!etaInfo && etaInfo.total > 0 && etaInfo.withEta === etaInfo.total;
-    if (!hasOnlineOrderWithEta) return false;
     const dates = Object.values(q.trade_start_dates || {}).filter(v => v);
     return dates.length === 0; // already-scheduled jobs leave the queue
   };
@@ -567,6 +538,29 @@ export default function SchedulingDashboard() {
     quotes.forEach(q => { if (q.id && q.customer_signature_date) map[q.id] = q.customer_signature_date; });
     return map;
   }, [quotes]);
+
+  const { data: materialLineItems = [] } = useQuery({
+    queryKey: ['scheduling-material-line-items'],
+    queryFn: () => base44.entities.MaterialLineItem.list(null, 2000),
+    enabled: quotes.length > 0,
+  });
+
+  const { data: materialOrders = [] } = useQuery({
+    queryKey: ['scheduling-material-orders'],
+    queryFn: () => base44.entities.MaterialOrder.list(null, 500),
+    enabled: quotes.length > 0,
+  });
+
+  const materialEtaByQuote = useMemo(() => {
+    const map = {};
+    materialLineItems.forEach(item => {
+      if (!item.quote_id || item.source !== 'Online') return;
+      if (!map[item.quote_id]) map[item.quote_id] = { total: 0, withEta: 0 };
+      map[item.quote_id].total++;
+      if (item.eta) map[item.quote_id].withEta++;
+    });
+    return map;
+  }, [materialLineItems]);
 
   const poOrderedByQuote = useMemo(() => {
     const orderDateMap = {};
