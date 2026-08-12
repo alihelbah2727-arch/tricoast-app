@@ -88,18 +88,12 @@ export default function DailyBriefingSummary() {
     // (today or in the future) — surfaced as a weekly purchasing flag.
     const pad = n => String(n).padStart(2, '0');
     const todayStr = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
-    const upcomingDates = soldQuotes
-      .filter(q => {
-        const dd = q.customer_delivery_date || '';
-        const sd = q.job_start_date || '';
-        if (!dd && !sd) return false;
-        return dd >= todayStr || sd >= todayStr;
-      })
-      .sort((a, b) => {
-        const ae = a.customer_delivery_date || a.job_start_date || '';
-        const be = b.customer_delivery_date || b.job_start_date || '';
-        return ae.localeCompare(be);
-      });
+    const upcomingDelivery = soldQuotes
+      .filter(q => (q.customer_delivery_date || '') >= todayStr)
+      .sort((a, b) => (a.customer_delivery_date || '').localeCompare(b.customer_delivery_date || ''));
+    const upcomingStart = soldQuotes
+      .filter(q => (q.job_start_date || '') >= todayStr)
+      .sort((a, b) => (a.job_start_date || '').localeCompare(b.job_start_date || ''));
 
     return {
       stats: {
@@ -111,7 +105,8 @@ export default function DailyBriefingSummary() {
         arrivedToday: arrivedToday.length,
         pendingDelivery: pendingDelivery.length,
         editedJobs: editedSoldQuotes.length,
-        upcomingDates: upcomingDates.length,
+        upcomingDelivery: upcomingDelivery.length,
+        upcomingStart: upcomingStart.length,
         topStores,
       },
       itemLists: {
@@ -122,7 +117,8 @@ export default function DailyBriefingSummary() {
         allSoldQuotes: soldQuotes,
         overdueOnline,
         editedSoldQuotes: editedSoldQuotes.map(e => e.quote),
-        upcomingDates,
+        upcomingDelivery,
+        upcomingStart,
       },
     };
   }, [quotes, materials, materialOrders, materialLogs, today]);
@@ -195,15 +191,28 @@ export default function DailyBriefingSummary() {
           </div>
 
           <div
-            className={`p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-all ${stats.upcomingDates > 0 ? 'border-amber-200 hover:border-amber-300' : 'hover:border-muted-foreground/30'}`}
-            onClick={() => openSheet('Upcoming Delivery / Start Dates', 'upcomingDates', 'upcomingDates')}
+            className={`p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-all ${stats.upcomingDelivery > 0 ? 'border-amber-200 hover:border-amber-300' : 'hover:border-muted-foreground/30'}`}
+            onClick={() => openSheet('Upcoming Customer Delivery Dates', 'upcomingDelivery', 'upcomingDates')}
           >
             <div className="flex items-center gap-2 mb-1">
-              <CalendarClock className={`w-4 h-4 ${stats.upcomingDates > 0 ? 'text-amber-600' : 'text-muted-foreground'}`} />
-              <span className="text-xs font-medium text-muted-foreground">Upcoming Dates</span>
+              <CalendarClock className={`w-4 h-4 ${stats.upcomingDelivery > 0 ? 'text-amber-600' : 'text-muted-foreground'}`} />
+              <span className="text-xs font-medium text-muted-foreground">Upcoming Delivery</span>
             </div>
-            <p className={`text-xl font-bold ${stats.upcomingDates > 0 ? 'text-amber-700' : 'text-foreground'}`}>
-              {stats.upcomingDates} job{stats.upcomingDates !== 1 ? 's' : ''}
+            <p className={`text-xl font-bold ${stats.upcomingDelivery > 0 ? 'text-amber-700' : 'text-foreground'}`}>
+              {stats.upcomingDelivery} job{stats.upcomingDelivery !== 1 ? 's' : ''}
+            </p>
+          </div>
+
+          <div
+            className={`p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-all ${stats.upcomingStart > 0 ? 'border-teal-200 hover:border-teal-300' : 'hover:border-muted-foreground/30'}`}
+            onClick={() => openSheet('Upcoming Job Start Dates', 'upcomingStart', 'upcomingDates')}
+          >
+            <div className="flex items-center gap-2 mb-1">
+              <CalendarClock className={`w-4 h-4 ${stats.upcomingStart > 0 ? 'text-teal-600' : 'text-muted-foreground'}`} />
+              <span className="text-xs font-medium text-muted-foreground">Upcoming Start</span>
+            </div>
+            <p className={`text-xl font-bold ${stats.upcomingStart > 0 ? 'text-teal-700' : 'text-foreground'}`}>
+              {stats.upcomingStart} job{stats.upcomingStart !== 1 ? 's' : ''}
             </p>
           </div>
         </div>
