@@ -1109,7 +1109,7 @@ export default function QuoteBuilder() {
               ) : (
                 <StatusPill status={quote.status} />
               )}
-              {quote.lead_id && !isPrivateLead && (
+              {quote.lead_id && !quote.is_private_lead && !String(quote.lead_id).startsWith('PL-') && (
                 <Button
                   variant="outline"
                   size="sm"
