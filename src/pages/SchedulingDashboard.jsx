@@ -864,7 +864,7 @@ export default function SchedulingDashboard() {
 
       {scopePanelQuote && (
         <ScopeSlidePanel
-          quote={scopePanelQuote}
+          quote={(quotes.find(q => q.id === scopePanelQuote.id) || scopePanelQuote)}
           materialLineItems={materialLineItems}
           onSendGeneralLabour={(q) => { setScopePanelQuote(null); setGeneralLabourSendQuote(q); }}
           onClose={() => { setScopePanelQuote(null); setScopePanelAutoSchedule(false); }}
