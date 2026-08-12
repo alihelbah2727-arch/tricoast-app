@@ -54,7 +54,7 @@ export default function SchedulingDataGrid({
   onSendGeneralLabour,
   onScopeOpen,
   onScheduleOpen,
-  onOpenTradeCalendar,
+  onScheduleTradeOpen,
   contractors,
   quoteReports = [],
   materialOrders = [],
@@ -472,7 +472,7 @@ export default function SchedulingDataGrid({
                             <HardHat className="w-3.5 h-3.5" />
                           </Button>
                         )}
-                        <SchedulingEmailActions quote={q} allQuotes={allQuotes} compact onScheduleOpen={onScheduleOpen} onOpenTradeCalendar={onOpenTradeCalendar} />
+                        <SchedulingEmailActions quote={q} allQuotes={allQuotes} compact onScheduleOpen={onScheduleOpen} onScheduleTradeOpen={onScheduleTradeOpen} />
                         <Button size="sm" variant="ghost" className="h-7 w-7 p-0" title="Comments" onClick={() => onCommentOpen(q.id, q.quote_number)}>
                           <MessageSquare className="w-3.5 h-3.5" />
                         </Button>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -35,7 +35,7 @@ const TRADE_COLORS = {
   'Garbage Pickup':   { bg: 'bg-rose-50',    text: 'text-rose-700',    border: 'border-rose-200' },
 };
 
-export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, suggestedDate, onSaved }) {
+export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, suggestedDate, onSaved, initialTrade }) {
   const queryClient = useQueryClient();
   const [applyAllDate, setApplyAllDate] = useState(suggestedDate || '');
   const [tradeDates, setTradeDates] = useState({});
@@ -54,6 +54,11 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
   // Per-trade extras
   const [includeGeneralLabour, setIncludeGeneralLabour] = useState({});
   const [hideLineAmounts, setHideLineAmounts] = useState({});
+
+  // Preselect a specific trade when opened from a per-trade action (e.g. trade chip click)
+  useEffect(() => {
+    if (open && initialTrade) setSelectedTrades([initialTrade]);
+  }, [open, initialTrade]);
 
   const { data: contractors = [] } = useQuery({
     queryKey: ['subcontractors-schedule-dialog'],
