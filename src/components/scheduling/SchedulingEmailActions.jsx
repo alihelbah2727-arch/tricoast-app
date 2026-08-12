@@ -1178,9 +1178,20 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
                       {SCOPE_TRADES.map(t => {
                         const isSent = sentTrades.includes(t);
                         return (
-                          <span key={t} className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${isSent ? 'bg-emerald-100 text-emerald-700' : 'bg-muted text-muted-foreground'}`}>
+                          <button
+                            key={t}
+                            type="button"
+                            disabled={isLocked}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (isLocked) return;
+                              setScopeTrade(t);
+                              setSendScopeOpen(true);
+                            }}
+                            className={`text-[10px] px-1.5 py-0.5 rounded font-medium transition-colors disabled:opacity-50 ${isSent ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-muted text-muted-foreground hover:bg-muted/70'}`}
+                          >
                             {isSent ? '✓ ' : ''}{t}
-                          </span>
+                          </button>
                         );
                       })}
                     </div>
