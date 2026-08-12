@@ -242,6 +242,11 @@
       "format": "date-time",
       "description": "Timestamp of the most recent quote or contract send \u2014 drives Sent-tab sorting"
     },
+    "customer_delivery_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Customer-requested delivery/completion date captured by the scheduling team. Independent of the MaterialOrder delivery_date (PO material delivery). Setting this unlocks the Job Start Date."
+    },
     "job_start_date": {
       "type": "string",
       "format": "date",

@@ -131,35 +131,12 @@ export default function SchedulingDataGrid({
     setCompletingId(null);
   };
 
-  const materialOrderByQuote = React.useMemo(() => {
-    const map = {};
-    materialOrders.forEach(mo => { if (mo.quote_id) map[mo.quote_id] = mo; });
-    return map;
-  }, [materialOrders]);
-
   const [savingDate, setSavingDate] = useState(null);
 
   const saveDeliveryDate = async (quoteId, value) => {
     setSavingDate(`deliver:${quoteId}`);
     try {
-      const mo = materialOrderByQuote[quoteId];
-      if (mo) {
-        await base44.entities.MaterialOrder.update(mo.id, { delivery_date: value || null });
-      } else {
-        const q = rows.find(r => r.id === quoteId) || {};
-        await base44.entities.MaterialOrder.create({
-          order_number: q.quote_number || `MO-${quoteId.slice(-6)}`,
-          quote_id: quoteId,
-          customer_id: q.customer_id,
-          customer_name: q.customer_name,
-          customer_email: q.customer_email,
-          customer_phone: q.customer_phone,
-          customer_address: q.customer_address,
-          order_date: new Date().toISOString().split('T')[0],
-          delivery_date: value || null,
-        });
-      }
-      queryClient.invalidateQueries({ queryKey: ['scheduling-material-orders'] });
+      await base44.entities.Quote.update(quoteId, { customer_delivery_date: value || null });
       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
       toast.success(value ? 'Delivery date saved' : 'Delivery date cleared');
     } catch (e) {
@@ -406,17 +383,17 @@ export default function SchedulingDataGrid({
                       <div className="relative flex items-center justify-center w-[104px]">
                         <input
                           type="date"
-                          key={`${q.id}-d-${materialOrderByQuote[q.id]?.delivery_date || ''}`}
-                          defaultValue={materialOrderByQuote[q.id]?.delivery_date || ''}
+                          key={`${q.id}-d-${q.customer_delivery_date || ''}`}
+                          defaultValue={q.customer_delivery_date || ''}
                           disabled={!canEditScopes}
-                          title="Expected delivery date"
+                          title="Customer requested delivery date"
                           className="text-[11px] border border-input rounded px-1 py-0.5 w-full bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed"
                           onChange={(e) => {
-                            const existing = materialOrderByQuote[q.id]?.delivery_date || '';
+                            const existing = q.customer_delivery_date || '';
                             if (e.target.value && e.target.value !== existing) saveDeliveryDate(q.id, e.target.value);
                           }}
                           onBlur={(e) => {
-                            const existing = materialOrderByQuote[q.id]?.delivery_date || '';
+                            const existing = q.customer_delivery_date || '';
                             if (e.target.value === existing) return;
                             saveDeliveryDate(q.id, e.target.value);
                           }}
@@ -432,10 +409,10 @@ export default function SchedulingDataGrid({
                       <div className="relative flex items-center justify-center w-[104px]">
                         <input
                           type="date"
-                          key={`${q.id}-s-${q.job_start_date || ''}-${materialOrderByQuote[q.id]?.delivery_date || ''}`}
+                          key={`${q.id}-s-${q.job_start_date || ''}-${q.customer_delivery_date || ''}`}
                           defaultValue={q.job_start_date || ''}
-                          disabled={!canEditScopes || !materialOrderByQuote[q.id]?.delivery_date}
-                          title={!materialOrderByQuote[q.id]?.delivery_date ? 'Set the delivery date first' : 'Job start date'}
+                          disabled={!canEditScopes || !q.customer_delivery_date}
+                          title={!q.customer_delivery_date ? 'Set the delivery date first' : 'Job start date'}
                           className="text-[11px] border border-input rounded px-1 py-0.5 w-full bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed"
                           onChange={(e) => {
                             if (e.target.value && e.target.value !== (q.job_start_date || '')) saveStartDate(q.id, e.target.value);

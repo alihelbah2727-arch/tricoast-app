@@ -63,7 +63,7 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
   const [savingPM, setSavingPM] = useState(false);
   const [jobStartDate, setJobStartDate] = useState(quote?.job_start_date || '');
   const [savingJobStart, setSavingJobStart] = useState(false);
-  const [deliveryDate, setDeliveryDate] = useState('');
+  const [deliveryDate, setDeliveryDate] = useState(quote?.customer_delivery_date || '');
   const [savingDelivery, setSavingDelivery] = useState(false);
 
   const { data: services = [] } = useQuery({
@@ -157,10 +157,10 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
     enabled: !!quoteId,
   });
 
-  // Sync delivery date from the linked MaterialOrder when it loads
+  // Sync customer delivery date from the quote when it changes
   useEffect(() => {
-    if (materialOrder) setDeliveryDate(materialOrder.delivery_date || '');
-  }, [materialOrder]);
+    setDeliveryDate(quote?.customer_delivery_date || '');
+  }, [quote?.customer_delivery_date]);
 
   const { data: escalations = [] } = useQuery({
     queryKey: ['drawer-escalations', quoteId],
@@ -460,7 +460,7 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
 
           {/* Scheduling */}
           <Section title="Scheduling" icon={CalendarDays}>
-            {/* Delivery Date */}
+            {/* Delivery Date (customer-requested) */}
             <div className="flex items-center justify-between gap-3 py-1.5 border-b mb-2">
               <span className="text-xs text-muted-foreground shrink-0 flex items-center gap-1.5">
                 <CalendarDays className="w-3.5 h-3.5" />Delivery Date
@@ -470,14 +470,14 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
                   type="date"
                   className="text-xs border border-input rounded px-2 py-1 bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed"
                   value={deliveryDate}
-                  disabled={!materialOrder || (user?.role !== 'admin' && user?.role !== 'scheduling')}
+                  disabled={user?.role !== 'admin' && user?.role !== 'scheduling'}
                   onChange={e => setDeliveryDate(e.target.value)}
                   onBlur={async () => {
-                    if (!materialOrder || deliveryDate === (materialOrder?.delivery_date || '')) return;
+                    if (deliveryDate === (quote?.customer_delivery_date || '')) return;
                     setSavingDelivery(true);
                     try {
-                      await base44.entities.MaterialOrder.update(materialOrder.id, { delivery_date: deliveryDate || null });
-                      queryClient.invalidateQueries({ queryKey: ['drawer-material-order', quoteId] });
+                      await base44.entities.Quote.update(quoteId, { customer_delivery_date: deliveryDate || null });
+                      queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
                       toast.success(deliveryDate ? 'Delivery date saved' : 'Delivery date cleared');
                     } catch {
                       toast.error('Failed to save delivery date');
