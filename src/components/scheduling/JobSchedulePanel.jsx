@@ -13,7 +13,8 @@ import {
   TRADE_STYLES,
   STATUS_VALUES,
 } from '@/lib/scheduleUtils';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Trash2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 
 const TRADE_COLORS = {
@@ -113,6 +114,24 @@ export default function JobSchedulePanel({ quote, onSaved }) {
     setSaving(false);
   };
 
+  const [deleting, setDeleting] = useState(false);
+  const handleDeleteSchedule = async () => {
+    if (!tasks.length) return;
+    if (!window.confirm(`Delete all ${tasks.length} schedule task${tasks.length > 1 ? 's' : ''} for this job? This cannot be undone.`)) return;
+    setDeleting(true);
+    try {
+      await base44.entities.ScheduleTask.deleteMany({ quote_id: quoteId });
+      queryClient.invalidateQueries({ queryKey: ['job-schedule-tasks', quoteId] });
+      if (typeof onSaved === 'function') {
+        try { onSaved(); } catch {}
+      }
+      toast.success('Construction schedule deleted');
+    } catch {
+      toast.error('Failed to delete schedule');
+    }
+    setDeleting(false);
+  };
+
   if (tasksLoading) return <div className="flex items-center gap-2 text-xs text-muted-foreground py-3"><Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading schedule…</div>;
 
   if (!tasks.length) {
@@ -129,7 +148,21 @@ export default function JobSchedulePanel({ quote, onSaved }) {
         <div className="text-xs text-muted-foreground">
           {tasks.length} tasks · {chartSpan ? `${formatRange(formatDate(chartSpan.min), formatDate(chartSpan.max))}` : ''}
         </div>
-        {saving && <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />}
+        <div className="flex items-center gap-2">
+          {saving && <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />}
+          {canEdit && tasks.length > 0 && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 text-[11px] gap-1 text-destructive border-destructive/30 hover:bg-destructive/10"
+              disabled={deleting}
+              onClick={handleDeleteSchedule}
+            >
+              {deleting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
+              Delete Schedule
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Gantt table */}
