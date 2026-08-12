@@ -2,7 +2,7 @@ import React, { useMemo, useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
-import { generateSchedule } from '@/lib/scheduleUtils';
+import { generateSchedule, TRADE_STYLES, formatRange } from '@/lib/scheduleUtils';
 import { CalendarPlus, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -15,6 +15,7 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
   const [generating, setGenerating] = useState(false);
   const [status, setStatus] = useState(null); // { type: 'success'|'error', msg }
   const [justGenerated, setJustGenerated] = useState(0);
+  const [generatedTasks, setGeneratedTasks] = useState([]);
 
   const { data: templates = [], isLoading } = useQuery({
     queryKey: ['scheduling-templates'],
@@ -35,7 +36,8 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
 
   // Clear success status if the start date changes
   const projectStart = startOverride || quote?.job_start_date;
-  useEffect(() => { setStatus(null); }, [projectStart]);
+  useEffect(() => { setStatus(null); setGeneratedTasks([]); }, [projectStart]);
+  useEffect(() => { setGeneratedTasks([]); setStatus(null); }, [templateId]);
 
   const selectedTemplate = templates.find(t => t.id === templateId) || matched;
   const taskCount = selectedTemplate?.tasks?.length || 0;
@@ -53,6 +55,7 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
         await base44.entities.ScheduleTask.deleteMany({ quote_id: quote.id });
       }
       const scheduled = generateSchedule(tpl.tasks || [], projectStart);
+      setGeneratedTasks(scheduled);
       const records = scheduled
         .filter(t => t.start_date && t.end_date)
         .map(t => ({
@@ -140,7 +143,25 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
       {status?.type === 'success' && (
         <p className="text-[11px] text-emerald-700 flex items-start gap-1"><CheckCircle2 className="w-3 h-3 mt-0.5 shrink-0" /> {status.msg}</p>
       )}
-      {justGenerated > 0 && status?.type !== 'success' && null}
+      {/* Generated task list — visible in the dialog before you click Schedule */}
+      {generatedTasks.length > 0 && (
+        <div className="rounded-lg border border-teal-200 bg-white overflow-hidden">
+          <p className="px-2.5 py-1.5 text-[11px] font-semibold text-teal-800 bg-teal-50/60 border-b border-teal-100 flex items-center gap-1.5">
+            <CheckCircle2 className="w-3 h-3" /> {generatedTasks.length} tasks generated — review then click <span className="font-semibold underline">Schedule</span>
+          </p>
+          <div className="max-h-48 overflow-y-auto divide-y divide-border/60">
+            {generatedTasks.map((t, i) => (
+              <div key={t.task_id || i} className="flex items-center gap-2 px-2.5 py-1.5 text-[11px]">
+                <span className="text-muted-foreground/60 w-4 text-right shrink-0">{i + 1}</span>
+                <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium shrink-0 ${TRADE_STYLES[t.trade] || TRADE_STYLES.General}`}>{t.trade}</span>
+                <span className="font-medium truncate flex-1">{t.name}</span>
+                <span className="text-muted-foreground whitespace-nowrap shrink-0">{formatRange(t.start_date, t.end_date)}</span>
+                <span className="text-muted-foreground/60 w-7 text-right shrink-0">{t.duration_days}d</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
