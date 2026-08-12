@@ -491,9 +491,9 @@ export default function JobDetailDrawer({ quote, onClose }) {
               <div className="flex items-center gap-2">
                 <input
                   type="date"
-                  className="text-xs border border-input rounded px-2 py-1 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                  className="text-xs border border-input rounded px-2 py-1 bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed"
                   value={jobStartDate}
-                  disabled={user?.role !== 'admin' && user?.role !== 'scheduling'}
+                  disabled={!deliveryDate || (user?.role !== 'admin' && user?.role !== 'scheduling')}
                   onChange={e => setJobStartDate(e.target.value)}
                   onBlur={async () => {
                     if (jobStartDate === (quote?.job_start_date || '')) return;
