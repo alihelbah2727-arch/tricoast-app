@@ -51,9 +51,10 @@ export default function SalesManagerDashboard() {
   const [selectedRegion, setSelectedRegion] = useState('');
   const [selectedDistrict, setSelectedDistrict] = useState('');
   const [selectedStore, setSelectedStore] = useState('');
-  const [dateRange, setDateRange] = useState('month');
+  const [dateRange, setDateRange] = useState('ytd');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
+
   const [targetMonth, setTargetMonth] = useState(new Date().toISOString().slice(0, 7));
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [storeSearch, setStoreSearch] = useState('');
