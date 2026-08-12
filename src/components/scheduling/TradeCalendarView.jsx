@@ -20,7 +20,7 @@ function parseEntry(entry) {
   return { date: entry, type: 'tentative' };
 }
 
-export default function TradeCalendarView({ quotes, selectedTrade, onClearTradeFilter }) {
+export default function TradeCalendarView({ quotes }) {
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const navigate = useNavigate();
 
@@ -30,7 +30,6 @@ export default function TradeCalendarView({ quotes, selectedTrade, onClearTradeF
     quotes.forEach(q => {
       const dates = q.trade_start_dates || {};
       TRADES.forEach(trade => {
-        if (selectedTrade && trade !== selectedTrade) return;
         const entry = parseEntry(dates[trade]);
         if (!entry?.date) return;
         if (!map[entry.date]) map[entry.date] = [];
@@ -57,17 +56,8 @@ export default function TradeCalendarView({ quotes, selectedTrade, onClearTradeF
     <div className="bg-white border rounded-xl shadow-sm overflow-hidden">
       {/* Calendar header */}
       <div className="flex items-center justify-between px-5 py-3 border-b bg-muted/20">
-        <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+        <h3 className="text-sm font-bold text-foreground">
           {format(currentMonth, 'MMMM yyyy')}
-          {selectedTrade && (
-            <span className={`text-xs px-2 py-0.5 rounded-full font-medium border flex items-center gap-1.5 ${TRADE_COLORS[selectedTrade]?.pill || 'bg-muted text-muted-foreground border-border'}`}>
-              <span className={`w-1.5 h-1.5 rounded-full ${TRADE_COLORS[selectedTrade]?.dot || 'bg-muted-foreground'}`} />
-              {selectedTrade}
-              {onClearTradeFilter && (
-                <button onClick={onClearTradeFilter} className="ml-0.5 opacity-70 hover:opacity-100" title="Clear trade filter">✕</button>
-              )}
-            </span>
-          )}
         </h3>
         <div className="flex items-center gap-1">
           {/* Legend */}

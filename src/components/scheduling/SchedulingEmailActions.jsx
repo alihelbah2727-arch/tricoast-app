@@ -102,7 +102,7 @@ function buildIsmEmailBody(weekQuotes, weekLabel) {
 const ISM_SETTING_KEY = 'ism_email_recipients';
 const SCOPE_TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
-export default function SchedulingEmailActions({ quote, allQuotes = [], compact = false, onScheduleOpen, onOpenTradeCalendar }) {
+export default function SchedulingEmailActions({ quote, allQuotes = [], compact = false, onScheduleOpen }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
@@ -1178,15 +1178,9 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
                       {SCOPE_TRADES.map(t => {
                         const isSent = sentTrades.includes(t);
                         return (
-                          <button
-                            key={t}
-                            type="button"
-                            title="Open calendar for this trade"
-                            onClick={(e) => { e.stopPropagation(); onOpenTradeCalendar?.(t); }}
-                            className={`text-[10px] px-1.5 py-0.5 rounded font-medium cursor-pointer transition-opacity hover:opacity-80 ${isSent ? 'bg-emerald-100 text-emerald-700' : 'bg-muted text-muted-foreground'}`}
-                          >
+                          <span key={t} className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${isSent ? 'bg-emerald-100 text-emerald-700' : 'bg-muted text-muted-foreground'}`}>
                             {isSent ? '✓ ' : ''}{t}
-                          </button>
+                          </span>
                         );
                       })}
                     </div>
