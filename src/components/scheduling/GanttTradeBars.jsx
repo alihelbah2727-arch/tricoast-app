@@ -1,0 +1,197 @@
+import React, { useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { addDays, format, parseISO, startOfDay } from 'date-fns';
+import { rescheduleDownstream, toWorkday, addWorkdays, formatDate } from '@/lib/scheduleUtils';
+import { isBlockedDate } from '@/lib/canadianHolidays';
+import GanttJobPopover from './GanttJobPopover';
+import GanttDependencies from './GanttDependencies';
+import { toast } from 'sonner';
+
+export const TRADE_COLORS = {
+  Labour:     { bar: 'bg-red-400' },
+  Plumbing:   { bar: 'bg-violet-400' },
+  Electrical: { bar: 'bg-orange-400' },
+  HVAC:       { bar: 'bg-emerald-400' },
+  General:    { bar: 'bg-emerald-400' },
+  Tile:       { bar: 'bg-rose-400' },
+  Carpentry:  { bar: 'bg-amber-400' },
+};
+
+function parseDate(val) {
+  if (!val) return null;
+  const s = typeof val === 'object' ? (val.date || val.confirmed) : val;
+  if (!s) return null;
+  try { return startOfDay(parseISO(s.slice(0, 10))); } catch { return null; }
+}
+
+export default function GanttTradeBars({
+  quote, trades, windowStart, daysVisible, getBarStyle, rawTasks, canEdit,
+  payment1, payment2, poOrdered, contractSigned,
+}) {
+  const queryClient = useQueryClient();
+  const containerRef = useRef(null);
+  const dragStateRef = useRef(null);
+  const [drag, setDrag] = useState(null);
+  const today = startOfDay(new Date());
+
+  const startDrag = (e, tr) => {
+    if (!canEdit || !tr.taskId) return;
+    const el = containerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const innerWidth = Math.max(1, rect.width - 4); // px-0.5 padding
+    const dayWidth = innerWidth / daysVisible;
+    dragStateRef.current = { taskId: tr.taskId, startX: e.clientX, dayWidth, origStart: tr.start, lastDelta: 0 };
+    setDrag({ taskId: tr.taskId, deltaDays: 0 });
+    window.addEventListener('pointermove', onDragMove);
+    window.addEventListener('pointerup', onDragEnd);
+  };
+
+  const onDragMove = (e) => {
+    const ds = dragStateRef.current;
+    if (!ds) return;
+    const deltaDays = Math.round((e.clientX - ds.startX) / ds.dayWidth);
+    if (deltaDays !== ds.lastDelta) {
+      ds.lastDelta = deltaDays;
+      setDrag({ taskId: ds.taskId, deltaDays });
+    }
+  };
+
+  const onDragEnd = async () => {
+    window.removeEventListener('pointermove', onDragMove);
+    window.removeEventListener('pointerup', onDragEnd);
+    const ds = dragStateRef.current;
+    dragStateRef.current = null;
+    setDrag(null);
+    if (!ds) return;
+    const deltaDays = ds.lastDelta || 0;
+    if (deltaDays === 0) return;
+    const movedTask = rawTasks.find(t => t.task_id === ds.taskId);
+    if (!movedTask) return;
+    const newStart = toWorkday(addDays(ds.origStart, deltaDays));
+    const duration = Math.max(1, movedTask.duration_days || 1);
+    const newEnd = addWorkdays(newStart, duration - 1);
+    const updatedRaw = rawTasks.map(t =>
+      t.task_id === ds.taskId
+        ? { ...t, start_date: formatDate(newStart), end_date: formatDate(newEnd) }
+        : t
+    );
+    const rescheduled = rescheduleDownstream(updatedRaw, ds.taskId);
+    const changed = [];
+    rescheduled.forEach(t => {
+      const orig = rawTasks.find(o => o.task_id === t.task_id);
+      if (orig && (t.start_date !== orig.start_date || t.end_date !== orig.end_date)) {
+        changed.push({ id: orig.id, start_date: t.start_date, end_date: t.end_date });
+      }
+    });
+    if (!changed.length) return;
+    try {
+      await base44.entities.ScheduleTask.bulkUpdate(changed);
+      queryClient.invalidateQueries({ queryKey: ['gantt-schedule-tasks'] });
+      toast.success(`Rescheduled ${changed.length} task${changed.length > 1 ? 's' : ''}`);
+    } catch {
+      toast.error('Failed to reschedule tasks');
+    }
+  };
+
+  return (
+    <div ref={containerRef} className="relative space-y-1 px-0.5">
+      <GanttDependencies trades={trades} windowStart={windowStart} daysVisible={daysVisible} />
+
+      {trades.map(tr => {
+        const baseStyle = getBarStyle(tr.start, tr.end);
+        let style = baseStyle;
+        if (drag && drag.taskId === tr.taskId) {
+          const shiftedStart = addDays(tr.start, drag.deltaDays);
+          const shiftedEnd = addDays(tr.end, drag.deltaDays);
+          style = getBarStyle(shiftedStart, shiftedEnd) || baseStyle;
+        }
+        if (!style) return null;
+        const colors = TRADE_COLORS[tr.trade] || TRADE_COLORS.General;
+        const slipped = !!(tr.startDateStr && (isBlockedDate(tr.startDateStr) || isBlockedDate(tr.endDateStr)));
+        const overdue = !!(tr.status && tr.end < today && tr.status !== 'Completed');
+        const extraBarClass = [
+          overdue ? 'ring-2 ring-red-500 ring-offset-0' : '',
+          slipped ? 'ring-1 ring-amber-500 ring-offset-0' : '',
+          drag && drag.taskId === tr.taskId ? 'opacity-90 z-20 cursor-grabbing' : '',
+          canEdit && tr.taskId ? 'cursor-grab' : '',
+        ].filter(Boolean).join(' ');
+        const label = slipped ? `⚠ ${tr.name || tr.trade}` : (tr.name || tr.trade);
+        return (
+          <div key={tr.id} className="relative h-5">
+            <GanttJobPopover
+              quote={quote}
+              trade={tr.trade}
+              tradeStart={tr.start}
+              tradeEnd={tr.end}
+              barStyle={style}
+              barClass={colors.bar}
+              extraBarClass={extraBarClass}
+              onPointerDown={canEdit && tr.taskId ? (e) => startDrag(e, tr) : undefined}
+            >
+              {label}
+            </GanttJobPopover>
+          </div>
+        );
+      })}
+
+      {/* Payment 1 marker */}
+      {(() => {
+        const p1Date = parseDate(payment1);
+        if (!p1Date) return null;
+        const p1Style = getBarStyle(p1Date, p1Date);
+        if (!p1Style) return null;
+        return (
+          <div className="relative h-5">
+            <div className="absolute top-0 h-full rounded flex items-center px-1.5 text-white text-[10px] font-semibold truncate shadow-sm bg-green-500" style={{ ...p1Style, minWidth: 80 }} title={`Payment 1 Collected: ${format(p1Date, 'MMM d, yyyy')}`}>
+              💰 Pmt 1 · {format(p1Date, 'MMM d')}
+            </div>
+          </div>
+        );
+      })()}
+      {/* Payment 2 marker */}
+      {(() => {
+        const p2Date = parseDate(payment2);
+        if (!p2Date) return null;
+        const p2Style = getBarStyle(p2Date, p2Date);
+        if (!p2Style) return null;
+        return (
+          <div className="relative h-5">
+            <div className="absolute top-0 h-full rounded flex items-center px-1.5 text-white text-[10px] font-semibold truncate shadow-sm bg-emerald-700" style={{ ...p2Style, minWidth: 80 }} title={`Payment 2 Collected: ${format(p2Date, 'MMM d, yyyy')}`}>
+              💰 Pmt 2 · {format(p2Date, 'MMM d')}
+            </div>
+          </div>
+        );
+      })()}
+      {/* PO Ordered marker */}
+      {(() => {
+        const poDate = parseDate(poOrdered);
+        if (!poDate) return null;
+        const poStyle = getBarStyle(poDate, poDate);
+        if (!poStyle) return null;
+        return (
+          <div className="relative h-5">
+            <div className="absolute top-0 h-full rounded flex items-center px-1.5 text-white text-[10px] font-semibold truncate shadow-sm bg-slate-500" style={{ ...poStyle, minWidth: 80 }} title={`Materials PO Ordered: ${format(poDate, 'MMM d, yyyy')}`}>
+              📦 PO · {format(poDate, 'MMM d')}
+            </div>
+          </div>
+        );
+      })()}
+      {/* Contract Signed marker */}
+      {(() => {
+        const csDate = parseDate(contractSigned);
+        if (!csDate) return null;
+        const csStyle = getBarStyle(csDate, csDate);
+        if (!csStyle) return null;
+        return (
+          <div className="relative h-5">
+            <div className="absolute top-0 h-full rounded flex items-center px-1.5 text-white text-[10px] font-semibold truncate shadow-sm bg-violet-500" style={{ ...csStyle, minWidth: 100 }} title={`Contract Signed: ${format(csDate, 'MMM d, yyyy')}`}>
+              ✍️ Signed · {format(csDate, 'MMM d')}
+            </div>
+          </div>
+        );
+      })()}
+    </div>
+  );
+}

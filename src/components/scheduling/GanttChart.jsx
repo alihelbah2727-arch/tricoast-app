@@ -5,19 +5,11 @@ import { base44 } from '@/api/base44Client';
 import { addDays, format, parseISO, startOfDay, differenceInDays, addWeeks, subWeeks, isToday } from 'date-fns';
 import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import GanttJobPopover from './GanttJobPopover';
-import GanttDependencies from './GanttDependencies';
+import GanttTradeBars from './GanttTradeBars';
+import { TRADE_COLORS } from './GanttTradeBars';
 import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
-
-const TRADE_COLORS = {
-  Labour:     { bar: 'bg-red-400',    label: 'text-red-700',    light: 'bg-red-50'    },
-  Plumbing:   { bar: 'bg-violet-400', label: 'text-violet-700', light: 'bg-violet-50' },
-  Electrical: { bar: 'bg-orange-400', label: 'text-orange-700', light: 'bg-orange-50' },
-  HVAC:       { bar: 'bg-emerald-400',label: 'text-emerald-700',light: 'bg-emerald-50'},
-  General:    { bar: 'bg-emerald-400',label: 'text-emerald-700',light: 'bg-emerald-50'},
-  Tile:       { bar: 'bg-rose-400',   label: 'text-rose-700',   light: 'bg-rose-50'   },
-  Carpentry:  { bar: 'bg-amber-400',  label: 'text-amber-700',  light: 'bg-amber-50'  },
-};
+import { isBlockedDate } from '@/lib/canadianHolidays';
+import { useAuth } from '@/lib/AuthContext';
 
 const DEFAULT_DURATION_DAYS = 3; // assumed job length when no end date
 const DAYS_VISIBLE = 28; // 4 weeks visible at once
@@ -51,6 +43,9 @@ function buildRows(quotes, tasksByQuote = {}) {
           dependsOn: t.depends_on || [],
           start,
           end,
+          status: t.status,
+          startDateStr: t.start_date,
+          endDateStr: t.end_date,
         };
       }).filter(Boolean);
     } else {
@@ -90,6 +85,8 @@ function buildRows(quotes, tasksByQuote = {}) {
 
 export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuote = {}, poOrderedByQuote = {}, contractSignedByQuote = {} }) {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const canEdit = user?.role === 'admin' || user?.role === 'scheduling' || user?.role === 'project_manager';
   const [windowStart, setWindowStart] = useState(() => {
     // Anchor to the earliest trade start date among all quotes, or 1 week ago
     let earliest = null;
@@ -119,6 +116,17 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
     return map;
   }, [scheduleTasks]);
   const rows = useMemo(() => buildRows(quotes, tasksByQuote), [quotes, tasksByQuote]);
+
+  // Flag counts across all visible rows: overdue tasks + tasks landing on weekends/holidays
+  const today = startOfDay(new Date());
+  const flagCounts = useMemo(() => {
+    let overdue = 0, slipped = 0;
+    rows.forEach(r => r.trades.forEach(tr => {
+      if (tr.status && tr.end < today && tr.status !== 'Completed') overdue++;
+      if (tr.startDateStr && (isBlockedDate(tr.startDateStr) || isBlockedDate(tr.endDateStr))) slipped++;
+    }));
+    return { overdue, slipped };
+  }, [rows, today]);
 
   // Re-anchor the visible window to the earliest bar (incl. generated tasks) once on load
   const anchoredRef = useRef(false);
@@ -184,9 +192,23 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
               <ChevronRight className="w-4 h-4" />
             </Button>
           </div>
-          <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => setWindowStart(startOfDay(subWeeks(new Date(), 1)))}>
-            Today
-          </Button>
+          <div className="flex items-center gap-2">
+            {flagCounts.overdue > 0 && (
+              <span className="flex items-center gap-1 text-xs font-medium text-red-700 bg-red-100 px-2 py-0.5 rounded-full">
+                <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
+                {flagCounts.overdue} overdue
+              </span>
+            )}
+            {flagCounts.slipped > 0 && (
+              <span className="flex items-center gap-1 text-xs font-medium text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                {flagCounts.slipped} on weekend/holiday
+              </span>
+            )}
+            <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => setWindowStart(startOfDay(subWeeks(new Date(), 1)))}>
+              Today
+            </Button>
+          </div>
         </div>
 
         {/* Legend */}
@@ -294,101 +316,19 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
                     />
                   )}
 
-                  {/* Trade bars */}
-                  <div className="relative space-y-1 px-0.5">
-                    <GanttDependencies trades={trades} windowStart={windowStart} daysVisible={DAYS_VISIBLE} />
-                    {trades.map(tr => {
-                      const style = getBarStyle(tr.start, tr.end);
-                      if (!style) return null;
-                      const colors = TRADE_COLORS[tr.trade] || TRADE_COLORS.General;
-                      return (
-                        <div key={tr.id} className="relative h-5">
-                          <GanttJobPopover
-                            quote={quote}
-                            trade={tr.trade}
-                            tradeStart={tr.start}
-                            tradeEnd={tr.end}
-                            barStyle={style}
-                            barClass={colors.bar}
-                          >
-                            {tr.name || tr.trade}
-                          </GanttJobPopover>
-                        </div>
-                      );
-                    })}
-                    {/* Payment 1 marker */}
-                    {(() => {
-                      const p1Date = parseDate(payment1ByQuote[quote.id]);
-                      if (!p1Date) return null;
-                      const p1Style = getBarStyle(p1Date, p1Date);
-                      if (!p1Style) return null;
-                      return (
-                        <div className="relative h-5">
-                          <div
-                            className="absolute top-0 h-full rounded flex items-center px-1.5 text-white text-[10px] font-semibold truncate shadow-sm bg-green-500"
-                            style={{ ...p1Style, minWidth: 80 }}
-                            title={`Payment 1 Collected: ${format(p1Date, 'MMM d, yyyy')}`}
-                          >
-                            💰 Pmt 1 · {format(p1Date, 'MMM d')}
-                          </div>
-                        </div>
-                      );
-                    })()}
-                    {/* Payment 2 marker */}
-                    {(() => {
-                      const p2Date = parseDate(payment2ByQuote[quote.id]);
-                      if (!p2Date) return null;
-                      const p2Style = getBarStyle(p2Date, p2Date);
-                      if (!p2Style) return null;
-                      return (
-                        <div className="relative h-5">
-                          <div
-                            className="absolute top-0 h-full rounded flex items-center px-1.5 text-white text-[10px] font-semibold truncate shadow-sm bg-emerald-700"
-                            style={{ ...p2Style, minWidth: 80 }}
-                            title={`Payment 2 Collected: ${format(p2Date, 'MMM d, yyyy')}`}
-                          >
-                            💰 Pmt 2 · {format(p2Date, 'MMM d')}
-                          </div>
-                        </div>
-                      );
-                    })()}
-                    {/* PO Ordered marker */}
-                    {(() => {
-                      const poDate = parseDate(poOrderedByQuote[quote.id]);
-                      if (!poDate) return null;
-                      const poStyle = getBarStyle(poDate, poDate);
-                      if (!poStyle) return null;
-                      return (
-                        <div className="relative h-5">
-                          <div
-                            className="absolute top-0 h-full rounded flex items-center px-1.5 text-white text-[10px] font-semibold truncate shadow-sm bg-slate-500"
-                            style={{ ...poStyle, minWidth: 80 }}
-                            title={`Materials PO Ordered: ${format(poDate, 'MMM d, yyyy')}`}
-                          >
-                            📦 PO · {format(poDate, 'MMM d')}
-                          </div>
-                        </div>
-                      );
-                    })()}
-                    {/* Contract Signed marker */}
-                    {(() => {
-                      const csDate = parseDate(contractSignedByQuote[quote.id]);
-                      if (!csDate) return null;
-                      const csStyle = getBarStyle(csDate, csDate);
-                      if (!csStyle) return null;
-                      return (
-                        <div className="relative h-5">
-                          <div
-                            className="absolute top-0 h-full rounded flex items-center px-1.5 text-white text-[10px] font-semibold truncate shadow-sm bg-violet-500"
-                            style={{ ...csStyle, minWidth: 100 }}
-                            title={`Contract Signed: ${format(csDate, 'MMM d, yyyy')}`}
-                          >
-                            ✍️ Signed · {format(csDate, 'MMM d')}
-                          </div>
-                        </div>
-                      );
-                    })()}
-                  </div>
+                  <GanttTradeBars
+                    quote={quote}
+                    trades={trades}
+                    windowStart={windowStart}
+                    daysVisible={DAYS_VISIBLE}
+                    getBarStyle={getBarStyle}
+                    rawTasks={tasksByQuote[quote.id] || []}
+                    canEdit={canEdit}
+                    payment1={payment1ByQuote[quote.id]}
+                    payment2={payment2ByQuote[quote.id]}
+                    poOrdered={poOrderedByQuote[quote.id]}
+                    contractSigned={contractSignedByQuote[quote.id]}
+                  />
                 </div>
               </div>
             ))}
