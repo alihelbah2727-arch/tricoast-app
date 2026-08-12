@@ -306,6 +306,10 @@ export default function QuoteBuilder() {
     if (!quote.store_number && !isPrivateLead) errors.push('Store is required');
     if (!quote.lead_id) errors.push('Lead ID is required');
     if (!report.site_visit_date) errors.push('Site visit date is required');
+    if (quote.condo_charge_enabled) {
+      if (!quote.buzz_code || !String(quote.buzz_code).trim()) errors.push('Buzz code is required for condo properties');
+      if (quote.has_concierge && (!quote.concierge_info || !String(quote.concierge_info).trim())) errors.push('Concierge info is required when the building has a concierge');
+    }
     if (serviceItems.length === 0) errors.push('At least one service line item is required');
 
     if (errors.length > 0) {

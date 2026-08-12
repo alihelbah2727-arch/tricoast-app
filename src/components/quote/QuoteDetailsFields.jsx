@@ -42,7 +42,7 @@ export default function QuoteDetailsFields({
       {quote.condo_charge_enabled && (
         <div className="flex flex-wrap items-end gap-4 pb-4 border-b bg-blue-50/40 -mx-1 px-1 py-3 rounded-md">
           <div className="flex flex-col gap-1 w-28">
-            <Label className="text-xs text-muted-foreground whitespace-nowrap">Buzz Code</Label>
+            <Label className="text-xs text-muted-foreground whitespace-nowrap">Buzz Code <span className="text-destructive">*</span></Label>
             <Input
               value={quote.buzz_code || ''}
               onChange={e => setQuote(p => ({ ...p, buzz_code: e.target.value }))}
@@ -62,7 +62,7 @@ export default function QuoteDetailsFields({
           </div>
           {quote.has_concierge && (
             <div className="flex flex-col gap-1 flex-1 min-w-[180px]">
-              <Label className="text-xs text-muted-foreground whitespace-nowrap">Concierge Info</Label>
+              <Label className="text-xs text-muted-foreground whitespace-nowrap">Concierge Info <span className="text-destructive">*</span></Label>
               <Input
                 value={quote.concierge_info || ''}
                 onChange={e => setQuote(p => ({ ...p, concierge_info: e.target.value }))}
