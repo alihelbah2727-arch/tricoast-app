@@ -191,13 +191,22 @@ export default function SalesManagerDashboard() {
     return salesReps.map(rep => {
       // Leads assigned to this rep in the date range
       const repLeads = filteredLeads.filter(l => l.assigned_to_email === rep.email);
-      // All quotes created for this rep in the date range (excluding Merged/Cancelled)
+      // All quotes created for this rep in the date range (excluding Merged/Cancelled).
+      // Match fallbacks (created_by_id / sales_rep_name) to keep sold ÷ quotes consistent.
       const repQuotes = filteredQuotes.filter(q =>
-        q.sales_rep_email === rep.email &&
-        !['Merged', 'Cancelled'].includes(q.status)
+        !['Merged', 'Cancelled'].includes(q.status) &&
+        (q.sales_rep_email === rep.email ||
+          (rep.id && q.created_by_id === rep.id) ||
+          (rep.full_name && q.sales_rep_name === rep.full_name))
       );
-      // Sold quotes in the date range for this rep
-      const repSold = filteredAllSold.filter(q => q.sales_rep_email === rep.email);
+      // Sold quotes in the date range for this rep — match by email, then fall back to
+      // created_by_id / sales_rep_name so quotes that didn't persist sales_rep_email
+      // still get attributed (mirrors the Quotes attribution patterns elsewhere).
+      const repSold = filteredAllSold.filter(q =>
+        q.sales_rep_email === rep.email ||
+        (rep.id && q.created_by_id === rep.id) ||
+        (rep.full_name && q.sales_rep_name === rep.full_name)
+      );
       const repRevenue = repSold.reduce((s, q) => s + (q.total || 0), 0);
       const avgDeal = repSold.length > 0 ? repRevenue / repSold.length : 0;
 
