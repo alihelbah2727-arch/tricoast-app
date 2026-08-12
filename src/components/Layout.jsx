@@ -107,36 +107,11 @@ export default function Layout() {
 
   const filterItem = (item) => {
     if (!item) return false;
-    if (item.masterCalendar && isUser) return false;
-    if (item.masterCalendar) return true;
-    if (item.adminOnly && !isAdmin) return false;
-    if (item.hideFromAdmin && isAdmin) return false;
-    if (item.hideFromContractor && (isContractor || isSubcontractor)) return false;
-    if (item.adminOrDataAdmin && !isAdmin && !isDataAdmin) return false;
-    if (item.contractorOnly && !isContractor && !isSubcontractor) return false;
-    if (item.schedulingOrAdmin && !isScheduling && !isAdmin) return false;
-    if (item.schedulingOrPOOrAdmin && !isScheduling && !isPOOrderer && !isAdmin && !isFinance && !isDataAdmin) return false;
-    if (item.adminOrSalesManager && !isAdmin && !isSalesManager) return false;
-    if (item.hideFromSalesRep && isUser) return false;
-    if (item.hideFromNonSalesAndAdmin && !isUser && !isAdmin && !isSalesManager) return false;
-    if (item.adminOrEstimator && isUser && !isSalesManager && !isScheduling) return false;
-    if (isPOOrderer && item.path && !['/', '/purchasing', '/material-orders', '/materials-status', '/subcontractors', '/vendors', '/profile', '/support'].includes(item.path)) return false;
-    if (isScheduling && item.path && !['/', '/operations', '/scheduling', '/approvals', '/contractor-report', '/sales-reps', '/material-orders', '/customers', '/materials-status', '/profile', '/support', '/email-logs', '/quotes'].includes(item.path)) return false;
-    if ((isContractor || isSubcontractor) && item.path && !['/contractor-dashboard', '/profile', '/support'].includes(item.path)) return false;
-    if (isFinance && item.path && !['/', '/finance', '/contractor-report', '/subcontractors', '/vendors', '/operations', '/profile', '/reporting', '/support', '/payment-summary', '/payment-alerts', '/payment-holds', '/signed-contracts', '/overdue-payments', '/subcontractor-payments', '/invoice-reconciliation', '/receipts', '/po-tracking', '/email-logs', '/system-docs'].includes(item.path)) return false;
-    if (isDataAdmin && item.path && !['/subcontractors', '/vendors', '/leads', '/customers', '/hr', '/profile', '/operations', '/sales', '/support', '/rough-materials-advisor', '/quote-engagement', '/scheduling', '/lead-automation', '/'].includes(item.path)) return false;
-    if (isSalesManager && item.path && !['/sales', '/leads', '/customers', '/quotes', '/quote-engagement', '/sales-reps', '/sales-manager', '/approvals', '/profile', '/support', '/email-logs', '/'].includes(item.path)) return false;
-    if (isUser && !isSalesManager && !isContractor && !isSubcontractor && item.path && !['/', '/sales', '/leads', '/customers', '/quotes', '/profile', '/support', '/email-logs'].includes(item.path)) return false;
     return true;
   };
 
   const visibleGroups = NAV_GROUPS
     .filter(group => {
-      if (group.adminOnly && !isAdmin) return false;
-      if (group.adminOrDataAdmin && !isAdmin && !isDataAdmin) return false;
-      if (group.adminOrFinance && !isAdmin && !isFinance) return false;
-      if (group.adminOrSalesManager && !isAdmin && !isSalesManager) return false;
-      if (group.hideFromSalesRep && isUser) return false;
       if (group.type === 'dropdown') return group.items.filter(filterItem).length > 0;
       return filterItem(group);
     })
