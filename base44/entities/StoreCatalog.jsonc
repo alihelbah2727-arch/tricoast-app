@@ -1,15 +1,54 @@
 {
   "name": "StoreCatalog",
   "type": "object",
+  "description": "Unified store record for lead automation. Holds the store identity plus the routing fields (status, lead types, assigned reps, address) used to auto-assign inbound leads.",
   "properties": {
     "store_number": {
-      "type": "string"
+      "type": "string",
+      "description": "Store ID / number (unique key leads are matched on)"
     },
     "store_name": {
       "type": "string"
     },
     "district": {
       "type": "string"
+    },
+    "address": {
+      "type": "string",
+      "description": "Store street address"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Active",
+        "Inactive"
+      ],
+      "default": "Active",
+      "description": "Only Active stores participate in lead routing"
+    },
+    "lead_types": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Lead / renovation types this store handles. When non-empty, leads whose type is not listed here will not route through this store."
+    },
+    "representative_emails": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Emails of the reps who cover this store. New leads round-robin among the available, capacity-cleared reps here."
+    },
+    "rep_names": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Display-name snapshots of the assigned reps, parallel to representative_emails"
     }
   },
   "required": [
@@ -18,20 +57,47 @@
   ],
   "rls": {
     "create": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
     },
     "read": true,
     "update": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
     },
     "delete": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
     }
   }
 }
