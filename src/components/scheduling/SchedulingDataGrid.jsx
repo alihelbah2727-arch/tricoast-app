@@ -140,11 +140,25 @@ export default function SchedulingDataGrid({
   const [savingDate, setSavingDate] = useState(null);
 
   const saveDeliveryDate = async (quoteId, value) => {
-    const mo = materialOrderByQuote[quoteId];
-    if (!mo) { toast.error('Create a material order first to set a delivery date'); return; }
     setSavingDate(`deliver:${quoteId}`);
     try {
-      await base44.entities.MaterialOrder.update(mo.id, { delivery_date: value || null });
+      const mo = materialOrderByQuote[quoteId];
+      if (mo) {
+        await base44.entities.MaterialOrder.update(mo.id, { delivery_date: value || null });
+      } else {
+        const q = rows.find(r => r.id === quoteId) || {};
+        await base44.entities.MaterialOrder.create({
+          order_number: q.quote_number || `MO-${quoteId.slice(-6)}`,
+          quote_id: quoteId,
+          customer_id: q.customer_id,
+          customer_name: q.customer_name,
+          customer_email: q.customer_email,
+          customer_phone: q.customer_phone,
+          customer_address: q.customer_address,
+          order_date: new Date().toISOString().split('T')[0],
+          delivery_date: value || null,
+        });
+      }
       queryClient.invalidateQueries({ queryKey: ['scheduling-material-orders'] });
       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
       toast.success(value ? 'Delivery date saved' : 'Delivery date cleared');
@@ -394,8 +408,8 @@ export default function SchedulingDataGrid({
                           type="date"
                           key={`${q.id}-d-${materialOrderByQuote[q.id]?.delivery_date || ''}`}
                           defaultValue={materialOrderByQuote[q.id]?.delivery_date || ''}
-                          disabled={!canEditScopes || !materialOrderByQuote[q.id]}
-                          title={!materialOrderByQuote[q.id] ? 'Create a material order first to set a delivery date' : 'Expected delivery date'}
+                          disabled={!canEditScopes}
+                          title="Expected delivery date"
                           className="text-[11px] border border-input rounded px-1 py-0.5 w-full bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed pr-6 [&::-webkit-calendar-picker-indicator]:hidden"
                           onBlur={(e) => {
                             const mo = materialOrderByQuote[q.id];
@@ -409,7 +423,7 @@ export default function SchedulingDataGrid({
                           <button
                             type="button"
                             tabIndex={-1}
-                            disabled={!canEditScopes || !materialOrderByQuote[q.id]}
+                            disabled={!canEditScopes}
                             onClick={(e) => {
                               e.preventDefault();
                               const inp = e.currentTarget.parentNode.querySelector('input');
