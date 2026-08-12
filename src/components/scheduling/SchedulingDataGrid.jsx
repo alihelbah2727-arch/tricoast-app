@@ -131,6 +131,44 @@ export default function SchedulingDataGrid({
     setCompletingId(null);
   };
 
+  const materialOrderByQuote = React.useMemo(() => {
+    const map = {};
+    materialOrders.forEach(mo => { if (mo.quote_id) map[mo.quote_id] = mo; });
+    return map;
+  }, [materialOrders]);
+
+  const [savingDate, setSavingDate] = useState(null);
+
+  const saveDeliveryDate = async (quoteId, value) => {
+    const mo = materialOrderByQuote[quoteId];
+    if (!mo) { toast.error('Create a material order first to set a delivery date'); return; }
+    setSavingDate(`deliver:${quoteId}`);
+    try {
+      await base44.entities.MaterialOrder.update(mo.id, { delivery_date: value || null });
+      queryClient.invalidateQueries({ queryKey: ['scheduling-material-orders'] });
+      queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+      toast.success(value ? 'Delivery date saved' : 'Delivery date cleared');
+    } catch (e) {
+      toast.error('Failed to save delivery date');
+    }
+    setSavingDate(null);
+  };
+
+  const saveStartDate = async (quoteId, value) => {
+    setSavingDate(`start:${quoteId}`);
+    try {
+      await base44.entities.Quote.update(quoteId, { job_start_date: value || null });
+      if (value) {
+        try { await base44.functions.invoke('notifyJobStartDate', { quoteId, startDate: value }); } catch {}
+      }
+      queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+      toast.success(value ? 'Job start date saved' : 'Job start date cleared');
+    } catch (e) {
+      toast.error('Failed to save job start date');
+    }
+    setSavingDate(null);
+  };
+
   const handleAcknowledgeScopeChange = async (q) => {
     if (!window.confirm('Acknowledge the scope change and clear the flag for this job?')) return;
     setAcknowledgingScopeId(q.id);
@@ -194,6 +232,8 @@ export default function SchedulingDataGrid({
               <SortTh col="urgency" label="Priority" />
               <th className="px-3 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Status</th>
               <th className="px-3 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">Materials</th>
+              <th className="px-3 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap flex items-center gap-1"><CalendarClock className="w-3 h-3" />Deliv.</th>
+              <th className="px-3 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap flex items-center gap-1"><CalendarCheck className="w-3 h-3" />Start</th>
               <th className="px-3 py-2.5 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider">Actions</th>
             </tr>
           </thead>
@@ -343,6 +383,45 @@ export default function SchedulingDataGrid({
                       )}
                     </td>
 
+                    {/* Delivery Date */}
+                    <td className="px-3 py-3" onClick={e => e.stopPropagation()}>
+                      <div className="flex items-center gap-1 min-w-[110px]">
+                        <input
+                          type="date"
+                          key={`${q.id}-d-${materialOrderByQuote[q.id]?.delivery_date || ''}`}
+                          defaultValue={materialOrderByQuote[q.id]?.delivery_date || ''}
+                          disabled={!canEditScopes || !materialOrderByQuote[q.id]}
+                          title={!materialOrderByQuote[q.id] ? 'Create a material order first to set a delivery date' : 'Expected delivery date'}
+                          className="text-xs border border-input rounded px-1.5 py-1 bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed"
+                          onBlur={(e) => {
+                            const mo = materialOrderByQuote[q.id];
+                            if (!mo || e.target.value === (mo.delivery_date || '')) return;
+                            saveDeliveryDate(q.id, e.target.value);
+                          }}
+                        />
+                        {savingDate === `deliver:${q.id}` && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
+                      </div>
+                    </td>
+
+                    {/* Job Start Date */}
+                    <td className="px-3 py-3" onClick={e => e.stopPropagation()}>
+                      <div className="flex items-center gap-1 min-w-[110px]">
+                        <input
+                          type="date"
+                          key={`${q.id}-s-${q.job_start_date || ''}-${materialOrderByQuote[q.id]?.delivery_date || ''}`}
+                          defaultValue={q.job_start_date || ''}
+                          disabled={!canEditScopes || !materialOrderByQuote[q.id]?.delivery_date}
+                          title={!materialOrderByQuote[q.id]?.delivery_date ? 'Set the delivery date first' : 'Job start date'}
+                          className="text-xs border border-input rounded px-1.5 py-1 bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed"
+                          onBlur={(e) => {
+                            if (e.target.value === (q.job_start_date || '')) return;
+                            saveStartDate(q.id, e.target.value);
+                          }}
+                        />
+                        {savingDate === `start:${q.id}` && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
+                      </div>
+                    </td>
+
                     {/* Actions */}
                      <td className="px-2 py-2 text-right" onClick={e => e.stopPropagation()}>
                       <div className="flex items-center justify-end gap-1">
@@ -401,7 +480,7 @@ export default function SchedulingDataGrid({
                   {/* ── Expanded Row ── */}
                   {isExpanded && (
                     <tr>
-                      <td colSpan={7} className="bg-muted/20 border-t border-b border-muted px-0 py-0">
+                      <td colSpan={9} className="bg-muted/20 border-t border-b border-muted px-0 py-0">
                         <div className="px-6 py-4">
                           {/* Action Items */}
                           <div className="mb-4">
