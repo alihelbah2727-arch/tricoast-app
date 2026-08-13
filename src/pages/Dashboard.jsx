@@ -96,7 +96,7 @@ export default function Dashboard() {
   const isEstimator = user?.role === 'scheduling';
   const isDataAdmin = user?.role === 'data_admin';
   const isSalesRep = user?.role === 'user';
-  const isPurchasing = user?.role === 'purchasing';
+  const isPurchasing = user?.role === 'po_orderer';
   const thirtyDaysAgo = format(subDays(new Date(), 30), 'yyyy-MM-dd');
 
   const { start: filterStart, end: filterEnd } = getDateBounds(dateRange, startDate, endDate);
