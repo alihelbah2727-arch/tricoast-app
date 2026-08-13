@@ -4,8 +4,9 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { format, differenceInHours, differenceInDays, subDays, startOfDay } from 'date-fns';
-import { Clock, Eye, AlertTriangle, TrendingUp, Search, X, ArrowUp, ArrowDown, ChevronsUpDown, Flame } from 'lucide-react';
+import { Clock, Eye, AlertTriangle, TrendingUp, Search, X, ArrowUp, ArrowDown, ChevronsUpDown, Flame, ExternalLink } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
+import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
@@ -44,6 +45,21 @@ export default function QuoteEngagementDashboard() {
   const [filterEngagement, setFilterEngagement] = useState('all');
   const [sortCol, setSortCol] = useState('lastView');
   const [sortDir, setSortDir] = useState('desc');
+  const [viewLead, setViewLead] = useState(null);
+  const [leadLoadingId, setLeadLoadingId] = useState(null);
+
+  const handleViewLead = async (quote) => {
+    if (!quote.lead_id) return;
+    setLeadLoadingId(quote.id);
+    try {
+      const lead = await base44.entities.Lead.get(quote.lead_id);
+      setViewLead(lead);
+    } catch (e) {
+      // lead not found or inaccessible — ignore
+    } finally {
+      setLeadLoadingId(null);
+    }
+  };
 
   const { data: quotes = [], isLoading: quotesLoading } = useQuery({
     queryKey: ['engagement-quotes', user?.email],
@@ -436,12 +452,13 @@ export default function QuoteEngagementDashboard() {
                       <span className="inline-flex items-center justify-center w-full">Days Since Sent <SortIcon column="days" sortCol={sortCol} sortDir={sortDir} /></span>
                     </th>
                     <th className="text-center px-3 py-2 text-xs font-semibold text-muted-foreground">Signal</th>
+                    <th className="text-center px-3 py-2 text-xs font-semibold text-muted-foreground">Lead</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredStats.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="text-center py-10 text-muted-foreground">
+                      <td colSpan={10} className="text-center py-10 text-muted-foreground">
                         {hasFilters ? 'No quotes match your filters.' : 'No active quotes found.'}
                       </td>
                     </tr>
@@ -525,6 +542,22 @@ export default function QuoteEngagementDashboard() {
                           <span className="text-xs text-muted-foreground">Not opened</span>
                         )}
                       </td>
+                      <td className="px-3 py-3 text-center">
+                        {q.lead_id ? (
+                          <button
+                            onClick={() => handleViewLead(q)}
+                            disabled={leadLoadingId === q.id}
+                            className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline disabled:opacity-50"
+                          >
+                            {leadLoadingId === q.id
+                              ? <span className="w-3 h-3 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                              : <ExternalLink className="w-3 h-3" />}
+                            View Lead
+                          </button>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">—</span>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -533,6 +566,22 @@ export default function QuoteEngagementDashboard() {
           </Card>
         </>
       )}
+
+      <LeadDetailDialog
+        lead={viewLead}
+        open={!!viewLead}
+        onClose={() => setViewLead(null)}
+        currentUser={user}
+        onLeadUpdate={async () => {
+          if (viewLead) {
+            try {
+              const updated = await base44.entities.Lead.get(viewLead.id);
+              setViewLead(updated);
+            } catch { /* ignore */ }
+          }
+        }}
+        allLeads={[]}
+      />
     </div>
   );
 }
