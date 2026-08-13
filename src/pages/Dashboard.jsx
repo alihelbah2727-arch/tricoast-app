@@ -104,7 +104,7 @@ export default function Dashboard() {
   const { data: soldQuotes = [] } = useQuery({
     queryKey: ['kpi-sold-quotes'],
     queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] }, is_active: true }, '-quote_date', 500),
-    enabled: !!user && (isAdmin || isSalesManager || isFinance || isDataAdmin || isEstimator || isPoOrderer),
+    enabled: !!user && (isAdmin || isSalesManager || isFinance || isDataAdmin || isEstimator),
     staleTime: 120000,
   });
 
@@ -191,14 +191,14 @@ export default function Dashboard() {
   const { data: quoteReports = [] } = useQuery({
     queryKey: ['kpi-quote-reports'],
     queryFn: () => base44.entities.QuoteReport.list('-created_date', 1000),
-    enabled: !!user && (isAdmin || isSalesManager || isEstimator || isFinance || isDataAdmin || isSalesRep || isPoOrderer),
+    enabled: !!user && (isAdmin || isSalesManager || isEstimator || isFinance || isDataAdmin || isSalesRep),
     staleTime: 120000,
   });
 
   const { data: onlineMaterialItems = [] } = useQuery({
     queryKey: ['kpi-online-material-items'],
     queryFn: () => base44.entities.MaterialLineItem.filter({ source: 'Online', eta: { $exists: true } }, '-created_date', 2000),
-    enabled: !!user && (isAdmin || isSalesManager || isEstimator || isFinance || isDataAdmin || isPoOrderer),
+    enabled: !!user && (isAdmin || isSalesManager || isEstimator || isFinance || isDataAdmin),
     staleTime: 120000,
   });
 
@@ -735,8 +735,8 @@ export default function Dashboard() {
         </div>
       </section>
 
-      {/* Sold Jobs Progress — admin/manager + purchasing roles see all; sales rep sees only their own */}
-      {(isAdmin || isSalesManager || isEstimator || isFinance || isDataAdmin || isPoOrderer) && soldQuotes.length > 0 && (
+      {/* Sold Jobs Progress — admin/manager roles see all; sales rep sees only their own */}
+      {(isAdmin || isSalesManager || isEstimator || isFinance || isDataAdmin) && soldQuotes.length > 0 && (
         <SoldJobsProgress soldQuotes={regionFilter(soldQuotes)} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} materialsArrivedByQuote={materialsArrivedByQuote} />
       )}
       {/* Job Progress — consultants see only their own sold jobs */}
