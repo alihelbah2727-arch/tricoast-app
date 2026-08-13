@@ -2,11 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
-import { X, HardHat, ExternalLink, DollarSign, ChevronDown, ChevronRight } from 'lucide-react';
+import { X, HardHat, ExternalLink, DollarSign, ChevronDown, ChevronRight, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import ScopePanel from '@/components/quote/ScopePanel';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
-import { Link } from 'react-router-dom';
 import { formatCurrency, computeTradeCosts } from '@/lib/quoteUtils';
 
 function CostBreakdown({ quote, services = [] }) {
@@ -215,6 +214,7 @@ function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, auto
 
 export default function ScopeSlidePanel({ quote, materialLineItems, onSendGeneralLabour, onClose, autoOpenSchedule = false }) {
   const { user } = useAuth();
+  const [quoteOpen, setQuoteOpen] = useState(false);
   const isScheduling = user?.role === 'scheduling';
   if (!quote) return null;
 
@@ -226,7 +226,27 @@ export default function ScopeSlidePanel({ quote, materialLineItems, onSendGenera
         onClick={onClose}
       />
 
-      {/* Slide-over panel */}
+      {/* Side-by-side quote preview (left pane) */}
+      {quoteOpen && (
+        <div className="fixed left-0 top-0 bottom-0 z-50 w-full max-w-3xl bg-background shadow-2xl flex flex-col border-r border-border overflow-hidden">
+          <div className="flex items-center justify-between px-5 py-3 border-b bg-muted/30 shrink-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <FileText className="w-4 h-4 text-primary shrink-0" />
+              <p className="font-bold text-sm leading-tight truncate">Quote Preview</p>
+            </div>
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setQuoteOpen(false)}>
+              <X className="w-4 h-4" />
+            </Button>
+          </div>
+          <iframe
+            src={`/quote-preview/${quote.id}`}
+            title="Quote Preview"
+            className="flex-1 w-full bg-white"
+          />
+        </div>
+      )}
+
+      {/* Slide-over panel (right pane) */}
       <div className="fixed right-0 top-0 bottom-0 z-50 w-full max-w-3xl bg-background shadow-2xl flex flex-col border-l border-border overflow-hidden">
         {/* Panel header */}
         <div className="flex items-center justify-between px-5 py-4 border-b bg-muted/30 shrink-0">
@@ -242,11 +262,9 @@ export default function ScopeSlidePanel({ quote, materialLineItems, onSendGenera
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <Link to={`/quote/${quote.id}`} target="_blank">
-              <Button variant="outline" size="sm" className="gap-1.5 h-8 text-xs">
-                <ExternalLink className="w-3.5 h-3.5" /> Open Quote
-              </Button>
-            </Link>
+            <Button variant="outline" size="sm" className="gap-1.5 h-8 text-xs" onClick={() => setQuoteOpen(o => !o)}>
+              <ExternalLink className="w-3.5 h-3.5" /> {quoteOpen ? 'Hide Quote' : 'Open Quote'}
+            </Button>
             <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onClose}>
               <X className="w-4 h-4" />
             </Button>
