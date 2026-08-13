@@ -21,14 +21,6 @@ export default async function (req: Request): Promise<Response> {
       return Response.json({ error: 'One or more POs not found' }, { status: 404 });
     }
 
-    // Only standalone POs (no quote link) — never merge job-derived POs
-    if (POs.some((p) => p.quote_id)) {
-      return Response.json(
-        { error: 'POs linked to quotes cannot be merged. Only standalone POs are supported.' },
-        { status: 400 }
-      );
-    }
-
     // Lock by customer to avoid accidental cross-customer merges
     const customers = new Set(POs.map((p) => (p.customer_name || '').trim().toLowerCase()));
     if (customers.size > 1) {
@@ -38,50 +30,21 @@ export default async function (req: Request): Promise<Response> {
     const primary = POs[0];
     const sourceIds = poIds.slice(1);
 
-    // Move line items from sources into the primary PO
-    const sourceLineItems = await base44.asServiceRole.entities.MaterialLineItem.filter(
-      { material_order_id: { $in: sourceIds } },
-      null,
-      5000
-    );
-
-    if (sourceLineItems.length > 0) {
-      await base44.asServiceRole.entities.MaterialLineItem.bulkUpdate(
-        sourceLineItems.map((m: any) => ({ id: m.id, material_order_id: primary.id }))
-      );
-    }
-
-    // Recalculate primary total from all line items now under it
-    const primaryLineItems = sourceLineItems.length > 0
-      ? await base44.asServiceRole.entities.MaterialLineItem.filter({ material_order_id: primary.id }, null, 5000)
-      : await base44.asServiceRole.entities.MaterialLineItem.filter({ material_order_id: { $in: [primary.id] } }, null, 5000);
-
-    const totalAmount = primaryLineItems.reduce(
-      (s: number, m: any) => s + (m.total_allowance || (m.unit_price || 0) * (m.quantity || 1)),
-      0
-    );
-
-    // Merge comments (source comments appended to primary)
-    const mergedComments: any[] = [
-      ...(primary.comments || []),
-      ...POs.slice(1).flatMap((p: any) => (p.comments || [])),
-    ];
-
-    await base44.asServiceRole.entities.MaterialOrder.update(primary.id, {
-      total_amount: Math.round(totalAmount * 100) / 100,
-      comments: mergedComments,
-    });
-
-    // Delete the source POs (their line items are now on the primary)
+    // Link each source PO as a child of the primary (Main PO). Line items stay where
+    // they are — the Main PO + its children together represent the job's materials.
     await Promise.all(
-      sourceIds.map((id: string) => base44.asServiceRole.entities.MaterialOrder.delete(id))
+      sourceIds.map((id: string) =>
+        base44.asServiceRole.entities.MaterialOrder.update(id, {
+          parent_material_order_id: primary.id,
+        })
+      )
     );
 
     return Response.json({
       success: true,
       mergedPOId: primary.id,
       mergedPONumber: primary.order_number,
-      mergedCount: poIds.length,
+      childCount: sourceIds.length,
     });
   } catch (error) {
     console.error('mergePurchaseOrders error:', error.message);

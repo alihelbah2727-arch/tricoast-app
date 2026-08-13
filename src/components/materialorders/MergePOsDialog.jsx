@@ -15,10 +15,7 @@ export default function MergePOsDialog({ open, onOpenChange, purchaseOrders = []
   const [merging, setMerging] = useState(false);
   const navigate = useNavigate();
 
-  // Only standalone POs (no quote link) are eligible
-  const eligible = Array.isArray(purchaseOrders)
-    ? purchaseOrders.filter((p) => !p.quote_id)
-    : [];
+  const eligible = Array.isArray(purchaseOrders) ? purchaseOrders : [];
 
   const filtered = useMemo(() => {
     const s = search.toLowerCase();
@@ -47,7 +44,7 @@ export default function MergePOsDialog({ open, onOpenChange, purchaseOrders = []
     setMerging(true);
     try {
       const res = await base44.functions.invoke('mergePurchaseOrders', { poIds: selectedIds });
-      toast.success(`Merged ${res.data.mergedCount} POs into ${res.data.mergedPONumber}`);
+      toast.success(`Linked ${res.data.childCount} PO${res.data.childCount !== 1 ? 's' : ''} under Main PO ${res.data.mergedPONumber}`);
       onOpenChange(false);
       setSelectedIds([]);
       navigate(`/material-order-edit/${res.data.mergedPOId}`);
@@ -70,8 +67,8 @@ export default function MergePOsDialog({ open, onOpenChange, purchaseOrders = []
         </DialogHeader>
 
         <p className="text-sm text-muted-foreground -mt-2">
-          Select 2 or more standalone POs for the same customer. Line items are combined into the first selected PO;
-          the rest are deleted.
+          Select 2 or more POs for the same customer. The first selected becomes the <strong>Main PO</strong>; the rest
+          are linked to it as children (each keeps its own materials). No POs are deleted.
         </p>
 
         <div className="relative">
@@ -86,7 +83,7 @@ export default function MergePOsDialog({ open, onOpenChange, purchaseOrders = []
 
         <div className="flex-1 overflow-y-auto border rounded-lg divide-y min-h-0">
           {filtered.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-8">No standalone POs found</p>
+            <p className="text-sm text-muted-foreground text-center py-8">No POs found</p>
           ) : (
             filtered.map((p) => {
               const isSelected = selectedIds.includes(p.id);

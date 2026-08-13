@@ -82,7 +82,7 @@ export default function MaterialOrderEdit() {
 
   const { data: allMaterialOrders = [] } = useQuery({
     queryKey: ['materialOrdersList'],
-    queryFn: () => base44.entities.MaterialOrder.list('-created_date', 200),
+    queryFn: () => base44.entities.MaterialOrder.list('-created_date', 2000),
   });
 
   const { data: vendors = [] } = useQuery({
@@ -346,6 +346,26 @@ export default function MaterialOrderEdit() {
   const finishedMats = materials.filter(m => m.material_type !== 'Rough');
   const roughMats = materials.filter(m => m.material_type === 'Rough');
 
+  // POs under the same job: same order_number (quote link) or same customer.
+  const jobSiblingPOs = allMaterialOrders.filter(mo =>
+    mo.id !== id &&
+    (mo.order_number === po.order_number ||
+      (mo.customer_name || '').trim().toLowerCase() === (po.customer_name || '').trim().toLowerCase())
+  );
+  const parentPO = allMaterialOrders.find(mo => mo.id === po.parent_material_order_id);
+  const childPOs = allMaterialOrders.filter(mo => mo.parent_material_order_id === id);
+
+  const unlinkChild = async (childId) => {
+    try {
+      await base44.entities.MaterialOrder.update(childId, { parent_material_order_id: '' });
+      await logAuditEntry('unlink_child_po', `Unlinked child PO from ${po.order_number}`);
+      queryClient.invalidateQueries({ queryKey: ['materialOrdersList'] });
+      toast({ title: 'Child PO unlinked' });
+    } catch (e) {
+      toast({ title: 'Failed to unlink child', variant: 'destructive' });
+    }
+  };
+
   // A standalone PO has no linked quote — these always require approval
   const isStandalonePO = !po.quote_id && !quotes.some(q => q.quote_number === po.order_number);
 
@@ -398,7 +418,19 @@ export default function MaterialOrderEdit() {
     <div className="space-y-6">
       <div className="flex items-center gap-3 mb-2">
         <div>
-          <h1 className="text-2xl font-bold">Edit Purchase Order</h1>
+          <h1 className="text-2xl font-bold flex items-center gap-2 flex-wrap">
+            Edit Purchase Order
+            {parentPO && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-xs font-medium text-blue-700">
+                Child of {parentPO.order_number}
+              </span>
+            )}
+            {childPOs.length > 0 && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-700">
+                Main PO · {childPOs.length} child{childPOs.length !== 1 ? 'ren' : ''}
+              </span>
+            )}
+          </h1>
           <p className="text-sm text-muted-foreground">{po.order_number}</p>
         </div>
       </div>
@@ -546,21 +578,56 @@ export default function MaterialOrderEdit() {
                 </div>
               </div>
               <div>
-                <Label className="text-xs text-muted-foreground mb-1.5 block">Related Material Order</Label>
+                <Label className="text-xs text-muted-foreground mb-1.5 block">Parent PO (Main PO)</Label>
                 <div className="flex gap-2 items-center">
                   <div className="flex-1">
                     <Combobox
-                      options={allMaterialOrders.filter(mo => mo.id !== id).map(mo => ({ value: mo.id, label: `${mo.order_number} — ${mo.customer_name}`, data: mo }))}
+                      options={jobSiblingPOs.map(mo => ({ value: mo.id, label: `${mo.order_number} — ${mo.customer_name}${mo.vendor_name ? ` · ${mo.vendor_name}` : ''}`, data: mo }))}
                       value={po.parent_material_order_id || ''}
                       onChange={(value) => setPO(p => ({ ...p, parent_material_order_id: value || '' }))}
-                      placeholder="Search material orders..."
+                      placeholder={jobSiblingPOs.length ? 'Select Main PO for this job…' : 'No other POs on this job'}
                       className="w-full"
                     />
                   </div>
                   {po.parent_material_order_id && <Link to={`/material-order-edit/${po.parent_material_order_id}`} className="text-primary hover:text-primary/80"><ExternalLink className="w-4 h-4" /></Link>}
                 </div>
+                <p className="text-[11px] text-muted-foreground mt-1">Links this PO as a child of the Main PO for the same job (same order # or customer).</p>
               </div>
             </div>
+
+            {/* Child POs under this Main PO */}
+            {childPOs.length > 0 && (
+              <div className="pt-4 border-t">
+                <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
+                  Child POs under this Main PO
+                  <span className="text-xs font-normal text-muted-foreground">({childPOs.length})</span>
+                </h3>
+                <div className="space-y-2">
+                  {childPOs.map(c => (
+                    <div key={c.id} className="flex items-center justify-between rounded-lg border px-3 py-2 bg-muted/20">
+                      <div className="min-w-0">
+                        <Link to={`/material-order-edit/${c.id}`} className="text-sm font-mono font-medium text-primary hover:underline">
+                          {c.order_number}
+                        </Link>
+                        <span className="text-sm text-muted-foreground ml-2 truncate">{c.customer_name}</span>
+                        {c.vendor_name && <span className="text-xs text-muted-foreground ml-2 hidden sm:inline">· {c.vendor_name}</span>}
+                      </div>
+                      <div className="flex items-center gap-3 shrink-0">
+                        <span className="text-sm font-semibold">{formatCurrency(c.total_amount || 0)}</span>
+                        <button
+                          type="button"
+                          onClick={() => unlinkChild(c.id)}
+                          className="text-xs text-destructive hover:text-destructive/80"
+                          title="Unlink child"
+                        >
+                          Unlink
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <h3 className="text-sm font-semibold text-foreground mb-4 pt-4 border-t">Customer Information</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
