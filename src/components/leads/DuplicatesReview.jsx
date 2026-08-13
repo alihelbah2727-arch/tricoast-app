@@ -87,22 +87,44 @@ export default function DuplicatesReview() {
     queryFn: () => base44.entities.Lead.list('-updated_date', 2000),
   });
   const [search, setSearch] = useState('');
+  const [reasonFilter, setReasonFilter] = useState('All');
   const [dismissed, setDismissed] = useState(() => {
     try { return JSON.parse(localStorage.getItem('dup-dismissed') || '{}'); }
     catch { return {}; }
   });
 
+  const REASONS = ['All', 'Email', 'Phone', 'Name + Address near-match'];
+
+  // newest-first ordering: group with the most recently updated lead first
+  const groupLatestDate = (g) => Math.max(...g.leads.map(l => new Date(l.updated_date || l.created_date || 0).getTime() || 0));
+
+  const allGroups = useMemo(() => {
+    const found = findDuplicateGroups(leads).filter(g => !dismissed[g.id]);
+    return found.sort((a, b) => groupLatestDate(b) - groupLatestDate(a));
+  }, [leads, dismissed]);
+
+  const byReason = useMemo(() => {
+    const counts = { Email: 0, Phone: 0, 'Name + Address near-match': 0 };
+    allGroups.forEach(g => { counts[g.reason] = (counts[g.reason] || 0) + g.leads.length; });
+    return counts;
+  }, [allGroups]);
+
+  const totalLeadsFlagged = useMemo(
+    () => allGroups.reduce((sum, g) => sum + g.leads.length, 0),
+    [allGroups]
+  );
+
   const groups = useMemo(() => {
-    const all = findDuplicateGroups(leads);
-    return all.filter(g => {
-      if (dismissed[g.id]) return false;
+    return allGroups.filter(g => {
+      if (reasonFilter !== 'All' && g.reason !== reasonFilter) return false;
       if (!search.trim()) return true;
       return g.leads.some(l =>
         (l.customer_name || '').toLowerCase().includes(search.toLowerCase()) ||
         (l.email || '').toLowerCase().includes(search.toLowerCase())
       );
     });
-  }, [leads, dismissed, search]);
+  }, [allGroups, reasonFilter, search]);
+
 
   const persistDismiss = (next) => {
     setDismissed(next);
@@ -146,6 +168,43 @@ export default function DuplicatesReview() {
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
+        {!isLoading && (
+          <>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              {[
+                { label: 'Groups Detected', value: allGroups.length, tone: 'text-red-600 bg-red-50' },
+                { label: 'Leads Flagged', value: totalLeadsFlagged, tone: 'text-amber-600 bg-amber-50' },
+                { label: 'Email Matches', value: byReason['Email'] || 0, tone: 'text-blue-600 bg-blue-50' },
+                { label: 'Phone Matches', value: byReason['Phone'] || 0, tone: 'text-purple-600 bg-purple-50' },
+              ].map(card => (
+                <div key={card.label} className={`rounded-lg border p-3 ${card.tone}`}>
+                  <div className="text-2xl font-semibold leading-none">{card.value}</div>
+                  <div className="text-xs mt-1 opacity-80">{card.label}</div>
+                </div>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {REASONS.map(r => (
+                <button
+                  key={r}
+                  onClick={() => setReasonFilter(r)}
+                  className={`h-7 px-2.5 text-xs rounded-md border transition-colors ${
+                    reasonFilter === r
+                      ? 'bg-primary text-primary-foreground border-primary'
+                      : 'bg-background text-muted-foreground border-input hover:bg-muted'
+                  }`}
+                >
+                  {r}
+                  {r !== 'All' && (
+                    <span className="ml-1.5 opacity-80">
+                      ({r === 'Email' ? byReason['Email'] || 0 : r === 'Phone' ? byReason['Phone'] || 0 : byReason['Name + Address near-match'] || 0})
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
         {isLoading ? (
           <div className="text-sm text-muted-foreground py-6 text-center">Scanning leads for duplicates...</div>
         ) : groups.length === 0 ? (
