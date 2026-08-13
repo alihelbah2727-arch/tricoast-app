@@ -262,11 +262,19 @@ export default function Dashboard() {
     () => repLeads.filter(l => !['Lost', 'No Opportunity', 'Sold'].includes(l.status)),
     [repLeads]
   );
-  const repSoldRevenue = useMemo(() => repSoldQuotes.reduce((s, q) => s + (q.total || 0), 0), [repSoldQuotes]);
-  const repCommission = useMemo(() => repSoldQuotes.reduce((s, q) => s + (q.commission_amount || 0), 0), [repSoldQuotes]);
+  // Consultant sold quotes filtered by the dashboard date range
+  const repFilteredSold = useMemo(() =>
+    repSoldQuotes.filter(q => {
+      const d = new Date(q.sold_date || q.quote_date || q.created_date || 0);
+      return d >= filterStart && d <= filterEnd;
+    }),
+  [repSoldQuotes, filterStart, filterEnd]);
 
-  // Drilldown list for the Sold Jobs sheet — reps use their own sold quotes
-  const soldDrilldownList = isSalesRep ? repSoldQuotes : filteredSold;
+  const repSoldRevenue = useMemo(() => repFilteredSold.reduce((s, q) => s + (q.total || 0), 0), [repFilteredSold]);
+  const repCommission = useMemo(() => repFilteredSold.reduce((s, q) => s + (q.commission_amount || 0), 0), [repFilteredSold]);
+
+  // Drilldown list for the Sold Jobs sheet — reps use their own date-filtered sold quotes
+  const soldDrilldownList = isSalesRep ? repFilteredSold : filteredSold;
 
   // Executive KPIs
   const { data: allLeadsForConversion = [] } = useQuery({
@@ -338,7 +346,7 @@ export default function Dashboard() {
     <div className="space-y-8">
       <DashboardHero
         user={user}
-        showFilter={isAdmin || isSalesManager || isFinance || isDataAdmin}
+        showFilter={isAdmin || isSalesManager || isFinance || isDataAdmin || isSalesRep}
         dateRange={dateRange}
         setDateRange={setDateRange}
         startDate={startDate}
@@ -484,7 +492,7 @@ export default function Dashboard() {
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
             <StatCard
               label="Sold Jobs"
-              value={repSoldQuotes.length}
+              value={repFilteredSold.length}
               sub={formatCurrency(repSoldRevenue)}
               icon={CheckCircle2}
               color="bg-emerald-100 text-emerald-700"
@@ -493,7 +501,7 @@ export default function Dashboard() {
             <StatCard
               label="Revenue (Sold)"
               value={formatCurrency(repSoldRevenue)}
-              sub={`${repSoldQuotes.length} sold jobs`}
+              sub={`${repFilteredSold.length} sold jobs`}
               icon={DollarSign}
               color="bg-emerald-100 text-emerald-700"
               to="/sales"
@@ -536,7 +544,7 @@ export default function Dashboard() {
 
       {/* Visual Insights — scoped to each user's own data */}
       {(() => {
-        const insightsSold = isSalesRep ? repSoldQuotes : regionFilter(soldQuotes);
+        const insightsSold = isSalesRep ? repFilteredSold : regionFilter(soldQuotes);
         const insightsLeads = isSalesRep ? repLeads : regionFilter(activeLeads);
         if (insightsSold.length === 0 && insightsLeads.length === 0) return null;
         return (
@@ -624,8 +632,8 @@ export default function Dashboard() {
         <SoldJobsProgress soldQuotes={regionFilter(soldQuotes)} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} materialsArrivedByQuote={materialsArrivedByQuote} />
       )}
       {/* Job Progress — consultants see only their own sold jobs */}
-      {isSalesRep && repSoldQuotes.length > 0 && (
-        <SoldJobsProgress soldQuotes={repSoldQuotes} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} materialsArrivedByQuote={materialsArrivedByQuote} />
+      {isSalesRep && repFilteredSold.length > 0 && (
+        <SoldJobsProgress soldQuotes={repFilteredSold} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} materialsArrivedByQuote={materialsArrivedByQuote} />
       )}
       {/* Pending Approvals Drilldown */}
       <Sheet open={approvalsDrilldownOpen} onOpenChange={setApprovalsDrilldownOpen}>
