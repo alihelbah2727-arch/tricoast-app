@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
@@ -104,6 +104,12 @@ export default function StoreManagement() {
     queryKey: ['appSettings', 'renovation_types'],
     queryFn: () => base44.entities.AppSettings.filter({ key: 'renovation_types' }),
   });
+  // Legacy store -> rep mappings from the old routing system. Pulled once and
+  // folded into unified store records so prior rep assignments carry over.
+  const { data: legacyStoreAssignments = [] } = useQuery({
+    queryKey: ['store-assignments-legacy'],
+    queryFn: () => base44.entities.StoreAssignment.list('-created_date', 1000),
+  });
 
   const reps = useMemo(
     () => users.filter((u) => u.email && (u.role === 'user' || u.role === 'consultant')).sort((a, b) => (a.full_name || '').localeCompare(b.full_name || '')),
@@ -125,6 +131,52 @@ export default function StoreManagement() {
 
   const repOptions = reps.map((r) => ({ value: r.email, label: r.full_name || r.email }));
   const repName = (email) => reps.find((r) => r.email === email)?.full_name || email;
+
+  // One-time backfill: merge legacy StoreAssignment reps into matching stores.
+  useEffect(() => {
+    if (!stores.length || !legacyStoreAssignments.length) return;
+    let cancelled = false;
+    (async () => {
+      const byStore = new Map();
+      for (const a of legacyStoreAssignments) {
+        if (!a.rep_email) continue;
+        const arr = byStore.get(String(a.store_number)) || [];
+        arr.push({ email: a.rep_email, name: a.rep_name || repName(a.rep_email) });
+        byStore.set(String(a.store_number), arr);
+      }
+      let updatedCount = 0;
+      for (const s of stores) {
+        const legacy = byStore.get(String(s.store_number));
+        if (!legacy || !legacy.length) continue;
+        const existingEmails = new Set((s.representative_emails || []).map((e) => e.toLowerCase()));
+        const mergedEmails = [...(s.representative_emails || [])];
+        const mergedNames = [...(s.rep_names || [])];
+        for (const r of legacy) {
+          if (!existingEmails.has(r.email.toLowerCase())) {
+            mergedEmails.push(r.email);
+            mergedNames.push(r.name);
+            existingEmails.add(r.email.toLowerCase());
+          }
+        }
+        if (mergedEmails.length !== (s.representative_emails || []).length) {
+          if (cancelled) return;
+          try {
+            await base44.entities.StoreCatalog.update(s.id, {
+              representative_emails: mergedEmails,
+              rep_names: mergedNames,
+            });
+            updatedCount++;
+          } catch (e) { /* ignore individual failures */ }
+        }
+      }
+      if (updatedCount > 0 && !cancelled) {
+        queryClient.invalidateQueries({ queryKey: ['stores'] });
+        toast({ title: 'Reps imported', description: `${updatedCount} store${updatedCount !== 1 ? 's' : ''} updated with existing rep assignments` });
+      }
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stores, legacyStoreAssignments]);
 
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState(false);
