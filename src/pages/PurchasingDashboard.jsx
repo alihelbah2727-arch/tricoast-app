@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
-import { Package, ClipboardList, PackageSearch, CheckCircle2, Building2, ReceiptText, Plus, FileText, RotateCcw, History, CalendarClock } from 'lucide-react';
+import { Package, ClipboardList, PackageSearch, CheckCircle2, Building2, ReceiptText, Plus, FileText, RotateCcw, History, CalendarClock, GitMerge } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/AuthContext';
+import MergePOsDialog from '@/components/materialorders/MergePOsDialog';
 import MaterialOrders from './MaterialOrders';
 import MaterialsStatus from './MaterialsStatus';
 import ArrivedMaterialsReport from './ArrivedMaterialsReport';
@@ -33,10 +36,16 @@ const TABS = [
 
 export default function PurchasingDashboard() {
   const [activeTab, setActiveTab] = useState('orders');
+  const [showMergeDialog, setShowMergeDialog] = useState(false);
   const navigate = useNavigate();
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
   const isPOOrderer = user?.role === 'po_orderer';
+
+  const { data: purchaseOrders = [] } = useQuery({
+    queryKey: ['materialOrders'],
+    queryFn: () => base44.entities.MaterialOrder.list('-created_date', 2000),
+  });
 
   const active = TABS.find(t => t.id === activeTab);
 
@@ -49,9 +58,14 @@ export default function PurchasingDashboard() {
           <p className="text-sm text-muted-foreground mt-0.5">All purchasing tools in one place</p>
         </div>
         {(isAdmin || isPOOrderer) && (
-          <Button className="gap-2" onClick={() => navigate('/material-order-create')}>
-            <Plus className="w-4 h-4" /> Create PO
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" className="gap-2" onClick={() => setShowMergeDialog(true)}>
+              <GitMerge className="w-4 h-4" /> Merge POs
+            </Button>
+            <Button className="gap-2" onClick={() => navigate('/material-order-create')}>
+              <Plus className="w-4 h-4" /> Create PO
+            </Button>
+          </div>
         )}
       </div>
 
@@ -97,6 +111,12 @@ export default function PurchasingDashboard() {
         {activeTab === 'returns'   && <MaterialReturns />}
         {activeTab === 'vendors' && <PurchasingVendors />}
       </div>
+
+      <MergePOsDialog
+        open={showMergeDialog}
+        onOpenChange={setShowMergeDialog}
+        purchaseOrders={purchaseOrders}
+      />
     </div>
   );
 }
