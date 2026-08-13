@@ -1039,7 +1039,8 @@ export const buildBCContractHTML = (quote, services, materials, signatureData = 
   // Scope of work — description of services to be performed (with amount)
   const scopeRowsHtml = validServices.map(s => {
     const d = getDesc(s);
-    return `<tr><td style="border:1px solid #999;padding:4px 6px;font-size:10px;">${s.line_item_name}${d && d !== s.line_item_name ? '<br/>' + formatDescForHTML(d) : ''}</td><td style="border:1px solid #999;padding:4px 6px;text-align:right;font-size:10px;width:110px;">${formatCurrency(s.total_price || (s.unit_price || 0) * (s.quantity || 1))}</td></tr>`;
+    const label = d && d !== s.line_item_name ? formatDescForHTML(d) : s.line_item_name;
+    return `<tr><td style="border:1px solid #999;padding:4px 6px;font-size:10px;">${label}</td><td style="border:1px solid #999;padding:4px 6px;text-align:right;font-size:10px;width:110px;">${formatCurrency(s.total_price || (s.unit_price || 0) * (s.quantity || 1))}</td></tr>`;
   }).join('');
 
   // List of purchased products (materials)
