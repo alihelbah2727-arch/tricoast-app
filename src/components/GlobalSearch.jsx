@@ -33,9 +33,11 @@ export default function GlobalSearch() {
       const searchLower = searchTerm.toLowerCase();
       
       // Fetch all customers, quotes, and leads, filter client-side for partial matches
-      const allCustomers = await base44.entities.Customer.list() || [];
-      const allQuotes = await base44.entities.Quote.list() || [];
-      const allLeads = await base44.entities.Lead.list() || [];
+      const [allCustomers, allQuotes, allLeads] = await Promise.all([
+        base44.entities.Customer.list('-created_date', 1000),
+        base44.entities.Quote.list('-created_date', 2000),
+        base44.entities.Lead.list('-created_date', 2000),
+      ]);
       
       const matchedCustomers = allCustomers.filter(c => {
         const match = c.name?.toLowerCase().includes(searchLower) ||
