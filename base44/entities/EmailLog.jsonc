@@ -11,9 +11,19 @@
         "payment_verification",
         "scope",
         "onboarding",
-        "purchase_order"
+        "purchase_order",
+        "inbound"
       ],
-      "description": "Type of email sent"
+      "description": "Type of email sent (or 'inbound' for received replies)"
+    },
+    "direction": {
+      "type": "string",
+      "enum": [
+        "outbound",
+        "inbound"
+      ],
+      "default": "outbound",
+      "description": "Whether this log is an outbound send or an inbound reply captured via Resend Inbound"
     },
     "quote_id": {
       "type": "string",
@@ -27,18 +37,18 @@
     },
     "recipient_email": {
       "type": "string",
-      "description": "Primary recipient email"
+      "description": "Primary recipient email (for inbound, the internal rep the reply is routed to)"
     },
     "recipients": {
       "type": "string",
-      "description": "Comma-separated list of recipient emails"
+      "description": "Comma-separated list of recipient emails (for inbound, the sender of the reply)"
     },
     "subject": {
       "type": "string"
     },
     "sent_by_email": {
       "type": "string",
-      "description": "Email of the user who triggered the send"
+      "description": "Email of the user who triggered the send (for inbound, the replying sender)"
     },
     "status": {
       "type": "string",
@@ -59,6 +69,34 @@
     "pdf_url": {
       "type": "string",
       "description": "URL of the PDF that was actually attached/sent to the customer \u2014 snapshot at time of sending"
+    },
+    "reply_from": {
+      "type": "string",
+      "description": "Inbound only: email address of the person who replied"
+    },
+    "inbound_to": {
+      "type": "string",
+      "description": "Inbound only: the encoded Reply-To address the reply was sent to (e.g. reply+quote.<id>@inbound.tricoast-os.com)"
+    },
+    "body_text": {
+      "type": "string",
+      "description": "Inbound only: plain-text body of the received reply"
+    },
+    "body_html": {
+      "type": "string",
+      "description": "Inbound only: HTML body of the received reply"
+    },
+    "matched_entity_type": {
+      "type": "string",
+      "description": "Inbound only: entity type decoded from the Reply-To address (quote, lead, po, etc.)"
+    },
+    "matched_entity_id": {
+      "type": "string",
+      "description": "Inbound only: entity id decoded from the Reply-To address"
+    },
+    "in_reply_to_message_id": {
+      "type": "string",
+      "description": "Inbound only: the Resend/SMTP message_id of the received reply, used for idempotency"
     }
   },
   "required": [

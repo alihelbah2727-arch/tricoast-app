@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { buildReplyTo } from '../../shared/replyToAddress.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 const DOCRAPTOR_API_KEY = Deno.env.get('DOCRAPTOR_API_KEY');
@@ -37,7 +38,7 @@ Deno.serve(async (req) => {
     const payload: Record<string, unknown> = {
       from: `${from_name || user.full_name || 'Tri Coast Renovations'} <noreply@tricoast-os.com>`,
       to: recipients,
-      reply_to: reply_to || user.email,
+      reply_to: reply_to || buildReplyTo('quote', quote_id) || user.email,
       subject,
       html: emailHtml,
     };

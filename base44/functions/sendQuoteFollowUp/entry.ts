@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { buildReplyTo } from '../../shared/replyToAddress.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 const LOGO_URL = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png';
@@ -93,7 +94,7 @@ Deno.serve(async (_req) => {
 </body></html>`;
 
       try {
-        await sendViaResend({ to: q.customer_email, subject, html: bodyHtml, replyTo: repEmail, fromName: repName });
+        await sendViaResend({ to: q.customer_email, subject, html: bodyHtml, replyTo: buildReplyTo('quote', q.id) || repEmail, fromName: repName });
         await base44.asServiceRole.entities.EmailLog.create({
           type: 'general',
           quote_id: q.id,

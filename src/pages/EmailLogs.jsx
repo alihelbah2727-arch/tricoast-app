@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { format, subDays } from 'date-fns';
-import { CheckCircle2, XCircle, RefreshCw, Mail, Search, FileText, ExternalLink, ChevronDown, ChevronUp, Eye, Loader2, Calendar } from 'lucide-react';
+import { CheckCircle2, XCircle, RefreshCw, Mail, Search, FileText, ExternalLink, ChevronDown, ChevronUp, Eye, Loader2, Calendar, ArrowDownLeft } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAuth } from '@/lib/AuthContext';
 
-const TYPE_LABELS = { quote: 'Quote', contract: 'Contract', general: 'General', payment_verification: 'Payment Verification', scope: 'Scope of Work', onboarding: 'Onboarding', purchase_order: 'Purchase Order' };
+const TYPE_LABELS = { quote: 'Quote', contract: 'Contract', general: 'General', payment_verification: 'Payment Verification', scope: 'Scope of Work', onboarding: 'Onboarding', purchase_order: 'Purchase Order', inbound: 'Inbound Reply' };
 const TYPE_COLORS = {
   quote: 'bg-blue-50 text-blue-700',
   contract: 'bg-purple-50 text-purple-700',
@@ -19,6 +19,7 @@ const TYPE_COLORS = {
   scope: 'bg-amber-50 text-amber-700',
   onboarding: 'bg-indigo-50 text-indigo-700',
   purchase_order: 'bg-orange-50 text-orange-700',
+  inbound: 'bg-teal-50 text-teal-700',
 };
 
 export default function EmailLogs() {
@@ -103,7 +104,12 @@ export default function EmailLogs() {
     queryKey: ['emailLogs', user?.email, user?.role, dateRange],
     queryFn: () => {
       const query = {};
-      if (user?.role !== 'admin') query.sent_by_email = user?.email;
+      if (user?.role !== 'admin') {
+        query.$or = [
+          { sent_by_email: user?.email },
+          { recipient_email: user?.email },
+        ];
+      }
       if (dateRange !== 'all') {
         const since = subDays(new Date(), parseInt(dateRange)).toISOString();
         query.created_date = { $gte: since };
@@ -206,6 +212,7 @@ export default function EmailLogs() {
             <SelectItem value="scope">Scope of Work</SelectItem>
             <SelectItem value="onboarding">Onboarding</SelectItem>
             <SelectItem value="purchase_order">Purchase Order</SelectItem>
+            <SelectItem value="inbound">Inbound Reply</SelectItem>
           </SelectContent>
         </Select>
         <Select value={statusFilter} onValueChange={v => { setStatusFilter(v); setPage(1); }}>
@@ -248,7 +255,11 @@ export default function EmailLogs() {
                     onClick={() => setExpandedId(expandedId === log.id ? null : log.id)}
                   >
                     <td className="px-4 py-3">
-                      {log.status === 'success' ? (
+                      {log.direction === 'inbound' ? (
+                        <span className="flex items-center gap-1.5 text-teal-600 font-medium">
+                          <ArrowDownLeft className="w-4 h-4" /> Reply
+                        </span>
+                      ) : log.status === 'success' ? (
                         <span className="flex items-center gap-1.5 text-emerald-600 font-medium">
                           <CheckCircle2 className="w-4 h-4" /> Delivered
                         </span>
@@ -264,7 +275,9 @@ export default function EmailLogs() {
                       </span>
                     </td>
                     <td className="px-4 py-3 max-w-xs truncate text-gray-700">{log.subject || '—'}</td>
-                    <td className="px-4 py-3 text-gray-600 max-w-xs truncate">{log.recipients || '—'}</td>
+                    <td className="px-4 py-3 text-gray-600 max-w-xs truncate">
+                      {log.direction === 'inbound' ? `↓ ${log.reply_from || log.recipients || '—'}` : (log.recipients || '—')}
+                    </td>
                     <td className="px-4 py-3 text-gray-500 text-xs">{log.sent_by_email || '—'}</td>
                     <td className="px-4 py-3 text-gray-500 text-xs whitespace-nowrap">
                       <div className="flex items-center gap-2">
@@ -321,6 +334,12 @@ export default function EmailLogs() {
                           <div>
                             <p className="text-xs font-semibold text-muted-foreground mb-1">Details:</p>
                             <p className="text-xs text-gray-600 bg-muted/30 rounded p-2 whitespace-pre-wrap">{log.details}</p>
+                          </div>
+                        )}
+                        {log.direction === 'inbound' && log.body_text && (
+                          <div>
+                            <p className="text-xs font-semibold text-muted-foreground mb-1">Reply body:</p>
+                            <p className="text-xs text-gray-700 bg-teal-50 border border-teal-100 rounded p-2 whitespace-pre-wrap">{log.body_text}</p>
                           </div>
                         )}
                         {/* Customer & quote info */}
