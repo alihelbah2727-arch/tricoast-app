@@ -273,6 +273,17 @@ export default function Dashboard() {
   const repSoldRevenue = useMemo(() => repFilteredSold.reduce((s, q) => s + (q.total || 0), 0), [repFilteredSold]);
   const repCommission = useMemo(() => repFilteredSold.reduce((s, q) => s + (q.commission_amount || 0), 0), [repFilteredSold]);
 
+  // Consultant avg cycle time (site visit → signed) on their own sold jobs
+  const repAvgCycleTimeDays = useMemo(() => {
+    const valid = repFilteredSold.filter(q => q.site_visit_date && q.customer_signature_date);
+    if (!valid.length) return null;
+    const avg = valid.reduce((s, q) => {
+      const diff = (new Date(q.customer_signature_date) - new Date(q.site_visit_date)) / (1000 * 60 * 60 * 24);
+      return s + Math.max(0, diff);
+    }, 0) / valid.length;
+    return Math.round(avg);
+  }, [repFilteredSold]);
+
   // Drilldown list for the Sold Jobs sheet — reps use their own date-filtered sold quotes
   const soldDrilldownList = isSalesRep ? repFilteredSold : filteredSold;
 
@@ -537,6 +548,14 @@ export default function Dashboard() {
               icon={ShieldCheck}
               color={repPendingApprovals.length > 0 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}
               to="/quotes"
+            />
+            <StatCard
+              label="Avg Cycle Time"
+              value={repAvgCycleTimeDays !== null ? `${repAvgCycleTimeDays}d` : 'N/A'}
+              sub="Site visit → signed"
+              icon={Timer}
+              color={repAvgCycleTimeDays !== null && repAvgCycleTimeDays > 14 ? 'bg-amber-100 text-amber-700' : 'bg-indigo-100 text-indigo-700'}
+              to="/sales"
             />
           </div>
         </section>
