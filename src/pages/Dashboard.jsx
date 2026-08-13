@@ -248,6 +248,16 @@ export default function Dashboard() {
   const revenue30d = useMemo(() => recentSold.reduce((s, q) => s + (q.total || 0), 0), [recentSold]);
   const totalRevenue = useMemo(() => filteredSold.reduce((s, q) => s + (q.total || 0), 0), [filteredSold]);
 
+  // Projected revenue — expected value of the open pipeline weighted by historical close rate
+  const openPipeline = useMemo(() => regionFilter(pendingQuotes), [pendingQuotes, managerRegion, isSalesManager]);
+  const openPipelineValue = useMemo(() => openPipeline.reduce((s, q) => s + (q.total || 0), 0), [openPipeline]);
+  const projectedRevenue = useMemo(() => {
+    const soldCount = regionFilter(soldQuotes).length;
+    const denom = soldCount + openPipeline.length;
+    const closeRate = denom > 0 ? soldCount / denom : 0;
+    return Math.round(openPipelineValue * closeRate);
+  }, [soldQuotes, openPipeline, openPipelineValue, managerRegion, isSalesManager]);
+
   // Sales rep / consultant KPIs
   const repQuoteIds = useMemo(() => new Set(repQuotes.map(q => q.id)), [repQuotes]);
   const repViewsCount = useMemo(
@@ -453,6 +463,16 @@ export default function Dashboard() {
                 icon={ShieldCheck}
                 color={approvals.length > 0 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}
                 onClick={() => setApprovalsDrilldownOpen(true)}
+              />
+            )}
+            {(isAdmin || isSalesManager || isDataAdmin) && (
+              <StatCard
+                label="Projected Revenue"
+                value={formatCurrency(projectedRevenue)}
+                sub={`${openPipeline.length} open in pipeline`}
+                icon={Activity}
+                color="bg-violet-100 text-violet-700"
+                to="/sales-manager"
               />
             )}
           </div>
