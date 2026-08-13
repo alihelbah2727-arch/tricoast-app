@@ -14,7 +14,6 @@ import SoldJobsProgress from '@/components/dashboard/SoldJobsProgress';
 import DashboardHero from '@/components/dashboard/DashboardHero';
 import RevenueTrendChart from '@/components/dashboard/RevenueTrendChart';
 import LeadStatusVisual from '@/components/dashboard/LeadStatusVisual';
-import PurchasingKPIs from '@/components/dashboard/PurchasingKPIs';
 
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format, subDays } from 'date-fns';
@@ -96,7 +95,6 @@ export default function Dashboard() {
   const isEstimator = user?.role === 'scheduling';
   const isDataAdmin = user?.role === 'data_admin';
   const isSalesRep = user?.role === 'user';
-  const isPurchasing = user?.role === 'po_orderer';
   const thirtyDaysAgo = format(subDays(new Date(), 30), 'yyyy-MM-dd');
 
   const { start: filterStart, end: filterEnd } = getDateBounds(dateRange, startDate, endDate);
@@ -105,7 +103,7 @@ export default function Dashboard() {
   const { data: soldQuotes = [] } = useQuery({
     queryKey: ['kpi-sold-quotes'],
     queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] }, is_active: true }, '-quote_date', 500),
-    enabled: !!user && (isAdmin || isSalesManager || isFinance || isDataAdmin || isEstimator || isPurchasing),
+    enabled: !!user && (isAdmin || isSalesManager || isFinance || isDataAdmin || isEstimator),
     staleTime: 120000,
   });
 
@@ -158,7 +156,7 @@ export default function Dashboard() {
   const { data: activeLeads = [] } = useQuery({
     queryKey: ['kpi-active-leads'],
     queryFn: () => base44.entities.Lead.filter({ status: { $nin: ['Lost', 'No Opportunity', 'Sold'] } }, '-created_date', 200),
-    enabled: !!user && (isAdmin || isSalesManager || isDataAdmin || isPurchasing),
+    enabled: !!user && (isAdmin || isSalesManager || isDataAdmin),
     staleTime: 120000,
   });
 
@@ -168,7 +166,7 @@ export default function Dashboard() {
   const { data: materialOrders = [] } = useQuery({
     queryKey: ['material-orders-home-kpi'],
     queryFn: () => base44.entities.MaterialOrder.list('-created_date', 500),
-    enabled: !!user && (isAdmin || isFinance || isDataAdmin || isSalesManager || isEstimator || isPurchasing),
+    enabled: !!user && (isAdmin || isFinance || isDataAdmin || isSalesManager || isEstimator),
     staleTime: 120000,
   });
 
@@ -199,7 +197,7 @@ export default function Dashboard() {
   const { data: onlineMaterialItems = [] } = useQuery({
     queryKey: ['kpi-online-material-items'],
     queryFn: () => base44.entities.MaterialLineItem.filter({ source: 'Online', eta: { $exists: true } }, '-created_date', 2000),
-    enabled: !!user && (isAdmin || isSalesManager || isEstimator || isFinance || isDataAdmin || isPurchasing),
+    enabled: !!user && (isAdmin || isSalesManager || isEstimator || isFinance || isDataAdmin),
     staleTime: 120000,
   });
 
@@ -369,7 +367,7 @@ export default function Dashboard() {
     <div className="space-y-8">
       <DashboardHero
         user={user}
-        showFilter={isAdmin || isSalesManager || isFinance || isDataAdmin || isSalesRep || isPurchasing}
+        showFilter={isAdmin || isSalesManager || isFinance || isDataAdmin || isSalesRep}
         dateRange={dateRange}
         setDateRange={setDateRange}
         startDate={startDate}
@@ -583,11 +581,6 @@ export default function Dashboard() {
         </section>
       )}
 
-      {/* Purchasing KPIs — purchasing role */}
-      {isPurchasing && (
-        <PurchasingKPIs materialOrders={materialOrders} onlineMaterialItems={onlineMaterialItems} />
-      )}
-
       {/* Visual Insights — scoped to each user's own data */}
       {(() => {
         const insightsSold = isSalesRep ? repFilteredSold : regionFilter(soldQuotes);
@@ -634,14 +627,8 @@ export default function Dashboard() {
           {isAdmin && (
             <QuickLinkCard label="Approvals" description="Quotes pending approval" icon={ShieldCheck} to="/approvals" color="bg-red-100 text-red-700" />
           )}
-          {(isAdmin || isPurchasing) && (
+          {isAdmin && (
             <QuickLinkCard label="Purchasing Hub" description="Material orders & POs" icon={PackageSearch} to="/purchasing" color="bg-teal-100 text-teal-600" />
-          )}
-          {isPurchasing && (
-            <QuickLinkCard label="PO Tracking" description="Track purchase orders" icon={PackageSearch} to="/po-tracking" color="bg-amber-100 text-amber-700" />
-          )}
-          {isPurchasing && (
-            <QuickLinkCard label="Materials Status" description="ETA & material completion" icon={ShieldCheck} to="/materials-status" color="bg-slate-100 text-slate-600" />
           )}
           {(isAdmin || isFinance) && (
             <QuickLinkCard label="Reporting" description="Performance analytics" icon={BarChart2} to="/reporting" color="bg-slate-100 text-slate-600" />
@@ -680,7 +667,7 @@ export default function Dashboard() {
       </section>
 
       {/* Sold Jobs Progress — admin/manager roles see all; sales rep sees only their own */}
-      {(isAdmin || isSalesManager || isEstimator || isFinance || isDataAdmin || isPurchasing) && soldQuotes.length > 0 && (
+      {(isAdmin || isSalesManager || isEstimator || isFinance || isDataAdmin) && soldQuotes.length > 0 && (
         <SoldJobsProgress soldQuotes={regionFilter(soldQuotes)} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} materialsArrivedByQuote={materialsArrivedByQuote} />
       )}
       {/* Job Progress — consultants see only their own sold jobs */}
