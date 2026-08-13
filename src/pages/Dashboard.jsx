@@ -699,6 +699,9 @@ export default function Dashboard() {
           {isPoOrderer && (
             <QuickLinkCard label="Invoice Reconciliation" description="Reconcile vendor invoices" icon={FileText} to="/invoice-reconciliation" color="bg-purple-100 text-purple-700" />
           )}
+          {isPoOrderer && (
+            <QuickLinkCard label="Rough Materials Advisor" description="Generate rough material lists" icon={Hammer} to="/rough-materials-advisor" color="bg-amber-100 text-amber-700" />
+          )}
           {(isAdmin || isFinance) && (
             <QuickLinkCard label="Reporting" description="Performance analytics" icon={BarChart2} to="/reporting" color="bg-slate-100 text-slate-600" />
           )}
