@@ -53,6 +53,7 @@ export default function SubcontractorComplianceTracker({ subcontractors = [] }) 
   const [typeFilter, setTypeFilter] = useState('all'); // 'all' | 'subcontractor' | 'installer'
   const [tradeFilter, setTradeFilter] = useState('');
   const [gapFilter, setGapFilter] = useState(''); // 'complete' | 'incomplete' | 'expiredInsurance' | 'missingWsib' | 'missingHst' | 'missingLicense'
+  const [docTypeFilter, setDocTypeFilter] = useState('');
 
   const { data: credentials = [] } = useQuery({
     queryKey: ['all-vendor-credentials'],
@@ -232,6 +233,7 @@ export default function SubcontractorComplianceTracker({ subcontractors = [] }) 
       if (statusFilter && r.status !== statusFilter) return false;
       if (typeFilter !== 'all' && r.entityType !== typeFilter) return false;
       if (tradeFilter && r.trade !== tradeFilter) return false;
+      if (docTypeFilter && docCategory(r.docType) !== docTypeFilter) return false;
       if (search) {
         const s = search.toLowerCase();
         if (!r.name.toLowerCase().includes(s) && !(r.parentName || '').toLowerCase().includes(s) && !r.docType.toLowerCase().includes(s)) return false;
@@ -241,7 +243,14 @@ export default function SubcontractorComplianceTracker({ subcontractors = [] }) 
       const order = { expired: 0, expiring: 1, valid: 2, none: 3 };
       return (order[a.status] ?? 3) - (order[b.status] ?? 3);
     });
-  }, [rows, statusFilter, typeFilter, tradeFilter, search, gapNameSet]);
+  }, [rows, statusFilter, typeFilter, tradeFilter, search, gapNameSet, docTypeFilter]);
+
+  const docCategory = (docType) => (docType || '').split(' (')[0].split(' — ')[0].trim() || 'Other';
+
+  const docTypes = useMemo(() => {
+    const set = new Set(rows.map(r => docCategory(r.docType)).filter(Boolean));
+    return Array.from(set).sort();
+  }, [rows]);
 
   const trades = useMemo(() => {
     const t = new Set(rows.map(r => r.trade).filter(Boolean));
@@ -314,6 +323,24 @@ export default function SubcontractorComplianceTracker({ subcontractors = [] }) 
               key={t}
               onClick={() => setTradeFilter(prev => prev === t ? '' : t)}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${tradeFilter === t ? 'bg-secondary text-secondary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}
+            >{t}</button>
+          ))}
+        </div>
+      )}
+
+      {/* Document type filter */}
+      {docTypes.length > 0 && (
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-sm font-medium text-muted-foreground">Doc Type:</span>
+          <button
+            onClick={() => setDocTypeFilter('')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${!docTypeFilter ? 'bg-secondary text-secondary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}
+          >All</button>
+          {docTypes.map(t => (
+            <button
+              key={t}
+              onClick={() => setDocTypeFilter(prev => prev === t ? '' : t)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${docTypeFilter === t ? 'bg-secondary text-secondary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}
             >{t}</button>
           ))}
         </div>
