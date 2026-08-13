@@ -7,8 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ShieldCheck, CheckCircle2, XCircle, Clock, Loader2, ExternalLink } from 'lucide-react';
 import CommentPopover from '@/components/approvals/CommentPopover';
-import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
+import POReviewDialog from '@/components/finance/POReviewDialog';
 
 function fmt(n) {
   return `$${(n || 0).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -22,6 +22,7 @@ function fmtDate(d) {
 export default function POPendingApprovals() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const [reviewPO, setReviewPO] = useState(null);
   const [actionState, setActionState] = useState({}); // { [poId]: { saving, showNotes, notes } }
   const isAdminOrFinance = user?.role === 'admin' || user?.role === 'finance';
 
@@ -128,20 +129,26 @@ export default function POPendingApprovals() {
                         >
                           <XCircle className="w-3.5 h-3.5" /> Reject
                         </Button>
-                        <Link to={`/material-order-edit/${po.id}`}>
-                          <Button size="sm" variant="ghost" className="gap-1.5 text-xs">
-                            <ExternalLink className="w-3.5 h-3.5" /> View PO
-                          </Button>
-                        </Link>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="gap-1.5 text-xs"
+                          onClick={() => setReviewPO(po)}
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" /> View PO
+                        </Button>
                       </div>
                     )}
 
                     {!isAdminOrFinance && (
-                      <Link to={`/material-order-edit/${po.id}`}>
-                        <Button size="sm" variant="ghost" className="mt-2 gap-1.5 text-xs">
-                          <ExternalLink className="w-3.5 h-3.5" /> View PO
-                        </Button>
-                      </Link>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="mt-2 gap-1.5 text-xs"
+                        onClick={() => setReviewPO(po)}
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" /> View PO
+                      </Button>
                     )}
 
                     {s.showNotes && (
@@ -168,6 +175,7 @@ export default function POPendingApprovals() {
           })}
         </div>
       )}
+      <POReviewDialog po={reviewPO} onClose={() => setReviewPO(null)} />
     </Card>
   );
 }
