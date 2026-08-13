@@ -1,5 +1,4 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
-import { buildReplyTo } from '../../shared/replyToAddress.ts';
 
 Deno.serve(async (req) => {
     try {
@@ -174,7 +173,7 @@ Deno.serve(async (req) => {
                 from: 'TriCoast Renovations <noreply@tricoast-os.com>',
                 to: allRecipients,
                 subject: subject,
-                reply_to: buildReplyTo('quote', quote.id),
+                reply_to: quote.sales_rep_email || undefined,
                 html: `<div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
                     <p style="margin-bottom: 16px;">Thank you for choosing TriCoast Renovations for your project. We're excited to partner with you and help bring your renovation vision to life.</p>
                     <p style="margin-bottom: 16px;">Your initial 40% deposit has been successfully submitted to The Home Depot. The TriCoast Renovations team will be confirming and scheduling your project start date. Projects begin within 6-8 weeks from the time we have a finalized finish materials list and we'll keep you updated as we finalize the schedule.</p>

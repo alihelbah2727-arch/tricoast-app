@@ -1,5 +1,4 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
-import { buildReplyTo } from '../../shared/replyToAddress.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
@@ -69,7 +68,7 @@ Deno.serve(async (req) => {
         }
       } catch (_) {}
     }
-    await sendViaResend({ recipients, subject: emailSubject, verbiage, fromName: displayName, replyTo: buildReplyTo('quote', quote_id) || user.email, consultantName, consultantPhone });
+    await sendViaResend({ recipients, subject: emailSubject, verbiage, fromName: displayName, replyTo: user.email, consultantName, consultantPhone });
 
     await base44.asServiceRole.entities.EmailLog.create({
       type: 'contract',

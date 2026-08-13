@@ -20,6 +20,7 @@ Deno.serve(async (req) => {
       from: `${from_name || 'Tri Coast OS'} <noreply@tricoast-os.com>`,
       to: recipients,
       ...(cc && cc.length > 0 ? { cc } : {}),
+      ...(sent_by_email && sent_by_email.includes('@') ? { reply_to: sent_by_email } : {}),
       subject,
       html: body.replace(/\n/g, '<br/>'),
     };
