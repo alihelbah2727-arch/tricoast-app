@@ -114,7 +114,7 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
 
   return (
     <Dialog open={open} onOpenChange={open => { if (!open) setPreviewHtml(null); onClose(open); }}>
-      <DialogContent className={previewHtml ? "max-w-4xl h-[90vh] flex flex-col" : "max-w-md"}>
+      <DialogContent className={previewHtml ? "max-w-4xl h-[90vh] flex flex-col" : "max-w-md grid-cols-1 overflow-hidden"}>
         <DialogHeader>
           <DialogTitle>{previewHtml ? `PO Preview — ${poNumber}` : `Send Purchase Order ${poNumber}`}</DialogTitle>
         </DialogHeader>
