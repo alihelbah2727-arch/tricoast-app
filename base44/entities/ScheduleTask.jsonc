@@ -62,12 +62,12 @@
     "status": {
       "type": "string",
       "enum": [
-        "Not Started",
+        "NotStarted",
         "In Progress",
         "Completed",
         "Delayed"
       ],
-      "default": "Not Started"
+      "default": "NotStarted"
     },
     "assigned_contractor_name": {
       "type": "string",
@@ -101,6 +101,11 @@
         {
           "user_condition": {
             "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "subcontractor"
           }
         }
       ]
