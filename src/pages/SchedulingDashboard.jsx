@@ -37,6 +37,7 @@ import ArrivedMaterialsReport from '@/pages/ArrivedMaterialsReport';
 import ProjectManagerView from '@/components/scheduling/ProjectManagerView';
 import ProjectTimeline from '@/components/scheduling/ProjectTimeline';
 import SchedulingChecklist from '@/components/scheduling/SchedulingChecklist';
+import SchedulingFilterBar from '@/components/scheduling/SchedulingFilterBar';
 
 const CATEGORY_CONFIG = {
   Plumbing:   { icon: Droplets, color: 'bg-blue-50 text-blue-700 border-blue-200' },
@@ -669,94 +670,30 @@ export default function SchedulingDashboard() {
           {!loadingQuotes && quotes.length > 0 && (
             <div className="mb-6">
               {/* Unified Filter Bar - Full Width */}
-              <Card className="p-4">
-                <div className="flex flex-col gap-3">
-                  {/* Row 1: View Tabs */}
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex gap-2">
-                      {[
-                        { id: 'list', label: 'List View', icon: LayoutList },
-                        { id: 'gantt', label: 'Gantt Chart', icon: CalendarDays },
-                        { id: 'calendar', label: 'Calendar', icon: Calendar },
-                      ].map(vt => {
-                        const Icon = vt.icon;
-                        return (
-                          <button key={vt.id} onClick={() => setViewTab(vt.id)} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${viewTab === vt.id ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}>
-                            <Icon className="w-4 h-4" />{vt.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    
-                    {/* Row 2: Status Filters - Aligned Right */}
-                    <div className="flex gap-2">
-                      <button onClick={() => setActionFilter('all')} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${actionFilter === 'all' ? 'bg-slate-100 border-slate-300 text-slate-800' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}>
-                        <Eye className="w-4 h-4" />All
-                        <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${actionFilter === 'all' ? 'bg-slate-200 text-slate-800' : 'bg-muted text-muted-foreground'}`}>{visibleByView.length}</span>
-                      </button>
-                      <button onClick={() => setActionFilter('needs_action')} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${actionFilter === 'needs_action' ? 'bg-amber-50 border-amber-300 text-amber-800' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}>
-                        <Clock className="w-4 h-4" />Needs Action
-                        <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${actionFilter === 'needs_action' ? 'bg-amber-200 text-amber-800' : 'bg-muted text-muted-foreground'}`}>{needsActionCount}</span>
-                      </button>
-                      <button onClick={() => setActionFilter('ready_to_schedule')} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${actionFilter === 'ready_to_schedule' ? 'bg-teal-50 border-teal-300 text-teal-800' : 'bg-card border-border text-muted-foreground hover:border-teal-300'}`}>
-                        <CalendarCheck className="w-4 h-4" />Ready to Schedule
-                        <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${actionFilter === 'ready_to_schedule' ? 'bg-teal-200 text-teal-800' : 'bg-muted text-muted-foreground'}`}>{readyToScheduleCount}</span>
-                      </button>
-                      <button onClick={() => setActionFilter('actioned')} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${actionFilter === 'actioned' ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}>
-                        <CheckCircle2 className="w-4 h-4" />Actioned
-                        <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${actionFilter === 'actioned' ? 'bg-emerald-200 text-emerald-800' : 'bg-muted text-muted-foreground'}`}>{actionedCount}</span>
-                      </button>
-                      <button onClick={() => setActionFilter('completed')} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${actionFilter === 'completed' ? 'bg-blue-50 border-blue-300 text-blue-800' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}>
-                        <BadgeCheck className="w-4 h-4" />Completed
-                        <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${actionFilter === 'completed' ? 'bg-blue-200 text-blue-800' : 'bg-muted text-muted-foreground'}`}>{completedCount}</span>
-                      </button>
-                    </div>
-                  </div>
-                  
-                  {/* Row 3: Verification Filters + Search/Filter Dropdowns */}
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <div className="flex gap-2">
-                      <button onClick={() => setViewMode('p1_verified')} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${viewMode === 'p1_verified' ? 'bg-teal-50 border-teal-300 text-teal-800' : 'bg-card border-border text-muted-foreground hover:border-teal-300'}`}>
-                        <CheckCircle2 className="w-4 h-4" />P1 Verified
-                        <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${viewMode === 'p1_verified' ? 'bg-teal-200 text-teal-800' : 'bg-muted text-muted-foreground'}`}>{statusQuotes.filter(q => payment1VerifiedByQuote[q.id] === true).length}</span>
-                      </button>
-                      <button onClick={() => setViewMode('all_sold')} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${viewMode === 'all_sold' ? 'bg-blue-50 border-blue-300 text-blue-800' : 'bg-card border-border text-muted-foreground hover:border-blue-300'}`}>
-                        <Eye className="w-4 h-4" />All Sold Jobs
-                        <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${viewMode === 'all_sold' ? 'bg-blue-200 text-blue-800' : 'bg-muted text-muted-foreground'}`}>{statusQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').length}</span>
-                      </button>
-                      <button onClick={() => setAddOnFilter(f => !f)} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${addOnFilter ? 'bg-indigo-50 border-indigo-300 text-indigo-800' : 'bg-card border-border text-muted-foreground hover:border-indigo-300'}`}>
-                        <Boxes className="w-4 h-4" />Add-Ons
-                        <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${addOnFilter ? 'bg-indigo-200 text-indigo-800' : 'bg-muted text-muted-foreground'}`}>{addOnCount}</span>
-                      </button>
-                    </div>
-                    
-                    {/* Search and Filter Dropdowns */}
-                    <div className="flex items-center gap-2">
-                      <div className="relative w-48">
-                        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                        <Input placeholder="Search..." value={search} onChange={e => setSearch(e.target.value)} className="pl-8 h-9 text-sm" />
-                      </div>
-                      {allRegions.length > 1 && (
-                        <Select value={regionFilter} onValueChange={setRegionFilter}>
-                          <SelectTrigger className="w-28 h-9 text-sm"><SelectValue placeholder="Region" /></SelectTrigger>
-                          <SelectContent>{allRegions.map(r => <SelectItem key={r} value={r}>{r === 'All' ? 'All Regions' : r}</SelectItem>)}</SelectContent>
-                        </Select>
-                      )}
-                      {allDistricts.length > 1 && (
-                        <Select value={districtFilter} onValueChange={setDistrictFilter}>
-                          <SelectTrigger className="w-28 h-9 text-sm"><SelectValue placeholder="District" /></SelectTrigger>
-                          <SelectContent>{allDistricts.map(d => <SelectItem key={d} value={d}>{d === 'All' ? 'All Districts' : d}</SelectItem>)}</SelectContent>
-                        </Select>
-                      )}
-                      {allStores.length > 1 && (
-                        <Select value={storeFilter} onValueChange={setStoreFilter}>
-                          <SelectTrigger className="w-28 h-9 text-sm"><SelectValue placeholder="Store" /></SelectTrigger>
-                          <SelectContent>{allStores.map(s => <SelectItem key={s} value={s}>{s === 'All' ? 'All Stores' : s}</SelectItem>)}</SelectContent>
-                        </Select>
-                      )}
-                    </div>
-                  </div>
-                </div>
+              <Card className="p-3">
+                <SchedulingFilterBar
+                  viewTab={viewTab} setViewTab={setViewTab}
+                  actionFilter={actionFilter} setActionFilter={setActionFilter}
+                  counts={{
+                    all: visibleByView.length,
+                    needsAction: needsActionCount,
+                    readyToSchedule: readyToScheduleCount,
+                    actioned: actionedCount,
+                    completed: completedCount,
+                  }}
+                  viewMode={viewMode} setViewMode={setViewMode}
+                  viewModeCounts={{
+                    p1Verified: statusQuotes.filter(q => payment1VerifiedByQuote[q.id] === true).length,
+                    allSold: statusQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').length,
+                  }}
+                  addOnFilter={addOnFilter} setOnAddOnFilter={setAddOnFilter}
+                  addOnCount={addOnCount}
+                  search={search} setSearch={setSearch}
+                  regions={allRegions} districts={allDistricts} stores={allStores}
+                  regionFilter={regionFilter} setRegionFilter={setRegionFilter}
+                  districtFilter={districtFilter} setDistrictFilter={setDistrictFilter}
+                  storeFilter={storeFilter} setStoreFilter={setStoreFilter}
+                />
               </Card>
             </div>
           )}
