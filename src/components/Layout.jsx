@@ -89,7 +89,6 @@ export default function Layout() {
       if (u && !u.first_sign_in_date) {
         base44.functions.invoke('recordFirstSignIn', {}).catch(() => {});
       }
-      if (u?.role === 'po_orderer' && window.location.pathname === '/') navigate('/purchasing');
       if (u?.role === 'subcontractor' && window.location.pathname === '/') navigate('/contractor-dashboard');
       if (u?.role === 'data_admin' && window.location.pathname === '/') navigate('/sales');
     });
