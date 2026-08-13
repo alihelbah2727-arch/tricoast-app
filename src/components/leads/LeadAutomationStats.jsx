@@ -1,0 +1,53 @@
+import React from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { Card } from '@/components/ui/card';
+import { Users, Store, Inbox, UserCheck } from 'lucide-react';
+
+export default function LeadAutomationStats() {
+  const { data: users = [] } = useQuery({
+    queryKey: ['lead-automation-users'],
+    queryFn: () => base44.entities.User.list('role', 500),
+  });
+  const { data: stores = [] } = useQuery({
+    queryKey: ['lead-automation-stores'],
+    queryFn: () => base44.entities.StoreCatalog.list('-created_date', 500),
+  });
+  const { data: leads = [] } = useQuery({
+    queryKey: ['lead-automation-leads'],
+    queryFn: () => base44.entities.Lead.list('-created_date', 1000),
+  });
+
+  const repCount = users.filter(
+    (u) => (u.role === 'user' || u.role === 'consultant') && u.email
+  ).length;
+  const storeCount = stores.length;
+  const totalReceived = leads.length;
+  const totalAssigned = leads.filter((l) => l.assigned_to_email).length;
+
+  const cards = [
+    { label: 'Reps', value: repCount, icon: Users, tone: 'text-blue-600 bg-blue-50' },
+    { label: 'Stores', value: storeCount, icon: Store, tone: 'text-primary bg-orange-50' },
+    { label: 'Leads Received', value: totalReceived, icon: Inbox, tone: 'text-emerald-600 bg-emerald-50' },
+    { label: 'Leads Assigned', value: totalAssigned, icon: UserCheck, tone: 'text-purple-600 bg-purple-50' },
+  ];
+
+  return (
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      {cards.map((c) => {
+        const Icon = c.icon;
+        return (
+          <Card key={c.label} className="p-4 flex items-center gap-3">
+            <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${c.tone}`}>
+              <Icon className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="text-2xl font-bold text-foreground leading-none">{c.value}</div>
+              <div className="text-xs text-muted-foreground mt-1">{c.label}</div>
+            </div>
+          </Card>
+        );
+      })}
+    </div>
+  );
+}

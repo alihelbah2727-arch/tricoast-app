@@ -4,6 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import RepCapacityManager from '@/components/leads/RepCapacityManager';
 import RoutingRulesTabs from '@/components/leads/RoutingRulesTabs';
 import DuplicatesReview from '@/components/leads/DuplicatesReview';
+import LeadAutomationStats from '@/components/leads/LeadAutomationStats';
 import { Workflow, Users, Store, Copy } from 'lucide-react';
 
 export default function LeadAutomation() {
@@ -34,6 +35,8 @@ export default function LeadAutomation() {
           Manage rep capacity, time-off, store-to-rep routing, and review potential duplicate leads.
         </p>
       </div>
+
+      <LeadAutomationStats />
 
       <Tabs defaultValue="capacity" className="w-full">
         <TabsList>
