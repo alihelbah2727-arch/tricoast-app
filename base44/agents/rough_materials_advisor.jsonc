@@ -45,10 +45,22 @@
   ],
   "context_files": [
     {
-      "asset_id": "6a30382bf46d664d9fff4ef3",
-      "file_name": "Rough_Material_List.xlsx",
-      "file_url": "https://media.base44.com/files/public/69ebcaa8425be0da00726f40/8e1ff45ad_Rough_Material_List.xlsx",
+      "asset_id": "6a7d3ff35ce6bd7c2588d57e",
+      "file_name": "CGC_Drywall_materials_estimator.png",
+      "file_url": "https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5162df9ae_CGC_Drywall_materials_estimator.png",
+      "file_type": "png"
+    },
+    {
+      "asset_id": "6a7d3ff41aa59a90b386d678",
+      "file_name": "Rough_Material_List_for_TC_OS.xlsx",
+      "file_url": "https://media.base44.com/files/public/69ebcaa8425be0da00726f40/79aed603c_Rough_Material_List_for_TC_OS.xlsx",
       "file_type": "xlsx"
+    },
+    {
+      "asset_id": "6a7d3ff61c81605813ebb11e",
+      "file_name": "Schluter_floor-warming_reference.pdf",
+      "file_url": "https://media.base44.com/files/public/69ebcaa8425be0da00726f40/869edc62b_Schluter_floor-warming_reference.pdf",
+      "file_type": "pdf"
     }
   ],
   "app_user_connector_configs": [],
