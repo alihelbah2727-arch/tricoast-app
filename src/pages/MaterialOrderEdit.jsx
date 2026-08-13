@@ -85,6 +85,11 @@ export default function MaterialOrderEdit() {
     queryFn: () => base44.entities.MaterialOrder.list('-created_date', 200),
   });
 
+  const { data: vendors = [] } = useQuery({
+    queryKey: ['vendors'],
+    queryFn: () => base44.entities.Vendor.list('name', 500),
+  });
+
   useEffect(() => {
     if (existingPO.length > 0) {
       setPO(existingPO[0]);
@@ -474,7 +479,25 @@ export default function MaterialOrderEdit() {
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">Vendor Name</Label>
-                <Input value={po.vendor_name || ''} onChange={e => setPO(p => ({ ...p, vendor_name: e.target.value }))} placeholder="Enter vendor name (free text)" />
+                <Input
+                  list="po-vendor-list"
+                  value={po.vendor_name || ''}
+                  onChange={e => {
+                    const name = e.target.value;
+                    const matched = vendors.find(v => v.name && v.name.toLowerCase() === name.toLowerCase());
+                    setPO(p => ({
+                      ...p,
+                      vendor_name: name,
+                      vendor_email: matched ? (matched.email || p.vendor_email || '') : (p.vendor_email || ''),
+                    }));
+                  }}
+                  placeholder="Select or enter vendor name"
+                />
+                <datalist id="po-vendor-list">
+                  {vendors.map(v => (
+                    <option key={v.id} value={v.name}>{v.email ? ` — ${v.email}` : ''}{v.trade ? ` (${v.trade})` : ''}</option>
+                  ))}
+                </datalist>
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">Vendor Email</Label>
