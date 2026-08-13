@@ -197,6 +197,14 @@
       "type": "string",
       "description": "Store name this PO is routed to"
     },
+    "vendor_name": {
+      "type": "string",
+      "description": "Custom free-text vendor this PO is sent to (for standalone POs)"
+    },
+    "vendor_email": {
+      "type": "string",
+      "description": "Email address of the vendor this PO is sent to (used as default send recipient)"
+    },
     "quotes_received_date": {
       "type": "string",
       "format": "date"

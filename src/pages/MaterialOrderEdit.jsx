@@ -472,6 +472,14 @@ export default function MaterialOrderEdit() {
                   </SelectContent>
                 </Select>
               </div>
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1.5 block">Vendor Name</Label>
+                <Input value={po.vendor_name || ''} onChange={e => setPO(p => ({ ...p, vendor_name: e.target.value }))} placeholder="Enter vendor name (free text)" />
+              </div>
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1.5 block">Vendor Email</Label>
+                <Input type="email" value={po.vendor_email || ''} onChange={e => setPO(p => ({ ...p, vendor_email: e.target.value }))} placeholder="vendor@example.com" />
+              </div>
             </div>
 
             <h3 className="text-sm font-semibold text-foreground mb-4 pt-4 border-t">Linked Records</h3>
