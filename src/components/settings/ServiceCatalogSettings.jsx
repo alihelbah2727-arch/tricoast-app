@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { BookOpen, Search, Plus, Pencil, Trash2, Loader2, TrendingUp, TrendingDown, ChevronDown, ChevronRight, GripVertical, Copy, AlertTriangle } from 'lucide-react';
+import { BookOpen, Search, Plus, Pencil, Trash2, Loader2, TrendingUp, TrendingDown, ChevronDown, ChevronRight, GripVertical, Copy, AlertTriangle, Download } from 'lucide-react';
 import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 import { toast } from 'sonner';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
@@ -353,6 +353,35 @@ export default function ServiceCatalogSettings() {
     }
   };
 
+  const handleExport = () => {
+    if (filtered.length === 0) { toast.error('No services to export'); return; }
+    const sortRows = [...filtered].sort((a, b) => {
+      const keyA = `${a.renovation_type || ''}|${a.title || ''}|${a.service_number || ''}`;
+      const keyB = `${b.renovation_type || ''}|${b.title || ''}|${b.service_number || ''}`;
+      return keyA.localeCompare(keyB, undefined, { numeric: true });
+    });
+    const headers = ['Renovation Type', 'Service Type', 'Service Number', 'Line Item', 'Region', 'Unit Price', 'Labour', 'Plumbing', 'Electrical', 'HVAC', 'Description', 'Labour Description', 'Plumbing Description', 'Electrical Description', 'HVAC Description'];
+    const esc = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const rows = sortRows.map(item => [
+      item.renovation_type, item.title, item.service_number, item.line_item, item.region,
+      item.unit_price ?? 0, item.labour ?? 0, item.plumbing ?? 0, item.electrical ?? 0, item.hvac ?? 0,
+      item.description, item.labour_description, item.plumbing_description, item.electrical_description, item.hvac_description,
+    ].map(esc).join(','));
+    const csv = [headers.map(esc).join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const renoTag = filterReno !== 'all' ? filterReno : 'All-Reno';
+    const svcTag = filterServiceType !== 'all' ? filterServiceType : 'All-Services';
+    link.href = url;
+    link.setAttribute('download', `service-catalog_${renoTag}_${svcTag}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    toast.success(`Exported ${sortRows.length} service line${sortRows.length !== 1 ? 's' : ''}`);
+  };
+
   const handleBulkUpdate = async () => {
     setBulkUpdating(true);
     setShowBulkConfirm(false);
@@ -406,7 +435,7 @@ export default function ServiceCatalogSettings() {
       {collapsed ? null : <div className="px-6 pb-6">
 
       {/* Filters */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-4">
+      <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 mb-4">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
@@ -437,6 +466,9 @@ export default function ServiceCatalogSettings() {
             {regions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
           </SelectContent>
         </Select>
+        <Button size="sm" onClick={handleExport} disabled={filtered.length === 0} className="h-9 gap-1.5 self-end">
+          <Download className="w-4 h-4" /> Export CSV
+        </Button>
       </div>
 
       {/* Bulk Update Bar */}
