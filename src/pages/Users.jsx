@@ -371,9 +371,9 @@ export default function UsersPage() {
                         max="100"
                         step="0.5"
                         placeholder="9"
-                        value={user.commission_rate || 9}
-                        onChange={e => handleUpdateCommissionRate(user.id, e.target.value)}
+                        defaultValue={user.commission_rate ?? 9}
                         className="w-20 h-8 text-xs"
+                        onBlur={e => handleUpdateCommissionRate(user.id, e.target.value)}
                       />
                     </td>
                     <td className="px-4 py-3">
@@ -381,9 +381,9 @@ export default function UsersPage() {
                         type="number"
                         step="0.5"
                         placeholder="0"
-                        value={user.service_price_adjustment_pct ?? 0}
-                        onChange={e => handleUpdatePriceAdjustment(user.id, e.target.value)}
+                        defaultValue={user.service_price_adjustment_pct ?? 0}
                         className="w-20 h-8 text-xs"
+                        onBlur={e => handleUpdatePriceAdjustment(user.id, e.target.value)}
                       />
                     </td>
                     <td className="px-4 py-3">
