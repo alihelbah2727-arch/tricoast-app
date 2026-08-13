@@ -95,6 +95,7 @@ export default function Dashboard() {
   const isEstimator = user?.role === 'scheduling';
   const isDataAdmin = user?.role === 'data_admin';
   const isSalesRep = user?.role === 'user';
+  const isPoOrderer = user?.role === 'po_orderer';
   const thirtyDaysAgo = format(subDays(new Date(), 30), 'yyyy-MM-dd');
 
   const { start: filterStart, end: filterEnd } = getDateBounds(dateRange, startDate, endDate);
@@ -166,7 +167,7 @@ export default function Dashboard() {
   const { data: materialOrders = [] } = useQuery({
     queryKey: ['material-orders-home-kpi'],
     queryFn: () => base44.entities.MaterialOrder.list('-created_date', 500),
-    enabled: !!user && (isAdmin || isFinance || isDataAdmin || isSalesManager || isEstimator),
+    enabled: !!user && (isAdmin || isFinance || isDataAdmin || isSalesManager || isEstimator || isPoOrderer),
     staleTime: 120000,
   });
 
@@ -363,11 +364,26 @@ export default function Dashboard() {
     incompleteOrders: materialOrders,
   }), [filteredSold, recentSold, filteredLeadsDate, newLeads, pendingQuotes, totalRevenue, materialOrders, managerRegion, isSalesManager]);
 
+  // Purchasing KPIs (po_orderer) — scoped to the dashboard date range
+  const purchaseOrdersInDate = useMemo(() => {
+    if (!isPoOrderer) return [];
+    const { start, end } = getDateBounds(dateRange, startDate, endDate);
+    return materialOrders.filter(mo => {
+      const d = new Date(mo.order_date || mo.created_date || 0);
+      return d >= start && d <= end;
+    });
+  }, [materialOrders, dateRange, startDate, endDate, isPoOrderer]);
+
+  const incompletePOs = useMemo(() => purchaseOrdersInDate.filter(mo => mo.status === 'Incomplete'), [purchaseOrdersInDate]);
+  const pendingPOApprovals = useMemo(() => purchaseOrdersInDate.filter(mo => mo.approval_status === 'pending_approval'), [purchaseOrdersInDate]);
+  const orderedPOs = useMemo(() => purchaseOrdersInDate.filter(mo => mo.po_status === 'Ordered'), [purchaseOrdersInDate]);
+  const poTotalValue = useMemo(() => purchaseOrdersInDate.reduce((s, mo) => s + (mo.total_amount || 0), 0), [purchaseOrdersInDate]);
+
   return (
     <div className="space-y-8">
       <DashboardHero
         user={user}
-        showFilter={isAdmin || isSalesManager || isFinance || isDataAdmin || isSalesRep}
+        showFilter={isAdmin || isSalesManager || isFinance || isDataAdmin || isSalesRep || isPoOrderer}
         dateRange={dateRange}
         setDateRange={setDateRange}
         startDate={startDate}
@@ -513,6 +529,50 @@ export default function Dashboard() {
         </section>
       )}
 
+      {/* Purchasing KPIs — po_orderer role */}
+      {isPoOrderer && (
+        <section>
+          <div className="flex items-center gap-2 mb-4">
+            <span className="h-4 w-1 rounded-full bg-gradient-to-b from-orange-400 to-emerald-400" />
+            <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">At a Glance</h2>
+          </div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <StatCard
+              label="Incomplete POs"
+              value={incompletePOs.length}
+              sub={`${purchaseOrdersInDate.length} total in range`}
+              icon={PackageSearch}
+              color={incompletePOs.length > 0 ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}
+              to="/purchasing"
+            />
+            <StatCard
+              label="Pending PO Approvals"
+              value={pendingPOApprovals.length}
+              sub={pendingPOApprovals.length > 0 ? 'Needs approval' : 'All clear'}
+              icon={ShieldCheck}
+              color={pendingPOApprovals.length > 0 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}
+              to="/purchasing"
+            />
+            <StatCard
+              label="Ordered POs"
+              value={orderedPOs.length}
+              sub="Procurement in flight"
+              icon={BarChart2}
+              color="bg-blue-100 text-blue-700"
+              to="/po-tracking"
+            />
+            <StatCard
+              label="Total PO Value"
+              value={formatCurrency(poTotalValue)}
+              sub={`${purchaseOrdersInDate.length} purchase orders`}
+              icon={DollarSign}
+              color="bg-emerald-100 text-emerald-700"
+              to="/finance"
+            />
+          </div>
+        </section>
+      )}
+
       {/* Consultant KPIs — sales rep role */}
       {isSalesRep && (
         <section>
@@ -609,7 +669,7 @@ export default function Dashboard() {
   <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">Quick Access</h2>
 </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {(isAdmin || isSalesManager || isFinance || isEstimator || isDataAdmin) && (
+          {(isAdmin || isSalesManager || isFinance || isEstimator || isDataAdmin || isPoOrderer) && (
             <QuickLinkCard label="All Quotes" description="Full quotes table & search" icon={FileText} to="/quotes" color="bg-blue-100 text-blue-700" />
           )}
           {(isAdmin || isSalesManager || isDataAdmin) && (
@@ -627,8 +687,17 @@ export default function Dashboard() {
           {isAdmin && (
             <QuickLinkCard label="Approvals" description="Quotes pending approval" icon={ShieldCheck} to="/approvals" color="bg-red-100 text-red-700" />
           )}
-          {isAdmin && (
+          {(isAdmin || isPoOrderer) && (
             <QuickLinkCard label="Purchasing Hub" description="Material orders & POs" icon={PackageSearch} to="/purchasing" color="bg-teal-100 text-teal-600" />
+          )}
+          {isPoOrderer && (
+            <QuickLinkCard label="PO Tracking" description="Track purchase orders" icon={BarChart2} to="/po-tracking" color="bg-blue-100 text-blue-700" />
+          )}
+          {isPoOrderer && (
+            <QuickLinkCard label="Vendors" description="Vendor directory" icon={PackageSearch} to="/vendors" color="bg-amber-100 text-amber-700" />
+          )}
+          {isPoOrderer && (
+            <QuickLinkCard label="Invoice Reconciliation" description="Reconcile vendor invoices" icon={FileText} to="/invoice-reconciliation" color="bg-purple-100 text-purple-700" />
           )}
           {(isAdmin || isFinance) && (
             <QuickLinkCard label="Reporting" description="Performance analytics" icon={BarChart2} to="/reporting" color="bg-slate-100 text-slate-600" />
