@@ -1079,6 +1079,11 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                           <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-muted text-muted-foreground">{q.status}</span>
                         </div>
                       </div>
+                      {isSent && sentDate && (
+                        <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                          <Send className="w-3 h-3" /> Sent {format(new Date(sentDate), 'MMM d, yyyy h:mm a')}
+                        </p>
+                      )}
                       {isSent ? (
                         <QuoteEngagementWidget quoteId={q.id} quoteStatus={q.status} quoteSentDate={sentDate} />
                       ) : (
