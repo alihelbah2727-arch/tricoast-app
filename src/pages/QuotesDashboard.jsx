@@ -21,7 +21,7 @@ import QuotesFilterBar from '@/components/quote/QuotesFilterBar';
 import { formatCurrency, generateQuoteNumber } from '@/lib/quoteUtils';
 import { toast } from 'sonner';
 
-const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled', 'Flagged'];
+const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full'];
 const QUOTE_STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'];
 
 
@@ -282,7 +282,6 @@ export default function QuotesDashboard() {
       q.district?.toLowerCase().includes(searchLower) ||
       q.region?.toLowerCase().includes(searchLower) ||
       q.quote_label?.toLowerCase().includes(searchLower);
-    const matchFlagged = statusFilter !== 'Flagged' || q.documentation_status === 'flagged';
     const matchContractType = contractTypeFilter === 'All' ||
       (contractTypeFilter === 'Regular' && !q.parent_quote_id) ||
       (contractTypeFilter === 'Add-On' && !!q.parent_quote_id) ||
@@ -294,7 +293,7 @@ export default function QuotesDashboard() {
     const quoteDate = q.quote_date || (q.created_date ? q.created_date.slice(0, 10) : null);
     const matchDateFrom = !dateFrom || (quoteDate && quoteDate >= dateFrom);
     const matchDateTo = !dateTo || (quoteDate && quoteDate <= dateTo);
-    return matchSearch && matchFlagged && matchContractType && matchPrivate && matchDateFrom && matchDateTo;
+    return matchSearch && matchContractType && matchPrivate && matchDateFrom && matchDateTo;
   }).sort((a, b) => {
     const isSoldStatus = a.status === 'Sold' || a.status === 'Sold Paid in Full';
     const dateA = isSoldStatus
@@ -420,7 +419,7 @@ export default function QuotesDashboard() {
       <Card className="p-3 mb-6">
         <QuotesFilterBar
           search={search} setSearch={setSearch}
-          statusFilter={statusFilter} setStatusFilter={setStatusFilter} statuses={STATUSES}
+          statusFilter={statusFilter} setStatusFilter={setStatusFilter} statuses={STATUSES} specialStatuses={['Merged', 'Cancelled']}
           contractTypeFilter={contractTypeFilter} setContractTypeFilter={setContractTypeFilter}
           privateLeadFilter={privateLeadFilter} setPrivateLeadFilter={setPrivateLeadFilter}
           siteVisitFilter={siteVisitFilter} setSiteVisitFilter={setSiteVisitFilter}

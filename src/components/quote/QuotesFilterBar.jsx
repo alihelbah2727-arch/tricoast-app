@@ -52,6 +52,7 @@ function FilterDropdown({ icon: Icon, label, value, children, active }) {
 export default function QuotesFilterBar({
   search, setSearch,
   statusFilter, setStatusFilter, statuses,
+  specialStatuses = [],
   contractTypeFilter, setContractTypeFilter,
   privateLeadFilter, setPrivateLeadFilter,
   siteVisitFilter, setSiteVisitFilter,
@@ -96,6 +97,20 @@ export default function QuotesFilterBar({
           <SegButton active={privateLeadFilter === 'Private'} onClick={() => setPrivateLeadFilter('Private')} tone="amber" label="Private" />
           <SegButton active={privateLeadFilter === 'Not Private'} onClick={() => setPrivateLeadFilter('Not Private')} tone="amber" label="Not Private" />
         </Segmented>
+
+        {specialStatuses.length > 0 && (
+          <Segmented>
+            {specialStatuses.map(s => (
+              <SegButton
+                key={s}
+                active={statusFilter === s}
+                onClick={() => setStatusFilter(statusFilter === s ? 'All' : s)}
+                tone="secondary"
+                label={s}
+              />
+            ))}
+          </Segmented>
+        )}
       </div>
 
       {/* Row 3: search + dropdown filters + date + clear */}
