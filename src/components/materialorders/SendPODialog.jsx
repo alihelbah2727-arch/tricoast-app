@@ -32,6 +32,15 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [previewHtml, setPreviewHtml] = useState(null);
   const toInputRef = useRef(null);
+  const messageRef = useRef(null);
+
+  // The Message field is an uncontrolled contentEditable. When Preview swaps it out and
+  // Back re-mounts it, restore the saved HTML from state so the entered text reappears.
+  useEffect(() => {
+    if (!previewHtml && messageRef.current && message) {
+      messageRef.current.innerHTML = message;
+    }
+  }, [previewHtml, message]);
 
   const recentEmails = getRecentEmails();
   const suggestions = recentEmails.filter(e => !toEmails.includes(e) && e.toLowerCase().includes(toInput.toLowerCase()));
@@ -256,6 +265,7 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
                 <button type="button" onMouseDown={e => { e.preventDefault(); document.execCommand('hiliteColor', false, 'yellow'); }} className="p-1 rounded hover:bg-accent" title="Highlight"><Highlighter className="w-3.5 h-3.5" /></button>
               </div>
               <div
+                ref={messageRef}
                 contentEditable
                 suppressContentEditableWarning
                 onInput={e => setMessage(e.currentTarget.innerHTML)}
