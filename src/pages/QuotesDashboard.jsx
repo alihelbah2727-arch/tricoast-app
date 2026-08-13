@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import QuotesFilterBar from '@/components/quote/QuotesFilterBar';
 import { formatCurrency, generateQuoteNumber } from '@/lib/quoteUtils';
 import { toast } from 'sonner';
 
@@ -416,93 +417,21 @@ export default function QuotesDashboard() {
       </div>
 
       {/* Filters */}
-      <Card className="p-4 mb-6">
-        <div className="flex flex-col gap-3">
-          {/* Row 1: search + dropdowns */}
-          <div className="flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input placeholder="Search by customer, quote #, email, phone, address, rep, store..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
-            </div>
-            <Select value={siteVisitFilter} onValueChange={setSiteVisitFilter}>
-              <SelectTrigger className="w-full sm:w-40 h-9 text-sm"><SelectValue placeholder="Site Visit" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="All">All Site Visits</SelectItem>
-                <SelectItem value="Booked">Booked</SelectItem>
-                <SelectItem value="Not Booked">Not Booked</SelectItem>
-              </SelectContent>
-            </Select>
-            {(isAdmin || isSalesManager) && allSalesReps.length > 0 && (
-              <Select value={salesRepFilter} onValueChange={setSalesRepFilter}>
-                <SelectTrigger className="w-full sm:w-44 h-9 text-sm"><SelectValue placeholder="All Sales Reps" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="All">All Sales Reps</SelectItem>
-                  {allSalesReps.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            )}
-            {isAdmin && allRegions.length > 0 && (
-              <Select value={regionFilter} onValueChange={setRegionFilter}>
-                <SelectTrigger className="w-full sm:w-44 h-9 text-sm"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="All">All Regions</SelectItem>
-                  {allRegions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            )}
-          </div>
-          {/* Row 2: tabbed pills for status / type / privacy */}
-          <div className="flex flex-wrap gap-1.5 items-center">
-            {STATUSES.map(s => (
-              <button key={s} onClick={() => setStatusFilter(s)} className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${statusFilter === s ? 'bg-secondary text-secondary-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
-                {s}
-              </button>
-            ))}
-            <div className="w-px h-5 bg-border mx-1" />
-            {['All', 'Regular', 'Add-On', 'AFS', 'Credit'].map(t => (
-              <button key={t} onClick={() => setContractTypeFilter(t)} className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${contractTypeFilter === t ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
-                {t === 'All' ? 'All Types' : t === 'Credit' ? 'Credit Add-on' : t}
-              </button>
-            ))}
-            <div className="w-px h-5 bg-border mx-1" />
-            {['All', 'Private', 'Not Private'].map(p => (
-              <button key={p} onClick={() => setPrivateLeadFilter(p)} className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${privateLeadFilter === p ? 'bg-amber-500 text-white shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
-                {p === 'All' ? 'All Leads' : p}
-              </button>
-            ))}
-          </div>
-          {/* Row 3: date range + clear all */}
-          <div className="flex flex-wrap items-end gap-2">
-            <div className="flex flex-col">
-              <span className="text-[10px] text-muted-foreground mb-0.5 px-1">Date From</span>
-              <input
-                type="date"
-                value={dateFrom}
-                onChange={e => setDateFrom(e.target.value)}
-                className="h-9 w-full sm:w-36 text-sm border border-input rounded-md px-3 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
-                max={dateTo || undefined}
-              />
-            </div>
-            <div className="flex flex-col">
-              <span className="text-[10px] text-muted-foreground mb-0.5 px-1">Date To</span>
-              <input
-                type="date"
-                value={dateTo}
-                onChange={e => setDateTo(e.target.value)}
-                className="h-9 w-full sm:w-36 text-sm border border-input rounded-md px-3 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
-                min={dateFrom || undefined}
-              />
-            </div>
-            {(search || statusFilter !== 'All' || regionFilter !== 'All' || salesRepFilter !== 'All' || siteVisitFilter !== 'All' || contractTypeFilter !== 'All' || privateLeadFilter !== 'All' || dateFrom || dateTo) && (
-              <button
-                onClick={() => { setSearch(''); setStatusFilter('All'); setRegionFilter('All'); setSalesRepFilter('All'); setSiteVisitFilter('All'); setContractTypeFilter('All'); setPrivateLeadFilter('All'); setDateFrom(''); setDateTo(''); }}
-                className="h-9 px-3 text-xs text-muted-foreground hover:text-foreground border border-input rounded-md transition-colors hover:bg-accent"
-              >
-                Clear all
-              </button>
-            )}
-          </div>
-        </div>
+      <Card className="p-3 mb-6">
+        <QuotesFilterBar
+          search={search} setSearch={setSearch}
+          statusFilter={statusFilter} setStatusFilter={setStatusFilter} statuses={STATUSES}
+          contractTypeFilter={contractTypeFilter} setContractTypeFilter={setContractTypeFilter}
+          privateLeadFilter={privateLeadFilter} setPrivateLeadFilter={setPrivateLeadFilter}
+          siteVisitFilter={siteVisitFilter} setSiteVisitFilter={setSiteVisitFilter}
+          salesRepFilter={salesRepFilter} setSalesRepFilter={setSalesRepFilter} allSalesReps={allSalesReps}
+          regionFilter={regionFilter} setRegionFilter={setRegionFilter} allRegions={allRegions}
+          dateFrom={dateFrom} setDateFrom={setDateFrom} dateTo={dateTo} setDateTo={setDateTo}
+          showRep={isAdmin || isSalesManager}
+          showRegion={isAdmin || isSalesManager}
+          onClear={() => { setSearch(''); setStatusFilter('All'); setRegionFilter('All'); setSalesRepFilter('All'); setSiteVisitFilter('All'); setContractTypeFilter('All'); setPrivateLeadFilter('All'); setDateFrom(''); setDateTo(''); }}
+          hasActiveFilters={!!(search || statusFilter !== 'All' || regionFilter !== 'All' || salesRepFilter !== 'All' || siteVisitFilter !== 'All' || contractTypeFilter !== 'All' || privateLeadFilter !== 'All' || dateFrom || dateTo)}
+        />
       </Card>
 
       {/* Filter result count */}
