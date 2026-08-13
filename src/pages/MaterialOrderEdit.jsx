@@ -54,6 +54,7 @@ export default function MaterialOrderEdit() {
 
   const [po, setPO] = useState(null);
   const [materials, setMaterials] = useState([]);
+  const [customVendorMode, setCustomVendorMode] = useState(false);
 
   const { data: existingPO = [] } = useQuery({
     queryKey: ['materialOrder', id],
@@ -101,6 +102,16 @@ export default function MaterialOrderEdit() {
       setMaterials(existingMaterials.map(m => ({ ...m, _key: m.id })));
     }
   }, [existingMaterials]);
+
+  // Detect whether the saved vendor_name is a custom (non-existing) vendor
+  useEffect(() => {
+    if (!po) return;
+    if (po.vendor_name && vendors.length > 0 && !vendors.some(v => v.name === po.vendor_name)) {
+      setCustomVendorMode(true);
+    } else if (po.vendor_name && vendors.some(v => v.name === po.vendor_name)) {
+      setCustomVendorMode(false);
+    }
+  }, [po?.vendor_name, vendors]);
 
   const updateMutation = useMutation({
     mutationFn: (data) => base44.entities.MaterialOrder.update(id, data),
@@ -478,27 +489,43 @@ export default function MaterialOrderEdit() {
                 </Select>
               </div>
               <div>
-                <Label className="text-xs text-muted-foreground mb-1.5 block">Vendor Name</Label>
-                <Input
-                  list="po-vendor-list"
-                  value={po.vendor_name || ''}
-                  onChange={e => {
-                    const name = e.target.value;
-                    const matched = vendors.find(v => v.name && v.name.toLowerCase() === name.toLowerCase());
-                    setPO(p => ({
-                      ...p,
-                      vendor_name: name,
-                      vendor_email: matched ? (matched.email || p.vendor_email || '') : (p.vendor_email || ''),
-                    }));
+                <Label className="text-xs text-muted-foreground mb-1.5 block">Vendor</Label>
+                <Select
+                  value={customVendorMode ? '__custom__' : (vendors.find(v => v.name === po.vendor_name)?.id || (po.vendor_name ? '__custom__' : ''))}
+                  onValueChange={val => {
+                    if (val === '__custom__') {
+                      setCustomVendorMode(true);
+                      setPO(p => ({ ...p, vendor_name: p.vendor_name || '', vendor_email: p.vendor_email || '' }));
+                    } else {
+                      setCustomVendorMode(false);
+                      const v = vendors.find(vn => vn.id === val);
+                      setPO(p => ({ ...p, vendor_name: v?.name || '', vendor_email: v?.email || '' }));
+                    }
                   }}
-                  placeholder="Select or enter vendor name"
-                />
-                <datalist id="po-vendor-list">
-                  {vendors.map(v => (
-                    <option key={v.id} value={v.name}>{v.email ? ` — ${v.email}` : ''}{v.trade ? ` (${v.trade})` : ''}</option>
-                  ))}
-                </datalist>
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a vendor or choose custom..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {vendors.map(v => (
+                      <SelectItem key={v.id} value={v.id}>
+                        {v.name}{v.email ? ` — ${v.email}` : ''}{v.trade ? ` (${v.trade})` : ''}
+                      </SelectItem>
+                    ))}
+                    <SelectItem value="__custom__">✏️ Custom vendor…</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
+              {customVendorMode && (
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Custom Vendor Name *</Label>
+                  <Input
+                    value={po.vendor_name || ''}
+                    onChange={e => setPO(p => ({ ...p, vendor_name: e.target.value }))}
+                    placeholder="Enter custom vendor name"
+                  />
+                </div>
+              )}
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">Vendor Email</Label>
                 <Input type="email" value={po.vendor_email || ''} onChange={e => setPO(p => ({ ...p, vendor_email: e.target.value }))} placeholder="vendor@example.com" />
