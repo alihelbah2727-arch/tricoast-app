@@ -5,7 +5,8 @@ import RepCapacityManager from '@/components/leads/RepCapacityManager';
 import RoutingRulesTabs from '@/components/leads/RoutingRulesTabs';
 import DuplicatesReview from '@/components/leads/DuplicatesReview';
 import LeadAutomationStats from '@/components/leads/LeadAutomationStats';
-import { Workflow, Users, Store, Copy } from 'lucide-react';
+import LeadIntakeTab from '@/components/leads/LeadIntakeTab';
+import { Workflow, Users, Store, Copy, Inbox } from 'lucide-react';
 
 export default function LeadAutomation() {
   const [currentUser, setCurrentUser] = useState(null);
@@ -42,10 +43,12 @@ export default function LeadAutomation() {
         <TabsList>
           <TabsTrigger value="capacity" className="gap-2"><Users className="w-4 h-4" /> Rep Capacity</TabsTrigger>
           <TabsTrigger value="routing" className="gap-2"><Store className="w-4 h-4" /> Routing Rules</TabsTrigger>
+          <TabsTrigger value="intake" className="gap-2"><Inbox className="w-4 h-4" /> Lead Intake</TabsTrigger>
           <TabsTrigger value="duplicates" className="gap-2"><Copy className="w-4 h-4" /> Duplicates Review</TabsTrigger>
         </TabsList>
         <TabsContent value="capacity" className="mt-6"><RepCapacityManager /></TabsContent>
         <TabsContent value="routing" className="mt-6"><RoutingRulesTabs /></TabsContent>
+        <TabsContent value="intake" className="mt-6"><LeadIntakeTab /></TabsContent>
         <TabsContent value="duplicates" className="mt-6"><DuplicatesReview /></TabsContent>
       </Tabs>
     </div>

@@ -1,0 +1,121 @@
+import React, { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Inbox, Search, UserCircle2 } from 'lucide-react';
+
+const STATUS_TONE = {
+  New: 'bg-blue-50 text-blue-700',
+  'In Progress': 'bg-amber-50 text-amber-700',
+  'On Hold': 'bg-slate-100 text-slate-700',
+  Pending: 'bg-purple-50 text-purple-700',
+  Lost: 'bg-red-50 text-red-700',
+  Sold: 'bg-emerald-50 text-emerald-700',
+  'No Opportunity': 'bg-slate-100 text-slate-500',
+};
+
+export default function LeadIntakeTab() {
+  const [search, setSearch] = useState('');
+  const { data: leads = [], isLoading } = useQuery({
+    queryKey: ['lead-automation-intake'],
+    queryFn: () => base44.entities.Lead.list('-created_date', 500),
+  });
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return leads;
+    return leads.filter((l) =>
+      [l.customer_name, l.email, l.phone, l.store_number, l.store_name, l.renovation_type, l.assigned_to_name, l.assigned_to_email, l.booking_id, l.lead_number]
+        .filter(Boolean)
+        .some((v) => String(v).toLowerCase().includes(q))
+    );
+  }, [leads, search]);
+
+  const assignedCount = filtered.filter((l) => l.assigned_to_email).length;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
+            <Inbox className="w-5 h-5 text-primary" /> Lead Intake
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {filtered.length} leads parsed · {assignedCount} assigned · {filtered.length - assignedCount} unassigned
+          </p>
+        </div>
+        <div className="relative w-full sm:w-72">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search leads, stores, reps…"
+            className="pl-9"
+          />
+        </div>
+      </div>
+
+      <Card className="overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-muted/50 text-muted-foreground">
+              <tr>
+                <th className="text-left font-medium px-4 py-3">Received</th>
+                <th className="text-left font-medium px-4 py-3">Lead #</th>
+                <th className="text-left font-medium px-4 py-3">Customer</th>
+                <th className="text-left font-medium px-4 py-3">Renovation</th>
+                <th className="text-left font-medium px-4 py-3">Store</th>
+                <th className="text-left font-medium px-4 py-3">Status</th>
+                <th className="text-left font-medium px-4 py-3">Assigned To</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {isLoading && (
+                <tr><td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">Loading leads…</td></tr>
+              )}
+              {!isLoading && filtered.length === 0 && (
+                <tr><td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">No leads found.</td></tr>
+              )}
+              {filtered.map((l) => (
+                <tr key={l.id} className="hover:bg-muted/30">
+                  <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">
+                    {l.date_lead_captured || (l.created_date ? l.created_date.slice(0, 10) : '—')}
+                  </td>
+                  <td className="px-4 py-3 font-mono text-xs">{l.lead_number || l.booking_id || '—'}</td>
+                  <td className="px-4 py-3">
+                    <div className="font-medium text-foreground">{l.customer_name || '—'}</div>
+                    {l.email && <div className="text-xs text-muted-foreground">{l.email}</div>}
+                  </td>
+                  <td className="px-4 py-3 text-foreground">{l.renovation_type || '—'}</td>
+                  <td className="px-4 py-3 text-foreground whitespace-nowrap">
+                    {l.store_number ? `${l.store_number}${l.store_name ? ' · ' + l.store_name : ''}` : '—'}
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_TONE[l.status] || 'bg-slate-100 text-slate-600'}`}>
+                      {l.status || 'New'}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    {l.assigned_to_email ? (
+                      <div className="flex items-center gap-2">
+                        <UserCircle2 className="w-4 h-4 text-primary shrink-0" />
+                        <div>
+                          <div className="font-medium text-foreground">{l.assigned_to_name || l.assigned_to_email}</div>
+                          <div className="text-xs text-muted-foreground">{l.assigned_to_name ? l.assigned_to_email : ''}</div>
+                        </div>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-amber-600 font-medium">Unassigned</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </div>
+  );
+}
