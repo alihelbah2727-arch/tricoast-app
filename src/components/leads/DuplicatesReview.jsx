@@ -25,7 +25,7 @@ const similarity = (a, b) => {
  *   2. Same phone digits
  *   3. Near name+address (name similarity >= 0.7 AND address similarity >= 0.5)
  */
-function findDuplicateGroups(leads) {
+export function findDuplicateGroups(leads) {
   const groups = []; // { id, reason, leads: [] }
   const visited = new Set();
   const byEmail = new Map();
