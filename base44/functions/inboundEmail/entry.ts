@@ -142,6 +142,41 @@ export default async function(req: Request): Promise<Response> {
       details: `Inbound reply from ${fromEmail}${match ? ` (matched: ${match.type}:${match.id})` : ''}`,
     });
 
+    // Forward a copy of the customer's reply to the original sender's inbox.
+    let forwardTo = match?.sender || '';
+    if (!forwardTo && match?.type === 'quote' && repEmail) forwardTo = repEmail;
+    if (forwardTo && forwardTo !== fromEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(forwardTo) && RESEND_API_KEY) {
+      try {
+        const escapeHtml = (s) => s.split('').map((ch) => ch === '&' ? '&' + 'amp;' : ch === '<' ? '&' + 'lt;' : ch === '>' ? '&' + 'gt;' : ch).join('');
+        const replyBody = body?.html || escapeHtml(body?.text || '').replace(/\n/g, '<br/>');
+        const meta = [
+          `<b>From:</b> ${fromEmail || '(unknown)'}`,
+          subject ? `<b>Subject:</b> ${subject}` : '',
+          customerName ? `<b>Customer:</b> ${customerName}` : '',
+          quoteNumber ? `<b>Quote:</b> ${quoteNumber}` : '',
+        ].filter(Boolean).join('<br/>');
+        const fwdHtml = `<div style="font-family:Arial,sans-serif;color:#333;line-height:1.5;max-width:680px;margin:0 auto;">
+  <p>A customer replied to an email you sent through Tri Coast OS. The reply is also saved in Email Logs.</p>
+  <p>${meta}</p>
+  <hr style="border:none;border-top:1px solid #ddd;margin:16px 0;"/>
+  <div>${replyBody}</div>
+</div>`;
+        await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            from: 'Tri Coast Reply Capture <noreply@tricoast-os.com>',
+            to: forwardTo,
+            reply_to: fromEmail || undefined,
+            subject: `FW: ${subject || '(no subject)'}`,
+            html: fwdHtml,
+          }),
+        });
+      } catch (e) {
+        console.error('forward error:', e?.message);
+      }
+    }
+
     return Response.json({ ok: true });
   } catch (error) {
     console.error('inboundEmail error:', error?.message);
