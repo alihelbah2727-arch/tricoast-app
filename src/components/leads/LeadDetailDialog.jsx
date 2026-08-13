@@ -11,8 +11,9 @@ import { Badge } from '@/components/ui/badge';
 import {
   Phone, Mail, Calendar, MessageSquare, MapPin, UserCheck,
   Loader2, Send, PhoneCall, CalendarClock, Clock, ArrowRight,
-  User, FileText, ExternalLink, Image, Upload, Trash2, Paperclip, Download, ArrowUpRight, Hammer, Inbox, Copy, Check, KeyRound
+  User, FileText, ExternalLink, Image, Upload, Trash2, Paperclip, Download, ArrowUpRight, Hammer, Inbox, Copy, Check, KeyRound, Eye
 } from 'lucide-react';
+import QuoteEngagementWidget from '@/components/quote/QuoteEngagementWidget';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
 import { format, formatDistanceToNow } from 'date-fns';
@@ -618,6 +619,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
             { key: 'attachments', label: 'Attachments', icon: <Paperclip className="w-3.5 h-3.5" />, badge: (lead.email_attachments || []).length },
             { key: 'documents', label: 'Documents', icon: <FileText className="w-3.5 h-3.5" />, badge: (lead.lead_documents || []).length },
             { key: 'emails', label: 'Email Thread', icon: <Inbox className="w-3.5 h-3.5" />, badge: allEmailLogs.length },
+            { key: 'engagement', label: 'Quote Engagement', icon: <Eye className="w-3.5 h-3.5" />, badge: customerQuotes.filter(q => ['Sent', 'Sold', 'Sold Paid in Full'].includes(q.status)).length },
             { key: 'discussion', label: 'Discussion', icon: <MessageSquare className="w-3.5 h-3.5" />, badge: (lead.conversation || []).length },
           ].map(tab => (
             <button
@@ -1046,6 +1048,45 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                     );
                   })}
                 </div>
+              )}
+            </div>
+          )}
+
+          {/* Quote Engagement */}
+          {activeTab === 'engagement' && (
+            <div className="space-y-3">
+              {customerQuotes.length === 0 ? (
+                <div className="text-center py-10 text-muted-foreground">
+                  <Eye className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                  <p className="text-sm">No quotes yet — engagement data appears once a quote is sent.</p>
+                </div>
+              ) : (
+                customerQuotes.map(q => {
+                  const isSent = ['Sent', 'Sold', 'Sold Paid in Full'].includes(q.status);
+                  const sentDate = q.last_sent_at || q.updated_date;
+                  return (
+                    <div key={q.id} className="border border-border rounded-lg p-3 space-y-2.5 bg-card">
+                      <div className="flex items-center justify-between gap-2">
+                        <button
+                          onClick={() => { onClose(); navigate(`/quote/${q.id}`); }}
+                          className="flex items-center gap-2 text-left hover:underline"
+                        >
+                          <span className="text-sm font-mono font-semibold text-primary">{q.quote_number}</span>
+                          <span className="text-xs text-muted-foreground">{q.renovation_type}</span>
+                        </button>
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-semibold">{formatCurrency(q.total)}</span>
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-muted text-muted-foreground">{q.status}</span>
+                        </div>
+                      </div>
+                      {isSent ? (
+                        <QuoteEngagementWidget quoteId={q.id} quoteStatus={q.status} quoteSentDate={sentDate} />
+                      ) : (
+                        <p className="text-xs text-muted-foreground italic">Not yet sent — no engagement data.</p>
+                      )}
+                    </div>
+                  );
+                })
               )}
             </div>
           )}
