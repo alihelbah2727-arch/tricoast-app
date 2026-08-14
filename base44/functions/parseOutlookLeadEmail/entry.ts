@@ -132,6 +132,52 @@ async function fetchAttachmentBinaryUpload(
   }
 }
 
+// Fetch all attachments on an Outlook message, upload each to project storage,
+// and classify them into images (project_photos) vs all files (email_attachments).
+// Reused for both brand-new leads and inbound replies that map to an existing lead.
+async function fetchEmailAttachments(
+  base44: any,
+  accessToken: string,
+  message: any,
+  messageId: string
+): Promise<{ uploadedPhotos: any[]; uploadedAttachments: any[] }> {
+  const uploadedPhotos: any[] = [];
+  const uploadedAttachments: any[] = [];
+  try {
+    let attachments: any[] = [];
+    if (message.hasAttachments) {
+      // Outlook fires message-created before attachments have always synced,
+      // so retry briefly when hasAttachments=true but the endpoint is empty.
+      for (let attempt = 0; attempt < 3 && attachments.length === 0; attempt++) {
+        if (attempt > 0) await new Promise((r) => setTimeout(r, 2000));
+        const attachRes = await graphRequest(accessToken, `/me/messages/${messageId}/attachments`);
+        attachments = (attachRes?.value || []) as any[];
+        if (attachments.length === 0) console.log(`Attachments not ready yet (attempt ${attempt + 1})`);
+      }
+    }
+    console.log(`Found ${attachments.length} attachment(s) for message ${messageId}`);
+    for (const att of attachments) {
+      try {
+        let url = await uploadAttachment(base44, att);
+        if (!url && att.id) url = await fetchAttachmentBinaryUpload(base44, accessToken, messageId, att);
+        if (!url) {
+          console.log(`Could not upload attachment "${att.name}" (size=${att.size || '?'})`);
+          continue;
+        }
+        uploadedAttachments.push({ url, name: att.name || 'attachment', content_type: att.contentType || '' });
+        if (att.contentType && String(att.contentType).startsWith('image/')) {
+          uploadedPhotos.push({ url, name: att.name || 'image' });
+        }
+      } catch (e) {
+        console.log('Attachment upload failed:', (e as Error).message);
+      }
+    }
+  } catch (e) {
+    console.log('Could not fetch attachments:', (e as Error).message);
+  }
+  return { uploadedPhotos, uploadedAttachments };
+}
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
@@ -235,9 +281,32 @@ Deno.serve(async (req) => {
           const cutoff = Date.now() - 1000 * 60 * 60 * 24 * 45;
           existingLead = byEmail.find((l: any) => l.created_date && new Date(l.created_date).getTime() > cutoff) || null;
         }
+        // Even when the email maps to an existing lead (a customer reply), still
+        // pull its attachments and link them to that lead profile — so PDFs and
+        // photos incoming on replies are never lost.
         if (existingLead) {
-          console.log(`Duplicate lead detected (email=${extracted.email}, booking=${extracted.booking_id}, store=${extracted.store_number}), skipping`);
-          results.push({ messageId, skipped: true, reason: 'duplicate_email', existing_lead_id: existingLead.id });
+          console.log(`Duplicate lead detected (email=${extracted.email}, booking=${extracted.booking_id}, store=${extracted.store_number}); linking attachments to existing lead ${existingLead.id}`);
+          let linked = 0;
+          try {
+            const { uploadedPhotos: dupPhotos, uploadedAttachments: dupAttachments } =
+              await fetchEmailAttachments(base44, accessToken, message, messageId);
+            if (dupAttachments.length > 0) {
+              const existingAtts = (existingLead.email_attachments as any[]) || [];
+              const existingPhotos = (existingLead.project_photos as any[]) || [];
+              const mergedAtts = [...existingAtts, ...dupAttachments.filter((a) => !existingAtts.some((x) => x.url === a.url))];
+              const mergedPhotos = [...existingPhotos, ...dupPhotos.filter((p) => !existingPhotos.some((x) => x.url === p.url))];
+              await base44.asServiceRole.entities.Lead.update(existingLead.id, {
+                email_attachments: mergedAtts,
+                project_photos: mergedPhotos,
+              });
+              linked = dupAttachments.length;
+              console.log(`Linked ${linked} attachment(s) (${dupPhotos.length} image/s) to existing lead ${existingLead.id}`);
+            }
+            results.push({ messageId, skipped: true, reason: 'duplicate_email_attachments_linked', existing_lead_id: existingLead.id, attachments_linked: linked });
+          } catch (e) {
+            console.log('Failed to link attachments to existing lead:', (e as Error).message);
+            results.push({ messageId, skipped: true, reason: 'duplicate_email', existing_lead_id: existingLead.id });
+          }
           continue;
         }
 
@@ -318,45 +387,7 @@ Deno.serve(async (req) => {
 
         // Fetch and upload any files attached to the email, then route them
         // into project_photos (images) and email_attachments (all files).
-        // Outlook fires the message-created webhook before attachments have
-        // always synced, so retry briefly when hasAttachments=true but the
-        // endpoint returns nothing yet.
-        let uploadedPhotos: any[] = [];
-        let uploadedAttachments: any[] = [];
-        try {
-          let attachments: any[] = [];
-          if (message.hasAttachments) {
-            for (let attempt = 0; attempt < 3 && attachments.length === 0; attempt++) {
-              if (attempt > 0) await new Promise((r) => setTimeout(r, 2000));
-              const attachRes = await graphRequest(accessToken, `/me/messages/${messageId}/attachments`);
-              attachments = (attachRes?.value || []) as any[];
-              if (attachments.length === 0) console.log(`Attachments not ready yet (attempt ${attempt + 1})`);
-            }
-          }
-          console.log(`Found ${attachments.length} attachment(s) for message ${messageId}`);
-          for (const att of attachments) {
-            try {
-              let url = await uploadAttachment(base44, att);
-              if (!url && att.id) url = await fetchAttachmentBinaryUpload(base44, accessToken, messageId, att);
-              if (!url) {
-                console.log(`Could not upload attachment "${att.name}" (size=${att.size || '?'})`);
-                continue;
-              }
-              uploadedAttachments.push({
-                url,
-                name: att.name || 'attachment',
-                content_type: att.contentType || '',
-              });
-              if (att.contentType && String(att.contentType).startsWith('image/')) {
-                uploadedPhotos.push({ url, name: att.name || 'image' });
-              }
-            } catch (e) {
-              console.log('Attachment upload failed:', (e as Error).message);
-            }
-          }
-        } catch (e) {
-          console.log('Could not fetch attachments:', (e as Error).message);
-        }
+        const { uploadedPhotos, uploadedAttachments } = await fetchEmailAttachments(base44, accessToken, message, messageId);
 
         // Create the lead
         const leadData = {
