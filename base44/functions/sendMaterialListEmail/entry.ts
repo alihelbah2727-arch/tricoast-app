@@ -64,6 +64,22 @@ export default async function(req) {
 
     const emptyColspan = hidePrices ? 4 : (hasAfs ? 6 : 5);
 
+    // Net cost variance summary row, shown only when AFS adjustments exist
+    const netVarianceRow = hasAfs ? (() => {
+      const net = validMaterials.reduce((sum, m) => {
+        const afsUnit = Number(m.price_per_unit_sold) || 0;
+        if (afsUnit <= 0) return sum;
+        const origUnit = Number(m.unit_price) > 0 ? Number(m.unit_price) : Number(m.material_allowance || 0);
+        return sum + (afsUnit - origUnit) * (Number(m.quantity) || 1);
+      }, 0);
+      const sign = net >= 0 ? '+' : '-';
+      const color = net >= 0 ? '#16a34a' : '#dc2626';
+      return `<tr style="background:#f0f4ff;font-weight:700;">
+        <td colspan="5" style="padding:8px 10px;text-align:right;border-top:2px solid #1B2A4A;">Net Cost Variance (AFS)</td>
+        <td style="padding:8px 10px;text-align:right;border-top:2px solid #1B2A4A;color:${color};">${sign}$${Math.abs(net).toFixed(2)}</td>
+      </tr>`;
+    })() : '';
+
     const pdfHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Material List – ${escapeHtml(quote.quote_number || '')}</title>
 <style>* { margin:0;padding:0;box-sizing:border-box; } body { font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#1a1a1a;padding:36px 44px; }
 .header { display:flex;align-items:flex-start;justify-content:space-between;border-bottom:3px solid #F47920;padding-bottom:14px;margin-bottom:18px; }
@@ -89,7 +105,7 @@ table { width:100%;border-collapse:collapse;margin-bottom:16px; }
     ${priceHeader}
     ${varianceHeader}
   </tr></thead>
-  <tbody>${rowsHtml || `<tr><td colspan="${emptyColspan}" style="padding:12px 10px;color:#999;text-align:center;">No materials on this quote.</td></tr>`}</tbody>
+  <tbody>${rowsHtml || `<tr><td colspan="${emptyColspan}" style="padding:12px 10px;color:#999;text-align:center;">No materials on this quote.</td></tr>`}${netVarianceRow}</tbody>
 </table>
 <div class="footer">Tri Coast Renovations &bull; 1-888-510-RENO (7366)</div>
 </body></html>`;
