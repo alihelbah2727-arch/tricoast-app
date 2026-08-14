@@ -75,6 +75,27 @@
       "type": "string",
       "description": "Name of the sales rep this lead is assigned to"
     },
+    "coverage_rep_email": {
+      "type": "string",
+      "description": "Temporarily covering rep while the original assigned rep is on leave. Cleared automatically after coverage_end_date."
+    },
+    "coverage_rep_name": {
+      "type": "string",
+      "description": "Display name of the covering rep"
+    },
+    "coverage_end_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the temporary coverage ends (leave end date). A scheduled job reverts the lead to the original rep on/after this date."
+    },
+    "original_assigned_to_email": {
+      "type": "string",
+      "description": "Snapshot of the original assigned rep email before temporary leave coverage, used to revert the lead."
+    },
+    "original_assigned_to_name": {
+      "type": "string",
+      "description": "Snapshot of the original assigned rep display name before temporary leave coverage."
+    },
     "status": {
       "type": "string",
       "enum": [
