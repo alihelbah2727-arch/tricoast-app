@@ -2027,6 +2027,9 @@ export default function QuoteBuilder() {
         </div>
       )}
 
+      {!isNew && (
+        <JobActivityDrawer quoteId={id} quote={quote} open={activityOpen} onOpenChange={setActivityOpen} />
+      )}
     </div>
   );
 }
