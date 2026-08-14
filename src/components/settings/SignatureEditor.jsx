@@ -4,7 +4,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
-import { Copy, Loader2, Send } from 'lucide-react';
+import { Copy, Loader2, Save, Send } from 'lucide-react';
 
 // The three company logos live as inline base64 in the source HTML editor.
 // We pull them from that file at load time so the copied signature works in any email client
@@ -111,6 +111,9 @@ export default function SignatureEditor() {
   const [recipient, setRecipient] = useState('');
   const [sending, setSending] = useState(false);
   const [sendStatus, setSendStatus] = useState('');
+  const [savedId, setSavedId] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [savedStatus, setSavedStatus] = useState('');
   const previewRef = useRef(null);
 
   useEffect(() => {
@@ -125,6 +128,43 @@ export default function SignatureEditor() {
         setLogos({ tri: extract('tri'), hd: extract('hd'), cera: extract('cera') });
       })
       .catch(() => setLogoError(true));
+  }, []);
+
+  // Load the current user's saved signature (if any), or prefill name/email.
+  useEffect(() => {
+    (async () => {
+      try {
+        const me = await base44.auth.me();
+        if (!me) return;
+        const rows = await base44.entities.EmailSignature.filter({ user_email: me.email });
+        const existing = rows && rows[0];
+        if (existing) {
+          setFields((prev) => ({
+            ...prev,
+            name: existing.full_name || prev.name,
+            title: existing.job_title || prev.title,
+            phone: existing.phone || prev.phone,
+            mobile: existing.mobile || prev.mobile,
+            email: existing.email || prev.email,
+            website: existing.website || prev.website,
+            tagline: existing.tagline || prev.tagline,
+            notice: existing.notice || prev.notice,
+            colorHex: existing.color_hex || prev.colorHex,
+          }));
+          setLang(existing.language || 'en');
+          setShowTri(existing.show_tri !== false);
+          setShowHD(existing.show_hd !== false);
+          setShowCera(existing.show_cera !== false);
+          if (existing.id) setSavedId(existing.id);
+        } else {
+          setFields((prev) => ({
+            ...prev,
+            name: me.full_name || prev.name,
+            email: me.email || prev.email,
+          }));
+        }
+      } catch (e) { /* ignore — user may not be signed in */ }
+    })();
   }, []);
 
   const allFields = { ...fields, showTri, showHD, showCera };
@@ -197,6 +237,48 @@ export default function SignatureEditor() {
     } finally {
       setSending(false);
       setTimeout(() => setSendStatus(''), 6000);
+    }
+  };
+
+  const saveSignature = async () => {
+    if (!signatureHTML) return;
+    setSaving(true);
+    setSavedStatus('');
+    try {
+      const me = await base44.auth.me();
+      if (!me) {
+        setSavedStatus('You must be signed in to save your signature.');
+        return;
+      }
+      const payload = {
+        user_email: me.email,
+        full_name: fields.name,
+        job_title: fields.title,
+        phone: fields.phone,
+        mobile: fields.mobile,
+        email: fields.email,
+        website: fields.website,
+        tagline: fields.tagline,
+        notice: fields.notice,
+        color_hex: fields.colorHex,
+        language: lang,
+        show_tri: showTri,
+        show_hd: showHD,
+        show_cera: showCera,
+        signature_html: signatureHTML,
+      };
+      if (savedId) {
+        await base44.entities.EmailSignature.update(savedId, payload);
+      } else {
+        const created = await base44.entities.EmailSignature.create(payload);
+        if (created && created.id) setSavedId(created.id);
+      }
+      setSavedStatus('Signature saved — it will be embedded in your outgoing emails.');
+    } catch (e) {
+      setSavedStatus('Failed to save: ' + (e?.message || 'unknown error'));
+    } finally {
+      setSaving(false);
+      setTimeout(() => setSavedStatus(''), 6000);
     }
   };
 
@@ -297,6 +379,16 @@ export default function SignatureEditor() {
             {logosReady ? 'Copy Signature (HTML)' : 'Loading logos...'}
           </Button>
           {copyStatus && <div className="text-xs text-emerald-600 mt-2 text-center">{copyStatus}</div>}
+
+          <Button onClick={saveSignature} disabled={!logosReady || saving} variant="secondary" className="w-full mt-2 gap-2">
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            Save My Signature
+          </Button>
+          {savedStatus && (
+            <div className={`text-xs mt-2 text-center ${savedStatus.startsWith('Signature saved') ? 'text-emerald-600' : 'text-red-600'}`}>
+              {savedStatus}
+            </div>
+          )}
 
           <div className="mt-4 pt-4 border-t">
             <Label className="block text-[11px] font-bold text-muted-foreground uppercase tracking-wide mb-1">Send to a recipient (registered app user)</Label>

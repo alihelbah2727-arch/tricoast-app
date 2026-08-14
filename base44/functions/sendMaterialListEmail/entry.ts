@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { buildReplyTo } from '../../shared/replyToAddress.ts';
 import { escapeHtml, htmlToPdfBase64 } from '../../shared/pdfEmail.ts';
 import { buildSenderCc } from '../../shared/ccHelpers.ts';
+import { getUserSignatureHtml } from '../../shared/userSignature.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
@@ -112,6 +113,7 @@ table { width:100%;border-collapse:collapse;margin-bottom:16px; }
     const pdfBase64 = await htmlToPdfBase64(pdfHtml);
 
     const recipients = [toEmail, ...extraEmails].filter(Boolean);
+    const signatureHtml = await getUserSignatureHtml(base44, user.email);
     const subject = `Material List – ${quote.quote_number || quoteId}`;
 
     const emailBody = `
@@ -123,12 +125,12 @@ table { width:100%;border-collapse:collapse;margin-bottom:16px; }
         <p style="margin:0 0 20px;">Please find attached the finish material list for your renovation project (Quote <strong>${escapeHtml(quote.quote_number || quoteId)}</strong>).</p>
         ${message ? `<div style="margin:0 0 22px;padding:16px 18px;background:#f9f9f9;border-left:3px solid #F26522;border-radius:4px;font-size:14px;line-height:1.6;color:#333;white-space:pre-wrap;">${escapeHtml(message)}</div>` : ''}
         <p style="margin:0 0 24px;">If you have any questions about the materials, just reply to this email or call me anytime.</p>
-        <p style="margin:0 0 6px;">Best regards,</p>
+        ${signatureHtml || `<p style="margin:0 0 6px;">Best regards,</p>
         <p style="margin:0 0 4px;">${escapeHtml(quote.sales_rep_name || user.full_name || 'Tri Coast Renovations')}</p>
         <p style="margin:0;">Tri Coast Renovations</p>
         ${quote.sales_rep_phone ? `<p style="margin:4px 0 0;color:#666;">${escapeHtml(quote.sales_rep_phone)}</p>` : ''}
         <hr style="margin:28px 0;border:none;border-top:1px solid #eee;"/>
-        <p style="margin:0;font-size:12px;line-height:1.5;color:#999;">Tri Coast Renovations &bull; 1-888-510-RENO (7366)</p>
+        <p style="margin:0;font-size:12px;line-height:1.5;color:#999;">Tri Coast Renovations &bull; 1-888-510-RENO (7366)</p>`}
       </div>`;
 
     const resendRes = await fetch('https://api.resend.com/emails', {

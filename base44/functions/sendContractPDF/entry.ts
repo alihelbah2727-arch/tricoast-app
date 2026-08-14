@@ -2,10 +2,11 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { buildReplyTo } from '../../shared/replyToAddress.ts';
 import { buildSenderCc } from '../../shared/ccHelpers.ts';
 import { sendSenderSentCopy } from '../../shared/senderCopy.ts';
+import { getUserSignatureHtml } from '../../shared/userSignature.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
-async function sendViaResend({ recipients, subject, verbiage, fromName, replyTo, consultantName, consultantPhone, cc }) {
+async function sendViaResend({ recipients, subject, verbiage, fromName, replyTo, consultantName, consultantPhone, cc, signatureHtml }) {
   const validRecipients = (Array.isArray(recipients) ? recipients : [recipients]).filter(Boolean);
 
   const emailHtml = `<!DOCTYPE html>
@@ -14,11 +15,11 @@ async function sendViaResend({ recipients, subject, verbiage, fromName, replyTo,
 <body style="font-family:Arial,sans-serif;font-size:15px;color:#333;max-width:600px;margin:0 auto;padding:24px;">
   <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="Tri Coast Renovations" style="height:50px;margin-bottom:24px;"/>
   <div>${verbiage || ''}</div>
-  <div style="margin-top:24px;padding-top:16px;border-top:1px solid #eee;">
+  ${signatureHtml || `<div style="margin-top:24px;padding-top:16px;border-top:1px solid #eee;">
     <p style="margin:0;font-size:13px;color:#333;"><strong>${consultantName || fromName || 'Tri Coast Renovations'}</strong></p>
     ${consultantPhone ? `<p style="margin:2px 0;font-size:12px;color:#555;">Direct: ${consultantPhone}</p>` : ''}
     <p style="margin:2px 0;font-size:12px;color:#999;">Tri Coast Renovations &bull; 1-888-510-RENO (7366)</p>
-  </div>
+  </div>`}
 </body>
 </html>`;
 
@@ -73,7 +74,8 @@ Deno.serve(async (req) => {
         }
       } catch (_) {}
     }
-    const sentHtml = await sendViaResend({ recipients, subject: emailSubject, verbiage, fromName: displayName, replyTo: buildReplyTo('quote', quote_id, user.email) || user.email, consultantName, consultantPhone, cc: buildSenderCc(user.email, recipients, cc) });
+    const signatureHtml = await getUserSignatureHtml(base44, user.email);
+    const sentHtml = await sendViaResend({ recipients, subject: emailSubject, verbiage, fromName: displayName, replyTo: buildReplyTo('quote', quote_id, user.email) || user.email, consultantName, consultantPhone, cc: buildSenderCc(user.email, recipients, cc), signatureHtml });
 
     await base44.asServiceRole.entities.EmailLog.create({
       type: 'contract',

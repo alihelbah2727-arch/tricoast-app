@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { buildReplyTo } from '../../shared/replyToAddress.ts';
+import { getUserSignatureHtml } from '../../shared/userSignature.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 const LOGO_URL = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png';
@@ -76,6 +77,7 @@ Deno.serve(async (_req) => {
       const repEmail = q.sales_rep_email || 'noreply@tricoast-os.com';
       const subject = `Following up on your quote from Tri Coast Renovations${q.quote_number ? ` (${q.quote_number})` : ''}`;
 
+      const signatureHtml = await getUserSignatureHtml(base44, repEmail);
       const bodyHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"/></head>
 <body style="font-family:Arial,sans-serif;font-size:15px;color:#333;max-width:600px;margin:0 auto;padding:24px;">
   <div style="margin-bottom:24px;padding-bottom:16px;border-bottom:3px solid #F26522;">
@@ -86,11 +88,11 @@ Deno.serve(async (_req) => {
   <p>Just following up to make sure you received the quote we sent on <strong>${fmtDate(q.last_sent_at)}</strong>${q.renovation_type ? ` for your ${q.renovation_type} project` : ''}. I want to make sure it didn't end up in your spam folder and see if you have any questions.</p>
   <p>Your quote${q.quote_number ? ` (#${q.quote_number})` : ''} is valid for 30 days. If you'd like to move forward or discuss any adjustments, just reply to this email${repPhone ? ` or call me directly at <strong>${repPhone}</strong>` : ''}.</p>
   <p>Looking forward to hearing from you.</p>
-  <div style="margin-top:24px;padding-top:16px;border-top:1px solid #eee;">
+  ${signatureHtml || `<div style="margin-top:24px;padding-top:16px;border-top:1px solid #eee;">
     <p style="margin:0;font-size:13px;color:#333;"><strong>${repName}</strong></p>
     ${repPhone ? `<p style="margin:2px 0;font-size:12px;color:#555;">Direct: ${repPhone}</p>` : ''}
     <p style="margin:2px 0;font-size:12px;color:#999;">Tri Coast Renovations &bull; 1-888-510-RENO (7366)</p>
-  </div>
+  </div>`}
 </body></html>`;
 
       try {

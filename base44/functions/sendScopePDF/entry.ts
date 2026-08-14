@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { buildReplyTo } from '../../shared/replyToAddress.ts';
 import { escapeHtml, toBase64, htmlToPdfBase64 } from '../../shared/pdfEmail.ts';
 import { buildSenderCc } from '../../shared/ccHelpers.ts';
+import { getUserSignatureHtml } from '../../shared/userSignature.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
@@ -29,6 +30,7 @@ Deno.serve(async (req) => {
     const quote = quotes[0];
     if (!quote) return Response.json({ error: 'Quote not found' }, { status: 404 });
 
+    const signatureHtml = await getUserSignatureHtml(base44, user.email);
     const tradeTitle = trade === 'Plumbing' ? 'Plumbing Scope'
       : trade === 'Electrical' ? 'Electrical Scope'
       : trade === 'HVAC' ? 'HVAC Scope'
@@ -145,8 +147,8 @@ ${scopeGroupsHtml}${materialsHtml}
         <p style="margin-top:12px;color:#555;">Customer: ${escapeHtml(quote.customer_name || '')}</p>
         ${quote.customer_address ? `<p style="color:#555;">Address: ${escapeHtml(quote.customer_address)}</p>` : ''}
         ${message ? `<div style="margin-top:16px;padding:12px 16px;background:#f9f9f9;border-left:3px solid #F26522;border-radius:4px;font-size:13px;color:#333;white-space:pre-wrap;">${escapeHtml(message)}</div>` : ''}
-        <hr style="margin:24px 0;border:none;border-top:1px solid #eee;"/>
-        <p style="font-size:12px;color:#999;">Tri Coast Renovations &bull; 1-888-510-RENO (7366)</p>
+        ${signatureHtml || `<hr style="margin:24px 0;border:none;border-top:1px solid #eee;"/>
+        <p style="font-size:12px;color:#999;">Tri Coast Renovations &bull; 1-888-510-RENO (7366)</p>`}
       </div>`;
 
     const resendPayload = {

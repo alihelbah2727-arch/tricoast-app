@@ -106,7 +106,7 @@ function SignatureSection() {
             <div>
               <h3 className="font-medium">Brand Email Signature Builder</h3>
               <p className="text-sm text-muted-foreground mt-1">
-                Generate aTriCoast-branded email signature with your details — English or French — then copy it into your email client.
+                Generate your TriCoast-branded email signature, save it, and it will be automatically embedded in your outgoing quote, contract, material list, PO and scope emails.
               </p>
             </div>
             <button

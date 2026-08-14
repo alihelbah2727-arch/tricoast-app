@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { buildReplyTo } from '../../shared/replyToAddress.ts';
 import { buildSenderCc } from '../../shared/ccHelpers.ts';
+import { getUserSignatureHtml } from '../../shared/userSignature.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -18,6 +19,7 @@ Deno.serve(async (req) => {
 
     const recipients = Array.isArray(to) ? to : [to];
 
+    const signatureHtml = await getUserSignatureHtml(base44, sent_by_email);
     const emailPayload: Record<string, unknown> = {
       from: `${from_name || 'Tri Coast OS'} <noreply@tricoast-os.com>`,
       to: recipients,
@@ -26,7 +28,7 @@ Deno.serve(async (req) => {
         ? { reply_to: buildReplyTo('g', '', sent_by_email) || sent_by_email }
         : {}),
       subject,
-      html: body.replace(/\n/g, '<br/>'),
+      html: body.replace(/\n/g, '<br/>') + (signatureHtml || ''),
     };
 
     // Attach file if provided

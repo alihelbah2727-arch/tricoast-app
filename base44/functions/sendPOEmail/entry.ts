@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { buildReplyTo } from '../../shared/replyToAddress.ts';
 import { buildSenderCc } from '../../shared/ccHelpers.ts';
+import { getUserSignatureHtml } from '../../shared/userSignature.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 const DOCRAPTOR_API_KEY = Deno.env.get('DOCRAPTOR_API_KEY');
@@ -22,6 +23,7 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'No valid recipients' }, { status: 400 });
     }
 
+    const signatureHtml = await getUserSignatureHtml(base44, user.email);
     const emailHtml = `<!DOCTYPE html>
 <html>
 <head><meta charset="UTF-8"/></head>
@@ -31,8 +33,8 @@ Deno.serve(async (req) => {
     <div style="font-size:11px;color:#F26522;font-weight:700;margin-top:4px;">The Home Depot's Trusted National Renovator</div>
   </div>
   <div>${body}</div>
-  <hr style="border:none;border-top:1px solid #eee;margin:32px 0;"/>
-  <p style="font-size:12px;color:#999;">Tri Coast Renovations &bull; 1-888-510-RENO (7366)</p>
+  ${signatureHtml || `<hr style="border:none;border-top:1px solid #eee;margin:32px 0;"/>
+  <p style="font-size:12px;color:#999;">Tri Coast Renovations &bull; 1-888-510-RENO (7366)</p>`}
 </body>
 </html>`;
 
