@@ -58,11 +58,14 @@ export default async function(req) {
     }
     const today = new Date().toISOString().split('T')[0];
 
-    // Always wipe the add-on's previous line items so the new set reflects the
-    // latest AFS prices (adds, edits, and removals all converge to truth).
+    // Always wipe the add-on's previous line items and credit-back material
+    // items so the new set reflects the latest AFS prices (adds, edits, and
+    // removals all converge to truth without stale accumulation).
     if (existing) {
       const oldLines = await base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id: existing.id });
       await Promise.all(oldLines.map((s) => base44.asServiceRole.entities.ServiceLineItem.delete(s.id).catch(() => {})));
+      const oldMats = await base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id: existing.id, source_renovation_type: 'AFS Add-on' });
+      await Promise.all(oldMats.map((m) => base44.asServiceRole.entities.MaterialLineItem.delete(m.id).catch(() => {})));
     }
 
     let addonId;
@@ -161,6 +164,32 @@ export default async function(req) {
           approval_status: 'N/A',
         });
       }));
+
+      // Credit-back material line items: for any AFS reduction (diff < 0) the
+      // customer is owed a refund — mirror that as a MaterialLineItem on the
+      // add-on so the credit shows up in the material list / purchasing hub.
+      await Promise.all(items
+        .filter((it) => compute(it).diff < 0)
+        .map((it) => {
+          const { qty, originalVal, afsTotal, diff } = compute(it);
+          return base44.asServiceRole.entities.MaterialLineItem.create({
+            quote_id: addonId,
+            source_renovation_type: 'AFS Add-on',
+            material: it.material,
+            sku: it.sku || '',
+            store: '',
+            source: 'N/A',
+            quantity: qty,
+            qty_unit: 'Each',
+            unit_price: it.price_per_unit_sold,
+            material_allowance: qty > 0 ? (num(it.total_allowance) / qty) : 0,
+            retail: it.retail || 0,
+            total_allowance: it.total_allowance || 0,
+            price_per_unit_sold: it.price_per_unit_sold,
+            description: `AFS credit-back adjustment — original $${originalVal.toFixed(2)}, adjusted $${afsTotal.toFixed(2)}, credit $${Math.abs(diff).toFixed(2)}.`,
+            reason: 'afs_credit_back',
+          });
+        }));
     }
 
     return Response.json({ success: true, action, addonId, total: returnedTotal });
