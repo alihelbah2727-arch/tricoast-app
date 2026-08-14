@@ -48,6 +48,18 @@ export default function QuotesDashboard() {
   const [creditBackDialog, setCreditBackDialog] = useState(null); // { newQuoteId, parentServices }
   const [selectedCreditIds, setSelectedCreditIds] = useState(new Set());
   const navigate = useNavigate();
+
+  // Effective charged amount for a material line item — materials store their
+  // value across several fields (price_per_unit_sold, total_allowance,
+  // unit_price, retail), so consider any positive one when offering credits.
+  const materialCreditAmount = (m) => {
+    const qty = m.quantity || 1;
+    if ((m.price_per_unit_sold || 0) > 0) return m.price_per_unit_sold * qty;
+    if ((m.total_allowance || 0) > 0) return m.total_allowance;
+    if ((m.unit_price || 0) > 0) return m.unit_price * qty;
+    if ((m.retail || 0) > 0) return m.retail * qty;
+    return 0;
+  };
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
@@ -213,7 +225,7 @@ export default function QuotesDashboard() {
     onSuccess: ({ newQuote, parentServices, parentMaterials }) => {
       queryClient.invalidateQueries({ queryKey: ['quotes'] });
       const billableServices = parentServices.filter(s => s.line_item_name && !s.is_optional && (s.unit_price || 0) > 0);
-      const billableMaterials = (parentMaterials || []).filter(m => m.material && (m.unit_price || 0) > 0);
+      const billableMaterials = (parentMaterials || []).filter(m => m.material && materialCreditAmount(m) > 0);
       if (billableServices.length > 0 || billableMaterials.length > 0) {
         setSelectedCreditIds(new Set());
         setCreditBackDialog({ newQuoteId: newQuote.id, parentServices: billableServices, parentMaterials: billableMaterials });
@@ -608,7 +620,7 @@ export default function QuotesDashboard() {
               {creditBackDialog?.parentMaterials?.map(m => {
                 const key = `m:${m.id}`;
                 const checked = selectedCreditIds.has(key);
-                const amount = (m.unit_price || 0) * (m.quantity || 1);
+                const amount = materialCreditAmount(m);
                 return (
                   <label key={key} className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/40 cursor-pointer w-full overflow-hidden">
                     <Checkbox
