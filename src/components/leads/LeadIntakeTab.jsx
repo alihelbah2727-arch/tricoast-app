@@ -23,15 +23,19 @@ export default function LeadIntakeTab() {
     queryFn: () => base44.entities.Lead.list('-created_date', 500),
   });
 
+  // Only leads parsed from the email/intake pipeline (booking_id is set by the
+  // Outlook parser and the HD intake). Manual leads already in the system are excluded.
+  const parsedLeads = useMemo(() => leads.filter((l) => l.booking_id), [leads]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return leads;
-    return leads.filter((l) =>
+    if (!q) return parsedLeads;
+    return parsedLeads.filter((l) =>
       [l.customer_name, l.email, l.phone, l.store_number, l.store_name, l.renovation_type, l.assigned_to_name, l.assigned_to_email, l.booking_id, l.lead_number]
         .filter(Boolean)
         .some((v) => String(v).toLowerCase().includes(q))
     );
-  }, [leads, search]);
+  }, [parsedLeads, search]);
 
   const assignedCount = filtered.filter((l) => l.assigned_to_email).length;
 
@@ -43,7 +47,7 @@ export default function LeadIntakeTab() {
             <Inbox className="w-5 h-5 text-primary" /> Lead Intake
           </h2>
           <p className="text-sm text-muted-foreground">
-            {filtered.length} leads parsed · {assignedCount} assigned · {filtered.length - assignedCount} unassigned
+            {filtered.length} email-parsed leads · {assignedCount} assigned · {filtered.length - assignedCount} unassigned
           </p>
         </div>
         <div className="relative w-full sm:w-72">
@@ -76,7 +80,7 @@ export default function LeadIntakeTab() {
                 <tr><td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">Loading leads…</td></tr>
               )}
               {!isLoading && filtered.length === 0 && (
-                <tr><td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">No leads found.</td></tr>
+                <tr><td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">No email-parsed leads found.</td></tr>
               )}
               {filtered.map((l) => (
                 <tr key={l.id} className="hover:bg-muted/30">
