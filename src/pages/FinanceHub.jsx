@@ -16,6 +16,7 @@ import FinancePulseMetrics from '@/components/finance/FinancePulseMetrics';
 import RegionalRevenueChart from '@/components/finance/RegionalRevenueChart';
 import FinanceActionsActivity from '@/components/finance/FinanceActionsActivity';
 import POAuditReport from '@/components/finance/POAuditReport';
+import CreditsAppliedReport, { useCreditsApplied } from '@/components/finance/CreditsAppliedReport';
 
 const FINANCE_HUB_TABS = [
   { id: 'overview', label: 'Overview', icon: BarChart2 },
@@ -420,6 +421,8 @@ function ContractsTab({ unsignedCount }) {
 
       <ContractAdminActionItems />
 
+      <CreditsAppliedReport />
+
       {/* Contract Type Filter */}
       <Card className="p-4">
         <div className="flex items-center justify-between mb-3">
@@ -610,6 +613,9 @@ export default function FinanceHub() {
     },
   });
 
+  const { data: creditsData } = useCreditsApplied();
+  const creditsAppliedCount = creditsData?.count || 0;
+
   const { data: overdueCount = 0 } = useQuery({
     queryKey: ['finance-overdue-payments'],
     queryFn: async () => {
@@ -645,10 +651,12 @@ export default function FinanceHub() {
       <div className="flex gap-1 bg-muted p-1 rounded-xl overflow-x-auto">
         {FINANCE_HUB_TABS.map(({ id, label, icon: Icon }) => {
           let badge;
+          let creditBadge = 0;
           if (id === 'contracts' && unsignedSoldCount > 0) badge = unsignedSoldCount;
+          if (id === 'contracts' && creditsAppliedCount > 0) creditBadge = creditsAppliedCount;
           else if (id === 'compliance' && nonCompliantCount > 0) badge = nonCompliantCount;
           else if (id === 'payments' && overdueCount > 0) badge = overdueCount;
-          
+
           return (
             <button
               key={id}
@@ -664,6 +672,11 @@ export default function FinanceHub() {
               {badge && (
                 <span className="ml-1 inline-flex items-center justify-center min-w-[18px] h-[18px] rounded-full bg-primary text-primary-foreground text-xs font-bold px-1">
                   {badge}
+                </span>
+              )}
+              {creditBadge > 0 && (
+                <span className="ml-1 inline-flex items-center justify-center min-w-[18px] h-[18px] rounded-full bg-indigo-600 text-white text-xs font-bold px-1" title="Add-on contracts with credits applied">
+                  {creditBadge}
                 </span>
               )}
             </button>
