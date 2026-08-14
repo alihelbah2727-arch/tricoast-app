@@ -58,6 +58,14 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
         <span className="text-muted-foreground">Materials (×1.55 markup)</span>
         <span className="font-medium">{formatCurrency(totals.materialTotal)}</span>
       </div>
+      {(totals.netCostVariance || 0) !== 0 && (
+        <div className="flex justify-between text-sm pl-3 border-l-2 border-muted">
+          <span className="text-muted-foreground" title="Difference between estimated raw material cost and final customer material pricing (55% markup less credits)">
+            Net Cost Variance
+          </span>
+          <span className="font-medium text-emerald-600">{formatCurrency(totals.netCostVariance)}</span>
+        </div>
+      )}
       {totals.afsDifference > 0 && (
         <div className="flex justify-between text-sm">
           <span className="text-muted-foreground">AFS Difference</span>

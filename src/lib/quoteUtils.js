@@ -159,6 +159,7 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
       permit,
       materialsMarkup: 0,
       rawMaterialTotal: rawMaterialTotal + creditMaterialTotal,
+      netCostVariance: materialTotal - (rawMaterialTotal + creditMaterialTotal),
       subtotal: preTax,
       taxAmount,
       total,
@@ -167,7 +168,7 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
   } catch {
     return {
       serviceTotal: 0, materialTotal: 0, rawMaterialTotal: 0, afsDifference: 0,
-      managementFee: 0, condoCharge: 0, materialsMarkup: 0, subtotal: 0, taxAmount: 0, total: 0, monthlyLoan: 0,
+      managementFee: 0, condoCharge: 0, materialsMarkup: 0, netCostVariance: 0, subtotal: 0, taxAmount: 0, total: 0, monthlyLoan: 0,
     };
   }
 }
