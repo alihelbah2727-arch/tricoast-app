@@ -20,6 +20,10 @@ import {
   ClipboardList,
   BarChart3,
   LifeBuoy,
+  Mail,
+  BellRing,
+  FlaskConical,
+  Loader2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -36,6 +40,11 @@ const ALL_ROLES = [
   { value: 'contractor', label: 'Contractor' },
   { value: 'subcontractor', label: 'Subcontractor' },
   { value: 'hr', label: 'HR' },
+];
+
+const CHANNELS = [
+  { value: 'email', label: 'Email', icon: Mail },
+  { value: 'in_app', label: 'In-App Bell', icon: BellRing },
 ];
 
 const CATEGORY_ORDER = [
@@ -422,6 +431,8 @@ export default function NotificationRulesSettings() {
   const [dirty, setDirty] = useState(false);
   const [collapsed, setCollapsed] = useState(() => new Set());
   const [bulkRole, setBulkRole] = useState('finance');
+  const [userEmail, setUserEmail] = useState('');
+  const [testing, setTesting] = useState(() => new Set());
 
   const { data: savedRules = [], isLoading } = useQuery({
     queryKey: ['notificationRules'],
@@ -432,11 +443,23 @@ export default function NotificationRulesSettings() {
     if (isLoading) return;
     const merged = DEFAULT_RULES.map(def => {
       const saved = savedRules.find(r => r.notification_key === def.notification_key);
-      return saved ? { ...def, ...saved } : { ...def };
+      return {
+        ...def,
+        ...(saved || {}),
+        channels: saved?.channels?.length ? saved.channels : (def.channels || ['email']),
+      };
     });
     setLocalRules(merged);
     setDirty(false);
   }, [savedRules, isLoading]);
+
+  useEffect(() => {
+    let mounted = true;
+    base44.auth.me()
+      .then(u => mounted && setUserEmail(u.email))
+      .catch(() => {});
+    return () => { mounted = false; };
+  }, []);
 
   const saveMutation = useMutation({
     mutationFn: async (rules) => {
@@ -447,6 +470,7 @@ export default function NotificationRulesSettings() {
           label: rule.label,
           description: rule.description,
           enabled_roles: rule.enabled_roles,
+          channels: rule.channels && rule.channels.length ? rule.channels : ['email'],
           enabled: rule.enabled,
         };
         if (existing) {
@@ -483,6 +507,50 @@ export default function NotificationRulesSettings() {
       r.notification_key === ruleKey ? { ...r, enabled: !r.enabled } : r
     ));
     setDirty(true);
+  };
+
+  const toggleChannel = (ruleKey, channelValue) => {
+    setLocalRules(prev => prev.map(r => {
+      if (r.notification_key !== ruleKey) return r;
+      const cur = r.channels || ['email'];
+      const has = cur.includes(channelValue);
+      return { ...r, channels: has ? cur.filter(x => x !== channelValue) : [...cur, channelValue] };
+    }));
+    setDirty(true);
+  };
+
+  const sendTest = async (rule) => {
+    if (!userEmail) { toast.error('Could not load your user email for the test send.'); return; }
+    const key = rule.notification_key;
+    setTesting(prev => new Set(prev).add(key));
+    try {
+      const channels = rule.channels?.length ? rule.channels : ['email'];
+      const tasks = [];
+      if (channels.includes('email')) {
+        tasks.push(base44.integrations.Core.SendEmail({
+          to: userEmail,
+          subject: `[Test] ${rule.label}`,
+          body: `<p>This is a test notification for <strong>${rule.label}</strong>.</p><p><em>${rule.description}</em></p><p style="color:#888;font-size:12px">Triggered manually from Notification Rules settings by ${userEmail}.</p>`,
+        }));
+      }
+      if (channels.includes('in_app')) {
+        tasks.push(base44.entities.Notification.create({
+          user_email: userEmail,
+          type: 'scheduling',
+          message: `Test: ${rule.label} — ${rule.description}`,
+        }));
+      }
+      await Promise.all(tasks);
+      toast.success(`Test "${rule.label}" delivered to ${userEmail}`);
+    } catch (e) {
+      toast.error(`Test failed: ${e.message || 'unknown error'}`);
+    } finally {
+      setTesting(prev => {
+        const next = new Set(prev);
+        next.delete(key);
+        return next;
+      });
+    }
   };
 
   const resetToDefaults = () => {
@@ -637,8 +705,51 @@ export default function NotificationRulesSettings() {
                               />
                             ))}
                           </div>
+
+                          <div className="flex items-center gap-2 mt-3 flex-wrap">
+                            <span className="text-xs text-muted-foreground shrink-0">Deliver via:</span>
+                            <div className="flex gap-1.5">
+                              {CHANNELS.map(ch => {
+                                const active = (rule.channels || ['email']).includes(ch.value);
+                                return (
+                                  <button
+                                    key={ch.value}
+                                    onClick={() => toggleChannel(rule.notification_key, ch.value)}
+                                    disabled={!rule.enabled}
+                                    className={cn(
+                                      'inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs border transition-all',
+                                      active
+                                        ? 'bg-secondary text-secondary-foreground border-secondary'
+                                        : 'bg-background text-muted-foreground border-border hover:border-secondary/50',
+                                      !rule.enabled && 'opacity-50 cursor-not-allowed'
+                                    )}
+                                  >
+                                    <ch.icon className="w-3 h-3" />
+                                    {ch.label}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="text-xs h-6 px-2 gap-1.5 ml-auto"
+                              disabled={!rule.enabled || testing.has(rule.notification_key) || !userEmail}
+                              onClick={() => sendTest(rule)}
+                            >
+                              {testing.has(rule.notification_key) ? (
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                              ) : (
+                                <FlaskConical className="w-3 h-3" />
+                              )}
+                              Test
+                            </Button>
+                          </div>
                           {rule.enabled_roles.length === 0 && rule.enabled && (
                             <p className="text-xs text-amber-600 mt-2">⚠ No roles selected — this notification won't be sent to anyone.</p>
+                          )}
+                          {(rule.channels || ['email']).length === 0 && rule.enabled && (
+                            <p className="text-xs text-amber-600 mt-1">⚠ No delivery channels selected — this notification won't reach anyone.</p>
                           )}
                         </div>
                       </div>

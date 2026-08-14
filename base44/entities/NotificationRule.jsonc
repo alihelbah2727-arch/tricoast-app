@@ -22,6 +22,20 @@
       "default": [],
       "description": "Roles that should receive this notification"
     },
+    "channels": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "email",
+          "in_app"
+        ]
+      },
+      "default": [
+        "email"
+      ],
+      "description": "Delivery channels for this notification: 'email' routes via Resend, 'in_app' posts to the Notification bell."
+    },
     "enabled": {
       "type": "boolean",
       "default": true,
