@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { Save, Eye, ArrowLeft, Loader2, Calculator, GitBranch, FileText, MessageSquare, Package, FileDown, CheckCircle2, BellRing, ClipboardList, EyeOff, Pencil, Check, X, UserCircle, History, Link2, FileSignature } from 'lucide-react';
+import { Save, Eye, ArrowLeft, Loader2, Calculator, GitBranch, FileText, MessageSquare, Package, FileDown, CheckCircle2, BellRing, ClipboardList, EyeOff, Pencil, Check, X, UserCircle, History, Link2, FileSignature, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -51,6 +51,16 @@ export default function QuoteHeader({
     } catch {
       toast({ title: 'Copy failed', description: url, variant: 'destructive' });
     }
+  };
+
+  const emailLink = (kind) => {
+    const path = kind === 'contract' ? `/sign-contract/${quote.id}` : `/public-quote/${quote.id}`;
+    const url = `${window.location.origin}${path}`;
+    const subject = kind === 'contract'
+      ? `Your Contract — Quote ${quote.quote_number}`
+      : `Your Quote ${quote.quote_number}`;
+    const body = `Hi ${quote.customer_name || ''},\n\nPlease review your ${kind === 'contract' ? 'contract' : 'quote'} here:\n${url}\n\nBest,\n${quote.sales_rep_name || ''}`;
+    window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   };
 
   const startEdit = () => {
@@ -209,6 +219,12 @@ export default function QuoteHeader({
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => copyLink('contract')} className="gap-2">
                   <FileSignature className="w-4 h-4" /> Copy Contract Link
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => emailLink('quote')} className="gap-2">
+                  <Mail className="w-4 h-4" /> Email Quote Link (Outlook)
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => emailLink('contract')} className="gap-2">
+                  <Mail className="w-4 h-4" /> Email Contract Link (Outlook)
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
