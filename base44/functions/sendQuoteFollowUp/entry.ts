@@ -106,6 +106,37 @@ Deno.serve(async (_req) => {
           status: 'success',
           details: FOLLOW_UP_DETAIL,
         });
+
+        // Confirm to the sales rep that the automated follow-up was sent
+        if (q.sales_rep_email) {
+          const repSubject = `Auto follow-up sent: ${q.customer_name || 'customer'}${q.quote_number ? ` (#${q.quote_number})` : ''}`;
+          const repHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"/></head>
+<body style="font-family:Arial,sans-serif;font-size:14px;color:#333;max-width:600px;margin:0 auto;padding:24px;">
+  <div style="margin-bottom:16px;padding-bottom:12px;border-bottom:3px solid #F26522;">
+    <img src="${LOGO_URL}" alt="Tri Coast Renovations" style="max-width:180px;height:auto;display:block;"/>
+  </div>
+  <p>Hi ${firstName(repName)},</p>
+  <p>An automated follow-up email was just sent to <strong>${q.customer_name || 'your customer'}</strong>${q.customer_email ? ` (${q.customer_email})` : ''}${q.quote_number ? ` for quote <strong>#${q.quote_number}</strong>` : ''}${q.renovation_type ? ` (${q.renovation_type} project)` : ''}.</p>
+  <p>The customer received a "did you get your quote?" nudge ~24 hours after the quote was sent. If they reply, the response will come straight to your inbox.</p>
+  ${repPhone ? `<p style="color:#555;">Your direct number was referenced in the customer email: ${repPhone}</p>` : ''}
+  <p style="color:#999;font-size:12px;margin-top:24px;">Tri Coast Renovations &bull; automated notification</p>
+</body></html>`;
+          try {
+            await sendViaResend({ to: q.sales_rep_email, subject: repSubject, html: repHtml, replyTo: buildReplyTo('quote', q.id, repEmail) || repEmail, fromName: 'Tri Coast Renovations' });
+            await base44.asServiceRole.entities.EmailLog.create({
+              type: 'general',
+              quote_id: q.id,
+              quote_number: q.quote_number || '',
+              customer_name: q.customer_name || '',
+              recipient_email: q.sales_rep_email,
+              recipients: q.customer_email || '',
+              subject: repSubject,
+              sent_by_email: repEmail,
+              status: 'success',
+              details: 'auto_quote_follow_up_rep_confirm',
+            });
+          } catch (_) { /* non-blocking — customer follow-up already sent */ }
+        }
         sentCount++;
       } catch (err) {
         skipped.sendError++;
