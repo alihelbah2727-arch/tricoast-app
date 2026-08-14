@@ -10,7 +10,7 @@ const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 async function sendViaResend({ recipients, subject, verbiage, fromName, replyTo, consultantName, consultantPhone, cc, signatureHtml }) {
   const validRecipients = (Array.isArray(recipients) ? recipients : [recipients]).filter(Boolean);
 
-  const logoHtml = await getTriCoastLogoImg('height:50px;margin-bottom:24px;');
+  const logoHtml = getTriCoastLogoImg('height:50px;margin-bottom:24px;');
 
   const emailHtml = `<!DOCTYPE html>
 <html>

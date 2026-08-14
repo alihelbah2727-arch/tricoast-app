@@ -17,7 +17,7 @@ async function sendViaResend({ recipients, subject, body, attachment_url, attach
     cleanBody = cleanBody.substring(0, hrIndex);
   }
 
-  const logoHtml = await getTriCoastLogoImg('max-width:180px;height:auto;display:block;');
+  const logoHtml = getTriCoastLogoImg('max-width:180px;height:auto;display:block;');
 
   const emailHtml = `<!DOCTYPE html>
 <html>
