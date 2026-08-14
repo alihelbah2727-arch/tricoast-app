@@ -47,6 +47,7 @@ import ApprovalsPanel from '@/components/quote/ApprovalsPanel';
 import QuoteEngagementWidget from '@/components/quote/QuoteEngagementWidget';
 import RoughMaterialsTab from '@/components/quote/RoughMaterialsTab';
 import MergeQuotesDialog from '@/components/MergeQuotesDialog';
+import JobActivityDrawer from '@/components/quote/JobActivityDrawer';
 import QuoteLabelEditor from '@/components/quote/QuoteLabelEditor';
 import RepAssignPicker from '@/components/quote/RepAssignPicker';
 import QuoteDetailsFields from '@/components/quote/QuoteDetailsFields';
@@ -169,6 +170,7 @@ export default function QuoteBuilder() {
   const [showServiceCatalog, setShowServiceCatalog] = useState(false);
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [showStrataDialogTop, setShowStrataDialogTop] = useState(false);
+  const [activityOpen, setActivityOpen] = useState(false);
   const [showMergeDialog, setShowMergeDialog] = useState(false);
   const [showCatalogOverview, setShowCatalogOverview] = useState(false);
   const [showPreviewSaveDialog, setShowPreviewSaveDialog] = useState(false);
@@ -1178,6 +1180,13 @@ export default function QuoteBuilder() {
           {!isNew && (
             <Button variant="outline" onClick={() => openComments(id, `Quote ${quote.quote_number}`)} className="gap-2">
               <MessageSquare className="w-4 h-4" /> Comments
+            </Button>
+          )}
+
+          {/* Job Activity slide-in drawer */}
+          {!isNew && (
+            <Button variant="outline" onClick={() => setActivityOpen(true)} className="gap-2" title="Full job activity timeline">
+              <History className="w-4 h-4" /> Activity
             </Button>
           )}
 
