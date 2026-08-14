@@ -103,6 +103,35 @@ async function uploadAttachment(base44: any, attachment: any): Promise<string | 
   }
 }
 
+// Fallback for attachments whose contentBytes are not returned inline (large
+// attachments): stream the raw bytes from Graph and upload those directly.
+async function fetchAttachmentBinaryUpload(
+  base44: any,
+  accessToken: string,
+  messageId: string,
+  att: any
+): Promise<string | null> {
+  const maxBytes = 8 * 1024 * 1024;
+  try {
+    const attId = encodeURIComponent(att.id || '');
+    if (!attId) return null;
+    const r = await fetch(
+      `https://graph.microsoft.com/v1.0/me/messages/${messageId}/attachments/${attId}/$value`,
+      { headers: { Authorization: `Bearer ${accessToken}` } }
+    );
+    if (!r.ok) return null;
+    const blob = await r.blob();
+    if (!blob || blob.size > maxBytes) return null;
+    const file = new File([blob], att.name || 'attachment', {
+      type: att.contentType || 'application/octet-stream',
+    });
+    const res = await base44.asServiceRole.integrations.Core.UploadFile({ file });
+    return res?.file_url || null;
+  } catch {
+    return null;
+  }
+}
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
@@ -133,7 +162,7 @@ Deno.serve(async (req) => {
         }
 
         // Fetch full message from Graph API
-        const message = await graphRequest(accessToken, `/me/messages/${messageId}?$select=subject,body,from,receivedDateTime,isRead`);
+        const message = await graphRequest(accessToken, `/me/messages/${messageId}?$select=subject,body,from,receivedDateTime,isRead,hasAttachments`);
         if (!message) {
           console.log(`Could not fetch message ${messageId}`);
           continue;
@@ -289,15 +318,30 @@ Deno.serve(async (req) => {
 
         // Fetch and upload any files attached to the email, then route them
         // into project_photos (images) and email_attachments (all files).
+        // Outlook fires the message-created webhook before attachments have
+        // always synced, so retry briefly when hasAttachments=true but the
+        // endpoint returns nothing yet.
         let uploadedPhotos: any[] = [];
         let uploadedAttachments: any[] = [];
         try {
-          const attachRes = await graphRequest(accessToken, `/me/messages/${messageId}/attachments`);
-          const attachments = (attachRes?.value || []) as any[];
+          let attachments: any[] = [];
+          if (message.hasAttachments) {
+            for (let attempt = 0; attempt < 3 && attachments.length === 0; attempt++) {
+              if (attempt > 0) await new Promise((r) => setTimeout(r, 2000));
+              const attachRes = await graphRequest(accessToken, `/me/messages/${messageId}/attachments`);
+              attachments = (attachRes?.value || []) as any[];
+              if (attachments.length === 0) console.log(`Attachments not ready yet (attempt ${attempt + 1})`);
+            }
+          }
+          console.log(`Found ${attachments.length} attachment(s) for message ${messageId}`);
           for (const att of attachments) {
             try {
-              const url = await uploadAttachment(base44, att);
-              if (!url) continue;
+              let url = await uploadAttachment(base44, att);
+              if (!url && att.id) url = await fetchAttachmentBinaryUpload(base44, accessToken, messageId, att);
+              if (!url) {
+                console.log(`Could not upload attachment "${att.name}" (size=${att.size || '?'})`);
+                continue;
+              }
               uploadedAttachments.push({
                 url,
                 name: att.name || 'attachment',
