@@ -1,12 +1,28 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { Bell, Save, RotateCcw } from 'lucide-react';
+import {
+  Bell,
+  Save,
+  RotateCcw,
+  ChevronDown,
+  ChevronRight,
+  Users,
+  Megaphone,
+  CalendarClock,
+  Package,
+  Wallet,
+  ShieldCheck,
+  ClipboardList,
+  BarChart3,
+  LifeBuoy,
+} from 'lucide-react';
 import { toast } from 'sonner';
+import { cn } from '@/lib/utils';
 
 const ALL_ROLES = [
   { value: 'admin', label: 'Admin' },
@@ -21,6 +37,69 @@ const ALL_ROLES = [
   { value: 'subcontractor', label: 'Subcontractor' },
   { value: 'hr', label: 'HR' },
 ];
+
+const CATEGORY_ORDER = [
+  { name: 'Sales & Leads', icon: Megaphone },
+  { name: 'Scheduling', icon: CalendarClock },
+  { name: 'Purchasing & Materials', icon: Package },
+  { name: 'Finance & Payments', icon: Wallet },
+  { name: 'Project Management', icon: ClipboardList },
+  { name: 'Compliance & HR', icon: ShieldCheck },
+  { name: 'Reports & Digests', icon: BarChart3 },
+  { name: 'Security & Support', icon: LifeBuoy },
+];
+
+const CATEGORY_BY_KEY = {
+  quote_sold: 'Sales & Leads',
+  quote_approval_request: 'Sales & Leads',
+  custom_line_item_pending: 'Sales & Leads',
+  custom_line_item_stale: 'Sales & Leads',
+  new_lead: 'Sales & Leads',
+  stale_new_lead: 'Sales & Leads',
+  stale_lad_reminder: 'Sales & Leads',
+  duplicate_lead: 'Sales & Leads',
+
+  scheduling_if_materials_complete: 'Scheduling',
+  trade_scheduled: 'Scheduling',
+  job_start_date: 'Scheduling',
+  customer_delivery_date: 'Scheduling',
+  materials_arrived: 'Scheduling',
+  eta_changed: 'Scheduling',
+  permit_required: 'Scheduling',
+  unsent_trade_scopes: 'Scheduling',
+  contractor_job_assigned: 'Scheduling',
+  unaccepted_job: 'Scheduling',
+
+  materials_complete: 'Purchasing & Materials',
+  po_orderer_material_change: 'Purchasing & Materials',
+  material_eta: 'Purchasing & Materials',
+  material_order_reminder: 'Purchasing & Materials',
+  high_material_cost: 'Purchasing & Materials',
+
+  payment_milestone: 'Finance & Payments',
+  payment_verification: 'Finance & Payments',
+  stale_payment_action: 'Finance & Payments',
+  signed_contract: 'Finance & Payments',
+
+  pm_rough_materials_ready: 'Project Management',
+  scope_review_approved: 'Project Management',
+  voc_review_request: 'Project Management',
+  overdue_materials: 'Project Management',
+
+  badge_expiry: 'Compliance & HR',
+  credential_expiry: 'Compliance & HR',
+  finance_non_compliance: 'Compliance & HR',
+  documentation_flagged: 'Compliance & HR',
+
+  daily_summary: 'Reports & Digests',
+  finance_weekly_digest: 'Reports & Digests',
+  weekly_rep_summary: 'Reports & Digests',
+  weekly_delivery_start_reminder: 'Reports & Digests',
+  weekly_missing_materials_report: 'Reports & Digests',
+
+  support_request: 'Security & Support',
+  pin_lockout: 'Security & Support',
+};
 
 const DEFAULT_RULES = [
   {
@@ -319,15 +398,18 @@ const DEFAULT_RULES = [
   },
 ];
 
-function RoleChip({ role, active, onClick }) {
+function RoleChip({ role, active, onClick, disabled }) {
   return (
     <button
       onClick={onClick}
-      className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-all ${
+      disabled={disabled}
+      className={cn(
+        'px-2.5 py-1 rounded-full text-xs font-medium border transition-all',
         active
           ? 'bg-primary text-primary-foreground border-primary'
-          : 'bg-background text-muted-foreground border-border hover:border-primary/50'
-      }`}
+          : 'bg-background text-muted-foreground border-border hover:border-primary/50',
+        disabled && 'opacity-50 cursor-not-allowed'
+      )}
     >
       {role.label}
     </button>
@@ -338,13 +420,14 @@ export default function NotificationRulesSettings() {
   const queryClient = useQueryClient();
   const [localRules, setLocalRules] = useState([]);
   const [dirty, setDirty] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => new Set());
+  const [bulkRole, setBulkRole] = useState('finance');
 
   const { data: savedRules = [], isLoading } = useQuery({
     queryKey: ['notificationRules'],
     queryFn: () => base44.entities.NotificationRule.list(),
   });
 
-  // Merge saved rules with defaults — saved rules override defaults
   useEffect(() => {
     if (isLoading) return;
     const merged = DEFAULT_RULES.map(def => {
@@ -407,6 +490,44 @@ export default function NotificationRulesSettings() {
     setDirty(true);
   };
 
+  const applyBulkRole = (enable) => {
+    if (!bulkRole) return;
+    setLocalRules(prev => prev.map(r => {
+      const has = r.enabled_roles.includes(bulkRole);
+      let next = [...r.enabled_roles];
+      if (enable && !has) next.push(bulkRole);
+      if (!enable && has) next = next.filter(x => x !== bulkRole);
+      return next.length === r.enabled_roles.length ? r : { ...r, enabled_roles: next };
+    }));
+    setDirty(true);
+    const roleLabel = ALL_ROLES.find(r => r.value === bulkRole)?.label || bulkRole;
+    toast.success(`${enable ? 'Enabled' : 'Disabled'} ${roleLabel} across all rules`);
+  };
+
+  const bulkRoleCoverage = useMemo(
+    () => localRules.filter(r => r.enabled && r.enabled_roles.includes(bulkRole)).length,
+    [localRules, bulkRole]
+  );
+
+  const toggleCollapse = (cat) => {
+    setCollapsed(prev => {
+      const next = new Set(prev);
+      if (next.has(cat)) next.delete(cat);
+      else next.add(cat);
+      return next;
+    });
+  };
+
+  const grouped = useMemo(() => {
+    const map = {};
+    for (const cat of CATEGORY_ORDER) map[cat.name] = [];
+    for (const rule of localRules) {
+      const cat = CATEGORY_BY_KEY[rule.notification_key];
+      if (cat && map[cat]) map[cat].push(rule);
+    }
+    return map;
+  }, [localRules]);
+
   if (isLoading) {
     return (
       <div className="flex justify-center py-12">
@@ -415,9 +536,11 @@ export default function NotificationRulesSettings() {
     );
   }
 
+  const roleObj = ALL_ROLES.find(r => r.value === bulkRole);
+
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between mb-2">
+    <div className="space-y-5">
+      <div className="flex items-center justify-between">
         <div>
           <h2 className="text-sm font-semibold text-foreground">Notification Rules</h2>
           <p className="text-xs text-muted-foreground mt-0.5">Control which roles receive each type of notification email.</p>
@@ -438,41 +561,102 @@ export default function NotificationRulesSettings() {
         </div>
       </div>
 
-      {localRules.map(rule => (
-        <Card key={rule.notification_key} className={`p-4 transition-opacity ${!rule.enabled ? 'opacity-60' : ''}`}>
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex items-start gap-3 flex-1 min-w-0">
-              <div className={`p-1.5 rounded-lg mt-0.5 ${rule.enabled ? 'bg-primary/10' : 'bg-muted'}`}>
-                <Bell className={`w-3.5 h-3.5 ${rule.enabled ? 'text-primary' : 'text-muted-foreground'}`} />
+      {/* Bulk role edit */}
+      <Card className="p-3.5 bg-muted/40 border-dashed">
+        <div className="flex items-center gap-2 mb-2.5">
+          <Users className="w-3.5 h-3.5 text-primary" />
+          <p className="text-xs font-semibold">Bulk role edit</p>
+          <Badge variant="secondary" className="text-xs ml-auto">
+            {roleObj?.label} → {bulkRoleCoverage}/{localRules.length} rules
+          </Badge>
+        </div>
+        <p className="text-xs text-muted-foreground mb-2.5">Toggle one role across every notification rule at once.</p>
+        <div className="flex flex-wrap gap-1.5 mb-3">
+          {ALL_ROLES.map(role => (
+            <RoleChip
+              key={role.value}
+              role={role}
+              active={bulkRole === role.value}
+              onClick={() => setBulkRole(role.value)}
+            />
+          ))}
+        </div>
+        <div className="flex gap-2">
+          <Button size="sm" variant="default" className="text-xs gap-1.5" onClick={() => applyBulkRole(true)}>
+            Enable on all
+          </Button>
+          <Button size="sm" variant="outline" className="text-xs gap-1.5" onClick={() => applyBulkRole(false)}>
+            Disable on all
+          </Button>
+        </div>
+      </Card>
+
+      {/* Grouped rules */}
+      {CATEGORY_ORDER.map(({ name, icon: Icon }) => {
+        const rules = grouped[name] || [];
+        if (rules.length === 0) return null;
+        const enabledCount = rules.filter(r => r.enabled).length;
+        const isCollapsed = collapsed.has(name);
+        return (
+          <div key={name} className="border rounded-lg overflow-hidden">
+            <button
+              onClick={() => toggleCollapse(name)}
+              className="w-full flex items-center gap-2.5 px-3.5 py-2.5 bg-muted/50 hover:bg-muted transition-colors text-left"
+            >
+              {isCollapsed ? (
+                <ChevronRight className="w-4 h-4 text-muted-foreground" />
+              ) : (
+                <ChevronDown className="w-4 h-4 text-muted-foreground" />
+              )}
+              <div className="p-1.5 rounded-lg bg-primary/10">
+                <Icon className="w-3.5 h-3.5 text-primary" />
               </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium">{rule.label}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">{rule.description}</p>
-                <div className="flex flex-wrap gap-1.5 mt-3">
-                  {ALL_ROLES.map(role => (
-                    <RoleChip
-                      key={role.value}
-                      role={role}
-                      active={rule.enabled_roles.includes(role.value)}
-                      onClick={() => rule.enabled && toggleRole(rule.notification_key, role.value)}
-                    />
-                  ))}
-                </div>
-                {rule.enabled_roles.length === 0 && rule.enabled && (
-                  <p className="text-xs text-amber-600 mt-2">⚠ No roles selected — this notification won't be sent to anyone.</p>
-                )}
+              <p className="text-sm font-semibold flex-1">{name}</p>
+              <Badge variant="outline" className="text-xs">{enabledCount}/{rules.length} enabled</Badge>
+            </button>
+            {!isCollapsed && (
+              <div className="divide-y">
+                {rules.map(rule => (
+                  <Card key={rule.notification_key} className={`p-4 rounded-none border-0 shadow-none transition-opacity ${!rule.enabled ? 'opacity-60' : ''}`}>
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex items-start gap-3 flex-1 min-w-0">
+                        <div className={`p-1.5 rounded-lg mt-0.5 ${rule.enabled ? 'bg-primary/10' : 'bg-muted'}`}>
+                          <Bell className={`w-3.5 h-3.5 ${rule.enabled ? 'text-primary' : 'text-muted-foreground'}`} />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium">{rule.label}</p>
+                          <p className="text-xs text-muted-foreground mt-0.5">{rule.description}</p>
+                          <div className="flex flex-wrap gap-1.5 mt-3">
+                            {ALL_ROLES.map(role => (
+                              <RoleChip
+                                key={role.value}
+                                role={role}
+                                active={rule.enabled_roles.includes(role.value)}
+                                disabled={!rule.enabled}
+                                onClick={() => toggleRole(rule.notification_key, role.value)}
+                              />
+                            ))}
+                          </div>
+                          {rule.enabled_roles.length === 0 && rule.enabled && (
+                            <p className="text-xs text-amber-600 mt-2">⚠ No roles selected — this notification won't be sent to anyone.</p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex flex-col items-end gap-1 shrink-0">
+                        <Switch
+                          checked={rule.enabled}
+                          onCheckedChange={() => toggleEnabled(rule.notification_key)}
+                        />
+                        <span className="text-xs text-muted-foreground">{rule.enabled ? 'On' : 'Off'}</span>
+                      </div>
+                    </div>
+                  </Card>
+                ))}
               </div>
-            </div>
-            <div className="flex flex-col items-end gap-1 shrink-0">
-              <Switch
-                checked={rule.enabled}
-                onCheckedChange={() => toggleEnabled(rule.notification_key)}
-              />
-              <span className="text-xs text-muted-foreground">{rule.enabled ? 'On' : 'Off'}</span>
-            </div>
+            )}
           </div>
-        </Card>
-      ))}
+        );
+      })}
     </div>
   );
 }
