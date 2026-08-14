@@ -67,6 +67,42 @@ If this email does not appear to be a customer lead inquiry (e.g. it's spam, int
   return result;
 }
 
+// Pull all clickable URLs out of an email (href/src in HTML + bare URLs in text)
+function extractLinksFromEmail(bodyHtml: string, bodyText: string): string[] {
+  const links = new Set<string>();
+  const re = /(?:href|src)\s*=\s*["']([^"']+)["']/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(bodyHtml || '')) !== null) {
+    if (/^https?:\/\//i.test(m[1])) links.add(m[1]);
+  }
+  const tx = /\b(https?:\/\/[^\s<>"'\)\]]+)/gi;
+  let t: RegExpExecArray | null;
+  while ((t = tx.exec(bodyText || '')) !== null) {
+    links.add(t[1].replace(/[.,;:]+$/g, ''));
+  }
+  return [...links];
+}
+
+// Upload a single email attachment to project storage, returning its file URL
+async function uploadAttachment(base44: any, attachment: any): Promise<string | null> {
+  const maxBytes = 8 * 1024 * 1024;
+  if (!attachment || (attachment.size || 0) > maxBytes) return null;
+  const b64 = attachment.contentBytes || '';
+  if (!b64) return null;
+  try {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const name = attachment.name || 'attachment';
+    const ct = attachment.contentType || 'application/octet-stream';
+    const file = new File([bytes], name, { type: ct });
+    const res = await base44.asServiceRole.integrations.Core.UploadFile({ file });
+    return res?.file_url || null;
+  } catch {
+    return null;
+  }
+}
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
@@ -111,6 +147,28 @@ Deno.serve(async (req) => {
         const fromEmail = message.from?.emailAddress?.address || '';
 
         console.log(`Processing email from ${fromEmail}: "${subject}"`);
+
+        // Pull clickable links out of the email body and classify them:
+        // image URLs -> project photo links, document URLs -> lead documents,
+        // everything else (maps, websites) -> appended to the lead notes.
+        const emailLinks = extractLinksFromEmail(bodyContent, plainBody);
+        const JUNK_LINK = ['unsubscribe', 'optout', 'preferences', 'privacy-policy', '/terms-of'];
+        const photoUrls: string[] = [];
+        const docLinks: { name: string; url: string }[] = [];
+        const otherLinks: string[] = [];
+        emailLinks.forEach((url) => {
+          const low = url.toLowerCase();
+          if (JUNK_LINK.some((j) => low.includes(j))) return;
+          if (/\.(jpg|jpeg|png|gif|webp|bmp|svg)(\?|$)/i.test(url)) {
+            photoUrls.push(url);
+          } else if (/\.(pdf|doc|docx|xls|xlsx|txt)(\?|$)/i.test(url)) {
+            const fname = url.split('/').pop()?.split('?')[0] || url;
+            try { docLinks.push({ url, name: decodeURIComponent(fname) }); }
+            catch { docLinks.push({ url, name: fname }); }
+          } else {
+            otherLinks.push(url);
+          }
+        });
 
         // Extract lead info using LLM
         const extracted = await extractLeadFromEmail(base44, subject, plainBody, fromName, fromEmail);
@@ -229,6 +287,33 @@ Deno.serve(async (req) => {
           }
         }
 
+        // Fetch and upload any files attached to the email, then route them
+        // into project_photos (images) and email_attachments (all files).
+        let uploadedPhotos: any[] = [];
+        let uploadedAttachments: any[] = [];
+        try {
+          const attachRes = await graphRequest(accessToken, `/me/messages/${messageId}/attachments`);
+          const attachments = (attachRes?.value || []) as any[];
+          for (const att of attachments) {
+            try {
+              const url = await uploadAttachment(base44, att);
+              if (!url) continue;
+              uploadedAttachments.push({
+                url,
+                name: att.name || 'attachment',
+                content_type: att.contentType || '',
+              });
+              if (att.contentType && String(att.contentType).startsWith('image/')) {
+                uploadedPhotos.push({ url, name: att.name || 'image' });
+              }
+            } catch (e) {
+              console.log('Attachment upload failed:', (e as Error).message);
+            }
+          }
+        } catch (e) {
+          console.log('Could not fetch attachments:', (e as Error).message);
+        }
+
         // Create the lead
         const leadData = {
           lead_number: leadNumber,
@@ -243,9 +328,17 @@ Deno.serve(async (req) => {
           booking_id: extracted.booking_id || null,
           store_number: extracted.store_number || null,
           region: extracted.region || null,
-          notes: isRepeatCustomer
-            ? `🔥 HIGH-VALUE REPEAT CUSTOMER — previously completed ${previousRenovationType}, now requesting ${extracted.renovation_type}. Auto-routed to Sales Manager.${extracted.notes ? ' — ' + extracted.notes : ''}`
-            : extracted.notes || null,
+          project_photo_urls: photoUrls,
+          project_photos: uploadedPhotos,
+          email_attachments: uploadedAttachments,
+          lead_documents: docLinks.map((d) => ({ name: d.name, url: d.url, type: 'file' })),
+          notes: [
+            isRepeatCustomer
+              ? `🔥 HIGH-VALUE REPEAT CUSTOMER — previously completed ${previousRenovationType}, now requesting ${extracted.renovation_type}. Auto-routed to Sales Manager.`
+              : '',
+            extracted.notes || '',
+            otherLinks.length ? `Links from email:\n${otherLinks.map((u) => '- ' + u).join('\n')}` : '',
+          ].filter(Boolean).join('\n\n') || null,
           source: isRepeatCustomer ? 'Repeat Customer' : (extracted.source || 'Home Depot'),
           status: 'New',
           date_lead_captured: new Date().toISOString().split('T')[0],
