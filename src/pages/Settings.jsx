@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Settings, Plus, Trash2, GripVertical, Save, DollarSign, List, Wrench, RefreshCw, Store, Shield, Bot, GitCompare } from 'lucide-react';
+import { Settings, Plus, Trash2, GripVertical, Save, DollarSign, List, Wrench, RefreshCw, Store, Shield, Bot, GitCompare, Percent } from 'lucide-react';
 import { toast } from 'sonner';
 import FinancialSettings from '@/components/settings/FinancialSettings';
 import SoftwareUpdatePanel from '@/components/settings/SoftwareUpdatePanel';
@@ -17,11 +17,13 @@ import CompetingQuoteStandardsSettings from '@/components/settings/CompetingQuot
 import SecuritySettings from '@/components/settings/SecuritySettings';
 import IsmRecipientsSettings from '@/components/settings/IsmRecipientsSettings';
 import NotificationCCSettings from '@/components/settings/NotificationCCSettings';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import TaxRateSettings from '@/pages/TaxRateSettings';
 
 const TABS = [
   { id: 'reno', label: 'Renovation Types', icon: List },
   { id: 'financial', label: 'Financial', icon: DollarSign },
+  { id: 'taxes', label: 'Tax Rates', icon: Percent },
   { id: 'catalog', label: 'Service Catalog', icon: Wrench },
   { id: 'stores', label: 'Store Catalog', icon: Store },
   { id: 'notifications', label: 'Notifications', icon: Settings },
@@ -48,8 +50,14 @@ export default function SettingsPage() {
   const [types, setTypes] = useState([]);
   const [newType, setNewType] = useState('');
   const [currentUser, setCurrentUser] = useState(null);
-  const [activeTab, setActiveTab] = useState('reno');
+  const [searchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState(() => searchParams.get('tab') || 'reno');
   const queryClient = useQueryClient();
+
+  useEffect(() => {
+    const t = searchParams.get('tab');
+    if (t && TABS.some(x => x.id === t)) setActiveTab(t);
+  }, [searchParams]);
 
   useEffect(() => {
     base44.auth.me().then(setCurrentUser);
@@ -190,6 +198,7 @@ export default function SettingsPage() {
       )}
 
       {activeTab === 'financial' && <FinancialSettings />}
+      {activeTab === 'taxes' && <TaxRateSettings />}
       {activeTab === 'catalog' && <ServiceCatalogSettings />}
       {activeTab === 'stores' && <StoreCatalogSettings />}
       {activeTab === 'notifications' && (
