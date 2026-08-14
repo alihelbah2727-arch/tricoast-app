@@ -91,6 +91,7 @@ import AgentLearning from '@/pages/AgentLearning';
 import VocResponse from '@/pages/VocResponse';
 import SystemWireframe from '@/pages/SystemWireframe';
 import HDIntegrationDashboard from '@/pages/HDIntegrationDashboard';
+import Mentions from '@/pages/Mentions';
 import OAuthConsent from '@/pages/OAuthConsent';
 
 const AuthenticatedApp = () => {
@@ -176,6 +177,7 @@ const AuthenticatedApp = () => {
         <Route path="/system-wireframe" element={<SystemWireframe />} />
         <Route path="/lead-automation" element={<LeadAutomation />} />
         <Route path="/master-calendar" element={<MasterCalendar />} />
+        <Route path="/mentions" element={<Mentions />} />
       </Route>
       </Route>{/* end ProtectedRoute */}
       <Route path="/customer-portal" element={<CustomerPortal />} />

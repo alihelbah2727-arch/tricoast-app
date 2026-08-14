@@ -52,8 +52,10 @@ export default function QuoteComments({ quoteId }) {
           await base44.entities.Notification.create({
             user_email: email,
             quote_id: quoteId,
-            type: 'po_message',
-            message: `${user.full_name || user.email} mentioned you in a comment: "${msg.slice(0, 80)}${msg.length > 80 ? '…' : ''}"`,
+            type: 'mention',
+            mentioned_by_email: user.email,
+            mentioned_by_name: user.full_name || user.email,
+            message: msg.slice(0, 200),
             read: false,
           });
         }
