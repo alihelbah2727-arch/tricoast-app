@@ -48,15 +48,12 @@ export default function QuoteDetailsFields({
               onChange={e => setQuote(p => ({ ...p, buzz_code: e.target.value }))}
               placeholder="e.g. 1234"
               className="h-8 text-xs"
-              readOnly={isSold && !isAdmin}
-              disabled={isSold && !isAdmin}
             />
           </div>
           <div className="flex items-center gap-2 h-8">
             <Switch
               checked={!!quote.has_concierge}
               onCheckedChange={v => setQuote(p => ({ ...p, has_concierge: v }))}
-              disabled={isSold && !isAdmin}
             />
             <Label className="text-xs text-muted-foreground whitespace-nowrap">Concierge?</Label>
           </div>
@@ -68,8 +65,6 @@ export default function QuoteDetailsFields({
                 onChange={e => setQuote(p => ({ ...p, concierge_info: e.target.value }))}
                 placeholder="Name, phone, hours..."
                 className="h-8 text-xs"
-                readOnly={isSold && !isAdmin}
-                disabled={isSold && !isAdmin}
               />
             </div>
           )}
