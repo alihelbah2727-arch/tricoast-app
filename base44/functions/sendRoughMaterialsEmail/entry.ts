@@ -3,6 +3,7 @@ import { Resend } from 'npm:resend@4.0.0';
 import { secrets } from 'base44:runtime';
 import { buildReplyTo } from '../../shared/replyToAddress.ts';
 import { buildSenderCc } from '../../shared/ccHelpers.ts';
+import { getUserSignatureHtml } from '../../shared/userSignature.ts';
 
 export default async function(req) {
   try {
@@ -20,6 +21,7 @@ export default async function(req) {
 
     const fromName = user.full_name || 'Tri Coast Home Services';
     const from = `${fromName} <noreply@tricoast-os.com>`;
+    const signatureHtml = await getUserSignatureHtml(base44, user.email);
 
     const { data, error } = await resend.emails.send({
       from,
@@ -27,7 +29,7 @@ export default async function(req) {
       cc: buildSenderCc(user.email, recipients, ccList),
       reply_to: buildReplyTo('rm', '', user.email) || user.email,
       subject,
-      html: htmlBody,
+      html: htmlBody + (signatureHtml || ''),
     });
 
     if (error) {

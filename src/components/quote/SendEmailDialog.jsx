@@ -7,6 +7,7 @@ import { X, Plus, Loader2, Paperclip, RotateCcw } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useAuth } from '@/lib/AuthContext';
+import SignatureManagerDialog from '@/components/settings/SignatureManagerDialog';
 
 const DEFAULT_VERBIAGE = {
   quote: {
@@ -289,6 +290,9 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
 
           <TabsContent value="verbiage" className="space-y-3 py-2">
             <Label className="text-xs text-muted-foreground block">Edit the message before sending</Label>
+            <div className="flex items-center justify-end mb-1">
+              <SignatureManagerDialog />
+            </div>
             <textarea
               className="w-full h-64 px-3 py-2 rounded-md border border-input bg-transparent text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring resize-none"
               value={message}
@@ -302,6 +306,7 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
             >
               Reset to default
             </Button>
+            <p className="text-[11px] text-muted-foreground mt-1">Your saved email signature is automatically added to the bottom of this email when it's sent.</p>
           </TabsContent>
 
           {attachments.length > 0 && (

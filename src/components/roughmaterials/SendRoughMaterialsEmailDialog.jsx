@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { base44 } from '@/api/base44Client';
 import { useToast } from '@/components/ui/use-toast';
 import { Mail } from 'lucide-react';
+import SignatureManagerDialog from '@/components/settings/SignatureManagerDialog';
 
 export default function SendRoughMaterialsEmailDialog({ open, onOpenChange, list, items }) {
   const { toast } = useToast();
@@ -126,6 +127,9 @@ export default function SendRoughMaterialsEmailDialog({ open, onOpenChange, list
               rows={3}
               className="resize-none text-sm"
             />
+            <div className="flex items-center justify-end mt-1.5">
+              <SignatureManagerDialog />
+            </div>
           </div>
         </div>
         <DialogFooter>

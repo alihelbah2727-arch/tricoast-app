@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Send, Loader2, X, Plus, Bold, Italic, Underline, List, Highlighter, Eye, ArrowLeft } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
+import SignatureManagerDialog from '@/components/settings/SignatureManagerDialog';
 
 const RECENT_TO_EMAILS_KEY = 'po_dialog_recent_to_emails';
 
@@ -272,6 +273,9 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
                 className="min-h-[80px] px-3 py-2 text-sm outline-none empty:before:content-[attr(data-placeholder)] empty:before:text-muted-foreground"
                 data-placeholder="Add a message to include with the PO email..."
               />
+            </div>
+            <div className="flex items-center justify-end mt-1.5">
+              <SignatureManagerDialog />
             </div>
           </div>
 

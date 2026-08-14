@@ -85,7 +85,7 @@ function buildSignatureHTML(f, logos) {
 </table>`;
 }
 
-export default function SignatureEditor() {
+export default function SignatureEditor({ embedded = false }) {
   const [lang, setLang] = useState('en');
   const [logos, setLogos] = useState({});
   const [logoError, setLogoError] = useState(false);
@@ -284,12 +284,16 @@ export default function SignatureEditor() {
 
   return (
     <div>
-      <h1 className="text-lg font-bold mb-1">Signature Editor</h1>
-      <p className="text-sm text-muted-foreground mb-5">
-        Edit the fields on the left — the signature updates live. Switch languages below to auto-fill French
-        translations (you can still tweak any field by hand). When ready, click “Copy Signature” and paste into your
-        email client’s signature settings.
-      </p>
+      {!embedded && (
+        <>
+          <h1 className="text-lg font-bold mb-1">Signature Editor</h1>
+          <p className="text-sm text-muted-foreground mb-5">
+            Edit the fields on the left — the signature updates live. Switch languages below to auto-fill French
+            translations (you can still tweak any field by hand). When ready, click “Save My Signature” and it will be
+            automatically embedded in your outgoing quote, contract, material list, PO and scope emails.
+          </p>
+        </>
+      )}
 
       <div className="flex gap-2 mb-5">
         <button

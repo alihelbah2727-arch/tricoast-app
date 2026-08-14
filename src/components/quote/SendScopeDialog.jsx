@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Loader2, Send, FileText, Eye, ArrowLeft, Printer, EyeOff } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
+import SignatureManagerDialog from '@/components/settings/SignatureManagerDialog';
 
 const OTHER_TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
@@ -224,6 +225,9 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
               placeholder="Add a note to include in the email body..."
               className="text-sm min-h-[80px] resize-none"
             />
+            <div className="flex items-center justify-end mt-1.5">
+              <SignatureManagerDialog />
+            </div>
           </div>
 
           {/* Active send settings summary */}
