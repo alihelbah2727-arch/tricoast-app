@@ -207,7 +207,7 @@ export default function QuotePreview() {
     setShowContractLinkDialog(true);
   };
 
-  const sendContractLink = async (recipients, customMessage) => {
+  const sendContractLink = async (recipients, customMessage, _attachments = [], cc = []) => {
     setShowContractLinkDialog(false);
     setSendingContractLink(true);
     const signingUrl = `${window.location.origin}/sign-contract/${id}`;
@@ -233,6 +233,7 @@ export default function QuotePreview() {
         quoteNumber: quote.quote_number,
         quote_id: quote.id,
         customer_name: quote.customer_name,
+        cc,
       });
       if (!['Sold', 'Sold Paid in Full', 'Cancelled'].includes(quote.status)) {
         await base44.entities.Quote.update(id, { status: 'Sent' });
@@ -566,7 +567,7 @@ export default function QuotePreview() {
     return file_url;
   };
 
-  const sendQuote = async (recipients, verbiage) => {
+  const sendQuote = async (recipients, verbiage, _attachments = [], cc = []) => {
     setSending(true);
     setShowQuoteDialog(false);
     const attachmentLinks = attachments.length > 0
@@ -589,6 +590,7 @@ export default function QuotePreview() {
         quote_id: quote.id,
         quote_number: quote.quote_number,
         customer_name: quote.customer_name,
+        cc,
       });
       if (!['Sold', 'Sold Paid in Full', 'Cancelled'].includes(quote.status)) {
         await base44.entities.Quote.update(id, { status: 'Sent' });
@@ -709,7 +711,7 @@ export default function QuotePreview() {
     toast({ title: 'Download started' });
   };
 
-  const handleSendPDFEmail = async (recipients, verbiage, selectedAttachments = []) => {
+  const handleSendPDFEmail = async (recipients, verbiage, selectedAttachments = [], cc = []) => {
     setSendingPDFLink(true);
     setShowQuoteLinkDialog(false);
     try {
@@ -737,6 +739,7 @@ export default function QuotePreview() {
         quote_id: quote.id,
         quote_number: quote.quote_number,
         customer_name: quote.customer_name,
+        cc,
       });
       if (!['Sold', 'Sold Paid in Full', 'Cancelled'].includes(quote.status)) {
         await base44.entities.Quote.update(id, { status: 'Sent' });

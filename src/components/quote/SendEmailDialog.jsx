@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { X, Plus, Loader2, Paperclip, RotateCcw } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
+import { useAuth } from '@/lib/AuthContext';
 
 const DEFAULT_VERBIAGE = {
   quote: {
@@ -112,8 +113,11 @@ Tri Coast Renovations`,
 };
 
 export default function SendEmailDialog({ open, onClose, onSend, sending, title, primaryEmail, type = 'quote', quoteData = {}, attachments = [] }) {
+  const { user } = useAuth();
   const [editablePrimaryEmail, setEditablePrimaryEmail] = useState(primaryEmail || '');
   const [extraEmails, setExtraEmails] = useState([]);
+  const [ccEmails, setCcEmails] = useState([]);
+  const [newCcEmail, setNewCcEmail] = useState('');
   const [newEmail, setNewEmail] = useState('');
   const [message, setMessage] = useState('');
   const [selectedAttachments, setSelectedAttachments] = useState([]);
@@ -121,6 +125,13 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
   useEffect(() => {
     setEditablePrimaryEmail(primaryEmail || '');
   }, [primaryEmail]);
+
+  // Pre-fill the CC with the logged-in sending user so they always receive a copy
+  useEffect(() => {
+    if (open && user?.email) {
+      setCcEmails((prev) => (prev.length ? prev : [user.email]));
+    }
+  }, [open, user?.email]);
 
   const getGeneratedVerbiage = () => {
     const verbiage = DEFAULT_VERBIAGE[type]?.generated || '';
@@ -152,8 +163,20 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
     setExtraEmails(prev => prev.filter(e => e !== email));
   };
 
+  const addCcEmail = () => {
+    const trimmed = newCcEmail.trim();
+    if (trimmed && !ccEmails.includes(trimmed)) {
+      setCcEmails(prev => [...prev, trimmed]);
+    }
+    setNewCcEmail('');
+  };
+
+  const removeCcEmail = (email) => {
+    setCcEmails(prev => prev.filter(e => e !== email));
+  };
+
   const handleKeyDown = (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); addEmail(); }
+    if (e.key === 'Enter') { e.preventDefault(); e.target.dataset.field === 'cc' ? addCcEmail() : addEmail(); }
   };
 
   const toggleAttachment = (att) => {
@@ -165,13 +188,14 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
   };
 
   const handleSend = () => {
-    onSend([editablePrimaryEmail, ...extraEmails].filter(Boolean), message, selectedAttachments);
+    onSend([editablePrimaryEmail, ...extraEmails].filter(Boolean), message, selectedAttachments, ccEmails.filter(Boolean));
   };
 
   const handleClose = () => {
     setEditablePrimaryEmail(primaryEmail || '');
     setExtraEmails([]);
     setNewEmail('');
+    setNewCcEmail('');
     setMessage('');
     setSelectedAttachments([]);
     onClose();
@@ -224,6 +248,36 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
                     <span key={email} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-muted text-sm">
                       {email}
                       <button onClick={() => removeEmail(email)} className="text-muted-foreground hover:text-foreground">
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">CC</Label>
+              <div className="flex gap-2">
+                <Input
+                  type="email"
+                  placeholder="Add CC email address..."
+                  value={newCcEmail}
+                  onChange={e => setNewCcEmail(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  data-field="cc"
+                  className="flex-1"
+                />
+                <Button variant="outline" size="icon" onClick={addCcEmail} type="button">
+                  <Plus className="w-4 h-4" />
+                </Button>
+              </div>
+              {ccEmails.length > 0 && (
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {ccEmails.map(email => (
+                    <span key={email} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-sm">
+                      {email}
+                      <button onClick={() => removeCcEmail(email)} className="text-blue-400 hover:text-blue-700">
                         <X className="w-3 h-3" />
                       </button>
                     </span>
