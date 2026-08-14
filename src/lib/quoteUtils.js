@@ -84,12 +84,23 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
     // 1. Service Total
     const serviceTotal = billableServices.reduce((sum, s) => sum + (s.total_price || 0), 0);
 
-    // 2. Material Total: use unit_price if > 0, otherwise use material_allowance, then multiply by 1.55 (55% markup)
-    const rawMaterialTotal = materialItems.reduce((sum, m) => {
-      const unitVal = (m.unit_price || 0) > 0 ? (m.unit_price || 0) : (m.material_allowance || 0);
-      return sum + unitVal * (m.quantity || 1);
-    }, 0);
-    const materialTotal = rawMaterialTotal * 1.55;
+    // 2. Material Total: use unit_price if > 0, otherwise use material_allowance, then multiply by 1.55 (55% markup).
+    //    Credited-back materials (negative unit_price) are excluded from the
+    //    55% markup and applied at their raw cost, so the client's refund
+    //    reflects the actual material cost (not the marked-up price) and can
+    //    drive the balance negative when credits exceed new charges.
+    let rawMaterialTotal = 0;
+    let creditMaterialTotal = 0;
+    for (const m of materialItems) {
+      const qty = m.quantity || 1;
+      if ((m.unit_price || 0) < 0) {
+        creditMaterialTotal += (m.unit_price || 0) * qty;
+      } else {
+        const unitVal = (m.unit_price || 0) > 0 ? (m.unit_price || 0) : (m.material_allowance || 0);
+        rawMaterialTotal += unitVal * qty;
+      }
+    }
+    const materialTotal = rawMaterialTotal * 1.55 + creditMaterialTotal;
 
     // 3. AFS Difference (Price After Signing = price_per_unit_sold)
     const afsDifference = materialItems.reduce((sum, m) => {
@@ -147,6 +158,7 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
       contingency,
       permit,
       materialsMarkup: 0,
+      rawMaterialTotal: rawMaterialTotal + creditMaterialTotal,
       subtotal: preTax,
       taxAmount,
       total,

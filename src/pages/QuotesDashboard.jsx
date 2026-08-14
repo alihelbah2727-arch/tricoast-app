@@ -688,17 +688,21 @@ export default function QuotesDashboard() {
                     approval_status: 'N/A',
                   });
                 }
-                // Add selected materials as negative credits
+                // Add selected materials as negative credits.
+                // The credit value is stored solely in unit_price (negative); all other
+                // price fields are zeroed so calculateQuoteTotals treats it as a raw
+                // credit (no 55% markup) that reduces the balance — and can drive it negative.
                 const toCreditMaterials = (parentMaterials || []).filter(m => selectedCreditIds.has(`m:${m.id}`));
                 for (const m of toCreditMaterials) {
                   const { id: mid, created_date, updated_date, created_by, ...mRest } = m;
                   await base44.entities.MaterialLineItem.create({
                     ...mRest,
                     quote_id: newQuoteId,
-                    unit_price: -(m.unit_price || 0),
-                    retail: -(m.retail || 0),
-                    total_allowance: -(m.total_allowance || 0),
-                    price_per_unit_sold: -(m.price_per_unit_sold || 0),
+                    unit_price: -materialCreditAmount(m),
+                    material_allowance: 0,
+                    retail: 0,
+                    total_allowance: 0,
+                    price_per_unit_sold: 0,
                     material: `CREDIT — ${m.material}`,
                     is_required: false,
                   });
