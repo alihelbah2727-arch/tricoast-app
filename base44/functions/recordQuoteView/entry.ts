@@ -3,7 +3,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const { quote_id, quote_number, action, session_id, view_start, view_end, viewer_name, viewer_email } = await req.json();
+    const { quote_id, quote_number, action, session_id, view_start, view_end, viewer_name, viewer_email, view_type } = await req.json();
 
     if (!quote_id) {
       return Response.json({ error: 'quote_id is required' }, { status: 400 });
@@ -41,6 +41,7 @@ Deno.serve(async (req) => {
       viewer_name: resolvedViewerName,
       session_id: session_id || null,
       view_start: view_start || new Date().toISOString(),
+      view_type: view_type === 'contract' ? 'contract' : 'quote',
     });
 
     return Response.json({ success: true });

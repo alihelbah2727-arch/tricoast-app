@@ -33,6 +33,7 @@ export default function QuoteEngagementWidget({ quoteId, quoteStatus, quoteSentD
 
   const totalSeconds = views.reduce((sum, v) => sum + (v.duration_seconds || 0), 0);
   const viewCount = views.length;
+  const contractViewCount = views.filter(v => v.view_type === 'contract').length;
   const lastView = views
     .filter(v => v.view_start)
     .sort((a, b) => new Date(b.view_start) - new Date(a.view_start))[0];
@@ -68,6 +69,9 @@ export default function QuoteEngagementWidget({ quoteId, quoteStatus, quoteSentD
           <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">{viewCount}</span>
         ) : (
           <span className="text-xs text-muted-foreground">None</span>
+        )}
+        {contractViewCount > 0 && (
+          <span className="text-xs font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full" title="Contract signing-page views">✍ {contractViewCount}</span>
         )}
       </div>
 

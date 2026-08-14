@@ -84,6 +84,7 @@ export default function QuoteEngagementDashboard() {
       const views = quoteViews.filter(v => v.quote_id === quote.id);
       const totalSeconds = views.reduce((sum, v) => sum + (v.duration_seconds || 0), 0);
       const viewCount = views.length;
+      const contractViewCount = views.filter(v => v.view_type === 'contract').length;
       const sortedViews = views
         .filter(v => v.view_start)
         .sort((a, b) => new Date(a.view_start) - new Date(b.view_start));
@@ -113,6 +114,7 @@ export default function QuoteEngagementDashboard() {
       return {
         ...quote,
         viewCount,
+        contractViewCount,
         totalSeconds,
         lastView,
         firstView,
@@ -487,9 +489,10 @@ export default function QuoteEngagementDashboard() {
                       <td className="px-3 py-3 text-center">
                         {q.viewCount > 0 ? (
                           <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
-                            <Eye className="w-3 h-3" /> {q.viewCount}
-                            {q.isMultiSession && <span className="ml-0.5 text-purple-600" title="Viewed on multiple days">🔁</span>}
-                          </span>
+                              <Eye className="w-3 h-3" /> {q.viewCount}
+                              {q.isMultiSession && <span className="ml-0.5 text-purple-600" title="Viewed on multiple days">🔁</span>}
+                              {q.contractViewCount > 0 && <span className="ml-0.5 text-blue-600" title="Contract signing-page views">✍{q.contractViewCount}</span>}
+                            </span>
                         ) : (
                           <span className="text-xs text-muted-foreground">—</span>
                         )}

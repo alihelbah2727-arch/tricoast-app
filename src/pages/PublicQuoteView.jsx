@@ -49,7 +49,7 @@ export default function PublicQuoteView() {
     if (!id) return;
     const session_id = `pub_${id}_${Date.now()}`;
     const view_start = new Date().toISOString();
-    callFn('recordQuoteView', { quote_id: id, action: 'start', session_id, view_start }).catch(() => {});
+    callFn('recordQuoteView', { quote_id: id, action: 'start', view_type: 'quote', session_id, view_start }).catch(() => {});
 
     // Heartbeat every 30s so we capture duration even if beforeunload doesn't fire
     const heartbeat = setInterval(() => {

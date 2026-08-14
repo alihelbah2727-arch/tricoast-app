@@ -35,6 +35,15 @@
     "duration_seconds": {
       "type": "number",
       "description": "Total seconds spent viewing this session"
+    },
+    "view_type": {
+      "type": "string",
+      "enum": [
+        "quote",
+        "contract"
+      ],
+      "default": "quote",
+      "description": "Which public surface was viewed: 'quote' (the customer quote portal) or 'contract' (the contract signing page). Older records without this field are treated as 'quote'."
     }
   },
   "required": [

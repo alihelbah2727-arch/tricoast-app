@@ -71,6 +71,52 @@ export default function SignContract() {
     load();
   }, [id]);
 
+  // Record contract-signing page views as quote engagement (view_type = 'contract')
+  useEffect(() => {
+    if (!id || !quote) return;
+    const session_id = `contract_${id}_${Date.now()}`;
+    const view_start = new Date().toISOString();
+    base44.functions.invoke('recordQuoteView', {
+      quote_id: id,
+      quote_number: quote.quote_number || '',
+      view_type: 'contract',
+      action: 'start',
+      session_id,
+      view_start,
+    }).catch(() => {});
+
+    const heartbeat = setInterval(() => {
+      base44.functions.invoke('recordQuoteView', {
+        quote_id: id,
+        view_type: 'contract',
+        action: 'heartbeat',
+        session_id,
+        view_end: new Date().toISOString(),
+      }).catch(() => {});
+    }, 30000);
+
+    const sendEnd = () => {
+      clearInterval(heartbeat);
+      base44.functions.invoke('recordQuoteView', {
+        quote_id: id,
+        view_type: 'contract',
+        action: 'end',
+        session_id,
+        view_end: new Date().toISOString(),
+      }).catch(() => {});
+    };
+
+    window.addEventListener('beforeunload', sendEnd);
+    const onVisibilityHidden = () => { if (document.visibilityState === 'hidden') sendEnd(); };
+    document.addEventListener('visibilitychange', onVisibilityHidden);
+
+    return () => {
+      clearInterval(heartbeat);
+      window.removeEventListener('beforeunload', sendEnd);
+      document.removeEventListener('visibilitychange', onVisibilityHidden);
+    };
+  }, [id, quote?.id]);
+
   const getPos = (e, canvas) => {
     const rect = canvas.getBoundingClientRect();
     const scaleX = canvas.width / rect.width;
