@@ -3,17 +3,20 @@ import { buildReplyTo } from '../../shared/replyToAddress.ts';
 import { buildSenderCc } from '../../shared/ccHelpers.ts';
 import { sendSenderSentCopy } from '../../shared/senderCopy.ts';
 import { getUserSignatureHtml } from '../../shared/userSignature.ts';
+import { getTriCoastLogoImg } from '../../shared/triCoastLogo.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
 async function sendViaResend({ recipients, subject, verbiage, fromName, replyTo, consultantName, consultantPhone, cc, signatureHtml }) {
   const validRecipients = (Array.isArray(recipients) ? recipients : [recipients]).filter(Boolean);
 
+  const logoHtml = await getTriCoastLogoImg('height:50px;margin-bottom:24px;');
+
   const emailHtml = `<!DOCTYPE html>
 <html>
 <head><meta charset="UTF-8"/></head>
 <body style="font-family:Arial,sans-serif;font-size:15px;color:#333;max-width:600px;margin:0 auto;padding:24px;">
-  <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="Tri Coast Renovations" style="height:50px;margin-bottom:24px;"/>
+  ${logoHtml}
   <div>${verbiage || ''}</div>
   ${signatureHtml || `<div style="margin-top:24px;padding-top:16px;border-top:1px solid #eee;">
     <p style="margin:0;font-size:13px;color:#333;"><strong>${consultantName || fromName || 'Tri Coast Renovations'}</strong></p>
