@@ -447,7 +447,6 @@ ${isRepeatCustomer ? `<p style="border-left: 4px solid #ea580c; padding: 12px 16
   ${leadData.address ? `<tr><td style="padding: 6px 12px; background: #f3f4f6; font-weight: bold;">Address</td><td style="padding: 6px 12px; border-bottom: 1px solid #e5e7eb;">${leadData.address}${leadData.city ? ', ' + leadData.city : ''}${leadData.postal_code ? ' ' + leadData.postal_code : ''}</td></tr>` : ''}
   ${leadData.region ? `<tr><td style="padding: 6px 12px; background: #f3f4f6; font-weight: bold;">Region</td><td style="padding: 6px 12px; border-bottom: 1px solid #e5e7eb;">${leadData.region}</td></tr>` : ''}
   ${leadData.store_number ? `<tr><td style="padding: 6px 12px; background: #f3f4f6; font-weight: bold;">Store</td><td style="padding: 6px 12px; border-bottom: 1px solid #e5e7eb;">#${leadData.store_number}</td></tr>` : ''}
-  ${leadData.renovation_type ? `<tr><td style="padding: 6px 12px; background: #f3f4f6; font-weight: bold;">Renovation Type</td><td style="padding: 6px 12px; border-bottom: 1px solid #e5e7eb;">${leadData.renovation_type}</td></tr>` : ''}
   ${leadData.project_type ? `<tr><td style="padding: 6px 12px; background: #f3f4f6; font-weight: bold;">Service</td><td style="padding: 6px 12px; border-bottom: 1px solid #e5e7eb;">${leadData.project_type}</td></tr>` : ''}
   ${leadData.notes ? `<tr><td style="padding: 6px 12px; background: #f3f4f6; font-weight: bold;">Notes</td><td style="padding: 6px 12px; border-bottom: 1px solid #e5e7eb;">${leadData.notes}</td></tr>` : ''}
 </table>
