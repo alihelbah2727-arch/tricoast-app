@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { ArrowLeft, Printer, Send, FileSignature, Loader2, Download, ChevronDown, UserPlus, Eye, Upload, Edit, Check, X } from 'lucide-react';
+import { ArrowLeft, Printer, Send, FileSignature, Loader2, Download, ChevronDown, UserPlus, Eye, Upload, Edit, Check, X, Link2, Mail } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { formatCurrency, CONSTRUCTION_ORDER, calculateQuoteTotals } from '@/lib/quoteUtils';
 import { buildContractHTML } from '@/lib/contractUtils';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
@@ -752,6 +753,27 @@ export default function QuotePreview() {
     }
   };
 
+  const copyLink = async (kind) => {
+    const path = kind === 'contract' ? `/sign-contract/${id}` : `/public-quote/${id}`;
+    const url = `${window.location.origin}${path}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast({ title: `${kind === 'contract' ? 'Contract' : 'Quote'} link copied`, description: url });
+    } catch {
+      toast({ title: 'Copy failed', description: url, variant: 'destructive' });
+    }
+  };
+
+  const emailLink = (kind) => {
+    const path = kind === 'contract' ? `/sign-contract/${id}` : `/public-quote/${id}`;
+    const url = `${window.location.origin}${path}`;
+    const subject = kind === 'contract'
+      ? `Your Contract — Quote ${quote.quote_number}`
+      : `Your Quote ${quote.quote_number}`;
+    const body = `Hi ${quote.customer_name || ''},\n\nPlease review your ${kind === 'contract' ? 'contract' : 'quote'} here:\n${url}\n\nBest,\n${quote.sales_rep_name || ''}`;
+    window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  };
+
   const hasPendingCustomItems = services.some(s => s.is_custom && s.approval_status === 'Pending');
 
   const salesRepProfile = salesRepUserData[0];
@@ -794,6 +816,27 @@ export default function QuotePreview() {
           }} className="gap-2">
             <Printer className="w-4 h-4" /> Print / Download
           </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" className="gap-2" title="Copy / email shareable link">
+                <Link2 className="w-4 h-4" /> Copy Link
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => copyLink('quote')} className="gap-2">
+                <Eye className="w-4 h-4" /> Copy Quote Link
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => copyLink('contract')} className="gap-2">
+                <FileSignature className="w-4 h-4" /> Copy Contract Link
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => emailLink('quote')} className="gap-2">
+                <Mail className="w-4 h-4" /> Email Quote Link (Outlook)
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => emailLink('contract')} className="gap-2">
+                <Mail className="w-4 h-4" /> Email Contract Link (Outlook)
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button variant="default" onClick={() => navigate(`/quote/${id}`)} className="gap-2">
             <Edit className="w-4 h-4" /> Edit Quote
           </Button>
