@@ -28,9 +28,27 @@ export default async function(req) {
       ? new Date(quote.quote_date).toLocaleDateString('en-CA', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase()
       : '';
 
-    const priceHeader = hidePrices ? '' : `<th style="background:#1B2A4A;color:white;text-align:right;padding:7px 10px;font-size:10px;">Price / Allowance</th>`;
+    // AFS (price after signing) variance column — only shown when at least one
+    // material on the quote has an AFS unit price set, so the client can see the
+    // cost variance between the original allowance and the agreed AFS price.
+    const hasAfs = !hidePrices && validMaterials.some(m => Number(m.price_per_unit_sold) > 0);
+    const varianceHeader = hasAfs ? `<th style="background:#1B2A4A;color:white;text-align:right;padding:7px 10px;font-size:10px;">Variance</th>` : '';
+
     const rowsHtml = validMaterials.map((m, i) => {
       const priceCell = hidePrices ? '' : `<td style="padding:7px 10px;border-bottom:1px solid #eee;text-align:right;">${(m.unit_price || 0) > 0 ? `$${Number(m.unit_price).toFixed(2)}` : `$${Number(m.material_allowance || 0).toFixed(2)}`}</td>`;
+      let varianceCell = '';
+      if (hasAfs) {
+        const afsUnit = Number(m.price_per_unit_sold) || 0;
+        if (afsUnit > 0) {
+          const origUnit = (Number(m.unit_price) > 0 ? Number(m.unit_price) : Number(m.material_allowance || 0));
+          const variance = (afsUnit - origUnit) * (Number(m.quantity) || 1);
+          const sign = variance >= 0 ? '+' : '-';
+          const color = variance >= 0 ? '#16a34a' : '#dc2626';
+          varianceCell = `<td style="padding:7px 10px;border-bottom:1px solid #eee;text-align:right;font-weight:600;color:${color};">${sign}$${Math.abs(variance).toFixed(2)}</td>`;
+        } else {
+          varianceCell = `<td style="padding:7px 10px;border-bottom:1px solid #eee;text-align:right;color:#bbb;">—</td>`;
+        }
+      }
       return `
         <tr style="background:${i % 2 === 0 ? 'white' : '#f8f9fa'}">
           <td style="padding:7px 10px;border-bottom:1px solid #eee;">${escapeHtml(m.material)}</td>
@@ -38,8 +56,27 @@ export default async function(req) {
           <td style="padding:7px 10px;border-bottom:1px solid #eee;text-align:center;">${m.quantity || 1}</td>
           <td style="padding:7px 10px;border-bottom:1px solid #eee;color:#666;font-size:11px;">${escapeHtml(m.description || '')}</td>
           ${priceCell}
+          ${varianceCell}
         </tr>`;
     }).join('');
+
+    const emptyColspan = hidePrices ? 4 : (hasAfs ? 6 : 5);
+
+    // Net cost variance summary row, shown only when AFS adjustments exist
+    const netVarianceRow = hasAfs ? (() => {
+      const net = validMaterials.reduce((sum, m) => {
+        const afsUnit = Number(m.price_per_unit_sold) || 0;
+        if (afsUnit <= 0) return sum;
+        const origUnit = Number(m.unit_price) > 0 ? Number(m.unit_price) : Number(m.material_allowance || 0);
+        return sum + (afsUnit - origUnit) * (Number(m.quantity) || 1);
+      }, 0);
+      const sign = net >= 0 ? '+' : '-';
+      const color = net >= 0 ? '#16a34a' : '#dc2626';
+      return `<tr style="background:#f0f4ff;font-weight:700;">
+        <td colspan="5" style="padding:8px 10px;text-align:right;border-top:2px solid #1B2A4A;">Net Cost Variance (AFS)</td>
+        <td style="padding:8px 10px;text-align:right;border-top:2px solid #1B2A4A;color:${color};">${sign}$${Math.abs(net).toFixed(2)}</td>
+      </tr>`;
+    })() : '';
 
     const pdfHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Material List – ${escapeHtml(quote.quote_number || '')}</title>
 <style>* { margin:0;padding:0;box-sizing:border-box; } body { font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#1a1a1a;padding:36px 44px; }
@@ -64,8 +101,9 @@ table { width:100%;border-collapse:collapse;margin-bottom:16px; }
     <th style="background:#1B2A4A;color:white;text-align:center;padding:7px 10px;font-size:10px;">Qty</th>
     <th style="background:#1B2A4A;color:white;text-align:left;padding:7px 10px;font-size:10px;">Description</th>
     ${priceHeader}
+    ${varianceHeader}
   </tr></thead>
-  <tbody>${rowsHtml || `<tr><td colspan="5" style="padding:12px 10px;color:#999;text-align:center;">No materials on this quote.</td></tr>`}</tbody>
+  <tbody>${rowsHtml || `<tr><td colspan="${emptyColspan}" style="padding:12px 10px;color:#999;text-align:center;">No materials on this quote.</td></tr>`}${netVarianceRow}</tbody>
 </table>
 <div class="footer">Tri Coast Renovations &bull; 1-888-510-RENO (7366)</div>
 </body></html>`;
