@@ -115,17 +115,20 @@ table { width:100%;border-collapse:collapse;margin-bottom:16px; }
     const subject = `Material List – ${quote.quote_number || quoteId}`;
 
     const emailBody = `
-      <div style="font-family:Arial,sans-serif;font-size:14px;color:#333;max-width:600px;margin:0 auto;padding:24px;">
-        <div style="margin-bottom:20px;padding-bottom:16px;border-bottom:3px solid #F26522;">
+      <div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.7;color:#333;max-width:600px;margin:0 auto;padding:32px 24px;">
+        <div style="margin-bottom:28px;padding-bottom:20px;border-bottom:3px solid #F26522;">
           <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="Tri Coast Renovations" style="max-width:160px;height:auto;display:block;"/>
         </div>
-        <p>Hi ${escapeHtml(quote.customer_name || 'there')},</p>
-        <p>Please find attached the finish material list for your renovation project (Quote <strong>${escapeHtml(quote.quote_number || quoteId)}</strong>).</p>
-        ${message ? `<div style="margin-top:16px;padding:12px 16px;background:#f9f9f9;border-left:3px solid #F26522;border-radius:4px;font-size:13px;color:#333;white-space:pre-wrap;">${escapeHtml(message)}</div>` : ''}
-        <p style="margin-top:16px;">If you have any questions about the materials, just reply to this email or call me anytime.</p>
-        <p style="margin-top:12px;">${escapeHtml(quote.sales_rep_name || user.full_name || 'Tri Coast Renovations')}<br/>Tri Coast Renovations${quote.sales_rep_phone ? `<br/>${escapeHtml(quote.sales_rep_phone)}` : ''}</p>
-        <hr style="margin:24px 0;border:none;border-top:1px solid #eee;"/>
-        <p style="font-size:12px;color:#999;">Tri Coast Renovations &bull; 1-888-510-RENO (7366)</p>
+        <p style="margin:0 0 18px;">Hi ${escapeHtml(quote.customer_name || 'there')},</p>
+        <p style="margin:0 0 20px;">Please find attached the finish material list for your renovation project (Quote <strong>${escapeHtml(quote.quote_number || quoteId)}</strong>).</p>
+        ${message ? `<div style="margin:0 0 22px;padding:16px 18px;background:#f9f9f9;border-left:3px solid #F26522;border-radius:4px;font-size:14px;line-height:1.6;color:#333;white-space:pre-wrap;">${escapeHtml(message)}</div>` : ''}
+        <p style="margin:0 0 24px;">If you have any questions about the materials, just reply to this email or call me anytime.</p>
+        <p style="margin:0 0 6px;">Best regards,</p>
+        <p style="margin:0 0 4px;">${escapeHtml(quote.sales_rep_name || user.full_name || 'Tri Coast Renovations')}</p>
+        <p style="margin:0;">Tri Coast Renovations</p>
+        ${quote.sales_rep_phone ? `<p style="margin:4px 0 0;color:#666;">${escapeHtml(quote.sales_rep_phone)}</p>` : ''}
+        <hr style="margin:28px 0;border:none;border-top:1px solid #eee;"/>
+        <p style="margin:0;font-size:12px;line-height:1.5;color:#999;">Tri Coast Renovations &bull; 1-888-510-RENO (7366)</p>
       </div>`;
 
     const resendRes = await fetch('https://api.resend.com/emails', {
