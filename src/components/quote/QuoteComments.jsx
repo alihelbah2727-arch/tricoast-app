@@ -57,6 +57,25 @@ export default function QuoteComments({ quoteId }) {
       }
       const isMention = (email) => mentionedEmails.includes(email);
       const authorName = user.full_name || user.email;
+      const link = `${window.location.origin}/quote/${quoteId}`;
+      const sendNotificationEmail = async (email) => {
+        const mentioned = isMention(email);
+        const subject = mentioned
+          ? 'You were mentioned in a job discussion'
+          : 'New comment on a job discussion';
+        const body = `${authorName} ${mentioned ? 'mentioned you' : 'added a comment'} on a job discussion:\n\n"${msg}"\n\nView and reply in Tri Coast OS:\n${link}`;
+        try {
+          await base44.functions.invoke('sendEmail', {
+            to: email,
+            subject,
+            body,
+            sent_by_email: user.email,
+            from_name: authorName,
+          });
+        } catch (e) {
+          console.error('Failed to send comment notification email:', e);
+        }
+      };
       for (const email of participants) {
         await base44.entities.Notification.create({
           user_email: email,
@@ -69,6 +88,7 @@ export default function QuoteComments({ quoteId }) {
             : `${authorName} commented: ${msg.slice(0, 150)}`,
           read: false,
         });
+        await sendNotificationEmail(email);
       }
       return comment;
     },
