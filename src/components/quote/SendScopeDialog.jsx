@@ -226,7 +226,11 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
               className="text-sm min-h-[80px] resize-none"
             />
             <div className="flex items-center justify-end mt-1.5">
-              <SignatureManagerDialog />
+              <SignatureManagerDialog onInsert={({ plainText }) => {
+                setMessage((prev) => prev && prev.includes(plainText)
+                  ? prev
+                  : (prev ? prev + (prev.endsWith('\n') ? '\n' : '\n\n') + plainText : plainText));
+              }} />
             </div>
           </div>
 

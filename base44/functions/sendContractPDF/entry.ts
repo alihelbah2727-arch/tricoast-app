@@ -74,7 +74,7 @@ Deno.serve(async (req) => {
         }
       } catch (_) {}
     }
-    const signatureHtml = await getUserSignatureHtml(base44, user.email);
+    const signatureHtml = await getUserSignatureHtml(base44, user.email, verbiage);
     const sentHtml = await sendViaResend({ recipients, subject: emailSubject, verbiage, fromName: displayName, replyTo: buildReplyTo('quote', quote_id, user.email) || user.email, consultantName, consultantPhone, cc: buildSenderCc(user.email, recipients, cc), signatureHtml });
 
     await base44.asServiceRole.entities.EmailLog.create({

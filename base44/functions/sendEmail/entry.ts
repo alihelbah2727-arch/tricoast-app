@@ -19,7 +19,7 @@ Deno.serve(async (req) => {
 
     const recipients = Array.isArray(to) ? to : [to];
 
-    const signatureHtml = await getUserSignatureHtml(base44, sent_by_email);
+    const signatureHtml = await getUserSignatureHtml(base44, sent_by_email, body);
     const emailPayload: Record<string, unknown> = {
       from: `${from_name || 'Tri Coast OS'} <noreply@tricoast-os.com>`,
       to: recipients,

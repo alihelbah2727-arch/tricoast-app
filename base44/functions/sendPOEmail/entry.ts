@@ -23,7 +23,7 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'No valid recipients' }, { status: 400 });
     }
 
-    const signatureHtml = await getUserSignatureHtml(base44, user.email);
+    const signatureHtml = await getUserSignatureHtml(base44, user.email, body);
     const emailHtml = `<!DOCTYPE html>
 <html>
 <head><meta charset="UTF-8"/></head>

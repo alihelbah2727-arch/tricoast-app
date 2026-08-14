@@ -30,7 +30,7 @@ Deno.serve(async (req) => {
     const quote = quotes[0];
     if (!quote) return Response.json({ error: 'Quote not found' }, { status: 404 });
 
-    const signatureHtml = await getUserSignatureHtml(base44, user.email);
+    const signatureHtml = await getUserSignatureHtml(base44, user.email, message);
     const tradeTitle = trade === 'Plumbing' ? 'Plumbing Scope'
       : trade === 'Electrical' ? 'Electrical Scope'
       : trade === 'HVAC' ? 'HVAC Scope'

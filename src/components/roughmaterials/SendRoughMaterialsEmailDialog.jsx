@@ -128,7 +128,11 @@ export default function SendRoughMaterialsEmailDialog({ open, onOpenChange, list
               className="resize-none text-sm"
             />
             <div className="flex items-center justify-end mt-1.5">
-              <SignatureManagerDialog />
+              <SignatureManagerDialog onInsert={({ plainText }) => {
+                setMessage((prev) => prev && prev.includes(plainText)
+                  ? prev
+                  : (prev ? prev + (prev.endsWith('\n') ? '\n' : '\n\n') + plainText : plainText));
+              }} />
             </div>
           </div>
         </div>

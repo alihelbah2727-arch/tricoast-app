@@ -113,7 +113,7 @@ table { width:100%;border-collapse:collapse;margin-bottom:16px; }
     const pdfBase64 = await htmlToPdfBase64(pdfHtml);
 
     const recipients = [toEmail, ...extraEmails].filter(Boolean);
-    const signatureHtml = await getUserSignatureHtml(base44, user.email);
+    const signatureHtml = await getUserSignatureHtml(base44, user.email, message);
     const subject = `Material List – ${quote.quote_number || quoteId}`;
 
     const emailBody = `

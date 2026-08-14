@@ -291,7 +291,11 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
           <TabsContent value="verbiage" className="space-y-3 py-2">
             <Label className="text-xs text-muted-foreground block">Edit the message before sending</Label>
             <div className="flex items-center justify-end mb-1">
-              <SignatureManagerDialog />
+              <SignatureManagerDialog onInsert={({ plainText }) => {
+                setMessage((prev) => prev && prev.includes(plainText)
+                  ? prev
+                  : (prev ? prev + (prev.endsWith('\n') ? '\n' : '\n\n') + plainText : plainText));
+              }} />
             </div>
             <textarea
               className="w-full h-64 px-3 py-2 rounded-md border border-input bg-transparent text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring resize-none"

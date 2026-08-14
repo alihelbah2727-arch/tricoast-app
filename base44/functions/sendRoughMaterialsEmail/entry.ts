@@ -21,7 +21,7 @@ export default async function(req) {
 
     const fromName = user.full_name || 'Tri Coast Home Services';
     const from = `${fromName} <noreply@tricoast-os.com>`;
-    const signatureHtml = await getUserSignatureHtml(base44, user.email);
+    const signatureHtml = await getUserSignatureHtml(base44, user.email, htmlBody);
 
     const { data, error } = await resend.emails.send({
       from,

@@ -275,7 +275,12 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
               />
             </div>
             <div className="flex items-center justify-end mt-1.5">
-              <SignatureManagerDialog />
+              <SignatureManagerDialog onInsert={({ html }) => {
+                if (message && message.includes(html)) return;
+                const next = message ? message + '<br/><br/>' + html : html;
+                if (messageRef.current) messageRef.current.innerHTML = next;
+                setMessage(next);
+              }} />
             </div>
           </div>
 
