@@ -331,7 +331,15 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
                 )}
               </div>
             </div>
-            <InfoRow label="Store" value={quote.store_name || quote.store_number} />
+            <InfoRow
+              label="Store"
+              value={(() => {
+                const name = quote.store_name;
+                const num = quote.store_number;
+                if (name && num) return `${name} (#${num})`;
+                return name || num;
+              })()}
+            />
             <InfoRow label="Region" value={quote.region} />
             <InfoRow label="District" value={quote.district} />
             <InfoRow label="Quote Date" value={quote.quote_date ? format(new Date(quote.quote_date), 'MMM d, yyyy') : null} />
