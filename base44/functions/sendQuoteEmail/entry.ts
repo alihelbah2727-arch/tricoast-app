@@ -1,9 +1,10 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { buildReplyTo } from '../../shared/replyToAddress.ts';
+import { buildSenderCc } from '../../shared/ccHelpers.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
-async function sendViaResend({ recipients, subject, body, attachment_url, attachment_name, fromName, replyTo, consultantName, consultantPhone }) {
+async function sendViaResend({ recipients, subject, body, attachment_url, attachment_name, fromName, replyTo, consultantName, consultantPhone, cc }) {
   const validRecipients = (Array.isArray(recipients) ? recipients : [recipients]).filter(Boolean);
 
   // Strip out large embedded HTML from the body — only keep the custom message portion
@@ -34,6 +35,7 @@ async function sendViaResend({ recipients, subject, body, attachment_url, attach
   const payload = {
     from: `${fromName || 'Tri Coast Renovations'} <noreply@tricoast-os.com>`,
     to: validRecipients,
+    ...(cc && cc.length ? { cc } : {}),
     reply_to: replyTo,
     subject,
     html: emailHtml,
@@ -92,7 +94,7 @@ Deno.serve(async (req) => {
         }
       } catch (_) {}
     }
-    await sendViaResend({ recipients, subject, body, attachment_url, attachment_name, fromName: displayName, replyTo: buildReplyTo('quote', quote_id, user.email) || user.email, consultantName, consultantPhone });
+    await sendViaResend({ recipients, subject, body, attachment_url, attachment_name, fromName: displayName, replyTo: buildReplyTo('quote', quote_id, user.email) || user.email, consultantName, consultantPhone, cc: buildSenderCc(user.email, validRecipients) });
 
     await base44.asServiceRole.entities.EmailLog.create({
       type: 'quote',

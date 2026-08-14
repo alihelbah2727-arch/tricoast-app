@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { Resend } from 'npm:resend@4.0.0';
 import { secrets } from 'base44:runtime';
 import { buildReplyTo } from '../../shared/replyToAddress.ts';
+import { buildSenderCc } from '../../shared/ccHelpers.ts';
 
 export default async function(req) {
   try {
@@ -23,7 +24,7 @@ export default async function(req) {
     const { data, error } = await resend.emails.send({
       from,
       to: recipients,
-      cc: ccList.length ? ccList : undefined,
+      cc: buildSenderCc(user.email, recipients, ccList),
       reply_to: buildReplyTo('rm', '', user.email) || user.email,
       subject,
       html: htmlBody,

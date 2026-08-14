@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { buildReplyTo } from '../../shared/replyToAddress.ts';
+import { buildSenderCc } from '../../shared/ccHelpers.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -20,7 +21,7 @@ Deno.serve(async (req) => {
     const emailPayload: Record<string, unknown> = {
       from: `${from_name || 'Tri Coast OS'} <noreply@tricoast-os.com>`,
       to: recipients,
-      ...(cc && cc.length > 0 ? { cc } : {}),
+      cc: buildSenderCc(sent_by_email, recipients, cc),
       ...(sent_by_email && sent_by_email.includes('@')
         ? { reply_to: buildReplyTo('g', '', sent_by_email) || sent_by_email }
         : {}),

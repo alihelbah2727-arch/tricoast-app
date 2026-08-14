@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { buildReplyTo } from '../../shared/replyToAddress.ts';
 import { escapeHtml, toBase64, htmlToPdfBase64 } from '../../shared/pdfEmail.ts';
+import { buildSenderCc } from '../../shared/ccHelpers.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
@@ -151,6 +152,7 @@ ${scopeGroupsHtml}${materialsHtml}
     const resendPayload = {
       from: `${user.full_name ? user.full_name.replace(/[._]/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).trim() : 'Tri Coast Renovations'} <noreply@tricoast-os.com>`,
       to: [toEmail],
+      cc: buildSenderCc(user.email, [toEmail]),
       reply_to: buildReplyTo('quote', quoteId, user.email) || user.email,
       subject: `${tradeTitle} – ${quote.quote_number || quoteId}`,
       html: emailBody,
@@ -247,6 +249,7 @@ ${scopeGroupsHtml}${materialsHtml}
             body: JSON.stringify({
               from: 'Tri Coast Renovations <noreply@tricoast-os.com>',
               to: [toEmail],
+              cc: buildSenderCc(user.email, [toEmail]),
               reply_to: buildReplyTo('quote', quoteId, user.email) || user.email,
               subject: `Rough Materials List — ${quote.quote_number} ${trade} Scope (${quote.customer_name || ''})`,
               html: rmEmailBody,
