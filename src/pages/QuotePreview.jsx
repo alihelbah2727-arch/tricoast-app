@@ -1398,6 +1398,15 @@ export default function QuotePreview() {
           <div className="bg-white rounded-xl border shadow-sm p-5">
             <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
               <Eye className="w-4 h-4 text-primary" /> Quote Views ({quoteViews.length})
+              {quote?.customer_signature ? (
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                  <Check className="w-3 h-3" /> Customer signed
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
+                  Not signed yet
+                </span>
+              )}
             </h3>
             <div className="space-y-2">
               {quoteViews.map((view) => {
@@ -1411,7 +1420,14 @@ export default function QuotePreview() {
                 const duration = formatDuration(view.duration_seconds);
                 return (
                   <div key={view.id} className="flex items-center justify-between text-xs bg-muted/30 rounded-lg px-3 py-2 gap-2">
-                    <span className="font-medium text-foreground">{view.viewer_name || view.viewer_email}</span>
+                    <span className="font-medium text-foreground inline-flex items-center gap-1.5">
+                      {view.viewer_name || view.viewer_email}
+                      {view.view_type === 'contract' && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded-full">
+                          <FileSignature className="w-3 h-3" /> Contract
+                        </span>
+                      )}
+                    </span>
                     <span className="text-muted-foreground">{view.viewer_email}</span>
                     <span className="text-muted-foreground">{view.view_start ? format(new Date(view.view_start), 'MMM d, yyyy h:mm a') : view.created_date ? format(new Date(view.created_date), 'MMM d, yyyy h:mm a') : ''}</span>
                     {duration && (

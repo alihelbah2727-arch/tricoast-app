@@ -1,7 +1,7 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Eye, Clock, AlertTriangle } from 'lucide-react';
+import { Eye, Clock, AlertTriangle, CheckCircle2, FileSignature } from 'lucide-react';
 import { format, differenceInHours } from 'date-fns';
 
 const COLD_THRESHOLD_HOURS = 48;
@@ -27,6 +27,13 @@ export default function QuoteEngagementWidget({ quoteId, quoteStatus, quoteSentD
     queryFn: () => base44.entities.QuoteView.filter({ quote_id: quoteId }),
     enabled: !!quoteId,
   });
+
+  const { data: quoteData } = useQuery({
+    queryKey: ['engagementQuote', quoteId],
+    queryFn: () => base44.entities.Quote.filter({ id: quoteId }),
+    enabled: !!quoteId,
+  });
+  const isSigned = !!(quoteData?.[0]?.customer_signature);
 
   if (isLoading) return null;
   if (views.length === 0 && quoteStatus !== 'Sent') return null;
@@ -93,6 +100,21 @@ export default function QuoteEngagementWidget({ quoteId, quoteStatus, quoteSentD
           <span className="text-xs font-medium">{format(new Date(lastView.view_start), 'MMM d, h:mm a')}</span>
         </div>
       )}
+
+      {/* Signed status */}
+      <div className="flex items-center gap-1.5">
+        {isSigned ? (
+          <>
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+            <span className="text-xs font-semibold text-emerald-700">Contract signed</span>
+          </>
+        ) : (
+          <>
+            <FileSignature className="w-3.5 h-3.5 text-muted-foreground opacity-70" />
+            <span className="text-xs text-muted-foreground">Not signed yet</span>
+          </>
+        )}
+      </div>
 
       {/* Engagement temp / alert */}
       {isCold && (
