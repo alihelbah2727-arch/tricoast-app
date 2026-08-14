@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Settings, Plus, Trash2, GripVertical, Save, DollarSign, List, Wrench, RefreshCw, Store, Shield, Bot, GitCompare, Percent } from 'lucide-react';
+import { Settings, Plus, Trash2, GripVertical, Save, DollarSign, List, Wrench, RefreshCw, Store, Shield, Bot, GitCompare, Percent, CalendarClock } from 'lucide-react';
 import { toast } from 'sonner';
 import FinancialSettings from '@/components/settings/FinancialSettings';
 import SoftwareUpdatePanel from '@/components/settings/SoftwareUpdatePanel';
@@ -19,6 +19,7 @@ import IsmRecipientsSettings from '@/components/settings/IsmRecipientsSettings';
 import NotificationCCSettings from '@/components/settings/NotificationCCSettings';
 import { Link, useSearchParams } from 'react-router-dom';
 import TaxRateSettings from '@/pages/TaxRateSettings';
+import SchedulingTemplates from '@/pages/SchedulingTemplates';
 
 const TABS = [
   { id: 'reno', label: 'Renovation Types', icon: List },
@@ -26,6 +27,7 @@ const TABS = [
   { id: 'taxes', label: 'Tax Rates', icon: Percent },
   { id: 'catalog', label: 'Service Catalog', icon: Wrench },
   { id: 'stores', label: 'Store Catalog', icon: Store },
+  { id: 'scheduling', label: 'Scheduling Templates', icon: CalendarClock },
   { id: 'notifications', label: 'Notifications', icon: Settings },
   { id: 'competing', label: 'Quote Comparison', icon: GitCompare },
   { id: 'security', label: 'Security', icon: Shield },
@@ -201,6 +203,7 @@ export default function SettingsPage() {
       {activeTab === 'taxes' && <TaxRateSettings />}
       {activeTab === 'catalog' && <ServiceCatalogSettings />}
       {activeTab === 'stores' && <StoreCatalogSettings />}
+      {activeTab === 'scheduling' && <SchedulingTemplates />}
       {activeTab === 'notifications' && (
         <div className="space-y-8">
           <NotificationCCSettings />
