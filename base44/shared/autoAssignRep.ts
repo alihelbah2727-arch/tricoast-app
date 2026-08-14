@@ -138,13 +138,33 @@ export async function autoAssignRep(
       if (typeOk) {
         const reps: string[] = (Array.isArray(store.representative_emails) ? store.representative_emails : []).filter(Boolean);
         if (reps.length > 0) {
-          const recentForStore = recentLeads.find(
-            (l: any) =>
-              l.assigned_to_email &&
-              String(l.store_number) === String(ctx.store_number)
-          );
-          const chosen = roundRobin(reps, recentForStore?.assigned_to_email || null);
-          if (chosen) {
+          // Equal distribution among all reps assigned to this store: pick the
+          // eligible rep with the fewest leads from this store, breaking ties by
+          // whoever has the oldest (or no) most-recent store assignment.
+          const storeCount: Record<string, number> = {};
+          const lastAt: Record<string, number> = {};
+          for (const e of reps) {
+            storeCount[norm(e)] = 0;
+            lastAt[norm(e)] = -Infinity;
+          }
+          for (const l of recentLeads) {
+            if (!l.assigned_to_email) continue;
+            if (String(l.store_number) !== String(ctx.store_number)) continue;
+            const k = norm(l.assigned_to_email);
+            if (k in storeCount) {
+              storeCount[k]++;
+              const ts = l.created_date ? new Date(l.created_date).getTime() : 0;
+              if (ts > lastAt[k]) lastAt[k] = ts;
+            }
+          }
+          const avail = reps.filter(eligible);
+          if (avail.length > 0) {
+            avail.sort((a, b) => {
+              const ka = norm(a), kb = norm(b);
+              if (storeCount[ka] !== storeCount[kb]) return storeCount[ka] - storeCount[kb];
+              return lastAt[ka] - lastAt[kb];
+            });
+            const chosen = avail[0];
             return {
               rep_email: chosen,
               rep_name: nameByEmail(chosen) || (Array.isArray(store.rep_names) ? store.rep_names[reps.indexOf(chosen)] || '' : ''),
