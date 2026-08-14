@@ -46,19 +46,29 @@ export default function QuoteComments({ quoteId }) {
         message: msg,
         mentioned_emails: mentionedEmails,
       });
-      // Create notifications for mentioned users
+      // Notify every participant in this discussion (prior commenters + anyone @mentioned),
+      // excluding the current author. @mentions use the 'mention' type; other participants
+      // get a 'comment' notification so they see new activity in the bell.
+      const participants = new Set(
+        comments.filter(c => c.author_email && c.author_email !== user.email).map(c => c.author_email)
+      );
       for (const email of mentionedEmails) {
-        if (email !== user.email) {
-          await base44.entities.Notification.create({
-            user_email: email,
-            quote_id: quoteId,
-            type: 'mention',
-            mentioned_by_email: user.email,
-            mentioned_by_name: user.full_name || user.email,
-            message: msg.slice(0, 200),
-            read: false,
-          });
-        }
+        if (email !== user.email) participants.add(email);
+      }
+      const isMention = (email) => mentionedEmails.includes(email);
+      const authorName = user.full_name || user.email;
+      for (const email of participants) {
+        await base44.entities.Notification.create({
+          user_email: email,
+          quote_id: quoteId,
+          type: isMention(email) ? 'mention' : 'comment',
+          mentioned_by_email: user.email,
+          mentioned_by_name: authorName,
+          message: isMention(email)
+            ? msg.slice(0, 200)
+            : `${authorName} commented: ${msg.slice(0, 150)}`,
+          read: false,
+        });
       }
       return comment;
     },

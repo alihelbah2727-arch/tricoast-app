@@ -28,20 +28,21 @@
         "rejected",
         "po_message",
         "scheduling",
-        "mention"
+        "mention",
+        "comment"
       ],
-      "description": "Type of notification ('mention' = someone @mentioned this user in a comment)"
+      "description": "Type of notification ('mention' = someone @mentioned this user in a comment; 'comment' = a new internal discussion comment on a job this user has participated in)"
     },
     "message": {
       "type": "string"
     },
     "mentioned_by_email": {
       "type": "string",
-      "description": "Email of the user who created the mention (mention type only)"
+      "description": "Email of the user who created the mention or comment"
     },
     "mentioned_by_name": {
       "type": "string",
-      "description": "Display name of the user who created the mention (mention type only)"
+      "description": "Display name of the user who created the mention or comment"
     },
     "read": {
       "type": "boolean",

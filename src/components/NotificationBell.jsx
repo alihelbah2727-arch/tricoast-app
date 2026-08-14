@@ -17,6 +17,7 @@ const typeStyles = {
   po_message: 'bg-blue-50 text-blue-700',
   scheduling: 'bg-purple-50 text-purple-700',
   mention: 'bg-violet-50 text-violet-700',
+  comment: 'bg-teal-50 text-teal-700',
 };
 
 const typeLabel = {
@@ -26,6 +27,7 @@ const typeLabel = {
   po_message: 'PO',
   scheduling: 'Scheduling',
   mention: 'Mention',
+  comment: 'Comment',
 };
 
 // Subtle two-note chime via Web Audio API (no asset files needed)
