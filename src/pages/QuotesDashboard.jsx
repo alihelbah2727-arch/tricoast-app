@@ -207,15 +207,16 @@ export default function QuotesDashboard() {
         const { id: mid, created_date: mcd, updated_date: mud, created_by: mcb, ...mRest } = m;
         await base44.entities.MaterialLineItem.create({ ...mRest, quote_id: newQuote.id });
       }
-      // Return parent services along with the new quote so we can show the credit dialog
-      return { newQuote, parentServices: services };
+      // Return parent services + materials so we can show the credit dialog
+      return { newQuote, parentServices: services, parentMaterials: materials };
     },
-    onSuccess: ({ newQuote, parentServices }) => {
+    onSuccess: ({ newQuote, parentServices, parentMaterials }) => {
       queryClient.invalidateQueries({ queryKey: ['quotes'] });
       const billableServices = parentServices.filter(s => s.line_item_name && !s.is_optional && (s.unit_price || 0) > 0);
-      if (billableServices.length > 0) {
+      const billableMaterials = (parentMaterials || []).filter(m => m.material && (m.unit_price || 0) > 0);
+      if (billableServices.length > 0 || billableMaterials.length > 0) {
         setSelectedCreditIds(new Set());
-        setCreditBackDialog({ newQuoteId: newQuote.id, parentServices: billableServices });
+        setCreditBackDialog({ newQuoteId: newQuote.id, parentServices: billableServices, parentMaterials: billableMaterials });
       } else {
         navigate(`/quote/${newQuote.id}`);
       }
@@ -583,18 +584,15 @@ export default function QuotesDashboard() {
               Select any line items to credit back to the customer on this add-on contract. Credits will be added as negative amounts.
             </p>
             <div className="border rounded-lg flex-1 overflow-y-auto divide-y">
-              {creditBackDialog?.parentServices.map(s => {
-                const checked = selectedCreditIds.has(s.id);
+              {creditBackDialog?.parentServices?.map(s => {
+                const key = `s:${s.id}`;
+                const checked = selectedCreditIds.has(key);
                 return (
-                  <label key={s.id} className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/40 cursor-pointer w-full overflow-hidden">
+                  <label key={key} className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/40 cursor-pointer w-full overflow-hidden">
                     <Checkbox
                       checked={checked}
                       onCheckedChange={val => {
-                        setSelectedCreditIds(prev => {
-                          const next = new Set(prev);
-                          val ? next.add(s.id) : next.delete(s.id);
-                          return next;
-                        });
+                        setSelectedCreditIds(prev => { const next = new Set(prev); val ? next.add(key) : next.delete(key); return next; });
                       }}
                     />
                     <div className="flex-1 min-w-0">
@@ -603,6 +601,31 @@ export default function QuotesDashboard() {
                     </div>
                     <div className="text-xs font-semibold text-right shrink-0 text-red-600 min-w-[70px]">
                       −${(s.unit_price * (s.quantity || 1)).toFixed(2)}
+                    </div>
+                  </label>
+                );
+              })}
+              {creditBackDialog?.parentMaterials?.map(m => {
+                const key = `m:${m.id}`;
+                const checked = selectedCreditIds.has(key);
+                const amount = (m.unit_price || 0) * (m.quantity || 1);
+                return (
+                  <label key={key} className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/40 cursor-pointer w-full overflow-hidden">
+                    <Checkbox
+                      checked={checked}
+                      onCheckedChange={val => {
+                        setSelectedCreditIds(prev => { const next = new Set(prev); val ? next.add(key) : next.delete(key); return next; });
+                      }}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="text-xs font-medium truncate flex items-center gap-1.5">
+                        {m.material}
+                        <span className="text-[9px] uppercase tracking-wide px-1 py-0.5 rounded bg-blue-50 text-blue-600 border border-blue-100">Material</span>
+                      </div>
+                      {m.description && <div className="text-[10px] text-muted-foreground truncate">{m.description}</div>}
+                    </div>
+                    <div className="text-xs font-semibold text-right shrink-0 text-red-600 min-w-[70px]">
+                      −${Math.abs(amount).toFixed(2)}
                     </div>
                   </label>
                 );
@@ -633,15 +656,15 @@ export default function QuotesDashboard() {
             <button
               disabled={selectedCreditIds.size === 0 || addOnMutation.isPending}
               onClick={async () => {
-                const { newQuoteId, parentServices } = creditBackDialog;
+                const { newQuoteId, parentServices, parentMaterials } = creditBackDialog;
                 // Clear all copied line items first
                 await Promise.all([
                   base44.entities.ServiceLineItem.deleteMany({ quote_id: newQuoteId }),
                   base44.entities.MaterialLineItem.deleteMany({ quote_id: newQuoteId }),
                 ]);
-                // Add only the selected items as negative credits
-                const toCredit = parentServices.filter(s => selectedCreditIds.has(s.id));
-                for (const s of toCredit) {
+                // Add selected services as negative credits
+                const toCreditServices = parentServices.filter(s => selectedCreditIds.has(`s:${s.id}`));
+                for (const s of toCreditServices) {
                   const { id: sid, created_date, updated_date, created_by, ...sRest } = s;
                   await base44.entities.ServiceLineItem.create({
                     ...sRest,
@@ -651,6 +674,21 @@ export default function QuotesDashboard() {
                     line_item_name: `CREDIT — ${s.line_item_name}`,
                     is_custom: true,
                     approval_status: 'N/A',
+                  });
+                }
+                // Add selected materials as negative credits
+                const toCreditMaterials = (parentMaterials || []).filter(m => selectedCreditIds.has(`m:${m.id}`));
+                for (const m of toCreditMaterials) {
+                  const { id: mid, created_date, updated_date, created_by, ...mRest } = m;
+                  await base44.entities.MaterialLineItem.create({
+                    ...mRest,
+                    quote_id: newQuoteId,
+                    unit_price: -(m.unit_price || 0),
+                    retail: -(m.retail || 0),
+                    total_allowance: -(m.total_allowance || 0),
+                    price_per_unit_sold: -(m.price_per_unit_sold || 0),
+                    material: `CREDIT — ${m.material}`,
+                    is_required: false,
                   });
                 }
                 setCreditBackDialog(null);
