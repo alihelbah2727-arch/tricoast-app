@@ -1,9 +1,10 @@
 import React, { useState, useRef } from 'react';
-import { Save, Eye, ArrowLeft, Loader2, Calculator, GitBranch, FileText, MessageSquare, Package, FileDown, CheckCircle2, BellRing, ClipboardList, EyeOff, Pencil, Check, X, UserCircle } from 'lucide-react';
+import { Save, Eye, ArrowLeft, Loader2, Calculator, GitBranch, FileText, MessageSquare, Package, FileDown, CheckCircle2, BellRing, ClipboardList, EyeOff, Pencil, Check, X, UserCircle, History } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import StatusPill from '@/components/StatusPill';
+import JobActivityDrawer from '@/components/quote/JobActivityDrawer';
 
 export default function QuoteHeader({
   quote,
@@ -35,6 +36,7 @@ export default function QuoteHeader({
 }) {
   const [editingLabel, setEditingLabel] = useState(false);
   const [labelValue, setLabelValue] = useState('');
+  const [activityOpen, setActivityOpen] = useState(false);
   const inputRef = useRef(null);
 
   const startEdit = () => {
@@ -151,6 +153,9 @@ export default function QuoteHeader({
             <Button variant="outline" onClick={() => onOpenComments(quote.id, `Quote ${quote.quote_number}`)} className="gap-2">
               <MessageSquare className="w-4 h-4" /> Comments
             </Button>
+            <Button variant="outline" onClick={() => setActivityOpen(true)} className="gap-2" title="Full job activity timeline">
+              <History className="w-4 h-4" /> Activity
+            </Button>
             <Button variant="outline" onClick={onExportCSV} className="gap-2">
               <FileDown className="w-4 h-4" /> Export CSV
             </Button>
@@ -192,6 +197,9 @@ export default function QuoteHeader({
           </div>
         )}
       </div>
+      {!isNew && (
+        <JobActivityDrawer quoteId={quote.id} quote={quote} open={activityOpen} onOpenChange={setActivityOpen} />
+      )}
     </div>
   );
 }
