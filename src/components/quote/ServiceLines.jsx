@@ -13,6 +13,7 @@ import ApprovalPill from '@/components/ApprovalPill';
 import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 import { regionMatches } from '@/lib/regionUtils';
 import { toast } from 'sonner';
+import LineItemWordingHover from '@/components/quote/LineItemWordingHover';
 
 const ALL_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 const ALL_CATEGORIES = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Custom'];
@@ -1053,9 +1054,11 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  {readOnly ? <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>
-                    : item.is_custom ? <Input className="h-7 text-xs" defaultValue={item.line_item_name} key={`name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
-                    : <LineItemSearch item={item} idx={idx} />}
+                  <LineItemWordingHover item={item}>
+                    {readOnly ? <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>
+                      : item.is_custom ? <Input className="h-7 text-xs" defaultValue={item.line_item_name} key={`name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
+                      : <LineItemSearch item={item} idx={idx} />}
+                  </LineItemWordingHover>
                 </div>
                 <div className="w-12 shrink-0">
                   <Input type="number" min="1" className="h-7 text-xs text-center px-1" value={item.quantity} onChange={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} />
@@ -1092,9 +1095,11 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                     </div>
                     <div>
                       <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Line Item</label>
-                      {readOnly ? <div className="h-8 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>
-                        : item.is_custom ? <Input className="h-8 text-xs" defaultValue={item.line_item_name} key={`mob-name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
-                        : <LineItemSearch item={item} idx={idx} />}
+                      <LineItemWordingHover item={item}>
+                        {readOnly ? <div className="h-8 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>
+                          : item.is_custom ? <Input className="h-8 text-xs" defaultValue={item.line_item_name} key={`mob-name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
+                          : <LineItemSearch item={item} idx={idx} />}
+                      </LineItemWordingHover>
                     </div>
                     <div className={`grid gap-2 ${!hidePrices ? 'grid-cols-3' : 'grid-cols-1'}`}>
                       <div>
@@ -1325,9 +1330,11 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                           : <Select value={item.service_type || ''} onValueChange={v => updateRow(idx, 'service_type', v)}><SelectTrigger className="h-7 text-xs"><SelectValue placeholder="Service" /></SelectTrigger><SelectContent>{availableServiceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}</SelectContent></Select>}
                       </div>
                       <div className="flex-1 min-w-0">
-                        {readOnly ? <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>
-                          : item.is_custom ? <Input className="h-7 text-xs" defaultValue={item.line_item_name} key={`opt-name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
-                          : <LineItemSearch item={item} idx={idx} />}
+                        <LineItemWordingHover item={item}>
+                          {readOnly ? <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>
+                            : item.is_custom ? <Input className="h-7 text-xs" defaultValue={item.line_item_name} key={`opt-name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
+                            : <LineItemSearch item={item} idx={idx} />}
+                        </LineItemWordingHover>
                       </div>
                       <div className="w-12 shrink-0"><Input type="number" min="1" className="h-7 text-xs text-center px-1" value={item.quantity} onChange={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} /></div>
                       {!hidePrices && <div className="w-20 shrink-0 text-right">{item.is_custom && !readOnly ? <Input type="number" min="0" step="0.01" className="h-7 text-xs text-right px-1" value={item.unit_price || 0} onChange={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)} /> : <span className="text-xs font-medium">${(item.unit_price || 0).toFixed(2)}</span>}</div>}
@@ -1350,9 +1357,11 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                           </div>
                           <div>
                             <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Line Item</label>
-                            {readOnly ? <div className="h-8 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>
-                              : item.is_custom ? <Input className="h-8 text-xs" defaultValue={item.line_item_name} key={`mob-opt-name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
-                              : <LineItemSearch item={item} idx={idx} />}
+                            <LineItemWordingHover item={item}>
+                              {readOnly ? <div className="h-8 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>
+                                : item.is_custom ? <Input className="h-8 text-xs" defaultValue={item.line_item_name} key={`mob-opt-name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
+                                : <LineItemSearch item={item} idx={idx} />}
+                            </LineItemWordingHover>
                           </div>
                           <div className={`grid gap-2 ${!hidePrices ? 'grid-cols-3' : 'grid-cols-1'}`}>
                             <div>
