@@ -326,9 +326,11 @@ export default function Leads() {
     if (!lead?.email) return;
     window.location.href = `mailto:${lead.email}`;
   };
+  // After the quick "Log Call" popover logs the phone_call activity in place
+  // (same as Action Items & Activities), refresh the activity-driven banners.
   const handleQuickLogCall = (lead) => {
-    setSelectedLeadInitialTab('log');
-    setSelectedLeadId(lead?.id || null);
+    queryClient.invalidateQueries({ queryKey: ['lead-activities-for-flag'] });
+    queryClient.invalidateQueries({ queryKey: ['upcomingActivities'] });
   };
   const handleQuickCreateQuote = async (lead) => {
     try {
