@@ -43,7 +43,6 @@ export default function QuoteEngagementDashboard() {
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterEngagement, setFilterEngagement] = useState('all');
-  const [filterType, setFilterType] = useState('all');
   const [sortCol, setSortCol] = useState('lastView');
   const [sortDir, setSortDir] = useState('desc');
   const [viewLead, setViewLead] = useState(null);
@@ -204,10 +203,6 @@ export default function QuoteEngagementDashboard() {
       if (filterEngagement === 'unopened' && q.viewCount > 0) return false;
       if (filterEngagement === 'multi' && !q.isMultiSession) return false;
       if (filterEngagement === 'hot' && q.leadTemp !== 'hot') return false;
-      if (filterType === 'quote' && q.quoteViewCount === 0) return false;
-      if (filterType === 'contract' && q.contractViewCount === 0) return false;
-      if (filterType === 'signed' && !q.customer_signature) return false;
-      if (filterType === 'unsigned' && q.customer_signature) return false;
       return true;
     });
 
@@ -236,9 +231,9 @@ export default function QuoteEngagementDashboard() {
     });
 
     return result;
-  }, [quoteStats, search, filterStatus, filterEngagement, filterType, sortCol, sortDir]);
+  }, [quoteStats, search, filterStatus, filterEngagement, sortCol, sortDir]);
 
-  const hasFilters = search || filterStatus !== 'all' || filterEngagement !== 'all' || filterType !== 'all';
+  const hasFilters = search || filterStatus !== 'all' || filterEngagement !== 'all';
   const isLoading = quotesLoading || viewsLoading;
 
   const thClass = "text-left px-3 py-2 text-xs font-semibold text-muted-foreground cursor-pointer select-none hover:text-foreground";
@@ -432,20 +427,8 @@ export default function QuoteEngagementDashboard() {
                     <SelectItem value="multi">🔁 Multi-Session</SelectItem>
                   </SelectContent>
                 </Select>
-                <Select value={filterType} onValueChange={setFilterType}>
-                  <SelectTrigger className="h-8 text-xs w-40">
-                    <SelectValue placeholder="Type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Quotes & Contracts</SelectItem>
-                    <SelectItem value="quote">Has Quote Views</SelectItem>
-                    <SelectItem value="contract">Has Contract Views</SelectItem>
-                    <SelectItem value="signed">Signed Contract</SelectItem>
-                    <SelectItem value="unsigned">Unsigned Contract</SelectItem>
-                  </SelectContent>
-                </Select>
                 {hasFilters && (
-                  <Button variant="ghost" size="sm" className="h-8 px-2 text-xs gap-1" onClick={() => { setSearch(''); setFilterStatus('all'); setFilterEngagement('all'); setFilterType('all'); }}>
+                  <Button variant="ghost" size="sm" className="h-8 px-2 text-xs gap-1" onClick={() => { setSearch(''); setFilterStatus('all'); setFilterEngagement('all'); }}>
                     <X className="w-3 h-3" /> Clear
                   </Button>
                 )}
