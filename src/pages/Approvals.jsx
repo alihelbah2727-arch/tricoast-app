@@ -215,6 +215,18 @@ export default function Approvals() {
 
   const getQuoteInfo = (quoteId) => quotes.find(q => q.id === quoteId);
 
+  // Sales rep display: prefer the quote's rep name; fall back to a real email
+  // (ignoring system service accounts like service+…@no-reply.base44.com) and
+  // finally the line's own creator email if it's a real person.
+  const repDisplay = (qInfo, line) => {
+    if (qInfo?.sales_rep_name) return qInfo.sales_rep_name;
+    const candidates = [qInfo?.sales_rep_email, line.created_by];
+    for (const c of candidates) {
+      if (c && !/no-reply|service\+/i.test(c)) return c;
+    }
+    return '—';
+  };
+
   const filtered = allLines.filter(line => {
     if (line.approval_status === 'N/A') return false;
     const matchFilter = filter === 'All' || line.approval_status === filter;
@@ -484,7 +496,7 @@ export default function Approvals() {
                                 <div className="text-xs text-muted-foreground">{line.description}</div>
                               </td>
                               <td className="px-4 py-3 text-sm w-32">{qInfo?.customer_name || '—'}</td>
-                              <td className="px-4 py-3 text-sm w-32">{qInfo?.sales_rep_name || line.created_by}</td>
+                              <td className="px-4 py-3 text-sm w-32">{repDisplay(qInfo, line)}</td>
                               <td className="px-4 py-3 text-sm text-right font-medium w-28">{formatCurrency(line.unit_price)}</td>
                               <td className="px-4 py-3 text-center w-24"><ApprovalPill status={line.approval_status} /></td>
                               <td className="px-4 py-3 text-sm text-muted-foreground w-28">
@@ -548,7 +560,7 @@ export default function Approvals() {
                           </div>
                           <div>
                             <p className="text-muted-foreground">Sales Rep</p>
-                            <p className="font-medium">{qInfo?.sales_rep_name || line.created_by}</p>
+                            <p className="font-medium">{repDisplay(qInfo, line)}</p>
                           </div>
                           <div>
                             <p className="text-muted-foreground">Unit Price</p>
