@@ -14,6 +14,8 @@ import SoldJobsProgress from '@/components/dashboard/SoldJobsProgress';
 import DashboardHero from '@/components/dashboard/DashboardHero';
 import RevenueTrendChart from '@/components/dashboard/RevenueTrendChart';
 import LeadStatusVisual from '@/components/dashboard/LeadStatusVisual';
+import DashboardPipelineView from '@/components/dashboard/DashboardPipelineView';
+import DashboardCalendarView from '@/components/dashboard/DashboardCalendarView';
 
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format, subDays } from 'date-fns';
@@ -86,6 +88,7 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const [soldDrilldownOpen, setSoldDrilldownOpen] = useState(false);
   const [approvalsDrilldownOpen, setApprovalsDrilldownOpen] = useState(false);
+  const [view, setView] = useState('today');
   const [dateRange, setDateRange] = useState('mtd');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -175,6 +178,14 @@ export default function Dashboard() {
     queryKey: ['approvals-home-kpi'],
     queryFn: () => base44.entities.Quote.filter({ approval_status: 'pending_approval' }, '-created_date', 100),
     enabled: !!user && (isAdmin || isSalesManager),
+    staleTime: 60000,
+  });
+
+  // Unread in-app notifications (mentions / approvals) for the notification chip
+  const { data: unreadNotifications = [] } = useQuery({
+    queryKey: ['dashboard-unread-notifications', user?.email],
+    queryFn: () => base44.entities.Notification.filter({ user_email: user.email, read: false }, '-created_date', 100),
+    enabled: !!user?.email,
     staleTime: 60000,
   });
 
@@ -379,6 +390,26 @@ export default function Dashboard() {
   const orderedPOs = useMemo(() => purchaseOrdersInDate.filter(mo => mo.po_status === 'Ordered'), [purchaseOrdersInDate]);
   const poTotalValue = useMemo(() => purchaseOrdersInDate.reduce((s, mo) => s + (mo.total_amount || 0), 0), [purchaseOrdersInDate]);
 
+  // Header View toggle + notification chip data
+  const pendingApprovalsCount = (isAdmin || isSalesManager) ? approvals.length : isSalesRep ? repPendingApprovals.length : 0;
+  const totalAlerts = pendingApprovalsCount + unreadNotifications.length;
+  const handleNotificationClick = () => {
+    if (isAdmin || isSalesManager) setApprovalsDrilldownOpen(true);
+    else navigate('/quotes');
+  };
+  const pipelineQuotes = isSalesRep
+    ? repQuotes.filter(q => ['New', 'Pending', 'Sent'].includes(q.status))
+    : regionFilter(pendingQuotes);
+  const pipelineValue = useMemo(() => pipelineQuotes.reduce((s, q) => s + (q.total || 0), 0), [pipelineQuotes]);
+  const pipelineProjected = useMemo(() => {
+    if (isSalesRep) {
+      const denom = repSoldQuotes.length + pipelineQuotes.length;
+      const closeRate = denom > 0 ? repSoldQuotes.length / denom : 0;
+      return Math.round(pipelineValue * closeRate);
+    }
+    return projectedRevenue;
+  }, [isSalesRep, repSoldQuotes, pipelineQuotes, pipelineValue, projectedRevenue]);
+
   return (
     <div className="space-y-8">
       <DashboardHero
@@ -391,8 +422,14 @@ export default function Dashboard() {
         endDate={endDate}
         setEndDate={setEndDate}
         managerRegion={isSalesManager ? managerRegion : null}
+        view={view}
+        setView={setView}
+        pendingCount={pendingApprovalsCount}
+        notificationsCount={unreadNotifications.length}
+        onNotificationClick={totalAlerts > 0 ? handleNotificationClick : undefined}
       />
 
+      {view === 'today' && (<>
       {/* Executive KPIs — Admin only (not scheduling) */}
       {isAdmin && !isEstimator && (
         <section>
@@ -745,6 +782,22 @@ export default function Dashboard() {
       {/* Job Progress — consultants see only their own sold jobs */}
       {isSalesRep && repFilteredSold.length > 0 && (
         <SoldJobsProgress soldQuotes={repFilteredSold} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} materialsArrivedByQuote={materialsArrivedByQuote} />
+      )}
+      </>)}
+
+      {view === 'pipeline' && (
+        <DashboardPipelineView
+          quotes={pipelineQuotes}
+          projectedRevenue={pipelineProjected}
+          pipelineValue={pipelineValue}
+          pendingApprovals={pendingApprovalsCount}
+        />
+      )}
+      {view === 'calendar' && (
+        <DashboardCalendarView
+          soldQuotes={isSalesRep ? repFilteredSold : regionFilter(soldQuotes)}
+          leads={isSalesRep ? repLeads : regionFilter(activeLeads)}
+        />
       )}
       {/* Pending Approvals Drilldown */}
       <Sheet open={approvalsDrilldownOpen} onOpenChange={setApprovalsDrilldownOpen}>

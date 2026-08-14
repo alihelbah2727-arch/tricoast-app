@@ -1,8 +1,16 @@
 import React from 'react';
 import { format } from 'date-fns';
+import { BellRing } from 'lucide-react';
 import DateRangeFilter from '@/components/shared/DateRangeFilter';
 
-export default function DashboardHero({ user, showFilter, dateRange, setDateRange, startDate, setStartDate, endDate, setEndDate, managerRegion }) {
+const VIEWS = [
+  { id: 'today', label: 'Today' },
+  { id: 'pipeline', label: 'Pipeline' },
+  { id: 'calendar', label: 'Calendar' },
+];
+
+export default function DashboardHero({ user, showFilter, dateRange, setDateRange, startDate, setStartDate, endDate, setEndDate, managerRegion, view = 'today', setView, pendingCount = 0, notificationsCount = 0, onNotificationClick }) {
+  const totalAlerts = pendingCount + notificationsCount;
   const firstName = (() => {
     if (!user?.full_name) return 'there';
     const first = user.full_name.split(' ')[0].replace(/[._]/g, ' ').trim().split(' ')[0];
@@ -35,18 +43,47 @@ export default function DashboardHero({ user, showFilter, dateRange, setDateRang
             <span className="mt-3 inline-block text-xs font-medium px-2.5 py-1 rounded-full bg-white/10 text-white/90 ring-1 ring-white/20">{managerRegion} Region</span>
           )}
         </div>
-        {showFilter && (
-          <div className="shrink-0 bg-white/95 text-slate-700 rounded-xl px-3 py-2 shadow-sm ring-1 ring-white/40">
-            <DateRangeFilter
-              dateRange={dateRange}
-              setDateRange={setDateRange}
-              startDate={startDate}
-              setStartDate={setStartDate}
-              endDate={endDate}
-              setEndDate={setEndDate}
-            />
+        <div className="shrink-0 flex flex-col gap-3 items-stretch sm:items-end">
+          <div className="flex items-center gap-2 justify-between sm:justify-end">
+            <div className="inline-flex rounded-xl bg-white/10 p-1 ring-1 ring-white/20">
+              {VIEWS.map(v => (
+                <button
+                  key={v.id}
+                  type="button"
+                  onClick={() => setView?.(v.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${view === v.id ? 'bg-primary text-white shadow' : 'text-white/70 hover:text-white'}`}
+                >
+                  {v.label}
+                </button>
+              ))}
+            </div>
+            {onNotificationClick && totalAlerts > 0 ? (
+              <button
+                type="button"
+                onClick={onNotificationClick}
+                title={`${pendingCount} pending approval(s) · ${notificationsCount} unread mention(s)`}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-1.5 ring-1 ring-white/20 text-white hover:bg-white/15 transition"
+              >
+                <BellRing className="w-4 h-4" />
+                <span className="text-xs font-bold">{totalAlerts}</span>
+                {pendingCount > 0 && <span className="text-[10px] font-semibold uppercase tracking-wide text-primary hidden md:inline">·{pendingCount} approvals</span>}
+                {notificationsCount > 0 && <span className="text-[10px] font-semibold uppercase tracking-wide text-white/70 hidden md:inline">·{notificationsCount} mentions</span>}
+              </button>
+            ) : null}
           </div>
-        )}
+          {showFilter && (
+            <div className="bg-white/95 text-slate-700 rounded-xl px-3 py-2 shadow-sm ring-1 ring-white/40">
+              <DateRangeFilter
+                dateRange={dateRange}
+                setDateRange={setDateRange}
+                startDate={startDate}
+                setStartDate={setStartDate}
+                endDate={endDate}
+                setEndDate={setEndDate}
+              />
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
