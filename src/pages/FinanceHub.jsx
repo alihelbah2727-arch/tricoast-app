@@ -3,7 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { 
   DollarSign, BarChart2, FileText, ShieldAlert, HardHat, Search,
   CheckCircle2, AlertTriangle, FileSignature, BookOpen, TrendingUp,
-  CreditCard, Calendar, Clock, ExternalLink, Send, Zap, Users
+  CreditCard, Calendar, Clock, ExternalLink, Send, Zap, Users, MinusCircle
 } from 'lucide-react';
 import Payroll from '@/pages/Payroll';
 import { Card } from '@/components/ui/card';
@@ -17,6 +17,7 @@ import RegionalRevenueChart from '@/components/finance/RegionalRevenueChart';
 import FinanceActionsActivity from '@/components/finance/FinanceActionsActivity';
 import POAuditReport from '@/components/finance/POAuditReport';
 import CreditsAppliedReport, { useCreditsApplied } from '@/components/finance/CreditsAppliedReport';
+import CreditsAppliedSection from '@/components/finance/CreditsAppliedSection';
 
 const FINANCE_HUB_TABS = [
   { id: 'overview', label: 'Overview', icon: BarChart2 },
@@ -26,6 +27,7 @@ const FINANCE_HUB_TABS = [
   { id: 'compliance', label: 'Compliance', icon: ShieldAlert },
   { id: 'reports', label: 'Reports', icon: TrendingUp },
   { id: 'payroll', label: 'Payroll', icon: Users },
+  { id: 'credits', label: 'Credits', icon: MinusCircle },
   { id: 'quotes', label: 'Quotes', icon: FileText },
 ];
 
@@ -639,6 +641,7 @@ export default function FinanceHub() {
     compliance: ComplianceTab,
     reports: ReportsTab,
     payroll: Payroll,
+    credits: CreditsAppliedSection,
   }[activeTab];
 
   return (
@@ -656,6 +659,7 @@ export default function FinanceHub() {
           if (id === 'contracts' && creditsAppliedCount > 0) creditBadge = creditsAppliedCount;
           else if (id === 'compliance' && nonCompliantCount > 0) badge = nonCompliantCount;
           else if (id === 'payments' && overdueCount > 0) badge = overdueCount;
+          else if (id === 'credits' && creditsAppliedCount > 0) badge = creditsAppliedCount;
 
           return (
             <button
