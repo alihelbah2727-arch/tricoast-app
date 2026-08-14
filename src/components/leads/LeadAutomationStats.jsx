@@ -23,15 +23,18 @@ export default function LeadAutomationStats() {
     (u) => (u.role === 'user' || u.role === 'consultant') && u.email
   ).length;
   const storeCount = stores.length;
-  const totalReceived = leads.length;
-  const totalAssigned = leads.filter((l) => l.assigned_to_email).length;
-  const dupGroups = useMemo(() => findDuplicateGroups(leads), [leads]);
+  // Match the Lead Intake / Duplicates tabs: only leads parsed from incoming emails.
+  const EMAIL_PARSED_SOURCES = ['Home Depot', 'Outlook Email', 'Repeat Customer'];
+  const parsedLeads = useMemo(() => leads.filter((l) => EMAIL_PARSED_SOURCES.includes(l.source)), [leads]);
+  const totalReceived = parsedLeads.length;
+  const totalAssigned = parsedLeads.filter((l) => l.assigned_to_email).length;
+  const dupGroups = useMemo(() => findDuplicateGroups(parsedLeads), [parsedLeads]);
   const duplicatesCaught = dupGroups.reduce((sum, g) => sum + g.leads.length, 0);
 
   const cards = [
     { label: 'Reps', value: repCount, icon: Users, tone: 'text-blue-600 bg-blue-50' },
     { label: 'Stores', value: storeCount, icon: Store, tone: 'text-primary bg-orange-50' },
-    { label: 'Leads Received', value: totalReceived, icon: Inbox, tone: 'text-emerald-600 bg-emerald-50' },
+    { label: 'Emails Parsed', value: totalReceived, icon: Inbox, tone: 'text-emerald-600 bg-emerald-50' },
     { label: 'Leads Assigned', value: totalAssigned, icon: UserCheck, tone: 'text-purple-600 bg-purple-50' },
     { label: 'Duplicates Caught', value: duplicatesCaught, icon: Copy, tone: 'text-red-600 bg-red-50' },
   ];
