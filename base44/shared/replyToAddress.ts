@@ -54,10 +54,12 @@ const ID_RE = /^[0-9a-f]{24}$/;
 export function parseInboundAddress(raw?: string | null): InboundMatch | null {
   if (!raw) return null;
   const match = String(raw).match(/<([^>]+)>/);
-  const email = (match ? match[1] : String(raw)).trim().toLowerCase();
-  const suffix = `@${INBOUND_DOMAIN}`;
-  if (!email.endsWith(suffix)) return null;
-  const local = email.slice(0, email.length - suffix.length);
+  const full = (match ? match[1] : String(raw)).trim();
+  const atIdx = full.lastIndexOf('@');
+  if (atIdx < 0) return null;
+  const local = full.slice(0, atIdx);
+  const domain = full.slice(atIdx + 1).toLowerCase();
+  if (domain !== INBOUND_DOMAIN) return null;
   if (!local.startsWith('reply+')) return null;
   const rest = local.slice('reply+'.length);
   const parts = rest.split('.');
