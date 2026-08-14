@@ -99,6 +99,14 @@ export default function SalesRepQuoteSummary({ totals, commission, quote, setQuo
         )}
       </div>
       )}
+      {(totals.netCostVariance || 0) !== 0 && (
+        <div className="flex justify-between items-center pb-3 border-b">
+          <span className="text-sm text-muted-foreground" title="Difference between estimated raw material cost and final customer material pricing (markup less credits)">
+            Net Cost Variance
+          </span>
+          <span className="text-sm font-medium text-emerald-600">{formatCurrency(totals.netCostVariance)}</span>
+        </div>
+      )}
       <div className="flex justify-between items-center pb-4 border-b">
         <span className="text-sm text-muted-foreground">Subtotal (+{['Alberta','Calgary','Edmonton'].includes(quote?.region) ? 'GST' : quote?.region === 'British Columbia' ? 'PST+GST' : 'HST'})</span>
         <span className="text-lg font-semibold">{formatCurrency(totals.subtotal)}</span>
