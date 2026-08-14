@@ -409,9 +409,9 @@ export default function QuotePreview() {
       if (mergedSources.length === 0) {
         // Single quote — flat list
         const items = validMats.map(m => {
-          const effectivePrice = (m.unit_price || 0) > 0 ? m.unit_price : (m.material_allowance || 0);
+          const effectivePrice = (m.unit_price || 0) !== 0 ? m.unit_price : (m.material_allowance || 0);
           const total = effectivePrice * (m.quantity || 1);
-          const label = effectivePrice > 0 ? `(${(m.unit_price || 0) > 0 ? 'unit price' : 'allowance'} ${total.toFixed(2)})` : '';
+          const label = effectivePrice !== 0 ? `(${(m.unit_price || 0) > 0 ? 'unit price' : (m.unit_price || 0) < 0 ? 'credit' : 'allowance'} ${total.toFixed(2)})` : '';
           return `<li>${m.material}${m.description ? ' – ' + m.description : ''}${label ? ' ' + label : ''}</li>`;
         }).join('');
         return `<div style="font-weight:700; margin:12px 0 6px 0;">Allowances</div><ul style="margin:0 0 10px 18px; padding:0;">${items}</ul>`;
@@ -431,9 +431,9 @@ export default function QuotePreview() {
         const chunk = allForType.slice(chunkIndex * chunkSize, (chunkIndex + 1) * chunkSize);
         if (chunk.length === 0) return '';
         const items = chunk.map(m => {
-          const effectivePrice = (m.unit_price || 0) > 0 ? m.unit_price : (m.material_allowance || 0);
+          const effectivePrice = (m.unit_price || 0) !== 0 ? m.unit_price : (m.material_allowance || 0);
           const total = effectivePrice * (m.quantity || 1);
-          const label = effectivePrice > 0 ? `(${(m.unit_price || 0) > 0 ? 'unit price' : 'allowance'} ${total.toFixed(2)})` : '';
+          const label = effectivePrice !== 0 ? `(${(m.unit_price || 0) > 0 ? 'unit price' : (m.unit_price || 0) < 0 ? 'credit' : 'allowance'} ${total.toFixed(2)})` : '';
           return `<li>${m.material}${m.description ? ' – ' + m.description : ''}${label ? ' ' + label : ''}</li>`;
         }).join('');
         return `<div style="font-weight:800; font-size:13px; margin:16px 0 4px 0; padding:4px 8px; background:#f0f0f0; border-left:3px solid #F26522;">${headerLabel} – Allowances</div><ul style="margin:0 0 10px 18px; padding:0;">${items}</ul>`;
@@ -1071,7 +1071,7 @@ export default function QuotePreview() {
                               <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee' }}>{m.material}</td>
                               <td style={{ padding: '8px 12px', fontSize: '11px', color: '#666', borderBottom: '1px solid #eee' }}>{m.description}</td>
                               <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'center', borderBottom: '1px solid #eee' }}>{m.quantity}</td>
-                              <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee' }}>{(m.unit_price || 0) > 0 ? formatCurrency(m.unit_price) : ((m.material_allowance || 0) > 0 ? formatCurrency(m.material_allowance) : '—')}</td>
+                              <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee' }}>{(m.unit_price || 0) !== 0 ? formatCurrency(m.unit_price) : ((m.material_allowance || 0) > 0 ? formatCurrency(m.material_allowance) : '—')}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -1108,7 +1108,7 @@ export default function QuotePreview() {
                                 <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee' }}>{m.material}</td>
                                 <td style={{ padding: '8px 12px', fontSize: '11px', color: '#666', borderBottom: '1px solid #eee' }}>{m.description}</td>
                                 <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'center', borderBottom: '1px solid #eee' }}>{m.quantity}</td>
-                                <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee' }}>{(m.unit_price || 0) > 0 ? formatCurrency(m.unit_price) : ((m.material_allowance || 0) > 0 ? formatCurrency(m.material_allowance) : '—')}</td>
+                                <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee' }}>{(m.unit_price || 0) !== 0 ? formatCurrency(m.unit_price) : ((m.material_allowance || 0) > 0 ? formatCurrency(m.material_allowance) : '—')}</td>
                               </tr>
                             ))}
                           </tbody>
