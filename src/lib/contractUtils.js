@@ -53,28 +53,6 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     </tr>
   ` : '';
 
-  // Material line items — included so credit-back materials consolidate with
-  // service credits into a single change order document.
-  const validMaterials = (materials || []).filter(m => m && m.material);
-  const materialRowsHtml = validMaterials.length > 0 ? `
-    <tr>
-      <td style="border:1px solid #999; padding:4px 6px; background:#f5f5f5; font-weight:bold; font-size:10px;" colspan="4">Materials / Allowances</td>
-    </tr>
-    ${validMaterials.map(m => {
-      const qty = m.quantity || 1;
-      const unit = m.qty_unit && m.qty_unit !== 'Each' ? ` ${m.qty_unit}` : '';
-      const amount = (Number(m.unit_price) || 0) * qty;
-      const skuLabel = m.sku ? ` <span style="font-size:9px; color:#555;">(SKU: ${m.sku})</span>` : '';
-      return `
-        <tr>
-          <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${qty}${unit}</td>
-          <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;" colspan="2">${m.material}${skuLabel}${m.description ? `<br/><span style="font-size:9px; color:#555;">${m.description}</span>` : ''}</td>
-          <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${formatCurrency(amount)}</td>
-        </tr>
-      `;
-    }).join('')}
-  ` : '';
-
   // Empty filler rows
   const emptyRows = Array(Math.max(0, 4 - mainItems.length - (scopeLines.length > 0 ? 1 : 0))).fill(0).map(() =>
     `<tr><td style="border:1px solid #999; padding:10px 6px;">&nbsp;</td><td style="border:1px solid #999;" colspan="2">&nbsp;</td><td style="border:1px solid #999;">&nbsp;</td></tr>`
@@ -180,7 +158,6 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     </tr>
     ${serviceRowsHtml}
     ${scopeLinesHtml}
-    ${materialRowsHtml}
     ${emptyRows}
   </table>
 
