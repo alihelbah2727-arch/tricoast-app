@@ -1,8 +1,10 @@
 import React, { useState, useRef } from 'react';
-import { Save, Eye, ArrowLeft, Loader2, Calculator, GitBranch, FileText, MessageSquare, Package, FileDown, CheckCircle2, BellRing, ClipboardList, EyeOff, Pencil, Check, X, UserCircle, History } from 'lucide-react';
+import { Save, Eye, ArrowLeft, Loader2, Calculator, GitBranch, FileText, MessageSquare, Package, FileDown, CheckCircle2, BellRing, ClipboardList, EyeOff, Pencil, Check, X, UserCircle, History, Link2, FileSignature } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { useToast } from '@/components/ui/use-toast';
 import StatusPill from '@/components/StatusPill';
 import JobActivityDrawer from '@/components/quote/JobActivityDrawer';
 
@@ -38,6 +40,18 @@ export default function QuoteHeader({
   const [labelValue, setLabelValue] = useState('');
   const [activityOpen, setActivityOpen] = useState(false);
   const inputRef = useRef(null);
+  const { toast } = useToast();
+
+  const copyLink = async (kind) => {
+    const path = kind === 'contract' ? `/sign-contract/${quote.id}` : `/public-quote/${quote.id}`;
+    const url = `${window.location.origin}${path}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast({ title: `${kind === 'contract' ? 'Contract' : 'Quote'} link copied`, description: url });
+    } catch {
+      toast({ title: 'Copy failed', description: url, variant: 'destructive' });
+    }
+  };
 
   const startEdit = () => {
     setLabelValue(quote.quote_label || '');
@@ -183,6 +197,21 @@ export default function QuoteHeader({
             <Button variant="outline" onClick={onPreview} className="gap-2">
               <Eye className="w-4 h-4" /> Preview
             </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="gap-2" title="Copy shareable link">
+                  <Link2 className="w-4 h-4" /> Copy Link
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => copyLink('quote')} className="gap-2">
+                  <Eye className="w-4 h-4" /> Copy Quote Link
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => copyLink('contract')} className="gap-2">
+                  <FileSignature className="w-4 h-4" /> Copy Contract Link
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </>
         )}
         {!isPOOrderer && (
