@@ -78,8 +78,10 @@ export default function NotificationBell({ userEmail }) {
   const unread = notifications.filter(n => !n.read);
   const filtered = filter === 'mentions'
     ? notifications.filter(n => n.type === 'mention')
+    : filter === 'comments'
+    ? notifications.filter(n => n.type === 'comment')
     : filter === 'alerts'
-    ? notifications.filter(n => n.type !== 'mention')
+    ? notifications.filter(n => n.type !== 'mention' && n.type !== 'comment')
     : notifications;
 
   const onNewHighPriority = useCallback((items) => {
@@ -292,13 +294,16 @@ export default function NotificationBell({ userEmail }) {
             {[
               { key: 'all', label: 'All' },
               { key: 'mentions', label: 'Mentions' },
+              { key: 'comments', label: 'Comments' },
               { key: 'alerts', label: 'Alerts' },
             ].map(t => {
               const active = filter === t.key;
               const count = t.key === 'mentions'
                 ? notifications.filter(n => n.type === 'mention' && !n.read).length
+                : t.key === 'comments'
+                ? notifications.filter(n => n.type === 'comment' && !n.read).length
                 : t.key === 'alerts'
-                ? notifications.filter(n => n.type !== 'mention' && !n.read).length
+                ? notifications.filter(n => n.type !== 'mention' && n.type !== 'comment' && !n.read).length
                 : unread.length;
               return (
                 <button
@@ -315,7 +320,7 @@ export default function NotificationBell({ userEmail }) {
           <div className="max-h-72 overflow-y-auto bg-white">
             {filtered.length === 0 ? (
               <div className="px-4 py-6 text-center text-sm text-gray-400">
-                {filter === 'mentions' ? 'No mentions yet' : filter === 'alerts' ? 'No alerts' : 'No notifications yet'}
+                {filter === 'mentions' ? 'No mentions yet' : filter === 'comments' ? 'No new comments' : filter === 'alerts' ? 'No alerts' : 'No notifications yet'}
               </div>
             ) : (
               filtered.map(n => {
