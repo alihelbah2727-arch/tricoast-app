@@ -7,7 +7,7 @@ export default async function(req) {
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await req.json();
-    const { quoteId, taxRate, afsItems, parentQuote } = body || {};
+    const { quoteId, taxRate, afsItems, parentQuote, mode, addonId: targetAddonId } = body || {};
     if (!quoteId || quoteId === 'new') return Response.json({ error: 'quoteId required' }, { status: 400 });
 
     // Authorize: caller must be the parent quote's sales rep or an admin/manager/finance
@@ -38,9 +38,24 @@ export default async function(req) {
       return `${it.material} (${it.sku || ''}): Original $${originalVal.toFixed(2)}, AFS $${afsTotal.toFixed(2)}, Diff ${sign}$${Math.abs(diff).toFixed(2)}`;
     });
 
-    // Idempotent: reuse existing AFS add-on if present, otherwise create once.
+    // Resolve the target add-on:
+    //   mode === 'create'                 → always create a brand-new add-on (allows multiple)
+    //   mode === 'update' + targetAddonId  → update the specified add-on in place
+    //   mode === 'update' / default        → update the single existing add-on (legacy dedup)
     const addons = await base44.asServiceRole.entities.Quote.filter({ parent_quote_id: quoteId });
-    const existing = addons.find((a) => a.renovation_type === 'AFS Add-on');
+    const allAfsAddons = addons.filter((a) => a.renovation_type === 'AFS Add-on');
+    let existing = null;
+    if (mode !== 'create') {
+      if (targetAddonId) {
+        existing = allAfsAddons.find((a) => a.id === targetAddonId) || null;
+        if (!existing) {
+          const direct = await base44.asServiceRole.entities.Quote.filter({ id: targetAddonId });
+          existing = direct && direct[0] && direct[0].renovation_type === 'AFS Add-on' ? direct[0] : null;
+        }
+      } else {
+        existing = allAfsAddons[0] || null;
+      }
+    }
     const today = new Date().toISOString().split('T')[0];
 
     // Always wipe the add-on's previous line items so the new set reflects the

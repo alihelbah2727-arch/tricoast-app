@@ -140,7 +140,12 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
     queryFn: () => base44.entities.Quote.filter({ parent_quote_id: quoteId }),
     enabled: !!quoteId && quoteId !== 'new',
   });
-  const existingAfsAddOn = childAddOns.find(a => a.renovation_type === 'AFS Add-on');
+  // When multiple AFS add-ons exist, "Update" targets the most recently created
+  // one so the rep iterates on the active add-on rather than the oldest.
+  const afsAddOns = childAddOns.filter(a => a.renovation_type === 'AFS Add-on');
+  const existingAfsAddOn = afsAddOns.length
+    ? afsAddOns.reduce((latest, a) => (new Date(a.created_date) > new Date(latest.created_date) ? a : latest))
+    : null;
 
   const finishedMaterials = materials.filter(m => !m.material_type || m.material_type === 'Finished');
 
@@ -185,7 +190,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
 
   const removeRow = (idx) => setMaterialItems(prev => prev.filter((_, i) => i !== idx));
 
-  const createAfsAddonQuote = async (updatedItems) => {
+  const createAfsAddonQuote = async (updatedItems, mode = 'update') => {
     if (!parentQuote || !quoteId || quoteId === 'new') return;
 
     // Items the user is attempting to mark as AFS (any stated AFS unit price)
@@ -227,10 +232,9 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
       return diff !== 0;
     });
 
-    // If no AFS add-on exists yet and there's nothing to capture, bail out.
-    // If one already exists, send the call through so the backend wipes its
-    // line items and reflects the cleared/edited state on the same add-on.
-    if (afsItems.length === 0 && !existingAfsAddOn) {
+    // 'create' always spawns a fresh add-on (requires at least one adjustment);
+    // 'update' targets the existing add-on so edits/clears reflect in place.
+    if (afsItems.length === 0 && (mode === 'create' || !existingAfsAddOn)) {
       toast.info('No AFS adjustments to capture — set an AFS unit price different from the original price.');
       return;
     }
@@ -238,11 +242,13 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
     // Prevent re-entrant calls — rapid clicks race the async dedup check and can create duplicate AFS add-ons
     if (afsCreatingRef.current) return;
     afsCreatingRef.current = true;
-    setCreatingAddon(true);
+    setCreatingAddon(mode);
     try {
       const result = await base44.functions.invoke('createAfsAddon', {
         quoteId,
         taxRate: parentQuote.tax_rate || 13,
+        mode,
+        addonId: mode === 'update' ? existingAfsAddOn?.id : undefined,
         afsItems: afsItems.map(it => ({
           material: it.material, sku: it.sku, quantity: it.quantity,
           retail: it.retail, total_allowance: it.total_allowance,
@@ -583,17 +589,36 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
               const originalVal = (m.retail || 0) > 0 ? m.retail : (m.total_allowance || 0);
               return Math.abs(afs * qty - originalVal) > 0;
             });
-            if (!hasAfsDiffs && !existingAfsAddOn) return false;
+            // Update reflects staged edits/clears on the latest existing add-on;
+            // Create spawns an additional add-on (kept available even after one exists).
+            const showUpdate = !!existingAfsAddOn;
+            const showCreate = hasAfsDiffs;
+            if (!showUpdate && !showCreate) return false;
             return (
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={!!creatingAddon}
-                onClick={() => createAfsAddonQuote(materialItems)}
-                className="gap-2 border-amber-400 text-amber-700 hover:bg-amber-50"
-              >
-                {creatingAddon ? 'Saving AFS Add-on...' : existingAfsAddOn ? 'Update AFS Add-on Contract' : 'Create AFS Add-on Contract'}
-              </Button>
+              <div className="flex items-center gap-2 flex-wrap">
+                {showUpdate && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={!!creatingAddon}
+                    onClick={() => createAfsAddonQuote(materialItems, 'update')}
+                    className="gap-2 border-amber-400 text-amber-700 hover:bg-amber-50"
+                  >
+                    {creatingAddon === 'update' ? 'Updating AFS Add-on...' : 'Update AFS Add-on'}
+                  </Button>
+                )}
+                {showCreate && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={!!creatingAddon}
+                    onClick={() => createAfsAddonQuote(materialItems, 'create')}
+                    className="gap-2 border-emerald-400 text-emerald-700 hover:bg-emerald-50"
+                  >
+                    {creatingAddon === 'create' ? 'Creating AFS Add-on...' : existingAfsAddOn ? 'Create New AFS Add-on' : 'Create AFS Add-on Contract'}
+                  </Button>
+                )}
+              </div>
             );
           })()}
         </div>
