@@ -10,7 +10,7 @@ import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 
 const COLD_THRESHOLD_HOURS = 48;
 const HOT_LEAD_SECS = 120;
@@ -85,6 +85,7 @@ export default function QuoteEngagementDashboard() {
       const totalSeconds = views.reduce((sum, v) => sum + (v.duration_seconds || 0), 0);
       const viewCount = views.length;
       const contractViewCount = views.filter(v => v.view_type === 'contract').length;
+      const quoteViewCount = viewCount - contractViewCount;
       const sortedViews = views
         .filter(v => v.view_start)
         .sort((a, b) => new Date(a.view_start) - new Date(b.view_start));
@@ -114,6 +115,7 @@ export default function QuoteEngagementDashboard() {
       return {
         ...quote,
         viewCount,
+        quoteViewCount,
         contractViewCount,
         totalSeconds,
         lastView,
@@ -147,13 +149,15 @@ export default function QuoteEngagementDashboard() {
   const viewsTrend = useMemo(() => {
     const days = Array.from({ length: 14 }, (_, i) => {
       const d = subDays(new Date(), 13 - i);
-      return { date: format(d, 'MMM d'), dateStr: format(d, 'yyyy-MM-dd'), views: 0 };
+      return { date: format(d, 'MMM d'), dateStr: format(d, 'yyyy-MM-dd'), quoteViews: 0, contractViews: 0 };
     });
     quoteViews.forEach(v => {
       if (!v.view_start) return;
       const dayStr = format(new Date(v.view_start), 'yyyy-MM-dd');
       const bucket = days.find(d => d.dateStr === dayStr);
-      if (bucket) bucket.views++;
+      if (!bucket) return;
+      if (v.view_type === 'contract') bucket.contractViews++;
+      else bucket.quoteViews++;
     });
     return days;
   }, [quoteViews]);
@@ -208,7 +212,9 @@ export default function QuoteEngagementDashboard() {
         av = a.lastView?.view_start ? new Date(a.lastView.view_start).getTime() : 0;
         bv = b.lastView?.view_start ? new Date(b.lastView.view_start).getTime() : 0;
       } else if (sortCol === 'views') {
-        av = a.viewCount; bv = b.viewCount;
+        av = a.quoteViewCount; bv = b.quoteViewCount;
+      } else if (sortCol === 'contractViews') {
+        av = a.contractViewCount; bv = b.contractViewCount;
       } else if (sortCol === 'timeSpent') {
         av = a.totalSeconds; bv = b.totalSeconds;
       } else if (sortCol === 'days') {
@@ -241,8 +247,8 @@ export default function QuoteEngagementDashboard() {
           <Eye className="w-5 h-5 text-primary" />
         </div>
         <div>
-          <h1 className="text-2xl font-bold">Quote Engagement</h1>
-          <p className="text-sm text-muted-foreground">Customer portal views & cold lead alerts</p>
+          <h1 className="text-2xl font-bold">Quote & Contract Engagement</h1>
+          <p className="text-sm text-muted-foreground">Customer quote & contract views, signing status & cold lead alerts</p>
         </div>
       </div>
 
@@ -305,17 +311,16 @@ export default function QuoteEngagementDashboard() {
             {/* Views Trend Chart */}
             <Card className={`p-5 ${!isSalesRep && repStats.length > 0 ? 'lg:col-span-2' : ''}`}>
               <p className="text-sm font-semibold mb-4 flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-primary" /> Views — Last 14 Days
+                <TrendingUp className="w-4 h-4 text-primary" /> Quote & Contract Views — Last 14 Days
               </p>
               <ResponsiveContainer width="100%" height={140}>
                 <BarChart data={viewsTrend} barSize={16}>
                   <XAxis dataKey="date" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} interval={1} />
                   <YAxis tick={{ fontSize: 10 }} tickLine={false} axisLine={false} allowDecimals={false} width={20} />
-                  <Tooltip
-                    contentStyle={{ fontSize: 12, borderRadius: 8 }}
-                    formatter={(v) => [`${v} view${v !== 1 ? 's' : ''}`, '']}
-                  />
-                  <Bar dataKey="views" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                  <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8 }} />
+                  <Legend wrapperStyle={{ fontSize: 10 }} />
+                  <Bar dataKey="quoteViews" name="Quote" stackId="v" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="contractViews" name="Contract" stackId="v" fill="#3b82f6" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </Card>
@@ -386,7 +391,7 @@ export default function QuoteEngagementDashboard() {
           <Card className="overflow-hidden">
             <div className="px-6 py-4 border-b flex flex-col sm:flex-row sm:items-center gap-3">
               <h2 className="text-sm font-semibold flex items-center gap-2 shrink-0">
-                <TrendingUp className="w-4 h-4 text-primary" /> Quote Engagement Details
+                <TrendingUp className="w-4 h-4 text-primary" /> Engagement Details
               </h2>
               <div className="flex flex-wrap gap-2 sm:ml-auto items-center">
                 <div className="relative">
@@ -442,7 +447,10 @@ export default function QuoteEngagementDashboard() {
                       <span className="inline-flex items-center justify-center w-full">Total <SortIcon column="total" sortCol={sortCol} sortDir={sortDir} /></span>
                     </th>
                     <th className={thCenterClass} onClick={() => handleSort('views')}>
-                      <span className="inline-flex items-center justify-center w-full">Views <SortIcon column="views" sortCol={sortCol} sortDir={sortDir} /></span>
+                      <span className="inline-flex items-center justify-center w-full">Quote Views <SortIcon column="views" sortCol={sortCol} sortDir={sortDir} /></span>
+                    </th>
+                    <th className={thCenterClass} onClick={() => handleSort('contractViews')}>
+                      <span className="inline-flex items-center justify-center w-full">Contract Views <SortIcon column="contractViews" sortCol={sortCol} sortDir={sortDir} /></span>
                     </th>
                     <th className="text-center px-3 py-2 text-xs font-semibold text-muted-foreground">
                       <span className="inline-flex items-center justify-center w-full">Signed</span>
@@ -463,7 +471,7 @@ export default function QuoteEngagementDashboard() {
                 <tbody>
                   {filteredStats.length === 0 ? (
                     <tr>
-                      <td colSpan={11} className="text-center py-10 text-muted-foreground">
+                      <td colSpan={12} className="text-center py-10 text-muted-foreground">
                         {hasFilters ? 'No quotes match your filters.' : 'No active quotes found.'}
                       </td>
                     </tr>
@@ -490,12 +498,20 @@ export default function QuoteEngagementDashboard() {
                         {q.total > 0 ? formatCurrency(q.total) : '—'}
                       </td>
                       <td className="px-3 py-3 text-center">
-                        {q.viewCount > 0 ? (
+                        {q.quoteViewCount > 0 ? (
                           <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
-                              <Eye className="w-3 h-3" /> {q.viewCount}
-                              {q.isMultiSession && <span className="ml-0.5 text-purple-600" title="Viewed on multiple days">🔁</span>}
-                              {q.contractViewCount > 0 && <span className="ml-0.5 text-blue-600" title="Contract signing-page views">✍{q.contractViewCount}</span>}
-                            </span>
+                            <Eye className="w-3 h-3" /> {q.quoteViewCount}
+                            {q.isMultiSession && <span className="ml-0.5 text-purple-600" title="Viewed on multiple days">🔁</span>}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">—</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-3 text-center">
+                        {q.contractViewCount > 0 ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">
+                            <FileSignature className="w-3 h-3" /> {q.contractViewCount}
+                          </span>
                         ) : (
                           <span className="text-xs text-muted-foreground">—</span>
                         )}

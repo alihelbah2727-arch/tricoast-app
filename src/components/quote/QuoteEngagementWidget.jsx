@@ -41,6 +41,7 @@ export default function QuoteEngagementWidget({ quoteId, quoteStatus, quoteSentD
   const totalSeconds = views.reduce((sum, v) => sum + (v.duration_seconds || 0), 0);
   const viewCount = views.length;
   const contractViewCount = views.filter(v => v.view_type === 'contract').length;
+  const quoteViewCount = viewCount - contractViewCount;
   const lastView = views
     .filter(v => v.view_start)
     .sort((a, b) => new Date(b.view_start) - new Date(a.view_start))[0];
@@ -68,17 +69,25 @@ export default function QuoteEngagementWidget({ quoteId, quoteStatus, quoteSentD
         <Eye className="w-3.5 h-3.5" /> Customer Engagement
       </div>
 
-      {/* Views */}
+      {/* Quote Views */}
       <div className="flex items-center gap-1.5">
         <Eye className="w-3.5 h-3.5 text-muted-foreground" />
-        <span className="text-xs text-muted-foreground">Views:</span>
-        {viewCount > 0 ? (
-          <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">{viewCount}</span>
+        <span className="text-xs text-muted-foreground">Quote:</span>
+        {quoteViewCount > 0 ? (
+          <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">{quoteViewCount}</span>
         ) : (
-          <span className="text-xs text-muted-foreground">None</span>
+          <span className="text-xs text-muted-foreground">—</span>
         )}
-        {contractViewCount > 0 && (
-          <span className="text-xs font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full" title="Contract signing-page views">✍ {contractViewCount}</span>
+      </div>
+
+      {/* Contract Views */}
+      <div className="flex items-center gap-1.5">
+        <FileSignature className="w-3.5 h-3.5 text-muted-foreground" />
+        <span className="text-xs text-muted-foreground">Contract:</span>
+        {contractViewCount > 0 ? (
+          <span className="text-xs font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">{contractViewCount}</span>
+        ) : (
+          <span className="text-xs text-muted-foreground">—</span>
         )}
       </div>
 
