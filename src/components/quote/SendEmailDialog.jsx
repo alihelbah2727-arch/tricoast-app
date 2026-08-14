@@ -76,6 +76,24 @@ Looking forward to getting your renovation underway.
 Tri Coast Renovations`,
     custom: '',
   },
+  materials: {
+    generated: `Hi {customerName},
+
+Here is the finish material list for your renovation project (Quote {quoteNumber}).
+
+Please review the attached list and let me know:
+• Any selections you'd like to make (colours, styles, finishes)
+• Any items you'd like to swap or remove
+• Any questions about the allowances
+
+If your selections come in above or below the listed allowance, you simply pay the difference or receive a credit.
+
+Reply to this email or call me anytime — I'm happy to walk through it with you.
+
+{salesRepName}
+Tri Coast Renovations`,
+    custom: '',
+  },
   payment_verified: {
     generated: `Thank you for choosing TriCoast Renovations for your project. We're excited to partner with you and help bring your renovation vision to life.
 

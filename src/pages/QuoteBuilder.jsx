@@ -51,6 +51,7 @@ import QuoteLabelEditor from '@/components/quote/QuoteLabelEditor';
 import RepAssignPicker from '@/components/quote/RepAssignPicker';
 import QuoteDetailsFields from '@/components/quote/QuoteDetailsFields';
 import CatalogOverviewDialog from '@/components/quote/CatalogOverviewDialog';
+import SendMaterialListButton from '@/components/quote/SendMaterialListButton';
 
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
@@ -1529,7 +1530,12 @@ export default function QuoteBuilder() {
                 <p className="text-xs text-muted-foreground">{materialItems.length} finished line items</p>
               </div>
             </div>
-            {materialsOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            <div className="flex items-center gap-2">
+              {!isNew && !isSold && (
+                <SendMaterialListButton quoteId={id} quote={quote} hidePrices={hideprices} />
+              )}
+              {materialsOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            </div>
           </CollapsibleTrigger>
           <CollapsibleContent>
             <div className="px-6 pb-6 max-h-[50vh] overflow-y-auto">

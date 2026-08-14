@@ -1,0 +1,143 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
+import { buildReplyTo } from '../../shared/replyToAddress.ts';
+import { escapeHtml, htmlToPdfBase64 } from '../../shared/pdfEmail.ts';
+
+const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
+
+export default async function(req) {
+  try {
+    const base44 = createClientFromRequest(req);
+    const user = await base44.auth.me();
+    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+
+    const { quoteId, toEmail, extraEmails = [], message = '', hidePrices = false } = await req.json();
+
+    if (!quoteId || !toEmail) {
+      return Response.json({ error: 'Missing quoteId or toEmail' }, { status: 400 });
+    }
+
+    const quotes = await base44.asServiceRole.entities.Quote.filter({ id: quoteId });
+    const quote = quotes[0];
+    if (!quote) return Response.json({ error: 'Quote not found' }, { status: 404 });
+
+    const allMaterials = await base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id: quoteId });
+    const validMaterials = allMaterials.filter(m => m.material && m.material.trim() !== '');
+
+    const formattedDate = quote.quote_date
+      ? new Date(quote.quote_date).toLocaleDateString('en-CA', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase()
+      : '';
+
+    const priceHeader = hidePrices ? '' : `<th style="background:#1B2A4A;color:white;text-align:right;padding:7px 10px;font-size:10px;">Price / Allowance</th>`;
+    const rowsHtml = validMaterials.map((m, i) => {
+      const priceCell = hidePrices ? '' : `<td style="padding:7px 10px;border-bottom:1px solid #eee;text-align:right;">${(m.unit_price || 0) > 0 ? `$${Number(m.unit_price).toFixed(2)}` : `$${Number(m.material_allowance || 0).toFixed(2)}`}</td>`;
+      return `
+        <tr style="background:${i % 2 === 0 ? 'white' : '#f8f9fa'}">
+          <td style="padding:7px 10px;border-bottom:1px solid #eee;">${escapeHtml(m.material)}</td>
+          <td style="padding:7px 10px;border-bottom:1px solid #eee;color:#666;font-size:11px;">${escapeHtml(m.sku || '')}</td>
+          <td style="padding:7px 10px;border-bottom:1px solid #eee;text-align:center;">${m.quantity || 1}</td>
+          <td style="padding:7px 10px;border-bottom:1px solid #eee;color:#666;font-size:11px;">${escapeHtml(m.description || '')}</td>
+          ${priceCell}
+        </tr>`;
+    }).join('');
+
+    const pdfHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Material List – ${escapeHtml(quote.quote_number || '')}</title>
+<style>* { margin:0;padding:0;box-sizing:border-box; } body { font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#1a1a1a;padding:36px 44px; }
+.header { display:flex;align-items:flex-start;justify-content:space-between;border-bottom:3px solid #F47920;padding-bottom:14px;margin-bottom:18px; }
+.brand { font-size:20px;font-weight:900;color:#1B2A4A; } .brand span { color:#F47920; }
+.meta-grid { display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px; }
+.meta-box { background:#f6f7f8;border:1px solid #e5e7eb;border-radius:6px;padding:12px 14px; }
+.section-title { font-size:12px;font-weight:700;color:#1B2A4A;margin-bottom:8px;margin-top:4px; }
+table { width:100%;border-collapse:collapse;margin-bottom:16px; }
+.footer { margin-top:32px;padding-top:12px;border-top:1px solid #e5e7eb;text-align:center;font-size:10px;color:#999; }
+</style></head><body>
+<div class="header"><div><div class="brand"><span>TriCoast</span> Renovations</div></div></div>
+<div class="meta-grid">
+  <div class="meta-box"><p style="font-weight:700">${escapeHtml(quote.customer_name || '')}</p>${quote.customer_address ? `<p>${escapeHtml(quote.customer_address)}</p>` : ''}</div>
+  <div class="meta-box"><p style="font-weight:700">${escapeHtml(quote.sales_rep_name || '')}</p><p>Quote: ${escapeHtml(quote.quote_number || '')}</p><p>${escapeHtml(formattedDate)}</p></div>
+</div>
+<div class="section-title">Finish Material List</div>
+<table>
+  <thead><tr>
+    <th style="background:#1B2A4A;color:white;text-align:left;padding:7px 10px;font-size:10px;">Material</th>
+    <th style="background:#1B2A4A;color:white;text-align:left;padding:7px 10px;font-size:10px;">SKU</th>
+    <th style="background:#1B2A4A;color:white;text-align:center;padding:7px 10px;font-size:10px;">Qty</th>
+    <th style="background:#1B2A4A;color:white;text-align:left;padding:7px 10px;font-size:10px;">Description</th>
+    ${priceHeader}
+  </tr></thead>
+  <tbody>${rowsHtml || `<tr><td colspan="5" style="padding:12px 10px;color:#999;text-align:center;">No materials on this quote.</td></tr>`}</tbody>
+</table>
+<div class="footer">Tri Coast Renovations &bull; 1-888-510-RENO (7366)</div>
+</body></html>`;
+
+    const pdfBase64 = await htmlToPdfBase64(pdfHtml);
+
+    const recipients = [toEmail, ...extraEmails].filter(Boolean);
+    const subject = `Material List – ${quote.quote_number || quoteId}`;
+
+    const emailBody = `
+      <div style="font-family:Arial,sans-serif;font-size:14px;color:#333;max-width:600px;margin:0 auto;padding:24px;">
+        <div style="margin-bottom:20px;padding-bottom:16px;border-bottom:3px solid #F26522;">
+          <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="Tri Coast Renovations" style="max-width:160px;height:auto;display:block;"/>
+        </div>
+        <p>Hi ${escapeHtml(quote.customer_name || 'there')},</p>
+        <p>Please find attached the finish material list for your renovation project (Quote <strong>${escapeHtml(quote.quote_number || quoteId)}</strong>).</p>
+        ${message ? `<div style="margin-top:16px;padding:12px 16px;background:#f9f9f9;border-left:3px solid #F26522;border-radius:4px;font-size:13px;color:#333;white-space:pre-wrap;">${escapeHtml(message)}</div>` : ''}
+        <p style="margin-top:16px;">If you have any questions about the materials, just reply to this email or call me anytime.</p>
+        <p style="margin-top:12px;">${escapeHtml(quote.sales_rep_name || user.full_name || 'Tri Coast Renovations')}<br/>Tri Coast Renovations${quote.sales_rep_phone ? `<br/>${escapeHtml(quote.sales_rep_phone)}` : ''}</p>
+        <hr style="margin:24px 0;border:none;border-top:1px solid #eee;"/>
+        <p style="font-size:12px;color:#999;">Tri Coast Renovations &bull; 1-888-510-RENO (7366)</p>
+      </div>`;
+
+    const resendRes = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from: `${user.full_name ? user.full_name.replace(/[._]/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).trim() : 'Tri Coast Renovations'} <noreply@tricoast-os.com>`,
+        to: recipients,
+        reply_to: buildReplyTo('quote', quoteId, user.email) || user.email,
+        subject,
+        html: emailBody,
+        attachments: [{ filename: `material-list-${quote.quote_number || quoteId}.pdf`, content: pdfBase64 }],
+      }),
+    });
+
+    if (!resendRes.ok) {
+      const errorText = await resendRes.text();
+      console.error('Resend error:', errorText);
+      await base44.asServiceRole.entities.EmailLog.create({
+        type: 'general',
+        quote_id: quoteId,
+        quote_number: quote.quote_number || '',
+        customer_name: quote.customer_name || '',
+        recipient_email: toEmail,
+        recipients: recipients.join(','),
+        subject,
+        sent_by_email: user.email,
+        status: 'failed',
+        error_details: errorText,
+      });
+      return Response.json({ error: 'Failed to send email', details: errorText }, { status: 500 });
+    }
+
+    await base44.asServiceRole.entities.EmailLog.create({
+      type: 'general',
+      quote_id: quoteId,
+      quote_number: quote.quote_number || '',
+      customer_name: quote.customer_name || '',
+      recipient_email: toEmail,
+      recipients: recipients.join(','),
+      subject,
+      sent_by_email: user.email,
+      status: 'success',
+      details: `Material list sent to customer (${validMaterials.length} items${hidePrices ? ', prices hidden' : ''})`,
+    });
+
+    // Stamp last_sent_at so the Sent tab reflects this send
+    await base44.asServiceRole.entities.Quote.update(quoteId, { last_sent_at: new Date().toISOString() }).catch(() => {});
+
+    return Response.json({ success: true, message: `Material list sent to ${recipients.join(', ')}` });
+  } catch (error) {
+    console.error('Error sending material list email:', error);
+    return Response.json({ error: error.message }, { status: 500 });
+  }
+}

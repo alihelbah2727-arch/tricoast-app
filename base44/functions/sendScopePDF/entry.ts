@@ -1,43 +1,8 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { buildReplyTo } from '../../shared/replyToAddress.ts';
+import { escapeHtml, toBase64, htmlToPdfBase64 } from '../../shared/pdfEmail.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
-const DOCRAPTOR_API_KEY = Deno.env.get('DOCRAPTOR_API_KEY');
-
-async function htmlToPdfBase64(htmlContent) {
-  const res = await fetch('https://docraptor.com/docs', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      user_credentials: DOCRAPTOR_API_KEY,
-      doc: {
-        document_content: htmlContent,
-        type: 'pdf',
-        test: false,
-        prince_options: { media: 'print' },
-      },
-    }),
-  });
-  if (!res.ok) {
-    const err = await res.text();
-    throw new Error(`DocRaptor error: ${err}`);
-  }
-  const buffer = await res.arrayBuffer();
-  return toBase64(new Uint8Array(buffer));
-}
-
-function escapeHtml(str) {
-  return (str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
-function toBase64(bytes) {
-  let binary = '';
-  const chunkSize = 8192;
-  for (let i = 0; i < bytes.length; i += chunkSize) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
-  }
-  return btoa(binary);
-}
 
 Deno.serve(async (req) => {
   try {
