@@ -23,9 +23,11 @@ export default function LeadIntakeTab() {
     queryFn: () => base44.entities.Lead.list('-created_date', 500),
   });
 
-  // Only leads parsed from the email/intake pipeline (booking_id is set by the
-  // Outlook parser and the HD intake). Manual leads already in the system are excluded.
-  const parsedLeads = useMemo(() => leads.filter((l) => l.booking_id), [leads]);
+  // Only leads parsed from incoming emails — the Outlook parser sets source to
+  // 'Home Depot', 'Outlook Email', or 'Repeat Customer'. Leads already sitting in
+  // the system (manually created, HD API, etc.) are excluded.
+  const EMAIL_PARSED_SOURCES = ['Home Depot', 'Outlook Email', 'Repeat Customer'];
+  const parsedLeads = useMemo(() => leads.filter((l) => EMAIL_PARSED_SOURCES.includes(l.source)), [leads]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();

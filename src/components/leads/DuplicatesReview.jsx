@@ -98,9 +98,11 @@ export default function DuplicatesReview() {
   // newest-first ordering: group with the most recently updated lead first
   const groupLatestDate = (g) => Math.max(...g.leads.map(l => new Date(l.updated_date || l.created_date || 0).getTime() || 0));
 
-  // Only scan leads parsed from the email/intake pipeline (booking_id is set by the
-  // Outlook parser and the HD intake). Manual leads already in the system are excluded.
-  const parsedLeads = useMemo(() => leads.filter(l => l.booking_id), [leads]);
+  // Only scan leads parsed from incoming emails — the Outlook parser sets source to
+  // 'Home Depot', 'Outlook Email', or 'Repeat Customer'. Leads already in the system
+  // (manually created, HD API, etc.) are excluded.
+  const EMAIL_PARSED_SOURCES = ['Home Depot', 'Outlook Email', 'Repeat Customer'];
+  const parsedLeads = useMemo(() => leads.filter(l => EMAIL_PARSED_SOURCES.includes(l.source)), [leads]);
 
   const allGroups = useMemo(() => {
     const found = findDuplicateGroups(parsedLeads).filter(g => !dismissed[g.id]);
@@ -157,7 +159,7 @@ export default function DuplicatesReview() {
               <Copy className="w-4 h-4 text-primary" /> Duplicate Lead Review
             </CardTitle>
             <p className="text-xs text-muted-foreground mt-1">
-              Scans only email-parsed leads (booking_id present) for duplicates by email, phone, or name + address near-match. Admin-only — no notifications are sent to reps.
+              Scans only email-parsed leads (Outlook parser) for duplicates by email, phone, or name + address near-match. Admin-only — no notifications are sent to reps.
             </p>
           </div>
           <div className="relative">
