@@ -133,6 +133,15 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
     queryFn: () => base44.entities.StoreCatalog.list('store_name', 500),
   });
 
+  // Detect an AFS add-on already linked to this parent quote so the user can
+  // come back and update it in place (rather than recreating / going stale).
+  const { data: childAddOns = [] } = useQuery({
+    queryKey: ['childAddOnQuotes', quoteId],
+    queryFn: () => base44.entities.Quote.filter({ parent_quote_id: quoteId }),
+    enabled: !!quoteId && quoteId !== 'new',
+  });
+  const existingAfsAddOn = childAddOns.find(a => a.renovation_type === 'AFS Add-on');
+
   const finishedMaterials = materials.filter(m => !m.material_type || m.material_type === 'Finished');
 
   const handleCreateMaterial = async () => {
@@ -217,8 +226,12 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
       const diff = afsVal * qty - originalVal;
       return diff !== 0;
     });
-    if (afsItems.length === 0) {
-      toast.info('No AFS adjustments to capture — the AFS unit price matches the original price.');
+
+    // If no AFS add-on exists yet and there's nothing to capture, bail out.
+    // If one already exists, send the call through so the backend wipes its
+    // line items and reflects the cleared/edited state on the same add-on.
+    if (afsItems.length === 0 && !existingAfsAddOn) {
+      toast.info('No AFS adjustments to capture — set an AFS unit price different from the original price.');
       return;
     }
 
@@ -244,12 +257,20 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
       });
       const data = result?.data || result;
       if (!data || data.error) throw new Error(data?.error || 'Failed');
+      // Invalidate the parent quote, the add-on quote (so the UI reflects the
+      // updated line items + totals immediately), and the child-add-on list.
       queryClient.invalidateQueries({ queryKey: ['quotes'] });
-      toast.success(`AFS add-on contract ${data.action} (${afsItems.length} item${afsItems.length > 1 ? 's' : ''}) · Net: $${(data.total || 0).toFixed(2)}`, {
+      queryClient.invalidateQueries({ queryKey: ['childAddOnQuotes', quoteId] });
+      queryClient.invalidateQueries({ queryKey: ['quote', data.addonId] });
+      queryClient.invalidateQueries({ queryKey: ['serviceLines', data.addonId] });
+      const summary = data.action === 'cleared'
+        ? 'AFS add-on contract cleared — all adjustments removed.'
+        : `AFS add-on contract ${data.action} (${afsItems.length} item${afsItems.length > 1 ? 's' : ''}) · Net: $${(data.total || 0).toFixed(2)}`;
+      toast.success(summary, {
         action: { label: 'View', onClick: () => window.open(`/quote/${data.addonId}`, '_blank') },
       });
     } catch (e) {
-      toast.error('Failed to create AFS add-on contract');
+      toast.error('Failed to update AFS add-on contract');
     } finally {
       afsCreatingRef.current = false;
       setCreatingAddon(null);
@@ -554,23 +575,27 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
           <Button variant="outline" size="sm" onClick={addRow} className="gap-2">
             <Plus className="w-4 h-4" /> Add Material Line
           </Button>
-          {parentQuote && quoteId && quoteId !== 'new' && isSold && materialItems.some(m => {
-            const afs = parseFloat(m.price_per_unit_sold) || 0;
-            if (afs <= 0) return false;
-            const qty = m.quantity || 1;
-            const originalVal = (m.retail || 0) > 0 ? m.retail : (m.total_allowance || 0);
-            return Math.abs(afs * qty - originalVal) > 0;
-          }) && (
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={!!creatingAddon}
-              onClick={() => createAfsAddonQuote(materialItems)}
-              className="gap-2 border-amber-400 text-amber-700 hover:bg-amber-50"
-            >
-              {creatingAddon ? 'Creating AFS Add-on...' : 'Create AFS Add-on Contract'}
-            </Button>
-          )}
+          {parentQuote && quoteId && quoteId !== 'new' && isSold && (() => {
+            const hasAfsDiffs = materialItems.some(m => {
+              const afs = parseFloat(m.price_per_unit_sold) || 0;
+              if (afs <= 0) return false;
+              const qty = m.quantity || 1;
+              const originalVal = (m.retail || 0) > 0 ? m.retail : (m.total_allowance || 0);
+              return Math.abs(afs * qty - originalVal) > 0;
+            });
+            if (!hasAfsDiffs && !existingAfsAddOn) return false;
+            return (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!!creatingAddon}
+                onClick={() => createAfsAddonQuote(materialItems)}
+                className="gap-2 border-amber-400 text-amber-700 hover:bg-amber-50"
+              >
+                {creatingAddon ? 'Saving AFS Add-on...' : existingAfsAddOn ? 'Update AFS Add-on Contract' : 'Create AFS Add-on Contract'}
+              </Button>
+            );
+          })()}
         </div>
       )}
 
