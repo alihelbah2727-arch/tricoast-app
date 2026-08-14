@@ -32,6 +32,7 @@ export default async function(req) {
     // material on the quote has an AFS unit price set, so the client can see the
     // cost variance between the original allowance and the agreed AFS price.
     const hasAfs = !hidePrices && validMaterials.some(m => Number(m.price_per_unit_sold) > 0);
+    const priceHeader = hidePrices ? '' : `<th style="background:#1B2A4A;color:white;text-align:right;padding:7px 10px;font-size:10px;">Price</th>`;
     const varianceHeader = hasAfs ? `<th style="background:#1B2A4A;color:white;text-align:right;padding:7px 10px;font-size:10px;">Variance</th>` : '';
 
     const rowsHtml = validMaterials.map((m, i) => {
