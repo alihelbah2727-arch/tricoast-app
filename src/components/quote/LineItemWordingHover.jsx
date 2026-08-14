@@ -6,21 +6,26 @@ import { createPortal } from 'react-dom';
  * (general description + per-trade descriptions + scope prices) at a glance,
  * without needing to expand the row.
  */
-export default function LineItemWordingHover({ item, children }) {
+export default function LineItemWordingHover({ item, hideTradeDetails = false, children }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState({ top: 0, left: 0 });
   const wrapRef = useRef(null);
 
-  const sections = [
+  const allSections = [
     { label: 'Description', value: item?.description },
-    { label: 'Labour', value: item?.labour_description },
-    { label: 'Plumbing', value: item?.plumbing_description },
-    { label: 'Electrical', value: item?.electrical_description },
-    { label: 'HVAC', value: item?.hvac_description },
-  ].filter(s => s.value && String(s.value).trim());
+    { label: 'Labour', value: item?.labour_description, trade: true },
+    { label: 'Plumbing', value: item?.plumbing_description, trade: true },
+    { label: 'Electrical', value: item?.electrical_description, trade: true },
+    { label: 'HVAC', value: item?.hvac_description, trade: true },
+  ];
+  const sections = allSections
+    .filter(s => s.value && String(s.value).trim())
+    .filter(s => !hideTradeDetails || !s.trade);
 
   const scopePrices = item?.scope_labour_prices || {};
-  const scopeEntries = Object.entries(scopePrices).filter(([, v]) => Number(v) > 0);
+  const scopeEntries = hideTradeDetails
+    ? []
+    : Object.entries(scopePrices).filter(([, v]) => Number(v) > 0);
 
   const hasAnyWording = sections.length > 0 || scopeEntries.length > 0;
 

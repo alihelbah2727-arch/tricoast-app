@@ -1054,7 +1054,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <LineItemWordingHover item={item}>
+                  <LineItemWordingHover item={item} hideTradeDetails={isSalesRep}>
                     {readOnly ? <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>
                       : item.is_custom ? <Input className="h-7 text-xs" defaultValue={item.line_item_name} key={`name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
                       : <LineItemSearch item={item} idx={idx} />}
@@ -1095,7 +1095,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                     </div>
                     <div>
                       <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Line Item</label>
-                      <LineItemWordingHover item={item}>
+                      <LineItemWordingHover item={item} hideTradeDetails={isSalesRep}>
                         {readOnly ? <div className="h-8 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>
                           : item.is_custom ? <Input className="h-8 text-xs" defaultValue={item.line_item_name} key={`mob-name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
                           : <LineItemSearch item={item} idx={idx} />}
@@ -1330,7 +1330,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                           : <Select value={item.service_type || ''} onValueChange={v => updateRow(idx, 'service_type', v)}><SelectTrigger className="h-7 text-xs"><SelectValue placeholder="Service" /></SelectTrigger><SelectContent>{availableServiceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}</SelectContent></Select>}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <LineItemWordingHover item={item}>
+                        <LineItemWordingHover item={item} hideTradeDetails={isSalesRep}>
                           {readOnly ? <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>
                             : item.is_custom ? <Input className="h-7 text-xs" defaultValue={item.line_item_name} key={`opt-name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
                             : <LineItemSearch item={item} idx={idx} />}
@@ -1357,7 +1357,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                           </div>
                           <div>
                             <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Line Item</label>
-                            <LineItemWordingHover item={item}>
+                            <LineItemWordingHover item={item} hideTradeDetails={isSalesRep}>
                               {readOnly ? <div className="h-8 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>
                                 : item.is_custom ? <Input className="h-8 text-xs" defaultValue={item.line_item_name} key={`mob-opt-name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
                                 : <LineItemSearch item={item} idx={idx} />}
