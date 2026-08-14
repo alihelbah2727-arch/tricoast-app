@@ -1531,7 +1531,7 @@ export default function QuoteBuilder() {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              {!isNew && !isSold && (
+              {!isNew && (
                 <SendMaterialListButton quoteId={id} quote={quote} hidePrices={hideprices} />
               )}
               {materialsOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
