@@ -1,7 +1,7 @@
 {
   "name": "EmailSignature",
   "type": "object",
-  "description": "A saved TriCoast-branded email signature generated from the HR portal signature builder. Looked up by user_email and embedded into the sender's outgoing system emails (quote, contract, material list, PO, scope, follow-up, payment verification, generic).",
+  "description": "A saved TriCoast-branded email signature generated from the HR portal signature builder. The rendered signature HTML (which embeds base64 logos and is too large for an entity field) is uploaded as a file and referenced by signature_html_url. Looked up by user_email and embedded into the sender's outgoing system emails (quote, contract, material list, PO, scope, follow-up, payment verification, generic).",
   "properties": {
     "user_email": {
       "type": "string",
@@ -64,14 +64,17 @@
       "type": "boolean",
       "default": true
     },
+    "signature_html_url": {
+      "type": "string",
+      "description": "URL to the uploaded file containing the fully-rendered signature HTML (with inline base64 logos). Fetched at email-send time by getUserSignatureHtml."
+    },
     "signature_html": {
       "type": "string",
-      "description": "The fully-rendered signature HTML (with inline base64 logos) that gets appended to outgoing emails"
+      "description": "Legacy inline signature HTML kept for backward compatibility with older records; new saves use signature_html_url instead."
     }
   },
   "required": [
-    "user_email",
-    "signature_html"
+    "user_email"
   ],
   "rls": {
     "create": true,

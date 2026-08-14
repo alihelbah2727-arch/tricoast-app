@@ -250,6 +250,15 @@ export default function SignatureEditor({ embedded = false }) {
         setSavedStatus('You must be signed in to save your signature.');
         return;
       }
+      // The rendered signature HTML (with inline base64 logos) is too large for
+      // an entity field, so upload it as a file and store the returned URL.
+      const blob = new Blob([signatureHTML], { type: 'text/html' });
+      const uploaded = await base44.integrations.Core.UploadFile({ file: blob });
+      const signatureHtmlUrl = uploaded?.file_url || '';
+      if (!signatureHtmlUrl) {
+        setSavedStatus('Failed to save: could not upload signature.');
+        return;
+      }
       const payload = {
         user_email: me.email,
         full_name: fields.name,
@@ -265,7 +274,7 @@ export default function SignatureEditor({ embedded = false }) {
         show_tri: showTri,
         show_hd: showHD,
         show_cera: showCera,
-        signature_html: signatureHTML,
+        signature_html_url: signatureHtmlUrl,
       };
       if (savedId) {
         await base44.entities.EmailSignature.update(savedId, payload);
