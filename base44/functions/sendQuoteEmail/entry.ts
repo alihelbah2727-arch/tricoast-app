@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { buildReplyTo } from '../../shared/replyToAddress.ts';
 import { buildSenderCc } from '../../shared/ccHelpers.ts';
+import { sendSenderSentCopy } from '../../shared/senderCopy.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
@@ -64,6 +65,7 @@ async function sendViaResend({ recipients, subject, body, attachment_url, attach
     const err = await res.text();
     throw new Error(`Resend error: ${err}`);
   }
+  return emailHtml;
 }
 
 Deno.serve(async (req) => {
@@ -94,7 +96,7 @@ Deno.serve(async (req) => {
         }
       } catch (_) {}
     }
-    await sendViaResend({ recipients, subject, body, attachment_url, attachment_name, fromName: displayName, replyTo: buildReplyTo('quote', quote_id, user.email) || user.email, consultantName, consultantPhone, cc: buildSenderCc(user.email, recipients, cc) });
+    const sentHtml = await sendViaResend({ recipients, subject, body, attachment_url, attachment_name, fromName: displayName, replyTo: buildReplyTo('quote', quote_id, user.email) || user.email, consultantName, consultantPhone, cc: buildSenderCc(user.email, recipients, cc) });
 
     await base44.asServiceRole.entities.EmailLog.create({
       type: 'quote',
@@ -106,6 +108,14 @@ Deno.serve(async (req) => {
       sent_by_email: user.email,
       status: 'success',
       pdf_url: attachment_url || '',
+    });
+
+    // Send the triggering user a guaranteed primary copy in their own inbox
+    await sendSenderSentCopy({
+      senderEmail: user.email,
+      subject,
+      html: sentHtml,
+      sentTo: recipients.filter(Boolean).join(', '),
     });
 
     // Reset engagement tracking so only views from this latest send are counted,
