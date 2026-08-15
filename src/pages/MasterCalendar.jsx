@@ -116,12 +116,7 @@ export default function MasterCalendar() {
     };
 
     data.leads.forEach(l => {
-      const svParts = [
-        l.renovation_type,
-        l.site_visit_time_start && l.site_visit_time_end && `${l.site_visit_time_start}–${l.site_visit_time_end}`,
-        l.assigned_to_name && `Rep: ${l.assigned_to_name}`,
-      ].filter(Boolean);
-      const svSub = svParts.length ? svParts.join(' · ') : null;
+      const svSub = [l.renovation_type, l.assigned_to_name && `Rep: ${l.assigned_to_name}`].filter(Boolean).join(' · ');
       push(l.site_visit_date, 'site_visit', `Site Visit — ${l.customer_name || 'Lead'}`, svSub, '/leads',
         { kind: 'lead', id: l.id, field: 'site_visit_date' },
         { customer: l.customer_name || '', rep: l.assigned_to_name || '', region: l.region || '', reno: l.renovation_type || '' });

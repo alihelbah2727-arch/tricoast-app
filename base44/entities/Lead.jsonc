@@ -149,14 +149,6 @@
       "default": false,
       "description": "Whether a quote has already been auto-created from the site visit date"
     },
-    "site_visit_time_start": {
-      "type": "string",
-      "description": "Start of the site visit time window (HH:mm, 24h), e.g. '09:00'. Optional."
-    },
-    "site_visit_time_end": {
-      "type": "string",
-      "description": "End of the site visit time window (HH:mm, 24h), e.g. '17:00'. Optional."
-    },
     "buzz_code": {
       "type": "string",
       "description": "Building buzzer / intercom code for site access"
