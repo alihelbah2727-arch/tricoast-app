@@ -136,26 +136,30 @@ Deno.serve(async (req) => {
     }
 
     // Optionally send the quote link as a text message (SMS) via Twilio.
-    // Email already went out, so SMS errors are logged but never fail the send.
+    // Email already went out, so SMS errors are logged but never fail the send —
+    // they are returned as sms_results so the sender sees exactly why a text failed.
+    let smsResults = [];
     if (send_sms) {
       const phones = [];
       if (Array.isArray(sms_phones)) sms_phones.forEach(p => { if (p && String(p).trim()) phones.push(String(p).trim()); });
       if (sms_phone && String(sms_phone).trim()) phones.push(String(sms_phone).trim());
       if (customerPhone && customerPhone.trim()) phones.push(customerPhone.trim());
       for (const phone of Array.from(new Set(phones))) {
-        if (!sms_link) continue;
+        if (!sms_link) { smsResults.push({ to: phone, success: false, error: 'No SMS link provided' }); continue; }
         try {
           await sendSms({
             to: phone,
             body: buildQuoteSmsBody({ customerName: customer_name, quoteNumber: quote_number, link: sms_link }),
           });
+          smsResults.push({ to: phone, success: true });
         } catch (smsErr) {
+          smsResults.push({ to: phone, success: false, error: smsErr?.message || String(smsErr) });
           console.error('Quote SMS send failed:', smsErr?.message || smsErr);
         }
       }
     }
 
-    return Response.json({ success: true, via: 'resend' });
+    return Response.json({ success: true, via: 'resend', sms_results: smsResults });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }

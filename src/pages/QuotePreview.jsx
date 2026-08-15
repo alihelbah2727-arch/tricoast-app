@@ -38,6 +38,18 @@ export default function QuotePreview() {
   const { user } = useAuth();
   const { toast } = useToast();
   const isSalesRep = user?.role === 'user';
+  const surfaceSmsResults = (smsResults) => {
+    if (!Array.isArray(smsResults) || smsResults.length === 0) return;
+    const ok = smsResults.filter(r => r.success).length;
+    const failed = smsResults.filter(r => !r.success);
+    if (failed.length === 0) {
+      toast({ title: `Text sent to ${ok} number${ok > 1 ? 's' : ''}` });
+    } else if (ok === 0) {
+      toast({ title: `Text failed: ${failed[0].error}`, variant: 'destructive' });
+    } else {
+      toast({ title: `Text sent to ${ok}, failed ${failed.length}`, description: failed[0].error, variant: 'destructive' });
+    }
+  };
   const printRef = useRef(null);
   const queryClient = useQueryClient();
 
@@ -227,7 +239,7 @@ export default function QuotePreview() {
 
       const emailBody = `${formattedCustomMessage}${signingButtonHtml}`;
 
-      await base44.functions.invoke('sendContractPDF', {
+      const sendRes = await base44.functions.invoke('sendContractPDF', {
         to: recipients,
         subject: `Please Sign Your Contract – ${quote.renovation_type} – ${quote.quote_number}`,
         verbiage: emailBody,
@@ -239,6 +251,7 @@ export default function QuotePreview() {
         sms_phones: sms.smsPhones,
         sms_link: signingUrl,
       });
+      surfaceSmsResults(sendRes?.data?.sms_results);
       if (!['Sold', 'Sold Paid in Full', 'Cancelled'].includes(quote.status)) {
         await base44.entities.Quote.update(id, { status: 'Sent' });
       }
@@ -586,7 +599,7 @@ export default function QuotePreview() {
     try {
       const scopeUrl = await generateAndUploadScopeHTML();
       const smsLink = `${window.location.origin}/public-quote/${quote.id}`;
-      await base44.functions.invoke('sendQuoteEmail', {
+      const sendRes = await base44.functions.invoke('sendQuoteEmail', {
         recipients,
         subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
         body,
@@ -600,6 +613,7 @@ export default function QuotePreview() {
         sms_phones: sms.smsPhones,
         sms_link: smsLink,
       });
+      surfaceSmsResults(sendRes?.data?.sms_results);
       if (!['Sold', 'Sold Paid in Full', 'Cancelled'].includes(quote.status)) {
         await base44.entities.Quote.update(id, { status: 'Sent' });
       }
@@ -740,7 +754,7 @@ export default function QuotePreview() {
 
       const emailBody = `${formattedVerbiage}${viewButtonHtml}${attachmentLinksHtml}`;
 
-      await base44.functions.invoke('sendQuoteEmail', {
+      const sendRes = await base44.functions.invoke('sendQuoteEmail', {
         recipients,
         subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
         body: emailBody,
@@ -752,6 +766,7 @@ export default function QuotePreview() {
         sms_phones: sms.smsPhones,
         sms_link: publicQuoteUrl,
       });
+      surfaceSmsResults(sendRes?.data?.sms_results);
       if (!['Sold', 'Sold Paid in Full', 'Cancelled'].includes(quote.status)) {
         await base44.entities.Quote.update(id, { status: 'Sent' });
       }
