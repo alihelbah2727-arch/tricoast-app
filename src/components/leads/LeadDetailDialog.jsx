@@ -435,8 +435,8 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
             <span className="text-xs text-muted-foreground">Site Visit:</span>
             <input
               type="date"
-              defaultValue={lead.site_visit_date || ''}
-              onBlur={e => handleSiteVisitDateChange(e.target.value)}
+              value={lead.site_visit_date || ''}
+              onChange={e => handleSiteVisitDateChange(e.target.value)}
               className="text-xs border border-input rounded-md px-2 py-0.5 bg-transparent focus:outline-none focus:ring-1 focus:ring-ring"
             />
             {lead.site_visit_time_window && (
