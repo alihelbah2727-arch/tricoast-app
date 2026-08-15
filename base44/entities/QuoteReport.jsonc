@@ -175,6 +175,25 @@
       "type": "string",
       "format": "date"
     },
+    "site_visit_time_window": {
+      "type": "string",
+      "enum": [
+        "morning",
+        "afternoon",
+        "evening",
+        "all_day",
+        "custom"
+      ],
+      "description": "Preset time window for the site visit (Morning/Afternoon/Evening/All Day, or Custom start & end times)"
+    },
+    "site_visit_start_time": {
+      "type": "string",
+      "description": "Start of the site visit time window (HH:MM, 24h)"
+    },
+    "site_visit_end_time": {
+      "type": "string",
+      "description": "End of the site visit time window (HH:MM, 24h)"
+    },
     "comments": {
       "type": "string"
     }

@@ -212,7 +212,9 @@ export default function QuoteBuilder() {
   const [report, setReport_raw] = useState({
     lead_id: '', labour_cost: 0, plumbing_cost: 0, electrical_cost: 0, hvac_cost: 0,
     payment_1_amount: 0, payment_1_date: '', payment_2_amount: 0, payment_2_date: '',
-    payment_3_amount: 0, payment_3_date: '', site_visit_date: '', comments: '',
+    payment_3_amount: 0, payment_3_date: '', site_visit_date: '',
+    site_visit_time_window: '', site_visit_start_time: '', site_visit_end_time: '',
+    comments: '',
   });
   const setReport = useCallback((v) => { setReport_raw(v); setHasUnsavedChanges(true); hasEditsRef.current = true; }, []);
 
@@ -426,7 +428,12 @@ export default function QuoteBuilder() {
 
       // Sync site visit date to lead (fire-and-forget)
       if (quoteData.lead_id && report.site_visit_date) {
-        base44.entities.Lead.update(quoteData.lead_id, { site_visit_date: report.site_visit_date }).catch(() => {});
+        base44.entities.Lead.update(quoteData.lead_id, {
+          site_visit_date: report.site_visit_date,
+          site_visit_time_window: report.site_visit_time_window || null,
+          site_visit_start_time: report.site_visit_start_time || null,
+          site_visit_end_time: report.site_visit_end_time || null,
+        }).catch(() => {});
       }
 
       // Sync job access info (buzz code, concierge, lockbox, parking) back to the linked lead
@@ -575,7 +582,9 @@ export default function QuoteBuilder() {
     setReport_raw({
       lead_id: '', labour_cost: 0, plumbing_cost: 0, electrical_cost: 0, hvac_cost: 0,
       payment_1_amount: 0, payment_1_date: '', payment_2_amount: 0, payment_2_date: '',
-      payment_3_amount: 0, payment_3_date: '', site_visit_date: '', comments: '',
+      payment_3_amount: 0, payment_3_date: '', site_visit_date: '',
+      site_visit_time_window: '', site_visit_start_time: '', site_visit_end_time: '',
+      comments: '',
     });
     // Only blank out quote fields for new quotes — existing quotes will be populated
     // by the existingQuote effect; blanking here causes a race that wipes loaded data
@@ -717,7 +726,13 @@ export default function QuoteBuilder() {
             sales_rep_email: lead.assigned_to_email || '',
             lead_id: lead.booking_id || lead.lead_number || lead.id,
           }));
-          setReport(prev => ({ ...prev, site_visit_date: lead.site_visit_date || '' }));
+          setReport(prev => ({
+            ...prev,
+            site_visit_date: lead.site_visit_date || '',
+            site_visit_time_window: lead.site_visit_time_window || '',
+            site_visit_start_time: lead.site_visit_start_time || '',
+            site_visit_end_time: lead.site_visit_end_time || '',
+          }));
           toast.success(`Loaded lead: ${lead.customer_name}`);
         }
       }).catch(() => {});

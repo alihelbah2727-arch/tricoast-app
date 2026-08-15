@@ -21,6 +21,7 @@ import NonactionedLeadsBanner from '@/components/leads/NonactionedLeadsBanner';
 import LeadsGlobalFilters from '@/components/leads/LeadsGlobalFilters';
 import LeadsSummaryCard from '@/components/leads/LeadsSummaryCard';
 import NewQuoteDialog from '@/components/quote/NewQuoteDialog';
+import SiteVisitTimeWindowDialog, { formatSiteVisitWindow } from '@/components/quote/SiteVisitTimeWindowDialog';
 import LeadsAnalytics from '@/components/leads/LeadsAnalytics';
 import RegionDashboard from '@/components/leads/RegionDashboard';
 import { BarChart2, MapPin } from 'lucide-react';
@@ -58,6 +59,9 @@ const EMPTY_FORM = {
   notes: '',
   source: '',
   site_visit_date: '',
+  site_visit_time_window: '',
+  site_visit_start_time: '',
+  site_visit_end_time: '',
 };
 
 export default function Leads() {
@@ -80,6 +84,7 @@ export default function Leads() {
   const [showImport, setShowImport] = useState(false);
   const [quotePrompt, setQuotePrompt] = useState(null); // { leadId, quoteId }
   const [showNewQuoteDialog, setShowNewQuoteDialog] = useState(false);
+  const [showSiteVisitTimePrompt, setShowSiteVisitTimePrompt] = useState(false);
   const [isPrivateLead, setIsPrivateLead] = useState(false);
   const [privateLeadNumber, setPrivateLeadNumber] = useState('');
   const queryClient = useQueryClient();
@@ -400,6 +405,9 @@ export default function Leads() {
       notes: lead.notes || '',
       source: lead.source || '',
       site_visit_date: lead.site_visit_date || '',
+      site_visit_time_window: lead.site_visit_time_window || '',
+      site_visit_start_time: lead.site_visit_start_time || '',
+      site_visit_end_time: lead.site_visit_end_time || '',
       lead_number: leadNumber || '',
     });
     setShowForm(true);
@@ -787,6 +795,20 @@ export default function Leads() {
       {/* New Quote Dialog */}
       <NewQuoteDialog open={showNewQuoteDialog} onOpenChange={setShowNewQuoteDialog} />
 
+      {/* Site Visit Time Window Dialog (Add/Edit Lead) */}
+      <SiteVisitTimeWindowDialog
+        open={showSiteVisitTimePrompt}
+        date={form.site_visit_date}
+        initialWindow={form.site_visit_time_window}
+        initialStart={form.site_visit_start_time}
+        initialEnd={form.site_visit_end_time}
+        onClose={() => setShowSiteVisitTimePrompt(false)}
+        onConfirm={({ site_visit_time_window, site_visit_start_time, site_visit_end_time }) => {
+          setForm(p => ({ ...p, site_visit_time_window, site_visit_start_time, site_visit_end_time }));
+          setShowSiteVisitTimePrompt(false);
+        }}
+      />
+
       {/* Quote Created Prompt Dialog */}
       <Dialog open={!!quotePrompt} onOpenChange={() => setQuotePrompt(null)}>
         <DialogContent className="max-w-sm">
@@ -929,11 +951,21 @@ export default function Leads() {
                 <Input
                   type="date"
                   value={form.site_visit_date}
-                  onChange={e => setForm(p => ({ ...p, site_visit_date: e.target.value }))}
+                  onChange={e => {
+                    const d = e.target.value;
+                    setForm(p => ({ ...p, site_visit_date: d, ...(d ? {} : { site_visit_time_window: '', site_visit_start_time: '', site_visit_end_time: '' }) }));
+                    if (d) setShowSiteVisitTimePrompt(true);
+                  }}
                 />
                 {form.site_visit_date && !editingLead && (
                   <p className="text-xs text-amber-600 mt-1 flex items-center gap-1">
                     <Hammer className="w-3 h-3" /> A quote will be auto-created for this lead
+                  </p>
+                )}
+                {form.site_visit_time_window && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Time: {formatSiteVisitWindow(form.site_visit_time_window, form.site_visit_start_time, form.site_visit_end_time)}{' '}
+                    <button type="button" onClick={() => setShowSiteVisitTimePrompt(true)} className="text-primary hover:underline">edit</button>
                   </p>
                 )}
               </div>

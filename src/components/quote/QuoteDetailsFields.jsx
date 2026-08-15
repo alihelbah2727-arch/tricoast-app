@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import QuoteStatusSelect from '@/components/quote/QuoteStatusSelect';
 import RepAssignPicker from '@/components/quote/RepAssignPicker';
+import SiteVisitTimeWindowDialog, { formatSiteVisitWindow } from '@/components/quote/SiteVisitTimeWindowDialog';
 
 /**
  * Top fields of the Quote Details card: property type, condo toggle, quote # / date / reno type / status / region,
@@ -17,6 +18,7 @@ export default function QuoteDetailsFields({
   handleTopCondoToggle,
   renoTypes, canadianRegions,
 }) {
+  const [showSiteVisitTimePrompt, setShowSiteVisitTimePrompt] = useState(false);
   return (
     <>
       {/* Property Type & Condo Toggle */}
@@ -136,7 +138,33 @@ export default function QuoteDetailsFields({
         </div>
         <div>
           <Label className="text-xs text-muted-foreground mb-1.5 block">Site Visit Date <span className="text-destructive">*</span></Label>
-          <Input type="date" value={report.site_visit_date || ''} onChange={e => setReport(p => ({ ...p, site_visit_date: e.target.value }))} />
+          <Input
+            type="date"
+            value={report.site_visit_date || ''}
+            onChange={e => {
+              const d = e.target.value;
+              setReport(p => ({ ...p, site_visit_date: d, ...(d ? {} : { site_visit_time_window: '', site_visit_start_time: '', site_visit_end_time: '' }) }));
+              if (d) setShowSiteVisitTimePrompt(true);
+            }}
+          />
+          {report.site_visit_time_window && (
+            <p className="text-[11px] text-muted-foreground mt-1">
+              Time: {formatSiteVisitWindow(report.site_visit_time_window, report.site_visit_start_time, report.site_visit_end_time)}{' '}
+              <button type="button" onClick={() => setShowSiteVisitTimePrompt(true)} className="text-primary hover:underline">edit</button>
+            </p>
+          )}
+          <SiteVisitTimeWindowDialog
+            open={showSiteVisitTimePrompt}
+            date={report.site_visit_date}
+            initialWindow={report.site_visit_time_window}
+            initialStart={report.site_visit_start_time}
+            initialEnd={report.site_visit_end_time}
+            onClose={() => setShowSiteVisitTimePrompt(false)}
+            onConfirm={({ site_visit_time_window, site_visit_start_time, site_visit_end_time }) => {
+              setReport(p => ({ ...p, site_visit_time_window, site_visit_start_time, site_visit_end_time }));
+              setShowSiteVisitTimePrompt(false);
+            }}
+          />
         </div>
       </div>
     </>

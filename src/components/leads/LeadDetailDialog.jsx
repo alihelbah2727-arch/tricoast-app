@@ -22,6 +22,7 @@ import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 import { formatCurrency } from '@/lib/quoteUtils';
 import LeadProjectSummary from '@/components/leads/LeadProjectSummary';
+import SiteVisitTimeWindowDialog, { formatSiteVisitWindow } from '@/components/quote/SiteVisitTimeWindowDialog';
 
 const STATUS_COLORS = {
   New: 'bg-blue-50 text-blue-700',
@@ -71,6 +72,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
   const [newDocContent, setNewDocContent] = useState('');
   const [creatingDoc, setCreatingDoc] = useState(false);
   const [showNewDoc, setShowNewDoc] = useState(false);
+  const [showSiteVisitTimePrompt, setShowSiteVisitTimePrompt] = useState(false);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -292,9 +294,16 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
   };
 
   const handleSiteVisitDateChange = async (date) => {
-    await base44.entities.Lead.update(lead.id, { site_visit_date: date || null });
+    const updates = { site_visit_date: date || null };
+    if (!date) {
+      updates.site_visit_start_time = null;
+      updates.site_visit_end_time = null;
+      updates.site_visit_time_window = null;
+    }
+    await base44.entities.Lead.update(lead.id, updates);
     onLeadUpdate();
     if (date) {
+      setShowSiteVisitTimePrompt(true);
       toast.success(`Site visit scheduled for ${date}. A quote will be auto-created.`);
     }
   };
@@ -421,7 +430,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
           )}
 
           {/* Site Visit Date */}
-          <div className="flex items-center gap-2 mt-3">
+          <div className="flex items-center gap-2 mt-3 flex-wrap">
             <CalendarClock className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
             <span className="text-xs text-muted-foreground">Site Visit:</span>
             <input
@@ -430,6 +439,13 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
               onBlur={e => handleSiteVisitDateChange(e.target.value)}
               className="text-xs border border-input rounded-md px-2 py-0.5 bg-transparent focus:outline-none focus:ring-1 focus:ring-ring"
             />
+            {lead.site_visit_time_window && (
+              <span className="text-xs text-muted-foreground inline-flex items-center gap-1">
+                <Clock className="w-3 h-3" />
+                {formatSiteVisitWindow(lead.site_visit_time_window, lead.site_visit_start_time, lead.site_visit_end_time)}
+                <button type="button" onClick={() => setShowSiteVisitTimePrompt(true)} className="text-primary hover:underline">edit</button>
+              </span>
+            )}
             {lead.site_visit_date && lead.quote_created_from_site_visit && (
               <span className="text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-medium">Quote Created ✓</span>
             )}
@@ -1370,6 +1386,24 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
           )}
         </div>
       </DialogContent>
+      <SiteVisitTimeWindowDialog
+        open={showSiteVisitTimePrompt}
+        date={lead.site_visit_date}
+        initialWindow={lead.site_visit_time_window}
+        initialStart={lead.site_visit_start_time}
+        initialEnd={lead.site_visit_end_time}
+        onClose={() => setShowSiteVisitTimePrompt(false)}
+        onConfirm={async ({ site_visit_time_window, site_visit_start_time, site_visit_end_time }) => {
+          try {
+            await base44.entities.Lead.update(lead.id, { site_visit_time_window, site_visit_start_time, site_visit_end_time });
+            onLeadUpdate();
+            toast.success('Site visit time window saved');
+          } catch (err) {
+            toast.error('Could not save time window: ' + (err?.message || err));
+          }
+          setShowSiteVisitTimePrompt(false);
+        }}
+      />
     </Dialog>
   );
 }
