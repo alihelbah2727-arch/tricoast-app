@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Plus, Search, UserCheck, LayoutList, Calendar, AlertTriangle, Upload, Hammer, FileText, X } from 'lucide-react';
+import { Plus, UserCheck, LayoutList, Calendar, AlertTriangle, Upload, Hammer, FileText } from 'lucide-react';
 import LeadsTable from '@/components/leads/LeadsTable';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,6 +18,7 @@ import FollowUpCalendar from '@/components/leads/FollowUpCalendar';
 import BulkImportDialog from '@/components/leads/BulkImportDialog';
 import UpcomingActivities from '@/components/leads/UpcomingActivities';
 import NonactionedLeadsBanner from '@/components/leads/NonactionedLeadsBanner';
+import LeadsGlobalFilters from '@/components/leads/LeadsGlobalFilters';
 import LeadsSummaryCard from '@/components/leads/LeadsSummaryCard';
 import NewQuoteDialog from '@/components/quote/NewQuoteDialog';
 import LeadsAnalytics from '@/components/leads/LeadsAnalytics';
@@ -67,6 +68,7 @@ export default function Leads() {
   const [regionFilter, setRegionFilter] = useState('all');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  const [staleOnly, setStaleOnly] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [editingLead, setEditingLead] = useState(null);
@@ -221,6 +223,13 @@ export default function Leads() {
     });
     return m;
   }, [leads]);
+
+  // Distinct (email, name) pairs of reps that appear on leads — drives the global Rep filter.
+  const repOptions = useMemo(() =>
+    Array.from(new Map(
+      leads.filter(l => l.assigned_to_email && l.assigned_to_name).map(l => [l.assigned_to_email, l.assigned_to_name])
+    ).entries()),
+  [leads]);
 
   // Open lead card when navigated from global search (?leadId=...)
   useEffect(() => {
@@ -522,15 +531,44 @@ export default function Leads() {
     l.lead_number?.includes(search) ||
     l.booking_id?.includes(search);
 
+  // Leads with no activity in 48h+ (same logic as NonactionedLeadsBanner)
+  const staleLeadIds = useMemo(() => {
+    const now = Date.now();
+    const STALE_MS = 48 * 60 * 60 * 1000;
+    const toMs = (s) => { if (!s) return 0; const t = new Date(s).getTime(); return isNaN(t) ? 0 : t; };
+    const lastActivityByLead = {};
+    allLeadActivities.forEach(a => {
+      if (!a.lead_id) return;
+      const t = toMs(a.created_date);
+      if (t && (!lastActivityByLead[a.lead_id] || t > lastActivityByLead[a.lead_id])) {
+        lastActivityByLead[a.lead_id] = t;
+      }
+    });
+    const ids = new Set();
+    leads.forEach(l => {
+      const conversationTs = Array.isArray(l.conversation)
+        ? l.conversation.reduce((max, m) => { const t = toMs(m.timestamp); return t > max ? t : max; }, 0)
+        : 0;
+      const lastActivity = Math.max(
+        toMs(l.updated_date), toMs(l.created_date), toMs(l.date_lead_captured),
+        conversationTs, lastActivityByLead[l.id] || 0
+      );
+      const baseline = lastActivity || toMs(l.created_date) || toMs(l.date_lead_captured);
+      if (baseline > 0 && (now - baseline) > STALE_MS) ids.add(l.id);
+    });
+    return ids;
+  }, [leads, allLeadActivities]);
+
   const matchesOtherFilters = (l) => {
     const matchStatus = statusFilter === 'All' || l.status === statusFilter;
     const matchReno = renoFilter === 'all' || l.renovation_type === renoFilter;
     const matchRep = repFilter === 'all' || l.assigned_to_email === repFilter;
     const matchRegion = regionFilter === 'all' || l.region === regionFilter;
+    const matchStale = !staleOnly || staleLeadIds.has(l.id);
     const leadDate = l.date_lead_captured || (l.created_date ? l.created_date.slice(0, 10) : null);
     const matchDateFrom = !dateFrom || (leadDate && leadDate >= dateFrom);
     const matchDateTo = !dateTo || (leadDate && leadDate <= dateTo);
-    return matchStatus && matchReno && matchRep && matchRegion && matchDateFrom && matchDateTo;
+    return matchStatus && matchReno && matchRep && matchRegion && matchStale && matchDateFrom && matchDateTo;
   };
 
   // Find child leads that match the search (so we can surface their parents)
@@ -636,21 +674,37 @@ export default function Leads() {
         </div>
       </div>
 
+      {/* Global Filters — applied to all views */}
+      <LeadsGlobalFilters
+        search={search} setSearch={setSearch}
+        statusFilter={statusFilter} setStatusFilter={setStatusFilter}
+        renoFilter={renoFilter} setRenoFilter={setRenoFilter}
+        repFilter={repFilter} setRepFilter={setRepFilter}
+        regionFilter={regionFilter} setRegionFilter={setRegionFilter}
+        dateFrom={dateFrom} setDateFrom={setDateFrom}
+        dateTo={dateTo} setDateTo={setDateTo}
+        staleOnly={staleOnly} setStaleOnly={setStaleOnly}
+        renovationTypes={RENOVATION_TYPES}
+        repOptions={repOptions}
+        showAdminFilters={isAdmin || isDataAdmin}
+        filteredCount={filtered.length}
+      />
+
       {/* Analytics View */}
       {activeView === 'analytics' && (
-        <LeadsAnalytics leads={leads} salesReps={salesReps} isAdmin={isAdmin || isDataAdmin} showRepPerformance={isAdmin} />
+        <LeadsAnalytics leads={filtered} salesReps={salesReps} isAdmin={isAdmin || isDataAdmin} showRepPerformance={isAdmin} />
       )}
 
       {/* Regions View */}
       {activeView === 'regions' && isAdmin && (
-        <RegionDashboard leads={leads} quotes={allQuotes} salesReps={salesReps} />
+        <RegionDashboard leads={filtered} quotes={allQuotes} salesReps={salesReps} />
       )}
 
       {/* Calendar View */}
       {activeView === 'calendar' && (
         <FollowUpCalendar
           currentUser={currentUser}
-          leads={leads}
+          leads={filtered}
           onLeadClick={lead => setSelectedLeadId(lead?.id || null)}
         />
       )}
@@ -660,7 +714,7 @@ export default function Leads() {
       {!isDataAdmin && (
         <UpcomingActivities 
           currentUser={currentUser} 
-          leads={leads} 
+          leads={filtered} 
           isAdmin={isAdmin} 
           onLeadClick={lead => setSelectedLeadId(lead?.id || null)}
           showSummary
@@ -669,115 +723,10 @@ export default function Leads() {
 
       {/* Nonactioned leads — no activity in 48h+ */}
       <NonactionedLeadsBanner
-        leads={leads}
+        leads={filtered}
         leadActivities={allLeadActivities}
         onLeadClick={lead => setSelectedLeadId(lead?.id || null)}
       />
-
-      {/* Filters */}
-      <Card className="p-4 mb-6 space-y-3">
-        {/* Row 1: search + dropdowns */}
-        <div className="flex flex-col sm:flex-row sm:items-end gap-3">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              placeholder="Search by name, email, phone, lead ID or lead #..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              className="pl-9"
-            />
-          </div>
-          <Select value={renoFilter} onValueChange={setRenoFilter}>
-            <SelectTrigger className="w-full sm:w-48 h-9 text-sm">
-              <SelectValue placeholder="Renovation Type" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Renovation Types</SelectItem>
-              {RENOVATION_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-            </SelectContent>
-          </Select>
-          {(isAdmin || isDataAdmin) && (
-            <Select value={repFilter} onValueChange={setRepFilter}>
-              <SelectTrigger className="w-full sm:w-44 h-9 text-sm">
-                <SelectValue placeholder="All Reps" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Reps</SelectItem>
-                {Array.from(new Map(
-                  leads
-                    .filter(l => l.assigned_to_email && l.assigned_to_name)
-                    .map(l => [l.assigned_to_email, l.assigned_to_name])
-                ).entries()).map(([email, name]) => (
-                  <SelectItem key={email} value={email}>{name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-          {(isAdmin || isDataAdmin) && (
-            <Select value={regionFilter} onValueChange={setRegionFilter}>
-              <SelectTrigger className="w-full sm:w-40 h-9 text-sm">
-                <SelectValue placeholder="All Regions" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Regions</SelectItem>
-                {CANADIAN_REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          )}
-          <div className="flex flex-col gap-1">
-            <span className="text-[10px] text-muted-foreground">Date Range</span>
-            <div className="flex gap-1.5">
-              <input
-                type="date"
-                value={dateFrom}
-                onChange={e => setDateFrom(e.target.value)}
-                className="h-9 w-full sm:w-32 text-sm border border-input rounded-md px-2 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
-                max={dateTo || undefined}
-              />
-              <input
-                type="date"
-                value={dateTo}
-                onChange={e => setDateTo(e.target.value)}
-                className="h-9 w-full sm:w-32 text-sm border border-input rounded-md px-2 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
-                min={dateFrom || undefined}
-              />
-            </div>
-          </div>
-        </div>
-        {/* Row 2: status pills + clear */}
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex flex-wrap gap-1.5">
-            {['All', ...LEAD_STATUSES].map(s => (
-              <button
-                key={s}
-                onClick={() => setStatusFilter(s)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                  statusFilter === s
-                    ? 'bg-secondary text-secondary-foreground shadow-sm'
-                    : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                }`}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-          {(search || statusFilter !== 'All' || renoFilter !== 'all' || repFilter !== 'all' || regionFilter !== 'all' || dateFrom || dateTo) && (
-            <button
-              onClick={() => { setSearch(''); setStatusFilter('All'); setRenoFilter('all'); setRepFilter('all'); setRegionFilter('all'); setDateFrom(''); setDateTo(''); }}
-              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <X className="w-3.5 h-3.5" /> Clear filters
-            </button>
-          )}
-        </div>
-      </Card>
-
-      {/* Filter result count */}
-      {(search || statusFilter !== 'All' || renoFilter !== 'all' || repFilter !== 'all' || regionFilter !== 'all' || dateFrom || dateTo) && (
-        <p className="text-sm text-muted-foreground mb-3">
-          Showing <span className="font-semibold text-foreground">{filtered.length}</span> lead{filtered.length !== 1 ? 's' : ''} matching your filters
-        </p>
-      )}
 
       {/* Leads Table */}
       {isLoading ? (
