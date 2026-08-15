@@ -79,7 +79,7 @@ Deno.serve(async (req) => {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const { recipients, subject, body, attachment_url, attachment_name, quote_id, quote_number, customer_name, cc, send_sms, sms_phone, sms_link } = await req.json();
+    const { recipients, subject, body, attachment_url, attachment_name, quote_id, quote_number, customer_name, cc, send_sms, sms_phones, sms_phone, sms_link } = await req.json();
 
     if (!recipients || !Array.isArray(recipients) || recipients.length === 0) {
       return Response.json({ error: 'No recipients provided' }, { status: 400 });
@@ -138,11 +138,15 @@ Deno.serve(async (req) => {
     // Optionally send the quote link as a text message (SMS) via Twilio.
     // Email already went out, so SMS errors are logged but never fail the send.
     if (send_sms) {
-      const targetPhone = (sms_phone || customerPhone || '').trim();
-      if (targetPhone && sms_link) {
+      const phones = [];
+      if (Array.isArray(sms_phones)) sms_phones.forEach(p => { if (p && String(p).trim()) phones.push(String(p).trim()); });
+      if (sms_phone && String(sms_phone).trim()) phones.push(String(sms_phone).trim());
+      if (customerPhone && customerPhone.trim()) phones.push(customerPhone.trim());
+      for (const phone of Array.from(new Set(phones))) {
+        if (!sms_link) continue;
         try {
           await sendSms({
-            to: targetPhone,
+            to: phone,
             body: buildQuoteSmsBody({ customerName: customer_name, quoteNumber: quote_number, link: sms_link }),
           });
         } catch (smsErr) {

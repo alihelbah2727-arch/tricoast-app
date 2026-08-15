@@ -236,7 +236,7 @@ export default function QuotePreview() {
         customer_name: quote.customer_name,
         cc,
         send_sms: sms.sendSms,
-        sms_phone: sms.smsPhone,
+        sms_phones: sms.smsPhones,
         sms_link: signingUrl,
       });
       if (!['Sold', 'Sold Paid in Full', 'Cancelled'].includes(quote.status)) {
@@ -597,7 +597,7 @@ export default function QuotePreview() {
         customer_name: quote.customer_name,
         cc,
         send_sms: sms.sendSms,
-        sms_phone: sms.smsPhone,
+        sms_phones: sms.smsPhones,
         sms_link: smsLink,
       });
       if (!['Sold', 'Sold Paid in Full', 'Cancelled'].includes(quote.status)) {
@@ -749,7 +749,7 @@ export default function QuotePreview() {
         customer_name: quote.customer_name,
         cc,
         send_sms: sms.sendSms,
-        sms_phone: sms.smsPhone,
+        sms_phones: sms.smsPhones,
         sms_link: publicQuoteUrl,
       });
       if (!['Sold', 'Sold Paid in Full', 'Cancelled'].includes(quote.status)) {

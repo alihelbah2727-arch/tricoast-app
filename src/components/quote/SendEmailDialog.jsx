@@ -125,6 +125,8 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
   const [selectedAttachments, setSelectedAttachments] = useState([]);
   const [sendSms, setSendSms] = useState(false);
   const [smsPhone, setSmsPhone] = useState('');
+  const [extraSmsPhones, setExtraSmsPhones] = useState([]);
+  const [newSmsPhone, setNewSmsPhone] = useState('');
 
   useEffect(() => {
     setEditablePrimaryEmail(primaryEmail || '');
@@ -186,6 +188,18 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
     setCcEmails(prev => prev.filter(e => e !== email));
   };
 
+  const addSmsPhone = () => {
+    const trimmed = newSmsPhone.trim();
+    if (trimmed && !extraSmsPhones.includes(trimmed)) {
+      setExtraSmsPhones(prev => [...prev, trimmed]);
+    }
+    setNewSmsPhone('');
+  };
+
+  const removeSmsPhone = (p) => {
+    setExtraSmsPhones(prev => prev.filter(x => x !== p));
+  };
+
   const handleKeyDown = (e) => {
     if (e.key === 'Enter') { e.preventDefault(); e.target.dataset.field === 'cc' ? addCcEmail() : addEmail(); }
   };
@@ -199,7 +213,7 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
   };
 
   const handleSend = () => {
-    onSend([editablePrimaryEmail, ...extraEmails].filter(Boolean), message, selectedAttachments, ccEmails.filter(Boolean), { sendSms, smsPhone: smsPhone.trim() });
+    onSend([editablePrimaryEmail, ...extraEmails].filter(Boolean), message, selectedAttachments, ccEmails.filter(Boolean), { sendSms, smsPhones: [smsPhone.trim(), ...extraSmsPhones].filter(Boolean) });
   };
 
   const handleClose = () => {
@@ -211,6 +225,8 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
     setSelectedAttachments([]);
     setSendSms(false);
     setSmsPhone('');
+    setExtraSmsPhones([]);
+    setNewSmsPhone('');
     onClose();
   };
 
@@ -308,16 +324,46 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
                 <span className="text-[11px] text-muted-foreground">via Twilio</span>
               </div>
               {sendSms && (
-                <div>
-                  <Label className="text-xs text-muted-foreground mb-1.5 block">Mobile number to text</Label>
-                  <Input
-                    type="tel"
-                    value={smsPhone}
-                    onChange={e => setSmsPhone(e.target.value)}
-                    placeholder="+1 555 123 4567"
-                    className="h-9 text-sm"
-                  />
-                  <p className="text-[11px] text-muted-foreground mt-1">A short text with the {type === 'contract' ? 'contract signing' : 'quote'} link will be sent from your Tri Coast Twilio number.</p>
+                <div className="space-y-2">
+                  <div>
+                    <Label className="text-xs text-muted-foreground mb-1.5 block">Mobile number to text</Label>
+                    <Input
+                      type="tel"
+                      value={smsPhone}
+                      onChange={e => setSmsPhone(e.target.value)}
+                      placeholder="+1 555 123 4567"
+                      className="h-9 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-xs text-muted-foreground mb-1.5 block">Additional numbers</Label>
+                    <div className="flex gap-2">
+                      <Input
+                        type="tel"
+                        placeholder="Add another number..."
+                        value={newSmsPhone}
+                        onChange={e => setNewSmsPhone(e.target.value)}
+                        onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addSmsPhone(); } }}
+                        className="flex-1"
+                      />
+                      <Button variant="outline" size="icon" onClick={addSmsPhone} type="button">
+                        <Plus className="w-4 h-4" />
+                      </Button>
+                    </div>
+                    {extraSmsPhones.length > 0 && (
+                      <div className="flex flex-wrap gap-2 mt-2">
+                        {extraSmsPhones.map(p => (
+                          <span key={p} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-muted text-sm">
+                            {p}
+                            <button onClick={() => removeSmsPhone(p)} className="text-muted-foreground hover:text-foreground">
+                              <X className="w-3 h-3" />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    <p className="text-[11px] text-muted-foreground mt-1">A short text with the {type === 'contract' ? 'contract signing' : 'quote'} link will be sent from your Tri Coast Twilio number to each number above.</p>
+                  </div>
                 </div>
               )}
             </div>
@@ -370,7 +416,7 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
 
         <DialogFooter>
           <Button variant="outline" onClick={handleClose}>Cancel</Button>
-          <Button onClick={handleSend} disabled={sending || (!editablePrimaryEmail && extraEmails.length === 0) || !message.trim() || (sendSms && !smsPhone.trim())}>
+          <Button onClick={handleSend} disabled={sending || (!editablePrimaryEmail && extraEmails.length === 0) || !message.trim() || (sendSms && !smsPhone.trim() && extraSmsPhones.length === 0)}>
             {sending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
             {sending ? 'Sending...' : 'Send'}
           </Button>
