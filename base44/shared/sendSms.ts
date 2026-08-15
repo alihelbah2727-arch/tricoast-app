@@ -42,14 +42,10 @@ export async function sendSms({ to, body }: { to: string; body: string }): Promi
   return true;
 }
 
-export function buildQuoteSmsBody({ customerName, quoteNumber, link, message }: { customerName?: string; quoteNumber?: string; link: string; message?: string }): string {
-  const custom = (message || "").trim();
-  if (custom) return `${custom}\n\nView your quote${quoteNumber ? (" " + quoteNumber) : ""}: ${link}`;
+export function buildQuoteSmsBody({ customerName, quoteNumber, link }: { customerName?: string; quoteNumber?: string; link: string }): string {
   return `Hi ${customerName || "there"}, your quote${quoteNumber ? (" " + quoteNumber) : ""} from Tri Coast Renovations is ready to view: ${link}`.trim();
 }
 
-export function buildContractSmsBody({ customerName, quoteNumber, link, message }: { customerName?: string; quoteNumber?: string; link: string; message?: string }): string {
-  const custom = (message || "").trim();
-  if (custom) return `${custom}\n\nView & sign your contract${quoteNumber ? (" " + quoteNumber) : ""}: ${link}`;
+export function buildContractSmsBody({ customerName, quoteNumber, link }: { customerName?: string; quoteNumber?: string; link: string }): string {
   return `Hi ${customerName || "there"}, your contract${quoteNumber ? (" " + quoteNumber) : ""} from Tri Coast Renovations is ready to sign: ${link}`.trim();
 }

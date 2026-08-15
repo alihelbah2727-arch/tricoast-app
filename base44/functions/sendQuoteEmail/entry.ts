@@ -79,7 +79,7 @@ Deno.serve(async (req) => {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const { recipients, subject, body, attachment_url, attachment_name, quote_id, quote_number, customer_name, cc, send_sms, sms_phones, sms_phone, sms_link, sms_message } = await req.json();
+    const { recipients, subject, body, attachment_url, attachment_name, quote_id, quote_number, customer_name, cc, send_sms, sms_phones, sms_phone, sms_link } = await req.json();
 
     if (!recipients || !Array.isArray(recipients) || recipients.length === 0) {
       return Response.json({ error: 'No recipients provided' }, { status: 400 });
@@ -149,7 +149,7 @@ Deno.serve(async (req) => {
         try {
           await sendSms({
             to: phone,
-            body: buildQuoteSmsBody({ customerName: customer_name, quoteNumber: quote_number, link: sms_link, message: sms_message }),
+            body: buildQuoteSmsBody({ customerName: customer_name, quoteNumber: quote_number, link: sms_link }),
           });
           smsResults.push({ to: phone, success: true });
         } catch (smsErr) {
