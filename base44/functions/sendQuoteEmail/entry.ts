@@ -4,6 +4,7 @@ import { buildSenderCc } from '../../shared/ccHelpers.ts';
 import { sendSenderSentCopy } from '../../shared/senderCopy.ts';
 import { getUserSignatureHtml } from '../../shared/userSignature.ts';
 import { getTriCoastLogoImg } from '../../shared/triCoastLogo.ts';
+import { sendSms, buildQuoteSmsBody } from '../../shared/sendSms.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
@@ -78,7 +79,7 @@ Deno.serve(async (req) => {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const { recipients, subject, body, attachment_url, attachment_name, quote_id, quote_number, customer_name, cc } = await req.json();
+    const { recipients, subject, body, attachment_url, attachment_name, quote_id, quote_number, customer_name, cc, send_sms, sms_phone, sms_link } = await req.json();
 
     if (!recipients || !Array.isArray(recipients) || recipients.length === 0) {
       return Response.json({ error: 'No recipients provided' }, { status: 400 });
@@ -90,6 +91,7 @@ Deno.serve(async (req) => {
 
     let consultantName = displayName;
     let consultantPhone = '';
+    let customerPhone = '';
     if (quote_id) {
       try {
         const quotes = await base44.asServiceRole.entities.Quote.filter({ id: quote_id });
@@ -97,6 +99,7 @@ Deno.serve(async (req) => {
         if (q) {
           if (q.sales_rep_name) consultantName = q.sales_rep_name;
           consultantPhone = q.sales_rep_phone || '';
+          customerPhone = q.customer_phone || '';
         }
       } catch (_) {}
     }
@@ -130,6 +133,22 @@ Deno.serve(async (req) => {
         await base44.asServiceRole.entities.QuoteView.deleteMany({ quote_id });
         await base44.asServiceRole.entities.Quote.update(quote_id, { last_sent_at: new Date().toISOString() });
       } catch (_) {}
+    }
+
+    // Optionally send the quote link as a text message (SMS) via Twilio.
+    // Email already went out, so SMS errors are logged but never fail the send.
+    if (send_sms) {
+      const targetPhone = (sms_phone || customerPhone || '').trim();
+      if (targetPhone && sms_link) {
+        try {
+          await sendSms({
+            to: targetPhone,
+            body: buildQuoteSmsBody({ customerName: customer_name, quoteNumber: quote_number, link: sms_link }),
+          });
+        } catch (smsErr) {
+          console.error('Quote SMS send failed:', smsErr?.message || smsErr);
+        }
+      }
     }
 
     return Response.json({ success: true, via: 'resend' });

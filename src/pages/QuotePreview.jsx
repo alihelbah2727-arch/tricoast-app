@@ -208,7 +208,7 @@ export default function QuotePreview() {
     setShowContractLinkDialog(true);
   };
 
-  const sendContractLink = async (recipients, customMessage, _attachments = [], cc = []) => {
+  const sendContractLink = async (recipients, customMessage, _attachments = [], cc = [], sms = {}) => {
     setShowContractLinkDialog(false);
     setSendingContractLink(true);
     const signingUrl = `${window.location.origin}/sign-contract/${id}`;
@@ -235,6 +235,9 @@ export default function QuotePreview() {
         quote_id: quote.id,
         customer_name: quote.customer_name,
         cc,
+        send_sms: sms.sendSms,
+        sms_phone: sms.smsPhone,
+        sms_link: signingUrl,
       });
       if (!['Sold', 'Sold Paid in Full', 'Cancelled'].includes(quote.status)) {
         await base44.entities.Quote.update(id, { status: 'Sent' });
@@ -568,7 +571,7 @@ export default function QuotePreview() {
     return file_url;
   };
 
-  const sendQuote = async (recipients, verbiage, _attachments = [], cc = []) => {
+  const sendQuote = async (recipients, verbiage, _attachments = [], cc = [], sms = {}) => {
     setSending(true);
     setShowQuoteDialog(false);
     const attachmentLinks = attachments.length > 0
@@ -582,6 +585,7 @@ export default function QuotePreview() {
 
     try {
       const scopeUrl = await generateAndUploadScopeHTML();
+      const smsLink = `${window.location.origin}/public-quote/${quote.id}`;
       await base44.functions.invoke('sendQuoteEmail', {
         recipients,
         subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
@@ -592,6 +596,9 @@ export default function QuotePreview() {
         quote_number: quote.quote_number,
         customer_name: quote.customer_name,
         cc,
+        send_sms: sms.sendSms,
+        sms_phone: sms.smsPhone,
+        sms_link: smsLink,
       });
       if (!['Sold', 'Sold Paid in Full', 'Cancelled'].includes(quote.status)) {
         await base44.entities.Quote.update(id, { status: 'Sent' });
@@ -712,7 +719,7 @@ export default function QuotePreview() {
     toast({ title: 'Download started' });
   };
 
-  const handleSendPDFEmail = async (recipients, verbiage, selectedAttachments = [], cc = []) => {
+  const handleSendPDFEmail = async (recipients, verbiage, selectedAttachments = [], cc = [], sms = {}) => {
     setSendingPDFLink(true);
     setShowQuoteLinkDialog(false);
     try {
@@ -741,6 +748,9 @@ export default function QuotePreview() {
         quote_number: quote.quote_number,
         customer_name: quote.customer_name,
         cc,
+        send_sms: sms.sendSms,
+        sms_phone: sms.smsPhone,
+        sms_link: publicQuoteUrl,
       });
       if (!['Sold', 'Sold Paid in Full', 'Cancelled'].includes(quote.status)) {
         await base44.entities.Quote.update(id, { status: 'Sent' });

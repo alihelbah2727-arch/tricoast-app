@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { X, Plus, Loader2, Paperclip, RotateCcw } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/lib/AuthContext';
 import SignatureManagerDialog from '@/components/settings/SignatureManagerDialog';
 
@@ -122,10 +123,19 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
   const [newEmail, setNewEmail] = useState('');
   const [message, setMessage] = useState('');
   const [selectedAttachments, setSelectedAttachments] = useState([]);
+  const [sendSms, setSendSms] = useState(false);
+  const [smsPhone, setSmsPhone] = useState('');
 
   useEffect(() => {
     setEditablePrimaryEmail(primaryEmail || '');
   }, [primaryEmail]);
+
+  // Pre-fill the SMS number from the customer's phone on the quote
+  useEffect(() => {
+    if (open) {
+      setSmsPhone(quoteData.customer_phone || '');
+    }
+  }, [open, quoteData.customer_phone]);
 
   // Pre-fill the CC with the logged-in sending user so they always receive a copy
   useEffect(() => {
@@ -189,7 +199,7 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
   };
 
   const handleSend = () => {
-    onSend([editablePrimaryEmail, ...extraEmails].filter(Boolean), message, selectedAttachments, ccEmails.filter(Boolean));
+    onSend([editablePrimaryEmail, ...extraEmails].filter(Boolean), message, selectedAttachments, ccEmails.filter(Boolean), { sendSms, smsPhone: smsPhone.trim() });
   };
 
   const handleClose = () => {
@@ -199,6 +209,8 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
     setNewCcEmail('');
     setMessage('');
     setSelectedAttachments([]);
+    setSendSms(false);
+    setSmsPhone('');
     onClose();
   };
 
@@ -286,6 +298,29 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
                 </div>
               )}
             </div>
+
+            <div className="rounded-lg border border-slate-200 bg-slate-50/50 p-3 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Label className="text-sm font-medium">Also send via text message (SMS)</Label>
+                  <Switch checked={sendSms} onCheckedChange={setSendSms} />
+                </div>
+                <span className="text-[11px] text-muted-foreground">via Twilio</span>
+              </div>
+              {sendSms && (
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Mobile number to text</Label>
+                  <Input
+                    type="tel"
+                    value={smsPhone}
+                    onChange={e => setSmsPhone(e.target.value)}
+                    placeholder="+1 555 123 4567"
+                    className="h-9 text-sm"
+                  />
+                  <p className="text-[11px] text-muted-foreground mt-1">A short text with the {type === 'contract' ? 'contract signing' : 'quote'} link will be sent from your Tri Coast Twilio number.</p>
+                </div>
+              )}
+            </div>
           </TabsContent>
 
           <TabsContent value="verbiage" className="space-y-3 py-2">
@@ -335,7 +370,7 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
 
         <DialogFooter>
           <Button variant="outline" onClick={handleClose}>Cancel</Button>
-          <Button onClick={handleSend} disabled={sending || (!editablePrimaryEmail && extraEmails.length === 0) || !message.trim()}>
+          <Button onClick={handleSend} disabled={sending || (!editablePrimaryEmail && extraEmails.length === 0) || !message.trim() || (sendSms && !smsPhone.trim())}>
             {sending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
             {sending ? 'Sending...' : 'Send'}
           </Button>
