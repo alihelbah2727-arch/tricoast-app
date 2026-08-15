@@ -10,6 +10,14 @@ import { base44 } from '@/api/base44Client';
 
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
+// Preset site-visit time windows (24h). Selecting one fills start/end.
+const TIME_WINDOWS = [
+  { key: 'morning',   label: 'Morning (9–12)',     start: '09:00', end: '12:00' },
+  { key: 'afternoon', label: 'Afternoon (12–17)',  start: '12:00', end: '17:00' },
+  { key: 'evening',   label: 'Evening (17–20)',     start: '17:00', end: '20:00' },
+  { key: 'fullday',   label: 'Full Day (9–17)',      start: '09:00', end: '17:00' },
+];
+
 export default function QuickAddDialog({ open, onClose, date, leads = [], quotes = [], onSaved }) {
   const [mode, setMode] = useState('follow_up');
   const [leadId, setLeadId] = useState('');
@@ -18,6 +26,9 @@ export default function QuickAddDialog({ open, onClose, date, leads = [], quotes
   const [trade, setTrade] = useState('Labour');
   const [saving, setSaving] = useState(false);
   const [dateStr, setDateStr] = useState(date);
+  const [windowKey, setWindowKey] = useState('');   // selected preset window
+  const [timeStart, setTimeStart] = useState('');
+  const [timeEnd, setTimeEnd] = useState('');
 
   useEffect(() => { setDateStr(date); }, [date]);
 
@@ -33,14 +44,39 @@ export default function QuickAddDialog({ open, onClose, date, leads = [], quotes
     [existingTrades],
   );
 
-  const reset = () => { setLeadId(''); setNotes(''); setQuoteId(''); setTrade('Labour'); };
+  const leadsWithoutVisit = useMemo(
+    () => leads.filter(l => !l.site_visit_date),
+    [leads],
+  );
+
+  const reset = () => {
+    setLeadId(''); setNotes(''); setQuoteId(''); setTrade('Labour');
+    setWindowKey(''); setTimeStart(''); setTimeEnd('');
+  };
   const close = () => { reset(); onClose && onClose(); };
+
+  const applyWindow = (key) => {
+    const w = TIME_WINDOWS.find(w => w.key === key);
+    setWindowKey(key);
+    if (w) { setTimeStart(w.start); setTimeEnd(w.end); }
+  };
 
   const save = async () => {
     if (saving || !dateStr) return;
     setSaving(true);
     try {
-      if (mode === 'follow_up') {
+      if (mode === 'site_visit') {
+        if (!leadId) throw new Error('Select a lead');
+        const patch = { site_visit_date: dateStr };
+        if (timeStart) patch.site_visit_time_start = timeStart;
+        if (timeEnd) patch.site_visit_time_end = timeEnd;
+        // Clear time window if no times provided
+        if (!timeStart && !timeEnd) {
+          patch.site_visit_time_start = '';
+          patch.site_visit_time_end = '';
+        }
+        await base44.entities.Lead.update(leadId, patch);
+      } else if (mode === 'follow_up') {
         if (!leadId) throw new Error('Select a lead');
         await base44.entities.LeadActivity.create({ type: 'follow_up', lead_id: leadId, follow_up_date: dateStr, notes });
       } else if (mode === 'job_start') {
@@ -70,8 +106,13 @@ export default function QuickAddDialog({ open, onClose, date, leads = [], quotes
           </DialogTitle>
         </DialogHeader>
 
-        <div className="flex gap-1 mb-3 p-1 bg-muted/40 rounded-md">
-          {[{ k: 'follow_up', l: 'Follow-up' }, { k: 'job_start', l: 'Job Start' }, { k: 'trade_start', l: 'Trade Start' }].map(m => (
+        <div className="flex gap-1 mb-3 p-1 bg-muted/40 rounded-md flex-wrap">
+          {[
+            { k: 'site_visit', l: 'Site Visit' },
+            { k: 'follow_up', l: 'Follow-up' },
+            { k: 'job_start', l: 'Job Start' },
+            { k: 'trade_start', l: 'Trade Start' },
+          ].map(m => (
             <button key={m.k} type="button" onClick={() => setMode(m.k)}
               className={`flex-1 text-xs px-2 py-1.5 rounded font-medium ${mode === m.k ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
               {m.l}
@@ -85,7 +126,74 @@ export default function QuickAddDialog({ open, onClose, date, leads = [], quotes
             <input type="date" value={dateStr} onChange={(e) => setDateStr(e.target.value)} className="mt-1 flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring" />
           </div>
 
-          {mode === 'follow_up' ? (
+          {mode === 'site_visit' ? (
+            <>
+              <div>
+                <Label className="text-xs">Lead</Label>
+                <Select value={leadId} onValueChange={setLeadId}>
+                  <SelectTrigger className="mt-1"><SelectValue placeholder="Select lead" /></SelectTrigger>
+                  <SelectContent>
+                    {leads.length === 0
+                      ? <SelectItem value="_none" disabled>No leads available</SelectItem>
+                      : (leadsWithoutVisit.length === 0
+                          ? leads.map(l => <SelectItem key={l.id} value={l.id}>{l.customer_name || 'Lead'}{l.renovation_type ? ` · ${l.renovation_type}` : ''} (reschedule)</SelectItem>)
+                          : leadsWithoutVisit.map(l => <SelectItem key={l.id} value={l.id}>{l.customer_name || 'Lead'}{l.renovation_type ? ` · ${l.renovation_type}` : ''}</SelectItem>)
+                        )}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label className="text-xs">Time window</Label>
+                <div className="grid grid-cols-2 gap-1.5 mt-1">
+                  {TIME_WINDOWS.map(w => (
+                    <button
+                      key={w.key}
+                      type="button"
+                      onClick={() => applyWindow(w.key)}
+                      className={`px-2 py-1.5 rounded-md text-xs font-medium border transition-colors ${
+                        windowKey === w.key
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-border text-muted-foreground hover:bg-muted/50'
+                      }`}
+                    >
+                      {w.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <Label className="text-xs">Start (custom)</Label>
+                  <Input
+                    type="time"
+                    value={timeStart}
+                    onChange={(e) => { setWindowKey(''); setTimeStart(e.target.value); }}
+                    className="mt-1"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs">End (custom)</Label>
+                  <Input
+                    type="time"
+                    value={timeEnd}
+                    onChange={(e) => { setWindowKey(''); setTimeEnd(e.target.value); }}
+                    className="mt-1"
+                  />
+                </div>
+              </div>
+              {(timeStart || timeEnd) && (
+                <button
+                  type="button"
+                  onClick={() => { setWindowKey(''); setTimeStart(''); setTimeEnd(''); }}
+                  className="text-[11px] text-muted-foreground hover:text-foreground"
+                >
+                  Clear time window
+                </button>
+              )}
+            </>
+          ) : mode === 'follow_up' ? (
             <>
               <div>
                 <Label className="text-xs">Lead</Label>
