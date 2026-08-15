@@ -249,6 +249,7 @@ export default function QuotePreview() {
         cc,
         send_sms: sms.sendSms,
         sms_phones: sms.smsPhones,
+        sms_message: customMessage,
         sms_link: signingUrl,
       });
       surfaceSmsResults(sendRes?.data?.sms_results);
@@ -611,6 +612,7 @@ export default function QuotePreview() {
         cc,
         send_sms: sms.sendSms,
         sms_phones: sms.smsPhones,
+        sms_message: verbiage,
         sms_link: smsLink,
       });
       surfaceSmsResults(sendRes?.data?.sms_results);
@@ -764,6 +766,7 @@ export default function QuotePreview() {
         cc,
         send_sms: sms.sendSms,
         sms_phones: sms.smsPhones,
+        sms_message: verbiage,
         sms_link: publicQuoteUrl,
       });
       surfaceSmsResults(sendRes?.data?.sms_results);
