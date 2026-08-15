@@ -820,10 +820,6 @@ export default function QuotePreview() {
           <Button variant="outline" onClick={() => setShowQuoteLinkDialog(true)} disabled={hasPendingCustomItems || sendBlocked} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : sendBlockedTitle}>
             <Download className="w-4 h-4" /> Send PDF Link
           </Button>
-          <Button variant="outline" onClick={() => setShowRepSigDialog(true)} className="gap-2">
-            <FileSignature className="w-4 h-4" />
-            {quote?.rep_signature ? 'Re-sign as Rep' : 'Sign as Rep'}
-          </Button>
           <Button variant="outline" onClick={() => { if (!quote?.rep_signature) { setShowRepSignFirstDialog(true); } else { setShowContractLinkDialog(true); } }} disabled={sendingContractLink || hasPendingCustomItems || sendBlocked} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : sendBlockedTitle}>
             {sendingContractLink ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             {sendingContractLink ? 'Sending...' : 'Send Contract Link'}
