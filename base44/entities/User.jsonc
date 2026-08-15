@@ -40,6 +40,11 @@
         "fr"
       ],
       "default": "en"
+    },
+    "last_active_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Most recent heartbeat timestamp from the user's active session \u2014 written every ~60s while authenticated and used to compute the currently-live user count on the Security Activity Log."
     }
   }
 }

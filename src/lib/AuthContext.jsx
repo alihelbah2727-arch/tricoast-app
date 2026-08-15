@@ -69,6 +69,25 @@ export const AuthProvider = ({ children }) => {
     }
   }, [isAuthenticated, isPasscodeVerified, resetTimer, clearTimer]);
 
+  // Presence heartbeat: stamp last_active_at on the user record every 60s
+  // so the Security Activity Log can show who is currently live in the system.
+  const heartbeat = useCallback(async () => {
+    try {
+      await base44.auth.updateMe({ last_active_at: new Date().toISOString() });
+    } catch (e) {
+      // silent — presence is best-effort
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated || !user) return;
+    heartbeat();
+    const id = setInterval(heartbeat, 60_000);
+    const onVisible = () => { if (document.visibilityState === 'visible') heartbeat(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', onVisible); };
+  }, [isAuthenticated, user, heartbeat]);
+
   const checkAppState = async () => {
     try {
       setIsLoadingPublicSettings(true);
