@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { formatCurrency, computeTradeCosts } from '@/lib/quoteUtils';
 import StatusPill from '@/components/StatusPill';
 import LeadProgressBar from '@/components/leads/LeadProgressBar';
+import { HoverCard, HoverCardTrigger, HoverCardContent } from '@/components/ui/hover-card';
 import { toast } from 'sonner';
 
 const ACTION_CONFIG = {
@@ -288,7 +289,48 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
             <InfoRow label="Phone" value={quote.customer_phone} />
             <InfoRow label="Email" value={quote.customer_email} />
             <InfoRow label="Renovation Type" value={quote.renovation_type} />
-            <InfoRow label="Sales Rep" value={quote.sales_rep_name} />
+            <InfoRow
+              label="Sales Rep"
+              value={
+                quote.sales_rep_name || quote.sales_rep_email ? (
+                  <HoverCard openDelay={200} closeDelay={150}>
+                    <HoverCardTrigger asChild>
+                      <span className="cursor-help underline decoration-dotted underline-offset-2 hover:text-primary transition-colors">
+                        {quote.sales_rep_name || quote.sales_rep_email}
+                      </span>
+                    </HoverCardTrigger>
+                    <HoverCardContent className="w-64">
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center text-sm font-semibold shrink-0">
+                            {(quote.sales_rep_name || '?').charAt(0).toUpperCase()}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-sm font-semibold truncate">{quote.sales_rep_name || 'Sales Rep'}</div>
+                            <div className="text-xs text-muted-foreground">Sales Representative</div>
+                          </div>
+                        </div>
+                        {quote.sales_rep_email && (
+                          <a href={`mailto:${quote.sales_rep_email}`} className="flex items-center gap-2 text-xs text-muted-foreground hover:text-primary transition-colors">
+                            <Mail className="w-3 h-3 shrink-0" />
+                            <span className="truncate">{quote.sales_rep_email}</span>
+                          </a>
+                        )}
+                        {quote.sales_rep_phone && (
+                          <a href={`tel:${quote.sales_rep_phone}`} className="flex items-center gap-2 text-xs text-muted-foreground hover:text-primary transition-colors">
+                            <PhoneCall className="w-3 h-3 shrink-0" />
+                            <span>{quote.sales_rep_phone}</span>
+                          </a>
+                        )}
+                        {!quote.sales_rep_email && !quote.sales_rep_phone && (
+                          <div className="text-xs text-muted-foreground">No additional contact details available.</div>
+                        )}
+                      </div>
+                    </HoverCardContent>
+                  </HoverCard>
+                ) : null
+              }
+            />
             <div className="flex justify-between gap-3 py-1.5 border-b items-start">
               <span className="text-xs text-muted-foreground shrink-0 flex items-center gap-1"><UserCog className="w-3 h-3" />Project Manager</span>
               <div className="text-right">
