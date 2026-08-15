@@ -78,8 +78,12 @@ export default function SiteVisitTimeWindowDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-md">
+    <Dialog open={open} onOpenChange={(o) => { /* non-skippable: ignore close attempts; only onConfirm closes */ }}>
+      <DialogContent
+        className="max-w-md"
+        onInteractOutside={(e) => e.preventDefault()}
+        onEscapeKeyDown={(e) => e.preventDefault()}
+      >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Clock className="w-5 h-5 text-primary" />
@@ -121,7 +125,6 @@ export default function SiteVisitTimeWindowDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>Skip</Button>
           <Button onClick={handleSave} disabled={!canSave}>Save Time Window</Button>
         </DialogFooter>
       </DialogContent>
