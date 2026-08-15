@@ -326,8 +326,20 @@ export default function Leads() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.Lead.update(id, data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['leads'] }); closeForm(); },
+    mutationFn: async ({ id, data, previousPhone }) => {
+      await base44.entities.Lead.update(id, data);
+      // Keep linked quotes' customer phone (and email) in sync when the lead's number changes,
+      // so the quote builder SMS dialog shows the updated number.
+      if (data.phone !== undefined && data.phone !== previousPhone) {
+        try { await base44.functions.invoke('syncLeadContactToQuotes', { lead_id: id }); } catch {}
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
+      queryClient.invalidateQueries({ queryKey: ['quotes'] });
+      queryClient.invalidateQueries({ queryKey: ['quote'] });
+      closeForm();
+    },
   });
 
   const deleteMutation = useMutation({
@@ -451,7 +463,7 @@ export default function Leads() {
     const bookingIdValue = isPrivateLead && !form.booking_id ? generatePrivateLeadNumber() : form.booking_id;
     if (!form.customer_name.trim() || !bookingIdValue || !form.email.trim() || !form.address.trim() || (!isPrivateLead && !form.store_number)) return;
     if (editingLead) {
-      updateMutation.mutate({ id: editingLead.id, data: form });
+      updateMutation.mutate({ id: editingLead.id, data: form, previousPhone: editingLead.phone });
       return;
     }
 
