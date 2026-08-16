@@ -1,5 +1,44 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
 import { autoAssignRep } from '../../shared/autoAssignRep.ts';
+import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
+import { getTriCoastLogoImg } from '../../shared/triCoastLogo.ts';
+
+const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
+
+// Branded direct send via Resend using the verified tricoast-os.com domain.
+// SendEmail integration defaults to a non-branded sender that tricoastrenos.com
+// mailboxes filter out; the brand-verified domain reaches them reliably.
+async function sendBrandedEmail({ to, cc, subject, bodyHtml, replyTo }: { to: string; cc?: string[]; subject: string; bodyHtml: string; replyTo?: string; }): Promise<void> {
+  const fullHtml = `<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"/></head>
+<body style="font-family:Arial,sans-serif;font-size:15px;color:#333;max-width:600px;margin:0 auto;padding:24px;">
+  <div style="margin-bottom:24px;padding-bottom:16px;border-bottom:3px solid #F26522;">
+    ${getTriCoastLogoImg('max-width:180px;height:auto;display:block;')}
+    <div style="font-size:11px;color:#F26522;font-weight:700;margin-top:6px;">The Home Depot's Trusted National Renovator</div>
+    <div style="font-size:11px;color:#555;">1-888-510-RENO (7366)</div>
+  </div>
+  <div>${bodyHtml}</div>
+</body>
+</html>`;
+  const payload: Record<string, any> = {
+    from: `Tri Coast OS <noreply@tricoast-os.com>`,
+    to,
+    subject,
+    html: fullHtml,
+  };
+  if (cc && cc.length) payload.cc = cc;
+  if (replyTo) payload.reply_to = replyTo;
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(`Resend error: ${err}`);
+  }
+}
 
 async function graphRequest(accessToken, path, options = {}) {
   const res = await fetch(`https://graph.microsoft.com/v1.0${path}`, {
@@ -429,11 +468,13 @@ Deno.serve(async (req) => {
           const assignmentSubject = isRepeatCustomer
             ? `🔥 HIGH-VALUE REPEAT CUSTOMER Lead: ${leadData.customer_name}`
             : `New Lead Assigned: ${leadData.customer_name}`;
+          const ccEmails = await getNotificationCCEmails(base44);
           try {
-            await base44.asServiceRole.integrations.Core.SendEmail({
+            await sendBrandedEmail({
               to: assignedEmail,
+              cc: ccEmails,
               subject: assignmentSubject,
-              body: `
+              bodyHtml: `
 <p>Hi ${assignedName || assignedEmail},</p>
 
 ${isRepeatCustomer ? `<p style="border-left: 4px solid #ea580c; padding: 12px 16px; background: #fff7ed; color: #9a3412; margin-bottom: 16px;"><strong>🔥 HIGH-VALUE REPEAT CUSTOMER</strong><br />This customer previously completed a <strong>${previousRenovationType}</strong> project with Tri Coast and is now requesting a <strong>${extracted.renovation_type || 'new'}</strong> renovation. Please give this lead priority personal attention.</p>` : ''}
