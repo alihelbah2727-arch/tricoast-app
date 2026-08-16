@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { X, Plus, Loader2, Paperclip, RotateCcw } from 'lucide-react';
+import { X, Plus, Loader2, Paperclip, RotateCcw, Mail } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
@@ -114,7 +114,7 @@ Tri Coast Renovations`,
   },
 };
 
-export default function SendEmailDialog({ open, onClose, onSend, sending, title, primaryEmail, type = 'quote', quoteData = {}, attachments = [] }) {
+export default function SendEmailDialog({ open, onClose, onSend, sending, title, primaryEmail, type = 'quote', quoteData = {}, attachments = [], onOpenInOutlook, openingInOutlook }) {
   const { user } = useAuth();
   const [editablePrimaryEmail, setEditablePrimaryEmail] = useState(primaryEmail || '');
   const [extraEmails, setExtraEmails] = useState([]);
@@ -214,6 +214,12 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
 
   const handleSend = () => {
     onSend([editablePrimaryEmail, ...extraEmails].filter(Boolean), message, selectedAttachments, ccEmails.filter(Boolean), { sendSms, smsPhones: [smsPhone.trim(), ...extraSmsPhones].filter(Boolean) });
+  };
+
+  const handleOpenInOutlook = () => {
+    if (onOpenInOutlook) {
+      onOpenInOutlook([editablePrimaryEmail, ...extraEmails].filter(Boolean), message, selectedAttachments, ccEmails.filter(Boolean));
+    }
   };
 
   const handleClose = () => {
@@ -414,12 +420,20 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
           )}
         </Tabs>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={handleClose}>Cancel</Button>
-          <Button onClick={handleSend} disabled={sending || (!editablePrimaryEmail && extraEmails.length === 0) || !message.trim() || (sendSms && !smsPhone.trim() && extraSmsPhones.length === 0)}>
-            {sending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-            {sending ? 'Sending...' : 'Send'}
-          </Button>
+        <DialogFooter className="sm:justify-between">
+          {onOpenInOutlook ? (
+            <Button variant="outline" onClick={handleOpenInOutlook} disabled={openingInOutlook || sending || (!editablePrimaryEmail && extraEmails.length === 0) || !message.trim()}>
+              {openingInOutlook ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Mail className="w-4 h-4 mr-2" />}
+              {openingInOutlook ? 'Opening Outlook...' : 'Open in Outlook'}
+            </Button>
+          ) : <span />}
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={handleClose}>Cancel</Button>
+            <Button onClick={handleSend} disabled={sending || openingInOutlook || (!editablePrimaryEmail && extraEmails.length === 0) || !message.trim() || (sendSms && !smsPhone.trim() && extraSmsPhones.length === 0)}>
+              {sending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+              {sending ? 'Sending...' : 'Send'}
+            </Button>
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>

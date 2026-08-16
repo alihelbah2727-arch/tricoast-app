@@ -127,6 +127,8 @@ export default function QuotePreview() {
   const [showContractLinkDialog, setShowContractLinkDialog] = useState(false);
   const [sendingContractLink, setSendingContractLink] = useState(false);
   const [inviting, setInviting] = useState(false);
+  const [openingQuoteInOutlook, setOpeningQuoteInOutlook] = useState(false);
+  const [openingContractInOutlook, setOpeningContractInOutlook] = useState(false);
 
   const [showRepSignFirstDialog, setShowRepSignFirstDialog] = useState(false);
   const [showUploadContractDialog, setShowUploadContractDialog] = useState(false);
@@ -736,24 +738,22 @@ export default function QuotePreview() {
   const handleSendPDFEmail = async (recipients, verbiage, selectedAttachments = [], cc = [], sms = {}) => {
     setSendingPDFLink(true);
     setShowQuoteLinkDialog(false);
+
+    const publicQuotesUrl = `${window.location.origin}/public-quote/${quote.id}`;
+    const formattedVerbiage = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#333;margin-bottom:24px;">${verbiage.replace(/\n/g, '<br/>')}</div>`;
+    const attachmentLinksHtml = selectedAttachments.length > 0
+      ? `<br/><br/><strong>Attachments:</strong><ul style="margin:8px 0 0 0;padding-left:20px;">${selectedAttachments.map(a => `<li><a href="${a.file_url}">${a.file_name}</a></li>`).join('')}</ul>`
+      : '';
+    const viewButtonHtml = `
+      <div style="text-align:center;margin:24px 0;">
+        <a href="${publicQuotesUrl}" style="display:inline-block;padding:14px 32px;background:#F26522;color:white;text-decoration:none;border-radius:8px;font-weight:700;font-size:16px;">
+          View Your Quote
+        </a>
+      </div>
+    `;
+    const emailBody = `${formattedVerbiage}${viewButtonHtml}${attachmentLinksHtml}`;
+
     try {
-      const formattedVerbiage = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#333;margin-bottom:24px;">${verbiage.replace(/\n/g, '<br/>')}</div>`;
-      const attachmentLinksHtml = selectedAttachments.length > 0
-        ? `<br/><br/><strong>Attachments:</strong><ul style="margin:8px 0 0 0;padding-left:20px;">${selectedAttachments.map(a => `<li><a href="${a.file_url}">${a.file_name}</a></li>`).join('')}</ul>`
-        : '';
-
-      const publicQuoteUrl = `${window.location.origin}/public-quote/${quote.id}`;
-
-      const viewButtonHtml = `
-        <div style="text-align:center;margin:24px 0;">
-          <a href="${publicQuoteUrl}" style="display:inline-block;padding:14px 32px;background:#F26522;color:white;text-decoration:none;border-radius:8px;font-weight:700;font-size:16px;">
-            View Your Quote
-          </a>
-        </div>
-      `;
-
-      const emailBody = `${formattedVerbiage}${viewButtonHtml}${attachmentLinksHtml}`;
-
       const sendRes = await base44.functions.invoke('sendQuoteEmail', {
         recipients,
         subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
@@ -764,7 +764,7 @@ export default function QuotePreview() {
         cc,
         send_sms: sms.sendSms,
         sms_phones: sms.smsPhones,
-        sms_link: publicQuoteUrl,
+        sms_link: publicQuotesUrl,
       });
       surfaceSmsResults(sendRes?.data?.sms_results);
       if (!['Sold', 'Sold Paid in Full', 'Cancelled'].includes(quote.status)) {
@@ -775,6 +775,88 @@ export default function QuotePreview() {
       toast({ title: error.message?.includes('connection') ? 'Outlook not connected — go to Profile to connect your email' : 'Failed to send: ' + error.message, variant: 'destructive' });
     } finally {
       setSendingPDFLink(false);
+    }
+  };
+
+  // Open a draft in the shared Outlook mailbox (same path as POs) so the rep can
+  // review/tweak the message before the customer receives the View Your Quote email.
+  const handleOpenInOutlookQuote = async (recipients, verbiage, selectedAttachments = [], cc = []) => {
+    setOpeningQuoteInOutlook(true);
+    setShowQuoteLinkDialog(false);
+    try {
+      const publicQuotesUrl = `${window.location.origin}/public-quote/${quote.id}`;
+      const formattedVerbiage = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#333;margin-bottom:24px;">${verbiage.replace(/\n/g, '<br/>')}</div>`;
+      const attachmentLinksHtml = selectedAttachments.length > 0
+        ? `<br/><br/><strong>Attachments:</strong><ul style="margin:8px 0 0 0;padding-left:20px;">${selectedAttachments.map(a => `<li><a href="${a.file_url}">${a.file_name}</a></li>`).join('')}</ul>`
+        : '';
+      const viewButtonHtml = `
+        <div style="text-align:center;margin:24px 0;">
+          <a href="${publicQuotesUrl}" style="display:inline-block;padding:14px 32px;background:#F26522;color:white;text-decoration:none;border-radius:8px;font-weight:700;font-size:16px;">
+            View Your Quote
+          </a>
+        </div>
+      `;
+      const emailBody = `${formattedVerbiage}${viewButtonHtml}${attachmentLinksHtml}`;
+
+      const res = await base44.functions.invoke('createOutlookDraftWithPO', {
+        to: recipients,
+        cc,
+        subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
+        body: emailBody,
+        quote_id: quote.id,
+        quote_number: quote.quote_number,
+        customer_name: quote.customer_name,
+      });
+      toast({ title: 'Draft created in Outlook', description: 'Review and click Send in Outlook to deliver it.' });
+      if (res?.data?.web_link) window.open(res.data.web_link, '_blank', 'noopener');
+    } catch (error) {
+      const msg = error?.message?.includes('connector') || error?.message?.includes('Outlook')
+        ? 'Outlook not connected — ask an admin to connect the shared mailbox in Profile.'
+        : (error?.message || 'Failed to create Outlook draft');
+      toast({ title: msg, variant: 'destructive' });
+      setShowQuoteLinkDialog(true);
+    } finally {
+      setOpeningQuoteInOutlook(false);
+    }
+  };
+
+  // Mirror of handleOpenInOutlookQuote for the contract link — drops the Sign Your
+  // Contract button into a shared-mailbox Outlook draft for the rep to review.
+  const handleOpenInOutlookContract = async (recipients, verbiage, _selectedAttachments = [], cc = []) => {
+    setOpeningContractInOutlook(true);
+    setShowContractLinkDialog(false);
+    try {
+      const signingUrl = `${window.location.origin}/sign-contract/${id}`;
+      const signingButtonHtml = `
+        <div style="text-align:center; margin: 24px 0;">
+          <a href="${signingUrl}" style="display:inline-block; padding:14px 32px; background:#F26522; color:white; text-decoration:none; border-radius:8px; font-weight:700; font-size:16px; letter-spacing:0.3px;">
+            ✍️ Sign Your Contract
+          </a>
+        </div>
+      `;
+      const safeMessage = (verbiage || '').replace(/\n/g, '<br/>');
+      const formattedCustomMessage = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#333;margin-bottom:24px;">${safeMessage}</div>`;
+      const emailBody = `${formattedCustomMessage}${signingButtonHtml}`;
+
+      const res = await base44.functions.invoke('createOutlookDraftWithPO', {
+        to: recipients,
+        cc,
+        subject: `Please Sign Your Contract – ${quote.renovation_type} – ${quote.quote_number}`,
+        body: emailBody,
+        quote_id: quote.id,
+        quote_number: quote.quote_number,
+        customer_name: quote.customer_name,
+      });
+      toast({ title: 'Draft created in Outlook', description: 'Review and click Send in Outlook to deliver it.' });
+      if (res?.data?.web_link) window.open(res.data.web_link, '_blank', 'noopener');
+    } catch (error) {
+      const msg = error?.message?.includes('connector') || error?.message?.includes('Outlook')
+        ? 'Outlook not connected — ask an admin to connect the shared mailbox in Profile.'
+        : (error?.message || 'Failed to create Outlook draft');
+      toast({ title: msg, variant: 'destructive' });
+      setShowContractLinkDialog(true);
+    } finally {
+      setOpeningContractInOutlook(false);
     }
   };
 
@@ -1516,6 +1598,8 @@ export default function QuotePreview() {
         type="quote"
         quoteData={quote}
         attachments={attachments}
+        onOpenInOutlook={handleOpenInOutlookQuote}
+        openingInOutlook={openingQuoteInOutlook}
       />
       <SendEmailDialog
         open={showContractLinkDialog}
@@ -1526,6 +1610,8 @@ export default function QuotePreview() {
         primaryEmail={quote.customer_email}
         type="contract"
         quoteData={quote}
+        onOpenInOutlook={handleOpenInOutlookContract}
+        openingInOutlook={openingContractInOutlook}
       />
 
       {/* Rep Must Sign First Dialog */}
