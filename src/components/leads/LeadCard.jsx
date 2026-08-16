@@ -121,7 +121,11 @@ export default function LeadCard({ lead, isAdmin, onOpen, onEdit, onDelete, onOp
             </div>
           )}
           {lead.phone && (
-            <a href={`tel:${lead.phone.replace(/\D/g, '')}`} className="flex items-center gap-1.5 text-[11px] text-slate-600 hover:text-blue-600 hover:underline">
+            <a
+              href={`tel:${lead.phone.replace(/\D/g, '')}`}
+              onClick={e => e.stopPropagation()}
+              className="flex items-center gap-1.5 text-[11px] text-slate-600 hover:text-blue-600 hover:underline"
+            >
               <Phone className="w-3 h-3 shrink-0 text-green-500" />
               <span className="truncate">{lead.phone}</span>
             </a>
