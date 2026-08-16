@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Mail, Phone, MapPin, UserCheck, Pencil, Trash2, PhoneCall, CalendarClock, GitBranch, CalendarCheck, Send, CalendarPlus, HardHat, History, ChevronDown, ChevronUp } from 'lucide-react';
 import { formatDateDisplay, formatDateWithTime } from '@/lib/dateUtils';
 import { format } from 'date-fns';
-import CallClientDialog from './CallClientDialog';
 
 const STATUS_COLORS = {
   New: { bg: '#eff6ff', text: '#1d4ed8', dot: '#3b82f6' },
@@ -35,7 +34,6 @@ function getInitials(name) {
 
 export default function LeadCard({ lead, isAdmin, onOpen, onEdit, onDelete, onOpenTab, isChild = false, quotes = [], activityLogs = [] }) {
   const [showActivity, setShowActivity] = useState(false);
-  const [callOpen, setCallOpen] = useState(false);
   const statusStyle = STATUS_COLORS[lead.status] || { bg: '#f8fafc', text: '#475569', dot: '#94a3b8' };
   const initials = getInitials(lead.customer_name);
 
@@ -123,14 +121,10 @@ export default function LeadCard({ lead, isAdmin, onOpen, onEdit, onDelete, onOp
             </div>
           )}
           {lead.phone && (
-            <button
-              type="button"
-              onClick={e => { e.stopPropagation(); setCallOpen(true); }}
-              className="flex items-center gap-1.5 text-[11px] text-slate-600 hover:text-green-600 transition-colors"
-            >
+            <a href={`tel:${lead.phone.replace(/\D/g, '')}`} className="flex items-center gap-1.5 text-[11px] text-slate-600 hover:text-blue-600 hover:underline">
               <Phone className="w-3 h-3 shrink-0 text-green-500" />
               <span className="truncate">{lead.phone}</span>
-            </button>
+            </a>
           )}
           {lead.address && (
             <div className="flex items-center gap-1.5 text-[11px] text-slate-600">
@@ -189,13 +183,12 @@ export default function LeadCard({ lead, isAdmin, onOpen, onEdit, onDelete, onOp
         {/* Quick action buttons */}
         <div className="mt-2 flex gap-1.5" onClick={e => e.stopPropagation()}>
           {lead.phone && (
-            <button
-              type="button"
-              onClick={() => setCallOpen(true)}
-              className="flex-1 flex items-center justify-center gap-1 h-6 rounded-lg text-[10px] font-medium text-slate-600 bg-white/50 hover:bg-green-50 hover:text-green-700 hover:border-green-200 border border-white/70 transition-all"
+            <a
+              href={`tel:${lead.phone.replace(/\D/g, '')}`}
+              className="flex-1 flex items-center justify-center gap-1 h-6 rounded-lg text-[10px] font-medium text-slate-600 bg-white/50 hover:bg-white/80 border border-white/70 transition-all"
             >
               <PhoneCall className="w-3 h-3" /> Call
-            </button>
+            </a>
           )}
           <button
             className="flex-1 flex items-center justify-center gap-1 h-6 rounded-lg text-[10px] font-medium text-slate-600 bg-white/50 hover:bg-white/80 border border-white/70 transition-all"
@@ -266,14 +259,6 @@ export default function LeadCard({ lead, isAdmin, onOpen, onEdit, onDelete, onOp
               ))}
             </div>
           </div>
-        )}
-
-        {callOpen && (
-          <CallClientDialog
-            open={callOpen}
-            onClose={() => setCallOpen(false)}
-            lead={lead}
-          />
         )}
       </div>
     </div>
