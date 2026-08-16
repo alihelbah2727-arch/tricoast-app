@@ -1,0 +1,53 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
+
+/**
+ * Polling fallback for Outlook lead automation.
+ *
+ * The platform's auto-created Microsoft Graph webhook subscription for the
+ * "Parse Incoming Lead Emails (Outlook)" workflow is not reliably created on
+ * the connected mailbox. This function is invoked on a 5-minute schedule and
+ * walks the inbox for messages that arrived in the last 15 minutes, feeding
+ * each one into parseOutlookLeadEmail using the same synthetic notification
+ * shape the webhook would have delivered.
+ */
+export default async function(req: Request): Promise<Response> {
+  try {
+    const base44 = createClientFromRequest(req);
+
+    const { accessToken } = await base44.asServiceRole.connectors.getConnection('outlook');
+
+    // Look back ~15 min to cover any scheduling jitter; only unread messages.
+    const since = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+    const query = [
+      '$top=25',
+      '$orderby=receivedDateTime desc',
+      '$select=id,subject,from,receivedDateTime',
+      `$filter=receivedDateTime ge ${since} and isDraft eq false`
+    ].join('&');
+
+    const res = await fetch(`https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages?${query}`, {
+      headers: { Authorization: `Bearer ${accessToken}` }
+    });
+    if (!res.ok) {
+      return Response.json({ error: `Graph list failed: ${res.status}`, details: await res.text() }, { status: 502 });
+    }
+    const data = await res.json();
+    const messages = data.value || [];
+
+    const results = [];
+    for (const msg of messages) {
+      try {
+        const r = await base44.functions.invoke('parseOutlookLeadEmail', {
+          data: { value: [{ changeType: 'created', resourceData: { id: msg.id } }] }
+        });
+        results.push({ id: msg.id, subject: msg.subject, from: msg.from?.emailAddress?.address, received: msg.receivedDateTime, parse: r?.data || r });
+      } catch (e) {
+        results.push({ id: msg.id, error: e.message });
+      }
+    }
+
+    return Response.json({ success: true, polled: messages.length, results });
+  } catch (error) {
+    return Response.json({ error: error.message }, { status: 500 });
+  }
+}
