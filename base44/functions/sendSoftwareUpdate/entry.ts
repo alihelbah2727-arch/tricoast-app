@@ -46,23 +46,24 @@ Deno.serve(async (req) => {
     // Build the HTML email body once — reused for every batch
     const htmlBody = buildEmailHtml({ subject, message, version, downloadUrl, attachments });
 
-    // Per user prefs: every outgoing system email CCs the sender and uses the
-    // sender's personal address as the Reply-To. SendEmail integration doesn't
-    // support CC, so we send via Resend directly (same path as quotes/contracts).
+    // Software-update emails always CC the shared tech admin mailbox, and use
+    // the sender's personal address as the Reply-To. SendEmail integration
+    // doesn't support CC, so we send via Resend directly (same path as quotes).
     const senderEmail = user.email;
     const replyTo = senderEmail || undefined;
+    const CC_ADDRESS = 'techadmin@tricoastrenos.com';
 
     let successCount = 0;
     let failureCount = 0;
-    let ccIncluded = false; // Only CC the sender on the first batch to avoid duplicates
+    let ccIncluded = false; // Only CC techadmin on the first batch to avoid duplicates
 
     for (let i = 0; i < userEmails.length; i += BATCH_SIZE) {
       const batch = userEmails.slice(i, i + BATCH_SIZE);
-      const senderInBatch = !!senderEmail && batch.includes(senderEmail);
-      // Only add the sender to CC on the first batch if they aren't already a
+      const ccInBatch = batch.includes(CC_ADDRESS);
+      // Only add techadmin to CC on the first batch if they aren't already a
       // direct recipient of that batch (otherwise they'd get a duplicate copy).
-      const shouldSendCc = !ccIncluded && !!senderEmail && !senderInBatch;
-      const cc = shouldSendCc ? [senderEmail] : undefined;
+      const shouldSendCc = !ccIncluded && !ccInBatch;
+      const cc = shouldSendCc ? [CC_ADDRESS] : undefined;
       try {
         await sendViaResend({
           recipients: batch,
@@ -72,8 +73,8 @@ Deno.serve(async (req) => {
           htmlBody,
         });
         successCount += batch.length;
-        // Sender has now received the email either via CC or via a direct send
-        if (shouldSendCc || senderInBatch) ccIncluded = true;
+        // techadmin has now received the email either via CC or via a direct send
+        if (shouldSendCc || ccInBatch) ccIncluded = true;
       } catch (error) {
         console.error(`Batch send failed (${batch.length} recipients):`, error?.message || error);
         failureCount += batch.length;
