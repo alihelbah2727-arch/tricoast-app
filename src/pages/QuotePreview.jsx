@@ -789,12 +789,16 @@ export default function QuotePreview() {
       const attachmentLinksHtml = selectedAttachments.length > 0
         ? `<br/><br/><strong>Attachments:</strong><ul style="margin:8px 0 0 0;padding-left:20px;">${selectedAttachments.map(a => `<li><a href="${a.file_url}">${a.file_name}</a></li>`).join('')}</ul>`
         : '';
+      // Bulletproof table-based button — Outlook compose strips inline <a> styles,
+      // so wrap the orange button in a <td> with bgcolor and mso fallback padding.
       const viewButtonHtml = `
-        <div style="text-align:center;margin:24px 0;">
-          <a href="${publicQuotesUrl}" style="display:inline-block;padding:14px 32px;background:#F26522;color:white;text-decoration:none;border-radius:8px;font-weight:700;font-size:16px;">
-            View Your Quote
-          </a>
-        </div>
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px auto;">
+          <tr>
+            <td align="center" bgcolor="#F26522" style="padding:14px 32px;background-color:#F26522;border-radius:8px;">
+              <a href="${publicQuotesUrl}" style="color:#ffffff;text-decoration:none;font-weight:700;font-size:16px;font-family:Arial,sans-serif;display:inline-block;">View Your Quote</a>
+            </td>
+          </tr>
+        </table>
       `;
       const emailBody = `${formattedVerbiage}${viewButtonHtml}${attachmentLinksHtml}`;
 
@@ -827,12 +831,16 @@ export default function QuotePreview() {
     setShowContractLinkDialog(false);
     try {
       const signingUrl = `${window.location.origin}/sign-contract/${id}`;
+      // Bulletproof table-based button — Outlook compose strips inline <a> styles,
+      // so wrap the orange button in a <td> with bgcolor so it survives Outlook's renderer.
       const signingButtonHtml = `
-        <div style="text-align:center; margin: 24px 0;">
-          <a href="${signingUrl}" style="display:inline-block; padding:14px 32px; background:#F26522; color:white; text-decoration:none; border-radius:8px; font-weight:700; font-size:16px; letter-spacing:0.3px;">
-            ✍️ Sign Your Contract
-          </a>
-        </div>
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px auto;">
+          <tr>
+            <td align="center" bgcolor="#F26522" style="padding:14px 32px;background-color:#F26522;border-radius:8px;">
+              <a href="${signingUrl}" style="color:#ffffff;text-decoration:none;font-weight:700;font-size:16px;font-family:Arial,sans-serif;display:inline-block;">&#9999;&#65039; Sign Your Contract</a>
+            </td>
+          </tr>
+        </table>
       `;
       const safeMessage = (verbiage || '').replace(/\n/g, '<br/>');
       const formattedCustomMessage = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#333;margin-bottom:24px;">${safeMessage}</div>`;
