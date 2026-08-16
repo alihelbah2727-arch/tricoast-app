@@ -42,6 +42,7 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
   const [onlineDateValue, setOnlineDateValue] = useState('');
   const [sendPoOpen, setSendPoOpen] = useState(false);
   const [sendingPO, setSendingPO] = useState(false);
+  const [openingOutlook, setOpeningOutlook] = useState(false);
   const [allMaterials, setAllMaterials] = useState([]);
   const [loadingMaterials, setLoadingMaterials] = useState(false);
   const [vendors, setVendors] = useState([]);
@@ -204,6 +205,49 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
       refresh();
     } catch { toast.error('Failed to send PO'); }
     setSendingPO(false);
+  };
+
+  // --- Open in Outlook: create a draft in the shared Outlook mailbox with the
+  // DocRaptor-rendered PO PDF attached, then pop Outlook web so the user can
+  // review/send from there.
+  const handleOpenInOutlook = async (primary, ccEmails, message, selectedStore, selectedVendor) => {
+    if (!primary || !primary.trim()) { toast.error('Please enter a recipient email'); return; }
+    if (allMaterials.length === 0) { toast.error('No materials found for this quote'); return; }
+    setOpeningOutlook(true);
+    try {
+      const vendorInfo = selectedVendor ? { name: selectedVendor.name, address: selectedVendor.address, contact_person: selectedVendor.contact_person, phone: selectedVendor.phone } : null;
+      const poHtml = generateFinishedPOHtml(quote, allMaterials, selectedStore, 'Delivery', null, user?.full_name, vendorInfo);
+      const messageBlock = message ? `<p><strong>Message:</strong><br/>${message}</p>` : '';
+      const storeBlock = selectedStore ? `<p><strong>Store:</strong> #${selectedStore.store_number} — ${selectedStore.store_name}${selectedStore.district ? ` (${selectedStore.district})` : ''}</p>` : '';
+      const totalAmount = allMaterials.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0);
+      const body = `
+        <p>Dear Vendor,</p>
+        <p>Please find the attached Purchase Order for quote <strong>${quote.quote_number}</strong>.</p>
+        <p><strong>Customer:</strong> ${quote.customer_name}<br/>
+        <strong>Total Amount:</strong> $${totalAmount.toFixed(2)}<br/>
+        <strong>Items:</strong> ${allMaterials.length}</p>
+        ${storeBlock}
+        ${messageBlock}
+        <p>Best regards,<br/>Tri Coast Renovations</p>
+      `;
+      const ccList = (ccEmails || []).filter(e => e && e.trim());
+      const res = await base44.functions.invoke('createOutlookDraftWithPO', {
+        to: [primary.trim(), ...ccList],
+        cc: ccList,
+        subject: `Purchase Order ${quote.quote_number} — ${quote.customer_name}`,
+        body,
+        po_html: poHtml,
+        po_filename: `PO-${quote.quote_number}.pdf`,
+        quote_id: quote.id,
+        quote_number: quote.quote_number,
+        customer_name: quote.customer_name,
+      });
+      const data = res?.data || res;
+      const webLink = data?.web_link || 'https://outlook.office.com/mail/';
+      toast.success('Outlook draft created with PO attached — check Drafts in Outlook');
+      window.open(webLink, '_blank', 'noopener');
+    } catch { toast.error('Failed to create Outlook draft'); }
+    setOpeningOutlook(false);
   };
 
   // --- Sequential step gating ---
@@ -397,6 +441,8 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
         onClose={() => setSendPoOpen(false)}
         onSend={handleSendPO}
         sending={sendingPO || loadingMaterials}
+        onOpenInOutlook={handleOpenInOutlook}
+        openingOutlook={openingOutlook || loadingMaterials}
         poNumber={quote.quote_number}
         vendors={vendors}
         stores={storeCatalog}

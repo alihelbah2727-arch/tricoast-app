@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Send, Loader2, X, Plus, Bold, Italic, Underline, List, Highlighter, Eye, ArrowLeft } from 'lucide-react';
+import { Send, Loader2, X, Plus, Bold, Italic, Underline, List, Highlighter, Eye, ArrowLeft, Mail } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import SignatureManagerDialog from '@/components/settings/SignatureManagerDialog';
 
@@ -23,7 +23,7 @@ function saveRecentEmail(email) {
 // vendors: optional array of {id, name, trade, email} for vendor picker
 // stores: optional array of {store_number, store_name, district} for store picker
 // poDetails: optional {quoteNumber, customerName, total, itemCount} for summary block
-export default function SendPODialog({ open, onClose, onSend, sending, defaultEmail = '', poNumber = '', vendors = [], stores = [], poDetails = null, topContent = null, onBuildPreview = null }) {
+export default function SendPODialog({ open, onClose, onSend, sending, defaultEmail = '', poNumber = '', vendors = [], stores = [], poDetails = null, topContent = null, onBuildPreview = null, onOpenInOutlook = null, openingOutlook = false }) {
   const [selectedVendorId, setSelectedVendorId] = useState('');
   const [selectedStoreNumber, setSelectedStoreNumber] = useState('');
   const [toEmails, setToEmails] = useState([]);
@@ -104,6 +104,19 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
     onSend(primary, [...extraTos, ...validCcs], message.trim(), selectedStore, selectedVendor);
   };
 
+  const handleOpenInOutlook = (e) => {
+    if (!onOpenInOutlook) return;
+    e.preventDefault();
+    const finalToEmails = [...toEmails];
+    if (toInput.trim()) finalToEmails.push(toInput.trim());
+    finalToEmails.forEach(saveRecentEmail);
+    const validCcs = ccEmails.filter(cc => cc.trim());
+    const [primary, ...extraTos] = finalToEmails;
+    const selectedStore = stores.find(s => s.store_number === selectedStoreNumber) || null;
+    const selectedVendor = vendors.find(v => v.id === selectedVendorId) || null;
+    onOpenInOutlook(primary, [...extraTos, ...validCcs], message.trim(), selectedStore, selectedVendor);
+  };
+
   const allToEmails = [...toEmails, ...(toInput.trim() ? [toInput.trim()] : [])];
 
   const handlePreview = () => {
@@ -133,6 +146,12 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
               <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setPreviewHtml(null)}>
                 <ArrowLeft className="w-3.5 h-3.5" /> Back to Form
               </Button>
+              {onOpenInOutlook && (
+                <Button variant="outline" size="sm" disabled={openingOutlook || allToEmails.length === 0} onClick={handleOpenInOutlook} className="gap-1.5">
+                  {openingOutlook ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mail className="w-3.5 h-3.5" />}
+                  {openingOutlook ? 'Opening…' : 'Open in Outlook'}
+                </Button>
+              )}
               <Button size="sm" disabled={sending || allToEmails.length === 0} onClick={handleSend} className="gap-1.5">
                 {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
                 {sending ? 'Sending…' : `Send to ${allToEmails[0] || 'Vendor'}`}
@@ -303,6 +322,12 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
           {onBuildPreview && (
             <Button variant="outline" onClick={handlePreview} disabled={sending} className="gap-2">
               <Eye className="w-4 h-4" /> Preview PO
+            </Button>
+          )}
+          {onOpenInOutlook && (
+            <Button variant="outline" onClick={handleOpenInOutlook} disabled={openingOutlook || sending || allToEmails.length === 0} className="gap-2">
+              {openingOutlook ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
+              {openingOutlook ? 'Opening…' : 'Open in Outlook'}
             </Button>
           )}
           <Button onClick={handleSend} disabled={sending || allToEmails.length === 0} className="gap-2">
