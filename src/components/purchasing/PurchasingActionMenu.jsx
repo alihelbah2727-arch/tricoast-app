@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/tooltip';
 import {
   ChevronDown, Package, ExternalLink, Sparkles, CheckCircle2,
-  CalendarDays, Loader2, Send, Lock,
+  CalendarDays, Loader2, Send, Lock, Mail,
 } from 'lucide-react';
 import { generateFinishedPOHtml } from '@/lib/poHtmlUtils';
 import { toast } from 'sonner';
@@ -43,6 +43,7 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
   const [sendPoOpen, setSendPoOpen] = useState(false);
   const [sendingPO, setSendingPO] = useState(false);
   const [openingOutlook, setOpeningOutlook] = useState(false);
+  const [outlookMode, setOutlookMode] = useState(false);
   const [allMaterials, setAllMaterials] = useState([]);
   const [loadingMaterials, setLoadingMaterials] = useState(false);
   const [vendors, setVendors] = useState([]);
@@ -328,6 +329,15 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
             {poSent && <span className="ml-auto text-xs px-1.5 py-0.5 rounded text-emerald-700 bg-emerald-100">Done ✓</span>}
           </DropdownMenuItem>
 
+          <DropdownMenuItem
+            className="text-xs flex items-center gap-2 cursor-pointer"
+            onClick={() => { setOutlookMode(true); setSendPoOpen(true); }}
+          >
+            <Mail className="w-3.5 h-3.5 shrink-0 text-blue-600" />
+            <span>Open in Outlook</span>
+            <span className="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-700">Draft</span>
+          </DropdownMenuItem>
+
           {/* Step 2 — Set Online Order Date (requires PO sent) */}
           {canSetOnlineDate ? (
             <DropdownMenuItem
@@ -438,7 +448,7 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
       {/* Send PO Dialog — same component used for standalone POs */}
       <SendPODialog
         open={sendPoOpen}
-        onClose={() => setSendPoOpen(false)}
+        onClose={() => { setSendPoOpen(false); setOutlookMode(false); }}
         onSend={handleSendPO}
         sending={sendingPO || loadingMaterials}
         onOpenInOutlook={handleOpenInOutlook}
