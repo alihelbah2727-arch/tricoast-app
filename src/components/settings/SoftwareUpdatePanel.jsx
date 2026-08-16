@@ -127,6 +127,11 @@ export default function SoftwareUpdatePanel() {
 
   const isEmpty = !message.replace(/<(.|\n)*?>/g, '').trim();
 
+  // Count of distinct users matching the currently selected roles (for the button label)
+  const recipientCount = recipientMode === 'roles'
+    ? selectedRoles.reduce((sum, r) => sum + (usersByRole[r]?.length || 0), 0)
+    : selectedEmails.length;
+
   return (
     <Card className="p-6 mt-6">
       <div className="flex items-center justify-between mb-1">
@@ -347,11 +352,15 @@ export default function SoftwareUpdatePanel() {
 
       <Button
         onClick={handleSend}
-        disabled={sending || !subject.trim() || isEmpty || attachments.some(a => a.uploading) || (recipientMode === 'specific' && selectedEmails.length === 0)}
+        disabled={sending || !subject.trim() || isEmpty || attachments.some(a => a.uploading) || (recipientMode === 'specific' && selectedEmails.length === 0) || (recipientMode === 'roles' && selectedRoles.length === 0)}
         className="w-full gap-2 mt-5"
       >
         {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-        {sending ? 'Sending...' : recipientMode === 'all' ? 'Send Update to All Users' : `Send to ${selectedEmails.length} User${selectedEmails.length !== 1 ? 's' : ''}`}
+        {sending ? 'Sending...' : recipientMode === 'all'
+          ? 'Send Update to All Users'
+          : recipientMode === 'roles'
+            ? `Send to ${recipientCount} User${recipientCount !== 1 ? 's' : ''} (${selectedRoles.length} role${selectedRoles.length !== 1 ? 's' : ''})`
+            : `Send to ${selectedEmails.length} User${selectedEmails.length !== 1 ? 's' : ''}`}
       </Button>
     </Card>
   );

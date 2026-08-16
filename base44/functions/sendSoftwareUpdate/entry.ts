@@ -1,5 +1,9 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 
+const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
+const FROM_ADDRESS = 'Tri Coast OS <noreply@tricoast-os.com>';
+const BATCH_SIZE = 50; // Resend allows up to 50 recipients per call
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
@@ -10,13 +14,17 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
     }
 
+    if (!RESEND_API_KEY) {
+      return Response.json({ error: 'RESEND_API_KEY not configured' }, { status: 500 });
+    }
+
     const { subject, message, version, downloadUrl, attachments, targetEmails, targetRoles } = await req.json();
 
     if (!subject || !message) {
       return Response.json({ error: 'Subject and message are required' }, { status: 400 });
     }
 
-    // Fetch all users
+    // Fetch all users (Service Role bypasses RLS so we see the full user list)
     const users = await base44.asServiceRole.entities.User.list();
     let userEmails = users.map(u => u.email).filter(Boolean);
 
@@ -35,13 +43,107 @@ Deno.serve(async (req) => {
       return Response.json({ success: true, count: 0, message: 'No users to notify' });
     }
 
-    // Send emails
+    // Build the HTML email body once — reused for every batch
+    const htmlBody = buildEmailHtml({ subject, message, version, downloadUrl, attachments });
+
+    // Per user prefs: every outgoing system email CCs the sender and uses the
+    // sender's personal address as the Reply-To. SendEmail integration doesn't
+    // support CC, so we send via Resend directly (same path as quotes/contracts).
+    const senderEmail = user.email;
+    const replyTo = senderEmail || undefined;
+
     let successCount = 0;
     let failureCount = 0;
+    let ccIncluded = false; // Only CC the sender on the first batch to avoid duplicates
 
-    for (const email of userEmails) {
+    for (let i = 0; i < userEmails.length; i += BATCH_SIZE) {
+      const batch = userEmails.slice(i, i + BATCH_SIZE);
+      const senderInBatch = !!senderEmail && batch.includes(senderEmail);
+      // Only add the sender to CC on the first batch if they aren't already a
+      // direct recipient of that batch (otherwise they'd get a duplicate copy).
+      const shouldSendCc = !ccIncluded && !!senderEmail && !senderInBatch;
+      const cc = shouldSendCc ? [senderEmail] : undefined;
       try {
-        const htmlBody = `
+        await sendViaResend({
+          recipients: batch,
+          cc,
+          replyTo,
+          subject,
+          htmlBody,
+        });
+        successCount += batch.length;
+        // Sender has now received the email either via CC or via a direct send
+        if (shouldSendCc || senderInBatch) ccIncluded = true;
+      } catch (error) {
+        console.error(`Batch send failed (${batch.length} recipients):`, error?.message || error);
+        failureCount += batch.length;
+      }
+    }
+
+    // Log a single SystemUpdateLog record per send
+    try {
+      await base44.asServiceRole.entities.SystemUpdateLog.create({
+        version: version || null,
+        subject,
+        message: message,
+        target_audience:
+          targetRoles && targetRoles.length > 0
+            ? 'roles'
+            : targetEmails && targetEmails.length > 0
+              ? 'specific'
+              : 'all',
+        target_roles: targetRoles || [],
+        recipient_count: userEmails.length,
+        success_count: successCount,
+        failure_count: failureCount,
+        sent_by_email: user.email,
+        sent_by_name: user.full_name,
+        sent_at: new Date().toISOString(),
+        download_url: downloadUrl || null,
+        attachments_count: attachments ? attachments.length : 0,
+      });
+    } catch (logError) {
+      console.error('Failed to log update:', logError);
+    }
+
+    return Response.json({
+      success: true,
+      count: successCount,
+      failed: failureCount,
+      message: `Sent to ${successCount} user${successCount !== 1 ? 's' : ''}${failureCount > 0 ? ` (${failureCount} failed)` : ''}`,
+    });
+  } catch (error) {
+    return Response.json({ error: error.message }, { status: 500 });
+  }
+});
+
+async function sendViaResend({ recipients, cc, replyTo, subject, htmlBody }) {
+  const validRecipients = (Array.isArray(recipients) ? recipients : [recipients]).filter(Boolean);
+  const payload = {
+    from: FROM_ADDRESS,
+    to: validRecipients,
+    ...(cc && cc.length ? { cc } : {}),
+    ...(replyTo ? { reply_to: replyTo } : {}),
+    subject,
+    html: htmlBody,
+  };
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${RESEND_API_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(`Resend error: ${err}`);
+  }
+  return res;
+}
+
+function buildEmailHtml({ subject, message, version, downloadUrl, attachments }) {
+  return `
 <!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
@@ -105,67 +207,5 @@ Deno.serve(async (req) => {
   </table>
 </body>
 </html>
-        `;
-
-        await base44.integrations.Core.SendEmail({
-          to: email,
-          subject: subject,
-          body: htmlBody,
-        });
-        successCount++;
-      } catch (error) {
-        console.error(`Failed to send email to ${email}:`, error);
-        failureCount++;
-      }
-    }
-
-    // Log to SystemUpdateLog
-    try {
-      await base44.asServiceRole.entities.SystemUpdateLog.create({
-        version: version || null,
-        subject: subject,
-        message: message.substring(0, 500), // Store first 500 chars
-        sent_at: new Date().toISOString(),
-        target_audience: targetRoles ? `roles:${targetRoles.join(',')}` : (targetEmails ? 'specific' : 'all'),
-        target_roles: targetRoles || null,
-        recipient_count: userEmails.length,
-        success_count: successCount,
-        failure_count: failureCount,
-        sent_by_email: user.email,
-        sent_by_name: user.full_name,
-      });
-    } catch (logError) {
-      console.error('Failed to log update:', logError);
-    }
-
-    // Log to SystemUpdateLog entity
-    try {
-      await base44.asServiceRole.entities.SystemUpdateLog.create({
-        version: version || null,
-        subject: subject,
-        message: message,
-        target_audience: targetRoles && targetRoles.length > 0 ? 'roles' : targetEmails && targetEmails.length > 0 ? 'specific' : 'all',
-        target_roles: targetRoles || [],
-        recipient_count: userEmails.length,
-        success_count: successCount,
-        failure_count: failureCount,
-        sent_by_email: user.email,
-        sent_by_name: user.full_name,
-        sent_at: new Date().toISOString(),
-        download_url: downloadUrl || null,
-        attachments_count: attachments ? attachments.length : 0,
-      });
-    } catch (logError) {
-      console.error('Failed to log update to SystemUpdateLog:', logError);
-    }
-
-    return Response.json({
-      success: true,
-      count: successCount,
-      failed: failureCount,
-      message: `Sent to ${successCount} users${failureCount > 0 ? ` (${failureCount} failed)` : ''}`,
-    });
-  } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
-  }
-});
+  `;
+}
