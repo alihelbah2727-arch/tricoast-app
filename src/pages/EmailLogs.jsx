@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { format, subDays } from 'date-fns';
-import { CheckCircle2, XCircle, RefreshCw, Mail, Search, FileText, ExternalLink, ChevronDown, ChevronUp, Eye, Loader2, Calendar, ArrowDownLeft } from 'lucide-react';
+import { CheckCircle2, XCircle, RefreshCw, Mail, Search, FileText, ExternalLink, ChevronDown, ChevronUp, Eye, Loader2, Calendar, ArrowDownLeft, MessageSquare } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAuth } from '@/lib/AuthContext';
 
-const TYPE_LABELS = { quote: 'Quote', contract: 'Contract', general: 'General', payment_verification: 'Payment Verification', scope: 'Scope of Work', onboarding: 'Onboarding', purchase_order: 'Purchase Order', inbound: 'Inbound Reply' };
+const TYPE_LABELS = { quote: 'Quote', contract: 'Contract', general: 'General', payment_verification: 'Payment Verification', scope: 'Scope of Work', onboarding: 'Onboarding', purchase_order: 'Purchase Order', inbound: 'Inbound Reply', sms: 'SMS' };
 const TYPE_COLORS = {
   quote: 'bg-blue-50 text-blue-700',
   contract: 'bg-purple-50 text-purple-700',
@@ -20,6 +20,7 @@ const TYPE_COLORS = {
   onboarding: 'bg-indigo-50 text-indigo-700',
   purchase_order: 'bg-orange-50 text-orange-700',
   inbound: 'bg-teal-50 text-teal-700',
+  sms: 'bg-pink-50 text-pink-700',
 };
 
 export default function EmailLogs() {
@@ -100,7 +101,7 @@ export default function EmailLogs() {
     }
   };
 
-  const { data: logs = [], isLoading, refetch } = useQuery({
+  const { data: emailLogsRaw = [], isLoading, refetch } = useQuery({
     queryKey: ['emailLogs', user?.email, user?.role, dateRange],
     queryFn: () => {
       const query = {};
@@ -119,6 +120,50 @@ export default function EmailLogs() {
     enabled: !!user?.email,
     staleTime: 30000,
   });
+
+  // SMS delivery logs live in QuoteActivityLog (sms_sent / sms_failed actions).
+  const { data: smsActivity = [], isLoading: smsLoading } = useQuery({
+    queryKey: ['smsActivityLogs', user?.email, user?.role, dateRange],
+    queryFn: () => {
+      const query = {};
+      if (user?.role !== 'admin') query.actor_email = user?.email;
+      if (dateRange !== 'all') {
+        const since = subDays(new Date(), parseInt(dateRange)).toISOString();
+        query.created_date = { $gte: since };
+      }
+      return base44.entities.QuoteActivityLog.filter(query, '-created_date', 200);
+    },
+    enabled: !!user?.email,
+    staleTime: 30000,
+  });
+
+  const smsLogs = React.useMemo(() =>
+    (smsActivity || [])
+      .filter((l) => l.action === 'sms_sent' || l.action === 'sms_failed')
+      .map((l) => ({
+        id: `sms_${l.id}`,
+        _isSms: true,
+        type: 'sms',
+        direction: 'outbound',
+        quote_id: l.quote_id || null,
+        quote_number: l.quote_number || null,
+        subject: l.description || 'SMS message',
+        recipients: l.description || '—',
+        sent_by_email: l.actor_email || '—',
+        status: l.action === 'sms_sent' ? 'success' : 'failed',
+        error_details: l.action === 'sms_failed' ? l.new_value : null,
+        details: l.description,
+        created_date: l.created_date,
+      })),
+    [smsActivity]
+  );
+
+  const logs = React.useMemo(
+    () => [...(emailLogsRaw || []), ...smsLogs].sort(
+      (a, b) => new Date(b.created_date).getTime() - new Date(a.created_date).getTime()
+    ),
+    [emailLogsRaw, smsLogs]
+  );
 
   const failed = logs.filter(l => l.status === 'failed').length;
   const success = logs.filter(l => l.status === 'success').length;
@@ -213,6 +258,7 @@ export default function EmailLogs() {
             <SelectItem value="onboarding">Onboarding</SelectItem>
             <SelectItem value="purchase_order">Purchase Order</SelectItem>
             <SelectItem value="inbound">Inbound Reply</SelectItem>
+            <SelectItem value="sms">SMS (Text)</SelectItem>
           </SelectContent>
         </Select>
         <Select value={statusFilter} onValueChange={v => { setStatusFilter(v); setPage(1); }}>
@@ -290,7 +336,7 @@ export default function EmailLogs() {
                     <tr className={log.status === 'failed' ? 'bg-red-50' : 'bg-muted/10'}>
                       <td colSpan={6} className="px-4 py-3 space-y-3">
                         {/* Document preview links */}
-                        {(log.type === 'quote' || log.type === 'contract' || log.quote_id || log.quote_number) && (
+                        {!log._isSms && (log.type === 'quote' || log.type === 'contract' || log.quote_id || log.quote_number) && (
                          <div className="flex flex-wrap items-center gap-2">
                            {(log.type === 'quote' || log.type === 'contract') && (
                              <Button
@@ -354,6 +400,13 @@ export default function EmailLogs() {
                           <div>
                             <p className="text-xs font-semibold text-red-700 mb-1">Error Details:</p>
                             <pre className="text-xs text-red-600 whitespace-pre-wrap break-all bg-red-100 rounded p-2">{log.error_details}</pre>
+                          </div>
+                        )}
+                        {/* SMS delivery indicator (text message logs) */}
+                        {log._isSms && (
+                          <div className="flex items-center gap-2 text-xs text-pink-700">
+                            <MessageSquare className="w-3.5 h-3.5" />
+                            <span>Text message {log.status === 'success' ? 'delivered' : 'failed to send'}</span>
                           </div>
                         )}
                       </td>
