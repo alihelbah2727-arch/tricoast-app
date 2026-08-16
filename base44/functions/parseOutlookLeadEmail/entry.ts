@@ -426,12 +426,13 @@ Deno.serve(async (req) => {
 
         // Send assignment email to the assigned rep
         if (assignedEmail) {
+          const assignmentSubject = isRepeatCustomer
+            ? `🔥 HIGH-VALUE REPEAT CUSTOMER Lead: ${leadData.customer_name}`
+            : `New Lead Assigned: ${leadData.customer_name}`;
           try {
             await base44.asServiceRole.integrations.Core.SendEmail({
               to: assignedEmail,
-              subject: isRepeatCustomer
-                ? `🔥 HIGH-VALUE REPEAT CUSTOMER Lead: ${leadData.customer_name}`
-                : `New Lead Assigned: ${leadData.customer_name}`,
+              subject: assignmentSubject,
               body: `
 <p>Hi ${assignedName || assignedEmail},</p>
 
@@ -457,8 +458,37 @@ ${isRepeatCustomer ? `<p style="border-left: 4px solid #ea580c; padding: 12px 16
               `.trim(),
             });
             console.log(`Assignment email sent to ${assignedEmail}`);
+            try {
+              await base44.asServiceRole.entities.EmailLog.create({
+                type: 'general',
+                recipient_email: assignedEmail,
+                recipients: assignedEmail,
+                subject: assignmentSubject,
+                customer_name: leadData.customer_name,
+                sent_by_email: 'system',
+                status: 'success',
+                details: `lead_assignment_email|lead_id=${newLead.id}|rule=${matchedRule}`,
+              });
+            } catch (logErr) {
+              console.log('Failed to log assignment email success:', logErr.message);
+            }
           } catch (e) {
             console.log('Failed to send assignment email:', e.message);
+            try {
+              await base44.asServiceRole.entities.EmailLog.create({
+                type: 'general',
+                recipient_email: assignedEmail,
+                recipients: assignedEmail,
+                subject: assignmentSubject,
+                customer_name: leadData.customer_name,
+                sent_by_email: 'system',
+                status: 'failed',
+                error_details: (e && e.message) ? e.message : String(e),
+                details: `lead_assignment_email|lead_id=${newLead.id}|rule=${matchedRule}`,
+              });
+            } catch (logErr) {
+              console.log('Failed to log assignment email failure:', logErr.message);
+            }
           }
         }
 
