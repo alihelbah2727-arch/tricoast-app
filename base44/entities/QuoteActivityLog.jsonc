@@ -28,9 +28,11 @@
         "custom_item_pending",
         "custom_item_approved",
         "custom_item_rejected",
-        "materials_complete"
+        "materials_complete",
+        "sms_sent",
+        "sms_failed"
       ],
-      "description": "Type of action performed"
+      "description": "Type of action performed. sms_sent/sms_failed are written per SMS attempt and carry the delivery status in new_value."
     },
     "description": {
       "type": "string",
@@ -42,7 +44,7 @@
     },
     "new_value": {
       "type": "string",
-      "description": "New value"
+      "description": "New value. For SMS log entries: 'delivered' or the failure reason."
     }
   },
   "required": [

@@ -9,7 +9,7 @@ import { format, formatDistanceToNow, differenceInHours, addHours } from 'date-f
 import {
   Activity, ArrowRight, CheckCircle2, Clock, AlertTriangle, Package, FileText,
   Wrench, DollarSign, Bell, ExternalLink, ShoppingCart, CalendarDays,
-  BellOff, Pin, PinOff, X, CheckSquare, Eye
+  BellOff, Pin, PinOff, X, CheckSquare, Eye, MessageSquare, XCircle
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '@/components/ui/use-toast';
@@ -105,6 +105,8 @@ const ACTION_CONFIG = {
   custom_item_approved: { label: 'Custom Item Approved', color: 'bg-emerald-100 text-emerald-700' },
   custom_item_rejected: { label: 'Item Rejected',        color: 'bg-red-100 text-red-700' },
   materials_complete:   { label: 'Materials Complete',   color: 'bg-green-100 text-green-700' },
+  sms_sent:             { label: 'SMS Sent',             color: 'bg-emerald-100 text-emerald-700' },
+  sms_failed:           { label: 'SMS Failed',           color: 'bg-red-100 text-red-700' },
 };
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -689,7 +691,25 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
                           {config.label}
                         </span>
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm text-foreground truncate">{log.description}</p>
+                          <p className="text-sm text-foreground truncate flex items-center gap-1.5">
+                            {(log.action === 'sms_sent' || log.action === 'sms_failed') && (
+                              <MessageSquare className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
+                            )}
+                            {log.description}
+                            {log.action === 'sms_sent' && (
+                              <span className="inline-flex items-center gap-0.5 text-xs px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 shrink-0">
+                                <CheckCircle2 className="w-3 h-3" /> Delivered
+                              </span>
+                            )}
+                            {log.action === 'sms_failed' && (
+                              <span className="inline-flex items-center gap-0.5 text-xs px-1.5 py-0.5 rounded-full bg-red-100 text-red-700 shrink-0" title={log.new_value || 'Failed'}>
+                                <XCircle className="w-3 h-3" /> Failed
+                              </span>
+                            )}
+                          </p>
+                          {log.action === 'sms_failed' && log.new_value && (
+                            <p className="text-xs text-red-600 mt-0.5 truncate" title={log.new_value}>{log.new_value}</p>
+                          )}
                           {customerName && (
                             <p className="text-xs text-muted-foreground mt-0.5">{customerName}</p>
                           )}

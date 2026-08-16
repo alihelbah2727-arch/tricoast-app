@@ -133,6 +133,22 @@ Deno.serve(async (req) => {
           console.error('Contract SMS send failed:', smsErr?.message || smsErr);
         }
       }
+      // Log each SMS attempt to the quote activity feed so delivery status shows in the Job Activity Feed.
+      if (quote_id) {
+        for (const r of smsResults) {
+          try {
+            await base44.asServiceRole.entities.QuoteActivityLog.create({
+              quote_id,
+              quote_number: quoteNumber || '',
+              actor_email: user.email,
+              actor_name: displayName,
+              action: r.success ? 'sms_sent' : 'sms_failed',
+              description: `SMS to ${r.to}${r.success ? ' — delivered' : ' — failed'}`,
+              new_value: r.success ? 'delivered' : (r.error || 'failed'),
+            });
+          } catch (_) {}
+        }
+      }
     }
 
     return Response.json({ success: true, via: 'resend', sms_results: smsResults });
