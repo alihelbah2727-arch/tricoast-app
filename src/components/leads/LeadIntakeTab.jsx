@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Inbox, Search, UserCircle2 } from 'lucide-react';
+import { Inbox, Search, UserCircle2, ExternalLink } from 'lucide-react';
+import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
 
 const STATUS_TONE = {
   New: 'bg-blue-50 text-blue-700',
@@ -18,10 +19,26 @@ const STATUS_TONE = {
 
 export default function LeadIntakeTab() {
   const [search, setSearch] = useState('');
+  const [selectedLeadId, setSelectedLeadId] = useState(null);
+  const [currentUser, setCurrentUser] = useState(null);
+  const queryClient = useQueryClient();
   const { data: leads = [], isLoading } = useQuery({
     queryKey: ['lead-automation-intake'],
     queryFn: () => base44.entities.Lead.list('-created_date', 500),
   });
+
+  // Keep current user for LeadDetailDialog (role-gated actions inside the dialog).
+  React.useEffect(() => { base44.auth.me().then(setCurrentUser).catch(() => {}); }, []);
+
+  const selectedLead = useMemo(
+    () => leads.find((l) => l.id === selectedLeadId) || null,
+    [leads, selectedLeadId]
+  );
+
+  const handleLeadUpdate = (updated) => {
+    queryClient.invalidateQueries({ queryKey: ['lead-automation-intake'] });
+    queryClient.invalidateQueries({ queryKey: ['leads'] });
+  };
 
   // Only leads parsed from incoming emails — the Outlook parser sets source to
   // 'Home Depot', 'Outlook Email', or 'Repeat Customer'. Leads already sitting in
@@ -85,13 +102,20 @@ export default function LeadIntakeTab() {
                 <tr><td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">No email-parsed leads found.</td></tr>
               )}
               {filtered.map((l) => (
-                <tr key={l.id} className="hover:bg-muted/30">
+                <tr
+                  key={l.id}
+                  onClick={() => setSelectedLeadId(l.id)}
+                  className="hover:bg-muted/30 cursor-pointer transition-colors"
+                >
                   <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">
                     {l.date_lead_captured || (l.created_date ? l.created_date.slice(0, 10) : '—')}
                   </td>
                   <td className="px-4 py-3 font-mono text-xs">{l.lead_number || l.booking_id || '—'}</td>
                   <td className="px-4 py-3">
-                    <div className="font-medium text-foreground">{l.customer_name || '—'}</div>
+                    <div className="font-medium text-foreground inline-flex items-center gap-1.5">
+                      {l.customer_name || '—'}
+                      <ExternalLink className="w-3 h-3 text-muted-foreground opacity-0 group-hover:opacity-100" />
+                    </div>
                     {l.email && <div className="text-xs text-muted-foreground">{l.email}</div>}
                   </td>
                   <td className="px-4 py-3 text-foreground">{l.renovation_type || '—'}</td>
@@ -122,6 +146,17 @@ export default function LeadIntakeTab() {
           </table>
         </div>
       </Card>
+
+      {selectedLead && (
+        <LeadDetailDialog
+          lead={selectedLead}
+          open={true}
+          onClose={() => setSelectedLeadId(null)}
+          currentUser={currentUser}
+          onLeadUpdate={handleLeadUpdate}
+          allLeads={leads}
+        />
+      )}
     </div>
   );
 }
