@@ -71,7 +71,7 @@ Extract the following fields if present. Return ONLY a JSON object with these fi
 - address: customer address
 - city: customer city
 - postal_code: customer postal code
-- renovation_type: one of ["3PC Bathroom","4 Piece Bathroom","Powder Room","Basement Bath New Build","Full Kitchen Renovation","Miscellaneous Fees","Tub to Shower Conversion","Tile Install"] or null. Map service names like "Bathroom Renovation Services" to "3PC Bathroom", "Tub to Shower Conversion" to "Tub to Shower Conversion", "Basement Renovation Services" to "Basement Bath New Build", etc.
+- renovation_type: ONLY return "Tub to Shower Conversion" (if the email is about a tub-to-shower conversion project) or null (for any other renovation type — do NOT classify them). The inbox is currently restricted to tub-to-shower leads only; do not map generic "Bathroom Renovation Services" to anything other than null unless the email explicitly describes converting a tub to a shower.
 - service_name: the raw service/project type text exactly as it appears in the email (e.g. "Bathroom Renovation Services", "Supply & Install", "Labour Only") — look for "Service" or "Project Type" fields
 - booking_id: the Booking ID number from the email (e.g. "701747282") — look for "Booking ID No" or "Booking ID No:"
 - store_number: the store number from the email (e.g. "7026") — look for "Store" followed by a number
@@ -303,7 +303,7 @@ Deno.serve(async (req) => {
         const isTubToShower = (extracted.renovation_type || '')
           .trim()
           .toLowerCase()
-          .includes('tub to shower');
+          === 'tub to shower conversion';
         if (!isTubToShower) {
           console.log(`Email "${subject}" renovation_type="${extracted.renovation_type}" is not Tub to Shower Conversion, skipping (current filter)`);
           results.push({ messageId, skipped: true, reason: 'filtered_out_renovation_type', renovation_type: extracted.renovation_type || null });
