@@ -92,7 +92,6 @@ const EMPTY = {
   status: 'Active',
   lead_types: [],
   representative_emails: [],
-  rep_percentages: [],
 };
 
 export default function StoreManagement() {
@@ -133,18 +132,6 @@ export default function StoreManagement() {
   const repOptions = reps.map((r) => ({ value: r.email, label: r.full_name || r.email }));
   const repName = (email) => reps.find((r) => r.email === email)?.full_name || email;
 
-  // Maintain rep_percentages parallel to representative_emails when the rep set changes.
-  const handleRepsChange = (newEmails) => {
-    setForm((prev) => {
-      const oldBy = {};
-      (prev.representative_emails || []).forEach((e, i) => {
-        oldBy[String(e).toLowerCase()] = (prev.rep_percentages || [])[i] ?? 0;
-      });
-      const newPcts = newEmails.map((e) => oldBy[String(e).toLowerCase()] ?? 0);
-      return { ...prev, representative_emails: newEmails, rep_percentages: newPcts };
-    });
-  };
-
   // One-time backfill: merge legacy StoreAssignment reps into matching stores.
   useEffect(() => {
     if (!stores.length || !legacyStoreAssignments.length) return;
@@ -177,9 +164,6 @@ export default function StoreManagement() {
             await base44.entities.StoreCatalog.update(s.id, {
               representative_emails: mergedEmails,
               rep_names: mergedNames,
-              rep_percentages: new Array(mergedEmails.length).fill(
-                mergedEmails.length ? Math.round(100 / mergedEmails.length) : 0
-              ),
             });
             updatedCount++;
           } catch (e) { /* ignore individual failures */ }
@@ -212,12 +196,6 @@ export default function StoreManagement() {
 
   const openAdd = () => { setForm(EMPTY); setOpen(true); };
   const openEdit = (s) => {
-    const repsArr = Array.isArray(s.representative_emails) ? s.representative_emails : [];
-    let pcts = Array.isArray(s.rep_percentages) ? s.rep_percentages.map((p) => Number(p) || 0) : [];
-    const sum = pcts.reduce((a, b) => a + (Number(b) || 0), 0);
-    if (repsArr.length > 0 && (sum === 0 || pcts.length !== repsArr.length)) {
-      pcts = new Array(repsArr.length).fill(Math.round(100 / repsArr.length));
-    }
     setForm({
       id: s.id,
       store_number: s.store_number || '',
@@ -226,8 +204,7 @@ export default function StoreManagement() {
       address: s.address || '',
       status: s.status || 'Active',
       lead_types: Array.isArray(s.lead_types) ? s.lead_types : [],
-      representative_emails: repsArr,
-      rep_percentages: pcts,
+      representative_emails: Array.isArray(s.representative_emails) ? s.representative_emails : [],
     });
     setOpen(true);
   };
@@ -243,10 +220,6 @@ export default function StoreManagement() {
       return;
     }
     setSaving(true);
-    const normalizedPcts = form.representative_emails.map((_, i) => {
-      const v = Number((form.rep_percentages || [])[i]);
-      return !isFinite(v) || v < 0 ? 0 : Math.round(v);
-    });
     const payload = {
       store_number: form.store_number,
       store_name: form.store_name,
@@ -256,7 +229,6 @@ export default function StoreManagement() {
       lead_types: form.lead_types,
       representative_emails: form.representative_emails,
       rep_names: form.representative_emails.map(repName),
-      rep_percentages: normalizedPcts,
     };
     try {
       if (form.id) await base44.entities.StoreCatalog.update(form.id, payload);
@@ -353,14 +325,11 @@ export default function StoreManagement() {
                 <td className="px-3 py-2">
                   <div className="flex flex-wrap gap-1 max-w-[260px]">
                     {(s.representative_emails || []).length === 0 && <span className="text-[11px] text-muted-foreground/60">No reps</span>}
-                    {(s.representative_emails || []).map((e, i) => {
-                      const pct = Array.isArray(s.rep_percentages) ? s.rep_percentages[i] : null;
-                      return (
-                        <span key={e} className="text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary">
-                          {(s.rep_names || [])[i] || repName(e)}{pct != null && pct !== '' ? ` · ${pct}%` : ''}
-                        </span>
-                      );
-                    })}
+                    {(s.representative_emails || []).map((e, i) => (
+                      <span key={e} className="text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary">
+                        {(s.rep_names || [])[i] || repName(e)}
+                      </span>
+                    ))}
                   </div>
                 </td>
                 <td className="px-3 py-2 text-right whitespace-nowrap">
@@ -474,72 +443,23 @@ export default function StoreManagement() {
                 <Label className="text-[11px] text-muted-foreground mb-1.5 block">Representatives</Label>
                 <MultiSelect
                   value={form.representative_emails}
-                  onChange={handleRepsChange}
+                  onChange={(v) => setForm({ ...form, representative_emails: v })}
                   options={repOptions}
                   placeholder="Select reps…"
                 />
                 {form.representative_emails.length > 0 && (
-                  <div className="mt-1.5 space-y-1">
-                    {form.representative_emails.map((e, i) => (
-                      <div key={e} className="flex items-center gap-2 text-[11px]">
-                        <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary flex-1 truncate">{repName(e)}</span>
-                        <Input
-                          type="number"
-                          min={0}
-                          max={100}
-                          value={(form.rep_percentages || [])[i] ?? 0}
-                          onChange={(ev) => {
-                            const v = Number(ev.target.value);
-                            setForm((prev) => {
-                              const pcts = [...(prev.rep_percentages || [])];
-                              while (pcts.length < prev.representative_emails.length) pcts.push(0);
-                              pcts[i] = !isFinite(v) || v < 0 ? 0 : v;
-                              return { ...prev, rep_percentages: pcts };
-                            });
-                          }}
-                          className="h-7 w-16 text-xs text-right"
-                        />
-                        <span className="text-muted-foreground">%</span>
-                        <button
-                          type="button"
-                          onClick={() => setForm((prev) => {
-                            const idx = prev.representative_emails.findIndex((x) => String(x).toLowerCase() === String(e).toLowerCase());
-                            if (idx < 0) return prev;
-                            const emails = [...prev.representative_emails];
-                            const pcts = [...(prev.rep_percentages || [])];
-                            emails.splice(idx, 1);
-                            pcts.splice(idx, 1);
-                            return { ...prev, representative_emails: emails, rep_percentages: pcts };
-                          })}
-                          className="opacity-70 hover:opacity-100"
-                        >
+                  <div className="flex flex-wrap gap-1 mt-1.5">
+                    {form.representative_emails.map((e) => (
+                      <span key={e} className="inline-flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded bg-primary/10 text-primary">
+                        {repName(e)}
+                        <button type="button" onClick={() => setForm({ ...form, representative_emails: form.representative_emails.filter((x) => x !== e) })} className="opacity-70 hover:opacity-100">
                           <X className="w-3 h-3" />
                         </button>
-                      </div>
+                      </span>
                     ))}
-                    {(() => {
-                      const sum = (form.rep_percentages || []).reduce((a, b) => a + (Number(b) || 0), 0);
-                      return (
-                        <div className="flex items-center justify-between text-[10px] text-muted-foreground">
-                          <span>Total: <span className={sum === 100 ? 'text-emerald-600 font-medium' : 'text-amber-600 font-medium'}>{sum}%</span></span>
-                          <button
-                            type="button"
-                            className="text-primary hover:underline"
-                            onClick={() => setForm((prev) => ({
-                              ...prev,
-                              rep_percentages: prev.representative_emails.length
-                                ? new Array(prev.representative_emails.length).fill(Math.round(100 / prev.representative_emails.length))
-                                : [],
-                            }))}
-                          >
-                            Distribute evenly
-                          </button>
-                        </div>
-                      );
-                    })()}
                   </div>
                 )}
-                <p className="text-[10px] text-muted-foreground mt-1">New leads distribute among these reps by the percentages on the left.</p>
+                <p className="text-[10px] text-muted-foreground mt-1">New leads round-robin among these reps.</p>
               </div>
             </div>
           </div>
