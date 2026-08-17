@@ -333,8 +333,8 @@ export default function EmailLogs() {
                         <div className="flex flex-col leading-tight">
                           {log.created_date ? (
                             <>
-                              <span className="text-sm font-bold text-foreground tabular-nums">{format(new Date(log.created_date), 'h:mm a')}</span>
-                              <span className="text-muted-foreground">{format(new Date(log.created_date), 'EEE MMM d, yyyy')}</span>
+                              <span className="text-sm font-bold text-foreground tabular-nums">{new Date(log.created_date).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit', hour12: true })}</span>
+                              <span className="text-muted-foreground">{new Date(log.created_date).toLocaleDateString('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</span>
                             </>
                           ) : '—'}
                         </div>
