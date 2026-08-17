@@ -165,7 +165,7 @@ function CostBreakdown({ quote, services = [] }) {
 function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, autoOpenSchedule, isScheduling }) {
   const queryClient = useQueryClient();
 
-  const { data: services = [] } = useQuery({
+  const { data: services = [], error: servicesError } = useQuery({
     queryKey: ['scope-services', quote.id],
     queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: quote.id }),
     staleTime: 30000,
@@ -207,6 +207,7 @@ function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, auto
         suggestedScheduleDate={suggestedScheduleDate}
         autoOpenSchedule={autoOpenSchedule}
         isScheduling={isScheduling}
+        servicesLoadError={servicesError}
       />
     </>
   );

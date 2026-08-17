@@ -34,7 +34,7 @@ const TRADE_COLORS = {
 
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
-export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesSaved, isSalesRep = false, buildGeneralLabourHtml, onSendGeneralLabour, suggestedScheduleDate, autoOpenSchedule = false, isScheduling = false }) {
+export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesSaved, isSalesRep = false, buildGeneralLabourHtml, onSendGeneralLabour, suggestedScheduleDate, autoOpenSchedule = false, isScheduling = false, servicesLoadError }) {
   const { user } = useAuth();
   const [expandedTrade, setExpandedTrade] = useState(null);
   const [editItems, setEditItems] = useState({});
@@ -244,7 +244,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
     queryFn: () => quote?.id ? base44.entities.QuoteAttachment.filter({ quote_id: quote.id }) : Promise.resolve([]),
   });
 
-  const { data: scopeLineItems = [], refetch: refetchScopeLineItems } = useQuery({
+  const { data: scopeLineItems = [], refetch: refetchScopeLineItems, error: scopeLineItemsError } = useQuery({
     queryKey: ['scopeLineItems', quote?.id],
     queryFn: () => quote?.id ? base44.entities.ScopeLineItem.filter({ quote_id: quote.id }) : Promise.resolve([]),
   });
@@ -555,6 +555,21 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
             <Checkbox checked={localMgmtFeeEnabled} onCheckedChange={handleToggleMgmtFee} />
             Include MGMT fee
           </label>
+        </div>
+      )}
+
+      {(servicesLoadError || scopeLineItemsError) && (
+        <div className="mb-3 flex items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+          <span className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            Scope items failed to load (rate limit or network error). The list below may appear empty as a result.
+          </span>
+          <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => {
+            refetchScopeLineItems();
+            if (onServicesSaved) onServicesSaved();
+          }}>
+            <Loader2 className="w-3 h-3" /> Retry
+          </Button>
         </div>
       )}
 
