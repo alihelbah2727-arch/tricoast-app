@@ -122,15 +122,19 @@ export default function EmailLogs() {
   });
 
   // SMS delivery logs live in QuoteActivityLog (sms_sent / sms_failed actions).
+  // Filter by action at the DB level — without it, ~200 newer non-SMS activities
+  // would push SMS records out of the top-200 window returned by the query.
   const { data: smsActivity = [], isLoading: smsLoading } = useQuery({
     queryKey: ['smsActivityLogs', user?.email, user?.role, dateRange],
     queryFn: () => {
-      const query = {};
-      if (user?.role !== 'admin') query.actor_email = user?.email;
+      const actionFilter = { $or: [{ action: 'sms_sent' }, { action: 'sms_failed' }] };
+      const clauses = [actionFilter];
+      if (user?.role !== 'admin') clauses.push({ actor_email: user?.email });
       if (dateRange !== 'all') {
         const since = subDays(new Date(), parseInt(dateRange)).toISOString();
-        query.created_date = { $gte: since };
+        clauses.push({ created_date: { $gte: since } });
       }
+      const query = clauses.length === 1 ? clauses[0] : { $and: clauses };
       return base44.entities.QuoteActivityLog.filter(query, '-created_date', 200);
     },
     enabled: !!user?.email,
@@ -139,7 +143,6 @@ export default function EmailLogs() {
 
   const smsLogs = React.useMemo(() =>
     (smsActivity || [])
-      .filter((l) => l.action === 'sms_sent' || l.action === 'sms_failed')
       .map((l) => ({
         id: `sms_${l.id}`,
         _isSms: true,
