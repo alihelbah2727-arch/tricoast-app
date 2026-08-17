@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { Resend } from 'npm:resend@4.0.0';
 import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
+import { getTriCoastLogoImg } from '../../shared/triCoastLogo.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -30,6 +31,90 @@ Deno.serve(async (req) => {
           <p>Log in to your admin panel to view and manage this lead.</p>
         `,
       });
+
+      // ----- Rep direct assignment notification -----
+      // Send a dedicated "lead assigned to you" email to the assigned sales rep
+      // for leads that DIDN'T already send their own (the Outlook-intake and
+      // HD-API intake paths already email the rep directly). Covers UI-created,
+      // hdLeadCreate, store-pulled, and any other path that relies on this
+      // workflow instead of sending inline.
+      try {
+        const assignedToEmail = (data.assigned_to_email || '').trim();
+        const isHandledIngestion =
+          (Array.isArray(data.email_attachments) && data.email_attachments.length > 0) ||
+          ['Home Depot', 'Home Depot API', 'Outlook Email', 'Repeat Customer'].includes(data.source);
+        if (assignedToEmail && !isHandledIngestion) {
+          const repCc = Array.from(new Set([
+            notifyEmail,
+            ...ccEmails.filter((e: string) => e !== assignedToEmail && e !== notifyEmail),
+          ]));
+          const leadLink = 'https://tricoast-os.base44.app/leads';
+          const repHtml = `<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"/></head>
+<body style="font-family:Arial,sans-serif;font-size:15px;color:#333;max-width:600px;margin:0 auto;padding:24px;">
+  <div style="margin-bottom:24px;padding-bottom:16px;border-bottom:3px solid #F26522;">
+    ${getTriCoastLogoImg('max-width:180px;height:auto;display:block;')}
+    <div style="font-size:11px;color:#F26522;font-weight:700;margin-top:6px;">The Home Depot's Trusted National Renovator</div>
+    <div style="font-size:11px;color:#555;">1-888-510-RENO (7366)</div>
+  </div>
+  <p>Hi ${data.assigned_to_name || assignedToEmail},</p>
+  <p>A new lead has been assigned to you from <strong>${data.source || 'the Tri Coast OS'}</strong>.</p>
+  <table style="border-collapse:collapse;width:100%;max-width:600px;">
+    <tr><td style="padding:6px 12px;background:#f3f4f6;font-weight:bold;width:160px;">Customer Name</td><td style="padding:6px 12px;border-bottom:1px solid #e5e7eb;">${data.customer_name ?? '—'}</td></tr>
+    ${data.renovation_type ? `<tr><td style="padding:6px 12px;background:#f3f4f6;font-weight:bold;">Renovation Type</td><td style="padding:6px 12px;border-bottom:1px solid #e5e7eb;">${data.renovation_type}</td></tr>` : ''}
+    ${data.email ? `<tr><td style="padding:6px 12px;background:#f3f4f6;font-weight:bold;">Email</td><td style="padding:6px 12px;border-bottom:1px solid #e5e7eb;">${data.email}</td></tr>` : ''}
+    ${data.phone ? `<tr><td style="padding:6px 12px;background:#f3f4f6;font-weight:bold;">Phone</td><td style="padding:6px 12px;border-bottom:1px solid #e5e7eb;">${data.phone}</td></tr>` : ''}
+    ${data.address ? `<tr><td style="padding:6px 12px;background:#f3f4f6;font-weight:bold;">Address</td><td style="padding:6px 12px;border-bottom:1px solid #e5e7eb;">${data.address}${data.city ? ', ' + data.city : ''}${data.postal_code ? ' ' + data.postal_code : ''}</td></tr>` : ''}
+    ${data.region ? `<tr><td style="padding:6px 12px;background:#f3f4f6;font-weight:bold;">Region</td><td style="padding:6px 12px;border-bottom:1px solid #e5e7eb;">${data.region}</td></tr>` : ''}
+    ${data.store_number ? `<tr><td style="padding:6px 12px;background:#f3f4f6;font-weight:bold;">Store</td><td style="padding:6px 12px;border-bottom:1px solid #e5e7eb;">#${data.store_number}</td></tr>` : ''}
+  </table>
+  <p style="margin-top:16px;">Please follow up with this customer as soon as possible.</p>
+  <p><a href="${leadLink}" style="display:inline-block;margin-top:8px;padding:10px 20px;background-color:#ea580c;color:white;text-decoration:none;border-radius:6px;font-weight:bold;">View Lead in Tri Coast OS →</a></p>
+  <p>— Tri Coast OS</p>
+</body>
+</html>`;
+          await resend.emails.send({
+            from: `Tri Coast OS <noreply@tricoast-os.com>`,
+            to: assignedToEmail,
+            cc: repCc,
+            reply_to: notifyEmail,
+            subject: `New Lead Assigned: ${data.customer_name}`,
+            html: repHtml,
+          });
+          try {
+            await base44.asServiceRole.entities.EmailLog.create({
+              type: 'general',
+              recipient_email: assignedToEmail,
+              recipients: assignedToEmail,
+              subject: `New Lead Assigned: ${data.customer_name}`,
+              customer_name: data.customer_name,
+              sent_by_email: 'system',
+              status: 'success',
+              details: `lead_assignment_email|lead_create|source=${data.source || 'unknown'}`,
+            });
+          } catch (logErr) {
+            console.log('Failed to log lead-assignment rep email:', logErr.message);
+          }
+        }
+      } catch (repErr) {
+        console.log('Lead-assignment rep email failed:', (repErr as Error).message);
+        try {
+          await base44.asServiceRole.entities.EmailLog.create({
+            type: 'general',
+            recipient_email: (data.assigned_to_email || '').trim(),
+            recipients: (data.assigned_to_email || '').trim(),
+            subject: `New Lead Assigned: ${data.customer_name}`,
+            customer_name: data.customer_name,
+            sent_by_email: 'system',
+            status: 'failed',
+            error_details: (repErr as Error).message || String(repErr),
+            details: `lead_assignment_email|lead_create|source=${data.source || 'unknown'}`,
+          });
+        } catch (logErr) {
+          console.log('Failed to log lead-assignment rep email failure:', logErr.message);
+        }
+      }
     } else if (event.type === 'update' && event.entity_name === 'Quote' && (data.status === 'Sold' || data.status === 'Sold Paid in Full')) {
       // Sold quote notification
       const admins = await base44.asServiceRole.entities.User.filter({ role: 'admin' });
