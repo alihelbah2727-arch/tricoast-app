@@ -4,9 +4,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Send, Loader2, X, Plus, Bold, Italic, Underline, List, Highlighter, Eye, ArrowLeft, Mail } from 'lucide-react';
+import { Send, Loader2, X, Plus, Bold, Italic, Underline, List, Highlighter, Eye, ArrowLeft, Mail, Download } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import SignatureManagerDialog from '@/components/settings/SignatureManagerDialog';
+import { base44 } from '@/api/base44Client';
+import { toast } from 'sonner';
 
 const RECENT_TO_EMAILS_KEY = 'po_dialog_recent_to_emails';
 
@@ -132,6 +134,31 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
     setPreviewHtml(onBuildPreview(selectedStore, selectedVendor));
   };
 
+  const [downloading, setDownloading] = useState(false);
+  const handleDownload = async () => {
+    if (!previewHtml) return;
+    setDownloading(true);
+    try {
+      const res = await base44.functions.invoke('generatePOPdf', {
+        po_html: previewHtml,
+        po_filename: `PO-${poNumber || 'preview'}.pdf`,
+      });
+      const data = res?.data || res;
+      if (data?.error) throw new Error(data.error);
+      if (!data?.file_url) throw new Error('No PDF URL returned');
+      const a = document.createElement('a');
+      a.href = data.file_url;
+      a.download = `PO-${poNumber || 'preview'}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      toast.success('PO PDF downloaded');
+    } catch (err) {
+      toast.error('Failed to download PO: ' + (err?.message || err));
+    }
+    setDownloading(false);
+  };
+
   return (
     <Dialog open={open} onOpenChange={open => { if (!open) setPreviewHtml(null); onClose(open); }}>
       <DialogContent className={previewHtml ? "max-w-4xl h-[90vh] flex flex-col" : "max-w-md grid-cols-1 overflow-hidden"}>
@@ -151,6 +178,10 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
             <DialogFooter className="mt-3">
               <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setPreviewHtml(null)}>
                 <ArrowLeft className="w-3.5 h-3.5" /> Back to Form
+              </Button>
+              <Button variant="outline" size="sm" disabled={downloading} onClick={handleDownload} className="gap-1.5">
+                {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                {downloading ? 'Generating…' : 'Download PDF'}
               </Button>
               {onOpenInOutlook && (
                 <Button variant="outline" size="sm" disabled={openingOutlook || allToEmails.length === 0} onClick={handleOpenInOutlook} className="gap-1.5">
