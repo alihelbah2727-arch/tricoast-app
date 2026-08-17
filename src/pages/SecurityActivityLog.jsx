@@ -28,42 +28,42 @@ import {
 import { format, formatDistanceToNow } from 'date-fns';
 
 const EVENT_TYPE_CONFIG = {
-  passcode_verification_success: { 
+  pin_verification_success: { 
     label: 'Successful Login', 
     icon: CheckCircle, 
     color: 'bg-emerald-500',
     textColor: 'text-emerald-700',
     bg: 'bg-emerald-50'
   },
-  passcode_verification_failed: { 
+  pin_verification_failed: { 
     label: 'Failed Attempt', 
     icon: AlertCircle, 
     color: 'bg-amber-500',
     textColor: 'text-amber-700',
     bg: 'bg-amber-50'
   },
-  passcode_lockout: { 
+  pin_lockout: { 
     label: 'Account Locked', 
     icon: Lock, 
     color: 'bg-red-500',
     textColor: 'text-red-700',
     bg: 'bg-red-50'
   },
-  passcode_bypass_enabled: { 
+  pin_bypass_enabled: { 
     label: 'Bypass Enabled', 
     icon: Shield, 
     color: 'bg-blue-500',
     textColor: 'text-blue-700',
     bg: 'bg-blue-50'
   },
-  passcode_bypass_disabled: { 
+  pin_bypass_disabled: { 
     label: 'Bypass Disabled', 
     icon: Shield, 
     color: 'bg-blue-500',
     textColor: 'text-blue-700',
     bg: 'bg-blue-50'
   },
-  passcode_changed: { 
+  pin_changed: { 
     label: 'PIN Changed', 
     icon: Shield, 
     color: 'bg-purple-500',
@@ -119,19 +119,30 @@ const formatEST = (dateStr) => {
 export default function SecurityActivityLog() {
   const [searchEmail, setSearchEmail] = useState('');
   const [filterEventType, setFilterEventType] = useState('all');
+  const [dateRange, setDateRange] = useState('all'); // all | today | 7d | 30d
 
   const { data: logs = [], isLoading } = useQuery({
-    queryKey: ['securityAuditLogs', searchEmail, filterEventType],
+    queryKey: ['securityAuditLogs', searchEmail, filterEventType, dateRange],
     queryFn: async () => {
       let query = {};
       if (searchEmail) {
         query.user_email = { $regex: searchEmail, $options: 'i' };
       }
-      const allLogs = await base44.entities.SecurityAuditLog.filter(query, '-created_date', 500);
       if (filterEventType !== 'all') {
-        return allLogs.filter(log => log.event_type === filterEventType);
+        query.event_type = filterEventType;
       }
-      return allLogs;
+      if (dateRange !== 'all') {
+        const now = new Date();
+        let since;
+        if (dateRange === 'today') {
+          since = new Date(now); since.setHours(0, 0, 0, 0);
+        } else {
+          const days = dateRange === '7d' ? 7 : 30;
+          since = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+        }
+        query.created_date = { $gte: since.toISOString() };
+      }
+      return await base44.entities.SecurityAuditLog.filter(query, '-created_date', 500);
     },
   });
 
@@ -216,7 +227,7 @@ export default function SecurityActivityLog() {
       </Card>
 
       <Card className="p-6 mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
           <div className="space-y-2">
             <Label htmlFor="searchEmail">Search by Email</Label>
             <div className="relative">
@@ -241,14 +252,31 @@ export default function SecurityActivityLog() {
                 className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm pl-10"
               >
                 <option value="all">All Events</option>
-                <option value="passcode_verification_success">Successful Logins</option>
-                <option value="passcode_verification_failed">Failed Attempts</option>
-                <option value="passcode_lockout">Lockouts</option>
-                <option value="passcode_changed">PIN Changes</option>
+                <option value="pin_verification_success">Successful Logins</option>
+                <option value="pin_verification_failed">Failed Attempts</option>
+                <option value="pin_lockout">Lockouts</option>
+                <option value="pin_changed">PIN Changes</option>
                 <option value="kill_switch_armed">Kill Switch Armed</option>
                 <option value="kill_switch_released">Kill Switch Released</option>
                 <option value="read_only_enabled">Read-Only Enabled</option>
                 <option value="read_only_disabled">Read-Only Disabled</option>
+              </select>
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="dateRange">Date Range</Label>
+            <div className="relative">
+              <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <select
+                id="dateRange"
+                value={dateRange}
+                onChange={(e) => setDateRange(e.target.value)}
+                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm pl-10"
+              >
+                <option value="all">All Time</option>
+                <option value="today">Today</option>
+                <option value="7d">Last 7 Days</option>
+                <option value="30d">Last 30 Days</option>
               </select>
             </div>
           </div>
@@ -263,15 +291,15 @@ export default function SecurityActivityLog() {
         <div className="flex flex-wrap gap-4 text-sm">
           <div className="flex items-center gap-2">
             <div className="w-3 h-3 rounded-full bg-emerald-500" />
-            <span>Successful: {logs.filter(l => l.event_type === 'passcode_verification_success').length}</span>
+            <span>Successful: {logs.filter(l => l.event_type === 'pin_verification_success').length}</span>
           </div>
           <div className="flex items-center gap-2">
             <div className="w-3 h-3 rounded-full bg-amber-500" />
-            <span>Failed: {logs.filter(l => l.event_type === 'passcode_verification_failed').length}</span>
+            <span>Failed: {logs.filter(l => l.event_type === 'pin_verification_failed').length}</span>
           </div>
           <div className="flex items-center gap-2">
             <div className="w-3 h-3 rounded-full bg-red-500" />
-            <span>Lockouts: {logs.filter(l => l.event_type === 'passcode_lockout').length}</span>
+            <span>Lockouts: {logs.filter(l => l.event_type === 'pin_lockout').length}</span>
           </div>
           <div className="flex items-center gap-2">
             <div className="w-3 h-3 rounded-full bg-red-600" />
