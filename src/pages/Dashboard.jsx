@@ -88,7 +88,9 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const [soldDrilldownOpen, setSoldDrilldownOpen] = useState(false);
   const [approvalsDrilldownOpen, setApprovalsDrilldownOpen] = useState(false);
-  const [view, setView] = useState('today');
+  const [view, setView] = useState(() => {
+    try { return localStorage.getItem('dashboard-view') || 'today'; } catch { return 'today'; }
+  });
   const [dateRange, setDateRange] = useState('mtd');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -423,7 +425,10 @@ export default function Dashboard() {
         setEndDate={setEndDate}
         managerRegion={isSalesManager ? managerRegion : null}
         view={view}
-        setView={setView}
+        setView={(v) => {
+          setView(v);
+          try { localStorage.setItem('dashboard-view', v); } catch {}
+        }}
         pendingCount={pendingApprovalsCount}
         notificationsCount={unreadNotifications.length}
         onNotificationClick={totalAlerts > 0 ? handleNotificationClick : undefined}
