@@ -320,11 +320,11 @@ export default function EmailLogs() {
                         {TYPE_LABELS[log.type] || log.type}
                       </span>
                     </td>
-                    <td className="px-4 py-3 max-w-xs truncate text-gray-700">{log.subject || '—'}</td>
-                    <td className="px-4 py-3 text-gray-600 max-w-xs truncate">
+                    <td className="px-4 py-3 max-w-[260px] truncate text-gray-700">{log.subject || '—'}</td>
+                    <td className="px-4 py-3 text-gray-600 max-w-[180px] truncate text-xs">
                       {log.direction === 'inbound' ? `↓ ${log.reply_from || log.recipients || '—'}` : (log.recipients || '—')}
                     </td>
-                    <td className="px-4 py-3 text-gray-500 text-xs">{log.sent_by_email || '—'}</td>
+                    <td className="px-4 py-3 text-gray-500 text-xs max-w-[160px] truncate">{log.sent_by_email || '—'}</td>
                     <td className="px-4 py-3 text-xs whitespace-nowrap">
                       <div className="flex items-start gap-2">
                         <div className="flex flex-col leading-tight">
