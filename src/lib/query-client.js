@@ -19,7 +19,12 @@ export const queryClientInstance = new QueryClient({
 			// and returning to a page (or re-rendering a tab) does not
 			// immediately re-fire every heavy entity query and trip the
 			// platform's per-minute API rate limit.
-			staleTime: 60_000,
+			// Three-minute freshness keeps a bursty dashboard (e.g.
+			// SchedulingDashboard's 5+ heavy entity reads on mount) from
+			// refiring the same reads every time the user navigates back
+			// and forth inside the app — that burst was tripping the
+			// platform's per-minute API rate limit.
+			staleTime: 3 * 60_000,
 			// Keep unused data in the cache so a quick back-and-forth
 			// doesn't refetch at all.
 			gcTime: 5 * 60_000,
