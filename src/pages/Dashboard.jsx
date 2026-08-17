@@ -7,7 +7,7 @@ import {
   UserCheck, CalendarClock, PackageSearch, DollarSign, Users,
   FileText, TrendingUp, AlertTriangle, CheckCircle2, Clock,
   BarChart2, Wrench, ShieldCheck, Activity, ArrowRight, X, Eye,
-  Target, Percent, Timer, BadgeCheck, Hammer
+  Target, Percent, Timer, BadgeCheck, Hammer, HardHat, ShieldAlert, FileSignature
 } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import SoldJobsProgress from '@/components/dashboard/SoldJobsProgress';
@@ -702,6 +702,21 @@ export default function Dashboard() {
           )}
           {(isAdmin || isFinance) && (
             <QuickLinkCard label="Finance Hub" description="Payments, commissions, reporting" icon={DollarSign} to="/finance" color="bg-purple-100 text-purple-700" />
+          )}
+          {isFinance && (
+            <QuickLinkCard label="Payment Summary" description="Track all payment milestones" icon={DollarSign} to="/payment-summary" color="bg-emerald-100 text-emerald-700" />
+          )}
+          {isFinance && (
+            <QuickLinkCard label="Subcontractor Payments" description="Manage contractor payouts" icon={HardHat} to="/subcontractor-payments" color="bg-amber-100 text-amber-700" />
+          )}
+          {isFinance && (
+            <QuickLinkCard label="Invoice Reconciliation" description="Match POs to invoices" icon={FileText} to="/invoice-reconciliation" color="bg-blue-100 text-blue-700" />
+          )}
+          {isFinance && (
+            <QuickLinkCard label="Payment Holds" description="Non-compliant contractors" icon={ShieldAlert} to="/payment-holds" color="bg-rose-100 text-rose-700" />
+          )}
+          {isFinance && (
+            <QuickLinkCard label="Signed Contracts" description="View all signed contracts" icon={FileSignature} to="/signed-contracts" color="bg-teal-100 text-teal-600" />
           )}
           {isAdmin && (
             <QuickLinkCard label="Approvals" description="Quotes pending approval" icon={ShieldCheck} to="/approvals" color="bg-red-100 text-red-700" />
