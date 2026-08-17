@@ -138,9 +138,22 @@ export async function autoAssignRep(
       if (typeOk) {
         const reps: string[] = (Array.isArray(store.representative_emails) ? store.representative_emails : []).filter(Boolean);
         if (reps.length > 0) {
-          // Equal distribution among all reps assigned to this store: pick the
-          // eligible rep with the fewest leads from this store, breaking ties by
-          // whoever has the oldest (or no) most-recent store assignment.
+          // Per-rep target share from rep_percentages (parallel to reps). When no
+          // percentages are set (or they sum to 0), default to an even split.
+          const pctRaw: number[] = Array.isArray(store.rep_percentages)
+            ? store.rep_percentages.map((p: any) => Number(p) || 0)
+            : [];
+          let totalPct = 0;
+          for (let i = 0; i < reps.length; i++) totalPct += pctRaw[i] || 0;
+          const targetShare: Record<string, number> = {};
+          reps.forEach((e, i) => {
+            const p = totalPct > 0 ? (pctRaw[i] || 0) / totalPct : 1 / reps.length;
+            targetShare[norm(e)] = Math.max(p, 0);
+          });
+
+          // Pick the eligible rep whose actual share of recent store leads is
+          // furthest behind their target share (highest deficit). Reps at 0%
+          // target are skipped unless nobody else is available.
           const storeCount: Record<string, number> = {};
           const lastAt: Record<string, number> = {};
           for (const e of reps) {
@@ -159,15 +172,32 @@ export async function autoAssignRep(
           }
           const avail = reps.filter(eligible);
           if (avail.length > 0) {
-            avail.sort((a, b) => {
-              const ka = norm(a), kb = norm(b);
-              if (storeCount[ka] !== storeCount[kb]) return storeCount[ka] - storeCount[kb];
-              return lastAt[ka] - lastAt[kb];
-            });
-            const chosen = avail[0];
+            const totalStoreCount = avail.reduce((s, e) => s + storeCount[norm(e)], 0);
+            let chosen: string | null = null;
+            let bestRatio = Infinity;
+            for (const e of avail) {
+              const k = norm(e);
+              const target = targetShare[k] || 0;
+              if (target <= 0) continue;
+              const actual = totalStoreCount > 0 ? storeCount[k] / totalStoreCount : 0;
+              const ratio = actual / target; // smaller = more "behind"
+              if (ratio < bestRatio) {
+                bestRatio = ratio;
+                chosen = e;
+              }
+            }
+            if (!chosen) {
+              avail.sort((a, b) => {
+                const ka = norm(a), kb = norm(b);
+                if (storeCount[ka] !== storeCount[kb]) return storeCount[ka] - storeCount[kb];
+                return lastAt[ka] - lastAt[kb];
+              });
+              chosen = avail[0];
+            }
+            const idx = reps.indexOf(chosen);
             return {
               rep_email: chosen,
-              rep_name: nameByEmail(chosen) || (Array.isArray(store.rep_names) ? store.rep_names[reps.indexOf(chosen)] || '' : ''),
+              rep_name: nameByEmail(chosen) || (Array.isArray(store.rep_names) ? store.rep_names[idx] || '' : ''),
               matched_rule: 'store',
             };
           }

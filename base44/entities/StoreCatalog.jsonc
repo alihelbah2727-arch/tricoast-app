@@ -50,6 +50,14 @@
       "default": [],
       "description": "Display-name snapshots of the assigned reps, parallel to representative_emails"
     },
+    "rep_percentages": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "default": [],
+      "description": "Per-rep target share (0-100) for distributing this store's inbound leads, parallel to representative_emails. Each rep's share is its percentage / sum of all percentages on the store; when empty or all-zero, new leads distribute evenly. A rep at 0% never receives new store leads (unless they're the only eligible fallback)."
+    },
     "leave_coverage_added_reps": {
       "type": "array",
       "default": [],
