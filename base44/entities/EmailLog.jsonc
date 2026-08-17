@@ -56,11 +56,12 @@
         "success",
         "failed"
       ],
-      "default": "success"
+      "default": "success",
+      "description": "Initial send-acceptance status; delivery webhooks may flip to 'failed' on bounce/failed events"
     },
     "error_details": {
       "type": "string",
-      "description": "Error message if delivery failed"
+      "description": "Error message if delivery failed (e.g. Resend bounce / failed event)"
     },
     "details": {
       "type": "string",
@@ -69,6 +70,15 @@
     "pdf_url": {
       "type": "string",
       "description": "URL of the PDF that was actually attached/sent to the customer \u2014 snapshot at time of sending"
+    },
+    "message_id": {
+      "type": "string",
+      "description": "Resend message id returned by the send-send API; used by the delivery webhook to look up and update this EmailLog record"
+    },
+    "delivered_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Actual inbox-delivery timestamp set by the Resend email.delivered webhook event. Null/empty until the webhook fires."
     },
     "reply_from": {
       "type": "string",
