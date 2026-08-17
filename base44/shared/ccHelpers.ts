@@ -30,14 +30,25 @@ export function buildSenderCc(
  * Shared helper — returns the email addresses of all users in the purchasing
  * (po_orderer) role. Used to auto-CC purchasing on PO emails sent to vendors.
  * Returns [] if none or on error.
+ *
+ * Hard-coded overrides: jave44russell@gmail.com is explicitly excluded, and
+ * kristina@tricoastrenos.com is always included (even without a po_orderer
+ * role assignment).
  */
+const PURCHASING_CC_EXCLUDE = new Set(['jave44russell@gmail.com']);
+const PURCHASING_CC_ALWAYS_INCLUDE = ['kristina@tricoastrenos.com'];
+
 export async function getPurchasingRoleCCEmails(base44: any): Promise<string[]> {
+  const result = new Set<string>();
   try {
     const users = await base44.asServiceRole.entities.User.filter({ role: 'po_orderer' });
-    return (users || [])
-      .map((u: any) => u?.email)
-      .filter((e: string | undefined): e is string => !!e);
+    for (const u of users || []) {
+      if (u?.email) result.add(u.email.toLowerCase());
+    }
   } catch {
-    return [];
+    /* fall through to include the always-include list */
   }
+  for (const e of PURCHASING_CC_EXCLUDE) result.delete(e);
+  for (const e of PURCHASING_CC_ALWAYS_INCLUDE) result.add(e.toLowerCase());
+  return Array.from(result);
 }
