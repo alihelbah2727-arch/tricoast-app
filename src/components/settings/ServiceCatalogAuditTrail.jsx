@@ -95,13 +95,15 @@ export default function ServiceCatalogAuditTrail() {
                     <Icon className="w-3 h-3" />
                     {log.action}
                   </span>
-                  <div className="flex-1 min-w-0">
-                    <span className="font-medium truncate">{log.line_item}</span>
-                    {log.region && <span className="text-muted-foreground ml-2 text-xs">· {log.region}</span>}
-                    {log.renovation_type && <span className="text-muted-foreground ml-1 text-xs">· {log.renovation_type}</span>}
+                  <div className="flex-1 min-w-0 pr-2">
+                    <span className="font-medium break-words line-clamp-2">{log.line_item}</span>
+                    <div className="text-muted-foreground text-xs">
+                      {log.region && <span>· {log.region}</span>}
+                      {log.renovation_type && <span className="ml-1">· {log.renovation_type}</span>}
+                    </div>
                   </div>
-                  <div className="text-xs text-muted-foreground shrink-0 text-right">
-                    <div>{log.user_name || log.user_email}</div>
+                  <div className="text-xs text-muted-foreground shrink-0 text-right whitespace-nowrap">
+                    <div className="truncate max-w-[140px]">{log.user_name || log.user_email}</div>
                     <div>{log.created_date ? format(new Date(log.created_date), 'MMM d, yy h:mm a') : ''}</div>
                   </div>
                   {isOpen ? <ChevronDown className="w-3.5 h-3.5 text-muted-foreground shrink-0" /> : <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />}
