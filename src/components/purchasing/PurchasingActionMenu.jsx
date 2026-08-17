@@ -210,7 +210,7 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
   };
 
   // --- Send PO email (uses the same SendPODialog as standalone POs) ---
-  const handleSendPO = async (primary, ccEmails, message, selectedStore, selectedVendor) => {
+  const handleSendPO = async (primary, ccEmails, message, selectedStore, selectedVendor, attachments) => {
     if (!primary || !primary.trim()) { toast.error('Please enter a recipient email'); return; }
     if (allMaterials.length === 0) { toast.error('No materials found for this quote'); return; }
     setSendingPO(true);
@@ -242,6 +242,7 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
         quote_id: quote.id,
         quote_number: quote.quote_number,
         customer_name: quote.customer_name,
+        attachments,
       });
       toast.success(`PO sent to ${recipients.join(', ')}`);
       if (materialOrder?.id) {

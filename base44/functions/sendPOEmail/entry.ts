@@ -12,7 +12,7 @@ Deno.serve(async (req) => {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const { to, subject, body, po_html, po_filename, reply_to, from_name, quote_id, quote_number, customer_name } = await req.json();
+    const { to, subject, body, po_html, po_filename, reply_to, from_name, quote_id, quote_number, customer_name, attachments } = await req.json();
 
     if (!to || !subject || !body) {
       return Response.json({ error: 'Missing required fields: to, subject, body' }, { status: 400 });
@@ -84,6 +84,48 @@ Deno.serve(async (req) => {
           content_type: 'application/pdf',
         },
       ];
+    }
+
+    // Attach user-uploaded files alongside the PO PDF
+    if (Array.isArray(attachments) && attachments.length > 0) {
+      if (!Array.isArray(payload.attachments)) payload.attachments = [];
+      for (const att of attachments) {
+        if (!att?.file_url) continue;
+        try {
+          const fileRes = await fetch(att.file_url);
+          if (!fileRes.ok) continue;
+          const buf = new Uint8Array(await fileRes.arrayBuffer());
+          let content = '';
+          const chunkSize = 0x8000;
+          for (let i = 0; i < buf.length; i += chunkSize) {
+            content += String.fromCharCode.apply(null, Array.from(buf.subarray(i, Math.min(i + chunkSize, buf.length))));
+          }
+          const base64 = btoa(content);
+          let contentType = att.content_type;
+          if (!contentType) {
+            const ext = (att.filename || '').split('.').pop()?.toLowerCase() || '';
+            const lookup: Record<string, string> = {
+              pdf: 'application/pdf',
+              jpg: 'image/jpeg', jpeg: 'image/jpeg',
+              png: 'image/png', gif: 'image/gif',
+              txt: 'text/plain', csv: 'text/csv',
+              xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+              xls: 'application/vnd.ms-excel',
+              docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+              doc: 'application/msword',
+              zip: 'application/zip',
+            };
+            contentType = lookup[ext] || 'application/octet-stream';
+          }
+          payload.attachments.push({
+            filename: att.filename || 'attachment',
+            content: base64,
+            content_type: contentType,
+          });
+        } catch (e) {
+          console.warn('Attachment fetch failed:', att.filename, e);
+        }
+      }
     }
 
     const res = await fetch('https://api.resend.com/emails', {
