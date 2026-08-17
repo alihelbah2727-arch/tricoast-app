@@ -290,7 +290,7 @@ export default function EmailLogs() {
                 <th className="text-left px-4 py-3">Subject</th>
                 <th className="text-left px-4 py-3">Recipients</th>
                 <th className="text-left px-4 py-3">Sent By</th>
-                <th className="text-left px-4 py-3">Sent / Delivered</th>
+                <th className="text-left px-4 py-3">Date</th>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -326,21 +326,9 @@ export default function EmailLogs() {
                     </td>
                     <td className="px-4 py-3 text-gray-500 text-xs">{log.sent_by_email || '—'}</td>
                     <td className="px-4 py-3 text-gray-500 text-xs whitespace-nowrap">
-                      <div className="flex items-start gap-2">
-                        <div className="space-y-0.5">
-                          {log.created_date && (
-                            <div>
-                              <span className="text-muted-foreground">Sent:</span> {format(new Date(log.created_date), 'MMM d, yyyy h:mm a')}
-                            </div>
-                          )}
-                          {log.delivered_at && (
-                            <div className="text-emerald-700 font-medium">
-                              <span className="text-emerald-600/70">Delivered:</span> {format(new Date(log.delivered_at), 'MMM d, yyyy h:mm a')}
-                            </div>
-                          )}
-                          {!log.created_date && '—'}
-                        </div>
-                        {expandedId === log.id ? <ChevronUp className="w-3 h-3 text-muted-foreground mt-1" /> : <ChevronDown className="w-3 h-3 text-muted-foreground mt-1" />}
+                      <div className="flex items-center gap-2">
+                        {log.created_date ? format(new Date(log.created_date), 'MMM d, yyyy h:mm a') : '—'}
+                        {expandedId === log.id ? <ChevronUp className="w-3 h-3 text-muted-foreground" /> : <ChevronDown className="w-3 h-3 text-muted-foreground" />}
                       </div>
                     </td>
                   </tr>

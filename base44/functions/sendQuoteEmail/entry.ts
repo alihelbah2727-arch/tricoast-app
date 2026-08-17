@@ -70,14 +70,7 @@ async function sendViaResend({ recipients, subject, body, attachment_url, attach
     const err = await res.text();
     throw new Error(`Resend error: ${err}`);
   }
-  // Capture Resend's message id so the email.delivered webhook can match this send
-  // back to its EmailLog record and stamp the true inbox-delivery timestamp.
-  let messageId = '';
-  try {
-    const resJson = await res.json();
-    messageId = resJson?.id || '';
-  } catch (_) { /* swallow — None response body */ }
-  return { emailHtml, messageId };
+  return emailHtml;
 }
 
 Deno.serve(async (req) => {
@@ -111,7 +104,7 @@ Deno.serve(async (req) => {
       } catch (_) {}
     }
     const signatureHtml = await getUserSignatureHtml(base44, user.email, body);
-    const { emailHtml: sentHtml, messageId } = await sendViaResend({ recipients, subject, body, attachment_url, attachment_name, fromName: displayName, replyTo: buildReplyTo('quote', quote_id, user.email) || user.email, consultantName, consultantPhone, cc: buildSenderCc(user.email, recipients, cc), signatureHtml });
+    const sentHtml = await sendViaResend({ recipients, subject, body, attachment_url, attachment_name, fromName: displayName, replyTo: buildReplyTo('quote', quote_id, user.email) || user.email, consultantName, consultantPhone, cc: buildSenderCc(user.email, recipients, cc), signatureHtml });
 
     await base44.asServiceRole.entities.EmailLog.create({
       type: 'quote',
@@ -123,7 +116,6 @@ Deno.serve(async (req) => {
       sent_by_email: user.email,
       status: 'success',
       pdf_url: attachment_url || '',
-      message_id: messageId || '',
     });
 
     // Send the triggering user a guaranteed primary copy in their own inbox

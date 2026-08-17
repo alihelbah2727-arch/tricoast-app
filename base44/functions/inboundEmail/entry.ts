@@ -67,42 +67,8 @@ export default async function(req: Request): Promise<Response> {
     }
 
     const event = JSON.parse(rawBody);
-    const eventType = event?.type;
-
-    // Delivery lifecycle events: Resend fires these AFTER we accept a send.
-    // Match back to the outbound EmailLog by message_id (Resend's email id returned
-    // from POST /emails — we persist it on create via the send-* functions).
-    if (eventType === 'email.delivered' || eventType === 'email.bounced' || eventType === 'email.failed' || eventType === 'email.sent') {
-      const b44 = createClientFromRequest(req);
-      const data = event.data || {};
-      const emailId = data.email_id || data.id || '';
-      if (!emailId) {
-        return Response.json({ ok: true, ignored: eventType, reason: 'no email_id' });
-      }
-
-      try {
-        if (eventType === 'email.delivered') {
-          const deliveredAt = data.created_at || new Date().toISOString();
-          await b44.asServiceRole.entities.EmailLog.updateMany(
-            { message_id: emailId },
-            { $set: { delivered_at: deliveredAt, status: 'success' } }
-          );
-        } else if (eventType === 'email.bounced' || eventType === 'email.failed') {
-          const errDetail = `Resend ${eventType}${data.message ? `: ${data.message}` : ''}${data.error ? ` — ${typeof data.error === 'string' ? data.error : JSON.stringify(data.error)}` : ''}`;
-          await b44.asServiceRole.entities.EmailLog.updateMany(
-            { message_id: emailId },
-            { $set: { status: 'failed', error_details: errDetail } }
-          );
-        }
-        // email.sent — already status='success' from the send-* function at send time; no-op.
-      } catch (e) {
-        console.error('delivery webhook update error:', e?.message);
-      }
-      return Response.json({ ok: true, handled: eventType });
-    }
-
-    if (eventType !== 'email.received') {
-      return Response.json({ ok: true, ignored: eventType || 'unknown' });
+    if (event?.type !== 'email.received') {
+      return Response.json({ ok: true, ignored: event?.type || 'unknown' });
     }
 
     const data = event.data || {};
