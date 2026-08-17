@@ -17,26 +17,69 @@ Deno.serve(async (req) => {
       500
     );
 
-    if (!leads || leads.length === 0) {
-      return Response.json({ message: 'No coverage to revert today.', reverted_count: 0 });
+    let leadCount = 0;
+    if (leads && leads.length > 0) {
+      const updates = leads.map(l => ({
+        id: l.id,
+        assigned_to_email: l.original_assigned_to_email,
+        assigned_to_name: l.original_assigned_to_name || '',
+        coverage_rep_email: null,
+        coverage_rep_name: null,
+        coverage_end_date: null,
+        original_assigned_to_email: null,
+        original_assigned_to_name: null,
+      }));
+
+      await base44.asServiceRole.entities.Lead.bulkUpdate(updates);
+      leadCount = leads.length;
     }
 
-    const updates = leads.map(l => ({
-      id: l.id,
-      assigned_to_email: l.original_assigned_to_email,
-      assigned_to_name: l.original_assigned_to_name || '',
-      coverage_rep_email: null,
-      coverage_rep_name: null,
-      coverage_end_date: null,
-      original_assigned_to_email: null,
-      original_assigned_to_name: null,
-    }));
+    // Revert temporary store coverage assignments whose leave has ended. For each
+    // expired entry, remove the covering rep from the store's rep pool unless that
+    // rep is also covered by another still-active leave on the same store.
+    let storesReverted = 0;
+    const stores = await base44.asServiceRole.entities.StoreCatalog.list('-updated_date', 1000);
+    for (const store of stores) {
+      const entries = Array.isArray(store.leave_coverage_added_reps) ? store.leave_coverage_added_reps : [];
+      if (entries.length === 0) continue;
 
-    await base44.asServiceRole.entities.Lead.bulkUpdate(updates);
+      const expiredReps = new Set();
+      const activeReps = new Set();
+      const remaining = [];
+      for (const e of entries) {
+        const isExpired = !!(e?.leave_end_date && String(e.leave_end_date) <= today);
+        if (isExpired) {
+          if (e?.covering_rep_email) expiredReps.add(String(e.covering_rep_email).toLowerCase());
+        } else {
+          remaining.push(e);
+          if (e?.covering_rep_email) activeReps.add(String(e.covering_rep_email).toLowerCase());
+        }
+      }
+      if (expiredReps.size === 0) continue;
+
+      const emails = Array.isArray(store.representative_emails) ? store.representative_emails : [];
+      const names = Array.isArray(store.rep_names) ? store.rep_names : [];
+      const keepEmails = [];
+      const keepNames = [];
+      for (let i = 0; i < emails.length; i++) {
+        const k = String(emails[i]).toLowerCase();
+        if (expiredReps.has(k) && !activeReps.has(k)) continue; // drop temporarily added rep
+        keepEmails.push(emails[i]);
+        keepNames.push(names[i] || '');
+      }
+
+      await base44.asServiceRole.entities.StoreCatalog.update(store.id, {
+        representative_emails: keepEmails,
+        rep_names: keepNames,
+        leave_coverage_added_reps: remaining,
+      });
+      storesReverted++;
+    }
 
     return Response.json({
-      message: `Reverted ${leads.length} lead(s) to their original reps.`,
-      reverted_count: leads.length,
+      message: `Reverted ${leadCount} lead(s) and ${storesReverted} store(s) to their original reps.`,
+      reverted_count: leadCount,
+      stores_reverted: storesReverted,
     });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });

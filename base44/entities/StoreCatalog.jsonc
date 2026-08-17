@@ -49,6 +49,37 @@
       },
       "default": [],
       "description": "Display-name snapshots of the assigned reps, parallel to representative_emails"
+    },
+    "leave_coverage_added_reps": {
+      "type": "array",
+      "default": [],
+      "description": "Reps temporarily added to this store during another rep's leave. Each entry records the covering rep and the leave end date so the daily revert can remove them from the store's rep pool when the leave ends.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "covering_rep_email": {
+            "type": "string",
+            "description": "Email of the rep temporarily added to cover this store"
+          },
+          "covering_rep_name": {
+            "type": "string",
+            "description": "Display name snapshot of the covering rep"
+          },
+          "leave_rep_email": {
+            "type": "string",
+            "description": "Email of the on-leave rep whose spot this covering rep is filling"
+          },
+          "leave_end_date": {
+            "type": "string",
+            "format": "date",
+            "description": "End date of the leave window \u2014 the daily revert removes this entry once the date is reached"
+          }
+        },
+        "required": [
+          "covering_rep_email",
+          "leave_end_date"
+        ]
+      }
     }
   },
   "required": [
