@@ -25,7 +25,7 @@ function saveRecentEmail(email) {
 // vendors: optional array of {id, name, trade, email} for vendor picker
 // stores: optional array of {store_number, store_name, district} for store picker
 // poDetails: optional {quoteNumber, customerName, total, itemCount} for summary block
-export default function SendPODialog({ open, onClose, onSend, sending, defaultEmail = '', poNumber = '', vendors = [], stores = [], poDetails = null, topContent = null, onBuildPreview = null, onOpenInOutlook = null, openingOutlook = false }) {
+export default function SendPODialog({ open, onClose, onSend, sending, defaultEmail = '', poNumber = '', vendors = [], stores = [], poDetails = null, topContent = null, onBuildPreview = null, onOpenInOutlook = null, openingOutlook = false, defaultCustomerAddress }) {
   const [selectedVendorId, setSelectedVendorId] = useState('');
   const [selectedStoreNumber, setSelectedStoreNumber] = useState('');
   const [toEmails, setToEmails] = useState([]);
@@ -34,6 +34,8 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
   const [message, setMessage] = useState('');
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [previewHtml, setPreviewHtml] = useState(null);
+  const [customerAddress, setCustomerAddress] = useState('');
+  const showCustomerAddress = defaultCustomerAddress !== undefined;
   const toInputRef = useRef(null);
   const messageRef = useRef(null);
 
@@ -64,8 +66,9 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
       setMessage('');
       setShowSuggestions(false);
       setPreviewHtml(null);
+      setCustomerAddress(defaultCustomerAddress || '');
     }
-  }, [open, defaultEmail]);
+  }, [open, defaultEmail, defaultCustomerAddress]);
 
   const handleVendorSelect = (vendorId) => {
     setSelectedVendorId(vendorId);
@@ -109,7 +112,7 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
     const [primary, ...extraTos] = finalToEmails;
     const selectedStore = stores.find(s => s.store_number === selectedStoreNumber) || null;
     const selectedVendor = vendors.find(v => v.id === selectedVendorId) || null;
-    onSend(primary, [...extraTos, ...validCcs], message.trim(), selectedStore, selectedVendor);
+    onSend(primary, [...extraTos, ...validCcs], message.trim(), selectedStore, selectedVendor, showCustomerAddress ? customerAddress : undefined);
   };
 
   const handleOpenInOutlook = (e) => {
@@ -122,7 +125,7 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
     const [primary, ...extraTos] = finalToEmails;
     const selectedStore = stores.find(s => s.store_number === selectedStoreNumber) || null;
     const selectedVendor = vendors.find(v => v.id === selectedVendorId) || null;
-    onOpenInOutlook(primary, [...extraTos, ...validCcs], message.trim(), selectedStore, selectedVendor);
+    onOpenInOutlook(primary, [...extraTos, ...validCcs], message.trim(), selectedStore, selectedVendor, showCustomerAddress ? customerAddress : undefined);
   };
 
   const allToEmails = [...toEmails, ...(toInput.trim() ? [toInput.trim()] : [])];
@@ -133,7 +136,7 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
     if (!onBuildPreview) return;
     const selectedStore = stores.find(s => s.store_number === selectedStoreNumber) || null;
     const selectedVendor = vendors.find(v => v.id === selectedVendorId) || null;
-    const html = onBuildPreview(selectedStore, selectedVendor);
+    const html = onBuildPreview(selectedStore, selectedVendor, showCustomerAddress ? customerAddress : undefined);
     const blob = new Blob([html], { type: 'text/html' });
     const url = URL.createObjectURL(blob);
     window.open(url, '_blank');
@@ -147,7 +150,7 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
     try {
       const selectedStore = stores.find(s => s.store_number === selectedStoreNumber) || null;
       const selectedVendor = vendors.find(v => v.id === selectedVendorId) || null;
-      const html = onBuildPreview(selectedStore, selectedVendor);
+      const html = onBuildPreview(selectedStore, selectedVendor, showCustomerAddress ? customerAddress : undefined);
       const res = await base44.functions.invoke('generatePOPdf', {
         po_html: html,
         po_filename: `PO-${poNumber || 'preview'}.pdf`,
@@ -244,6 +247,19 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
               {selectedStoreNumber && (
                 <p className="text-xs text-muted-foreground mt-1">Store will be included in the email subject line.</p>
               )}
+            </div>
+          )}
+
+          {showCustomerAddress && (
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Customer Address (editable)</Label>
+              <Textarea
+                value={customerAddress}
+                onChange={e => setCustomerAddress(e.target.value)}
+                placeholder="Enter the delivery address to print on the PO…"
+                className="min-h-[60px] text-sm"
+              />
+              <p className="text-xs text-muted-foreground mt-1">Overrides the customer address shown on the PO PDF/preview for this send. The saved record is not changed.</p>
             </div>
           )}
 

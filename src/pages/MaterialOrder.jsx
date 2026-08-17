@@ -277,7 +277,7 @@ export default function MaterialOrder() {
   };
 
   // --- Send PO (uses the same SendPODialog as standalone PO sends) ---
-  const handleSendPO = async (primary, ccEmails, message, selectedStore, selectedVendor) => {
+  const handleSendPO = async (primary, ccEmails, message, selectedStore, selectedVendor, customerAddress) => {
     if (!primary || !primary.trim()) {
       toast.error('Please enter recipient email');
       return;
@@ -297,7 +297,8 @@ export default function MaterialOrder() {
       const poStoreInfo = selectedStore || (targetStoreNumber ? storeCatalog.find(s => s.store_number === targetStoreNumber) : null);
 
       const vendorInfo = selectedVendor ? { name: selectedVendor.name, address: selectedVendor.address, contact_person: selectedVendor.contact_person, phone: selectedVendor.phone } : null;
-      const poHtml = generateFinishedPOHtml(quote, itemsToSend, poStoreInfo, deliveryType, lead?.lead_number, creatorUser?.full_name, vendorInfo);
+      const quoteForPo = customerAddress != null ? { ...quote, customer_address: customerAddress } : quote;
+      const poHtml = generateFinishedPOHtml(quoteForPo, itemsToSend, poStoreInfo, deliveryType, lead?.lead_number, creatorUser?.full_name, vendorInfo);
 
       const messageBlock = message ? `<p style="background:#f8f9fa;border-left:3px solid #F26522;padding:10px 14px;margin:16px 0;font-style:italic;color:#444">${message}</p>` : '';
       const storeLine = poStoreInfo ? `<strong>PO Store:</strong> #${poStoreInfo.store_number} — ${poStoreInfo.store_name}<br/>` : '';
@@ -776,6 +777,7 @@ export default function MaterialOrder() {
         poNumber={quote.quote_number}
         vendors={vendors}
         stores={storeCatalog}
+        defaultCustomerAddress={quote.customer_address || ''}
         poDetails={{
           quoteNumber: quote.quote_number,
           customerName: quote.customer_name,
@@ -783,12 +785,13 @@ export default function MaterialOrder() {
           itemCount: sendPoItems.length,
         }}
         topContent={<PreviouslySentPOs quoteId={id} />}
-        onBuildPreview={(selectedStore, selectedVendor) => {
+        onBuildPreview={(selectedStore, selectedVendor, customerAddress) => {
           const items = buildItemsToSend();
           if (items.length === 0) return '<p style="font-family:Arial;padding:24px;color:#888">No materials to include in this PO.</p>';
           const poStoreInfo = selectedStore || (targetStoreNumber ? storeCatalog.find(s => s.store_number === targetStoreNumber) : null);
           const vendorInfo = selectedVendor ? { name: selectedVendor.name, address: selectedVendor.address, contact_person: selectedVendor.contact_person, phone: selectedVendor.phone } : null;
-          return generateFinishedPOHtml(quote, items, poStoreInfo, deliveryType, lead?.lead_number, creatorUser?.full_name, vendorInfo);
+          const quoteForPo = customerAddress != null ? { ...quote, customer_address: customerAddress } : quote;
+          return generateFinishedPOHtml(quoteForPo, items, poStoreInfo, deliveryType, lead?.lead_number, creatorUser?.full_name, vendorInfo);
         }}
       />
 

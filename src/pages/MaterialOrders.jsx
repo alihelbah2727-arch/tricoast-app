@@ -977,7 +977,7 @@ export default function MaterialOrders() {
     }
   };
 
-  const sendPOEmail = async (toEmail, ccEmails, message, selectedStore, selectedVendor) => {
+  const sendPOEmail = async (toEmail, ccEmails, message, selectedStore, selectedVendor, customerAddress) => {
     const po = sendDialogPORef.current;
     if (!po) return;
     setSendDialogPO(null);
@@ -992,7 +992,7 @@ export default function MaterialOrders() {
       const body = `<p>Please find the attached Purchase Order <strong>${po.order_number}</strong> for <strong>${po.customer_name}</strong>.</p>${vendorBlock}${storeBlock}${messageBlock}<p>Best regards,<br/>Tri Coast Renovations<br/>+1 (888) 510-7366</p>`;
       const effectiveStoreNumber = selectedStore?.store_number || po.target_store_number;
       const poHtml = buildPOHtml(
-        { quote_number: po.order_number, customer_name: po.customer_name, customer_address: po.customer_address, order_date: po.order_date, store_number: effectiveStoreNumber },
+        { quote_number: po.order_number, customer_name: po.customer_name, customer_address: customerAddress != null ? customerAddress : po.customer_address, order_date: po.order_date, store_number: effectiveStoreNumber },
         poMaterials,
         selectedStore,
         effectiveVendor
@@ -1427,13 +1427,14 @@ export default function MaterialOrders() {
         } : null}
         vendors={vendors.filter(v => v.email)}
         stores={storeCatalog}
-        onBuildPreview={(selectedStore, selectedVendor) => {
+        defaultCustomerAddress={sendDialogPO?.customer_address || ''}
+        onBuildPreview={(selectedStore, selectedVendor, customerAddress) => {
           if (!sendDialogPO) return '<p style="font-family:Arial;padding:24px;color:#888">No PO selected.</p>';
           const poMats = standalonePOLineItems.filter(m => m.material_order_id === sendDialogPO.id);
           if (poMats.length === 0) return '<p style="font-family:Arial;padding:24px;color:#888">No materials on this PO.</p>';
           const effectiveStoreNumber = selectedStore?.store_number || sendDialogPO.target_store_number;
           return buildPOHtml(
-            { quote_number: sendDialogPO.order_number, customer_name: sendDialogPO.customer_name, customer_address: sendDialogPO.customer_address, order_date: sendDialogPO.order_date, store_number: effectiveStoreNumber },
+            { quote_number: sendDialogPO.order_number, customer_name: sendDialogPO.customer_name, customer_address: customerAddress != null ? customerAddress : sendDialogPO.customer_address, order_date: sendDialogPO.order_date, store_number: effectiveStoreNumber },
             poMats,
             selectedStore,
             resolveStandaloneVendor(poMats, selectedVendor)

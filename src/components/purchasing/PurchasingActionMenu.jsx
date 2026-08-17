@@ -210,14 +210,15 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
   };
 
   // --- Send PO email (uses the same SendPODialog as standalone POs) ---
-  const handleSendPO = async (primary, ccEmails, message, selectedStore, selectedVendor) => {
+  const handleSendPO = async (primary, ccEmails, message, selectedStore, selectedVendor, customerAddress) => {
     if (!primary || !primary.trim()) { toast.error('Please enter a recipient email'); return; }
     if (allMaterials.length === 0) { toast.error('No materials found for this quote'); return; }
     setSendingPO(true);
     try {
       const totalAmount = allMaterials.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0);
       const vendorInfo = selectedVendor ? { name: selectedVendor.name, address: selectedVendor.address, contact_person: selectedVendor.contact_person, phone: selectedVendor.phone } : null;
-      const poHtml = generateFinishedPOHtml(quote, allMaterials, selectedStore, 'Delivery', null, user?.full_name, vendorInfo);
+      const quoteForPo = customerAddress != null ? { ...quote, customer_address: customerAddress } : quote;
+      const poHtml = generateFinishedPOHtml(quoteForPo, allMaterials, selectedStore, 'Delivery', null, user?.full_name, vendorInfo);
       const messageBlock = message ? `<p><strong>Message:</strong><br/>${message}</p>` : '';
       const storeBlock = selectedStore ? `<p><strong>Store:</strong> #${selectedStore.store_number} — ${selectedStore.store_name}${selectedStore.district ? ` (${selectedStore.district})` : ''}</p>` : '';
       const body = `
@@ -258,13 +259,14 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
   // --- Open in Outlook: create a draft in the shared Outlook mailbox with the
   // DocRaptor-rendered PO PDF attached, then pop Outlook web so the user can
   // review/send from there.
-  const handleOpenInOutlook = async (primary, ccEmails, message, selectedStore, selectedVendor) => {
+  const handleOpenInOutlook = async (primary, ccEmails, message, selectedStore, selectedVendor, customerAddress) => {
     if (!primary || !primary.trim()) { toast.error('Please enter a recipient email'); return; }
     if (allMaterials.length === 0) { toast.error('No materials found for this quote'); return; }
     setOpeningOutlook(true);
     try {
       const vendorInfo = selectedVendor ? { name: selectedVendor.name, address: selectedVendor.address, contact_person: selectedVendor.contact_person, phone: selectedVendor.phone } : null;
-      const poHtml = generateFinishedPOHtml(quote, allMaterials, selectedStore, 'Delivery', null, user?.full_name, vendorInfo);
+      const quoteForPo = customerAddress != null ? { ...quote, customer_address: customerAddress } : quote;
+      const poHtml = generateFinishedPOHtml(quoteForPo, allMaterials, selectedStore, 'Delivery', null, user?.full_name, vendorInfo);
       const messageBlock = message ? `<p><strong>Message:</strong><br/>${message}</p>` : '';
       const storeBlock = selectedStore ? `<p><strong>Store:</strong> #${selectedStore.store_number} — ${selectedStore.store_name}${selectedStore.district ? ` (${selectedStore.district})` : ''}</p>` : '';
       const totalAmount = allMaterials.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0);
@@ -524,16 +526,18 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
         poNumber={quote.quote_number}
         vendors={vendors}
         stores={storeCatalog}
+        defaultCustomerAddress={quote.customer_address || ''}
         poDetails={{
           quoteNumber: quote.quote_number,
           customerName: quote.customer_name,
           total: poTotalAmount,
           itemCount: allMaterials.length,
         }}
-        onBuildPreview={(selectedStore, selectedVendor) => {
+        onBuildPreview={(selectedStore, selectedVendor, customerAddress) => {
           if (allMaterials.length === 0) return '<p style="font-family:Arial;padding:24px;color:#888">No materials on this quote.</p>';
           const vendorInfo = selectedVendor ? { name: selectedVendor.name, address: selectedVendor.address, contact_person: selectedVendor.contact_person, phone: selectedVendor.phone } : null;
-          return generateFinishedPOHtml(quote, allMaterials, selectedStore, 'Delivery', null, user?.full_name, vendorInfo);
+          const quoteForPo = customerAddress != null ? { ...quote, customer_address: customerAddress } : quote;
+          return generateFinishedPOHtml(quoteForPo, allMaterials, selectedStore, 'Delivery', null, user?.full_name, vendorInfo);
         }}
       />
     </>
