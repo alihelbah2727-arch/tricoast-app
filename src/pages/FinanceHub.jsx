@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { 
   DollarSign, BarChart2, FileText, ShieldAlert, HardHat, Search,
@@ -236,28 +236,22 @@ function PaymentsTab({ overdueCount }) {
   );
 }
 
-function ContractAdminActionItems() {
+function ContractAdminActionItems({ soldQuotes = [] }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(true);
 
-  const { data: actionData = { unsigned: [], overduePayments: [] } } = useQuery({
-    queryKey: ['contract-admin-action-items'],
-    queryFn: async () => {
-      const [sold, soldPif] = await Promise.all([
-        base44.entities.Quote.filter({ status: 'Sold' }, '-updated_date', 1000),
-        base44.entities.Quote.filter({ status: 'Sold Paid in Full' }, '-updated_date', 500),
-      ]);
-      const active = [...sold, ...soldPif].filter(q => q.is_active !== false);
-      const unsigned = active.filter(q => !q.customer_signature && !q.rep_signature && !q.signed_contract_url).slice(0, 10);
-      const overduePayments = active.filter(q => {
+  const actionData = useMemo(() => {
+    const unsigned = soldQuotes
+      .filter(q => !q.customer_signature && !q.rep_signature && !q.signed_contract_url)
+      .slice(0, 10);
+    const overduePayments = soldQuotes
+      .filter(q => {
         if (!q.quote_date) return false;
-        const days = Math.floor((new Date() - new Date(q.quote_date)) / (1000 * 60 * 60 * 24));
-        return days > 30;
-      }).slice(0, 10);
-      return { unsigned, overduePayments };
-    },
-    staleTime: 60000,
-  });
+        return Math.floor((new Date() - new Date(q.quote_date)) / (1000 * 60 * 60 * 24)) > 30;
+      })
+      .slice(0, 10);
+    return { unsigned, overduePayments };
+  }, [soldQuotes]);
 
   const totalItems = actionData.unsigned.length + actionData.overduePayments.length;
 
@@ -385,21 +379,9 @@ function ContractAdminActionItems() {
   );
 }
 
-function ContractsTab({ unsignedCount }) {
+function ContractsTab({ unsignedCount, soldQuotes = [] }) {
   const navigate = useNavigate();
   const [contractTypeFilter, setContractTypeFilter] = useState('All');
-
-  const { data: soldQuotes = [] } = useQuery({
-    queryKey: ['finance-contracts-list'],
-    queryFn: async () => {
-      const [sold, soldPif] = await Promise.all([
-        base44.entities.Quote.filter({ status: 'Sold', is_active: true }, '-created_date', 500),
-        base44.entities.Quote.filter({ status: 'Sold Paid in Full', is_active: true }, '-created_date', 200),
-      ]);
-      return [...sold, ...soldPif];
-    },
-    staleTime: 60000,
-  });
 
   const filteredContracts = soldQuotes.filter(q => {
     if (contractTypeFilter === 'Add-On') return !!q.parent_quote_id;
@@ -593,16 +575,31 @@ export default function FinanceHub() {
   const [activeTab, setActiveTab] = useState('overview');
   const navigate = useNavigate();
 
-  const { data: unsignedSoldCount = 0 } = useQuery({
-    queryKey: ['unsigned-sold-contracts'],
+  // Single shared fetch of sold quotes — both unsigned & overdue counts derive from this.
+  const { data: soldQuotes = [] } = useQuery({
+    queryKey: ['finance-hub-sold-quotes'],
     queryFn: async () => {
       const [sold, soldPif] = await Promise.all([
         base44.entities.Quote.filter({ status: 'Sold' }, '-created_date', 1000),
         base44.entities.Quote.filter({ status: 'Sold Paid in Full' }, '-created_date', 500),
       ]);
-      return [...sold, ...soldPif].filter(q => q.is_active !== false && !q.customer_signature && !q.rep_signature && !q.signed_contract_url).length;
+      return [...sold, ...soldPif].filter(q => q.is_active !== false);
     },
+    staleTime: 60000,
   });
+
+  const unsignedSoldCount = useMemo(
+    () => soldQuotes.filter(q => !q.customer_signature && !q.rep_signature && !q.signed_contract_url).length,
+    [soldQuotes]
+  );
+
+  const overdueCount = useMemo(
+    () => soldQuotes.filter(q => {
+      if (!q.quote_date) return false;
+      return Math.floor((new Date() - new Date(q.quote_date)) / (1000 * 60 * 60 * 24)) > 30;
+    }).length,
+    [soldQuotes]
+  );
 
   const { data: nonCompliantCount = 0 } = useQuery({
     queryKey: ['finance-non-compliant'],
@@ -617,21 +614,6 @@ export default function FinanceHub() {
 
   const { data: creditsData } = useCreditsApplied();
   const creditsAppliedCount = creditsData?.count || 0;
-
-  const { data: overdueCount = 0 } = useQuery({
-    queryKey: ['finance-overdue-payments'],
-    queryFn: async () => {
-      const [sold, soldPif] = await Promise.all([
-        base44.entities.Quote.filter({ status: 'Sold' }, '-created_date', 1000),
-        base44.entities.Quote.filter({ status: 'Sold Paid in Full' }, '-created_date', 500),
-      ]);
-      return [...sold, ...soldPif].filter(q => {
-        if (!q.quote_date) return false;
-        const daysSince = Math.floor((new Date() - new Date(q.quote_date)) / (1000 * 60 * 60 * 24));
-        return daysSince > 30;
-      }).length;
-    },
-  });
 
   const ActiveComponent = {
     overview: OverviewTab,
@@ -692,6 +674,7 @@ export default function FinanceHub() {
         unsignedCount={unsignedSoldCount}
         nonCompliantCount={nonCompliantCount}
         overdueCount={overdueCount}
+        soldQuotes={soldQuotes}
       />
     </div>
   );
