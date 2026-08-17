@@ -127,20 +127,29 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
 
   const allToEmails = [...toEmails, ...(toInput.trim() ? [toInput.trim()] : [])];
 
+  // Preview opens in a new browser tab (blob URL) so the user keeps the form
+  // open in this dialog and views/prints the rendered PO alongside it.
   const handlePreview = () => {
     if (!onBuildPreview) return;
     const selectedStore = stores.find(s => s.store_number === selectedStoreNumber) || null;
     const selectedVendor = vendors.find(v => v.id === selectedVendorId) || null;
-    setPreviewHtml(onBuildPreview(selectedStore, selectedVendor));
+    const html = onBuildPreview(selectedStore, selectedVendor);
+    const blob = new Blob([html], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    window.open(url, '_blank');
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
   };
 
   const [downloading, setDownloading] = useState(false);
   const handleDownload = async () => {
-    if (!previewHtml) return;
+    if (!onBuildPreview) return;
     setDownloading(true);
     try {
+      const selectedStore = stores.find(s => s.store_number === selectedStoreNumber) || null;
+      const selectedVendor = vendors.find(v => v.id === selectedVendorId) || null;
+      const html = onBuildPreview(selectedStore, selectedVendor);
       const res = await base44.functions.invoke('generatePOPdf', {
-        po_html: previewHtml,
+        po_html: html,
         po_filename: `PO-${poNumber || 'preview'}.pdf`,
       });
       const data = res?.data || res;
@@ -359,6 +368,12 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
           {onBuildPreview && (
             <Button variant="outline" onClick={handlePreview} disabled={sending} className="gap-2">
               <Eye className="w-4 h-4" /> Preview PO
+            </Button>
+          )}
+          {onBuildPreview && (
+            <Button variant="outline" onClick={handleDownload} disabled={downloading || sending} className="gap-2">
+              {downloading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+              {downloading ? 'Generating…' : 'Download PDF'}
             </Button>
           )}
           {onOpenInOutlook && (
