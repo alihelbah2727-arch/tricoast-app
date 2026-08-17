@@ -502,6 +502,10 @@ export default function SchedulingDashboard() {
   const { data: contractors = [] } = useQuery({
     queryKey: ['contractors-scheduling'],
     queryFn: () => base44.entities.Contractor.list(null, 200),
+    // Contractors are only used by the list grid + SendScopeDialog;
+    // defer fetch until that view is active to avoid an extra simultaneous
+    // read on dashboard mount (helps stay under the per-minute read limit).
+    enabled: hubTab === 'scheduling' && viewTab === 'list' && quotes.length > 0,
   });
 
   const paymentUrgencyByQuote = useMemo(() => {

@@ -236,8 +236,8 @@ export default function DailyActivityOverview({ quotes, quoteReports, materialLi
   const queryClient = useQueryClient();
 
   const { data: leads = [] } = useQuery({
-    queryKey: ['daily-activity-leads'],
-    queryFn: () => base44.entities.Lead.list(null, 500),
+    queryKey: ['leads-for-scheduling-grid'],
+    queryFn: () => base44.entities.Lead.list('-created_date', 500),
     staleTime: 60000,
   });
 
