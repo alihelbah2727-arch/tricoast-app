@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { format, subDays } from 'date-fns';
+import { subDays } from 'date-fns';
 import { CheckCircle2, XCircle, RefreshCw, Mail, Search, FileText, ExternalLink, ChevronDown, ChevronUp, Eye, Loader2, Calendar, ArrowDownLeft, MessageSquare } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
