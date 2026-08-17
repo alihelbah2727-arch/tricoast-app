@@ -35,12 +35,18 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
   const toInputRef = useRef(null);
   const messageRef = useRef(null);
 
-  // The Message field is an uncontrolled contentEditable. When Preview swaps it out and
-  // Back re-mounts it, restore the saved HTML from state so the entered text reappears.
+  // The Message field is an uncontrolled contentEditable. React must NOT touch its DOM
+  // while the user is typing — re-setting innerHTML on every keystroke resets the cursor
+  // and makes characters appear out of order. We only re-apply the saved HTML when
+  // transitioning back FROM the preview pane (which unmounts the editable) to the form,
+  // so the user's previously typed content reappears after a Preview → Back round trip.
+  const prevPreviewHtml = useRef(null);
   useEffect(() => {
-    if (!previewHtml && messageRef.current && message) {
+    const wasPreviewing = prevPreviewHtml.current != null;
+    if (!previewHtml && wasPreviewing && messageRef.current && message) {
       messageRef.current.innerHTML = message;
     }
+    prevPreviewHtml.current = previewHtml;
   }, [previewHtml, message]);
 
   const recentEmails = getRecentEmails();
