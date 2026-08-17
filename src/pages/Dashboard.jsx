@@ -16,6 +16,7 @@ import RevenueTrendChart from '@/components/dashboard/RevenueTrendChart';
 import LeadStatusVisual from '@/components/dashboard/LeadStatusVisual';
 import DashboardPipelineView from '@/components/dashboard/DashboardPipelineView';
 import DashboardCalendarView from '@/components/dashboard/DashboardCalendarView';
+import FinanceAtAGlance from '@/components/dashboard/FinanceAtAGlance';
 
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format, subDays } from 'date-fns';
@@ -539,36 +540,12 @@ export default function Dashboard() {
 
       {/* Finance KPIs */}
       {isFinance && !isAdmin && (
-        <section>
-          <div className="flex items-center gap-2 mb-4">
-  <span className="h-4 w-1 rounded-full bg-gradient-to-b from-orange-400 to-emerald-400" />
-  <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">At a Glance</h2>
-</div>
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-            <StatCard
-              label="Revenue (30d)"
-              value={formatCurrency(kpis.revenue30d)}
-              sub={`${kpis.recentSold.length} sold`}
-              icon={DollarSign}
-              color="bg-emerald-100 text-emerald-700"
-              to="/finance"
-            />
-            <StatCard
-              label="Incomplete POs"
-              value={kpis.incompleteOrders.length}
-              icon={PackageSearch}
-              color="bg-amber-100 text-amber-700"
-              to="/purchasing"
-            />
-            <StatCard
-              label="Open Quotes"
-              value={kpis.pendingQuotes.length}
-              icon={FileText}
-              color="bg-blue-100 text-blue-700"
-              to="/sales"
-            />
-          </div>
-        </section>
+        <FinanceAtAGlance
+          soldQuotes={soldQuotes}
+          quoteReports={quoteReports}
+          materialOrders={materialOrders}
+          recentSold={recentSold}
+        />
       )}
 
       {/* Purchasing KPIs — po_orderer role */}

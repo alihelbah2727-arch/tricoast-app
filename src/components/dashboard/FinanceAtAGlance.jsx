@@ -1,0 +1,166 @@
+import React, { useMemo } from 'react';
+import { DollarSign, PackageSearch, FileText, ShieldCheck, BadgeCheck, BarChart2, Clock, AlertTriangle } from 'lucide-react';
+import { formatCurrency } from '@/lib/quoteUtils';
+
+function StatCard({ label, value, sub, icon: Icon, color, to, onClick }) {
+  const strVal = String(value);
+  const valueSizeClass = strVal.length > 16 ? 'text-sm' : strVal.length > 12 ? 'text-base' : strVal.length > 9 ? 'text-lg' : strVal.length > 7 ? 'text-xl' : 'text-2xl';
+  const isLink = !!to;
+  const Wrapper = onClick ? 'div' : isLink ? 'a' : 'div';
+  const wrapperProps = onClick ? { onClick, className: 'block cursor-pointer' }
+    : isLink ? { href: to, className: 'block' }
+    : { className: 'block' };
+  return (
+    <Wrapper {...wrapperProps}>
+      <div className="group relative overflow-hidden rounded-2xl border border-slate-200/70 bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-slate-200/60 hover:border-slate-300 h-full">
+        <span className="block h-1 w-10 rounded-full mb-4 bg-gradient-to-r from-orange-400 to-emerald-400" />
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex-1 min-w-0">
+            <p className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider truncate">{label}</p>
+            <p className={`${valueSizeClass} font-bold mt-2 leading-tight tracking-tight text-slate-800 break-words`}>{value}</p>
+            {sub && <p className="text-xs text-slate-400 mt-2 truncate">{sub}</p>}
+          </div>
+          <div className={`p-2.5 rounded-xl ${color} shrink-0 ring-1 ring-inset ring-white/50`}>
+            <Icon className="w-5 h-5" />
+          </div>
+        </div>
+      </div>
+    </Wrapper>
+  );
+}
+
+export default function FinanceAtAGlance({ soldQuotes, quoteReports, materialOrders, recentSold }) {
+  const metrics = useMemo(() => {
+    // Total sold revenue
+    const totalRevenue = soldQuotes.reduce((s, q) => s + (q.total || 0), 0);
+
+    // Outstanding (unverified) payments across all quote reports
+    const reports = Array.isArray(quoteReports) ? quoteReports : [];
+    let outstandingPayments = 0;
+    let unverifiedPaymentCount = 0;
+    let verifiedPayments = 0;
+    reports.forEach(r => {
+      let reportHasUnverified = false;
+      [
+        ['payment_1_amount', 'payment_1_verified'],
+        ['payment_2_amount', 'payment_2_verified'],
+        ['payment_3_amount', 'payment_3_verified'],
+      ].forEach(([amt, ver]) => {
+        const amount = r[amt] || 0;
+        if (amount > 0) {
+          if (!r[ver]) {
+            outstandingPayments += amount;
+            reportHasUnverified = true;
+          } else {
+            verifiedPayments += 1;
+          }
+        }
+      });
+      if (reportHasUnverified) unverifiedPaymentCount += 1;
+    });
+
+    // Commissions payable — sold jobs where consultant not yet paid
+    const unpaidCommissions = soldQuotes.filter(q => q.consultant_paid === false);
+    const commissionsPayable = unpaidCommissions.reduce((s, q) => s + (q.commission_amount || 0), 0);
+
+    // PO metrics
+    const orders = Array.isArray(materialOrders) ? materialOrders : [];
+    const incompletePOs = orders.filter(mo => mo.status === 'Incomplete');
+    const pendingPOApprovals = orders.filter(mo => mo.approval_status === 'pending_approval');
+    const orderedPOs = orders.filter(mo => mo.po_status === 'Ordered');
+    const totalPOValue = orders.reduce((s, mo) => s + (mo.total_amount || 0), 0);
+
+    // Declined payments needing reprocessing
+    const declinedPayments = reports.filter(r =>
+      r.payment_1_status === 'Declined' || r.payment_2_status === 'Declined' || r.payment_3_status === 'Declined'
+    ).length;
+
+    return {
+      totalRevenue,
+      outstandingPayments,
+      unverifiedPaymentCount,
+      verifiedPayments,
+      commissionsPayable,
+      unpaidCommissionsCount: unpaidCommissions.length,
+      incompletePOs: incompletePOs.length,
+      pendingPOApprovals: pendingPOApprovals.length,
+      orderedPOs: orderedPOs.length,
+      totalPOValue,
+      declinedPayments,
+    };
+  }, [soldQuotes, quoteReports, materialOrders]);
+
+  return (
+    <section>
+      <div className="flex items-center gap-2 mb-4">
+        <span className="h-4 w-1 rounded-full bg-gradient-to-b from-orange-400 to-emerald-400" />
+        <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">At a Glance</h2>
+      </div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          label="Sold Revenue"
+          value={formatCurrency(metrics.totalRevenue)}
+          sub={`${soldQuotes.length} sold jobs`}
+          icon={DollarSign}
+          color="bg-emerald-100 text-emerald-700"
+          to="/finance"
+        />
+        <StatCard
+          label="Outstanding Payments"
+          value={formatCurrency(metrics.outstandingPayments)}
+          sub={`${metrics.unverifiedPaymentCount} jobs unverified`}
+          icon={Clock}
+          color={metrics.outstandingPayments > 0 ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}
+          to="/payment-alerts"
+        />
+        <StatCard
+          label="Commissions Payable"
+          value={formatCurrency(metrics.commissionsPayable)}
+          sub={`${metrics.unpaidCommissionsCount} unpaid consultants`}
+          icon={BadgeCheck}
+          color={metrics.commissionsPayable > 0 ? 'bg-purple-100 text-purple-700' : 'bg-slate-100 text-slate-600'}
+          to="/finance"
+        />
+        <StatCard
+          label="Pending PO Approvals"
+          value={metrics.pendingPOApprovals}
+          sub={metrics.pendingPOApprovals > 0 ? 'Needs approval' : 'All clear'}
+          icon={ShieldCheck}
+          color={metrics.pendingPOApprovals > 0 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}
+          to="/purchasing"
+        />
+        <StatCard
+          label="Incomplete POs"
+          value={metrics.incompletePOs}
+          icon={PackageSearch}
+          color={metrics.incompletePOs > 0 ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}
+          to="/purchasing"
+        />
+        <StatCard
+          label="Ordered POs"
+          value={metrics.orderedPOs}
+          sub="Procurement in flight"
+          icon={BarChart2}
+          color="bg-blue-100 text-blue-700"
+          to="/po-tracking"
+        />
+        <StatCard
+          label="Total PO Value"
+          value={formatCurrency(metrics.totalPOValue)}
+          sub={`${(materialOrders || []).length} purchase orders`}
+          icon={DollarSign}
+          color="bg-teal-100 text-teal-600"
+          to="/finance"
+        />
+        <StatCard
+          label="Declined Payments"
+          value={metrics.declinedPayments}
+          sub={metrics.declinedPayments > 0 ? 'Needs reprocessing' : 'None declined'}
+          icon={AlertTriangle}
+          color={metrics.declinedPayments > 0 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}
+          to="/payment-holds"
+        />
+      </div>
+    </section>
+  );
+}
