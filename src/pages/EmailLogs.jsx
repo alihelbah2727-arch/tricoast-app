@@ -290,7 +290,7 @@ export default function EmailLogs() {
                 <th className="text-left px-4 py-3">Subject</th>
                 <th className="text-left px-4 py-3">Recipients</th>
                 <th className="text-left px-4 py-3">Sent By</th>
-                <th className="text-left px-4 py-3">Date</th>
+                <th className="text-left px-4 py-3">Delivered</th>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -325,17 +325,17 @@ export default function EmailLogs() {
                       {log.direction === 'inbound' ? `↓ ${log.reply_from || log.recipients || '—'}` : (log.recipients || '—')}
                     </td>
                     <td className="px-4 py-3 text-gray-500 text-xs">{log.sent_by_email || '—'}</td>
-                    <td className="px-4 py-3 text-gray-500 text-xs whitespace-nowrap">
-                      <div className="flex items-center gap-2">
+                    <td className="px-4 py-3 text-xs whitespace-nowrap">
+                      <div className="flex items-start gap-2">
                         <div className="flex flex-col leading-tight">
                           {log.created_date ? (
                             <>
-                              <span>{format(new Date(log.created_date), 'MMM d, yyyy')}</span>
-                              <span className="text-foreground/70 font-medium">{format(new Date(log.created_date), 'h:mm a')}</span>
+                              <span className="text-sm font-bold text-foreground tabular-nums">{format(new Date(log.created_date), 'h:mm a')}</span>
+                              <span className="text-muted-foreground">{format(new Date(log.created_date), 'EEE MMM d, yyyy')}</span>
                             </>
                           ) : '—'}
                         </div>
-                        {expandedId === log.id ? <ChevronUp className="w-3 h-3 text-muted-foreground" /> : <ChevronDown className="w-3 h-3 text-muted-foreground" />}
+                        {expandedId === log.id ? <ChevronUp className="w-3 h-3 text-muted-foreground mt-1" /> : <ChevronDown className="w-3 h-3 text-muted-foreground mt-1" />}
                       </div>
                     </td>
                   </tr>
