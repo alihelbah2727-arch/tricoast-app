@@ -9,6 +9,8 @@ import SearchPopover from '@/components/SearchPopover';
 import { CommentSidebarProvider } from '@/lib/CommentSidebarContext';
 import CommentSidebar from '@/components/CommentSidebar';
 import AIAssistantWidget from '@/components/AIAssistantWidget';
+import ReadOnlySystemBanner from '@/components/ReadOnlySystemBanner';
+import { useReadOnlyMode } from '@/lib/useReadOnlyMode';
 
 // Nav groups definition — each group can be a direct link or a dropdown
 const NAV_GROUPS = [
@@ -50,6 +52,7 @@ export default function Layout() {
   const location = useLocation();
   const navigate = useNavigate();
   const { checkGuard } = useNavigationGuard();
+  const readOnlyState = useReadOnlyMode();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -155,6 +158,8 @@ export default function Layout() {
     </button>
   );
 
+  const isReadOnlyActive = !!readOnlyState.active;
+
   return (
     <CommentSidebarProvider>
       <div className="min-h-screen bg-background flex flex-col">
@@ -259,6 +264,9 @@ export default function Layout() {
           </div>
         </header>
 
+        {/* Read-only mode system banner — pinned below the fixed header when active */}
+        <ReadOnlySystemBanner state={readOnlyState} />
+
         {/* Mobile dropdown menu */}
         {mobileOpen && (
           <div className="print-hide lg:hidden fixed inset-0 z-30 bg-black/50 pt-14" onClick={() => setMobileOpen(false)}>
@@ -313,7 +321,7 @@ export default function Layout() {
         )}
 
         {/* Main content */}
-        <main className="flex-1 pt-14">
+        <main className={`flex-1 ${isReadOnlyActive ? 'pt-24' : 'pt-14'}`}>
           <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
             {location.pathname !== '/' && !(isUser && location.pathname === '/sales') && location.pathname !== '/scheduling' && !location.pathname.startsWith('/quote/') && (
               <button

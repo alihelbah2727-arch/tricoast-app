@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import EmergencyKillSwitchBanner from '@/components/security/EmergencyKillSwitchBanner';
+import ReadOnlyModeBanner from '@/components/security/ReadOnlyModeBanner';
 import { 
   Shield, 
   Search, 
@@ -20,7 +21,9 @@ import {
   Users,
   Activity,
   Power,
-  Unlock
+  Unlock,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { format, formatDistanceToNow } from 'date-fns';
 
@@ -87,6 +90,20 @@ const EVENT_TYPE_CONFIG = {
     color: 'bg-emerald-600',
     textColor: 'text-emerald-700',
     bg: 'bg-emerald-50'
+  },
+  read_only_enabled: { 
+    label: 'Read-Only Enabled', 
+    icon: EyeOff, 
+    color: 'bg-amber-600',
+    textColor: 'text-amber-700',
+    bg: 'bg-amber-50'
+  },
+  read_only_disabled: { 
+    label: 'Read-Only Disabled', 
+    icon: Eye, 
+    color: 'bg-slate-500',
+    textColor: 'text-slate-700',
+    bg: 'bg-slate-50'
   },
 };
 
@@ -166,6 +183,7 @@ export default function SecurityActivityLog() {
       </div>
 
       <EmergencyKillSwitchBanner />
+      <ReadOnlyModeBanner />
 
       <Card className="p-6 mb-6">
         <div className="flex items-center justify-between mb-4">
@@ -229,6 +247,8 @@ export default function SecurityActivityLog() {
                 <option value="passcode_changed">PIN Changes</option>
                 <option value="kill_switch_armed">Kill Switch Armed</option>
                 <option value="kill_switch_released">Kill Switch Released</option>
+                <option value="read_only_enabled">Read-Only Enabled</option>
+                <option value="read_only_disabled">Read-Only Disabled</option>
               </select>
             </div>
           </div>
@@ -256,6 +276,10 @@ export default function SecurityActivityLog() {
           <div className="flex items-center gap-2">
             <div className="w-3 h-3 rounded-full bg-red-600" />
             <span>Kill Switch: {logs.filter(l => l.event_type === 'kill_switch_armed' || l.event_type === 'kill_switch_released').length}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-3 h-3 rounded-full bg-amber-600" />
+            <span>Read-Only: {logs.filter(l => l.event_type === 'read_only_enabled' || l.event_type === 'read_only_disabled').length}</span>
           </div>
         </div>
       </Card>
