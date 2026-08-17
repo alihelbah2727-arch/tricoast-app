@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
+import OutlookConnectionCard from '@/components/profile/OutlookConnectionCard';
 
 const TYPE_LABELS = { quote: 'Quote', contract: 'Contract', general: 'General' };
 const TYPE_COLORS = { quote: 'bg-blue-50 text-blue-700', contract: 'bg-purple-50 text-purple-700', general: 'bg-slate-50 text-slate-700' };
@@ -295,6 +296,8 @@ export default function Profile() {
               {saving ? 'Saving...' : 'Save Profile'}
             </Button>
           </Card>
+
+          <OutlookConnectionCard />
         </TabsContent>
 
         {/* Password Tab */}

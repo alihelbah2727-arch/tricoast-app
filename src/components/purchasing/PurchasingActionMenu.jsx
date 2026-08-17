@@ -251,7 +251,9 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
     } catch (err) {
       const msg = (err?.message || String(err)).toLowerCase();
       if (msg.includes('connect') || msg.includes('not authorized') || msg.includes('outlook')) {
-        toast.error('Outlook not connected. Connect your Outlook account in your Profile settings first.');
+        toast.error('Outlook not connected. Open "Connect Outlook" under your Profile settings first.', {
+          action: { label: 'Go to Profile', onClick: () => navigate('/profile') },
+        });
       } else {
         toast.error('Failed to create Outlook draft: ' + (err?.message || err));
       }
