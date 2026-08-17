@@ -379,6 +379,27 @@ export default function Dashboard() {
     incompleteOrders: materialOrders,
   }), [filteredSold, recentSold, filteredLeadsDate, newLeads, pendingQuotes, totalRevenue, materialOrders, managerRegion, isSalesManager]);
 
+  // Purchasing KPIs (po_orderer) — scoped to the dashboard date range
+  const purchaseOrdersInDate = useMemo(() => {
+    if (!isPoOrderer) return [];
+    const { start, end } = getDateBounds(dateRange, startDate, endDate);
+    return materialOrders.filter(mo => {
+      const d = new Date(mo.order_date || mo.created_date || 0);
+      return d >= start && d <= end;
+    });
+  }, [materialOrders, dateRange, startDate, endDate, isPoOrderer]);
+
+  const incompletePOs = useMemo(() => purchaseOrdersInDate.filter(mo => mo.status === 'Incomplete'), [purchaseOrdersInDate]);
+  const pendingPOApprovals = useMemo(() => purchaseOrdersInDate.filter(mo => mo.approval_status === 'pending_approval'), [purchaseOrdersInDate]);
+  const orderedPOs = useMemo(() => purchaseOrdersInDate.filter(mo => mo.po_status === 'Ordered'), [purchaseOrdersInDate]);
+  const poTotalValue = useMemo(() => purchaseOrdersInDate.reduce((s, mo) => s + (mo.total_amount || 0), 0), [purchaseOrdersInDate]);
+
+  // Pipeline value (shared) — must be defined before briefingContext which uses it
+  const pipelineQuotes = isSalesRep
+    ? repQuotes.filter(q => ['New', 'Pending', 'Sent'].includes(q.status))
+    : regionFilter(pendingQuotes);
+  const pipelineValue = useMemo(() => pipelineQuotes.reduce((s, q) => s + (q.total || 0), 0), [pipelineQuotes]);
+
   // Build a compact, role-specific context string for the AI briefing
   const briefingContext = useMemo(() => {
     const roleLabel = user?.role || 'user';
@@ -443,21 +464,6 @@ export default function Dashboard() {
     managerRegion, filteredSold, totalRevenue, openPipeline, openPipelineValue, projectedRevenue, kpis, conversionRate,
     avgMarginPct, avgCycleTimeDays, approvals, complianceRate]);
 
-  // Purchasing KPIs (po_orderer) — scoped to the dashboard date range
-  const purchaseOrdersInDate = useMemo(() => {
-    if (!isPoOrderer) return [];
-    const { start, end } = getDateBounds(dateRange, startDate, endDate);
-    return materialOrders.filter(mo => {
-      const d = new Date(mo.order_date || mo.created_date || 0);
-      return d >= start && d <= end;
-    });
-  }, [materialOrders, dateRange, startDate, endDate, isPoOrderer]);
-
-  const incompletePOs = useMemo(() => purchaseOrdersInDate.filter(mo => mo.status === 'Incomplete'), [purchaseOrdersInDate]);
-  const pendingPOApprovals = useMemo(() => purchaseOrdersInDate.filter(mo => mo.approval_status === 'pending_approval'), [purchaseOrdersInDate]);
-  const orderedPOs = useMemo(() => purchaseOrdersInDate.filter(mo => mo.po_status === 'Ordered'), [purchaseOrdersInDate]);
-  const poTotalValue = useMemo(() => purchaseOrdersInDate.reduce((s, mo) => s + (mo.total_amount || 0), 0), [purchaseOrdersInDate]);
-
   // Header View toggle + notification chip data
   const pendingApprovalsCount = (isAdmin || isSalesManager) ? approvals.length : isSalesRep ? repPendingApprovals.length : 0;
   const totalAlerts = pendingApprovalsCount + unreadNotifications.length;
@@ -465,10 +471,6 @@ export default function Dashboard() {
     if (isAdmin || isSalesManager) setApprovalsDrilldownOpen(true);
     else navigate('/quotes');
   };
-  const pipelineQuotes = isSalesRep
-    ? repQuotes.filter(q => ['New', 'Pending', 'Sent'].includes(q.status))
-    : regionFilter(pendingQuotes);
-  const pipelineValue = useMemo(() => pipelineQuotes.reduce((s, q) => s + (q.total || 0), 0), [pipelineQuotes]);
   const pipelineProjected = useMemo(() => {
     if (isSalesRep) {
       const denom = repSoldQuotes.length + pipelineQuotes.length;
