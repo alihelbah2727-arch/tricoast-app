@@ -67,6 +67,17 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
       setShowSuggestions(false);
       setPreviewHtml(null);
       setCustomerAddress(defaultCustomerAddress || '');
+      // Pre-populate the CC field with the auto-CC emails (purchasing role +
+      // sending user). The backend (sendPOEmail) independently re-computes
+      // these at send time, so the dialog rows are purely informational —
+      // removing a CC row here just hides it, it would NOT remove it from
+      // the actual send.
+      base44.functions.invoke('getPurchasingRoleCCEmails')
+        .then(res => {
+          const emails = (res?.data?.emails || res?.emails || []);
+          if (emails.length > 0) setCcEmails(emails);
+        })
+        .catch(() => {/* silent — auto-CCs simply won't be visible */});
     }
   }, [open, defaultEmail, defaultCustomerAddress]);
 
