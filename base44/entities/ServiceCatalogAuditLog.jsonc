@@ -1,0 +1,69 @@
+{
+  "name": "ServiceCatalogAuditLog",
+  "type": "object",
+  "description": "Audit trail for Service Catalog changes. One record per create/update/delete action on a Services catalog item, with an optional field-level diff (changes JSON) or a deleted snapshot.",
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": [
+        "created",
+        "updated",
+        "deleted"
+      ],
+      "description": "Type of change made to a catalog item"
+    },
+    "user_email": {
+      "type": "string",
+      "description": "Email of the user who made the change"
+    },
+    "user_name": {
+      "type": "string",
+      "description": "Full name of the user who made the change"
+    },
+    "service_id": {
+      "type": "string",
+      "description": "Snapshot of the affected Services record id at the time of the action"
+    },
+    "line_item": {
+      "type": "string",
+      "description": "Snapshot of the affected catalog line item name"
+    },
+    "region": {
+      "type": "string",
+      "description": "Snapshot of the affected catalog region"
+    },
+    "renovation_type": {
+      "type": "string",
+      "description": "Snapshot of the affected catalog renovation type"
+    },
+    "title": {
+      "type": "string",
+      "description": "Snapshot of the affected catalog service type (title)"
+    },
+    "changes": {
+      "type": "string",
+      "description": "JSON string of field-level changes for updates: {field: {from, to}}"
+    },
+    "snapshot": {
+      "type": "string",
+      "description": "JSON string snapshot of the deleted record (deletions only)"
+    }
+  },
+  "required": [
+    "action"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": false,
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

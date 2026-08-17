@@ -67,6 +67,7 @@ export default function ServiceCatalogSettings() {
     queryKey: ['servicesEntity'],
     queryFn: () => base44.entities.Services.list(null, 5000),
     staleTime: 0,
+    enabled: !collapsed,
   });
 
   const serviceTypes = useMemo(() => [...new Set(catalog.map(c => c.title).filter(Boolean))].sort(), [catalog]);
@@ -524,9 +525,9 @@ export default function ServiceCatalogSettings() {
         <p className="text-sm text-muted-foreground text-center py-8">No catalog items found.</p>
       ) : (
         <DragDropContext onDragEnd={onDragEnd}>
-          <div className="border rounded-lg overflow-hidden">
-            {/* Header row */}
-            <div className="grid grid-cols-[24px_24px_60px_1fr_100px_90px_110px] gap-2 px-3 py-2 bg-muted/50 border-b text-xs font-medium text-muted-foreground">
+          <div className="border rounded-lg max-h-[70vh] overflow-y-auto">
+            {/* Header row (sticky inside scroll area) */}
+            <div className="sticky top-0 z-10 grid grid-cols-[24px_24px_60px_1fr_100px_90px_110px] gap-2 px-3 py-2 bg-muted/50 border-b text-xs font-medium text-muted-foreground">
               <div></div>
               <div>
                 <input
