@@ -331,12 +331,16 @@ export default function EmailLogs() {
                     <td className="px-4 py-3 text-xs whitespace-nowrap">
                       <div className="flex items-start gap-2">
                         <div className="flex flex-col leading-tight">
-                          {log.created_date ? (
-                            <>
-                              <span className="text-sm font-bold text-foreground tabular-nums">{new Date(log.created_date).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit', hour12: true })}</span>
-                              <span className="text-muted-foreground">{new Date(log.created_date).toLocaleDateString('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</span>
-                            </>
-                          ) : '—'}
+                          {log.created_date ? (() => {
+                            const s = String(log.created_date);
+                            const d = new Date(/[zZ]$/.test(s) || /[+-]\d{2}:?\d{2}$/.test(s) ? s : s + 'Z');
+                            return (
+                              <>
+                                <span className="text-sm font-bold text-foreground tabular-nums">{d.toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit', hour12: true })}</span>
+                                <span className="text-muted-foreground">{d.toLocaleDateString('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</span>
+                              </>
+                            );
+                          })() : '—'}
                         </div>
                         {expandedId === log.id ? <ChevronUp className="w-3 h-3 text-muted-foreground mt-1" /> : <ChevronDown className="w-3 h-3 text-muted-foreground mt-1" />}
                       </div>
