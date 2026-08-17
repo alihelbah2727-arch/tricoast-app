@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { DollarSign, PackageSearch, FileText, ShieldCheck, BadgeCheck, BarChart2, Clock, AlertTriangle } from 'lucide-react';
+import { DollarSign, PackageSearch, FileText, ShieldCheck, BadgeCheck, BarChart2, Clock, AlertTriangle, Percent, Wallet } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 
 function StatCard({ label, value, sub, icon: Icon, color, to, onClick }) {
@@ -38,7 +38,7 @@ export default function FinanceAtAGlance({ soldQuotes, quoteReports, materialOrd
     const reports = Array.isArray(quoteReports) ? quoteReports : [];
     let outstandingPayments = 0;
     let unverifiedPaymentCount = 0;
-    let verifiedPayments = 0;
+    let collectedPayments = 0;
     reports.forEach(r => {
       let reportHasUnverified = false;
       [
@@ -52,12 +52,22 @@ export default function FinanceAtAGlance({ soldQuotes, quoteReports, materialOrd
             outstandingPayments += amount;
             reportHasUnverified = true;
           } else {
-            verifiedPayments += 1;
+            collectedPayments += amount;
           }
         }
       });
       if (reportHasUnverified) unverifiedPaymentCount += 1;
     });
+
+    // Average margin across sold jobs (price minus direct costs / price)
+    const withMargin = soldQuotes.filter(q => q.total > 0);
+    const avgMarginPct = withMargin.length
+      ? Math.round(withMargin.reduce((s, q) => {
+          const cost = (q.service_total || 0) + (q.material_total || 0);
+          const margin = q.total > 0 ? ((q.total - cost) / q.total) * 100 : 0;
+          return s + margin;
+        }, 0) / withMargin.length)
+      : 0;
 
     // Commissions payable — sold jobs where consultant not yet paid
     const unpaidCommissions = soldQuotes.filter(q => q.consultant_paid === false);
@@ -79,12 +89,12 @@ export default function FinanceAtAGlance({ soldQuotes, quoteReports, materialOrd
       totalRevenue,
       outstandingPayments,
       unverifiedPaymentCount,
-      verifiedPayments,
+      collectedPayments,
+      avgMarginPct,
+      soldCount: soldQuotes.length,
       commissionsPayable,
       unpaidCommissionsCount: unpaidCommissions.length,
-      incompletePOs: incompletePOs.length,
       pendingPOApprovals: pendingPOApprovals.length,
-      orderedPOs: orderedPOs.length,
       totalPOValue,
       declinedPayments,
     };
@@ -130,19 +140,20 @@ export default function FinanceAtAGlance({ soldQuotes, quoteReports, materialOrd
           to="/purchasing"
         />
         <StatCard
-          label="Incomplete POs"
-          value={metrics.incompletePOs}
-          icon={PackageSearch}
-          color={metrics.incompletePOs > 0 ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}
-          to="/purchasing"
+          label="Collected Payments"
+          value={formatCurrency(metrics.collectedPayments)}
+          sub="Verified & banked"
+          icon={Wallet}
+          color="bg-emerald-100 text-emerald-700"
+          to="/payment-summary"
         />
         <StatCard
-          label="Ordered POs"
-          value={metrics.orderedPOs}
-          sub="Procurement in flight"
-          icon={BarChart2}
-          color="bg-blue-100 text-blue-700"
-          to="/po-tracking"
+          label="Avg Margin"
+          value={`${metrics.avgMarginPct}%`}
+          sub={`${metrics.soldCount} sold jobs`}
+          icon={Percent}
+          color="bg-indigo-100 text-indigo-700"
+          to="/reporting"
         />
         <StatCard
           label="Total PO Value"
