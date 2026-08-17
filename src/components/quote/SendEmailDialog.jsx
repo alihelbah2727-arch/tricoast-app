@@ -368,7 +368,7 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
                         ))}
                       </div>
                     )}
-                    <p className="text-[11px] text-muted-foreground mt-1">A short text {type === 'materials' ? 'notifying them their material list has been emailed' : `with the ${type === 'contract' ? 'contract signing' : 'quote'} link`} will be sent from your Tri Coast Twilio number to each number above.</p>
+                    <p className="text-[11px] text-muted-foreground mt-1">A short text {type === 'materials' ? 'with a link to view their material list' : `with the ${type === 'contract' ? 'contract signing' : 'quote'} link`} will be sent from your Tri Coast Twilio number to each number above.</p>
                   </div>
                 </div>
               )}

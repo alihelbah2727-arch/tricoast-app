@@ -13,7 +13,7 @@ export default async function(req) {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const { quoteId, toEmail, extraEmails = [], cc = [], message = '', hidePrices = false, sendSms: sendSmsFlag = false, smsPhones = [] } = await req.json();
+    const { quoteId, toEmail, extraEmails = [], cc = [], message = '', hidePrices = false, sendSms: sendSmsFlag = false, smsPhones = [], sms_link: smsLink = '' } = await req.json();
 
     if (!quoteId || !toEmail) {
       return Response.json({ error: 'Missing quoteId or toEmail' }, { status: 400 });
@@ -192,7 +192,7 @@ table { width:100%;border-collapse:collapse;margin-bottom:16px; }
         try {
           await sendSms({
             to: phone,
-            body: buildMaterialListSmsBody({ customerName: quote.customer_name, quoteNumber: quote.quote_number }),
+            body: buildMaterialListSmsBody({ customerName: quote.customer_name, quoteNumber: quote.quote_number, link: smsLink }),
           });
           smsResults.push({ to: phone, success: true });
         } catch (smsErr) {

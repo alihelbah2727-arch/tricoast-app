@@ -25,6 +25,7 @@ export default function SendMaterialListButton({ quoteId, quote, hidePrices }) {
         hidePrices,
         sendSms: sms.sendSms,
         smsPhones: sms.smsPhones,
+        sms_link: `${window.location.origin}/public-quote/${quoteId}`,
       });
       const data = res?.data || res;
       if (!data || data.error) throw new Error(data?.error || 'Failed to send');
