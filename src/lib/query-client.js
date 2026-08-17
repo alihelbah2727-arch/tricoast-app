@@ -1,11 +1,20 @@
 import { QueryClient } from '@tanstack/react-query';
 
 
+// Don't retry on rate-limit responses — the retry would just fire
+// another request into the same rate-limit window and make things
+// worse. We DO retry genuine transient/network errors once.
+function isRateLimitError(err) {
+	const msg = (err?.message || String(err || '')).toLowerCase();
+	return msg.includes('rate limit');
+}
+
 export const queryClientInstance = new QueryClient({
 	defaultOptions: {
 		queries: {
 			refetchOnWindowFocus: false,
-			retry: 1,
+			retry: (failureCount, err) => !isRateLimitError(err) && failureCount < 1,
+			retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 8000),
 			// Keep fetched data "fresh" for this long so navigating away
 			// and returning to a page (or re-rendering a tab) does not
 			// immediately re-fire every heavy entity query and trip the
@@ -14,6 +23,9 @@ export const queryClientInstance = new QueryClient({
 			// Keep unused data in the cache so a quick back-and-forth
 			// doesn't refetch at all.
 			gcTime: 5 * 60_000,
+		},
+		mutations: {
+			retry: false,
 		},
 	},
 });
