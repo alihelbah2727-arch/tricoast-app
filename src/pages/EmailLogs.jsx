@@ -327,7 +327,14 @@ export default function EmailLogs() {
                     <td className="px-4 py-3 text-gray-500 text-xs">{log.sent_by_email || '—'}</td>
                     <td className="px-4 py-3 text-gray-500 text-xs whitespace-nowrap">
                       <div className="flex items-center gap-2">
-                        {log.created_date ? format(new Date(log.created_date), 'MMM d, yyyy h:mm a') : '—'}
+                        <div className="flex flex-col leading-tight">
+                          {log.created_date ? (
+                            <>
+                              <span>{format(new Date(log.created_date), 'MMM d, yyyy')}</span>
+                              <span className="text-foreground/70 font-medium">{format(new Date(log.created_date), 'h:mm a')}</span>
+                            </>
+                          ) : '—'}
+                        </div>
                         {expandedId === log.id ? <ChevronUp className="w-3 h-3 text-muted-foreground" /> : <ChevronDown className="w-3 h-3 text-muted-foreground" />}
                       </div>
                     </td>
