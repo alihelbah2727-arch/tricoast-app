@@ -40,11 +40,12 @@ export async function autoAssignRep(
   base44: any,
   ctx: LeadRouteContext
 ): Promise<AssignmentResult> {
-  const [users, stores, capacityConfigs, recentLeads] = await Promise.all([
+  const [users, stores, capacityConfigs, recentLeads, leadTypeAssignments] = await Promise.all([
     base44.asServiceRole.entities.User.list(),
     base44.asServiceRole.entities.StoreCatalog.list('-updated_date', 1000),
     base44.asServiceRole.entities.RepCapacityConfig.list('-updated_date', 200),
     base44.asServiceRole.entities.Lead.list('-created_date', 500),
+    base44.asServiceRole.entities.LeadTypeAssignment.list('-created_date', 1000),
   ]);
 
   const userByEmail = new Map<string, any>();
@@ -138,9 +139,33 @@ export async function autoAssignRep(
       if (typeOk) {
         const reps: string[] = (Array.isArray(store.representative_emails) ? store.representative_emails : []).filter(Boolean);
         if (reps.length > 0) {
-          // Equal distribution among all reps assigned to this store: pick the
-          // eligible rep with the fewest leads from this store, breaking ties by
-          // whoever has the oldest (or no) most-recent store assignment.
+          // Per-rep target share from rep_percentages (parallel to reps). A
+          // per-lead-type override (lead_type_rep_percentages[renovation_type])
+          // takes precedence over the store default when its length matches reps.
+          const overrideMap: Record<string, number[]> =
+            (store.lead_type_rep_percentages && typeof store.lead_type_rep_percentages === 'object')
+              ? store.lead_type_rep_percentages as Record<string, number[]>
+              : {};
+          let pctRaw: number[] = Array.isArray(store.rep_percentages)
+            ? store.rep_percentages.map((p: any) => Number(p) || 0)
+            : [];
+          if (ctx.renovation_type) {
+            const o = overrideMap[String(ctx.renovation_type)];
+            if (Array.isArray(o) && o.length === reps.length) {
+              pctRaw = o.map((p: any) => Number(p) || 0);
+            }
+          }
+          let totalPct = 0;
+          for (let i = 0; i < reps.length; i++) totalPct += pctRaw[i] || 0;
+          const targetShare: Record<string, number> = {};
+          reps.forEach((e, i) => {
+            const p = totalPct > 0 ? (pctRaw[i] || 0) / totalPct : 1 / reps.length;
+            targetShare[norm(e)] = Math.max(p, 0);
+          });
+
+          // Pick the eligible rep whose actual share of recent store leads is
+          // furthest behind their target share (highest deficit). Reps at 0%
+          // target are skipped unless nobody else is available.
           const storeCount: Record<string, number> = {};
           const lastAt: Record<string, number> = {};
           for (const e of reps) {
@@ -159,15 +184,32 @@ export async function autoAssignRep(
           }
           const avail = reps.filter(eligible);
           if (avail.length > 0) {
-            avail.sort((a, b) => {
-              const ka = norm(a), kb = norm(b);
-              if (storeCount[ka] !== storeCount[kb]) return storeCount[ka] - storeCount[kb];
-              return lastAt[ka] - lastAt[kb];
-            });
-            const chosen = avail[0];
+            const totalStoreCount = avail.reduce((s, e) => s + storeCount[norm(e)], 0);
+            let chosen: string | null = null;
+            let bestRatio = Infinity;
+            for (const e of avail) {
+              const k = norm(e);
+              const target = targetShare[k] || 0;
+              if (target <= 0) continue;
+              const actual = totalStoreCount > 0 ? storeCount[k] / totalStoreCount : 0;
+              const ratio = actual / target; // smaller = more "behind"
+              if (ratio < bestRatio) {
+                bestRatio = ratio;
+                chosen = e;
+              }
+            }
+            if (!chosen) {
+              avail.sort((a, b) => {
+                const ka = norm(a), kb = norm(b);
+                if (storeCount[ka] !== storeCount[kb]) return storeCount[ka] - storeCount[kb];
+                return lastAt[ka] - lastAt[kb];
+              });
+              chosen = avail[0];
+            }
+            const idx = reps.indexOf(chosen);
             return {
               rep_email: chosen,
-              rep_name: nameByEmail(chosen) || (Array.isArray(store.rep_names) ? store.rep_names[reps.indexOf(chosen)] || '' : ''),
+              rep_name: nameByEmail(chosen) || (Array.isArray(store.rep_names) ? store.rep_names[idx] || '' : ''),
               matched_rule: 'store',
             };
           }
@@ -176,28 +218,83 @@ export async function autoAssignRep(
     }
   }
 
-  // 2. Lead-type match — union of reps from active stores that list this lead type
+  // 2. Lead-type match — explicit LeadTypeAssignment rows (with percentages) first,
+  //    falling back to the union of reps from active stores that list this lead type.
   if (ctx.renovation_type) {
     const type = String(ctx.renovation_type).toLowerCase();
-    const typeReps = new Set<string>();
-    for (const s of stores) {
-      if (s.status === 'Inactive') continue;
-      const types: string[] = Array.isArray(s.lead_types) ? s.lead_types : [];
-      if (!types.some((t) => String(t).toLowerCase() === type)) continue;
-      for (const e of Array.isArray(s.representative_emails) ? s.representative_emails : []) {
-        if (e) typeReps.add(e);
+    const rows = leadTypeAssignments.filter(
+      (a: any) => a.rep_email && String(a.renovation_type).toLowerCase() === type
+    );
+    if (rows.length > 0) {
+      const reps: string[] = rows.map((a: any) => a.rep_email);
+      const pctRaw: number[] = rows.map((a: any) => Number(a.percentage) || 0);
+      let totalPct = 0;
+      for (let i = 0; i < reps.length; i++) totalPct += pctRaw[i] || 0;
+      const targetShare: Record<string, number> = {};
+      reps.forEach((e, i) => {
+        const p = totalPct > 0 ? (pctRaw[i] || 0) / totalPct : 1 / reps.length;
+        targetShare[norm(e)] = Math.max(p, 0);
+      });
+      const typeCount: Record<string, number> = {};
+      const lastAt: Record<string, number> = {};
+      for (const e of reps) { typeCount[norm(e)] = 0; lastAt[norm(e)] = -Infinity; }
+      for (const l of recentLeads) {
+        if (!l.assigned_to_email) continue;
+        if (!l.renovation_type || String(l.renovation_type).toLowerCase() !== type) continue;
+        const k = norm(l.assigned_to_email);
+        if (k in typeCount) {
+          typeCount[k]++;
+          const ts = l.created_date ? new Date(l.created_date).getTime() : 0;
+          if (ts > lastAt[k]) lastAt[k] = ts;
+        }
       }
-    }
-    if (typeReps.size > 0) {
-      const recentForType = recentLeads.find(
-        (l: any) =>
-          l.assigned_to_email &&
-          l.renovation_type &&
-          String(l.renovation_type).toLowerCase() === type
-      );
-      const chosen = roundRobin(Array.from(typeReps), recentForType?.assigned_to_email || null);
-      if (chosen) {
-        return { rep_email: chosen, rep_name: nameByEmail(chosen), matched_rule: 'lead_type' };
+      const avail = reps.filter(eligible);
+      if (avail.length > 0) {
+        const totalTypeCount = avail.reduce((s, e) => s + typeCount[norm(e)], 0);
+        let chosen: string | null = null;
+        let bestRatio = Infinity;
+        for (const e of avail) {
+          const k = norm(e);
+          const target = targetShare[k] || 0;
+          if (target <= 0) continue;
+          const actual = totalTypeCount > 0 ? typeCount[k] / totalTypeCount : 0;
+          const ratio = actual / target;
+          if (ratio < bestRatio) { bestRatio = ratio; chosen = e; }
+        }
+        if (!chosen) {
+          avail.sort((a, b) => {
+            const ka = norm(a), kb = norm(b);
+            if (typeCount[ka] !== typeCount[kb]) return typeCount[ka] - typeCount[kb];
+            return lastAt[ka] - lastAt[kb];
+          });
+          chosen = avail[0];
+        }
+        if (chosen) {
+          return { rep_email: chosen, rep_name: nameByEmail(chosen), matched_rule: 'lead_type' };
+        }
+      }
+    } else {
+      // No explicit assignment rows for this type — union reps from active stores.
+      const typeReps = new Set<string>();
+      for (const s of stores) {
+        if (s.status === 'Inactive') continue;
+        const types: string[] = Array.isArray(s.lead_types) ? s.lead_types : [];
+        if (!types.some((t) => String(t).toLowerCase() === type)) continue;
+        for (const e of Array.isArray(s.representative_emails) ? s.representative_emails : []) {
+          if (e) typeReps.add(e);
+        }
+      }
+      if (typeReps.size > 0) {
+        const recentForType = recentLeads.find(
+          (l: any) =>
+            l.assigned_to_email &&
+            l.renovation_type &&
+            String(l.renovation_type).toLowerCase() === type
+        );
+        const chosen = roundRobin(Array.from(typeReps), recentForType?.assigned_to_email || null);
+        if (chosen) {
+          return { rep_email: chosen, rep_name: nameByEmail(chosen), matched_rule: 'lead_type' };
+        }
       }
     }
   }

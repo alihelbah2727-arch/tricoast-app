@@ -61,18 +61,28 @@ function MultiSelect({ value, onChange, options, placeholder, allowCustom }) {
             <Button type="button" size="sm" className="h-7 px-2" onClick={addCustom}>Add</Button>
           </div>
         )}
-        <div className="max-h-56 overflow-y-auto p-1">
-          {options.length === 0 && <div className="px-2 py-3 text-xs text-muted-foreground">No options</div>}
+        <div className="max-h-60 overflow-y-auto py-1">
+          {options.length === 0 && (
+            <div className="px-3 py-2 text-xs text-muted-foreground">No options.</div>
+          )}
           {options.map((o) => {
-            const checked = selected.includes(o.value);
+            const active = selected.includes(o.value);
             return (
               <button
                 type="button"
                 key={o.value}
                 onClick={() => toggle(o.value)}
-                className={cn('flex w-full items-center gap-2 rounded px-2 py-1.5 cursor-pointer hover:bg-accent text-left', checked && 'bg-accent/50')}
+                className={cn(
+                  'w-full flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-accent/50 text-left',
+                  active && 'bg-primary/5'
+                )}
               >
-                <Checkbox checked={checked} className="pointer-events-none" />
+                <span className={cn(
+                  'h-3.5 w-3.5 rounded-sm border flex items-center justify-center shrink-0',
+                  active ? 'bg-primary border-primary text-primary-foreground' : 'border-input'
+                )}>
+                  {active && <span className="text-[8px] leading-none">✓</span>}
+                </span>
                 <span className="text-xs">{o.label}</span>
               </button>
             );
@@ -92,6 +102,8 @@ const EMPTY = {
   status: 'Active',
   lead_types: [],
   representative_emails: [],
+  rep_percentages: [],
+  lead_type_rep_percentages: {},
 };
 
 export default function StoreManagement() {
@@ -132,6 +144,37 @@ export default function StoreManagement() {
   const repOptions = reps.map((r) => ({ value: r.email, label: r.full_name || r.email }));
   const repName = (email) => reps.find((r) => r.email === email)?.full_name || email;
 
+  // Maintain rep_percentages parallel to representative_emails when the rep set
+  // changes, and realign any per-lead-type override arrays to the new rep order.
+  const handleRepsChange = (newEmails) => {
+    setForm((prev) => {
+      const oldBy = {};
+      (prev.representative_emails || []).forEach((e, i) => {
+        oldBy[String(e).toLowerCase()] = (prev.rep_percentages || [])[i] ?? 0;
+      });
+      const newPcts = newEmails.map((e) => oldBy[String(e).toLowerCase()] ?? 0);
+      // Realign per-lead-type overrides to the new reps length/order.
+      const newOverrides = {};
+      Object.entries(prev.lead_type_rep_percentages || {}).forEach(([t, arr]) => {
+        if (!Array.isArray(arr)) return;
+        newOverrides[t] = newEmails.map((_, i) => {
+          const oldIdx = (prev.representative_emails || []).findIndex((e) => String(e).toLowerCase() === String(newEmails[i]).toLowerCase());
+          return oldIdx >= 0 && oldIdx < arr.length ? Number(arr[oldIdx]) || 0 : 0;
+        });
+      });
+      return { ...prev, representative_emails: newEmails, rep_percentages: newPcts, lead_type_rep_percentages: newOverrides };
+    });
+  };
+
+  // Prune per-lead-type overrides when lead types are removed.
+  const handleLeadTypesChange = (newTypes) => {
+    setForm((prev) => {
+      const o = { ...(prev.lead_type_rep_percentages || {}) };
+      Object.keys(o).forEach((t) => { if (!newTypes.includes(t)) delete o[t]; });
+      return { ...prev, lead_types: newTypes, lead_type_rep_percentages: o };
+    });
+  };
+
   // One-time backfill: merge legacy StoreAssignment reps into matching stores.
   useEffect(() => {
     if (!stores.length || !legacyStoreAssignments.length) return;
@@ -164,6 +207,9 @@ export default function StoreManagement() {
             await base44.entities.StoreCatalog.update(s.id, {
               representative_emails: mergedEmails,
               rep_names: mergedNames,
+              rep_percentages: new Array(mergedEmails.length).fill(
+                mergedEmails.length ? Math.round(100 / mergedEmails.length) : 0
+              ),
             });
             updatedCount++;
           } catch (e) { /* ignore individual failures */ }
@@ -196,6 +242,22 @@ export default function StoreManagement() {
 
   const openAdd = () => { setForm(EMPTY); setOpen(true); };
   const openEdit = (s) => {
+    const repsArr = Array.isArray(s.representative_emails) ? s.representative_emails : [];
+    let pcts = Array.isArray(s.rep_percentages) ? s.rep_percentages.map((p) => Number(p) || 0) : [];
+    const sum = pcts.reduce((a, b) => a + (Number(b) || 0), 0);
+    if (repsArr.length > 0 && (sum === 0 || pcts.length !== repsArr.length)) {
+      pcts = new Array(repsArr.length).fill(Math.round(100 / repsArr.length));
+    }
+    const overrides = (s.lead_type_rep_percentages && typeof s.lead_type_rep_percentages === 'object') ? { ...s.lead_type_rep_percentages } : {};
+    // Realign each override array to current reps length (best-effort).
+    Object.keys(overrides).forEach((t) => {
+      const arr = Array.isArray(overrides[t]) ? overrides[t].map((p) => Number(p) || 0) : [];
+      if (arr.length !== repsArr.length) {
+        const aligned = new Array(repsArr.length).fill(0);
+        for (let i = 0; i < Math.min(arr.length, repsArr.length); i++) aligned[i] = arr[i];
+        overrides[t] = aligned;
+      }
+    });
     setForm({
       id: s.id,
       store_number: s.store_number || '',
@@ -204,7 +266,9 @@ export default function StoreManagement() {
       address: s.address || '',
       status: s.status || 'Active',
       lead_types: Array.isArray(s.lead_types) ? s.lead_types : [],
-      representative_emails: Array.isArray(s.representative_emails) ? s.representative_emails : [],
+      representative_emails: repsArr,
+      rep_percentages: pcts,
+      lead_type_rep_percentages: overrides,
     });
     setOpen(true);
   };
@@ -220,6 +284,20 @@ export default function StoreManagement() {
       return;
     }
     setSaving(true);
+    const normalizedPcts = form.representative_emails.map((_, i) => {
+      const v = Number((form.rep_percentages || [])[i]);
+      return !isFinite(v) || v < 0 ? 0 : Math.round(v);
+    });
+    const normalizedOverrides = {};
+    Object.entries(form.lead_type_rep_percentages || {}).forEach(([t, arr]) => {
+      if (!Array.isArray(arr)) return;
+      const aligned = new Array(form.representative_emails.length).fill(0);
+      for (let i = 0; i < Math.min(arr.length, form.representative_emails.length); i++) {
+        const v = Number(arr[i]);
+        aligned[i] = !isFinite(v) || v < 0 ? 0 : Math.round(v);
+      }
+      normalizedOverrides[t] = aligned;
+    });
     const payload = {
       store_number: form.store_number,
       store_name: form.store_name,
@@ -229,6 +307,8 @@ export default function StoreManagement() {
       lead_types: form.lead_types,
       representative_emails: form.representative_emails,
       rep_names: form.representative_emails.map(repName),
+      rep_percentages: normalizedPcts,
+      lead_type_rep_percentages: normalizedOverrides,
     };
     try {
       if (form.id) await base44.entities.StoreCatalog.update(form.id, payload);
@@ -254,6 +334,9 @@ export default function StoreManagement() {
     }
   };
 
+  const overrideCount = (s) => (s.lead_type_rep_percentages && typeof s.lead_type_rep_percentages === 'object'
+    ? Object.keys(s.lead_type_rep_percentages).length : 0);
+
   return (
     <Card className="p-4">
       <div className="flex items-start justify-between mb-4 gap-3 flex-wrap">
@@ -262,7 +345,7 @@ export default function StoreManagement() {
             <Store className="w-4 h-4 text-primary" /> Stores
           </h3>
           <p className="text-xs text-muted-foreground mt-0.5 max-w-2xl">
-            Each store holds the routing config used to auto-assign inbound leads: which reps cover it, which lead types it handles, and its status. New leads match the store by ID, round-robin among its reps (respecting rep capacity), and only route through stores whose lead types include the lead's type.
+            Each store holds the routing config used to auto-assign inbound leads: which reps cover it, which lead types it handles, and its status. New leads match the store by ID, distribute among its reps by target percentage (respecting rep capacity), and only route through stores whose lead types include the lead's type.
           </p>
         </div>
         <Button className="h-9 gap-1" onClick={openAdd}>
@@ -325,11 +408,19 @@ export default function StoreManagement() {
                 <td className="px-3 py-2">
                   <div className="flex flex-wrap gap-1 max-w-[260px]">
                     {(s.representative_emails || []).length === 0 && <span className="text-[11px] text-muted-foreground/60">No reps</span>}
-                    {(s.representative_emails || []).map((e, i) => (
-                      <span key={e} className="text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary">
-                        {(s.rep_names || [])[i] || repName(e)}
+                    {(s.representative_emails || []).map((e, i) => {
+                      const pct = Array.isArray(s.rep_percentages) ? s.rep_percentages[i] : null;
+                      return (
+                        <span key={e} className="text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary">
+                          {(s.rep_names || [])[i] || repName(e)}{pct != null && pct !== '' ? ` · ${pct}%` : ''}
+                        </span>
+                      );
+                    })}
+                    {overrideCount(s) > 0 && (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground" title="Per-lead-type rep overrides configured">
+                        +{overrideCount(s)} type override{overrideCount(s) !== 1 ? 's' : ''}
                       </span>
-                    ))}
+                    )}
                   </div>
                 </td>
                 <td className="px-3 py-2 text-right whitespace-nowrap">
@@ -354,7 +445,7 @@ export default function StoreManagement() {
 
       {/* Add / Edit dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-base flex items-center gap-2">
               <Store className="w-4 h-4 text-primary" />
@@ -387,7 +478,7 @@ export default function StoreManagement() {
                 <Label className="text-[11px] text-muted-foreground mb-1.5 block">Lead Types</Label>
                 <MultiSelect
                   value={form.lead_types}
-                  onChange={(v) => setForm({ ...form, lead_types: v })}
+                  onChange={handleLeadTypesChange}
                   options={leadTypeOptions}
                   placeholder="All types (leave empty to accept any)"
                   allowCustom
@@ -397,7 +488,7 @@ export default function StoreManagement() {
                     {form.lead_types.map((t) => (
                       <span key={t} className="inline-flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded bg-muted text-foreground">
                         {t}
-                        <button type="button" onClick={() => setForm({ ...form, lead_types: form.lead_types.filter((x) => x !== t) })} className="text-muted-foreground hover:text-destructive">
+                        <button type="button" onClick={() => handleLeadTypesChange(form.lead_types.filter((x) => x !== t))} className="text-muted-foreground hover:text-destructive">
                           <X className="w-3 h-3" />
                         </button>
                       </span>
@@ -443,26 +534,162 @@ export default function StoreManagement() {
                 <Label className="text-[11px] text-muted-foreground mb-1.5 block">Representatives</Label>
                 <MultiSelect
                   value={form.representative_emails}
-                  onChange={(v) => setForm({ ...form, representative_emails: v })}
+                  onChange={handleRepsChange}
                   options={repOptions}
                   placeholder="Select reps…"
                 />
                 {form.representative_emails.length > 0 && (
-                  <div className="flex flex-wrap gap-1 mt-1.5">
-                    {form.representative_emails.map((e) => (
-                      <span key={e} className="inline-flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded bg-primary/10 text-primary">
-                        {repName(e)}
-                        <button type="button" onClick={() => setForm({ ...form, representative_emails: form.representative_emails.filter((x) => x !== e) })} className="opacity-70 hover:opacity-100">
+                  <div className="mt-1.5 space-y-1">
+                    {form.representative_emails.map((e, i) => (
+                      <div key={e} className="flex items-center gap-2 text-[11px]">
+                        <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary flex-1 truncate">{repName(e)}</span>
+                        <Input
+                          type="number"
+                          min={0}
+                          max={100}
+                          value={(form.rep_percentages || [])[i] ?? 0}
+                          onChange={(ev) => {
+                            const v = Number(ev.target.value);
+                            setForm((prev) => {
+                              const pcts = [...(prev.rep_percentages || [])];
+                              while (pcts.length < prev.representative_emails.length) pcts.push(0);
+                              pcts[i] = !isFinite(v) || v < 0 ? 0 : v;
+                              return { ...prev, rep_percentages: pcts };
+                            });
+                          }}
+                          className="h-7 w-16 text-xs text-right"
+                        />
+                        <span className="text-muted-foreground">%</span>
+                        <button
+                          type="button"
+                          onClick={() => handleRepsChange(form.representative_emails.filter((x) => x !== e))}
+                          className="opacity-70 hover:opacity-100"
+                        >
                           <X className="w-3 h-3" />
                         </button>
-                      </span>
+                      </div>
                     ))}
+                    {(() => {
+                      const sum = (form.rep_percentages || []).reduce((a, b) => a + (Number(b) || 0), 0);
+                      return (
+                        <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+                          <span>Total: <span className={sum === 100 ? 'text-emerald-600 font-medium' : 'text-amber-600 font-medium'}>{sum}%</span></span>
+                          <button
+                            type="button"
+                            className="text-primary hover:underline"
+                            onClick={() => setForm((prev) => ({
+                              ...prev,
+                              rep_percentages: prev.representative_emails.length
+                                ? new Array(prev.representative_emails.length).fill(Math.round(100 / prev.representative_emails.length))
+                                : [],
+                            }))}
+                          >
+                            Distribute evenly
+                          </button>
+                        </div>
+                      );
+                    })()}
                   </div>
                 )}
-                <p className="text-[10px] text-muted-foreground mt-1">New leads round-robin among these reps.</p>
+                <p className="text-[10px] text-muted-foreground mt-1">New leads distribute among these reps by the percentages on the left.</p>
               </div>
             </div>
           </div>
+
+          {/* Per-lead-type rep percentage overrides */}
+          {form.lead_types.length > 0 && form.representative_emails.length > 0 && (
+            <div className="border-t pt-3 space-y-2">
+              <div>
+                <Label className="text-[11px] text-muted-foreground block">Per-Lead-Type Rep Percentages</Label>
+                <p className="text-[10px] text-muted-foreground mt-0.5">Override the default split when a lead's type matches. Unchecked types use the store's default percentages above.</p>
+              </div>
+              <div className="space-y-2">
+                {form.lead_types.map((t) => {
+                  const overrides = form.lead_type_rep_percentages || {};
+                  const arr = overrides[t];
+                  const enabled = Array.isArray(arr) && arr.length === form.representative_emails.length;
+                  const total = enabled ? (arr || []).reduce((s, b) => s + (Number(b) || 0), 0) : 0;
+                  return (
+                    <div key={t} className="border rounded-md p-2 bg-muted/20">
+                      <div className="flex items-center justify-between mb-1.5">
+                        <label className="flex items-center gap-2 text-xs font-medium cursor-pointer">
+                          <Checkbox
+                            checked={enabled}
+                            onCheckedChange={(checked) => {
+                              setForm((prev) => {
+                                const o = { ...(prev.lead_type_rep_percentages || {}) };
+                                if (checked) {
+                                  o[t] = prev.representative_emails.length
+                                    ? new Array(prev.representative_emails.length).fill(Math.round(100 / prev.representative_emails.length))
+                                    : [];
+                                } else {
+                                  delete o[t];
+                                }
+                                return { ...prev, lead_type_rep_percentages: o };
+                              });
+                            }}
+                          />
+                          <span>{t}</span>
+                        </label>
+                        {enabled && (
+                          <span className="text-[10px] text-muted-foreground">
+                            Total: <span className={total === 100 ? 'text-emerald-600 font-medium' : 'text-amber-600 font-medium'}>{total}%</span>
+                          </span>
+                        )}
+                      </div>
+                      {enabled ? (
+                        <div className="space-y-1">
+                          {form.representative_emails.map((e, i) => (
+                            <div key={e} className="flex items-center gap-2 text-[11px]">
+                              <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary flex-1 truncate">{repName(e)}</span>
+                              <Input
+                                type="number"
+                                min={0}
+                                max={100}
+                                value={(arr || [])[i] ?? 0}
+                                onChange={(ev) => {
+                                  const v = Number(ev.target.value);
+                                  setForm((prev) => {
+                                    const o = { ...(prev.lead_type_rep_percentages || {}) };
+                                    const arr2 = [...(o[t] || [])];
+                                    while (arr2.length < prev.representative_emails.length) arr2.push(0);
+                                    arr2[i] = !isFinite(v) || v < 0 ? 0 : v;
+                                    o[t] = arr2;
+                                    return { ...prev, lead_type_rep_percentages: o };
+                                  });
+                                }}
+                                className="h-7 w-16 text-xs text-right"
+                              />
+                              <span className="text-muted-foreground">%</span>
+                            </div>
+                          ))}
+                          <div className="flex items-center justify-end text-[10px] text-muted-foreground pt-0.5">
+                            <button
+                              type="button"
+                              className="text-primary hover:underline"
+                              onClick={() => setForm((prev) => ({
+                                ...prev,
+                                lead_type_rep_percentages: {
+                                  ...(prev.lead_type_rep_percentages || {}),
+                                  [t]: prev.representative_emails.length
+                                    ? new Array(prev.representative_emails.length).fill(Math.round(100 / prev.representative_emails.length))
+                                    : [],
+                                },
+                              }))}
+                            >
+                              Distribute evenly
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-[10px] text-muted-foreground/70">Uses store default percentage distribution</p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>

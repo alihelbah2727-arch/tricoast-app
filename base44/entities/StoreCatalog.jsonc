@@ -50,6 +50,25 @@
       "default": [],
       "description": "Display-name snapshots of the assigned reps, parallel to representative_emails"
     },
+    "rep_percentages": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "default": [],
+      "description": "Per-rep target share (0-100) for distributing this store's inbound leads, parallel to representative_emails. Each rep's share is its percentage / sum of all percentages on the store; when empty or all-zero, new leads distribute evenly. A rep at 0% never receives new store leads (unless they're the only eligible fallback)."
+    },
+    "lead_type_rep_percentages": {
+      "type": "object",
+      "description": "Per-lead-type rep percentage overrides, parallel to representative_emails. Keys are lead type names (matching Lead.renovation_type); values are arrays of percentages (one per rep in representative_emails). When a lead's renovation_type matches a key here, that array overrides rep_percentages for routing that lead.",
+      "default": {},
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        }
+      }
+    },
     "leave_coverage_added_reps": {
       "type": "array",
       "default": [],
