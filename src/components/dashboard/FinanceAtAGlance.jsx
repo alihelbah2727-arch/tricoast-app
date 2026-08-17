@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { DollarSign, ShieldCheck, BadgeCheck, Clock, AlertTriangle, FileSignature } from 'lucide-react';
+import { DollarSign, PackageSearch, FileText, ShieldCheck, BadgeCheck, BarChart2, Clock, AlertTriangle } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 
 function StatCard({ label, value, sub, icon: Icon, color, to, onClick }) {
@@ -63,21 +63,11 @@ export default function FinanceAtAGlance({ soldQuotes, quoteReports, materialOrd
     const unpaidCommissions = soldQuotes.filter(q => q.consultant_paid === false);
     const commissionsPayable = unpaidCommissions.reduce((s, q) => s + (q.commission_amount || 0), 0);
 
-    // Verified payments amount (total of all verified milestone payments)
-    let verifiedPaymentAmount = 0;
-    reports.forEach(r => {
-      if (r.payment_1_amount > 0 && r.payment_1_verified) verifiedPaymentAmount += r.payment_1_amount;
-      if (r.payment_2_amount > 0 && r.payment_2_verified) verifiedPaymentAmount += r.payment_2_amount;
-      if (r.payment_3_amount > 0 && r.payment_3_verified) verifiedPaymentAmount += r.payment_3_amount;
-    });
-
-    // Signed contracts — sold jobs with a customer signature on file
-    const signedContracts = soldQuotes.filter(q => q.customer_signature || q.signed_contract_url);
-    const signedContractValue = signedContracts.reduce((s, q) => s + (q.total || 0), 0);
-
     // PO metrics
     const orders = Array.isArray(materialOrders) ? materialOrders : [];
+    const incompletePOs = orders.filter(mo => mo.status === 'Incomplete');
     const pendingPOApprovals = orders.filter(mo => mo.approval_status === 'pending_approval');
+    const orderedPOs = orders.filter(mo => mo.po_status === 'Ordered');
     const totalPOValue = orders.reduce((s, mo) => s + (mo.total_amount || 0), 0);
 
     // Declined payments needing reprocessing
@@ -90,12 +80,11 @@ export default function FinanceAtAGlance({ soldQuotes, quoteReports, materialOrd
       outstandingPayments,
       unverifiedPaymentCount,
       verifiedPayments,
-      verifiedPaymentAmount,
       commissionsPayable,
       unpaidCommissionsCount: unpaidCommissions.length,
-      signedContracts: signedContracts.length,
-      signedContractValue,
+      incompletePOs: incompletePOs.length,
       pendingPOApprovals: pendingPOApprovals.length,
+      orderedPOs: orderedPOs.length,
       totalPOValue,
       declinedPayments,
     };
@@ -133,28 +122,27 @@ export default function FinanceAtAGlance({ soldQuotes, quoteReports, materialOrd
           to="/finance"
         />
         <StatCard
-          label="Verified Payments"
-          value={formatCurrency(metrics.verifiedPaymentAmount)}
-          sub={`${metrics.verifiedPayments} milestones verified`}
-          icon={DollarSign}
-          color="bg-emerald-100 text-emerald-700"
-          to="/payment-summary"
-        />
-        <StatCard
-          label="Signed Contracts"
-          value={metrics.signedContracts}
-          sub={formatCurrency(metrics.signedContractValue)}
-          icon={FileSignature}
-          color="bg-indigo-100 text-indigo-700"
-          to="/signed-contracts"
-        />
-        <StatCard
           label="Pending PO Approvals"
           value={metrics.pendingPOApprovals}
           sub={metrics.pendingPOApprovals > 0 ? 'Needs approval' : 'All clear'}
           icon={ShieldCheck}
           color={metrics.pendingPOApprovals > 0 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}
           to="/purchasing"
+        />
+        <StatCard
+          label="Incomplete POs"
+          value={metrics.incompletePOs}
+          icon={PackageSearch}
+          color={metrics.incompletePOs > 0 ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}
+          to="/purchasing"
+        />
+        <StatCard
+          label="Ordered POs"
+          value={metrics.orderedPOs}
+          sub="Procurement in flight"
+          icon={BarChart2}
+          color="bg-blue-100 text-blue-700"
+          to="/po-tracking"
         />
         <StatCard
           label="Total PO Value"
