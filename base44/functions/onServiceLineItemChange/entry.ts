@@ -118,6 +118,18 @@ Deno.serve(async (req) => {
           message: `Custom item "${lineItemName}" on Quote #${quoteNumber} is awaiting your approval.`,
           read: false,
         });
+
+        await base44.asServiceRole.integrations.Core.SendEmail({
+          to: u.email,
+          subject: `Custom Line Item Pending Approval – Quote #${quoteNumber}`,
+          body: `
+            <p>Hi ${u.full_name || 'there'},</p>
+            <p>Custom line item <strong>"${lineItemName}"</strong> on Quote <strong>#${quoteNumber}</strong> (${quote.customer_name || '—'}) has been submitted by ${actorName} and is awaiting your approval.</p>
+            <p>Renovation type: ${quote.renovation_type || '—'}</p>
+            <p>Please review and approve or reject it in the Approvals dashboard.</p>
+            <p>Thanks,<br/>The Approvals Team</p>
+          `,
+        });
       }
     } else if (newStatus === 'Approved' || newStatus === 'Rejected') {
       // Approval action already logged above in the general audit trail
