@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import EmergencyKillSwitchBanner from '@/components/security/EmergencyKillSwitchBanner';
 import { 
   Shield, 
   Search, 
@@ -17,7 +18,9 @@ import {
   Filter,
   Download,
   Users,
-  Activity
+  Activity,
+  Power,
+  Unlock
 } from 'lucide-react';
 import { format, formatDistanceToNow } from 'date-fns';
 
@@ -70,6 +73,20 @@ const EVENT_TYPE_CONFIG = {
     color: 'bg-slate-500',
     textColor: 'text-slate-700',
     bg: 'bg-slate-50'
+  },
+  kill_switch_armed: { 
+    label: 'Kill Switch Armed', 
+    icon: Power, 
+    color: 'bg-red-600',
+    textColor: 'text-red-700',
+    bg: 'bg-red-50'
+  },
+  kill_switch_released: { 
+    label: 'Kill Switch Released', 
+    icon: Unlock, 
+    color: 'bg-emerald-600',
+    textColor: 'text-emerald-700',
+    bg: 'bg-emerald-50'
   },
 };
 
@@ -148,6 +165,8 @@ export default function SecurityActivityLog() {
         </div>
       </div>
 
+      <EmergencyKillSwitchBanner />
+
       <Card className="p-6 mb-6">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
@@ -208,6 +227,8 @@ export default function SecurityActivityLog() {
                 <option value="passcode_verification_failed">Failed Attempts</option>
                 <option value="passcode_lockout">Lockouts</option>
                 <option value="passcode_changed">PIN Changes</option>
+                <option value="kill_switch_armed">Kill Switch Armed</option>
+                <option value="kill_switch_released">Kill Switch Released</option>
               </select>
             </div>
           </div>
@@ -219,7 +240,7 @@ export default function SecurityActivityLog() {
           </div>
         </div>
 
-        <div className="flex gap-4 text-sm">
+        <div className="flex flex-wrap gap-4 text-sm">
           <div className="flex items-center gap-2">
             <div className="w-3 h-3 rounded-full bg-emerald-500" />
             <span>Successful: {logs.filter(l => l.event_type === 'passcode_verification_success').length}</span>
@@ -231,6 +252,10 @@ export default function SecurityActivityLog() {
           <div className="flex items-center gap-2">
             <div className="w-3 h-3 rounded-full bg-red-500" />
             <span>Lockouts: {logs.filter(l => l.event_type === 'passcode_lockout').length}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-3 h-3 rounded-full bg-red-600" />
+            <span>Kill Switch: {logs.filter(l => l.event_type === 'kill_switch_armed' || l.event_type === 'kill_switch_released').length}</span>
           </div>
         </div>
       </Card>

@@ -23,7 +23,9 @@
         "pin_bypass_enabled",
         "pin_bypass_disabled",
         "pin_changed",
-        "login"
+        "login",
+        "kill_switch_armed",
+        "kill_switch_released"
       ],
       "description": "Type of security event"
     },

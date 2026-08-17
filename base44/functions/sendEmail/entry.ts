@@ -2,11 +2,18 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { buildReplyTo } from '../../shared/replyToAddress.ts';
 import { buildSenderCc } from '../../shared/ccHelpers.ts';
 import { getUserSignatureHtml } from '../../shared/userSignature.ts';
+import { isKillSwitchArmed } from '../../shared/killSwitch.ts';
 
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
     const { to, subject, body, attachment_url, attachment_name, from_name, sent_by_email, cc } = await req.json();
+
+    // Global Emergency Kill Switch — halt all outbound email when armed.
+    if (await isKillSwitchArmed(base44)) {
+      console.warn('sendEmail blocked: emergency kill switch armed');
+      return Response.json({ error: 'Emergency kill switch is armed — outbound email halted', kill_switch: true }, { status: 423 });
+    }
 
     if (!to || !subject || !body) {
       return Response.json({ error: 'Missing required fields: to, subject, body' }, { status: 400 });

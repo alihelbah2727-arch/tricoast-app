@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
+import { isKillSwitchArmed } from '../../shared/killSwitch.ts';
 
 /**
  * Polling fallback for Outlook lead automation.
@@ -13,6 +14,12 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 export default async function(req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
+
+    // Global Emergency Kill Switch — skip lead automation when armed.
+    if (await isKillSwitchArmed(base44)) {
+      console.warn('pollOutlookInboxForLeads skipped: emergency kill switch armed');
+      return Response.json({ skipped: 'kill_switch_active' });
+    }
 
     const { accessToken } = await base44.asServiceRole.connectors.getConnection('outlook');
 
