@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/tooltip';
 import {
   ChevronDown, Package, ExternalLink, Sparkles, CheckCircle2,
-  CalendarDays, Loader2, Send, Lock, Mail,
+  CalendarDays, Loader2, Send, Lock, Mail, Download,
 } from 'lucide-react';
 import { generateFinishedPOHtml } from '@/lib/poHtmlUtils';
 import { toast } from 'sonner';
@@ -160,6 +160,53 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
     } catch { toast.error('Failed to set online order date'); }
     setBusy(null);
     setOnlineDateOpen(false);
+  };
+
+  // --- Download PO PDF ---
+  // Renders the same PO HTML the Send PO flow uses, generates a real PDF via
+  // DocRaptor on the backend, and triggers a browser download. Available to
+  // every role that can see this menu (admin / po_orderer / etc.) — the menu
+  // itself is the gating surface, not role checks here.
+  const handleDownloadPO = async () => {
+    setBusy('download');
+    try {
+      let items = allMaterials;
+      let stores = storeCatalog;
+      if (items.length === 0 || stores.length === 0) {
+        const [itemsRes, storesRes] = await Promise.all([
+          base44.entities.MaterialLineItem.filter({ quote_id: quote.id }),
+          base44.entities.StoreCatalog.list('store_number', 500),
+        ]);
+        items = itemsRes.filter((m) => m.material);
+        stores = storesRes;
+        setAllMaterials(items);
+        setStoreCatalog(stores);
+      }
+      if (items.length === 0) {
+        toast.error('No materials found for this quote');
+        setBusy(null);
+        return;
+      }
+      const matchedStore = stores.find((s) => s.store_number === quote.store_number) || null;
+      const poHtml = generateFinishedPOHtml(quote, items, matchedStore, 'Delivery', null, user?.full_name, null);
+      const res = await base44.functions.invoke('generatePOPdf', {
+        po_html: poHtml,
+        po_filename: `PO-${quote.quote_number || quote.id}.pdf`,
+      });
+      const data = res?.data || res;
+      if (data?.error) throw new Error(data.error);
+      if (!data?.file_url) throw new Error('No PDF URL returned');
+      const a = document.createElement('a');
+      a.href = data.file_url;
+      a.download = `PO-${quote.quote_number || quote.id}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      toast.success('PO PDF downloaded');
+    } catch (err) {
+      toast.error('Failed to download PO: ' + (err?.message || err));
+    }
+    setBusy(null);
   };
 
   // --- Send PO email (uses the same SendPODialog as standalone POs) ---
@@ -325,6 +372,17 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
               ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
               : <Sparkles className="w-3.5 h-3.5 text-purple-600 shrink-0" />}
             Generate Rough Materials
+          </DropdownMenuItem>
+
+          <DropdownMenuItem
+            className="text-xs flex items-center gap-2 cursor-pointer"
+            disabled={busy === 'download'}
+            onClick={handleDownloadPO}
+          >
+            {busy === 'download'
+              ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+              : <Download className="w-3.5 h-3.5 text-muted-foreground shrink-0" />}
+            Download PO PDF
           </DropdownMenuItem>
 
           <DropdownMenuSeparator />
