@@ -17,6 +17,7 @@ import LeadStatusVisual from '@/components/dashboard/LeadStatusVisual';
 import DashboardPipelineView from '@/components/dashboard/DashboardPipelineView';
 import DashboardCalendarView from '@/components/dashboard/DashboardCalendarView';
 import FinanceAtAGlance from '@/components/dashboard/FinanceAtAGlance';
+import DashboardAIBriefing from '@/components/dashboard/DashboardAIBriefing';
 
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format, subDays } from 'date-fns';
@@ -378,6 +379,70 @@ export default function Dashboard() {
     incompleteOrders: materialOrders,
   }), [filteredSold, recentSold, filteredLeadsDate, newLeads, pendingQuotes, totalRevenue, materialOrders, managerRegion, isSalesManager]);
 
+  // Build a compact, role-specific context string for the AI briefing
+  const briefingContext = useMemo(() => {
+    const roleLabel = user?.role || 'user';
+    const today = new Date().toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric' });
+    const lines = [`Date: ${today}`, `Role: ${roleLabel}`, ''];
+
+    if (isFinance) {
+      const reports = Array.isArray(quoteReports) ? quoteReports : [];
+      let outstanding = 0, collected = 0;
+      reports.forEach(r => {
+        [['payment_1_amount','payment_1_verified'],['payment_2_amount','payment_2_verified'],['payment_3_amount','payment_3_verified']].forEach(([a,v]) => {
+          const amt = r[a] || 0;
+          if (amt > 0) { r[v] ? collected += amt : outstanding += amt; }
+        });
+      });
+      const unpaidCommissions = soldQuotes.filter(q => q.consultant_paid === false);
+      const orders = Array.isArray(materialOrders) ? materialOrders : [];
+      const pendingPOAp = orders.filter(m => m.approval_status === 'pending_approval').length;
+      const declined = reports.filter(r => r.payment_1_status === 'Declined' || r.payment_2_status === 'Declined' || r.payment_3_status === 'Declined').length;
+      lines.push('FINANCE DASHBOARD');
+      lines.push(`- Sold revenue (active sold jobs): ${formatCurrency(soldQuotes.reduce((s,q)=>s+(q.total||0),0))} across ${soldQuotes.length} jobs`);
+      lines.push(`- Outstanding (unverified) payments: ${formatCurrency(outstanding)}`);
+      lines.push(`- Collected (verified) payments: ${formatCurrency(collected)}`);
+      lines.push(`- Commissions payable to consultants: ${formatCurrency(unpaidCommissions.reduce((s,q)=>s+(q.commission_amount||0),0))} across ${unpaidCommissions.length} unpaid consultants`);
+      lines.push(`- Pending PO approvals: ${pendingPOAp}`);
+      lines.push(`- Declined payments needing reprocess: ${declined}`);
+      lines.push(`- Total PO value in flight: ${formatCurrency(orders.reduce((s,m)=>s+(m.total_amount||0),0))}`);
+    } else if (isPoOrderer) {
+      lines.push('PURCHASING DASHBOARD');
+      lines.push(`- Incomplete POs: ${incompletePOs.length}`);
+      lines.push(`- Pending PO approvals: ${pendingPOApprovals.length}`);
+      lines.push(`- Ordered POs (in flight): ${orderedPOs.length}`);
+      lines.push(`- Total PO value: ${formatCurrency(poTotalValue)}`);
+      lines.push(`- POs in date range: ${purchaseOrdersInDate.length}`);
+    } else if (isSalesRep) {
+      lines.push('CONSULTANT DASHBOARD');
+      lines.push(`- Sold jobs (in range): ${repFilteredSold.length} worth ${formatCurrency(repSoldRevenue)}`);
+      lines.push(`- Commissions earned: ${formatCurrency(repCommission)}`);
+      lines.push(`- Active leads: ${repActiveLeads.length} (${repLeads.length} total assigned)`);
+      lines.push(`- Pending approvals (your quotes): ${repPendingApprovals.length}`);
+      lines.push(`- Customer quote engagement views: ${repViewsCount}`);
+      lines.push(`- Avg cycle time (site visit → signed): ${repAvgCycleTimeDays !== null ? repAvgCycleTimeDays+'d' : 'N/A'}`);
+      lines.push(`- Open pipeline value: ${formatCurrency(pipelineValue)}`);
+    } else if (isAdmin || isSalesManager || isDataAdmin) {
+      lines.push('EXECUTIVE DASHBOARD');
+      if (isSalesManager && managerRegion) lines.push(`- Region: ${managerRegion}`);
+      lines.push(`- Sold jobs (in range): ${filteredSold.length} worth ${formatCurrency(totalRevenue)}`);
+      lines.push(`- Open pipeline: ${openPipeline.length} quotes worth ${formatCurrency(openPipelineValue)}, projected ${formatCurrency(projectedRevenue)}`);
+      lines.push(`- Active leads: ${kpis.activeLeads.length} (${kpis.newLeads.length} new)`);
+      lines.push(`- Pending quotes (open): ${kpis.pendingQuotes.length}`);
+      if (isAdmin) lines.push(`- Lead conversion: ${conversionRate}%`);
+      if (isAdmin) lines.push(`- Avg margin on sold: ${avgMarginPct}%`);
+      lines.push(`- Avg cycle time: ${avgCycleTimeDays !== null ? avgCycleTimeDays+'d' : 'N/A'}`);
+      lines.push(`- Pending approvals: ${approvals.length}`);
+      lines.push(`- Incomplete material orders: ${materialOrders.filter(m=>m.status==='Incomplete').length}`);
+      if (isAdmin) lines.push(`- Contractor compliance: ${complianceRate !== null ? complianceRate+'%' : 'N/A'}`);
+    }
+    return lines.join('\n');
+  }, [user, isFinance, isPoOrderer, isSalesRep, isAdmin, isSalesManager, isDataAdmin, soldQuotes, quoteReports, materialOrders,
+    incompletePOs, pendingPOApprovals, orderedPOs, poTotalValue, purchaseOrdersInDate, repFilteredSold, repSoldRevenue,
+    repCommission, repActiveLeads, repLeads, repPendingApprovals, repViewsCount, repAvgCycleTimeDays, pipelineValue,
+    managerRegion, filteredSold, totalRevenue, openPipeline, openPipelineValue, projectedRevenue, kpis, conversionRate,
+    avgMarginPct, avgCycleTimeDays, approvals, complianceRate]);
+
   // Purchasing KPIs (po_orderer) — scoped to the dashboard date range
   const purchaseOrdersInDate = useMemo(() => {
     if (!isPoOrderer) return [];
@@ -658,6 +723,11 @@ export default function Dashboard() {
             />
           </div>
         </section>
+      )}
+
+      {/* AI Briefing — between At a Glance and Visual Insights */}
+      {briefingContext && (
+        <DashboardAIBriefing role={user?.role} contextString={briefingContext} />
       )}
 
       {/* Visual Insights — scoped to each user's own data */}

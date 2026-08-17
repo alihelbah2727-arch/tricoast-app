@@ -1,0 +1,116 @@
+import React, { useEffect, useState, useRef } from 'react';
+import { Sparkles, RefreshCw, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { base44 } from '@/api/base44Client';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+
+// Renders the LLM briefing safely: escape HTML entities, then re-apply **bold**
+// and line breaks so we never inject raw HTML from the model output.
+const ENT_MAP = { '&': '\u0026amp;', '<': '\u0026lt;', '>': '\u0026gt;' };
+function BriefingText({ text }) {
+  const safe = text
+    .replace(/[&<>]/g, (c) => ENT_MAP[c])
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\n/g, '<br/>');
+  return (
+    <div
+      className="text-sm text-foreground leading-relaxed [&_strong]:font-semibold [&_strong]:text-foreground prose-p:my-1"
+      style={{ whiteSpace: 'pre-wrap' }}
+      dangerouslySetInnerHTML={{ __html: safe }}
+    />
+  );
+}
+
+export default function DashboardAIBriefing({ role, contextString }) {
+  const [briefing, setBriefing] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(false);
+  const lastContextRef = useRef('');
+
+  useEffect(() => {
+    if (!contextString || contextString === lastContextRef.current) return;
+    lastContextRef.current = contextString;
+    generate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contextString]);
+
+  async function generate() {
+    if (!contextString) return;
+    setLoading(true);
+    setError(false);
+    try {
+      const prompt = `You are an executive assistant for Tri Coast Renovations, a Canadian home renovation sales CRM. Generate a concise, actionable daily briefing for a ${role || 'team member'} based on the live dashboard data below.
+
+Write in a warm, direct tone. Structure as 3 short parts:
+1. **Today's Focus** — the single most important priority right now (1 sentence).
+2. **By the Numbers** — 2-3 key figures from the data, each with a quick takeaway (2-3 short lines).
+3. **Recommended Next Action** — one concrete next step tied to the data (1 sentence).
+
+Keep it under 90 words total. Use plain text with **bold** headers. Do not invent numbers — only use what's provided.
+
+Dashboard data:
+${contextString}`;
+
+      const res = await base44.integrations.Core.InvokeLLM({
+        prompt,
+        response_json_schema: {
+          type: 'object',
+          properties: {
+            briefing: { type: 'string' },
+          },
+        },
+      });
+      setBriefing(res.briefing || '');
+    } catch (e) {
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  if (!contextString) return null;
+
+  return (
+    <Card className="border-primary/20 bg-gradient-to-br from-primary/5 via-background to-secondary/5">
+      <div className="flex items-start justify-between px-5 py-4 border-b border-primary/10">
+        <div className="flex items-center gap-2">
+          <div className="p-1.5 rounded-lg bg-primary/10">
+            <Sparkles className="w-4 h-4 text-primary" />
+          </div>
+          <div>
+            <h3 className="text-sm font-bold text-foreground">AI Briefing</h3>
+            <p className="text-xs text-muted-foreground">Your dashboard, summarized</p>
+          </div>
+        </div>
+        <Button variant="ghost" size="sm" onClick={generate} disabled={loading} className="h-8 px-2">
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+          <span className="text-xs ml-1 hidden sm:inline">{loading ? 'Summarizing…' : 'Refresh'}</span>
+        </Button>
+      </div>
+      <div className="px-5 py-4">
+        {loading && !briefing && (
+          <div className="space-y-2">
+            <div className="h-3 rounded bg-muted animate-pulse w-3/4" />
+            <div className="h-3 rounded bg-muted animate-pulse w-1/2" />
+            <div className="h-3 rounded bg-muted animate-pulse w-2/3" />
+          </div>
+        )}
+        {error && (
+          <div className="flex items-center gap-2 text-sm text-amber-700">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            Couldn't generate briefing right now. Click refresh to try again.
+          </div>
+        )}
+        {briefing && (
+          <BriefingText text={briefing} />
+        )}
+        {!loading && !error && !briefing && (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <CheckCircle2 className="w-4 h-4" />
+            Nothing to brief yet — add data to the dashboard to get a summary.
+          </div>
+        )}
+      </div>
+    </Card>
+  );
+}
