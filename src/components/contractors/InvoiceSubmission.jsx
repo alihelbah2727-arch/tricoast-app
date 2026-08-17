@@ -98,6 +98,33 @@ export default function InvoiceSubmission({ quotes, contractorEmail, contractorN
 
     setSaving(true);
     const selectedQuote = quotes.find(q => q.id === form.quote_id);
+
+    // Extract structured amounts from the uploaded invoice file so finance
+    // gets the same breakdown they'd get from a manual receipt upload.
+    let extracted = {};
+    if (form.file_url) {
+      try {
+        const extractResult = await base44.integrations.Core.ExtractDataFromUploadedFile({
+          file_url: form.file_url,
+          json_schema: {
+            type: 'object',
+            properties: {
+              vendor_name: { type: 'string' },
+              receipt_date: { type: 'string' },
+              subtotal: { type: 'number' },
+              tax_amount: { type: 'number' },
+              total_amount: { type: 'number' },
+            },
+          },
+        });
+        if (extractResult.status === 'success' && extractResult.output) extracted = extractResult.output;
+      } catch (err) {
+        // Best-effort — submission proceeds even if extraction fails.
+        console.warn('Invoice extraction failed', err);
+      }
+    }
+    const extractedTotal = Number(extracted.total_amount) || 0;
+
     await base44.entities.ContractorInvoice.create({
       contractor_email: contractorEmail,
       contractor_name: contractorName,
@@ -108,12 +135,36 @@ export default function InvoiceSubmission({ quotes, contractorEmail, contractorN
       invoice_date: form.invoice_date,
       hours: 0,
       rate: 0,
-      total_amount: 0,
+      total_amount: extractedTotal,
       description: form.description,
       file_url: form.file_url || null,
       file_name: form.file_name || null,
       status: 'pending',
     });
+
+    // Mirror the contractor's invoice as a Receipt so finance sees it in the
+    // Receipt Breakdown page (categorized as Labour) without a second upload.
+    if (form.file_url) {
+      try {
+        const invoiceRef = form.invoice_number || `INV-${Date.now()}`;
+        const custRef = selectedQuote?.customer_name ? ` · ${selectedQuote.customer_name}` : '';
+        await base44.entities.Receipt.create({
+          file_name: form.file_name || invoiceRef,
+          file_url: form.file_url,
+          vendor_name: extracted.vendor_name || contractorName || '',
+          receipt_date: extracted.receipt_date || form.invoice_date,
+          subtotal: Number(extracted.subtotal) || 0,
+          tax_amount: Number(extracted.tax_amount) || 0,
+          total_amount: extractedTotal,
+          category: 'Labour',
+          notes: `Contractor invoice ${invoiceRef}${custRef}`,
+        });
+        queryClient.invalidateQueries({ queryKey: ['receipts'] });
+      } catch (err) {
+        console.warn('Failed to create Receipt from contractor invoice', err);
+      }
+    }
+
     queryClient.invalidateQueries({ queryKey: ['contractor-invoices', contractorEmail] });
     setForm(EMPTY);
     setShowForm(false);
