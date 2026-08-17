@@ -9,7 +9,21 @@ const VIEWS = [
   { id: 'calendar', label: 'Calendar' },
 ];
 
+const INSPIRATIONS = [
+  'Every great renovation starts with a single conversation.',
+  'Today is a perfect day to turn a customer\'s vision into reality.',
+  'Small progress today builds tomorrow\'s pipeline.',
+  'Kind words open doors — go make someone\'s day.',
+  'Discipline is doing the boring follow-up so the dream can happen.',
+  'A clean quote today is a signed contract tomorrow.',
+  'Lead with empathy, close with confidence.',
+  'Excellence is the next 5 minutes. Show up for them.',
+  'Be the rep your customers tell their friends about.',
+  'Progress beats perfection — take the next step.',
+];
+
 export default function DashboardHero({ user, showFilter, dateRange, setDateRange, startDate, setStartDate, endDate, setEndDate, managerRegion, view = 'today', setView, pendingCount = 0, notificationsCount = 0, onNotificationClick }) {
+  const inspiration = INSPIRATIONS[new Date().getDate() % INSPIRATIONS.length];
   const totalAlerts = pendingCount + notificationsCount;
   const firstName = (() => {
     if (!user?.full_name) return 'there';
@@ -39,6 +53,7 @@ export default function DashboardHero({ user, showFilter, dateRange, setDateRang
           </span>
           <h1 className="mt-3 text-2xl sm:text-3xl font-bold tracking-tight">{greeting}, {firstName} 👋</h1>
           <p className="mt-1.5 text-sm text-white/70">{format(new Date(), 'EEEE, MMMM d, yyyy')}</p>
+          <p className="mt-2 text-sm italic text-white/80 max-w-md leading-snug">✨ {inspiration}</p>
           {managerRegion && (
             <span className="mt-3 inline-block text-xs font-medium px-2.5 py-1 rounded-full bg-white/10 text-white/90 ring-1 ring-white/20">{managerRegion} Region</span>
           )}
