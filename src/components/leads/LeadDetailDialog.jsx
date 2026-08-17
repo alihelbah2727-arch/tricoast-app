@@ -21,6 +21,7 @@ import { parseServerTimestamp } from '@/lib/dateUtils';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 import { formatCurrency } from '@/lib/quoteUtils';
+import { useAllUsers } from '@/lib/useAllUsers';
 import LeadProjectSummary from '@/components/leads/LeadProjectSummary';
 import SiteVisitTimeWindowDialog, { formatSiteVisitWindow } from '@/components/quote/SiteVisitTimeWindowDialog';
 
@@ -75,6 +76,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
   const [showSiteVisitTimePrompt, setShowSiteVisitTimePrompt] = useState(false);
   const [editForm, setEditForm] = useState(null);
   const [savingEdit, setSavingEdit] = useState(false);
+  const { data: allUsers = [] } = useAllUsers();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -86,6 +88,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
     if (!lead || !open) return;
     setEditForm({
       customer_name: lead.customer_name || '',
+      assigned_to_email: lead.assigned_to_email || '',
       email: lead.email || '',
       phone: lead.phone || '',
       address: lead.address || '',
@@ -112,7 +115,12 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
     }
     setSavingEdit(true);
     try {
-      await base44.entities.Lead.update(lead.id, { ...editForm });
+      const repUser = allUsers.find(u => u.email === editForm.assigned_to_email);
+      const payload = {
+        ...editForm,
+        assigned_to_name: repUser?.full_name || repUser?.email || '',
+      };
+      await base44.entities.Lead.update(lead.id, payload);
       onLeadUpdate();
       toast.success('Lead info updated');
     } catch (err) {
@@ -713,6 +721,27 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                 <div className="sm:col-span-2">
                   <Label className="text-xs text-muted-foreground mb-1.5 block">Customer Name *</Label>
                   <Input value={editForm.customer_name} onChange={e => setEditForm(p => ({ ...p, customer_name: e.target.value }))} />
+                </div>
+                <div className="sm:col-span-2">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <Label className="text-xs text-muted-foreground">Assigned Rep</Label>
+                    {editForm.assigned_to_email && (
+                      <button type="button" onClick={() => setEditForm(p => ({ ...p, assigned_to_email: '' }))} className="text-xs text-primary hover:underline">Clear</button>
+                    )}
+                  </div>
+                  <Select value={editForm.assigned_to_email || '__none__'} onValueChange={v => setEditForm(p => ({ ...p, assigned_to_email: v === '__none__' ? '' : v }))}>
+                    <SelectTrigger className="w-full"><SelectValue placeholder="Unassigned" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__none__">Unassigned</SelectItem>
+                      {allUsers
+                        .filter(u => u.role !== 'subcontractor')
+                        .map(u => (
+                          <SelectItem key={u.email} value={u.email}>
+                            {u.full_name || u.email}{u.role && u.role !== 'user' ? ` (${u.role})` : ''}
+                          </SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div>
                   <Label className="text-xs text-muted-foreground mb-1.5 block">Email</Label>
