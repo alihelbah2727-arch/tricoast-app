@@ -38,6 +38,15 @@
       "type": "string",
       "description": "Customer shipping address"
     },
+    "brand": {
+      "type": "string",
+      "enum": [
+        "tricoast",
+        "cerastone"
+      ],
+      "default": "tricoast",
+      "description": "Which brand's logo / identity appears on the PO PDF and outgoing email. Tri Coast uses the orange Tri Coast Renovations header + contact info; CeraStone uses the CeraStone logo with no extra contact line."
+    },
     "status": {
       "type": "string",
       "enum": [

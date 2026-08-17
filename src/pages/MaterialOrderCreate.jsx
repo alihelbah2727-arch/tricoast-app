@@ -116,6 +116,7 @@ export default function MaterialOrderCreate() {
     customer_email: '',
     customer_phone: '',
     customer_address: '',
+    brand: 'tricoast',
     status: 'Incomplete',
     order_date: new Date().toISOString().split('T')[0],
     delivery_date: '',
@@ -360,6 +361,16 @@ export default function MaterialOrderCreate() {
                 {storeCatalog.map(s => (
                   <SelectItem key={s.store_number} value={s.store_number}>#{s.store_number} — {s.store_name}</SelectItem>
                 ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Brand (PO Logo)</Label>
+            <Select value={po.brand || 'tricoast'} onValueChange={val => setPO(p => ({ ...p, brand: val }))}>
+              <SelectTrigger><SelectValue placeholder="Select brand..." /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="tricoast">Tri Coast Renovations</SelectItem>
+                <SelectItem value="cerastone">CeraStone</SelectItem>
               </SelectContent>
             </Select>
           </div>
