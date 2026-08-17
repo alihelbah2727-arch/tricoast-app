@@ -21,7 +21,13 @@ export default async function(req: Request): Promise<Response> {
       return Response.json({ skipped: 'kill_switch_active' });
     }
 
+    // Shared platform Outlook connector (builder's shared lead-intake mailbox).
+    // Scheduled runs have no calling app user, so the per-user connection can't be used here;
+    // the builder must consent the Outlook shared connector once.
     const { accessToken } = await base44.asServiceRole.connectors.getConnection('outlook');
+    if (!accessToken) {
+      return Response.json({ error: 'Outlook shared connector not authorized — the builder must consent the Outlook connector.' }, { status: 500 });
+    }
 
     // Look back ~15 min to cover any scheduling jitter; only unread messages.
     const since = new Date(Date.now() - 15 * 60 * 1000).toISOString();

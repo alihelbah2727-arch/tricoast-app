@@ -232,7 +232,13 @@ Deno.serve(async (req) => {
     const notifications = payload?.data?.value || [];
     console.log(`Received ${notifications.length} Outlook notification(s)`);
 
+    // Shared platform Outlook connector (builder's shared lead-intake mailbox).
+    // Fires from both the connector webhook and the scheduled polling fallback,
+    // neither of which has a calling app user, so the per-user connection can't be used here.
     const { accessToken } = await base44.asServiceRole.connectors.getConnection('outlook');
+    if (!accessToken) {
+      return Response.json({ error: 'Outlook shared connector not authorized — the builder must consent the Outlook connector.' }, { status: 500 });
+    }
 
     const results = [];
 
