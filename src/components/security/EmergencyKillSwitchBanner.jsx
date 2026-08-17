@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -18,12 +19,15 @@ import { Shield, Power, AlertTriangle, Loader2, Unlock } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { toast } from 'sonner';
 
-/**
- * Emergency Kill Switch banner — lives at the top of the Security Activity Log
- * page. Shows system-wide armed/released status to all authenticated users,
- * arms (admin only) with a required reason, releases (admin only). Arm/release
- * is logged to the SecurityAuditLog by the setEmergencyKillSwitch backend fn.
- */
+// 6-char alphanumeric confirmation code — guards against misclicks arming
+// or releasing a system-wide halt. Generated fresh each time a dialog opens.
+const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no ambiguous chars (0/O, 1/I)
+function genCode() {
+  let out = '';
+  for (let i = 0; i < 6; i++) out += CHARS[Math.floor(Math.random() * CHARS.length)];
+  return out;
+}
+
 export default function EmergencyKillSwitchBanner() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -31,6 +35,10 @@ export default function EmergencyKillSwitchBanner() {
   const [releaseOpen, setReleaseOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
+  const [armCode, setArmCode] = useState('');
+  const [armCodeInput, setArmCodeInput] = useState('');
+  const [releaseCode, setReleaseCode] = useState('');
+  const [releaseCodeInput, setReleaseCodeInput] = useState('');
 
   const isAdmin = user?.role === 'admin';
 
@@ -41,6 +49,19 @@ export default function EmergencyKillSwitchBanner() {
       return res.data?.state || { armed: false };
     },
   });
+
+  const openArm = () => {
+    setReason('');
+    setArmCode(genCode());
+    setArmCodeInput('');
+    setArmOpen(true);
+  };
+
+  const openRelease = () => {
+    setReleaseCode(genCode());
+    setReleaseCodeInput('');
+    setReleaseOpen(true);
+  };
 
   const arm = async () => {
     setBusy(true);
@@ -54,7 +75,6 @@ export default function EmergencyKillSwitchBanner() {
       queryClient.invalidateQueries({ queryKey: ['securityAuditLogs'] });
       toast.success('Emergency Kill Switch armed');
       setArmOpen(false);
-      setReason('');
     } catch (e) {
       toast.error('Failed to arm kill switch: ' + (e?.message || ''));
     }
@@ -83,6 +103,8 @@ export default function EmergencyKillSwitchBanner() {
 
   const isArmed = state.armed === true;
   const armedAt = state.armed_at ? (() => { try { return parseISO(state.armed_at); } catch { return null; } })() : null;
+  const armCodeMatches = armCodeInput.trim().toUpperCase() === armCode;
+  const releaseCodeMatches = releaseCodeInput.trim().toUpperCase() === releaseCode;
 
   return (
     <>
@@ -114,12 +136,12 @@ export default function EmergencyKillSwitchBanner() {
           {isAdmin && (
             <div className="flex gap-2 shrink-0">
               {isArmed ? (
-                <Button onClick={() => setReleaseOpen(true)} disabled={busy} className="gap-2">
+                <Button onClick={openRelease} disabled={busy} className="gap-2">
                   {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Unlock className="w-4 h-4" />}
                   Release Kill Switch
                 </Button>
               ) : (
-                <Button variant="destructive" onClick={() => setArmOpen(true)} disabled={busy} className="gap-2">
+                <Button variant="destructive" onClick={openArm} disabled={busy} className="gap-2">
                   {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Power className="w-4 h-4" />}
                   Arm Kill Switch
                 </Button>
@@ -136,22 +158,49 @@ export default function EmergencyKillSwitchBanner() {
               <AlertTriangle className="w-5 h-5 text-red-600" /> Arm Emergency Kill Switch
             </DialogTitle>
             <DialogDescription>
-              This will immediately halt all outbound emails and lead-automation polling across the system. Confirm and provide a reason for the audit log.
+              This will immediately halt all outbound emails and lead-automation polling across the system. Provide a reason and confirm by retyping the code below.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-2 py-2">
-            <Label htmlFor="kill-reason">Reason for arming</Label>
-            <Textarea
-              id="kill-reason"
-              placeholder="Describe the emergency (incorrect quote template firing, mass-duplicate email burst, unauthorized activity, ...)"
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              rows={4}
-            />
+          <div className="space-y-3 py-2">
+            <div className="space-y-2">
+              <Label htmlFor="kill-reason">Reason for arming</Label>
+              <Textarea
+                id="kill-reason"
+                placeholder="Describe the emergency (incorrect quote template firing, mass-duplicate email burst, unauthorized activity, ...)"
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                rows={4}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="arm-code">Confirmation code</Label>
+              <div className="flex items-center gap-3">
+                <code className="px-3 py-2 rounded-md bg-muted font-mono text-lg font-bold tracking-[0.3em] select-all">
+                  {armCode}
+                </code>
+                <Input
+                  id="arm-code"
+                  placeholder="Type the code"
+                  value={armCodeInput}
+                  onChange={(e) => setArmCodeInput(e.target.value)}
+                  className="flex-1 uppercase font-mono tracking-widest"
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Retype the code exactly to confirm. This prevents accidental arming.
+              </p>
+            </div>
           </div>
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setArmOpen(false)}>Cancel</Button>
-            <Button variant="destructive" disabled={busy || !reason.trim()} onClick={arm} className="gap-2">
+            <Button
+              variant="destructive"
+              disabled={busy || !reason.trim() || !armCodeMatches}
+              onClick={arm}
+              className="gap-2"
+            >
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Power className="w-4 h-4" />}
               Confirm Arm
             </Button>
@@ -166,12 +215,32 @@ export default function EmergencyKillSwitchBanner() {
               <Unlock className="w-5 h-5 text-emerald-600" /> Release Emergency Kill Switch
             </DialogTitle>
             <DialogDescription>
-              Confirming will resume outgoing emails and lead-automation polling. This action is recorded in the security audit trail.
+              Confirming will resume outgoing emails and lead-automation polling. Confirm by retyping the code below.
             </DialogDescription>
           </DialogHeader>
+          <div className="space-y-2 py-2">
+            <Label htmlFor="release-code">Confirmation code</Label>
+            <div className="flex items-center gap-3">
+              <code className="px-3 py-2 rounded-md bg-muted font-mono text-lg font-bold tracking-[0.3em] select-all">
+                {releaseCode}
+              </code>
+              <Input
+                id="release-code"
+                placeholder="Type the code"
+                value={releaseCodeInput}
+                onChange={(e) => setReleaseCodeInput(e.target.value)}
+                className="flex-1 uppercase font-mono tracking-widest"
+                autoComplete="off"
+                spellCheck={false}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Retype the code exactly to confirm the release.
+            </p>
+          </div>
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setReleaseOpen(false)}>Cancel</Button>
-            <Button disabled={busy} onClick={release} className="gap-2">
+            <Button disabled={busy || !releaseCodeMatches} onClick={release} className="gap-2">
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Unlock className="w-4 h-4" />}
               Confirm Release
             </Button>
