@@ -244,10 +244,18 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
         customer_name: quote.customer_name,
       });
       const data = res?.data || res;
+      if (data?.error) throw new Error(data.error);
       const webLink = data?.web_link || 'https://outlook.office.com/mail/';
       toast.success('Outlook draft created with PO attached — check Drafts in Outlook');
       window.open(webLink, '_blank', 'noopener');
-    } catch { toast.error('Failed to create Outlook draft'); }
+    } catch (err) {
+      const msg = (err?.message || String(err)).toLowerCase();
+      if (msg.includes('connect') || msg.includes('not authorized') || msg.includes('outlook')) {
+        toast.error('Outlook not connected. Connect your Outlook account in your Profile settings first.');
+      } else {
+        toast.error('Failed to create Outlook draft: ' + (err?.message || err));
+      }
+    }
     setOpeningOutlook(false);
   };
 

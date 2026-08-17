@@ -80,11 +80,11 @@ export default async function(req: Request): Promise<Response> {
 </body>
 </html>`;
 
-    // Resolve the authorization token for the shared Outlook connector — the draft
-    // lands in whichever shared mailbox the connector is bound to.
-    const { accessToken } = await base44.asServiceRole.connectors.getConnection('outlook');
+    // Resolve the authorization token for the app-user Outlook connector — the draft
+    // lands in the calling user's own mailbox so they can review/send from Outlook.
+    const { accessToken } = await base44.asServiceRole.connectors.getCurrentAppUserConnection('69fe47d47271a0db3c7ddfda');
     if (!accessToken) {
-      return Response.json({ error: 'Outlook connector not authorized' }, { status: 500 });
+      return Response.json({ error: 'Outlook not connected. Connect your Outlook account in your Profile settings.' }, { status: 500 });
     }
 
     // 1) Create the draft message
