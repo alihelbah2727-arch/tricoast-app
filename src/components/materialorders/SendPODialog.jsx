@@ -173,7 +173,7 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
 
   return (
     <Dialog open={open} onOpenChange={open => { if (!open) setPreviewHtml(null); onClose(open); }}>
-      <DialogContent className={previewHtml ? "max-w-4xl h-[90vh] flex flex-col" : "max-w-md grid-cols-1 overflow-hidden"}>
+      <DialogContent className={previewHtml ? "max-w-4xl h-[90vh] flex flex-col" : "max-w-lg grid-cols-1"}>
         <DialogHeader>
           <DialogTitle>{previewHtml ? `PO Preview — ${poNumber}` : `Send Purchase Order ${poNumber}`}</DialogTitle>
         </DialogHeader>
@@ -379,7 +379,7 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
           )}
         </div>
 
-        <DialogFooter>
+        <DialogFooter className="sm:flex-wrap sm:justify-end sm:space-x-0 sm:gap-2">
           <Button variant="outline" onClick={onClose}>Cancel</Button>
           {onBuildPreview && (
             <Button variant="outline" onClick={handlePreview} disabled={sending} className="gap-2">
