@@ -49,3 +49,7 @@ export function buildQuoteSmsBody({ customerName, quoteNumber, link }: { custome
 export function buildContractSmsBody({ customerName, quoteNumber, link }: { customerName?: string; quoteNumber?: string; link: string }): string {
   return `Hi ${customerName || "there"}, your contract${quoteNumber ? (" " + quoteNumber) : ""} from Tri Coast Renovations is ready to sign: ${link}`.trim();
 }
+
+export function buildMaterialListSmsBody({ customerName, quoteNumber }: { customerName?: string; quoteNumber?: string }): string {
+  return `Hi ${customerName || "there"}, your finish material list${quoteNumber ? (" for quote " + quoteNumber) : ""} from Tri Coast Renovations has been emailed to you.`;
+}

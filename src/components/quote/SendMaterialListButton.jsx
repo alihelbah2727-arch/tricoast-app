@@ -11,7 +11,7 @@ export default function SendMaterialListButton({ quoteId, quote, hidePrices }) {
 
   const customerEmail = quote?.customer_email || '';
 
-  const handleSend = async (emails, message) => {
+  const handleSend = async (emails, message, _attachments = [], cc = [], sms = {}) => {
     if (!emails || emails.length === 0) return;
     setSending(true);
     try {
@@ -20,12 +20,24 @@ export default function SendMaterialListButton({ quoteId, quote, hidePrices }) {
         quoteId,
         toEmail: primary,
         extraEmails: extra,
+        cc,
         message,
         hidePrices,
+        sendSms: sms.sendSms,
+        smsPhones: sms.smsPhones,
       });
       const data = res?.data || res;
       if (!data || data.error) throw new Error(data?.error || 'Failed to send');
-      toast.success(`Material list sent to ${emails.join(', ')}`);
+
+      // Surface per-number SMS delivery outcomes as toasts (mirrors Quote/Contract SMS reporting)
+      const smsResults = data.sms_results || [];
+      smsResults.forEach(r => {
+        if (r.success) toast.success(`SMS delivered to ${r.to}`);
+        else toast.error(`SMS failed to ${r.to}: ${r.error || 'unknown error'}`);
+      });
+
+      const sentTo = `Material list sent to ${emails.join(', ')}`;
+      toast.success(sms.sendSms && smsResults.length > 0 ? `${sentTo} (+${smsResults.length} SMS)` : sentTo);
       setOpen(false);
     } catch (e) {
       toast.error(e.message || 'Failed to send material list');

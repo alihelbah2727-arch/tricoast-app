@@ -3,6 +3,7 @@ import { buildReplyTo } from '../../shared/replyToAddress.ts';
 import { escapeHtml, htmlToPdfBase64 } from '../../shared/pdfEmail.ts';
 import { buildSenderCc } from '../../shared/ccHelpers.ts';
 import { getUserSignatureHtml } from '../../shared/userSignature.ts';
+import { sendSms, buildMaterialListSmsBody } from '../../shared/sendSms.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
@@ -12,7 +13,7 @@ export default async function(req) {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const { quoteId, toEmail, extraEmails = [], message = '', hidePrices = false } = await req.json();
+    const { quoteId, toEmail, extraEmails = [], cc = [], message = '', hidePrices = false, sendSms: sendSmsFlag = false, smsPhones = [] } = await req.json();
 
     if (!quoteId || !toEmail) {
       return Response.json({ error: 'Missing quoteId or toEmail' }, { status: 400 });
@@ -139,7 +140,7 @@ table { width:100%;border-collapse:collapse;margin-bottom:16px; }
       body: JSON.stringify({
         from: `${user.full_name ? user.full_name.replace(/[._]/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).trim() : 'Tri Coast Renovations'} <noreply@tricoast-os.com>`,
         to: recipients,
-        cc: buildSenderCc(user.email, recipients),
+        cc: buildSenderCc(user.email, recipients, cc),
         reply_to: buildReplyTo('quote', quoteId, user.email) || user.email,
         subject,
         html: emailBody,
@@ -181,7 +182,41 @@ table { width:100%;border-collapse:collapse;margin-bottom:16px; }
     // Stamp last_sent_at so the Sent tab reflects this send
     await base44.asServiceRole.entities.Quote.update(quoteId, { last_sent_at: new Date().toISOString() }).catch(() => {});
 
-    return Response.json({ success: true, message: `Material list sent to ${recipients.join(', ')}` });
+    // Optionally send a text message (SMS) via Twilio. Email already went out, so SMS
+    // errors are logged but never fail the send — they're returned as sms_results so
+    // the sender sees exactly why a text failed and the activity feed shows the status.
+    const smsResults = [];
+    if (sendSmsFlag) {
+      const phones = Array.from(new Set((Array.isArray(smsPhones) ? smsPhones : []).map(p => String(p || '').trim()).filter(Boolean)));
+      for (const phone of phones) {
+        try {
+          await sendSms({
+            to: phone,
+            body: buildMaterialListSmsBody({ customerName: quote.customer_name, quoteNumber: quote.quote_number }),
+          });
+          smsResults.push({ to: phone, success: true });
+        } catch (smsErr) {
+          smsResults.push({ to: phone, success: false, error: smsErr?.message || String(smsErr) });
+          console.error('Material list SMS send failed:', smsErr?.message || smsErr);
+        }
+      }
+      // Log each SMS attempt to the quote activity feed so delivery status shows in the Job Activity Feed.
+      for (const r of smsResults) {
+        try {
+          await base44.asServiceRole.entities.QuoteActivityLog.create({
+            quote_id: quoteId,
+            quote_number: quote.quote_number || '',
+            actor_email: user.email,
+            actor_name: user.full_name || user.email,
+            action: r.success ? 'sms_sent' : 'sms_failed',
+            description: `SMS to ${r.to}${r.success ? ' — delivered' : ' — failed'}`,
+            new_value: r.success ? 'delivered' : (r.error || 'failed'),
+          });
+        } catch (_) {}
+      }
+    }
+
+    return Response.json({ success: true, message: `Material list sent to ${recipients.join(', ')}`, sms_results: smsResults });
   } catch (error) {
     console.error('Error sending material list email:', error);
     return Response.json({ error: error.message }, { status: 500 });
