@@ -146,17 +146,21 @@ export default function Layout() {
     })
     .map(group => group.type === 'dropdown' ? { ...group, items: group.items.filter(filterItem) } : group);
 
-  const NavLink = ({ path, className, onClick, children }) => (
-    <button
-      className={className}
-      onClick={() => {
-        onClick?.();
-        guardedNavigate(path);
-      }}
-    >
-      {children}
-    </button>
-  );
+  const NavLink = ({ path, className, onClick, children }) => {
+    const active = location.pathname === path;
+    return (
+      <button
+        aria-current={active ? 'page' : undefined}
+        className={className}
+        onClick={() => {
+          onClick?.();
+          guardedNavigate(path);
+        }}
+      >
+        {children}
+      </button>
+    );
+  };
 
   const isReadOnlyActive = !!readOnlyState.active;
 
