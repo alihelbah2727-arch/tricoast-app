@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import {
   Phone, Mail, Calendar, MessageSquare, MapPin, UserCheck,
-  Loader2, Send, PhoneCall, CalendarClock, Clock, ArrowRight,
+  Loader2, Send, PhoneCall, CalendarClock, Clock, ArrowRight, Pencil,
   User, FileText, ExternalLink, Image, Upload, Trash2, Paperclip, Download, ArrowUpRight, Hammer, Inbox, Copy, Check, KeyRound, Eye
 } from 'lucide-react';
 import QuoteEngagementWidget from '@/components/quote/QuoteEngagementWidget';
@@ -73,12 +73,54 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
   const [creatingDoc, setCreatingDoc] = useState(false);
   const [showNewDoc, setShowNewDoc] = useState(false);
   const [showSiteVisitTimePrompt, setShowSiteVisitTimePrompt] = useState(false);
+  const [editForm, setEditForm] = useState(null);
+  const [savingEdit, setSavingEdit] = useState(false);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
   useEffect(() => {
     if (open) setActiveTab(initialTab || 'overview');
   }, [open, initialTab]);
+
+  useEffect(() => {
+    if (!lead || !open) return;
+    setEditForm({
+      customer_name: lead.customer_name || '',
+      email: lead.email || '',
+      phone: lead.phone || '',
+      address: lead.address || '',
+      city: lead.city || '',
+      postal_code: lead.postal_code || '',
+      region: lead.region || '',
+      district: lead.district || '',
+      store_number: lead.store_number || '',
+      store_name: lead.store_name || '',
+      renovation_type: lead.renovation_type || '',
+      project_type: lead.project_type || '',
+      source: lead.source || '',
+      lead_number: lead.lead_number || '',
+      booking_id: lead.booking_id || '',
+      notes: lead.notes || '',
+    });
+  }, [lead?.id, open]);
+
+  const handleSaveEdit = async () => {
+    if (!editForm) return;
+    if (!editForm.customer_name?.trim()) {
+      toast.error('Customer name is required');
+      return;
+    }
+    setSavingEdit(true);
+    try {
+      await base44.entities.Lead.update(lead.id, { ...editForm });
+      onLeadUpdate();
+      toast.success('Lead info updated');
+    } catch (err) {
+      toast.error('Could not update lead: ' + (err?.message || err));
+    } finally {
+      setSavingEdit(false);
+    }
+  };
 
   const { data: activities = [], isLoading: loadingActivities } = useQuery({
     queryKey: ['leadActivities', lead?.id],
@@ -627,6 +669,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
         <div className="flex border-b px-6">
           {[
             { key: 'overview', label: 'Project Overview', icon: <FileText className="w-3.5 h-3.5" /> },
+            { key: 'edit', label: 'Edit Info', icon: <Pencil className="w-3.5 h-3.5" /> },
             { key: 'activity', label: 'Activity Log', icon: <Clock className="w-3.5 h-3.5" /> },
             { key: 'customer', label: 'Customer', icon: <User className="w-3.5 h-3.5" /> },
             { key: 'log', label: 'Log Interaction', icon: <PhoneCall className="w-3.5 h-3.5" /> },
@@ -661,6 +704,92 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
           {/* Project Overview */}
           {activeTab === 'overview' && (
             <LeadProjectSummary lead={lead} linkedCustomer={linkedCustomer} customerQuotes={customerQuotes} childLeads={childLeads} isParentLead={isParentLead} onClose={onClose} />
+          )}
+
+          {/* Edit Lead Info */}
+          {activeTab === 'edit' && editForm && (
+            <div className="space-y-4 max-w-3xl">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="sm:col-span-2">
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Customer Name *</Label>
+                  <Input value={editForm.customer_name} onChange={e => setEditForm(p => ({ ...p, customer_name: e.target.value }))} />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Email</Label>
+                  <Input type="email" value={editForm.email} onChange={e => setEditForm(p => ({ ...p, email: e.target.value }))} />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Phone</Label>
+                  <Input value={editForm.phone} onChange={e => setEditForm(p => ({ ...p, phone: e.target.value }))} />
+                </div>
+                <div className="sm:col-span-2">
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Address</Label>
+                  <Input value={editForm.address} onChange={e => setEditForm(p => ({ ...p, address: e.target.value }))} />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">City</Label>
+                  <Input value={editForm.city} onChange={e => setEditForm(p => ({ ...p, city: e.target.value }))} />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Postal Code</Label>
+                  <Input value={editForm.postal_code} onChange={e => setEditForm(p => ({ ...p, postal_code: e.target.value }))} />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Region</Label>
+                  <Input value={editForm.region} onChange={e => setEditForm(p => ({ ...p, region: e.target.value }))} />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">District</Label>
+                  <Input value={editForm.district} onChange={e => setEditForm(p => ({ ...p, district: e.target.value }))} />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Store Number</Label>
+                  <Input value={editForm.store_number} onChange={e => setEditForm(p => ({ ...p, store_number: e.target.value }))} />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Store Name</Label>
+                  <Input value={editForm.store_name} onChange={e => setEditForm(p => ({ ...p, store_name: e.target.value }))} />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Renovation Type</Label>
+                  <Select value={editForm.renovation_type || ''} onValueChange={v => setEditForm(p => ({ ...p, renovation_type: v }))}>
+                    <SelectTrigger className="w-full"><SelectValue placeholder="Select..." /></SelectTrigger>
+                    <SelectContent>
+                      {['3PC Bathroom','4 Piece Bathroom','Powder Room','Basement Bath New Build','Full Kitchen Renovation','Miscellaneous Fees','Tub to Shower Conversion','Tile Install'].map(r => (
+                        <SelectItem key={r} value={r}>{r}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Project Type</Label>
+                  <Input value={editForm.project_type} onChange={e => setEditForm(p => ({ ...p, project_type: e.target.value }))} placeholder="e.g. Supply & Install" />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Lead #</Label>
+                  <Input value={editForm.lead_number} onChange={e => setEditForm(p => ({ ...p, lead_number: e.target.value }))} />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Booking ID</Label>
+                  <Input value={editForm.booking_id} onChange={e => setEditForm(p => ({ ...p, booking_id: e.target.value }))} />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Source</Label>
+                  <Input value={editForm.source} onChange={e => setEditForm(p => ({ ...p, source: e.target.value }))} />
+                </div>
+                <div className="sm:col-span-2">
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Notes</Label>
+                  <Textarea value={editForm.notes} onChange={e => setEditForm(p => ({ ...p, notes: e.target.value }))} rows={3} />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2 border-t">
+                <Button variant="outline" onClick={() => { setActiveTab('overview'); }}>Cancel</Button>
+                <Button onClick={handleSaveEdit} disabled={savingEdit || !editForm.customer_name?.trim()} className="gap-2">
+                  {savingEdit ? <Loader2 className="w-4 h-4 animate-spin" /> : <Pencil className="w-4 h-4" />}
+                  {savingEdit ? 'Saving...' : 'Save Changes'}
+                </Button>
+              </div>
+            </div>
           )}
 
           {/* Activity Log */}
