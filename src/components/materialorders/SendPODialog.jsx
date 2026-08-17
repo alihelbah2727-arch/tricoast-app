@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Send, Loader2, X, Plus, Bold, Italic, Underline, List, Highlighter, Eye, ArrowLeft, Mail, Download, Paperclip, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Send, Loader2, X, Plus, Bold, Italic, Underline, List, Highlighter, Eye, ArrowLeft, Mail, Download } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import SignatureManagerDialog from '@/components/settings/SignatureManagerDialog';
 import { base44 } from '@/api/base44Client';
@@ -25,7 +25,7 @@ function saveRecentEmail(email) {
 // vendors: optional array of {id, name, trade, email} for vendor picker
 // stores: optional array of {store_number, store_name, district} for store picker
 // poDetails: optional {quoteNumber, customerName, total, itemCount} for summary block
-export default function SendPODialog({ open, onClose, onSend, sending, defaultEmail = '', poNumber = '', vendors = [], stores = [], poDetails = null, topContent = null, onBuildPreview = null, onOpenInOutlook = null, openingOutlook = false, disableAttachments = false }) {
+export default function SendPODialog({ open, onClose, onSend, sending, defaultEmail = '', poNumber = '', vendors = [], stores = [], poDetails = null, topContent = null, onBuildPreview = null, onOpenInOutlook = null, openingOutlook = false }) {
   const [selectedVendorId, setSelectedVendorId] = useState('');
   const [selectedStoreNumber, setSelectedStoreNumber] = useState('');
   const [toEmails, setToEmails] = useState([]);
@@ -34,9 +34,7 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
   const [message, setMessage] = useState('');
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [previewHtml, setPreviewHtml] = useState(null);
-  const [attachments, setAttachments] = useState([]);
   const toInputRef = useRef(null);
-  const fileInputRef = useRef(null);
   const messageRef = useRef(null);
 
   // The Message field is an uncontrolled contentEditable. React must NOT touch its DOM
@@ -66,7 +64,6 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
       setMessage('');
       setShowSuggestions(false);
       setPreviewHtml(null);
-      setAttachments([]);
     }
   }, [open, defaultEmail]);
 
@@ -102,38 +99,6 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
   const updateCc = (idx, val) => setCcEmails(prev => prev.map((e, i) => i === idx ? val : e));
   const removeCc = (idx) => setCcEmails(prev => prev.filter((_, i) => i !== idx));
 
-  const uploadAttachment = (file, idx) => {
-    base44.integrations.Core.UploadFile({ file })
-      .then(res => {
-        const url = res?.file_url || res?.data?.file_url;
-        if (!url) throw new Error('No URL returned');
-        setAttachments(prev => prev.map((a, i) => i === idx ? { ...a, status: 'ready', url, error: null } : a));
-      })
-      .catch(err => setAttachments(prev => prev.map((a, i) => i === idx ? { ...a, status: 'error', error: err?.message || 'Upload failed' } : a)));
-  };
-
-  const handleFileSelect = (e) => {
-    const files = Array.from(e.target.files || []);
-    if (files.length === 0) return;
-    setAttachments(prev => {
-      const newItems = files.map(f => ({ name: f.name, size: f.size, status: 'uploading', url: null, error: null }));
-      const next = [...prev, ...newItems];
-      files.forEach((f, i) => uploadAttachment(f, prev.length + i));
-      return next;
-    });
-    if (fileInputRef.current) fileInputRef.current.value = '';
-  };
-
-  const removeAttachment = (idx) => setAttachments(prev => prev.filter((_, i) => i !== idx));
-  const formatFileSize = (bytes) => {
-    if (!bytes) return '';
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  };
-  const readyAttachments = () => attachments.filter(a => a.status === 'ready' && a.url).map(a => ({ filename: a.name, file_url: a.url }));
-  const attachmentsUploading = attachments.some(a => a.status === 'uploading');
-
   const handleSend = (e) => {
     e.preventDefault();
     const finalToEmails = [...toEmails];
@@ -144,7 +109,7 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
     const [primary, ...extraTos] = finalToEmails;
     const selectedStore = stores.find(s => s.store_number === selectedStoreNumber) || null;
     const selectedVendor = vendors.find(v => v.id === selectedVendorId) || null;
-    onSend(primary, [...extraTos, ...validCcs], message.trim(), selectedStore, selectedVendor, readyAttachments());
+    onSend(primary, [...extraTos, ...validCcs], message.trim(), selectedStore, selectedVendor);
   };
 
   const handleOpenInOutlook = (e) => {
@@ -157,7 +122,7 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
     const [primary, ...extraTos] = finalToEmails;
     const selectedStore = stores.find(s => s.store_number === selectedStoreNumber) || null;
     const selectedVendor = vendors.find(v => v.id === selectedVendorId) || null;
-    onOpenInOutlook(primary, [...extraTos, ...validCcs], message.trim(), selectedStore, selectedVendor, readyAttachments());
+    onOpenInOutlook(primary, [...extraTos, ...validCcs], message.trim(), selectedStore, selectedVendor);
   };
 
   const allToEmails = [...toEmails, ...(toInput.trim() ? [toInput.trim()] : [])];
@@ -233,7 +198,7 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
                   {openingOutlook ? 'Opening…' : 'Open in Outlook'}
                 </Button>
               )}
-              <Button size="sm" disabled={sending || allToEmails.length === 0 || attachmentsUploading} onClick={handleSend} className="gap-1.5">
+              <Button size="sm" disabled={sending || allToEmails.length === 0} onClick={handleSend} className="gap-1.5">
                 {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
                 {sending ? 'Sending…' : `Send to ${allToEmails[0] || 'Vendor'}`}
               </Button>
@@ -384,35 +349,6 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
             </div>
           </div>
 
-          {!disableAttachments && (
-            <div>
-              <Label className="text-xs text-muted-foreground mb-1.5 block">Attachments (optional)</Label>
-              <input ref={fileInputRef} type="file" multiple className="hidden" onChange={handleFileSelect} />
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="w-full flex items-center justify-center gap-2 border border-dashed border-input rounded-md py-3 text-sm text-muted-foreground hover:bg-muted/40 transition-colors"
-              >
-                <Paperclip className="w-4 h-4" /> Attach files
-              </button>
-              {attachments.length > 0 && (
-                <div className="mt-2 space-y-1.5">
-                  {attachments.map((a, idx) => (
-                    <div key={idx} className="flex items-center gap-2 rounded-md border border-input px-3 py-1.5 text-xs">
-                      {a.status === 'uploading' && <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground shrink-0" />}
-                      {a.status === 'ready' && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />}
-                      {a.status === 'error' && <AlertTriangle className="w-3.5 h-3.5 text-destructive shrink-0" />}
-                      <span className="flex-1 truncate" title={a.name}>{a.name}</span>
-                      {a.size > 0 && <span className="text-muted-foreground shrink-0">{formatFileSize(a.size)}</span>}
-                      {a.status === 'error' && <span className="text-destructive shrink-0">Failed</span>}
-                      <button type="button" onClick={() => removeAttachment(idx)} className="text-muted-foreground hover:text-destructive shrink-0"><X className="w-3.5 h-3.5" /></button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
           {poDetails && (
             <div className="bg-muted/50 p-3 rounded-lg">
               <p className="text-xs text-muted-foreground mb-1">PO Details:</p>
@@ -446,7 +382,7 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
               {openingOutlook ? 'Opening…' : 'Open in Outlook'}
             </Button>
           )}
-          <Button onClick={handleSend} disabled={sending || allToEmails.length === 0 || attachmentsUploading} className="gap-2">
+          <Button onClick={handleSend} disabled={sending || allToEmails.length === 0} className="gap-2">
             {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             {sending ? 'Sending...' : 'Send PO'}
           </Button>

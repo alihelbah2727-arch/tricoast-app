@@ -309,7 +309,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
     navigate(`/material-order-edit/${created.id}`);
   };
 
-  const handleSendPO = async (toEmail, ccEmails, message, _store, _vendor, attachments) => {
+  const handleSendPO = async (toEmail, ccEmails, message) => {
     if (!toEmail.trim()) { toast.error('Please enter recipient email'); return; }
     setSendingPO(true);
     try {
@@ -320,7 +320,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
       const messageBlock = message ? `<p style="background:#f8f9fa;border-left:3px solid #F26522;padding:10px 14px;margin:16px 0;font-style:italic;color:#444">${message}</p>` : '';
       const body = `<p>Dear Vendor,</p><p>Please find the Purchase Order details below for quote <strong>${quote.quote_number}</strong>.</p>${messageBlock}<p><strong>Customer:</strong> ${quote.customer_name}<br/><strong>Total Amount:</strong> $${totalAmount.toFixed(2)}</p><table style="width:100%;border-collapse:collapse;margin:20px 0"><thead><tr style="background:#1B2A4A;color:white"><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Qty</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Item</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Description/SKU</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:right">Total</th></tr></thead><tbody>${itemsHtml}</tbody></table><p>Best regards,<br/>Tri Coast Renovations</p>`;
       const recipients = [toEmail, ...ccEmails.filter(e => e.trim())];
-      await base44.functions.invoke('sendPOEmail', { to: recipients, subject, body, quote_number: quote.quote_number, customer_name: quote.customer_name, attachments });
+      await base44.functions.invoke('sendPOEmail', { to: recipients, subject, body, quote_number: quote.quote_number, customer_name: quote.customer_name });
       toast.success(`PO sent to ${recipients.join(', ')}`);
       setShowSendDialog(false);
     } catch { toast.error('Failed to send PO'); } finally { setSendingPO(false); }
@@ -360,7 +360,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
     } catch { toast.error('Failed to update highlight'); } finally { setBatchUpdating(false); }
   };
 
-  const handleSendSelected = async (toEmail, ccEmails, message, _store, _vendor, attachments) => {
+  const handleSendSelected = async (toEmail, ccEmails, message) => {
     if (!toEmail.trim()) { toast.error('Please enter recipient email'); return; }
     setSendingSelected(true);
     const chosen = materials.filter(m => selectedMaterialIds.has(m.id));
@@ -370,7 +370,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
     const body = `<p style="font-family:sans-serif">Please find the selected materials for quote <strong>${quote.quote_number}</strong> — <strong>${quote.customer_name}</strong>:</p>${messageBlock}<table style="width:100%;border-collapse:collapse;margin:16px 0"><thead><tr style="background:#1B2A4A;color:white"><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Qty</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Material/SKU</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Description</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:right">Total</th></tr></thead><tbody>${rows}</tbody><tfoot><tr style="background:#1B2A4A;color:white"><td colspan="3" style="padding:8px 12px;font-weight:700">Total Allowance</td><td style="padding:8px 12px;text-align:right;font-weight:700">$${total.toFixed(2)}</td></tr></tfoot></table><p style="font-family:sans-serif;font-size:13px;color:#555">Best regards,<br/>Tri Coast Renovations</p>`;
     const recipients = [toEmail, ...ccEmails.filter(e => e.trim())];
     try {
-      await base44.functions.invoke('sendPOEmail', { to: recipients, subject: `Materials Ready to Order — ${quote.quote_number} (${quote.customer_name})`, body, quote_number: quote.quote_number, customer_name: quote.customer_name, attachments });
+      await base44.functions.invoke('sendPOEmail', { to: recipients, subject: `Materials Ready to Order — ${quote.quote_number} (${quote.customer_name})`, body, quote_number: quote.quote_number, customer_name: quote.customer_name });
       toast.success(`Sent ${chosen.length} item${chosen.length!==1?'s':''} to ${toEmail}`);
       setShowSelectedSendDialog(false); setSelectedMaterialIds(new Set());
     } catch { toast.error('Failed to send'); } finally { setSendingSelected(false); }
@@ -977,7 +977,7 @@ export default function MaterialOrders() {
     }
   };
 
-  const sendPOEmail = async (toEmail, ccEmails, message, selectedStore, selectedVendor, attachments) => {
+  const sendPOEmail = async (toEmail, ccEmails, message, selectedStore, selectedVendor) => {
     const po = sendDialogPORef.current;
     if (!po) return;
     setSendDialogPO(null);
@@ -995,27 +995,20 @@ export default function MaterialOrders() {
         { quote_number: po.order_number, customer_name: po.customer_name, customer_address: po.customer_address, order_date: po.order_date, store_number: effectiveStoreNumber },
         poMaterials,
         selectedStore,
-        effectiveVendor,
-        po.brand || 'tricoast'
+        effectiveVendor
       );
       const recipients = [toEmail, ...ccEmails].filter(Boolean);
-      await base44.functions.invoke('sendPOEmail', { to: recipients, subject: `Purchase Order ${po.order_number}${storeLabel} from Tri Coast Renovations`, body, po_html: poHtml, po_filename: `${po.order_number}.pdf`, quote_number: po.order_number, customer_name: po.customer_name, attachments });
+      await base44.functions.invoke('sendPOEmail', { to: recipients, subject: `Purchase Order ${po.order_number}${storeLabel} from Tri Coast Renovations`, body, po_html: poHtml, po_filename: `${po.order_number}.pdf`, quote_number: po.order_number, customer_name: po.customer_name });
       toast.success(`PO sent to ${recipients.join(', ')}`);
     } catch { toast.error('Failed to send PO'); } finally { setSendingEmail(null); }
   };
 
-  const buildPOHtml = (q, mats, storeInfo = null, vendor = null, brand = 'tricoast') => {
+  const buildPOHtml = (q, mats, storeInfo = null, vendor = null) => {
     const totalAllowance = mats.reduce((s, m) => s + ((m.unit_price || 0) * (m.quantity || 1)), 0);
     const rows = mats.map((m, i) => `<tr style="background:${i%2===0?'white':'#f8f9fa'}"><td style="padding:8px 12px;font-size:12px;border-bottom:1px solid #eee;font-weight:500">${m.material}</td><td style="padding:8px 12px;font-size:11px;border-bottom:1px solid #eee;font-family:monospace;color:#555">${m.sku||'—'}</td><td style="padding:8px 12px;font-size:11px;border-bottom:1px solid #eee;color:#555">${m.store||'—'}</td><td style="padding:8px 12px;font-size:11px;color:#666;border-bottom:1px solid #eee">${m.description||''}</td><td style="padding:8px 12px;font-size:12px;text-align:center;border-bottom:1px solid #eee">${m.quantity}<span style="font-size:10px;color:#888;margin-left:2px">${m.qty_unit || 'Each'}</span></td><td style="padding:8px 12px;font-size:12px;text-align:right;border-bottom:1px solid #eee">$${(m.unit_price||0).toFixed(2)}</td><td style="padding:8px 12px;font-size:12px;text-align:right;border-bottom:1px solid #eee">$${(m.material_allowance||0).toFixed(2)}</td><td style="padding:8px 12px;font-size:12px;text-align:right;border-bottom:1px solid #eee;font-weight:600">$${((m.unit_price||0)*(m.quantity||1)).toFixed(2)}</td></tr>`).join('');
     const storeLine = storeInfo ? `Store #: ${storeInfo.store_number} — ${storeInfo.store_name}${storeInfo.district ? ` (${storeInfo.district})` : ''}` : (q.store_number ? `Store #: ${q.store_number}` : '');
     const vendorLines = vendor ? `<p style="font-size:11px;color:#444;margin:4px 0 0"><strong>Vendor:</strong> ${vendor.name}</p>${vendor.address?`<p style="font-size:11px;color:#666;margin:1px 0">${vendor.address}</p>`:''}${vendor.contact_person?`<p style="font-size:11px;color:#666;margin:1px 0">Attn: ${vendor.contact_person}</p>`:''}${vendor.phone?`<p style="font-size:11px;color:#666;margin:1px 0">Tel: ${vendor.phone}</p>`:''}${vendor.email?`<p style="font-size:11px;color:#666;margin:1px 0">${vendor.email}</p>`:''}` : (storeLine ? `<p style="font-size:11px;color:#888;margin:4px 0 0">${storeLine}</p>` : '');
-    // Brand identity block — Tri Coast keeps the orange wordmark + contact info;
-    // CeraStone uses the CeraStone logo image with no extra contact line.
-    const accentColor = brand === 'cerastone' ? '#1a1a1a' : '#F26522';
-    const brandHeader = brand === 'cerastone'
-      ? '<img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/52761d4f3_image.png" alt="CeraStone" style="height:46px;width:auto;display:block"/><p style="font-size:11px;color:#555;margin:8px 0 0">4 Abacus Rd, Brampton, Unit 10, Ontario L6T 5J6, CA</p><p style="font-size:11px;color:#555;margin:2px 0 0">+1 (888) 510-7366</p>'
-      : '<h1 style="font-size:22px;font-weight:800;color:#1B2A4A;margin:0"><span style="color:#F26522">Tri Coast</span> Renovations</h1><p style="font-size:11px;color:#555;margin:4px 0 0">4 Abacus Rd, Brampton, Unit 10, Ontario L6T 5J6, CA</p><p style="font-size:11px;color:#555;margin:2px 0 0">+1 (888) 510-7366</p><p style="font-size:11px;color:#888;margin:4px 0 0">Finished Materials PO</p>';
-    return `<div style="font-family:'Inter',-apple-system,sans-serif;color:#1a1a2e;font-size:12px;margin-bottom:48px"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;border-bottom:3px solid ${accentColor};padding-bottom:16px"><div>${brandHeader}</div><div style="text-align:right"><p style="font-size:12px;font-weight:600;margin:0">${q.quote_number}</p><p style="font-size:11px;color:#666;margin:2px 0">${q.customer_name}</p>${q.customer_address?`<p style="font-size:11px;color:#666;margin:2px 0">${q.customer_address}</p>`:''}${q.quote_date?`<p style="font-size:11px;color:#888;margin:2px 0">${format(new Date(q.quote_date),'MMM d, yyyy')}</p>`:''}${vendorLines}</div></div><table style="width:100%;border-collapse:collapse;margin-bottom:16px"><thead><tr><th style="background:#1B2A4A;color:white;text-align:left;padding:8px 12px;font-size:11px">Material</th><th style="background:#1B2A4A;color:white;text-align:left;padding:8px 12px;font-size:11px">SKU</th><th style="background:#1B2A4A;color:white;text-align:left;padding:8px 12px;font-size:11px">Store</th><th style="background:#1B2A4A;color:white;text-align:left;padding:8px 12px;font-size:11px">Description</th><th style="background:#1B2A4A;color:white;text-align:center;padding:8px 12px;font-size:11px">Qty / Unit</th><th style="background:#1B2A4A;color:white;text-align:right;padding:8px 12px;font-size:11px">Unit Price</th><th style="background:#1B2A4A;color:white;text-align:right;padding:8px 12px;font-size:11px">Allowance</th><th style="background:#1B2A4A;color:white;text-align:right;padding:8px 12px;font-size:11px">Total</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="7" style="padding:10px 12px;font-weight:700;background:#1B2A4A;color:white;font-size:12px">Total</td><td style="padding:10px 12px;text-align:right;font-weight:700;background:#1B2A4A;color:white;font-size:12px">$${totalAllowance.toFixed(2)}</td></tr></tfoot></table></div>`;
+    return `<div style="font-family:'Inter',-apple-system,sans-serif;color:#1a1a2e;font-size:12px;margin-bottom:48px"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;border-bottom:3px solid #F26522;padding-bottom:16px"><div><h1 style="font-size:22px;font-weight:800;color:#1B2A4A;margin:0"><span style="color:#F26522">Tri Coast</span> Renovations</h1><p style="font-size:11px;color:#555;margin:4px 0 0">4 Abacus Rd, Brampton, Unit 10, Ontario L6T 5J6, CA</p><p style="font-size:11px;color:#555;margin:2px 0 0">+1 (888) 510-7366</p><p style="font-size:11px;color:#888;margin:4px 0 0">Finished Materials PO</p></div><div style="text-align:right"><p style="font-size:12px;font-weight:600;margin:0">${q.quote_number}</p><p style="font-size:11px;color:#666;margin:2px 0">${q.customer_name}</p>${q.customer_address?`<p style="font-size:11px;color:#666;margin:2px 0">${q.customer_address}</p>`:''}${q.quote_date?`<p style="font-size:11px;color:#888;margin:2px 0">${format(new Date(q.quote_date),'MMM d, yyyy')}</p>`:''}${vendorLines}</div></div><table style="width:100%;border-collapse:collapse;margin-bottom:16px"><thead><tr><th style="background:#1B2A4A;color:white;text-align:left;padding:8px 12px;font-size:11px">Material</th><th style="background:#1B2A4A;color:white;text-align:left;padding:8px 12px;font-size:11px">SKU</th><th style="background:#1B2A4A;color:white;text-align:left;padding:8px 12px;font-size:11px">Store</th><th style="background:#1B2A4A;color:white;text-align:left;padding:8px 12px;font-size:11px">Description</th><th style="background:#1B2A4A;color:white;text-align:center;padding:8px 12px;font-size:11px">Qty / Unit</th><th style="background:#1B2A4A;color:white;text-align:right;padding:8px 12px;font-size:11px">Unit Price</th><th style="background:#1B2A4A;color:white;text-align:right;padding:8px 12px;font-size:11px">Allowance</th><th style="background:#1B2A4A;color:white;text-align:right;padding:8px 12px;font-size:11px">Total</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="7" style="padding:10px 12px;font-weight:700;background:#1B2A4A;color:white;font-size:12px">Total</td><td style="padding:10px 12px;text-align:right;font-weight:700;background:#1B2A4A;color:white;font-size:12px">$${totalAllowance.toFixed(2)}</td></tr></tfoot></table></div>`;
   };
 
   const handleBatchSend = async (toEmail, ccEmails) => {
@@ -1443,8 +1436,7 @@ export default function MaterialOrders() {
             { quote_number: sendDialogPO.order_number, customer_name: sendDialogPO.customer_name, customer_address: sendDialogPO.customer_address, order_date: sendDialogPO.order_date, store_number: effectiveStoreNumber },
             poMats,
             selectedStore,
-            resolveStandaloneVendor(poMats, selectedVendor),
-            sendDialogPO.brand || 'tricoast'
+            resolveStandaloneVendor(poMats, selectedVendor)
           );
         }}
       />
@@ -1456,7 +1448,6 @@ export default function MaterialOrders() {
         defaultEmail=""
         poNumber={`${selectedIds.size} selected PO${selectedIds.size !== 1 ? 's' : ''}`}
         vendors={vendors.filter(v => v.email)}
-        disableAttachments
       />
     </div>
   );
