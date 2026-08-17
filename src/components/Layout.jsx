@@ -91,14 +91,10 @@ export default function Layout() {
       if (u && !u.first_sign_in_date) {
         base44.functions.invoke('recordFirstSignIn', {}).catch(() => {});
       }
+      if (u?.role === 'subcontractor' && window.location.pathname === '/') navigate('/contractor-dashboard');
       if (u?.role === 'data_admin' && window.location.pathname === '/') navigate('/');
     });
   }, []);
-
-  // Redirect subcontractors to My Work whenever they land on the Dashboard
-  useEffect(() => {
-    if (isSubcontractor && location.pathname === '/') navigate('/contractor-dashboard');
-  }, [isSubcontractor, location.pathname, navigate]);
 
   useEffect(() => {
     const handler = (e) => {
