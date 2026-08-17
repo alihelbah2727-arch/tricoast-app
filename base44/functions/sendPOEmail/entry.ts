@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { buildReplyTo } from '../../shared/replyToAddress.ts';
-import { buildSenderCc } from '../../shared/ccHelpers.ts';
+import { buildSenderCc, getPurchasingRoleCCEmails } from '../../shared/ccHelpers.ts';
 import { getUserSignatureHtml } from '../../shared/userSignature.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
@@ -23,6 +23,11 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'No valid recipients' }, { status: 400 });
     }
 
+    // Auto-CC every purchasing (po_orderer) role user on POs sent to vendors.
+    const purchasingEmails = await getPurchasingRoleCCEmails(base44);
+    const recipientSet = new Set(recipients.map((r: string) => r.toLowerCase()));
+    const purchasingCc = purchasingEmails.filter((e) => !recipientSet.has(e.toLowerCase()));
+
     const signatureHtml = await getUserSignatureHtml(base44, user.email, body);
     const emailHtml = `<!DOCTYPE html>
 <html>
@@ -41,7 +46,7 @@ Deno.serve(async (req) => {
     const payload: Record<string, unknown> = {
       from: `${from_name || user.full_name || 'Tri Coast Renovations'} <noreply@tricoast-os.com>`,
       to: recipients,
-      cc: buildSenderCc(user.email, recipients),
+      cc: buildSenderCc(user.email, recipients, purchasingCc),
       reply_to: buildReplyTo('po', quote_id || '', user.email) || reply_to || user.email,
       subject,
       html: emailHtml,

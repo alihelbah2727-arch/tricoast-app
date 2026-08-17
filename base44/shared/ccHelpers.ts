@@ -25,3 +25,19 @@ export function buildSenderCc(
 
   return [...ccArr, senderEmail];
 }
+
+/**
+ * Shared helper — returns the email addresses of all users in the purchasing
+ * (po_orderer) role. Used to auto-CC purchasing on PO emails sent to vendors.
+ * Returns [] if none or on error.
+ */
+export async function getPurchasingRoleCCEmails(base44: any): Promise<string[]> {
+  try {
+    const users = await base44.asServiceRole.entities.User.filter({ role: 'po_orderer' });
+    return (users || [])
+      .map((u: any) => u?.email)
+      .filter((e: string | undefined): e is string => !!e);
+  } catch {
+    return [];
+  }
+}
