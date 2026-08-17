@@ -1,6 +1,6 @@
 {
   "name": "Service Line Item Change Audit",
-  "description": "",
+  "description": "Audits service line item changes and routes custom-item approvals. Passes the entity trigger payload through to the handler function.",
   "trigger": {
     "condition": null,
     "config": {
@@ -26,7 +26,9 @@
           "call": "invoke_backend_function",
           "with": {
             "function_name": "onServiceLineItemChange",
-            "args": {}
+            "args": {
+              "event": "${ .trigger }"
+            }
           },
           "then": "end"
         }

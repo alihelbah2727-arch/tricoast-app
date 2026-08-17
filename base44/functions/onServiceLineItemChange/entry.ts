@@ -7,77 +7,93 @@ const FIELD_LABELS = {
   service_type: 'Service Type', is_optional: 'Optional', is_hidden_from_subcontractor: 'Hidden from Sub',
 };
 
+// The QuoteActivityLog.action enum only allows these values. Earlier versions used
+// 'service_line_added'/'service_line_deleted'/'service_line_updated' which were not
+// in the enum and silently failed (or cluttered the activity feed).
+const AUDIT_ACTION = 'services_updated';
+
+function isRateLimitError(e: any): boolean {
+  const m = String(e?.message || e || '').toLowerCase();
+  return m.includes('rate limit') || m.includes('too many') || m.includes('429');
+}
+
+async function safeAuthMe(base44: any): Promise<any> {
+  try {
+    return await base44.auth.me();
+  } catch (e) {
+    if (isRateLimitError(e)) throw e;
+    // Workflow/entity-trigger runs have no user session — treat actor as system.
+    return null;
+  }
+}
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
     const body = await req.json();
-    const { event, data, old_data } = body;
 
-    if (!data) return Response.json({ ok: true });
+    // Entity-trigger payload is passed through as `event` by the workflow step args.
+    // Support both shapes (nested under `event` or top-level) for resiliency.
+    const trigger = body?.event || body;
+    const eventType: string | undefined = trigger?.event_type || body?.event_type;
+    const data: any = trigger?.data || body?.data;
+    const oldData: any = trigger?.old_data || body?.old_data;
+
+    // Nothing meaningful to do without event metadata or a record to inspect.
+    if (!eventType || !data) return Response.json({ ok: true });
 
     const quoteId = data.quote_id;
     if (!quoteId) return Response.json({ ok: true });
 
-    const actorEmail = user?.email || 'unknown';
-    const actorName = user?.full_name || actorEmail;
     const lineItemName = data.line_item_name || 'Unknown item';
 
-    // The workflow trigger payload uses top-level `event_type` / `entity_name`,
-    // not a nested `event` object — fall back to those so the create/update
-    // guards below actually work (otherwise approved custom items get
-    // re-notified on every save, since saveQuote deletes & recreates lines).
-    const eventType = event?.type || body.event_type;
-    const _entityName = event?.entity_name || body.entity_name;
-
-    // Fetch quote number for logging
-    let quoteNumber = quoteId;
-    let quote = null;
-    try {
-      quote = await base44.asServiceRole.entities.Quote.get(quoteId);
-      quoteNumber = quote?.quote_number || quoteId;
-    } catch {}
-
-    // --- Audit trail for ALL service line item changes ---
-    if (eventType === 'create') {
-      await base44.asServiceRole.entities.QuoteActivityLog.create({
-        quote_id: quoteId, quote_number: quoteNumber,
-        actor_email: actorEmail, actor_name: actorName,
-        action: 'service_line_added',
-        description: `Service line "${lineItemName}" was added`,
-      });
-    } else if (eventType === 'delete') {
-      await base44.asServiceRole.entities.QuoteActivityLog.create({
-        quote_id: quoteId, quote_number: quoteNumber,
-        actor_email: actorEmail, actor_name: actorName,
-        action: 'service_line_deleted',
-        description: `Service line "${lineItemName}" was deleted`,
-      });
-    } else if (eventType === 'update' && old_data) {
-      const diffs = {};
+    // saveQuote deletes & recreates every service line on each save (delete + create
+    // pair per line). Logging those generated events would double the audit log with
+    // identical entries and flood the entity-event API (the cause of the rate-limit
+    // cascade). Only the genuine 'update' event is informative for the audit trail;
+    // saveQuoteLineItems already writes its own services_updated audit entry separately.
+    if (eventType === 'update' && oldData) {
+      const diffs: Record<string, { old: any; new: any }> = {};
       for (const field of TRACKED_FIELDS) {
-        if (String(old_data[field] ?? '') !== String(data[field] ?? '')) {
-          diffs[field] = { old: old_data[field], new: data[field] };
+        if (String(oldData[field] ?? '') !== String(data[field] ?? '')) {
+          diffs[field] = { old: oldData[field], new: data[field] };
         }
       }
       if (Object.keys(diffs).length > 0) {
-        const changedLabels = Object.keys(diffs).map(f => FIELD_LABELS[f] || f);
-        await base44.asServiceRole.entities.QuoteActivityLog.create({
-          quote_id: quoteId, quote_number: quoteNumber,
-          actor_email: actorEmail, actor_name: actorName,
-          action: 'service_line_updated',
-          description: `Service line "${lineItemName}" updated: ${changedLabels.join(', ')}`,
-        });
+        const user = await safeAuthMe(base44);
+        const actorEmail = user?.email || 'system';
+        const actorName = user?.full_name || actorEmail;
+        const changedLabels = Object.keys(diffs).map((f) => FIELD_LABELS[f] || f);
+        try {
+          await base44.asServiceRole.entities.QuoteActivityLog.create({
+            quote_id: quoteId,
+            actor_email: actorEmail,
+            actor_name: actorName,
+            action: AUDIT_ACTION,
+            description: `Service line "${lineItemName}" updated: ${changedLabels.join(', ')}`,
+          });
+        } catch (e) {
+          if (isRateLimitError(e)) {
+            console.warn('onServiceLineItemChange audit: rate-limited, skipping');
+            return Response.json({ ok: true, skipped: 'rate_limited' });
+          }
+          throw e;
+        }
       }
     }
 
-    // --- Custom item approval logic (unchanged) ---
-    if (!data?.is_custom) {
-      return Response.json({ ok: true });
+    // --- Custom item approval logic ---
+    if (!data?.is_custom) return Response.json({ ok: true });
+
+    // The delete event for already-approved custom items carries approval_status='Approved'
+    // (from saveQuote's delete-and-recreate pattern). Skip it so reps don't get
+    // re-notified "your custom item has been approved" on every save.
+    if (eventType === 'delete') {
+      return Response.json({ ok: true, skipped: 'delete event — skip approval notify' });
     }
 
     const newStatus = data?.approval_status;
-    const oldStatus = old_data?.approval_status;
+    const oldStatus = oldData?.approval_status;
 
     if (eventType === 'update' && newStatus === oldStatus) {
       return Response.json({ ok: true, skipped: 'status unchanged' });
@@ -85,88 +101,123 @@ Deno.serve(async (req) => {
     if (eventType === 'create' && newStatus !== 'Pending') {
       return Response.json({ ok: true, skipped: 'not pending on create' });
     }
-    // saveQuote deletes-and-recreates lines on every save; the delete event carries
-    // data with approval_status == 'Approved' for already-approved custom items.
-    // Without this guard the function re-fires the "approved" notification/email on
-    // every save, making the user receive "your custom item has been approved"
-    // notifications each time they re-open the quote.
-    if (eventType === 'delete') {
-      return Response.json({ ok: true, skipped: 'delete event — skip approval notify' });
+
+    const user = await safeAuthMe(base44);
+    const actorEmail = user?.email || 'system';
+    const actorName = user?.full_name || actorEmail;
+
+    // Lazy fetch: only the custom-approval path needs the quote context.
+    let quote: any = null;
+    let quoteNumber: string = quoteId;
+    try {
+      quote = await base44.asServiceRole.entities.Quote.get(quoteId);
+      quoteNumber = quote?.quote_number || quoteId;
+    } catch (e) {
+      if (isRateLimitError(e)) {
+        console.warn('onServiceLineItemChange: rate-limited on Quote.get, skipping');
+        return Response.json({ ok: true, skipped: 'rate_limited' });
+      }
+      // Non-fatal: use quoteId as fallback number.
     }
 
     if (!quote) return Response.json({ ok: false, error: 'Quote not found' });
     const salesRepEmail = quote.sales_rep_email;
 
     if (newStatus === 'Pending') {
-      const rules = await base44.asServiceRole.entities.NotificationRule.filter({ notification_key: 'custom_line_item_pending' });
-      const rule = rules[0];
+      let rule: any = null;
+      try {
+        const rules = await base44.asServiceRole.entities.NotificationRule.filter({ notification_key: 'custom_line_item_pending' });
+        rule = rules?.[0];
+      } catch (e) {
+        if (isRateLimitError(e)) return Response.json({ ok: true, skipped: 'rate_limited' });
+        // Continue with defaults below.
+      }
       const enabledRoles = (rule && rule.enabled !== false)
         ? (rule.enabled_roles || ['admin', 'estimator'])
         : [];
 
-      const allUsers = await base44.asServiceRole.entities.User.list('-created_date', 200);
-      const targets = allUsers.filter(u => enabledRoles.includes(u.role));
+      let allUsers: any[] = [];
+      try {
+        allUsers = await base44.asServiceRole.entities.User.list('-created_date', 200);
+      } catch (e) {
+        if (isRateLimitError(e)) return Response.json({ ok: true, skipped: 'rate_limited' });
+      }
+      const targets = allUsers.filter((u) => enabledRoles.includes(u.role));
 
       for (const u of targets) {
-        await base44.asServiceRole.entities.Notification.create({
-          user_email: u.email,
-          quote_id: quoteId,
-          quote_number: quoteNumber,
-          service_line_item_id: data.id,
-          line_item_name: lineItemName,
-          type: 'pending_approval',
-          message: `Custom item "${lineItemName}" on Quote #${quoteNumber} is awaiting your approval.`,
-          read: false,
-        });
+        try {
+          await base44.asServiceRole.entities.Notification.create({
+            user_email: u.email,
+            quote_id: quoteId,
+            quote_number: quoteNumber,
+            service_line_item_id: data.id,
+            line_item_name: lineItemName,
+            type: 'pending_approval',
+            message: `Custom item "${lineItemName}" on Quote #${quoteNumber} is awaiting your approval.`,
+            read: false,
+          });
 
-        await base44.asServiceRole.integrations.Core.SendEmail({
-          to: u.email,
-          subject: `Custom Line Item Pending Approval – Quote #${quoteNumber}`,
-          body: `
-            <p>Hi ${u.full_name || 'there'},</p>
-            <p>Custom line item <strong>"${lineItemName}"</strong> on Quote <strong>#${quoteNumber}</strong> (${quote.customer_name || '—'}) has been submitted by ${actorName} and is awaiting your approval.</p>
-            <p>Renovation type: ${quote.renovation_type || '—'}</p>
-            <p>Please review and approve or reject it in the Approvals dashboard.</p>
-            <p>Thanks,<br/>The Approvals Team</p>
-          `,
-        });
+          await base44.asServiceRole.integrations.Core.SendEmail({
+            to: u.email,
+            subject: `Custom Line Item Pending Approval – Quote #${quoteNumber}`,
+            body: `
+              <p>Hi ${u.full_name || 'there'},</p>
+              <p>Custom line item <strong>"${lineItemName}"</strong> on Quote <strong>#${quoteNumber}</strong> (${quote.customer_name || '—'}) has been submitted by ${actorName} and is awaiting your approval.</p>
+              <p>Renovation type: ${quote.renovation_type || '—'}</p>
+              <p>Please review and approve or reject it in the Approvals dashboard.</p>
+              <p>Thanks,<br/>The Approvals Team</p>
+            `,
+          });
+        } catch (e) {
+          if (isRateLimitError(e)) return Response.json({ ok: true, skipped: 'rate_limited' });
+          throw e;
+        }
       }
     } else if (newStatus === 'Approved' || newStatus === 'Rejected') {
-      // Approval action already logged above in the general audit trail
-
       if (salesRepEmail) {
-        await base44.asServiceRole.entities.Notification.create({
-          user_email: salesRepEmail,
-          quote_id: quoteId,
-          quote_number: quoteNumber,
-          service_line_item_id: data.id,
-          line_item_name: lineItemName,
-          type: newStatus === 'Approved' ? 'approved' : 'rejected',
-          message: `Custom item "${lineItemName}" on Quote #${quoteNumber} has been ${newStatus.toLowerCase()}.`,
-          read: false,
-        });
+        try {
+          await base44.asServiceRole.entities.Notification.create({
+            user_email: salesRepEmail,
+            quote_id: quoteId,
+            quote_number: quoteNumber,
+            service_line_item_id: data.id,
+            line_item_name: lineItemName,
+            type: newStatus === 'Approved' ? 'approved' : 'rejected',
+            message: `Custom item "${lineItemName}" on Quote #${quoteNumber} has been ${newStatus.toLowerCase()}.`,
+            read: false,
+          });
 
-        const approvedPrice = data.approved_unit_price || data.unit_price || 0;
-        const priceNote = newStatus === 'Approved'
-          ? `<p><strong>Approved Unit Price:</strong> $${approvedPrice.toFixed(2)}</p>`
-          : '';
+          const approvedPrice = data.approved_unit_price || data.unit_price || 0;
+          const priceNote = newStatus === 'Approved'
+            ? `<p><strong>Approved Unit Price:</strong> $${approvedPrice.toFixed(2)}</p>`
+            : '';
 
-        await base44.asServiceRole.integrations.Core.SendEmail({
-          to: salesRepEmail,
-          subject: `Custom Line Item ${newStatus} – Quote #${quoteNumber}`,
-          body: `
-            <p>Hi ${quote.sales_rep_name || 'there'},</p>
-            <p>Your custom line item <strong>"${lineItemName}"</strong> on Quote <strong>#${quoteNumber}</strong> (${quote.customer_name}) has been <strong>${newStatus.toLowerCase()}</strong>.</p>
-            ${priceNote}
-            <p>You can view the quote in the system to continue your work.</p>
-            <p>Thanks,<br/>The Approvals Team</p>
-          `,
-        });
+          await base44.asServiceRole.integrations.Core.SendEmail({
+            to: salesRepEmail,
+            subject: `Custom Line Item ${newStatus} – Quote #${quoteNumber}`,
+            body: `
+              <p>Hi ${quote.sales_rep_name || 'there'},</p>
+              <p>Your custom line item <strong>"${lineItemName}"</strong> on Quote <strong>#${quoteNumber}</strong> (${quote.customer_name}) has been <strong>${newStatus.toLowerCase()}</strong>.</p>
+              ${priceNote}
+              <p>You can view the quote in the system to continue your work.</p>
+              <p>Thanks,<br/>The Approvals Team</p>
+            `,
+          });
+        } catch (e) {
+          if (isRateLimitError(e)) return Response.json({ ok: true, skipped: 'rate_limited' });
+          throw e;
+        }
       }
     }
 
     return Response.json({ ok: true });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    // Swallow rate-limit errors so the workflow run does NOT fail and pile up the
+    // 50-consecutive-failures cascade. Other errors still surface as 500s.
+    if (isRateLimitError(error)) {
+      console.warn('onServiceLineItemChange: rate-limited, swallowing to break workflow cascade', (error as Error).message);
+      return Response.json({ ok: true, skipped: 'rate_limited' });
+    }
+    return Response.json({ error: (error as Error).message }, { status: 500 });
   }
 });
