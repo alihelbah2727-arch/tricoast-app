@@ -7,7 +7,7 @@ import {
   UserCheck, CalendarClock, PackageSearch, DollarSign, Users,
   FileText, TrendingUp, AlertTriangle, CheckCircle2, Clock,
   BarChart2, Wrench, ShieldCheck, Activity, ArrowRight, X, Eye,
-  Target, Percent, Timer, BadgeCheck, Hammer, HardHat, ShieldAlert, FileSignature
+  Target, Percent, Timer, BadgeCheck, Hammer, HardHat, ShieldAlert, FileSignature, UserX
 } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import SoldJobsProgress from '@/components/dashboard/SoldJobsProgress';
@@ -816,6 +816,9 @@ export default function Dashboard() {
           )}
           {isAdmin && (
             <QuickLinkCard label="Operations Dashboard" description="Projects overview" icon={Wrench} to="/operations" color="bg-orange-100 text-orange-700" />
+          )}
+          {(isAdmin || isSalesManager) && (
+            <QuickLinkCard label="Reassignment Tool" description="Recover jobs from departed reps" icon={UserX} to="/reassignment-tool" color="bg-rose-100 text-rose-700" />
           )}
           {(isAdmin || isSalesManager || isDataAdmin) && (
             <QuickLinkCard label="Quote Engagement" description="Track customer quote views" icon={Eye} to="/quote-engagement" color="bg-sky-100 text-sky-700" />
