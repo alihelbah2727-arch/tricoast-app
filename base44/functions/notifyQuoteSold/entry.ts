@@ -263,23 +263,21 @@ Deno.serve(async (req) => {
     // 3. Email to Finance Team
     if (financeEmails.length > 0) {
       try {
-        await base44.integrations.Core.SendEmail({
-          from_name: 'Tri Coast Renovations',
-          to: financeEmails,
-          subject: `SOLD QUOTE FOR PROCESSING: ${quoteNumber} - ${customerName}`,
-          body: `
-            <html>
+        await sendResendEmail(
+          financeEmails,
+          `SOLD QUOTE FOR PROCESSING: ${quoteNumber} - ${customerName}`,
+          `<html>
             <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
               <div style="max-width: 700px; margin: 0 auto; padding: 20px;">
                 <div style="background: #059669; color: white; padding: 20px; border-radius: 8px 8px 0 0;">
                   <h1 style="margin: 0; font-size: 24px;">💰 Sold Quote - Finance Processing Required</h1>
                   <p style="margin: 5px 0 0 0; opacity: 0.9;">Payment Setup Needed</p>
                 </div>
-                
+
                 <div style="background: #f8f9fa; padding: 30px; border: 1px solid #e9ecef; border-top: none;">
                   <div style="background: white; padding: 20px; border-radius: 6px; margin: 20px 0;">
                     <h2 style="margin: 0 0 20px 0; color: #1B2A4A; font-size: 20px;">Financial Summary</h2>
-                    
+
                     <table style="width: 100%; border-collapse: collapse;">
                       <tr>
                         <td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Quote Number:</strong></td>
@@ -325,7 +323,7 @@ Deno.serve(async (req) => {
                       </tr>
                     </table>
                   </div>
-                  
+
                   <div style="margin-top: 25px; padding: 20px; background: #f0fdf4; border-radius: 6px; border-left: 4px solid #059669;">
                     <h3 style="margin: 0 0 10px 0; color: #059669; font-size: 16px;">✓ Finance Action Items</h3>
                     <ul style="margin: 0; padding-left: 20px; color: #333; line-height: 2;">
@@ -335,7 +333,7 @@ Deno.serve(async (req) => {
                       <li>Update commission tracking</li>
                     </ul>
                   </div>
-                  
+
                   ${data.notes ? `
                   <div style="background: #fff3cd; padding: 15px; border-radius: 6px; margin: 20px 0; border-left: 4px solid #ffc107;">
                     <h3 style="margin: 0 0 10px 0; color: #856404; font-size: 16px;">📝 Additional Notes</h3>
@@ -343,15 +341,14 @@ Deno.serve(async (req) => {
                   </div>
                   ` : ''}
                 </div>
-                
+
                 <div style="background: #1B2A4A; color: white; padding: 15px; border-radius: 0 0 8px 8px; text-align: center; font-size: 12px;">
                   <p style="margin: 0;">Auto-generated notification from Tri Coast Renovations CRM</p>
                 </div>
               </div>
             </body>
-            </html>
-          `,
-        });
+            </html>`
+        );
       } catch (error) {
         console.error('Failed to send finance email:', error.message);
       }
