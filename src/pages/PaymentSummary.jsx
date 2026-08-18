@@ -11,7 +11,7 @@ import { formatCurrency } from '@/lib/quoteUtils';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { DollarSign, AlertTriangle, CheckCircle2, Clock, Search, ShieldCheck, BadgeCheck, CreditCard, Lock, Wallet, XCircle, GitBranch, CalendarCheck, RefreshCw, Ban, MinusCircle } from 'lucide-react';
+import { DollarSign, AlertTriangle, CheckCircle2, Clock, Search, ShieldCheck, BadgeCheck, CreditCard, Lock, Wallet, XCircle, GitBranch, CalendarCheck, RefreshCw, Ban, MinusCircle, Plus } from 'lucide-react';
 import PaymentAgingBreakdown from '@/components/finance/PaymentAgingBreakdown';
 import DeclinedPaymentDialog from '@/components/finance/DeclinedPaymentDialog';
 import { differenceInDays } from 'date-fns';
@@ -44,6 +44,8 @@ export default function PaymentSummary() {
   const [cancelDialog, setCancelDialog] = useState(null); // { row }
   const [cancelReason, setCancelReason] = useState('');
   const [cancelling, setCancelling] = useState(false);
+  const [creditDialog, setCreditDialog] = useState(null); // { row, amount, description }
+  const [creditSaving, setCreditSaving] = useState(false);
 
   const { data: vaultEntries = [], isLoading: loadingVault } = useQuery({
     queryKey: ['card-vault'],
@@ -215,6 +217,37 @@ export default function PaymentSummary() {
     toast.success('Decline notes saved');
   };
 
+  // Manually add a credit to a quote. Persists as a negative "CREDIT — <desc>"
+  // ServiceLineItem so it flows into the Credits card and credit aggregation.
+  const handleAddCredit = async () => {
+    if (!creditDialog) return;
+    const amount = parseFloat(creditDialog.amount);
+    if (!amount || amount <= 0) { toast.error('Enter a valid credit amount'); return; }
+    const description = (creditDialog.description || '').trim() || 'Manual Credit';
+    const row = creditDialog.row;
+    setCreditSaving(true);
+    try {
+      await base44.entities.ServiceLineItem.create({
+        quote_id: row.id,
+        line_item_name: `CREDIT — ${description}`,
+        description: `Manual credit applied by ${user?.email || 'admin'}`,
+        quantity: 1,
+        unit_price: -amount,
+        total_price: -amount,
+        is_custom: true,
+        category: 'Credit',
+        approval_status: 'Approved',
+      });
+      queryClient.invalidateQueries({ queryKey: ['payment-summary-credits'] });
+      toast.success('Credit added');
+      setCreditDialog(null);
+    } catch (e) {
+      toast.error('Failed to add credit: ' + (e?.message || 'unknown error'));
+    } finally {
+      setCreditSaving(false);
+    }
+  };
+
   const handleUpdateDate = async (row, field, value) => {
     if (!row.reportId) {
       // Create a new report record if one doesn't exist yet
@@ -278,10 +311,13 @@ export default function PaymentSummary() {
         customerPhone: q.customer_phone || '',
         addonQuotes: addonQuoteMap[q.id] || [],
         addonTotal: (addonQuoteMap[q.id] || []).reduce((s, a) => s + (a.total || 0), 0),
-        creditTotal: (addonQuoteMap[q.id] || []).reduce((s, a) => s + (creditByQuoteId[a.id] || 0), 0),
-        creditItemsByAddon: (addonQuoteMap[q.id] || [])
-          .map(a => ({ quote_id: a.id, quote_number: a.quote_number, credit: creditByQuoteId[a.id] || 0 }))
-          .filter(x => x.credit > 0),
+        creditTotal: (creditByQuoteId[q.id] || 0) + (addonQuoteMap[q.id] || []).reduce((s, a) => s + (creditByQuoteId[a.id] || 0), 0),
+        creditItemsByAddon: [
+          ...(creditByQuoteId[q.id] > 0 ? [{ quote_id: q.id, quote_number: q.quote_number, credit: creditByQuoteId[q.id], is_parent: true }] : []),
+          ...(addonQuoteMap[q.id] || [])
+            .map(a => ({ quote_id: a.id, quote_number: a.quote_number, credit: creditByQuoteId[a.id] || 0, is_parent: false }))
+            .filter(x => x.credit > 0),
+        ],
         addonPaymentDate: r.addon_payment_date || null,
         addonPaymentVerified: r.addon_payment_verified || false,
         collected,
@@ -764,15 +800,22 @@ export default function PaymentSummary() {
                         </div>
                         <div className="text-[11px] text-muted-foreground">
                           {row.creditItemsByAddon.length > 0
-                            ? `${row.creditItemsByAddon.length} add-on credit${row.creditItemsByAddon.length !== 1 ? 's' : ''} applied`
+                            ? `${row.creditItemsByAddon.length} credit${row.creditItemsByAddon.length !== 1 ? 's' : ''} applied`
                             : 'No credits applied'}
                         </div>
                         {row.creditItemsByAddon.map(c => (
                           <div key={c.quote_id} className="flex items-center justify-between gap-1 text-[11px]">
-                            <span className="text-muted-foreground truncate font-mono">{c.quote_number}</span>
+                            <span className="text-muted-foreground truncate font-mono">{c.is_parent ? 'This quote' : c.quote_number}</span>
                             <span className="font-medium text-indigo-700 shrink-0">−{formatCurrency(c.credit)}</span>
                           </div>
                         ))}
+                        <button
+                          onClick={() => setCreditDialog({ row, amount: '', description: '' })}
+                          className="inline-flex items-center justify-center gap-1 px-2 py-1 text-xs font-semibold rounded bg-indigo-100 text-indigo-700 hover:bg-indigo-200 transition-colors w-full"
+                        >
+                          <Plus className="w-3 h-3" />
+                          Add Credit
+                        </button>
                       </div>
 
                       {row.p1EmailSent && (
@@ -931,6 +974,45 @@ export default function PaymentSummary() {
           onSave={handleSaveDeclinedInfo}
         />
       )}
+
+      <Dialog open={!!creditDialog} onOpenChange={(open) => { if (!open) setCreditDialog(null); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base text-indigo-700">
+              <MinusCircle className="w-4 h-4" />
+              Add Credit — {creditDialog?.row?.customerName}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-1">
+            <p className="text-sm text-muted-foreground">Add a manual credit to <span className="font-mono font-medium text-foreground">{creditDialog?.row?.quoteNumber}</span>. It will appear on this job's Credits card and reduce the customer's outstanding balance by the entered amount.</p>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Credit Amount <span className="text-red-500">*</span></Label>
+              <Input
+                type="number"
+                step="0.01"
+                min="0"
+                value={creditDialog?.amount || ''}
+                onChange={e => setCreditDialog(prev => prev ? { ...prev, amount: e.target.value } : prev)}
+                placeholder="e.g. 250.00"
+              />
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Description</Label>
+              <Input
+                value={creditDialog?.description || ''}
+                onChange={e => setCreditDialog(prev => prev ? { ...prev, description: e.target.value } : prev)}
+                placeholder="e.g. Goodwill, scope reduction..."
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" size="sm" onClick={() => setCreditDialog(null)}>Cancel</Button>
+            <Button size="sm" disabled={creditSaving} onClick={handleAddCredit}>
+              {creditSaving ? 'Saving...' : 'Add Credit'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
