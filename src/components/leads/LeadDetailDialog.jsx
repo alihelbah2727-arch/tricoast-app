@@ -77,6 +77,10 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
   const [editForm, setEditForm] = useState(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const { data: allUsers = [] } = useAllUsers();
+  const { data: storeCatalog = [] } = useQuery({
+    queryKey: ['storeCatalog'],
+    queryFn: () => base44.entities.StoreCatalog.list('store_number', 1000),
+  });
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -773,7 +777,16 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                 </div>
                 <div>
                   <Label className="text-xs text-muted-foreground mb-1.5 block">Store Number</Label>
-                  <Input value={editForm.store_number} onChange={e => setEditForm(p => ({ ...p, store_number: e.target.value }))} />
+                  <Input value={editForm.store_number} onChange={e => {
+                    const v = e.target.value;
+                    const match = storeCatalog.find(s => String(s.store_number) === String(v).trim());
+                    setEditForm(p => ({
+                      ...p,
+                      store_number: v,
+                      store_name: match ? (match.store_name || '') : p.store_name,
+                      district: match ? (match.district || '') : p.district,
+                    }));
+                  }} />
                 </div>
                 <div>
                   <Label className="text-xs text-muted-foreground mb-1.5 block">Store Name</Label>
