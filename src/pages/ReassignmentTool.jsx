@@ -46,14 +46,14 @@ export default function ReassignmentTool() {
   const loadAll = async () => {
     setLoading(true);
     try {
-      const [q, l, u] = await Promise.all([
+      const [q, l, userRes] = await Promise.all([
         base44.entities.Quote.list('-updated_date', 5000),
         base44.entities.Lead.list('-updated_date', 5000),
-        base44.entities.User.list(),
+        base44.functions.invoke('listAllUsers'),
       ]);
       setQuotes(q);
       setLeads(l);
-      setUsers(u);
+      setUsers(userRes?.data?.users || userRes?.users || []);
     } catch (e) {
       toast.error('Failed to load records');
     } finally {
