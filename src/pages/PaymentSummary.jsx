@@ -11,7 +11,7 @@ import { formatCurrency } from '@/lib/quoteUtils';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { DollarSign, AlertTriangle, CheckCircle2, Clock, Search, ShieldCheck, BadgeCheck, CreditCard, Lock, Wallet, XCircle, GitBranch, CalendarCheck, RefreshCw, Ban } from 'lucide-react';
+import { DollarSign, AlertTriangle, CheckCircle2, Clock, Search, ShieldCheck, BadgeCheck, CreditCard, Lock, Wallet, XCircle, GitBranch, CalendarCheck, RefreshCw, Ban, MinusCircle } from 'lucide-react';
 import PaymentAgingBreakdown from '@/components/finance/PaymentAgingBreakdown';
 import DeclinedPaymentDialog from '@/components/finance/DeclinedPaymentDialog';
 import { differenceInDays } from 'date-fns';
@@ -68,6 +68,34 @@ export default function PaymentSummary() {
     queryKey: ['payment-summary-reports'],
     queryFn: () => base44.entities.QuoteReport.list('-created_date', 2000),
   });
+
+  // Credit-back line items applied across add-on contracts (negative line items
+  // prefixed "CREDIT — ") so each parent row can show its total credit applied.
+  const { data: creditItems = { services: [], materials: [] } } = useQuery({
+    queryKey: ['payment-summary-credits'],
+    queryFn: async () => {
+      const [services, materials] = await Promise.all([
+        base44.entities.ServiceLineItem.list('-updated_date', 5000),
+        base44.entities.MaterialLineItem.list('-updated_date', 5000),
+      ]);
+      return {
+        services: services.filter(s => (s.line_item_name || '').startsWith('CREDIT — ')),
+        materials: materials.filter(m => (m.material || '').startsWith('CREDIT — ')),
+      };
+    },
+    staleTime: 60_000,
+  });
+
+  const creditByQuoteId = useMemo(() => {
+    const map = {};
+    creditItems.services.forEach(s => {
+      map[s.quote_id] = (map[s.quote_id] || 0) + Math.abs(s.total_price || 0);
+    });
+    creditItems.materials.forEach(m => {
+      map[m.quote_id] = (map[m.quote_id] || 0) + Math.abs((m.unit_price || 0) * (m.quantity || 1));
+    });
+    return map;
+  }, [creditItems]);
 
   // Child add-on contracts keyed by parent_quote_id
   const addonQuoteMap = useMemo(() => {
@@ -250,6 +278,10 @@ export default function PaymentSummary() {
         customerPhone: q.customer_phone || '',
         addonQuotes: addonQuoteMap[q.id] || [],
         addonTotal: (addonQuoteMap[q.id] || []).reduce((s, a) => s + (a.total || 0), 0),
+        creditTotal: (addonQuoteMap[q.id] || []).reduce((s, a) => s + (creditByQuoteId[a.id] || 0), 0),
+        creditItemsByAddon: (addonQuoteMap[q.id] || [])
+          .map(a => ({ quote_id: a.id, quote_number: a.quote_number, credit: creditByQuoteId[a.id] || 0 }))
+          .filter(x => x.credit > 0),
         addonPaymentDate: r.addon_payment_date || null,
         addonPaymentVerified: r.addon_payment_verified || false,
         collected,
@@ -275,7 +307,7 @@ export default function PaymentSummary() {
         })(),
       };
     });
-  }, [quotes, reportMap, addonQuoteMap]);
+  }, [quotes, reportMap, addonQuoteMap, creditByQuoteId]);
 
   const allReps = useMemo(() => [...new Set(rows.map(r => r.salesRepName).filter(n => n !== '—'))].sort(), [rows]);
 
@@ -719,6 +751,27 @@ export default function PaymentSummary() {
                           </div>
                         );
                       })}
+
+                      {row.creditTotal > 0 && (
+                        <div className="flex flex-col gap-1.5 min-w-[180px] bg-indigo-50/50 rounded-lg p-2.5 border border-indigo-200/50">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-indigo-700 flex items-center gap-1">
+                              <MinusCircle className="w-3.5 h-3.5" />
+                              Credits
+                            </span>
+                            <span className="text-sm font-semibold text-indigo-700">−{formatCurrency(row.creditTotal)}</span>
+                          </div>
+                          <div className="text-[11px] text-muted-foreground">
+                            {row.creditItemsByAddon.length} add-on credit{row.creditItemsByAddon.length !== 1 ? 's' : ''} applied
+                          </div>
+                          {row.creditItemsByAddon.map(c => (
+                            <div key={c.quote_id} className="flex items-center justify-between gap-1 text-[11px]">
+                              <span className="text-muted-foreground truncate font-mono">{c.quote_number}</span>
+                              <span className="font-medium text-indigo-700 shrink-0">−{formatCurrency(c.credit)}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
 
                       {row.p1EmailSent && (
                         <div className="flex items-center gap-1 text-xs text-emerald-600 self-end pb-1">
