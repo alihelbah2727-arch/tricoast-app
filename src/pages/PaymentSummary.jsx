@@ -752,26 +752,28 @@ export default function PaymentSummary() {
                         );
                       })}
 
-                      {row.creditTotal > 0 && (
-                        <div className="flex flex-col gap-1.5 min-w-[180px] bg-indigo-50/50 rounded-lg p-2.5 border border-indigo-200/50">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-bold text-indigo-700 flex items-center gap-1">
-                              <MinusCircle className="w-3.5 h-3.5" />
-                              Credits
-                            </span>
-                            <span className="text-sm font-semibold text-indigo-700">−{formatCurrency(row.creditTotal)}</span>
-                          </div>
-                          <div className="text-[11px] text-muted-foreground">
-                            {row.creditItemsByAddon.length} add-on credit{row.creditItemsByAddon.length !== 1 ? 's' : ''} applied
-                          </div>
-                          {row.creditItemsByAddon.map(c => (
-                            <div key={c.quote_id} className="flex items-center justify-between gap-1 text-[11px]">
-                              <span className="text-muted-foreground truncate font-mono">{c.quote_number}</span>
-                              <span className="font-medium text-indigo-700 shrink-0">−{formatCurrency(c.credit)}</span>
-                            </div>
-                          ))}
+                      <div className="flex flex-col gap-1.5 min-w-[180px] bg-indigo-50/50 rounded-lg p-2.5 border border-indigo-200/50">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-indigo-700 flex items-center gap-1">
+                            <MinusCircle className="w-3.5 h-3.5" />
+                            Credits
+                          </span>
+                          <span className={`text-sm font-semibold ${row.creditTotal > 0 ? 'text-indigo-700' : 'text-muted-foreground/60'}`}>
+                            {row.creditTotal > 0 ? `−${formatCurrency(row.creditTotal)}` : '—'}
+                          </span>
                         </div>
-                      )}
+                        <div className="text-[11px] text-muted-foreground">
+                          {row.creditItemsByAddon.length > 0
+                            ? `${row.creditItemsByAddon.length} add-on credit${row.creditItemsByAddon.length !== 1 ? 's' : ''} applied`
+                            : 'No credits applied'}
+                        </div>
+                        {row.creditItemsByAddon.map(c => (
+                          <div key={c.quote_id} className="flex items-center justify-between gap-1 text-[11px]">
+                            <span className="text-muted-foreground truncate font-mono">{c.quote_number}</span>
+                            <span className="font-medium text-indigo-700 shrink-0">−{formatCurrency(c.credit)}</span>
+                          </div>
+                        ))}
+                      </div>
 
                       {row.p1EmailSent && (
                         <div className="flex items-center gap-1 text-xs text-emerald-600 self-end pb-1">
