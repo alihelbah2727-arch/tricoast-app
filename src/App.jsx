@@ -30,6 +30,7 @@ import Settings from '@/pages/Settings';
 import Reporting from '@/pages/Reporting';
 import ReceiptBreakdown from '@/pages/ReceiptBreakdown';
 import Users from '@/pages/Users';
+import ReassignmentTool from '@/pages/ReassignmentTool';
 import Profile from '@/pages/Profile';
 import SignContract from '@/pages/SignContract';
 import PublicQuoteView from '@/pages/PublicQuoteView';
@@ -117,6 +118,7 @@ const AuthenticatedApp = () => {
         <Route path="/arrived-materials" element={<ArrivedMaterialsReport />} />
         <Route path="/receipts" element={<ReceiptBreakdown />} />
         <Route path="/users" element={<Users />} />
+        <Route path="/reassignment-tool" element={<ReassignmentTool />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/reporting" element={<Reporting />} />
