@@ -2,7 +2,6 @@
   "type": "outlook",
   "scopes": [
     "Mail.Read",
-    "Mail.ReadWrite",
     "offline_access",
     "User.Read"
   ]
