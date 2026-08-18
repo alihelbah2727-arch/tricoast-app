@@ -111,6 +111,27 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
     });
   }, [lead?.id, open]);
 
+  // Backfill store_name & district from the Store Catalog when the form
+  // carries a store_number but is missing the matching label info. Handles
+  // leads that arrive with a parsed store number but no readable name/district
+  // attached. Fires when the new form's store_number is set, when the catalog
+  // finishes loading, or when a different lead is opened — never overwrites a
+  // value the user already filled in.
+  useEffect(() => {
+    if (!editForm || !open) return;
+    const sn = (editForm.store_number || '').trim();
+    if (!sn) return;
+    if (!Array.isArray(storeCatalog) || storeCatalog.length === 0) return;
+    if (editForm.store_name && editForm.district) return;
+    const match = storeCatalog.find(s => String(s.store_number).trim() === String(sn));
+    if (!match) return;
+    setEditForm(prev => ({
+      ...prev,
+      store_name: prev.store_name || match.store_name || '',
+      district: prev.district || match.district || '',
+    }));
+  }, [editForm?.store_number, storeCatalog, lead?.id, open]);
+
   const handleSaveEdit = async () => {
     if (!editForm) return;
     if (!editForm.customer_name?.trim()) {
@@ -795,7 +816,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                   <Label className="text-xs text-muted-foreground mb-1.5 block">Store Number</Label>
                   <Input value={editForm.store_number} onChange={e => {
                     const v = e.target.value;
-                    const match = storeCatalog.find(s => String(s.store_number) === String(v).trim());
+                    const match = storeCatalog.find(s => String(s.store_number).trim() === String(v).trim());
                     setEditForm(p => ({
                       ...p,
                       store_number: v,
