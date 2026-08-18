@@ -300,10 +300,15 @@ Deno.serve(async (req) => {
         }
 
         // TEMPORARY FILTER: only ingest "Tub to Shower Conversion" leads for now.
+        // Normalize hyphens/spaces and accept any "tub to shower" wording, since the
+        // LLM sometimes returns "Tub to Shower" or "tub-to-shower Conversion" — both
+        // refer to the same project type the current intake filter is restricted to.
         const isTubToShower = (extracted.renovation_type || '')
-          .trim()
           .toLowerCase()
-          === 'tub to shower conversion';
+          .replace(/[-_]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .includes('tub to shower');
         if (!isTubToShower) {
           console.log(`Email "${subject}" renovation_type="${extracted.renovation_type}" is not Tub to Shower Conversion, skipping (current filter)`);
           results.push({ messageId, skipped: true, reason: 'filtered_out_renovation_type', renovation_type: extracted.renovation_type || null });
