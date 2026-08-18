@@ -21,6 +21,7 @@ import MaterialsNotReceivedDialog from '@/components/materialorders/MaterialsNot
 import POAuditLogPanel from '@/components/materialorders/POAuditLog';
 import HDOrderAttachments from '@/components/materialorders/HDOrderAttachments';
 import { useAuth } from '@/lib/AuthContext';
+import { PO_BRANDS } from '@/lib/poBrands';
 
 export default function MaterialOrderEdit() {
   const { id } = useParams();
@@ -130,7 +131,7 @@ export default function MaterialOrderEdit() {
 
       // Compute field-level diffs against the persisted snapshot
       const original = existingPO[0] || {};
-      const TRACKED_FIELDS = ['po_status', 'customer_name', 'customer_email', 'customer_phone',
+      const TRACKED_FIELDS = ['brand', 'po_status', 'customer_name', 'customer_email', 'customer_phone',
         'customer_address', 'delivery_date', 'delivery_time', 'buzz_code', 'notes',
         'total_amount', 'target_store_number', 'materials_arrived_date'];
       const fieldChanges = {};
@@ -539,6 +540,19 @@ export default function MaterialOrderEdit() {
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">Vendor Email</Label>
                 <Input type="email" value={po.vendor_email || ''} onChange={e => setPO(p => ({ ...p, vendor_email: e.target.value }))} placeholder="vendor@example.com" />
+              </div>
+            </div>
+
+            <div className="pt-4 border-t">
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Brand Logo on PO</Label>
+              <div className="flex items-center gap-3">
+                {Object.values(PO_BRANDS).map(br => (
+                  <button key={br.id} type="button" onClick={() => setPO(p => ({ ...p, brand: br.id }))}
+                    className={`flex items-center gap-2 px-3 py-2 rounded-lg border transition-all ${(po.brand || 'TriCoast') === br.id ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/40'}`}>
+                    <img src={br.logoUrl} alt={br.label} className="h-7 w-auto"/>
+                    <span className="text-xs font-medium">{br.label}</span>
+                  </button>
+                ))}
               </div>
             </div>
 

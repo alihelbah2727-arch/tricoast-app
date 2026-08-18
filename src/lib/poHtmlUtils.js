@@ -2,8 +2,11 @@
  * Generates the full PO HTML document for finished materials.
  * Used by both MaterialOrder (Send to Vendor) and PurchasingActionMenu (Send PO).
  */
-export function generateFinishedPOHtml(quote, items, storeInfo = null, deliveryType = 'Delivery', leadNumber = null, creatorName = null, vendorInfo = null) {
+import { getPOBrand, getPOBrandHeaderHtml } from '@/lib/poBrands';
+
+export function generateFinishedPOHtml(quote, items, storeInfo = null, deliveryType = 'Delivery', leadNumber = null, creatorName = null, vendorInfo = null, brand = 'TriCoast') {
   const totalAmount = items.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0);
+  const b = getPOBrand(brand);
 
   const itemsHtml = items.map((m, i) => `
     <tr style="background:${i % 2 === 0 ? '#ffffff' : '#f8f9fa'}">
@@ -21,20 +24,16 @@ export function generateFinishedPOHtml(quote, items, storeInfo = null, deliveryT
 <style>
   body { font-family: Arial, sans-serif; font-size: 12px; color: #1a1a2e; padding: 40px; margin: 0; }
   table { width: 100%; border-collapse: collapse; margin: 20px 0; }
-  th { background: #1B2A4A; color: white; text-align: left; padding: 8px 12px; font-size: 11px; font-weight: 600; }
+  th { background: ${b.darkHex}; color: white; text-align: left; padding: 8px 12px; font-size: 11px; font-weight: 600; }
   td { padding: 8px 12px; }
-  .total-row td { font-weight: 700; background: #1B2A4A; color: white; }
-  .header { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 16px; border-bottom: 3px solid #F26522; margin-bottom: 24px; }
+  .total-row td { font-weight: 700; background: ${b.darkHex}; color: white; }
+  .header { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 16px; border-bottom: 3px solid ${b.accent}; margin-bottom: 24px; }
 </style>
 </head>
 <body>
 <div class="header">
   <div>
-    <div style="font-size:22px;font-weight:800;color:#1B2A4A"><span style="color:#F26522">Tri Coast</span> Renovations</div>
-    <div style="font-size:11px;color:#555;margin-top:2px">4 Abacus Rd, Brampton, Unit 10, Ontario L6T 5J6, CA</div>
-    <div style="font-size:11px;color:#555">+1 (888) 510-7366</div>
-    <div style="font-size:11px;color:#888;margin-top:4px">Finished Materials PO</div>
-    <div style="font-size:11px;font-weight:700;color:${deliveryType === 'Pickup' ? '#1B2A4A' : '#F26522'};margin-top:4px">${deliveryType === 'Pickup' ? '📦 Pickup' : '🚚 Delivery'}</div>
+    ${getPOBrandHeaderHtml(brand, { poTypeLabel: 'Finished Materials PO', deliveryType })}
   </div>
   <div style="text-align:right">
     <div style="font-size:12px;font-weight:600">${quote.quote_number || ''}</div>
@@ -42,10 +41,10 @@ export function generateFinishedPOHtml(quote, items, storeInfo = null, deliveryT
     <div style="font-size:11px;color:#666">${quote.customer_name || ''}</div>
     ${quote.customer_address ? `<div style="font-size:11px;color:#666">${quote.customer_address}</div>` : ''}
     ${creatorName ? `<div style="font-size:11px;color:#666">Created by: ${creatorName}</div>` : ''}
-    <div style="font-size:11px;color:#F26522;font-weight:600;margin-top:4px">PO Store: ${storeInfo ? `#${storeInfo.store_number} — ${storeInfo.store_name}${storeInfo.district ? ` (${storeInfo.district})` : ''}` : '#____________'}</div>
+    <div style="font-size:11px;color:${b.accent};font-weight:600;margin-top:4px">PO Store: ${storeInfo ? `#${storeInfo.store_number} — ${storeInfo.store_name}${storeInfo.district ? ` (${storeInfo.district})` : ''}` : '#____________'}</div>
     ${vendorInfo ? `
     <div style="font-size:11px;color:#666;margin-top:8px;padding-top:6px;border-top:1px solid #eee;text-align:left">
-      ${vendorInfo.name ? `<div style="font-weight:600;color:#1B2A4A">Vendor: ${vendorInfo.name}</div>` : ''}
+      ${vendorInfo.name ? `<div style="font-weight:600;color:${b.darkHex}">Vendor: ${vendorInfo.name}</div>` : ''}
       ${vendorInfo.address ? `<div>${vendorInfo.address}</div>` : ''}
       ${vendorInfo.contact_person ? `<div>Attn: ${vendorInfo.contact_person}</div>` : ''}
       ${vendorInfo.phone ? `<div>${vendorInfo.phone}</div>` : ''}

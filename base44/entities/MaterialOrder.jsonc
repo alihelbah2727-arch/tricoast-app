@@ -38,6 +38,15 @@
       "type": "string",
       "description": "Customer shipping address"
     },
+    "brand": {
+      "type": "string",
+      "enum": [
+        "TriCoast",
+        "Cerastone"
+      ],
+      "default": "TriCoast",
+      "description": "Brand whose logo + header appear on generated standalone POs. Defaults to TriCoast."
+    },
     "status": {
       "type": "string",
       "enum": [

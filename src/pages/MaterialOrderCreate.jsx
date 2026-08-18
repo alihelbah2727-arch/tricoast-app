@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import { formatCurrency } from '@/lib/quoteUtils';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
 import VendorFormDialog from '@/components/vendors/VendorFormDialog';
+import { PO_BRANDS } from '@/lib/poBrands';
 
 function MaterialRow({ m, idx, updateMaterial, removeMaterial }) {
   return (
@@ -116,6 +117,7 @@ export default function MaterialOrderCreate() {
     customer_email: '',
     customer_phone: '',
     customer_address: '',
+    brand: 'TriCoast',
     status: 'Incomplete',
     order_date: new Date().toISOString().split('T')[0],
     delivery_date: '',
@@ -362,6 +364,19 @@ export default function MaterialOrderCreate() {
                 ))}
               </SelectContent>
             </Select>
+          </div>
+        </div>
+
+        <div className="pt-4 border-t">
+          <Label className="text-xs text-muted-foreground mb-1.5 block">Brand Logo on PO</Label>
+          <div className="flex items-center gap-3">
+            {Object.values(PO_BRANDS).map(br => (
+              <button key={br.id} type="button" onClick={() => setPO(p => ({ ...p, brand: br.id }))}
+                className={`flex items-center gap-2 px-3 py-2 rounded-lg border transition-all ${po.brand === br.id ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/40'}`}>
+                <img src={br.logoUrl} alt={br.label} className="h-7 w-auto"/>
+                <span className="text-xs font-medium">{br.label}</span>
+              </button>
+            ))}
           </div>
         </div>
 
