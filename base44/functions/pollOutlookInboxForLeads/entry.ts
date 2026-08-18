@@ -29,8 +29,9 @@ export default async function(req: Request): Promise<Response> {
       return Response.json({ error: 'Outlook shared connector not authorized — the builder must consent the Outlook connector.' }, { status: 500 });
     }
 
-    // Look back ~15 min to cover any scheduling jitter; only unread messages.
-    const since = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+    // Look back ~60 min to cover scheduling jitter and connector/refresh outages
+    // without dropping lead emails that arrived during a gap. Only unread messages.
+    const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
     const query = [
       '$top=25',
       '$orderby=receivedDateTime desc',
