@@ -75,6 +75,16 @@
       "type": "string",
       "description": "Name of the sales rep this lead is assigned to"
     },
+    "assigned_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp of when this lead was last assigned to a rep (set on auto-intake and on manual reassign)."
+    },
+    "assignment_email_sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp of when the rep was last emailed a notification about this lead assignment. When present, the Lead Intake tab shows a green 'Sent' badge."
+    },
     "coverage_rep_email": {
       "type": "string",
       "description": "Temporarily covering rep while the original assigned rep is on leave. Cleared automatically after coverage_end_date."

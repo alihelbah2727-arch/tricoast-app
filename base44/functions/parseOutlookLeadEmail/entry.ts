@@ -469,6 +469,7 @@ Deno.serve(async (req) => {
           date_lead_captured: new Date().toISOString().split('T')[0],
           assigned_to_email: assignedEmail,
           assigned_to_name: assignedName,
+          assigned_at: assignedEmail ? new Date().toISOString() : null,
         };
 
         const newLead = await base44.asServiceRole.entities.Lead.create(leadData);
@@ -510,6 +511,13 @@ ${isRepeatCustomer ? `<p style="border-left: 4px solid #ea580c; padding: 12px 16
               `.trim(),
             });
             console.log(`Assignment email sent to ${assignedEmail}`);
+            try {
+              await base44.asServiceRole.entities.Lead.update(newLead.id, {
+                assignment_email_sent_at: new Date().toISOString(),
+              });
+            } catch (markErr) {
+              console.log('Failed to mark assignment_email_sent_at:', markErr.message);
+            }
             try {
               await base44.asServiceRole.entities.EmailLog.create({
                 type: 'general',

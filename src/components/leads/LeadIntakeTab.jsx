@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Inbox, Search, UserCircle2, ExternalLink } from 'lucide-react';
+import { Inbox, Search, UserCircle2, ExternalLink, Mail, MailCheck } from 'lucide-react';
 import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
 
 const STATUS_TONE = {
@@ -131,9 +131,31 @@ export default function LeadIntakeTab() {
                     {l.assigned_to_email ? (
                       <div className="flex items-center gap-2">
                         <UserCircle2 className="w-4 h-4 text-primary shrink-0" />
-                        <div>
-                          <div className="font-medium text-foreground">{l.assigned_to_name || l.assigned_to_email}</div>
+                        <div className="min-w-0">
+                          <div className="font-medium text-foreground inline-flex items-center gap-1.5">
+                            {l.assigned_to_name || l.assigned_to_email}
+                            {l.assignment_email_sent_at ? (
+                              <span
+                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700"
+                                title={`Rep notified ${new Date(l.assignment_email_sent_at).toLocaleString()}`}
+                              >
+                                <MailCheck className="w-2.5 h-2.5" /> Sent
+                              </span>
+                            ) : (
+                              <span
+                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700"
+                                title="Rep has not yet been emailed about this lead"
+                              >
+                                <Mail className="w-2.5 h-2.5" /> Pending
+                              </span>
+                            )}
+                          </div>
                           <div className="text-xs text-muted-foreground">{l.assigned_to_name ? l.assigned_to_email : ''}</div>
+                          {l.assigned_at && (
+                            <div className="text-[11px] text-muted-foreground/80">
+                              Assigned {new Date(l.assigned_at).toLocaleString([], { dateStyle: 'MMM d, yyyy', timeStyle: 'short' })}
+                            </div>
+                          )}
                         </div>
                       </div>
                     ) : (

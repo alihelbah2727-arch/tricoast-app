@@ -85,6 +85,16 @@ Deno.serve(async (req) => {
     }
 
     const assignedName = assigned_to_name || lead.assigned_to_name || newRepEmail;
+
+    // Mark when the rep received this assignment (used for the Lead Intake badge + timestamp).
+    try {
+      await base44.asServiceRole.entities.Lead.update(lead_id, {
+        assigned_at: new Date().toISOString(),
+      });
+    } catch (e) {
+      console.log('Failed to mark assigned_at:', (e as Error).message);
+    }
+
     const ccEmails = await getNotificationCCEmails(base44);
     const cc = Array.from(new Set([
       ...(assigned_by_email ? [assigned_by_email] : []),
@@ -122,6 +132,13 @@ Deno.serve(async (req) => {
         bodyHtml,
         replyTo: assigned_by_email || undefined,
       });
+      try {
+        await base44.asServiceRole.entities.Lead.update(lead_id, {
+          assignment_email_sent_at: new Date().toISOString(),
+        });
+      } catch (markErr) {
+        console.log('Failed to mark assignment_email_sent_at:', (markErr as Error).message);
+      }
       try {
         await base44.asServiceRole.entities.EmailLog.create({
           type: 'general',
