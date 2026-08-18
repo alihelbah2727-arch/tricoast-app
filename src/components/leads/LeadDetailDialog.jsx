@@ -127,6 +127,22 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
       await base44.entities.Lead.update(lead.id, payload);
       onLeadUpdate();
       toast.success('Lead info updated');
+
+      // If the assigned rep changed to a different person, notify the new rep.
+      const prevAssignee = (lead.assigned_to_email || '').trim().toLowerCase();
+      const newAssignee = (editForm.assigned_to_email || '').trim().toLowerCase();
+      if (newAssignee && newAssignee !== prevAssignee) {
+        try {
+          await base44.functions.invoke('notifyLeadReassigned', {
+            lead_id: lead.id,
+            assigned_to_email: editForm.assigned_to_email,
+            assigned_to_name: repUser?.full_name || repUser?.email || '',
+            assigned_by_email: currentUser?.email || '',
+          });
+        } catch (notifyErr) {
+          console.warn('notifyLeadReassigned failed:', notifyErr?.message || notifyErr);
+        }
+      }
     } catch (err) {
       toast.error('Could not update lead: ' + (err?.message || err));
     } finally {
