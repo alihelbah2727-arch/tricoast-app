@@ -425,7 +425,7 @@ export default function SchedulingDashboard() {
 
   const { data: quoteReports = [] } = useQuery({
     queryKey: ['scheduling-quote-reports'],
-    queryFn: () => base44.entities.QuoteReport.list(null, 1000),
+    queryFn: () => base44.entities.QuoteReport.list(null, 3000),
     // Defer until quotes have loaded so the dashboard's initial mount fires
     // a single read (quotes) instead of three simultaneous ones, which was
     // the main trigger for "Rate limit exceeded" on this page.
