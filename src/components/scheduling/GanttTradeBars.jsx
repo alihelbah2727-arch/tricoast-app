@@ -147,6 +147,54 @@ export default function GanttTradeBars({
     }
   };
 
+  // Cycle guard: returns true if `startId` already (transitively) depends on `targetId`,
+  // which would make adding targetId as a predecessor of startId create a cycle.
+  const wouldCreateCycle = (tasks, startId, targetId) => {
+    if (startId === targetId) return true;
+    const depsOf = {};
+    tasks.forEach(t => { depsOf[t.task_id] = t.depends_on || []; });
+    const seen = new Set();
+    const queue = [startId];
+    while (queue.length) {
+      const cur = queue.shift();
+      if (cur === targetId) return true;
+      if (seen.has(cur)) continue;
+      seen.add(cur);
+      (depsOf[cur] || []).forEach(d => queue.push(d));
+    }
+    return false;
+  };
+
+  const handleToggleDependency = async (taskId, predTaskId) => {
+    const task = rawTasks.find(t => t.task_id === taskId);
+    if (!task) return;
+    const current = task.depends_on || [];
+    const has = current.includes(predTaskId);
+    // prevent self-reference & cycles when adding
+    if (!has && wouldCreateCycle(rawTasks, predTaskId, taskId)) {
+      toast.error('Cannot add — that would create a circular dependency');
+      return;
+    }
+    const next = has ? current.filter(x => x !== predTaskId) : [...current, predTaskId];
+    try {
+      await base44.entities.ScheduleTask.update(task.id, { depends_on: next });
+      const updatedRaw = rawTasks.map(t => t.task_id === taskId ? { ...t, depends_on: next } : t);
+      const rescheduled = rescheduleDownstream(updatedRaw, taskId);
+      const changed = [];
+      rescheduled.forEach(t => {
+        const orig = rawTasks.find(o => o.task_id === t.task_id);
+        if (orig && (t.start_date !== orig.start_date || t.end_date !== orig.end_date)) {
+          changed.push({ id: orig.id, start_date: t.start_date, end_date: t.end_date });
+        }
+      });
+      if (changed.length) await base44.entities.ScheduleTask.bulkUpdate(changed);
+      queryClient.invalidateQueries({ queryKey: ['gantt-schedule-tasks'] });
+      toast.success(has ? 'Predecessor removed' : 'Predecessor linked — schedule updated');
+    } catch {
+      toast.error('Failed to update dependency');
+    }
+  };
+
   return (
     <div ref={containerRef} className="relative space-y-1 px-0.5">
       <GanttDependencies trades={trades} windowStart={windowStart} daysVisible={daysVisible} />
@@ -186,10 +234,14 @@ export default function GanttTradeBars({
               taskName={tr.name || tr.trade}
               taskEntityId={tr.taskId ? (rawTasks.find(t => t.task_id === tr.taskId)?.id) : null}
               templateId={tr.taskId ? (rawTasks.find(t => t.task_id === tr.taskId)?.template_id) : null}
+              currentTaskId={tr.taskId}
               taskStatus={tr.status || 'Not Started'}
+              allTasks={rawTasks}
+              dependsOn={tr.dependsOn}
               onDeleteTask={handleDeleteTask}
               onDeleteTemplate={handleDeleteTemplate}
               onUpdateStatus={handleUpdateStatus}
+              onToggleDependency={handleToggleDependency}
               onPointerDown={canEdit && tr.taskId ? (e) => startDrag(e, tr) : undefined}
             >
               {label}
