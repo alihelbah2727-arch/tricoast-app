@@ -17,7 +17,6 @@ const NAV_GROUPS = [
   { type: 'link', path: '/', label: 'Dashboard', icon: LayoutDashboard },
   { type: 'link', path: '/master-calendar', label: 'Calendar', icon: CalendarDays, masterCalendar: true },
   { type: 'link', path: '/sales', label: 'Sales', icon: UserCheck },
-  { type: 'link', path: '/reassignment-tool', label: 'Reassignment', icon: UserX, adminOrSalesManager: true },
   {
     type: 'dropdown', label: 'Operations', icon: PackageSearch,
     schedulingOrPOOrAdmin: true, hideFromSalesRep: true,
@@ -34,6 +33,7 @@ const NAV_GROUPS = [
     type: 'dropdown', label: 'Admin', icon: Settings, adminOnly: true,
     items: [
       { path: '/users', label: 'Users', icon: Users },
+      { path: '/reassignment-tool', label: 'Reassignment Tool', icon: UserX },
       { path: '/support-tickets', label: 'Support Tickets', icon: Headphones },
       { path: '/email-logs', label: 'Email Logs', icon: Mail },
       { path: '/settings', label: 'Settings', icon: Settings },
@@ -129,7 +129,7 @@ export default function Layout() {
     if ((isContractor || isSubcontractor) && item.path && !['/contractor-dashboard', '/profile', '/support'].includes(item.path)) return false;
     if (isFinance && item.path && !['/', '/finance', '/contractor-report', '/subcontractors', '/vendors', '/operations', '/profile', '/reporting', '/support', '/payment-summary', '/payment-alerts', '/payment-holds', '/signed-contracts', '/overdue-payments', '/subcontractor-payments', '/invoice-reconciliation', '/receipts', '/po-tracking', '/email-logs', '/system-docs', '/hr'].includes(item.path)) return false;
     if (isDataAdmin && item.path && !['/subcontractors', '/vendors', '/leads', '/customers', '/hr', '/profile', '/operations', '/support', '/rough-materials-advisor', '/quote-engagement', '/scheduling', '/lead-automation', '/'].includes(item.path)) return false;
-    if (isSalesManager && item.path && !['/sales', '/leads', '/customers', '/quotes', '/quote-engagement', '/sales-reps', '/sales-manager', '/approvals', '/profile', '/support', '/email-logs', '/', '/reassignment-tool'].includes(item.path)) return false;
+    if (isSalesManager && item.path && !['/sales', '/leads', '/customers', '/quotes', '/quote-engagement', '/sales-reps', '/sales-manager', '/approvals', '/profile', '/support', '/email-logs', '/'].includes(item.path)) return false;
     if (isUser && !isSalesManager && !isContractor && !isSubcontractor && item.path && !['/', '/sales', '/leads', '/customers', '/quotes', '/profile', '/support', '/email-logs'].includes(item.path)) return false;
     return true;
   };

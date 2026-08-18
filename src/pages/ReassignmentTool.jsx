@@ -1,11 +1,10 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
-import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
   AlertTriangle, RefreshCw, Loader2, Search, ArrowRight,
-  Users, FileText, UserX, CheckCircle2, ShieldCheck,
+  Users, FileText, UserX, CheckCircle2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -36,8 +35,6 @@ function StatusPills({ counts }) {
 }
 
 export default function ReassignmentTool() {
-  const { user } = useAuth();
-  const canReassign = user?.role === 'admin' || user?.role === 'sales_manager';
   const [loading, setLoading] = useState(true);
   const [quotes, setQuotes] = useState([]);
   const [leads, setLeads] = useState([]);
@@ -49,14 +46,14 @@ export default function ReassignmentTool() {
   const loadAll = async () => {
     setLoading(true);
     try {
-      const [q, l, userRes] = await Promise.all([
+      const [q, l, u] = await Promise.all([
         base44.entities.Quote.list('-updated_date', 5000),
         base44.entities.Lead.list('-updated_date', 5000),
-        base44.functions.invoke('listAllUsers'),
+        base44.entities.User.list(),
       ]);
       setQuotes(q);
       setLeads(l);
-      setUsers(userRes?.data?.users || userRes?.users || []);
+      setUsers(u);
     } catch (e) {
       toast.error('Failed to load records');
     } finally {
@@ -143,18 +140,6 @@ export default function ReassignmentTool() {
       setBusyFor(null);
     }
   };
-
-  if (!canReassign) {
-    return (
-      <div className="rounded-xl border bg-card p-10 text-center max-w-xl mx-auto mt-10">
-        <ShieldCheck className="w-8 h-8 mx-auto text-muted-foreground mb-3" />
-        <p className="font-semibold">Admins & Sales Managers only</p>
-        <p className="text-sm text-muted-foreground mt-1">
-          Reassigning jobs from departed employees requires an Admin or Sales Manager account.
-        </p>
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-5">
