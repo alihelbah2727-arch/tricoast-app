@@ -247,6 +247,9 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
   const { data: scopeLineItems = [], refetch: refetchScopeLineItems, error: scopeLineItemsError } = useQuery({
     queryKey: ['scopeLineItems', quote?.id],
     queryFn: () => quote?.id ? base44.entities.ScopeLineItem.filter({ quote_id: quote.id }) : Promise.resolve([]),
+    // Force a fresh attempt each time the panel mounts so a transient rate-limit
+    // blip from a previous open doesn't leave the scope list stuck empty.
+    refetchOnMount: 'always',
   });
 
   const { data: scopeReviews = [] } = useQuery({

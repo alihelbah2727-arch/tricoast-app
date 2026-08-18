@@ -165,10 +165,14 @@ function CostBreakdown({ quote, services = [] }) {
 function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, autoOpenSchedule, isScheduling }) {
   const queryClient = useQueryClient();
 
-  const { data: services = [], error: servicesError } = useQuery({
+  const { data: services = [], error: servicesError, refetch: refetchServices } = useQuery({
     queryKey: ['scope-services', quote.id],
     queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: quote.id }),
     staleTime: 30000,
+    // A transient rate-limit/network blip can leave the previous fetch failed and
+    // cached; force a fresh attempt every time the slide panel reopens so the
+    // "Scope items failed to load" banner self-clears on the next open.
+    refetchOnMount: 'always',
   });
 
   const mergedFromIds = quote.merged_from_quote_ids || [];
@@ -199,6 +203,9 @@ function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, auto
         onServicesSaved={() => {
           queryClient.invalidateQueries({ queryKey: ['serviceLines', quote.id] });
           queryClient.invalidateQueries({ queryKey: ['scope-services', quote.id] });
+          // Force an immediate refetch so the Retry button's success is visible
+          // even when the previous result is still inside its staleTime window.
+          refetchServices();
         }}
         onQuoteUpdate={async (data) => {
           await base44.entities.Quote.update(quote.id, data);
