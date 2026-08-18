@@ -153,7 +153,7 @@ export default function LeadIntakeTab() {
                           <div className="text-xs text-muted-foreground">{l.assigned_to_name ? l.assigned_to_email : ''}</div>
                           {l.assigned_at && (
                             <div className="text-[11px] text-muted-foreground/80">
-                              Assigned {new Date(l.assigned_at).toLocaleString([], { dateStyle: 'MMM d, yyyy', timeStyle: 'short' })}
+                              Assigned {new Date(l.assigned_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
                             </div>
                           )}
                         </div>
