@@ -685,11 +685,9 @@ Email: admin@tricoastrenos.com<br/>
       label: 'Contact Customer — Confirmed Start Date',
       isCall: true,
       done: confirmedDone,
-      lockedBy: !tentativeDone
-        ? 'Complete "Contact Customer — Tentative Start Date" first'
-        : !materialsComplete
-          ? 'Materials must be marked complete / arrived on-site before booking a confirmed start date'
-          : null,
+      lockedBy: !materialsComplete
+        ? 'Materials must be marked complete / arrived on-site before booking a confirmed start date'
+        : null,
       send: async () => {
         if (!materialsComplete) {
           toast.error('Cannot book a confirmed start date — material list is not marked complete.');
