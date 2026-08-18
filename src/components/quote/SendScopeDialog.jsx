@@ -115,7 +115,11 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
     const mainHtml = getScopeHtml();
     const extraHtmlParts = Object.entries(extraTrades).map(([extraTrade, modeCfg]) => {
       if (!getExtraScopeHtml) return '';
-      return getExtraScopeHtml(extraTrade, modeCfg);
+      // When the main scope hides line amounts, hide them on the appended
+      // other-trade scopes too — otherwise per-line totals leak to the
+      // contractor even though the main scope was sent without them.
+      const effectiveCfg = showLineAmounts ? modeCfg : { ...modeCfg, showLineAmounts: false };
+      return getExtraScopeHtml(extraTrade, effectiveCfg);
     });
     // Combine: wrap each in a page-break div, join together
     if (extraHtmlParts.length === 0) return mainHtml;
