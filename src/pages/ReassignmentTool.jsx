@@ -42,6 +42,9 @@ export default function ReassignmentTool() {
   const [search, setSearch] = useState('');
   const [busyFor, setBusyFor] = useState(null);
   const [targets, setTargets] = useState({}); // orphan email -> selected userId
+  const [expanded, setExpanded] = useState({}); // orphan email -> bool (split view open)
+  const [rowTargets, setRowTargets] = useState({}); // `${entity}|${id}` -> selected userId
+  const [busyRow, setBusyRow] = useState(null);
 
   const loadAll = async () => {
     setLoading(true);
@@ -138,6 +141,39 @@ export default function ReassignmentTool() {
       toast.error('Reassign failed: ' + (e.message || 'unknown error'));
     } finally {
       setBusyFor(null);
+    }
+  };
+
+  const orphanQuotes = (email) => quotes.filter(q => (q.sales_rep_email || '').toLowerCase().trim() === email);
+  const orphanLeads = (email) => leads.filter(l => (l.assigned_to_email || '').toLowerCase().trim() === email);
+
+  // Reassign a single quote or lead to a different rep — lets admins split
+  // a departed rep's jobs across multiple people instead of one bulk move.
+  const applyRow = async (entity, rec) => {
+    const key = `${entity}|${rec.id}`;
+    const targetId = rowTargets[key];
+    const target = liveReps.find(u => u.id === targetId);
+    if (!target) { toast.error('Pick a target staff member first'); return; }
+    const tEmail = (target.email || '').toLowerCase().trim();
+    const tName = target.full_name || target.email;
+    setBusyRow(key);
+    try {
+      if (entity === 'quote') {
+        await base44.entities.Quote.update(rec.id, { sales_rep_email: tEmail, sales_rep_name: tName });
+      } else {
+        await base44.entities.Lead.update(rec.id, {
+          assigned_to_email: tEmail,
+          assigned_to_name: tName,
+          assigned_at: new Date().toISOString(),
+        });
+      }
+      toast.success(`Reassigned ${entity} to ${tName}`);
+      setRowTargets(prev => { const n = { ...prev }; delete n[key]; return n; });
+      await loadAll();
+    } catch (e) {
+      toast.error('Reassign failed: ' + (e.message || 'unknown error'));
+    } finally {
+      setBusyRow(null);
     }
   };
 
@@ -239,10 +275,112 @@ export default function ReassignmentTool() {
                     {busyFor === orph.email
                       ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
                       : <ArrowRight className="w-3.5 h-3.5" />}
-                    Reassign
+                    Reassign all
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="gap-1.5"
+                    onClick={() => setExpanded(prev => ({ ...prev, [orph.email]: !prev[orph.email] }))}
+                  >
+                    {expanded[orph.email] ? 'Collapse' : 'Split…'}
                   </Button>
                 </div>
               </div>
+
+              {expanded[orph.email] && (
+                <div className="border-t bg-muted/30 p-4 space-y-4">
+                  <div className="text-xs text-muted-foreground">
+                    Split this rep's jobs across different staff — pick a target for each row, then Apply.
+                  </div>
+
+                  {orphanQuotes(orph.email).length > 0 && (
+                    <div>
+                      <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-2">
+                        Quotes · {orphanQuotes(orph.email).length}
+                      </p>
+                      <div className="space-y-1.5">
+                        {orphanQuotes(orph.email).map(q => {
+                          const key = `quote|${q.id}`;
+                          return (
+                            <div key={q.id} className="flex items-center gap-2 bg-card border rounded-md px-2 py-1.5">
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium truncate">{q.customer_name || q.quote_number || q.id}</p>
+                                <p className="text-[11px] text-muted-foreground">{q.quote_number || '—'} · {q.status || '—'}</p>
+                              </div>
+                              <select
+                                className="h-8 text-xs border border-input rounded-md px-2 bg-transparent max-w-[200px] focus:outline-none focus:ring-1 focus:ring-ring"
+                                value={rowTargets[key] || ''}
+                                onChange={e => setRowTargets(prev => ({ ...prev, [key]: e.target.value }))}
+                              >
+                                <option value="">Assign to…</option>
+                                {liveReps.map(u => (
+                                  <option key={u.id} value={u.id}>{u.full_name || u.email}</option>
+                                ))}
+                              </select>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-8 px-2 text-xs"
+                                onClick={() => applyRow('quote', q)}
+                                disabled={busyRow === key || !rowTargets[key]}
+                              >
+                                {busyRow === key ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Apply'}
+                              </Button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {orphanLeads(orph.email).length > 0 && (
+                    <div>
+                      <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-2">
+                        Leads · {orphanLeads(orph.email).length}
+                      </p>
+                      <div className="space-y-1.5">
+                        {orphanLeads(orph.email).map(l => {
+                          const key = `lead|${l.id}`;
+                          return (
+                            <div key={l.id} className="flex items-center gap-2 bg-card border rounded-md px-2 py-1.5">
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium truncate">{l.customer_name || l.id}</p>
+                                <p className="text-[11px] text-muted-foreground">
+                                  Lead #{l.lead_number || '—'} · {l.renovation_type || '—'} · {l.status || '—'}
+                                </p>
+                              </div>
+                              <select
+                                className="h-8 text-xs border border-input rounded-md px-2 bg-transparent max-w-[200px] focus:outline-none focus:ring-1 focus:ring-ring"
+                                value={rowTargets[key] || ''}
+                                onChange={e => setRowTargets(prev => ({ ...prev, [key]: e.target.value }))}
+                              >
+                                <option value="">Assign to…</option>
+                                {liveReps.map(u => (
+                                  <option key={u.id} value={u.id}>{u.full_name || u.email}</option>
+                                ))}
+                              </select>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-8 px-2 text-xs"
+                                onClick={() => applyRow('lead', l)}
+                                disabled={busyRow === key || !rowTargets[key]}
+                              >
+                                {busyRow === key ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Apply'}
+                              </Button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {orphanQuotes(orph.email).length === 0 && orphanLeads(orph.email).length === 0 && (
+                    <p className="text-xs text-muted-foreground">No jobs for this rep.</p>
+                  )}
+                </div>
+              )}
             </div>
           ))}
         </div>
