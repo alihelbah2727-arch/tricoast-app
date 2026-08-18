@@ -206,11 +206,6 @@ export default function MaterialOrderCreate() {
       const created = await base44.entities.MaterialOrder.create(data);
       return created.id;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
-      toast.success('Purchase order created');
-      navigate('/material-orders');
-    },
   });
 
   const handleSave = async () => {
@@ -248,6 +243,10 @@ export default function MaterialOrderCreate() {
 
       queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
       queryClient.invalidateQueries({ queryKey: ['allMaterials'] });
+      queryClient.invalidateQueries({ queryKey: ['standalonePOLineItems'] });
+      queryClient.invalidateQueries({ queryKey: ['poMaterials'] });
+      toast.success('Purchase order created');
+      navigate('/material-orders');
     } catch (error) {
       toast.error('Failed to create purchase order');
     } finally {
