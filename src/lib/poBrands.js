@@ -25,7 +25,7 @@ export const PO_BRANDS = {
     darkHex: '#2A2A2A',
     accent: '#8A6D3B',
     logoUrl:
-      'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/71ed4e0a4_generated_image.png',
+      'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/a90bb64ed_image.png',
     address: '4 Abacus Rd, Brampton, Unit 10, Ontario L6T 5J6, CA',
     phone: '+1 (888) 510-7366',
   },
