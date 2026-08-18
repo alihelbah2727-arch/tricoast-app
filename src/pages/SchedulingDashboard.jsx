@@ -424,7 +424,7 @@ export default function SchedulingDashboard() {
   };
 
   const { data: quoteReports = [] } = useQuery({
-    queryKey: ['scheduling-quote-reports'],
+    queryKey: ['scheduling-quote-reports', 'v2-3000'],
     queryFn: () => base44.entities.QuoteReport.list(null, 3000),
     // Defer until quotes have loaded so the dashboard's initial mount fires
     // a single read (quotes) instead of three simultaneous ones, which was
