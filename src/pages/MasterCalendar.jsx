@@ -11,7 +11,8 @@ import {
 } from '@/components/ui/select';
 import {
   ChevronLeft, ChevronRight, CalendarDays, Clock, Truck, CreditCard,
-  HardHat, FileText, PhoneCall, AlertCircle, RefreshCw, Search, X, Users, Plus
+  HardHat, FileText, PhoneCall, AlertCircle, RefreshCw, Search, X, Users, Plus,
+  Package, CalendarClock
 } from 'lucide-react';
 import QuickAddDialog from '@/components/calendar/QuickAddDialog';
 import {
@@ -31,10 +32,12 @@ const EVENT_TYPES = {
   material_eta:      { label: 'Material ETA',       dot: 'bg-orange-500',   chip: 'bg-orange-50 text-orange-700', icon: Truck },
   po_sent:           { label: 'PO Sent',           dot: 'bg-slate-500',    chip: 'bg-slate-100 text-slate-700',  icon: FileText },
   follow_up:         { label: 'Follow-up',         dot: 'bg-indigo-500',   chip: 'bg-indigo-50 text-indigo-700', icon: PhoneCall },
+  delivery_date:     { label: 'Delivery Date',     dot: 'bg-cyan-500',     chip: 'bg-cyan-50 text-cyan-700',     icon: Package },
+  tentative_date:    { label: 'Tentative Date',    dot: 'bg-fuchsia-500',  chip: 'bg-fuchsia-50 text-fuchsia-700', icon: CalendarClock },
 };
 
 // Event types that can be dragged on the calendar grid to reschedule
-const DRAGGABLE_TYPES = new Set(['job_start', 'trade_start', 'material_eta', 'site_visit', 'follow_up']);
+const DRAGGABLE_TYPES = new Set(['job_start', 'trade_start', 'material_eta', 'site_visit', 'follow_up', 'delivery_date', 'tentative_date']);
 
 function asDate(v) {
   if (!v || typeof v !== 'string') return null;
@@ -124,10 +127,16 @@ export default function MasterCalendar() {
     data.quotes.forEach(q => {
       const ctxQ = { customer: q.customer_name || q.quote_number || '', rep: q.sales_rep_name || '', region: q.region || '', reno: q.renovation_type || '' };
       push(q.job_start_date, 'job_start', `Job Start — ${q.customer_name || q.quote_number}`, q.renovation_type, `/quote/${q.id}`, { kind: 'quote', id: q.id, field: 'job_start_date' }, ctxQ);
+      push(q.customer_delivery_date, 'delivery_date', `Delivery Date — ${q.customer_name || q.quote_number}`, q.renovation_type, `/quote/${q.id}`, { kind: 'quote', id: q.id, field: 'customer_delivery_date' }, ctxQ);
       if (q.trade_start_dates && typeof q.trade_start_dates === 'object') {
         Object.entries(q.trade_start_dates).forEach(([trade, dt]) => {
           const td = typeof dt === 'object' ? (dt?.date ?? null) : dt;
-          push(td, 'trade_start', `${q.customer_name || q.quote_number} — ${trade} Start`, q.quote_number, `/quote/${q.id}`, { kind: 'quote', id: q.id, field: 'trade_start_dates', trade }, ctxQ);
+          const isTentative = typeof dt === 'object' ? (dt?.type === 'tentative') : true;
+          if (isTentative) {
+            push(td, 'tentative_date', `Tentative Start — ${q.customer_name || q.quote_number} — ${trade}`, q.quote_number, `/quote/${q.id}`, { kind: 'quote', id: q.id, field: 'trade_start_dates', trade }, ctxQ);
+          } else {
+            push(td, 'trade_start', `${q.customer_name || q.quote_number} — ${trade} Start`, q.quote_number, `/quote/${q.id}`, { kind: 'quote', id: q.id, field: 'trade_start_dates', trade }, ctxQ);
+          }
         });
       }
     });
