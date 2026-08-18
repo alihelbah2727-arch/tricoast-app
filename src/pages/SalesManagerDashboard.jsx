@@ -105,37 +105,22 @@ export default function SalesManagerDashboard() {
     enabled: isAdmin,
   });
 
-  // Lookup the signed-in sales manager's Employee record to determine the
-  // region they manage. We expose it as an array (`managerRegions`) so the
-  // existing `.includes()` filter logic keeps working, and so admins/finance
-  // remain unscoped (empty array → no filtering).
-  const { data: managerEmployee } = useQuery({
-    queryKey: ['sales-mgr-employee', user?.email],
-    queryFn: () => base44.entities.Employee.filter({ email: user.email }),
-    enabled: !!user?.email && user?.role === 'sales_manager',
-    staleTime: 300000,
-    select: data => data?.[0] || null,
-  });
-  const managerRegions = useMemo(
-    () => user?.role === 'sales_manager' && managerEmployee?.region ? [managerEmployee.region] : [],
-    [user, managerEmployee]
-  );
-  const isSalesManagerWithRegions = user?.role === 'sales_manager' && managerRegions.length > 0;
+  const isSalesManagerWithRegions = user?.role === 'sales_manager' && user?.managed_regions?.length > 0;
 
   const salesReps = useMemo(() => {
     return allUsers.filter(u => {
       if (!['user', 'sales_manager'].includes(u.role)) return false;
-      if (isSalesManagerWithRegions && !managerRegions.includes(u.region)) return false;
+      if (isSalesManagerWithRegions && !user.managed_regions.includes(u.region)) return false;
       return true;
     });
-  }, [allUsers, managerRegions, isSalesManagerWithRegions]);
+  }, [allUsers, user, isSalesManagerWithRegions]);
 
   const regions = useMemo(() => {
     const set = new Set();
-    leads.forEach(l => l.region && (!isSalesManagerWithRegions || managerRegions.includes(l.region)) && set.add(l.region));
-    quotes.forEach(q => q.region && (!isSalesManagerWithRegions || managerRegions.includes(q.region)) && set.add(q.region));
+    leads.forEach(l => l.region && (!isSalesManagerWithRegions || user.managed_regions.includes(l.region)) && set.add(l.region));
+    quotes.forEach(q => q.region && (!isSalesManagerWithRegions || user.managed_regions.includes(q.region)) && set.add(q.region));
     return [...set].sort();
-  }, [leads, quotes, isSalesManagerWithRegions, managerRegions]);
+  }, [leads, quotes, isSalesManagerWithRegions, user]);
 
   const districts = useMemo(() => {
     const set = new Set();
@@ -153,7 +138,7 @@ export default function SalesManagerDashboard() {
 
   const { start: filterStart, end: filterEnd } = getDateBounds(dateRange, startDate, endDate);
 
-  const inManagerRegion = (region) => !isSalesManagerWithRegions || managerRegions.includes(region);
+  const inManagerRegion = (region) => !isSalesManagerWithRegions || user.managed_regions.includes(region);
 
   const filteredLeads = useMemo(() => leads.filter(l => {
     const d = new Date(l.created_date || 0);
@@ -162,7 +147,7 @@ export default function SalesManagerDashboard() {
       && (selectedRegion ? l.region === selectedRegion : inManagerRegion(l.region))
       && (!selectedDistrict || l.district === selectedDistrict)
       && (!selectedStore || l.store_number === selectedStore);
-  }), [leads, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict, selectedStore, isSalesManagerWithRegions, managerRegions]);
+  }), [leads, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict, selectedStore, isSalesManagerWithRegions, user]);
 
   const filteredQuotes = useMemo(() => quotes.filter(q => {
     const d = new Date(q.created_date || 0);
@@ -171,7 +156,7 @@ export default function SalesManagerDashboard() {
       && (selectedRegion ? q.region === selectedRegion : inManagerRegion(q.region))
       && (!selectedDistrict || q.district === selectedDistrict)
       && (!selectedStore || q.store_number === selectedStore);
-  }), [quotes, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict, selectedStore, isSalesManagerWithRegions, managerRegions]);
+  }), [quotes, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict, selectedStore, isSalesManagerWithRegions, user]);
 
   // All sold quotes filtered by rep/region/district/store AND date
   // Use customer_signature_date > sold_date > updated_date for most accurate "when it was sold"
@@ -182,7 +167,7 @@ export default function SalesManagerDashboard() {
       && (selectedRegion ? q.region === selectedRegion : inManagerRegion(q.region))
       && (!selectedDistrict || q.district === selectedDistrict)
       && (!selectedStore || q.store_number === selectedStore);
-  }), [allSoldQuotes, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict, selectedStore, isSalesManagerWithRegions, managerRegions]);
+  }), [allSoldQuotes, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict, selectedStore, isSalesManagerWithRegions, user]);
 
   const totalLeads = filteredLeads.length;
   const totalQuotes = filteredQuotes.length;
@@ -300,14 +285,14 @@ export default function SalesManagerDashboard() {
     .filter(q => ['Sold', 'Sold Paid in Full'].includes(q.status))
     .filter(q => inManagerRegion(q.region))
     .filter(q => !q.customer_signature || !q.rep_signature)
-    .sort((a, b) => new Date(b.updated_date) - new Date(a.updated_date)), [quotes, isSalesManagerWithRegions, managerRegions]);
+    .sort((a, b) => new Date(b.updated_date) - new Date(a.updated_date)), [quotes, isSalesManagerWithRegions, user]);
 
   // Contracts sent = rep has signed but customer hasn't yet (awaiting customer signature)
   const sentContractQuotes = useMemo(() => quotes
     .filter(q => ['Sold', 'Sold Paid in Full'].includes(q.status))
     .filter(q => inManagerRegion(q.region))
     .filter(q => q.rep_signature && !q.customer_signature && !q.signed_contract_url)
-    .sort((a, b) => new Date(b.updated_date) - new Date(a.updated_date)), [quotes, isSalesManagerWithRegions, managerRegions]);
+    .sort((a, b) => new Date(b.updated_date) - new Date(a.updated_date)), [quotes, isSalesManagerWithRegions, user]);
 
   const activeFiltersCount = [selectedRep, selectedRegion, selectedDistrict, dateRange !== 'month' ? dateRange : null].filter(Boolean).length;
 
