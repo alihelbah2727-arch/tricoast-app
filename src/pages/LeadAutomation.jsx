@@ -6,7 +6,8 @@ import RoutingRulesTabs from '@/components/leads/RoutingRulesTabs';
 import DuplicatesReview from '@/components/leads/DuplicatesReview';
 import LeadAutomationStats from '@/components/leads/LeadAutomationStats';
 import LeadIntakeTab from '@/components/leads/LeadIntakeTab';
-import { Workflow, Users, Store, Copy, Inbox } from 'lucide-react';
+import { Workflow, Users, Store, Copy, Inbox, ArrowUpRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 export default function LeadAutomation() {
   const [currentUser, setCurrentUser] = useState(null);
@@ -32,9 +33,18 @@ export default function LeadAutomation() {
         <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
           <Workflow className="w-6 h-6 text-primary" /> Lead Automation
         </h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Manage rep capacity, time-off, store-to-rep routing, and review potential duplicate leads.
-        </p>
+        <div className="flex items-start justify-between gap-3">
+          <p className="text-sm text-muted-foreground mt-1">
+            Manage rep capacity, time-off, store-to-rep routing, and review potential duplicate leads.
+          </p>
+          <Link
+            to="/leads"
+            className="inline-flex items-center gap-1.5 rounded-md border border-input bg-transparent px-3 py-1.5 text-xs font-medium shadow-sm hover:bg-accent hover:text-accent-foreground whitespace-nowrap"
+          >
+            <Users className="w-3.5 h-3.5" /> Go to Leads Dashboard
+            <ArrowUpRight className="w-3.5 h-3.5 opacity-70" />
+          </Link>
+        </div>
       </div>
 
       <LeadAutomationStats />
