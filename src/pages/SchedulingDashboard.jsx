@@ -152,14 +152,27 @@ function MaterialsPulseTab({ quotes, quoteReports, materialLineItems, materialOr
 
   const payment1VerifiedByQuote = useMemo(() => {
     const map = {};
+    // Add-on payment verification lives as addon_payment_verified on the PARENT
+    // quote's QuoteReport, so propagate the parent's verified state to its child
+    // add-on quotes for both the P1 badge and the P1 Verified filter.
+    const addonsByParent = {};
+    quotes.forEach(q => {
+      if (q.parent_quote_id) {
+        (addonsByParent[q.parent_quote_id] ||= []).push(q.id);
+      }
+    });
     quoteReports.forEach(r => {
       if (!r.quote_id) return;
       // If any report for this quote has P1 verified, mark it verified
       if (r.payment_1_verified) map[r.quote_id] = true;
       else if (!(r.quote_id in map)) map[r.quote_id] = false;
+      // Parent's P1 or add-on payment verification covers its add-on children
+      if ((r.payment_1_verified || r.addon_payment_verified) && addonsByParent[r.quote_id]) {
+        addonsByParent[r.quote_id].forEach(cid => { map[cid] = true; });
+      }
     });
     return map;
-  }, [quoteReports]);
+  }, [quoteReports, quotes]);
 
   const soldQuotes = useMemo(() => quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full'), [quotes]);
 
@@ -441,14 +454,27 @@ export default function SchedulingDashboard() {
 
   const payment1VerifiedByQuote = useMemo(() => {
     const map = {};
+    // Add-on payment verification lives as addon_payment_verified on the PARENT
+    // quote's QuoteReport, so propagate the parent's verified state to its child
+    // add-on quotes for both the P1 badge and the P1 Verified filter.
+    const addonsByParent = {};
+    quotes.forEach(q => {
+      if (q.parent_quote_id) {
+        (addonsByParent[q.parent_quote_id] ||= []).push(q.id);
+      }
+    });
     quoteReports.forEach(r => {
       if (!r.quote_id) return;
       // If any report for this quote has P1 verified, mark it verified
       if (r.payment_1_verified) map[r.quote_id] = true;
       else if (!(r.quote_id in map)) map[r.quote_id] = false;
+      // Parent's P1 or add-on payment verification covers its add-on children
+      if ((r.payment_1_verified || r.addon_payment_verified) && addonsByParent[r.quote_id]) {
+        addonsByParent[r.quote_id].forEach(cid => { map[cid] = true; });
+      }
     });
     return map;
-  }, [quoteReports]);
+  }, [quoteReports, quotes]);
 
   const visibleByView = statusQuotes.filter(q =>
     (viewMode !== 'p1_verified' || payment1VerifiedByQuote[q.id] === true) &&
