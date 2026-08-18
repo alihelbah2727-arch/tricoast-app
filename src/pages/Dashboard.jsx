@@ -193,15 +193,14 @@ export default function Dashboard() {
     staleTime: 60000,
   });
 
-  // Sales manager region — fetch their Employee record
-  const { data: managerEmployee } = useQuery({
-    queryKey: ['manager-employee', user?.email],
-    queryFn: () => base44.entities.Employee.filter({ email: user.email }),
-    enabled: !!user && isSalesManager,
-    staleTime: 300000,
-    select: data => data?.[0] || null,
-  });
-  const managerRegion = managerEmployee?.region || null;
+  // Sales manager managed regions — comma-separated list on the user's own `region`
+  // field on the Users table. Reps whose User.region matches any of these belong to
+  // this manager, so dashboard metrics are scoped to these regions only.
+  const managerRegions = useMemo(() => {
+    if (!isSalesManager || !user?.region) return [];
+    return String(user.region).split(',').map(r => r.trim()).filter(Boolean);
+  }, [isSalesManager, user?.region]);
+  const managerRegionsString = managerRegions.join(', ');
 
   const { data: quoteReports = [] } = useQuery({
     queryKey: ['kpi-quote-reports'],
@@ -242,8 +241,8 @@ export default function Dashboard() {
 
   // Apply region filter for sales manager
   const regionFilter = (items, regionField = 'region') =>
-    isSalesManager && managerRegion
-      ? items.filter(i => i[regionField] === managerRegion)
+    isSalesManager && managerRegions.length > 0
+      ? items.filter(i => managerRegions.includes(i[regionField]))
       : items;
 
   // Apply time filter to sold quotes for KPIs
@@ -252,27 +251,27 @@ export default function Dashboard() {
       const d = new Date(q.sold_date || q.quote_date || q.created_date || 0);
       return d >= filterStart && d <= filterEnd;
     }),
-  [soldQuotes, filterStart, filterEnd, managerRegion, isSalesManager]);
+  [soldQuotes, filterStart, filterEnd, managerRegions, isSalesManager]);
 
   const filteredLeadsDate = useMemo(() =>
     regionFilter(activeLeads).filter(l => {
       const d = new Date(l.date_lead_captured || l.created_date || 0);
       return d >= filterStart && d <= filterEnd;
     }),
-  [activeLeads, filterStart, filterEnd, managerRegion, isSalesManager]);
+  [activeLeads, filterStart, filterEnd, managerRegions, isSalesManager]);
 
   const revenue30d = useMemo(() => recentSold.reduce((s, q) => s + (q.total || 0), 0), [recentSold]);
   const totalRevenue = useMemo(() => filteredSold.reduce((s, q) => s + (q.total || 0), 0), [filteredSold]);
 
   // Projected revenue — expected value of the open pipeline weighted by historical close rate
-  const openPipeline = useMemo(() => regionFilter(pendingQuotes), [pendingQuotes, managerRegion, isSalesManager]);
+  const openPipeline = useMemo(() => regionFilter(pendingQuotes), [pendingQuotes, managerRegions, isSalesManager]);
   const openPipelineValue = useMemo(() => openPipeline.reduce((s, q) => s + (q.total || 0), 0), [openPipeline]);
   const projectedRevenue = useMemo(() => {
     const soldCount = regionFilter(soldQuotes).length;
     const denom = soldCount + openPipeline.length;
     const closeRate = denom > 0 ? soldCount / denom : 0;
     return Math.round(openPipelineValue * closeRate);
-  }, [soldQuotes, openPipeline, openPipelineValue, managerRegion, isSalesManager]);
+  }, [soldQuotes, openPipeline, openPipelineValue, managerRegions, isSalesManager]);
 
   // Sales rep / consultant KPIs
   const repQuoteIds = useMemo(() => new Set(repQuotes.map(q => q.id)), [repQuotes]);
@@ -377,7 +376,7 @@ export default function Dashboard() {
     pendingQuotes: regionFilter(pendingQuotes),
     revenue30d: totalRevenue,
     incompleteOrders: materialOrders,
-  }), [filteredSold, recentSold, filteredLeadsDate, newLeads, pendingQuotes, totalRevenue, materialOrders, managerRegion, isSalesManager]);
+  }), [filteredSold, recentSold, filteredLeadsDate, newLeads, pendingQuotes, totalRevenue, materialOrders, managerRegions, isSalesManager]);
 
   // Purchasing KPIs (po_orderer) — scoped to the dashboard date range
   const purchaseOrdersInDate = useMemo(() => {
@@ -445,7 +444,7 @@ export default function Dashboard() {
       lines.push(`- Open pipeline value: ${formatCurrency(pipelineValue)}`);
     } else if (isAdmin || isSalesManager || isDataAdmin) {
       lines.push('EXECUTIVE DASHBOARD');
-      if (isSalesManager && managerRegion) lines.push(`- Region: ${managerRegion}`);
+      if (isSalesManager && managerRegions.length) lines.push(`- Region(s): ${managerRegionsString}`);
       lines.push(`- Sold jobs (in range): ${filteredSold.length} worth ${formatCurrency(totalRevenue)}`);
       lines.push(`- Open pipeline: ${openPipeline.length} quotes worth ${formatCurrency(openPipelineValue)}, projected ${formatCurrency(projectedRevenue)}`);
       lines.push(`- Active leads: ${kpis.activeLeads.length} (${kpis.newLeads.length} new)`);
@@ -461,7 +460,7 @@ export default function Dashboard() {
   }, [user, isFinance, isPoOrderer, isSalesRep, isAdmin, isSalesManager, isDataAdmin, soldQuotes, quoteReports, materialOrders,
     incompletePOs, pendingPOApprovals, orderedPOs, poTotalValue, purchaseOrdersInDate, repFilteredSold, repSoldRevenue,
     repCommission, repActiveLeads, repLeads, repPendingApprovals, repViewsCount, repAvgCycleTimeDays, pipelineValue,
-    managerRegion, filteredSold, totalRevenue, openPipeline, openPipelineValue, projectedRevenue, kpis, conversionRate,
+    managerRegions, managerRegionsString, filteredSold, totalRevenue, openPipeline, openPipelineValue, projectedRevenue, kpis, conversionRate,
     avgMarginPct, avgCycleTimeDays, approvals, complianceRate]);
 
   // Header View toggle + notification chip data
@@ -491,7 +490,7 @@ export default function Dashboard() {
         setStartDate={setStartDate}
         endDate={endDate}
         setEndDate={setEndDate}
-        managerRegion={isSalesManager ? managerRegion : null}
+        managerRegion={isSalesManager && managerRegions.length ? managerRegionsString : null}
         view={view}
         setView={(v) => {
           setView(v);
