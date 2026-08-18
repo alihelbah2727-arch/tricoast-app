@@ -74,16 +74,25 @@ export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, ba
               <p className="font-semibold text-foreground mb-1.5 flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5" /> Trade Schedule
               </p>
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 {allTrades.map(([t, val]) => {
                   const dateStr = typeof val === 'object' ? (val.date || val.confirmed) : val;
                   if (!dateStr) return null;
+                  const sub = quote.trade_contractors?.[t];
                   try {
                     const d = new Date(dateStr.slice(0, 10));
                     return (
-                      <div key={t} className={`flex items-center justify-between ${t === trade ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
-                        <span>{t}</span>
-                        <span>{format(d, 'MMM d, yyyy')}</span>
+                      <div key={t} className={t === trade ? 'font-semibold text-foreground' : 'text-muted-foreground'}>
+                        <div className="flex items-center justify-between">
+                          <span>{t}</span>
+                          <span>{format(d, 'MMM d, yyyy')}</span>
+                        </div>
+                        {sub && (
+                          <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground pl-0.5">
+                            <User className="w-3 h-3 shrink-0" />
+                            <span className="truncate">{sub}</span>
+                          </div>
+                        )}
                       </div>
                     );
                   } catch { return null; }
