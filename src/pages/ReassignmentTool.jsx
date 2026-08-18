@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
+import { useAllUsers } from '@/lib/useAllUsers';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -38,7 +39,7 @@ export default function ReassignmentTool() {
   const [loading, setLoading] = useState(true);
   const [quotes, setQuotes] = useState([]);
   const [leads, setLeads] = useState([]);
-  const [users, setUsers] = useState([]);
+  const { data: users = [] } = useAllUsers();
   const [search, setSearch] = useState('');
   const [busyFor, setBusyFor] = useState(null);
   const [targets, setTargets] = useState({}); // orphan email -> selected userId
@@ -49,14 +50,12 @@ export default function ReassignmentTool() {
   const loadAll = async () => {
     setLoading(true);
     try {
-      const [q, l, u] = await Promise.all([
+      const [q, l] = await Promise.all([
         base44.entities.Quote.list('-updated_date', 5000),
         base44.entities.Lead.list('-updated_date', 5000),
-        base44.entities.User.list(),
       ]);
       setQuotes(q);
       setLeads(l);
-      setUsers(u);
     } catch (e) {
       toast.error('Failed to load records');
     } finally {
