@@ -658,6 +658,50 @@ export default function Dashboard() {
         </section>
       )}
 
+      {/* Scheduling KPIs — scheduling role */}
+      {isEstimator && !isAdmin && (
+        <section>
+          <div className="flex items-center gap-2 mb-4">
+            <span className="h-4 w-1 rounded-full bg-gradient-to-b from-orange-400 to-emerald-400" />
+            <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">At a Glance</h2>
+          </div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <StatCard
+              label="Jobs to Schedule"
+              value={soldQuotes.filter(q => !q.job_start_date).length}
+              sub={`${soldQuotes.length} sold total`}
+              icon={CalendarClock}
+              color={soldQuotes.filter(q => !q.job_start_date).length > 0 ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}
+              to="/scheduling"
+            />
+            <StatCard
+              label="Scope Changes Pending"
+              value={soldQuotes.filter(q => q.scope_change_for_scheduling).length}
+              sub="After-sold notes updated"
+              icon={Wrench}
+              color={soldQuotes.filter(q => q.scope_change_for_scheduling).length > 0 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}
+              to="/scheduling"
+            />
+            <StatCard
+              label="Contractor Acceptance"
+              value={soldQuotes.filter(q => !q.contractor_acceptance_verified && !q.job_accepted_by_contractor).length}
+              sub="Awaiting acknowledgment"
+              icon={HardHat}
+              color={soldQuotes.filter(q => !q.contractor_acceptance_verified && !q.job_accepted_by_contractor).length > 0 ? 'bg-amber-100 text-amber-700' : 'bg-teal-100 text-teal-600'}
+              to="/scheduling"
+            />
+            <StatCard
+              label="Incomplete Material POs"
+              value={materialOrders.filter(m => m.status === 'Incomplete').length}
+              sub="Blocked scheduling prerequisites"
+              icon={PackageSearch}
+              color={materialOrders.filter(m => m.status === 'Incomplete').length > 0 ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}
+              to="/purchasing"
+            />
+          </div>
+        </section>
+      )}
+
       {/* Consultant KPIs — sales rep role */}
       {isSalesRep && (
         <section>
