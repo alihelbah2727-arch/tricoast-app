@@ -269,6 +269,13 @@ function QuoteDiscussionSection({ quoteId, comments = [], currentUser }) {
 function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, isPurchasing, onQuoteStatusChange, materialOrders, allPoMaterials, vendorMap, quoteReport, currentUser, onSaveComments, quoteComments = [], onCommentOpen }) {
   const validationIssues = useMemo(() => getQuoteValidationIssues(quote, materials), [quote, materials]);
   const linkedPO = useMemo(() => materialOrders.find(po => po.order_number === quote.quote_number), [materialOrders, quote.quote_number]);
+  const sentVendorName = useMemo(() => {
+    const sent = materials.filter(m => m.po_sent_to).sort((a, b) => new Date(b.po_sent_date || 0) - new Date(a.po_sent_date || 0))[0];
+    const email = sent?.po_sent_to;
+    if (!email) return '';
+    const v = Object.values(vendorMap).find(v => v.email && v.email.toLowerCase() === email.toLowerCase());
+    return v?.name || email;
+  }, [materials, vendorMap]);
   const [expanded, setExpanded] = useState(false);
   const [creatingPO, setCreatingPO] = useState(false);
   const [showSendDialog, setShowSendDialog] = useState(false);
@@ -413,10 +420,19 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
                 : null
           )}
           <ValidationBadge issues={validationIssues} />
+          {sentVendorName && (
+            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground hidden lg:inline" title={`PO sent to ${sentVendorName}`}>
+              <Send className="w-3 h-3" />
+              <span className="font-medium text-foreground truncate max-w-[160px]">{sentVendorName}</span>
+            </span>
+          )}
 
         </div>
         <div className="flex gap-1 shrink-0 items-center">
           <span className="text-sm font-semibold text-primary mr-1">${totalAllowance.toFixed(2)}</span>
+          <Link to={`/material-order/${quote.id}`} target="_blank" rel="noopener">
+            <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs"><FileText className="w-3.5 h-3.5" /><span className="hidden sm:inline">Preview</span></Button>
+          </Link>
           <Link to={`/material-order/${quote.id}`}>
             <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs"><Eye className="w-3.5 h-3.5" /><span className="hidden sm:inline">View</span></Button>
           </Link>
@@ -538,6 +554,15 @@ function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, s
   const totalAllowance = poMaterials.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0);
   const validationIssues = useMemo(() => getPOValidationIssues(po, poMaterials), [po, poMaterials]);
   const visibleMaterials = expanded ? poMaterials : poMaterials.slice(0, 4);
+  const sentVendorName = useMemo(() => {
+    const sent = poMaterials.filter(m => m.po_sent_to).sort((a, b) => new Date(b.po_sent_date || 0) - new Date(a.po_sent_date || 0))[0];
+    const email = sent?.po_sent_to;
+    if (email) {
+      const v = Object.values(vendorMap).find(v => v.email && v.email.toLowerCase() === email.toLowerCase());
+      return v?.name || email;
+    }
+    return po.vendor_name || '';
+  }, [poMaterials, vendorMap, po.vendor_name]);
   const commentCount = po.comments?.length || 0;
   const queryClient = useQueryClient();
   const [selectedMaterialIds, setSelectedMaterialIds] = useState(new Set());
@@ -584,6 +609,12 @@ function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, s
                 : null
           )}
           <ValidationBadge issues={validationIssues} />
+          {sentVendorName && (
+            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground hidden lg:inline" title={`Vendor: ${sentVendorName}`}>
+              <Send className="w-3 h-3" />
+              <span className="font-medium text-foreground truncate max-w-[160px]">{sentVendorName}</span>
+            </span>
+          )}
           {commentCount > 0 && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-xs font-medium text-blue-700">
               <MessageSquare className="w-3 h-3" />{commentCount}
@@ -600,6 +631,9 @@ function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, s
         </div>
         <div className="flex gap-1 shrink-0 items-center">
           <span className="text-sm font-semibold text-primary mr-1">${totalAllowance.toFixed(2)}</span>
+          <Link to={`/material-order-edit/${po.id}`} target="_blank" rel="noopener">
+            <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs"><FileText className="w-3.5 h-3.5" /><span className="hidden sm:inline">Preview</span></Button>
+          </Link>
           <Link to={`/material-order-edit/${po.id}`}>
             <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs"><Edit className="w-3.5 h-3.5" /><span className="hidden sm:inline">Edit</span></Button>
           </Link>
