@@ -89,9 +89,14 @@ export default function ServiceCatalogDialog({ open, onOpenChange, onAddService,
   }, [services]);
 
   const handleAddService = (service) => {
-    // Determine service type from the trade with non-zero value
+    // Determine service type from the trade with non-zero value.
+    // For Tile Install, the catalog title IS the area name (e.g. "Backsplash",
+    // "Tub Enclosure") — use it directly as the service_type so rows are grouped
+    // by area, since all trade cost columns are 0 for tile install items.
     let serviceType = 'Labour';
-    if (service.plumbing > 0) serviceType = 'Plumbing';
+    if (renovationType === 'Tile Install' && service.title) {
+      serviceType = service.title;
+    } else if (service.plumbing > 0) serviceType = 'Plumbing';
     else if (service.electrical > 0) serviceType = 'Electrical';
     else if (service.hvac > 0) serviceType = 'HVAC';
     else if (service.labour > 0) serviceType = 'Labour';

@@ -207,10 +207,19 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   const allCatalogServiceTypes = safeCatalog
     .filter(c => regionMatches(c.region, region) && catalogAreaField(c))
     .map(catalogAreaField);
+  // Strong fallback: catalog areas for the renovation type, ignoring region —
+  // ensures tile install areas (and other catalog-defined areas) always populate the dropdown
+  // even when the quote's region does not match any catalog region.
+  const allTitlesForRenoType = safeCatalog
+    .filter(c => {
+      const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !renovationType || c.renovation_type === renovationType;
+      return matchRenovation && catalogAreaField(c);
+    })
+    .map(catalogAreaField);
 
   const baseServiceTypes = filteredServiceTypes.length > 0
     ? filteredServiceTypes
-    : allCatalogServiceTypes.length > 0 ? allCatalogServiceTypes : [];
+    : allCatalogServiceTypes.length > 0 ? allCatalogServiceTypes : allTitlesForRenoType;
 
   const availableServiceTypes = [...new Set([...baseServiceTypes, ...existingServiceTypes, 'Custom'])].sort((a, b) => {
     const aIdx = CONSTRUCTION_ORDER.indexOf(a);
