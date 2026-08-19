@@ -974,7 +974,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
       {/* Table header — desktop only */}
       <div className={`hidden sm:grid gap-x-2 text-xs font-medium text-muted-foreground uppercase tracking-wide px-2 pb-1 border-b ${!hidePrices && !isSalesRep && !isPOOrderer ? 'grid-cols-[1fr_2.5fr_48px_80px_80px_28px_28px]' : !hidePrices ? 'grid-cols-[1fr_2.5fr_48px_80px_80px_28px]' : 'grid-cols-[1fr_2.5fr_48px_28px_28px]'}`}>
         {bulkMode && <span />}
-        <span>Service</span>
+        <span>{renovationType === 'Tile Install' ? 'Area' : 'Service'}</span>
         <span>Line Item</span>
         <span className="text-center">Qty</span>
         {!hidePrices && <span className="text-right">Unit $</span>}
@@ -1048,7 +1048,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                     <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
                   ) : (
                     <Select value={item.service_type || ''} onValueChange={v => updateRow(idx, 'service_type', v)}>
-                      <SelectTrigger className="h-7 text-xs"><SelectValue placeholder="Service" /></SelectTrigger>
+                      <SelectTrigger className="h-7 text-xs"><SelectValue placeholder={renovationType === 'Tile Install' ? 'Area' : 'Service'} /></SelectTrigger>
                       <SelectContent>{availableServiceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}</SelectContent>
                     </Select>
                   )}
@@ -1083,12 +1083,12 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                   {bulkMode && <Checkbox checked={selectedIdxs.has(idx)} onCheckedChange={() => toggleSelect(idx)} className="mt-1" />}
                   <div className="flex-1 min-w-0 space-y-2">
                     <div>
-                      <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Service</label>
+                      <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">{renovationType === 'Tile Install' ? 'Area' : 'Service'}</label>
                       {(item.is_custom || readOnly) ? (
                         <div className="h-8 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
                       ) : (
                         <Select value={item.service_type || ''} onValueChange={v => updateRow(idx, 'service_type', v)}>
-                          <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Service" /></SelectTrigger>
+                          <SelectTrigger className="h-8 text-xs"><SelectValue placeholder={renovationType === 'Tile Install' ? 'Area' : 'Service'} /></SelectTrigger>
                           <SelectContent>{availableServiceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}</SelectContent>
                         </Select>
                       )}
@@ -1327,7 +1327,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                     <div className="hidden sm:flex items-center gap-2 px-2 py-1.5">
                       <div className="w-28 shrink-0">
                         {(item.is_custom || readOnly) ? <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
-                          : <Select value={item.service_type || ''} onValueChange={v => updateRow(idx, 'service_type', v)}><SelectTrigger className="h-7 text-xs"><SelectValue placeholder="Service" /></SelectTrigger><SelectContent>{availableServiceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}</SelectContent></Select>}
+                          : <Select value={item.service_type || ''} onValueChange={v => updateRow(idx, 'service_type', v)}><SelectTrigger className="h-7 text-xs"><SelectValue placeholder={renovationType === 'Tile Install' ? 'Area' : 'Service'} /></SelectTrigger><SelectContent>{availableServiceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}</SelectContent></Select>}
                       </div>
                       <div className="flex-1 min-w-0">
                         <LineItemWordingHover item={item}>
@@ -1351,9 +1351,9 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                       <div className="flex items-start gap-2">
                         <div className="flex-1 min-w-0 space-y-2">
                           <div>
-                            <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Service</label>
+                            <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">{renovationType === 'Tile Install' ? 'Area' : 'Service'}</label>
                             {(item.is_custom || readOnly) ? <div className="h-8 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
-                              : <Select value={item.service_type || ''} onValueChange={v => updateRow(idx, 'service_type', v)}><SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Service" /></SelectTrigger><SelectContent>{availableServiceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}</SelectContent></Select>}
+                              : <Select value={item.service_type || ''} onValueChange={v => updateRow(idx, 'service_type', v)}><SelectTrigger className="h-8 text-xs"><SelectValue placeholder={renovationType === 'Tile Install' ? 'Area' : 'Service'} /></SelectTrigger><SelectContent>{availableServiceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}</SelectContent></Select>}
                           </div>
                           <div>
                             <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Line Item</label>
