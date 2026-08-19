@@ -316,7 +316,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
     try {
       const itemsToSend = materials.filter(m => m.material);
       const totalAmount = itemsToSend.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0);
-      const subject = `Finished Materials PO - ${quote.quote_number}`;
+      const subject = `Finished Materials PO - ${quote.quote_number} (${quote.customer_name})`;
       const itemsHtml = itemsToSend.map((m, i) => `<tr style="background:${i%2===0?'#ffffff':'#f8f9fa'}"><td style="padding:8px 12px;border:1px solid #ddd">${m.quantity||1}</td><td style="padding:8px 12px;border:1px solid #ddd">${m.material}</td><td style="padding:8px 12px;border:1px solid #ddd">${m.sku||m.description||'—'}</td><td style="padding:8px 12px;border:1px solid #ddd;text-align:right">$${((m.unit_price||0)*(m.quantity||1)).toFixed(2)}</td></tr>`).join('');
       const messageBlock = message ? `<p style="background:#f8f9fa;border-left:3px solid #F26522;padding:10px 14px;margin:16px 0;font-style:italic;color:#444">${message}</p>` : '';
       const body = `<p>Dear Vendor,</p><p>Please find the Purchase Order details below for quote <strong>${quote.quote_number}</strong>.</p>${messageBlock}<p><strong>Customer:</strong> ${quote.customer_name}<br/><strong>Total Amount:</strong> $${totalAmount.toFixed(2)}</p><table style="width:100%;border-collapse:collapse;margin:20px 0"><thead><tr style="background:#1B2A4A;color:white"><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Qty</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Item</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Description/SKU</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:right">Total</th></tr></thead><tbody>${itemsHtml}</tbody></table><p>Best regards,<br/>Tri Coast Renovations</p>`;
@@ -1000,7 +1000,7 @@ export default function MaterialOrders() {
         po.brand || 'TriCoast'
       );
       const recipients = [toEmail, ...ccEmails].filter(Boolean);
-      await base44.functions.invoke('sendPOEmail', { to: recipients, subject: `Purchase Order ${po.order_number}${storeLabel} from Tri Coast Renovations`, body, po_html: poHtml, po_filename: `${po.order_number}.pdf`, quote_number: po.order_number, customer_name: po.customer_name });
+      await base44.functions.invoke('sendPOEmail', { to: recipients, subject: `Purchase Order ${po.order_number}${storeLabel} — ${po.customer_name} from Tri Coast Renovations`, body, po_html: poHtml, po_filename: `${po.order_number}.pdf`, quote_number: po.order_number, customer_name: po.customer_name });
       toast.success(`PO sent to ${recipients.join(', ')}`);
     } catch { toast.error('Failed to send PO'); } finally { setSendingEmail(null); }
   };
