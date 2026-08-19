@@ -30,6 +30,15 @@
     "description": {
       "type": "string",
       "description": "Material description"
+    },
+    "renovation_type": {
+      "type": "string",
+      "description": "Renovation type this catalog row is scoped to (e.g. 'Tile Install'). When set, the row only surfaces as a material option for quotes of that renovation type. Blank/missing rows stay available for all other renovation types."
+    },
+    "unit_price": {
+      "type": "number",
+      "default": 0,
+      "description": "Master unit price for this material (e.g. Home Depot Pricing master cost). Used as the auto-filled Unit $ when this material is selected on a quote line."
     }
   },
   "required": [

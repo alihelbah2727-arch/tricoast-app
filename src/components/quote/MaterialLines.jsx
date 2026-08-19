@@ -123,9 +123,21 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   const [etaChangeDialog, setEtaChangeDialog] = useState(null); // { idx, oldEta, newEta, materialName }
   const [confirmDelete, setConfirmDelete] = useState(null); // idx to delete
 
+  const renovationType = parentQuote?.renovation_type || '';
+  // Tile Install uses its own dedicated material pricing catalog (master CSV
+  // → renovation_type = 'Tile Install'). list() caps at 500 rows, so we always
+  // union the Tile Install subset to guarantee every catalog row is present.
   const { data: materials = [] } = useQuery({
-    queryKey: ['materials'],
-    queryFn: () => base44.entities.Material.list('name', 500),
+    queryKey: ['materials', renovationType],
+    queryFn: async () => {
+      const [listAll, tileInstall] = await Promise.all([
+        base44.entities.Material.list('name', 500),
+        base44.entities.Material.filter({ renovation_type: 'Tile Install' }),
+      ]);
+      const merged = new Map();
+      [...listAll, ...tileInstall].forEach(m => merged.set(m.id, m));
+      return [...merged.values()];
+    },
   });
 
   const { data: stores = [] } = useQuery({
@@ -147,7 +159,14 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
     ? afsAddOns.reduce((latest, a) => (new Date(a.created_date) > new Date(latest.created_date) ? a : latest))
     : null;
 
-  const finishedMaterials = materials.filter(m => !m.material_type || m.material_type === 'Finished');
+  // Tile Install quotes show ONLY the Tile Install master-pricing catalog
+  // rows; that catalog is hidden for every other renovation type.
+  const isTileInstallQuote = renovationType === 'Tile Install';
+  const finishedMaterials = materials.filter(m => {
+    if (m.material_type && m.material_type !== 'Finished') return false;
+    if (isTileInstallQuote) return m.renovation_type === 'Tile Install';
+    return !m.renovation_type || m.renovation_type !== 'Tile Install';
+  });
 
   const handleCreateMaterial = async () => {
     if (!newMaterialName.trim()) return;
@@ -179,6 +198,11 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
           updated[idx].sku = selectedMaterial.sku || '';
           updated[idx].store = selectedMaterial.store || '';
           updated[idx].description = selectedMaterial.description || '';
+          // Auto-fill the unit price from the catalog row when present (Tile
+          // Install master pricing catalog rows carry unit_price).
+          if (typeof selectedMaterial.unit_price === 'number' && selectedMaterial.unit_price > 0) {
+            updated[idx].unit_price = selectedMaterial.unit_price;
+          }
         }
       }
       updated[idx].total_allowance = (updated[idx].quantity || 0) * (updated[idx].material_allowance || 0);
