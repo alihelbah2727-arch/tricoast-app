@@ -845,10 +845,6 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                   <Input value={editForm.project_type} onChange={e => setEditForm(p => ({ ...p, project_type: e.target.value }))} placeholder="e.g. Supply & Install" />
                 </div>
                 <div>
-                  <Label className="text-xs text-muted-foreground mb-1.5 block">Lead #</Label>
-                  <Input value={editForm.lead_number} onChange={e => setEditForm(p => ({ ...p, lead_number: e.target.value }))} />
-                </div>
-                <div>
                   <Label className="text-xs text-muted-foreground mb-1.5 block">Booking ID</Label>
                   <Input value={editForm.booking_id} onChange={e => setEditForm(p => ({ ...p, booking_id: e.target.value }))} />
                 </div>
