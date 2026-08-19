@@ -22,6 +22,7 @@ import PurchasingActionMenu from '@/components/purchasing/PurchasingActionMenu';
 import PODuplicateAlert from '@/components/materialorders/PODuplicateAlert';
 import MaterialBatchActionsBar from '@/components/materialorders/MaterialBatchActionsBar';
 import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
+import POModalPreview from '@/components/materialorders/POModalPreview';
 import { getAddOnType } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { useNavigate, Link } from 'react-router-dom';
@@ -285,6 +286,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
   const [sendingSelected, setSendingSelected] = useState(false);
   const [showAttachments, setShowAttachments] = useState(false);
   const [batchUpdating, setBatchUpdating] = useState(false);
+  const [showPOModal, setShowPOModal] = useState(false);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const totalAllowance = materials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
@@ -430,9 +432,9 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
         </div>
         <div className="flex gap-1 shrink-0 items-center">
           <span className="text-sm font-semibold text-primary mr-1">${totalAllowance.toFixed(2)}</span>
-          <Link to={`/material-order/${quote.id}`} target="_blank" rel="noopener">
-            <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs"><FileText className="w-3.5 h-3.5" /><span className="hidden sm:inline">Preview</span></Button>
-          </Link>
+          <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs" onClick={() => setShowPOModal(true)}>
+            <FileText className="w-3.5 h-3.5" /><span className="hidden sm:inline">Preview</span>
+          </Button>
           <Link to={`/material-order/${quote.id}`}>
             <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs"><Eye className="w-3.5 h-3.5" /><span className="hidden sm:inline">View</span></Button>
           </Link>
@@ -545,6 +547,13 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
         poDetails={{ quoteNumber: quote.quote_number, customerName: quote.customer_name, total: totalAllowance, itemCount: materials.filter(m => m.material).length }}
         poNumber={quote.quote_number}
       />
+
+      <POModalPreview
+        open={showPOModal}
+        onClose={() => setShowPOModal(false)}
+        url={`/material-order/${quote.id}`}
+        title={`PO Preview — ${quote.quote_number} (${quote.customer_name})`}
+      />
     </div>
   );
 }
@@ -567,6 +576,7 @@ function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, s
   const queryClient = useQueryClient();
   const [selectedMaterialIds, setSelectedMaterialIds] = useState(new Set());
   const [batchUpdating, setBatchUpdating] = useState(false);
+  const [showPOModal, setShowPOModal] = useState(false);
 
   const toggleMaterial = (id) => setSelectedMaterialIds(prev => { const next = new Set(prev); next.has(id) ? next.delete(id) : next.add(id); return next; });
   const toggleAllMaterials = () => {
@@ -631,9 +641,9 @@ function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, s
         </div>
         <div className="flex gap-1 shrink-0 items-center">
           <span className="text-sm font-semibold text-primary mr-1">${totalAllowance.toFixed(2)}</span>
-          <Link to={`/material-order-edit/${po.id}`} target="_blank" rel="noopener">
-            <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs"><FileText className="w-3.5 h-3.5" /><span className="hidden sm:inline">Preview</span></Button>
-          </Link>
+          <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs" onClick={() => setShowPOModal(true)}>
+            <FileText className="w-3.5 h-3.5" /><span className="hidden sm:inline">Preview</span>
+          </Button>
           <Link to={`/material-order-edit/${po.id}`}>
             <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs"><Edit className="w-3.5 h-3.5" /><span className="hidden sm:inline">Edit</span></Button>
           </Link>
@@ -688,6 +698,12 @@ function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, s
           />
         </div>
       )}
+      <POModalPreview
+        open={showPOModal}
+        onClose={() => setShowPOModal(false)}
+        url={`/material-order-edit/${po.id}`}
+        title={`PO Preview — ${po.order_number} (${po.customer_name})`}
+      />
     </div>
   );
 }
