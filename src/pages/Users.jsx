@@ -151,6 +151,24 @@ export default function UsersPage() {
     updateMutation.mutate({ id: userId, data: { role: newRole } });
   };
 
+  // Additional roles the user can switch to themselves (User.available_roles).
+  const ROLE_LABELS = {
+    admin: 'Admin', user: 'Consultant', sales_manager: 'Sales Manager',
+    scheduling: 'Scheduling', po_orderer: 'PO Orderer', contractor: 'Contractor',
+    subcontractor: 'Subcontractor', finance: 'Finance', data_admin: 'Data Admin',
+    project_manager: 'Project Manager', senior_project_manager: 'Senior PM',
+    contract_admin: 'Contract Admin',
+  };
+
+  const handleAddRole = (userId, role, currentRoles, currentMainRole) => {
+    if (!role || role === currentMainRole || currentRoles.includes(role)) return;
+    updateMutation.mutate({ id: userId, data: { available_roles: [...currentRoles, role] } });
+  };
+
+  const handleRemoveRole = (userId, role, currentRoles) => {
+    updateMutation.mutate({ id: userId, data: { available_roles: currentRoles.filter(r => r !== role) } });
+  };
+
   const handleUpdateCommissionRate = (userId, newRate) => {
     if (newRate === '' || newRate === null) return;
     const rate = parseFloat(newRate);
@@ -336,11 +354,32 @@ export default function UsersPage() {
                             <SelectItem value="project_manager">Project Manager</SelectItem>
                             <SelectItem value="senior_project_manager">Senior Project Manager</SelectItem>
                             <SelectItem value="subcontractor">Subcontractor</SelectItem>
-                           </SelectContent>
-                           </Select>
-                           </td>
-                    <td className="px-4 py-3">
-                      <Select value={user.language || 'en'} onValueChange={v => updateMutation.mutate({ id: user.id, data: { language: v } })}>
+                            </SelectContent>
+                            </Select>
+                            {/* Additional roles the user can switch to themselves (set by admins) */}
+                            <div className="mt-1.5 flex flex-wrap gap-1 max-w-[180px]">
+                              {(user.available_roles || []).filter(r => r !== user.role).map(r => (
+                                <span key={r} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs bg-blue-50 text-blue-700 font-medium">
+                                  {ROLE_LABELS[r] || r}
+                                  <button onClick={() => handleRemoveRole(user.id, r, user.available_roles || [])} className="hover:text-destructive">
+                                    <X className="w-2.5 h-2.5" />
+                                  </button>
+                                </span>
+                              ))}
+                            </div>
+                            <Select onValueChange={v => handleAddRole(user.id, v, user.available_roles || [], user.role)}>
+                              <SelectTrigger className="w-32 h-7 text-xs mt-1">
+                                <SelectValue placeholder="+ Add switchable role" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {Object.keys(ROLE_LABELS).filter(r => r !== user.role && !(user.available_roles || []).includes(r)).map(r => (
+                                  <SelectItem key={r} value={r}>{ROLE_LABELS[r]}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            </td>
+                            <td className="px-4 py-3">
+                            <Select value={user.language || 'en'} onValueChange={v => updateMutation.mutate({ id: user.id, data: { language: v } })}>
                         <SelectTrigger className="w-24 h-8 text-xs">
                           <SelectValue />
                         </SelectTrigger>

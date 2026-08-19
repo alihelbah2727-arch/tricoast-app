@@ -5,6 +5,7 @@ import { useNavigationGuard } from '@/lib/NavigationGuardContext';
 import {   LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, CalendarDays, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, Webhook, Workflow, UserX } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import NotificationBell from '@/components/NotificationBell';
+import RoleSwitcher from '@/components/RoleSwitcher';
 import SearchPopover from '@/components/SearchPopover';
 import { CommentSidebarProvider } from '@/lib/CommentSidebarContext';
 import CommentSidebar from '@/components/CommentSidebar';
@@ -256,6 +257,7 @@ export default function Layout() {
               <SearchPopover />
             </div>
             <NotificationBell userEmail={userEmail} />
+            <RoleSwitcher />
             <button
               onClick={() => base44.auth.logout()}
               className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium text-sidebar-foreground/50 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-all"

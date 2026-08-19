@@ -15,9 +15,18 @@
         "finance",
         "data_admin",
         "project_manager",
-        "senior_project_manager"
+        "senior_project_manager",
+        "contract_admin"
       ],
       "default": "user"
+    },
+    "available_roles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Additional roles this user can switch to in-app via the role switcher in the sidebar. Values should match the role enum. Assigned by admins on the Users page; the user's active `role` is updated to one of these on switch."
     },
     "phone": {
       "type": "string"
