@@ -274,10 +274,14 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
   const sentVendorName = useMemo(() => {
     const sent = materials.filter(m => m.po_sent_to).sort((a, b) => new Date(b.po_sent_date || 0) - new Date(a.po_sent_date || 0))[0];
     const email = sent?.po_sent_to;
-    if (!email) return '';
-    const v = Object.values(vendorMap).find(v => v.email && v.email.toLowerCase() === email.toLowerCase());
-    return v?.name || email;
-  }, [materials, vendorMap]);
+    if (email) {
+      const v = Object.values(vendorMap).find(v => v.email && v.email.toLowerCase() === email.toLowerCase());
+      if (v?.name || email) return v?.name || email;
+    }
+    // No PO email stamped yet — fall back to the vendor the purchasing team
+    // selected when sending the PO (persisted on the linked MaterialOrder).
+    return linkedPO?.vendor_name || '';
+  }, [materials, vendorMap, linkedPO]);
   const finishedPOHtml = useMemo(() => {
     const items = materials.filter(m => m.material);
     if (!items.length) return '';
@@ -334,7 +338,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
     navigate(`/material-order-edit/${created.id}`);
   };
 
-  const handleSendPO = async (toEmail, ccEmails, message) => {
+  const handleSendPO = async (toEmail, ccEmails, message, _selectedStore, selectedVendor) => {
     if (!toEmail.trim()) { toast.error('Please enter recipient email'); return; }
     setSendingPO(true);
     try {
@@ -346,6 +350,15 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
       const body = `<p>Dear Vendor,</p><p>Please find the Purchase Order details below for quote <strong>${quote.quote_number}</strong>.</p>${messageBlock}<p><strong>Customer:</strong> ${quote.customer_name}<br/><strong>Total Amount:</strong> $${totalAmount.toFixed(2)}</p><table style="width:100%;border-collapse:collapse;margin:20px 0"><thead><tr style="background:#1B2A4A;color:white"><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Qty</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Item</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Description/SKU</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:right">Total</th></tr></thead><tbody>${itemsHtml}</tbody></table><p>Best regards,<br/>Tri Coast Renovations</p>`;
       const recipients = [toEmail, ...ccEmails.filter(e => e.trim())];
       await base44.functions.invoke('sendPOEmail', { to: recipients, subject, body, quote_number: quote.quote_number, customer_name: quote.customer_name });
+      // Persist the selected vendor on the linked MaterialOrder so its name
+      // surfaces on the material card.
+      if (selectedVendor) {
+        try {
+          const linked = materialOrders.find(po => po.order_number === quote.quote_number);
+          if (linked) await base44.entities.MaterialOrder.update(linked.id, { vendor_name: selectedVendor.name || '', vendor_email: selectedVendor.email || '' });
+          queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
+        } catch { /* non-fatal — email already sent */ }
+      }
       toast.success(`PO sent to ${recipients.join(', ')}`);
       setShowSendDialog(false);
     } catch { toast.error('Failed to send PO'); } finally { setSendingPO(false); }
@@ -438,7 +451,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
           )}
           <ValidationBadge issues={validationIssues} />
           {sentVendorName && (
-            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground hidden lg:inline" title={`PO sent to ${sentVendorName}`}>
+            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground hidden lg:inline" title={`Vendor: ${sentVendorName}`}>
               <Send className="w-3 h-3" />
               <span className="font-medium text-foreground truncate max-w-[160px]">{sentVendorName}</span>
             </span>
@@ -1075,7 +1088,17 @@ export default function MaterialOrders() {
         po.brand || 'TriCoast'
       );
       const recipients = [toEmail, ...ccEmails].filter(Boolean);
-      await base44.functions.invoke('sendPOEmail', { to: recipients, subject: `Purchase Order ${po.order_number}${storeLabel} — ${po.customer_name} from Tri Coast Renovations`, body, po_html: poHtml, po_filename: `${po.order_number}.pdf`, quote_number: po.order_number, customer_name: po.customer_name });
+      // Subject pairs the customer name directly with the PO number so vendors
+      // can identify which job the PO belongs to at a glance.
+      await base44.functions.invoke('sendPOEmail', { to: recipients, subject: `Purchase Order ${po.order_number} — ${po.customer_name}${storeLabel} from Tri Coast Renovations`, body, po_html: poHtml, po_filename: `${po.order_number}.pdf`, quote_number: po.order_number, customer_name: po.customer_name });
+      // Persist the selected/resolved vendor on the standalone PO so its name
+      // appears on the PO card afterwards.
+      if (effectiveVendor) {
+        try {
+          await base44.entities.MaterialOrder.update(po.id, { vendor_name: effectiveVendor.name, vendor_email: effectiveVendor.email || '' });
+          queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
+        } catch { /* non-fatal — email already sent */ }
+      }
       toast.success(`PO sent to ${recipients.join(', ')}`);
     } catch { toast.error('Failed to send PO'); } finally { setSendingEmail(null); }
   };
