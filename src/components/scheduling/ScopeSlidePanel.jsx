@@ -8,39 +8,32 @@ import ScopePanel from '@/components/quote/ScopePanel';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import { formatCurrency, computeTradeCosts } from '@/lib/quoteUtils';
 
-function CostBreakdown({ quote, services = [] }) {
+function CostBreakdown({ quote, services = [], scopeLineItems = [], quoteReports = [], onAfterDisposalSave }) {
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
-  const [disposalFee, setDisposalFee] = useState(350);
+  const [disposalFee, setDisposalFee] = useState(quoteReports[0]?.disposal_fee ?? 350);
   const [saving, setSaving] = useState(false);
 
-  // Scope-only line items added in the by-trade scope documents live in a
-  // separate entity — pull them in so their prices flow into Trade Costs.
-  const { data: scopeLineItems = [] } = useQuery({
-    queryKey: ['cost-breakdown-scope-items', quote.id],
-    queryFn: () => base44.entities.ScopeLineItem.filter({ quote_id: quote.id }),
-    enabled: !!quote.id,
-    staleTime: 30000,
-  });
-
-  // Load saved disposal fee from QuoteReport
+  // Sync disposalFee once the batched quoteReports arrive (after the panel open).
   useEffect(() => {
-    base44.entities.QuoteReport.filter({ quote_id: quote.id }).then(reports => {
-      if (reports.length > 0 && reports[0].disposal_fee != null) {
-        setDisposalFee(reports[0].disposal_fee);
-      }
-    });
-  }, [quote.id]);
+    if (quoteReports[0]?.disposal_fee != null) {
+      setDisposalFee(quoteReports[0].disposal_fee);
+    }
+  }, [quoteReports]);
 
   const saveDisposalFee = async (value) => {
     setSaving(true);
-    const reports = await base44.entities.QuoteReport.filter({ quote_id: quote.id });
-    if (reports.length > 0) {
-      await base44.entities.QuoteReport.update(reports[0].id, { disposal_fee: value });
-    } else {
-      await base44.entities.QuoteReport.create({ quote_id: quote.id, disposal_fee: value });
+    try {
+      const report = quoteReports[0];
+      if (report?.id) {
+        await base44.entities.QuoteReport.update(report.id, { disposal_fee: value });
+      } else {
+        await base44.entities.QuoteReport.create({ quote_id: quote.id, disposal_fee: value });
+      }
+      onAfterDisposalSave?.();
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   };
   const taxLabel = ['Alberta', 'Calgary', 'Edmonton'].includes(quote.region) ? 'GST'
     : quote.region === 'British Columbia' ? 'PST+GST' : 'HST';
@@ -165,15 +158,26 @@ function CostBreakdown({ quote, services = [] }) {
 function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, autoOpenSchedule, isScheduling }) {
   const queryClient = useQueryClient();
 
-  const { data: services = [], error: servicesError, refetch: refetchServices } = useQuery({
-    queryKey: ['scope-services', quote.id],
-    queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: quote.id }),
-    staleTime: 30000,
-    // A transient rate-limit/network blip can leave the previous fetch failed and
-    // cached; force a fresh attempt every time the slide panel reopens so the
-    // "Scope items failed to load" banner self-clears on the next open.
+  // Single batched read (backend runs as service role) returns services,
+  // scopeLineItems, attachments, scopeReviews, and quoteReports in one round
+  // trip. This replaces 5 parallel entity reads that burst past the platform's
+  // per-minute API rate limit on non-admin roles, leaving the trade cards at
+  // "0 items" even when data existed. Service-role invocation is also not
+  // billed against the user's per-minute rate limit.
+  const { data: panelData, error: servicesError, refetch: refetchPanelData } = useQuery({
+    queryKey: ['scope-panel-data', quote.id],
+    queryFn: async () => {
+      const res = await base44.functions.invoke('getScopePanelData', { quoteId: quote.id });
+      return res?.data;
+    },
     refetchOnMount: 'always',
   });
+
+  const services = panelData?.services || [];
+  const scopeLineItems = panelData?.scopeLineItems || [];
+  const attachments = panelData?.attachments || [];
+  const scopeReviews = panelData?.scopeReviews || [];
+  const quoteReports = panelData?.quoteReports || [];
 
   const mergedFromIds = quote.merged_from_quote_ids || [];
   const { data: sourceQuotes = [] } = useQuery({
@@ -194,18 +198,22 @@ function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, auto
 
   return (
     <>
-      <CostBreakdown quote={quote} services={services} />
+      <CostBreakdown quote={quote} services={services} scopeLineItems={scopeLineItems} quoteReports={quoteReports} onAfterDisposalSave={refetchPanelData} />
       <ScopePanel
         quote={quote}
         services={services}
+        attachments={attachments}
+        scopeLineItems={scopeLineItems}
+        scopeReviews={scopeReviews}
+        refetchScopeLineItems={refetchPanelData}
+        refetchAttachments={refetchPanelData}
         buildGeneralLabourHtml={() => buildGeneralLabourScopeHtml(quote, services, [], sourceQuotes)}
         onSendGeneralLabour={() => onSendGeneralLabour(quote)}
         onServicesSaved={() => {
-          queryClient.invalidateQueries({ queryKey: ['serviceLines', quote.id] });
-          queryClient.invalidateQueries({ queryKey: ['scope-services', quote.id] });
-          // Force an immediate refetch so the Retry button's success is visible
-          // even when the previous result is still inside its staleTime window.
-          refetchServices();
+          queryClient.invalidateQueries({ queryKey: ['scope-panel-data', quote.id] });
+          // Force an immediate refetch so edits/saves are visible even when the
+          // previous result is still inside its staleTime window.
+          refetchPanelData();
         }}
         onQuoteUpdate={async (data) => {
           await base44.entities.Quote.update(quote.id, data);

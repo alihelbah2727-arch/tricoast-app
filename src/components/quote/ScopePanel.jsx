@@ -34,7 +34,7 @@ const TRADE_COLORS = {
 
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
-export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesSaved, isSalesRep = false, buildGeneralLabourHtml, onSendGeneralLabour, suggestedScheduleDate, autoOpenSchedule = false, isScheduling = false, servicesLoadError }) {
+export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesSaved, isSalesRep = false, buildGeneralLabourHtml, onSendGeneralLabour, suggestedScheduleDate, autoOpenSchedule = false, isScheduling = false, servicesLoadError, attachments = [], scopeLineItems = [], scopeReviews = [], refetchScopeLineItems = async () => {}, refetchAttachments = async () => {} }) {
   const { user } = useAuth();
   const [expandedTrade, setExpandedTrade] = useState(null);
   const [editItems, setEditItems] = useState({});
@@ -239,24 +239,11 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
   // Create set of restricted contractor names
   const restrictedNames = new Set(restrictedInstallers.map(i => i.name));
 
-  const { data: attachments = [], refetch: refetchAttachments } = useQuery({
-    queryKey: ['attachments', quote?.id],
-    queryFn: () => quote?.id ? base44.entities.QuoteAttachment.filter({ quote_id: quote.id }) : Promise.resolve([]),
-  });
-
-  const { data: scopeLineItems = [], refetch: refetchScopeLineItems, error: scopeLineItemsError } = useQuery({
-    queryKey: ['scopeLineItems', quote?.id],
-    queryFn: () => quote?.id ? base44.entities.ScopeLineItem.filter({ quote_id: quote.id }) : Promise.resolve([]),
-    // Force a fresh attempt each time the panel mounts so a transient rate-limit
-    // blip from a previous open doesn't leave the scope list stuck empty.
-    refetchOnMount: 'always',
-  });
-
-  const { data: scopeReviews = [] } = useQuery({
-    queryKey: ['scopeReviews-panel', quote?.id],
-    queryFn: () => quote?.id ? base44.entities.ScopeReview.filter({ quote_id: quote.id }) : Promise.resolve([]),
-    staleTime: 30000,
-  });
+  // attachments / scopeLineItems / scopeReviews now come pre-fetched from
+  // the SlidePanelContent batched backend call (getScopePanelData) to avoid the
+  // per-user rate-limit burst that left the trade cards showing 0 items. The
+  // refetch callbacks below trigger a single batched refetch that refreshes
+  // all three together.
 
   // For each trade, find the latest review and its status
   const getScopeReviewStatus = (trade) => {
@@ -425,7 +412,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
 
     // Refetch scope items and rebuild editItems with real IDs
     const refetchResult = await refetchScopeLineItems();
-    const freshScopeItems = refetchResult?.data || [];
+    const freshScopeItems = refetchResult?.data?.scopeLineItems || refetchResult?.data || [];
     const freshScopeOnly = freshScopeItems.filter(s => s.trade === trade).map(s => ({ ...s, _scopeOnly: true }));
     // Keep the edited regular items (they already have the saved scope_description values)
     const editedRegular = items.filter(s => !s._scopeOnly && s.id);
@@ -561,7 +548,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
         </div>
       )}
 
-      {(servicesLoadError || scopeLineItemsError) && (
+      {servicesLoadError && (
         <div className="mb-3 flex items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
           <span className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
