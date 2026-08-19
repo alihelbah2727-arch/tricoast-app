@@ -717,7 +717,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
         {/* Tabs */}
         <div className="flex border-b px-6">
           {[
-            { key: 'overview', label: 'Project Overview', icon: <FileText className="w-3.5 h-3.5" /> },
+            { key: 'overview', label: 'Lead Overview', icon: <FileText className="w-3.5 h-3.5" /> },
             { key: 'edit', label: 'Edit Info', icon: <Pencil className="w-3.5 h-3.5" /> },
             { key: 'activity', label: 'Activity Log', icon: <Clock className="w-3.5 h-3.5" /> },
             { key: 'customer', label: 'Customer', icon: <User className="w-3.5 h-3.5" /> },
@@ -750,7 +750,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
         {/* Tab Content */}
         <div className="flex-1 overflow-y-auto p-6">
 
-          {/* Project Overview */}
+          {/* Lead Overview */}
           {activeTab === 'overview' && (
             <LeadProjectSummary lead={lead} linkedCustomer={linkedCustomer} customerQuotes={customerQuotes} childLeads={childLeads} isParentLead={isParentLead} onClose={onClose} />
           )}
