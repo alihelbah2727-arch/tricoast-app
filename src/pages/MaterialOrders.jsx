@@ -269,6 +269,13 @@ function QuoteDiscussionSection({ quoteId, comments = [], currentUser }) {
 function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, isPurchasing, onQuoteStatusChange, materialOrders, allPoMaterials, vendorMap, quoteReport, currentUser, onSaveComments, quoteComments = [], onCommentOpen }) {
   const validationIssues = useMemo(() => getQuoteValidationIssues(quote, materials), [quote, materials]);
   const linkedPO = useMemo(() => materialOrders.find(po => po.order_number === quote.quote_number), [materialOrders, quote.quote_number]);
+  const cardVendorName = useMemo(() => {
+    if (linkedPO?.vendor_name) return linkedPO.vendor_name;
+    const withVendor = materials.find(m => m.vendor_id || m.vendor_name);
+    if (!withVendor) return null;
+    const v = vendorMap?.[withVendor.vendor_id] || vendorMap?.[withVendor.vendor_name];
+    return v?.name || withVendor.vendor_name || null;
+  }, [linkedPO, materials, vendorMap]);
   const [expanded, setExpanded] = useState(false);
   const [creatingPO, setCreatingPO] = useState(false);
   const [showSendDialog, setShowSendDialog] = useState(false);
@@ -391,6 +398,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
           {quote.lead_id && <span className="text-xs text-muted-foreground hidden sm:inline">Lead #{quote.lead_id.slice(-6)}</span>}
           {quote.store_name && <span className="text-xs text-muted-foreground hidden sm:inline">{quote.store_name}{quote.store_number ? ` #${quote.store_number}` : ''}</span>}
           {quote.renovation_type && <span className="text-xs bg-muted px-2 py-0.5 rounded hidden md:inline">{quote.renovation_type}</span>}
+          {cardVendorName && <span className="text-xs text-muted-foreground hidden sm:inline truncate max-w-[140px]" title={`Vendor: ${cardVendorName}`}>· Vendor: {cardVendorName}</span>}
           {!isSalesRep ? (
             <Select value={quote.status} onValueChange={val => onQuoteStatusChange(quote.id, val)}>
               <SelectTrigger className="h-6 text-xs px-1 w-auto border-none shadow-none p-0 focus:ring-0">
@@ -570,6 +578,7 @@ function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, s
             {po.order_number}
           </Link>
           <span className="text-sm text-muted-foreground font-medium truncate">{po.customer_name}</span>
+          {po.vendor_name && <span className="text-xs text-muted-foreground hidden sm:inline truncate max-w-[140px]" title={`Vendor: ${po.vendor_name}`}>· Vendor: {po.vendor_name}</span>}
           {po.order_date && <span className="text-xs text-muted-foreground hidden sm:inline">{format(new Date(po.order_date), 'MMM d, yyyy')}</span>}
           {po.delivery_date && <span className="text-xs text-amber-600 font-medium">Del: {format(new Date(po.delivery_date), 'MMM d, yyyy')}</span>}
           {po.buzz_code && <span className="text-xs text-muted-foreground hidden md:inline">Buzz: <span className="font-medium text-foreground">{po.buzz_code}</span></span>}
@@ -600,6 +609,9 @@ function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, s
         </div>
         <div className="flex gap-1 shrink-0 items-center">
           <span className="text-sm font-semibold text-primary mr-1">${totalAllowance.toFixed(2)}</span>
+          <Link to={`/material-order-edit/${po.id}`}>
+            <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs"><Eye className="w-3.5 h-3.5" /><span className="hidden sm:inline">View</span></Button>
+          </Link>
           <Link to={`/material-order-edit/${po.id}`}>
             <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs"><Edit className="w-3.5 h-3.5" /><span className="hidden sm:inline">Edit</span></Button>
           </Link>
