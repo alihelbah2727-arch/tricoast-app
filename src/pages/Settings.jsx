@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Settings, Plus, Trash2, GripVertical, Save, DollarSign, List, Wrench, RefreshCw, Store, Shield, Bot, GitCompare, Percent, CalendarClock } from 'lucide-react';
+import { Settings, Plus, Trash2, GripVertical, Save, DollarSign, List, Wrench, RefreshCw, Store, Shield, Bot, GitCompare, Percent, CalendarClock, Lock, Unlock, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import FinancialSettings from '@/components/settings/FinancialSettings';
 import SoftwareUpdatePanel from '@/components/settings/SoftwareUpdatePanel';
@@ -54,6 +54,11 @@ export default function SettingsPage() {
   const [currentUser, setCurrentUser] = useState(null);
   const [searchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState(() => searchParams.get('tab') || 'reno');
+  // Security tab PIN gate state
+  const [securityUnlocked, setSecurityUnlocked] = useState(false);
+  const [pinInput, setPinInput] = useState('');
+  const [pinError, setPinError] = useState('');
+  const [verifyingPin, setVerifyingPin] = useState(false);
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -65,10 +70,71 @@ export default function SettingsPage() {
     base44.auth.me().then(setCurrentUser);
   }, []);
 
+  // Lock the Security tab again whenever the user navigates away from it.
+  useEffect(() => {
+    if (activeTab !== 'security') {
+      setSecurityUnlocked(false);
+      setPinInput('');
+      setPinError('');
+    }
+  }, [activeTab]);
+
+  // Verify the entered PIN against the user's active RolePIN record. Honors
+  // per-role lockout and increments failed_attempts on wrong entries (best-effort
+  // writes — the gate stays secure even if a write fails, since the read-side
+  // pin_hash check still rejects the wrong PIN).
+  const handleSecurityPinSubmit = async (e) => {
+    e?.preventDefault?.();
+    if (!userRolePin) { setSecurityUnlocked(true); return; }
+    setVerifyingPin(true);
+    setPinError('');
+    if (userRolePin.locked_until && new Date(userRolePin.locked_until) > new Date()) {
+      setPinError(`Locked until ${new Date(userRolePin.locked_until).toLocaleString('en-CA', { hour: '2-digit', minute: '2-digit' })}`);
+      setVerifyingPin(false);
+      return;
+    }
+    try {
+      if (btoa(pinInput) === userRolePin.pin_hash) {
+        setSecurityUnlocked(true);
+        setPinInput('');
+        if (userRolePin.failed_attempts > 0) {
+          await base44.entities.RolePIN.update(userRolePin.id, { failed_attempts: 0 });
+          queryClient.invalidateQueries({ queryKey: ['rolePins'] });
+        }
+      } else {
+        setPinError('Incorrect PIN');
+        setPinInput('');
+        const newAttempts = (userRolePin.failed_attempts || 0) + 1;
+        const maxAtt = userRolePin.max_attempts || 3;
+        const lockoutMin = userRolePin.lockout_duration_minutes || 15;
+        const update = { failed_attempts: newAttempts };
+        if (newAttempts >= maxAtt) {
+          const until = new Date(Date.now() + lockoutMin * 60000).toISOString();
+          update.locked_until = until;
+          setPinError(`Too many attempts. Locked until ${new Date(until).toLocaleString('en-CA', { hour: '2-digit', minute: '2-digit' })}`);
+        }
+        await base44.entities.RolePIN.update(userRolePin.id, update);
+        queryClient.invalidateQueries({ queryKey: ['rolePins'] });
+      }
+    } catch (err) {
+      setPinError('Verification failed: ' + (err?.message || err));
+    } finally {
+      setVerifyingPin(false);
+    }
+  };
+
   const { data: settings = [], isLoading } = useQuery({
     queryKey: ['appSettings'],
     queryFn: () => base44.entities.AppSettings.filter({ key: SETTING_KEY }),
   });
+
+  // Active role PIN for the current user — drives the Security-tab gate.
+  const { data: rolePins = [] } = useQuery({
+    queryKey: ['rolePins'],
+    queryFn: () => base44.entities.RolePIN.filter({}),
+  });
+  const userRolePin = rolePins.find(p => p.role === currentUser?.role && p.is_active !== false);
+  const securityPinRequired = !!userRolePin;
 
   useEffect(() => {
     if (settings.length > 0) {
@@ -214,31 +280,67 @@ export default function SettingsPage() {
       )}
       {activeTab === 'competing' && <CompetingQuoteStandardsSettings />}
       {activeTab === 'security' && (
-        <div className="space-y-6">
-          <Card className="p-6">
+        securityPinRequired && !securityUnlocked ? (
+          <Card className="p-6 max-w-md">
             <div className="flex items-center gap-3 mb-4">
               <div className="p-2 rounded-lg bg-primary/10">
-                <Shield className="w-5 h-5 text-primary" />
+                <Lock className="w-5 h-5 text-primary" />
               </div>
               <div>
-                <h2 className="text-lg font-semibold">Role PIN Management</h2>
+                <h2 className="text-lg font-semibold">Security PIN Required</h2>
                 <p className="text-sm text-muted-foreground">
-                  Configure and manage PINs for each user role
+                  Enter your role PIN to access Security settings.
                 </p>
               </div>
             </div>
-            <p className="text-sm text-muted-foreground mb-4">
-              Use the dedicated PIN management page to add, edit, or remove role-based PINs.
-            </p>
-            <Link to="/role-pin-management">
-              <Button className="gap-2">
-                <Shield className="w-4 h-4" />
-                Open PIN Manager
+            <form onSubmit={handleSecurityPinSubmit} className="space-y-3">
+              <Input
+                type="password"
+                placeholder="Enter PIN"
+                value={pinInput}
+                onChange={e => setPinInput(e.target.value)}
+                autoComplete="off"
+                autoFocus
+              />
+              {pinError && (
+                <p className="text-sm text-destructive flex items-center gap-1.5">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  {pinError}
+                </p>
+              )}
+              <Button type="submit" disabled={verifyingPin || !pinInput} className="w-full gap-2">
+                <Unlock className="w-4 h-4" />
+                {verifyingPin ? 'Verifying...' : 'Unlock'}
               </Button>
-            </Link>
+            </form>
           </Card>
-          <SecuritySettings />
-        </div>
+        ) : (
+          <div className="space-y-6">
+            <Card className="p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="p-2 rounded-lg bg-primary/10">
+                  <Shield className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-semibold">Role PIN Management</h2>
+                  <p className="text-sm text-muted-foreground">
+                    Configure and manage PINs for each user role
+                  </p>
+                </div>
+              </div>
+              <p className="text-sm text-muted-foreground mb-4">
+                Use the dedicated PIN management page to add, edit, or remove role-based PINs.
+              </p>
+              <Link to="/role-pin-management">
+                <Button className="gap-2">
+                  <Shield className="w-4 h-4" />
+                  Open PIN Manager
+                </Button>
+              </Link>
+            </Card>
+            <SecuritySettings />
+          </div>
+        )
       )}
       {activeTab === 'agent' && (
         <Card className="p-6">
