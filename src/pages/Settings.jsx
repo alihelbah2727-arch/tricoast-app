@@ -15,6 +15,7 @@ import NotificationRulesSettings from '@/components/settings/NotificationRulesSe
 import StoreCatalogSettings from '@/components/settings/StoreCatalogSettings';
 import CompetingQuoteStandardsSettings from '@/components/settings/CompetingQuoteStandardsSettings';
 import SecuritySettings from '@/components/settings/SecuritySettings';
+import SecurityTabPinCard from '@/components/settings/SecurityTabPinCard';
 import IsmRecipientsSettings from '@/components/settings/IsmRecipientsSettings';
 import NotificationCCSettings from '@/components/settings/NotificationCCSettings';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -79,42 +80,20 @@ export default function SettingsPage() {
     }
   }, [activeTab]);
 
-  // Verify the entered PIN against the user's active RolePIN record. Honors
-  // per-role lockout and increments failed_attempts on wrong entries (best-effort
-  // writes — the gate stays secure even if a write fails, since the read-side
-  // pin_hash check still rejects the wrong PIN).
+  // Verify the entered PIN against the custom Security-tab PIN stored in
+  // SecuritySettings. Simple compare — no per-role lockout for the custom PIN.
   const handleSecurityPinSubmit = async (e) => {
     e?.preventDefault?.();
-    if (!userRolePin) { setSecurityUnlocked(true); return; }
+    if (!securityPinRecord?.setting_value) { setSecurityUnlocked(true); return; }
     setVerifyingPin(true);
     setPinError('');
-    if (userRolePin.locked_until && new Date(userRolePin.locked_until) > new Date()) {
-      setPinError(`Locked until ${new Date(userRolePin.locked_until).toLocaleString('en-CA', { hour: '2-digit', minute: '2-digit' })}`);
-      setVerifyingPin(false);
-      return;
-    }
     try {
-      if (btoa(pinInput) === userRolePin.pin_hash) {
+      if (btoa(pinInput) === securityPinRecord.setting_value) {
         setSecurityUnlocked(true);
         setPinInput('');
-        if (userRolePin.failed_attempts > 0) {
-          await base44.entities.RolePIN.update(userRolePin.id, { failed_attempts: 0 });
-          queryClient.invalidateQueries({ queryKey: ['rolePins'] });
-        }
       } else {
         setPinError('Incorrect PIN');
         setPinInput('');
-        const newAttempts = (userRolePin.failed_attempts || 0) + 1;
-        const maxAtt = userRolePin.max_attempts || 3;
-        const lockoutMin = userRolePin.lockout_duration_minutes || 15;
-        const update = { failed_attempts: newAttempts };
-        if (newAttempts >= maxAtt) {
-          const until = new Date(Date.now() + lockoutMin * 60000).toISOString();
-          update.locked_until = until;
-          setPinError(`Too many attempts. Locked until ${new Date(until).toLocaleString('en-CA', { hour: '2-digit', minute: '2-digit' })}`);
-        }
-        await base44.entities.RolePIN.update(userRolePin.id, update);
-        queryClient.invalidateQueries({ queryKey: ['rolePins'] });
       }
     } catch (err) {
       setPinError('Verification failed: ' + (err?.message || err));
@@ -128,13 +107,14 @@ export default function SettingsPage() {
     queryFn: () => base44.entities.AppSettings.filter({ key: SETTING_KEY }),
   });
 
-  // Active role PIN for the current user — drives the Security-tab gate.
-  const { data: rolePins = [] } = useQuery({
-    queryKey: ['rolePins'],
-    queryFn: () => base44.entities.RolePIN.filter({}),
+  // Custom Security-tab PIN stored in SecuritySettings (admin-managed). When set,
+  // visiting the Security tab requires this PIN before showing its content.
+  const { data: securityPinSettings = [] } = useQuery({
+    queryKey: ['securitySettings', 'security_tab_pin'],
+    queryFn: () => base44.entities.SecuritySettings.filter({ setting_key: 'security_tab_pin' }),
   });
-  const userRolePin = rolePins.find(p => p.role === currentUser?.role && p.is_active !== false);
-  const securityPinRequired = !!userRolePin;
+  const securityPinRecord = securityPinSettings[0];
+  const securityPinRequired = !!securityPinRecord?.setting_value;
 
   useEffect(() => {
     if (settings.length > 0) {
@@ -316,6 +296,7 @@ export default function SettingsPage() {
           </Card>
         ) : (
           <div className="space-y-6">
+            <SecurityTabPinCard onPinSet={() => setSecurityUnlocked(true)} />
             <Card className="p-6">
               <div className="flex items-center gap-3 mb-4">
                 <div className="p-2 rounded-lg bg-primary/10">
