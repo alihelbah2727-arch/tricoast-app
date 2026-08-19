@@ -544,9 +544,18 @@ export default function QuoteBuilder() {
     queryFn: () => base44.entities.StoreCatalog.list(null, 200),
   });
 
-  const RENO_TYPES = renoSettings.length > 0 && renoSettings[0]?.value
+  const _RENO_TYPES_ALL = renoSettings.length > 0 && renoSettings[0]?.value
     ? (() => { try { return JSON.parse(renoSettings[0].value); } catch { return DEFAULT_RENO_TYPES; } })()
     : DEFAULT_RENO_TYPES;
+  // Tub to Shower Conversion & Tile Install are Ontario-only renovation types.
+  // Hide them in the Quote Builder dropdown unless the quote targets Ontario /
+  // GTA / Ottawa (any region whose pricing maps to Ontario).
+  const _ONTARIO_PRICING_REGIONS = ['ontario', 'gta', 'ottawa'];
+  const _isOntarioQuote = _ONTARIO_PRICING_REGIONS.includes((quote.region || '').trim().toLowerCase());
+  const ONTARIO_ONLY_RENO_TYPES = ['Tub to Shower Conversion', 'Tile Install'];
+  const RENO_TYPES = _isOntarioQuote
+    ? _RENO_TYPES_ALL
+    : _RENO_TYPES_ALL.filter(t => !ONTARIO_ONLY_RENO_TYPES.includes(t));
 
   // Fetch child add-on contracts linked to this parent
   const { data: childAddOnQuotes = [] } = useQuery({
