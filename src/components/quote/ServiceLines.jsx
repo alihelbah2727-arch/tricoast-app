@@ -73,10 +73,30 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   };
 
   const { data: catalog = [] } = useQuery({
-    queryKey: ['servicesEntity'],
+    queryKey: ['servicesEntity', renovationType],
     queryFn: async () => {
-      const items = await base44.entities.Services.list(null, 10000);
-      return items.map(item => ({
+      // base44's list() caps a single response at 5000 rows. Catalogs larger
+      // than that (e.g. the 2200+ Tile Install line items) get truncated, which
+      // is why only the first few Service Types (area titles) showed up in the
+      // Services dropdown for Tile Install. We fetch two sources and merge:
+      //   1) list(null, 10000) — the full catalog subset (≤5000 rows) that
+      //      still includes legacy / null-renovation_type items (permits, misc
+      //      fees) needed for cross-type dependency look-ups.
+      //   2) filter({ renovation_type: renovationType }) — every catalog row
+      //      for the current renovation type, beyond the list cap. This is what
+      //      makes all 21 Tile Install area titles appear in the dropdown.
+      // Tile Install entries are stored with region = "Ontario", so the
+      // existing regionMatches() filter below restricts them to Ontario /
+      // GTA / Ottawa quotes.
+      const [listAll, renoFiltered] = await Promise.all([
+        base44.entities.Services.list(null, 10000),
+        renovationType
+          ? base44.entities.Services.filter({ renovation_type: renovationType })
+          : Promise.resolve([]),
+      ]);
+      const merged = new Map();
+      [...listAll, ...renoFiltered].forEach(item => merged.set(item.id, item));
+      return [...merged.values()].map(item => ({
         id: item.id,
         service_type: item.title,
         line_item: item.line_item,
