@@ -26,12 +26,8 @@ export default function ServiceCatalogDialog({ open, onOpenChange, onAddService,
   const LOAD_MORE_INCREMENT = 100;
 
   const { data: services = [], isLoading } = useQuery({
-    queryKey: ['serviceCatalog', renovationType],
-    queryFn: () => base44.entities.Services.filter(
-      renovationType ? { renovation_type: renovationType } : {},
-      null,
-      5000
-    ),
+    queryKey: ['serviceCatalog'],
+    queryFn: () => base44.entities.Services.list(null, 1000),
   });
 
   const filteredServices = useMemo(() => {
@@ -89,14 +85,9 @@ export default function ServiceCatalogDialog({ open, onOpenChange, onAddService,
   }, [services]);
 
   const handleAddService = (service) => {
-    // Determine service type from the trade with non-zero value.
-    // For Tile Install, the catalog title IS the area name (e.g. "Backsplash",
-    // "Tub Enclosure") — use it directly as the service_type so rows are grouped
-    // by area, since all trade cost columns are 0 for tile install items.
+    // Determine service type from the trade with non-zero value
     let serviceType = 'Labour';
-    if (renovationType === 'Tile Install' && service.title) {
-      serviceType = service.title;
-    } else if (service.plumbing > 0) serviceType = 'Plumbing';
+    if (service.plumbing > 0) serviceType = 'Plumbing';
     else if (service.electrical > 0) serviceType = 'Electrical';
     else if (service.hvac > 0) serviceType = 'HVAC';
     else if (service.labour > 0) serviceType = 'Labour';
