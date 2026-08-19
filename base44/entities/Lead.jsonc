@@ -85,6 +85,11 @@
       "format": "date-time",
       "description": "Timestamp of when the rep was last emailed a notification about this lead assignment. When present, the Lead Intake tab shows a green 'Sent' badge."
     },
+    "lead_nudge_sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp of when the rep was last sent a per-lead follow-up reminder nudge (after 24h of no action on an assigned New lead). Used by the scheduled Lead Assignment Nudge workflow to avoid duplicate nudges."
+    },
     "coverage_rep_email": {
       "type": "string",
       "description": "Temporarily covering rep while the original assigned rep is on leave. Cleared automatically after coverage_end_date."

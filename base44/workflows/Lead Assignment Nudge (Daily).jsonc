@@ -1,0 +1,45 @@
+{
+  "name": "Lead Assignment Nudge (Daily)",
+  "description": "Each day, emails the assigned sales rep a per-lead follow-up reminder for any lead still in 'New' status 24h+ after assignment (one email per lead, sent once per lead).",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 14 * * *",
+      "one_time_date": null,
+      "timezone": "UTC",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "lead_assignment_nudge_daily",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "nudge_leads": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "notifyLeadNudge",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Nudge reps for unactioned leads",
+            "description": "Per-lead follow-up reminder after 24h"
+          }
+        }
+      }
+    ]
+  }
+}
