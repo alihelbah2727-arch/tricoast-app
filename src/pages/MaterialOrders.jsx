@@ -12,6 +12,7 @@ import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, Chev
 import { Textarea } from '@/components/ui/textarea';
 import SendPODialog from '@/components/materialorders/SendPODialog';
 import { getPOBrand, getPOBrandHeaderHtml } from '@/lib/poBrands';
+import { generateFinishedPOHtml } from '@/lib/poHtmlUtils';
 import SourceBadge from '@/components/materialorders/SourceBadge';
 import { Label } from '@/components/ui/label';
 import MaterialOrderActivitySummary from '@/components/materialorders/MaterialOrderActivitySummary';
@@ -277,6 +278,20 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
     const v = Object.values(vendorMap).find(v => v.email && v.email.toLowerCase() === email.toLowerCase());
     return v?.name || email;
   }, [materials, vendorMap]);
+  const finishedPOHtml = useMemo(() => {
+    const items = materials.filter(m => m.material);
+    if (!items.length) return '';
+    return generateFinishedPOHtml(
+      quote,
+      items,
+      quote.store_number ? { store_number: quote.store_number, store_name: quote.store_name, district: quote.district } : null,
+      'Delivery',
+      null,
+      null,
+      null,
+      'TriCoast'
+    );
+  }, [quote, materials]);
   const [expanded, setExpanded] = useState(false);
   const [creatingPO, setCreatingPO] = useState(false);
   const [showSendDialog, setShowSendDialog] = useState(false);
@@ -551,14 +566,14 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
       <POModalPreview
         open={showPOModal}
         onClose={() => setShowPOModal(false)}
-        url={`/material-order/${quote.id}`}
-        title={`PO Preview — ${quote.quote_number} (${quote.customer_name})`}
+        poHtml={finishedPOHtml}
+        title={`Finished PO — ${quote.quote_number} (${quote.customer_name})`}
       />
     </div>
   );
 }
 
-function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, sendingEmail, deletingId, vendorMap, isSelected, onToggleSelect, quoteReport, currentUser, onSaveComments, isPurchasing }) {
+function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, sendingEmail, deletingId, vendorMap, isSelected, onToggleSelect, quoteReport, currentUser, onSaveComments, isPurchasing, buildPOHtml }) {
   const [expanded, setExpanded] = useState(false);
   const totalAllowance = poMaterials.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0);
   const validationIssues = useMemo(() => getPOValidationIssues(po, poMaterials), [po, poMaterials]);
@@ -572,6 +587,16 @@ function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, s
     }
     return po.vendor_name || '';
   }, [poMaterials, vendorMap, po.vendor_name]);
+  const standalonePOHtml = useMemo(() => {
+    if (!buildPOHtml || !poMaterials.length) return '';
+    return buildPOHtml(
+      { quote_number: po.order_number, customer_name: po.customer_name, customer_address: po.customer_address, quote_date: po.order_date, store_number: po.target_store_number },
+      poMaterials,
+      null,
+      null,
+      po.brand || 'TriCoast'
+    );
+  }, [po, poMaterials, buildPOHtml]);
   const commentCount = po.comments?.length || 0;
   const queryClient = useQueryClient();
   const [selectedMaterialIds, setSelectedMaterialIds] = useState(new Set());
@@ -701,8 +726,8 @@ function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, s
       <POModalPreview
         open={showPOModal}
         onClose={() => setShowPOModal(false)}
-        url={`/material-order-edit/${po.id}`}
-        title={`PO Preview — ${po.order_number} (${po.customer_name})`}
+        poHtml={standalonePOHtml}
+        title={`Finished PO — ${po.order_number} (${po.customer_name})`}
       />
     </div>
   );
@@ -1453,6 +1478,7 @@ export default function MaterialOrders() {
                   sendingEmail={sendingEmail}
                   deletingId={deletingId}
                   vendorMap={vendorMap}
+                  buildPOHtml={buildPOHtml}
                   isSelected={selectedArrivedPOs.has(po.id)}
                   onToggleSelect={() => toggleSelectArrivedPO(po.id)}
                   quoteReport={poReport}
