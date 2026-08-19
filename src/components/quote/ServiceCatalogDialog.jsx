@@ -26,8 +26,12 @@ export default function ServiceCatalogDialog({ open, onOpenChange, onAddService,
   const LOAD_MORE_INCREMENT = 100;
 
   const { data: services = [], isLoading } = useQuery({
-    queryKey: ['serviceCatalog'],
-    queryFn: () => base44.entities.Services.list(null, 1000),
+    queryKey: ['serviceCatalog', renovationType],
+    queryFn: () => base44.entities.Services.filter(
+      renovationType ? { renovation_type: renovationType } : {},
+      null,
+      5000
+    ),
   });
 
   const filteredServices = useMemo(() => {
