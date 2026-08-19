@@ -190,21 +190,23 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
     }]);
   };
 
-  // Get unique service_type values from safeCatalog (persisted) to prevent dropdown clearing during re-fetches
+  // Get unique service_type values from safeCatalog (persisted) to prevent dropdown clearing during re-fetches.
+  // Catalog records use the `title` field for the area/category name (Tile Install areas live here).
+  const catalogAreaField = (c) => c.service_type || c.title;
   const filteredServiceTypes = safeCatalog
     .filter(c => {
       const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !renovationType || c.renovation_type === renovationType;
       const matchRegion = regionMatches(c.region, region);
-      return matchRenovation && matchRegion && c.service_type;
+      return matchRenovation && matchRegion && catalogAreaField(c);
     })
-    .map(c => c.service_type);
+    .map(catalogAreaField);
 
   // Also include service_types already used on existing items so saved rows never lose their label
   const existingServiceTypes = serviceItems.map(s => s.service_type).filter(Boolean);
   // Fallback: if reno-type filter yields nothing but catalog has loaded, show all catalog service types
   const allCatalogServiceTypes = safeCatalog
-    .filter(c => regionMatches(c.region, region) && c.service_type)
-    .map(c => c.service_type);
+    .filter(c => regionMatches(c.region, region) && catalogAreaField(c))
+    .map(catalogAreaField);
 
   const baseServiceTypes = filteredServiceTypes.length > 0
     ? filteredServiceTypes
@@ -1049,7 +1051,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                   ) : (
                     <Select value={item.service_type || ''} onValueChange={v => updateRow(idx, 'service_type', v)}>
                       <SelectTrigger className="h-7 text-xs"><SelectValue placeholder={renovationType === 'Tile Install' ? 'Area' : 'Service'} /></SelectTrigger>
-                      <SelectContent className={renovationType === 'Tile Install' ? 'max-h-[40rem] !max-h-[min(40rem,60vh)]' : ''}>{availableServiceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}</SelectContent>
+                      <SelectContent className={renovationType === 'Tile Install' ? 'max-h-[40rem]' : ''}>{availableServiceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}</SelectContent>
                     </Select>
                   )}
                 </div>
@@ -1089,7 +1091,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                       ) : (
                         <Select value={item.service_type || ''} onValueChange={v => updateRow(idx, 'service_type', v)}>
                           <SelectTrigger className="h-8 text-xs"><SelectValue placeholder={renovationType === 'Tile Install' ? 'Area' : 'Service'} /></SelectTrigger>
-                          <SelectContent className={renovationType === 'Tile Install' ? 'max-h-[40rem] !max-h-[min(40rem,60vh)]' : ''}>{availableServiceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}</SelectContent>
+                          <SelectContent className={renovationType === 'Tile Install' ? 'max-h-[40rem]' : ''}>{availableServiceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}</SelectContent>
                         </Select>
                       )}
                     </div>
@@ -1327,7 +1329,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                     <div className="hidden sm:flex items-center gap-2 px-2 py-1.5">
                       <div className="w-28 shrink-0">
                         {(item.is_custom || readOnly) ? <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
-                          : <Select value={item.service_type || ''} onValueChange={v => updateRow(idx, 'service_type', v)}><SelectTrigger className="h-7 text-xs"><SelectValue placeholder={renovationType === 'Tile Install' ? 'Area' : 'Service'} /></SelectTrigger><SelectContent className={renovationType === 'Tile Install' ? 'max-h-[40rem] !max-h-[min(40rem,60vh)]' : ''}>{availableServiceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}</SelectContent></Select>}
+                          : <Select value={item.service_type || ''} onValueChange={v => updateRow(idx, 'service_type', v)}><SelectTrigger className="h-7 text-xs"><SelectValue placeholder={renovationType === 'Tile Install' ? 'Area' : 'Service'} /></SelectTrigger><SelectContent className={renovationType === 'Tile Install' ? 'max-h-[40rem]' : ''}>{availableServiceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}</SelectContent></Select>}
                       </div>
                       <div className="flex-1 min-w-0">
                         <LineItemWordingHover item={item}>
@@ -1353,7 +1355,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                           <div>
                             <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">{renovationType === 'Tile Install' ? 'Area' : 'Service'}</label>
                             {(item.is_custom || readOnly) ? <div className="h-8 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
-                              : <Select value={item.service_type || ''} onValueChange={v => updateRow(idx, 'service_type', v)}><SelectTrigger className="h-8 text-xs"><SelectValue placeholder={renovationType === 'Tile Install' ? 'Area' : 'Service'} /></SelectTrigger><SelectContent className={renovationType === 'Tile Install' ? 'max-h-[40rem] !max-h-[min(40rem,60vh)]' : ''}>{availableServiceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}</SelectContent></Select>}
+                              : <Select value={item.service_type || ''} onValueChange={v => updateRow(idx, 'service_type', v)}><SelectTrigger className="h-8 text-xs"><SelectValue placeholder={renovationType === 'Tile Install' ? 'Area' : 'Service'} /></SelectTrigger><SelectContent className={renovationType === 'Tile Install' ? 'max-h-[40rem]' : ''}>{availableServiceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}</SelectContent></Select>}
                           </div>
                           <div>
                             <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Line Item</label>
