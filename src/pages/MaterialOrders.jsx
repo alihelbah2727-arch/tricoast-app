@@ -1088,17 +1088,17 @@ export default function MaterialOrders() {
         po.brand || 'TriCoast'
       );
       const recipients = [toEmail, ...ccEmails].filter(Boolean);
-      // Subject pairs the customer name directly with the PO number so vendors
-      // can identify which job the PO belongs to at a glance.
-      await base44.functions.invoke('sendPOEmail', { to: recipients, subject: `Purchase Order ${po.order_number} — ${po.customer_name}${storeLabel} from Tri Coast Renovations`, body, po_html: poHtml, po_filename: `${po.order_number}.pdf`, quote_number: po.order_number, customer_name: po.customer_name });
       // Persist the selected/resolved vendor on the standalone PO so its name
-      // appears on the PO card afterwards.
+      // shows on the card — do this BEFORE sending so a send failure won't lose it.
       if (effectiveVendor) {
         try {
           await base44.entities.MaterialOrder.update(po.id, { vendor_name: effectiveVendor.name, vendor_email: effectiveVendor.email || '' });
           queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
-        } catch { /* non-fatal — email already sent */ }
+        } catch { /* non-fatal */ }
       }
+      // Subject pairs the customer name directly with the PO number so vendors
+      // can identify which job the PO belongs to at a glance.
+      await base44.functions.invoke('sendPOEmail', { to: recipients, subject: `Purchase Order ${po.order_number} — ${po.customer_name}${storeLabel} from Tri Coast Renovations`, body, po_html: poHtml, po_filename: `${po.order_number}.pdf`, quote_number: po.order_number, customer_name: po.customer_name });
       toast.success(`PO sent to ${recipients.join(', ')}`);
     } catch { toast.error('Failed to send PO'); } finally { setSendingEmail(null); }
   };
