@@ -72,7 +72,7 @@ Extract the following fields if present. Return ONLY a JSON object with these fi
 - city: customer city
 - postal_code: customer postal code
 - service_name: the raw service/project type text exactly as it appears in the email (e.g. "Bathroom Renovation Services", "Tub to Shower Conversion", "Supply & Install", "Labour Only") — look for "Service" or "Project Type" fields. Copy this verbatim from the email's Service/Project Type field.
-- renovation_type: Derive this ONLY from the service_name field above. Return "Tub to Shower Conversion" ONLY if the service_name itself explicitly contains the words "tub to shower" (or "tub-to-shower"). Do NOT infer it from the notes, customer comments, body text, or any other part of the email — if the service_name does not literally mention converting a tub to a shower, return null. Generic service names like "Bathroom Renovation Services" must map to null.
+- renovation_type: Derive this ONLY from the service_name field above. Return "Tub to Shower Conversion" ONLY if the service_name itself explicitly contains the words "tub to shower" (or "tub-to-shower"). Do NOT infer it from the notes, customer comments, body text, or any other part of the email — if the service_name does not literally mention converting a tub to a shower, return null. Generic service names like "Bathroom Renovation Services" must map to null. The service name "Renos for Realtors" is a Realtor-partner program, NOT a renovation type — always return null for renovation_type when the service_name is "Renos for Realtors" (the sales rep will choose the renovation type later).
 - booking_id: the Booking ID number from the email (e.g. "701747282") — look for "Booking ID No" or "Booking ID No:"
 - store_number: the store number from the email (e.g. "7026") — look for "Store" followed by a number
 - region: the full Canadian province name derived from the province abbreviation in the address (e.g. "ON" → "Ontario", "BC" → "British Columbia", "AB" → "Alberta", "QC" → "Quebec", "MB" → "Manitoba", "SK" → "Saskatchewan", "NS" → "Nova Scotia", "NB" → "New Brunswick", "NL" → "Newfoundland and Labrador", "PE" → "Prince Edward Island", "YT" → "Yukon", "NT" → "Northwest Territories", "NU" → "Nunavut") — look for the province abbreviation in the address field
@@ -299,17 +299,26 @@ Deno.serve(async (req) => {
           continue;
         }
 
-        // TEMPORARY FILTER: only ingest "Tub to Shower Conversion" leads for now.
-        // The classification must come from the email's Service/Project Type field
-        // (service_name), NOT from notes or body text — so a customer mentioning
-        // "tub to shower" in a comment does not misclassify a different service.
+        // Intake filter: only ingest leads whose Service/Project Type field is one
+        // of the recognized service names. The classification must come from the
+        // email's Service/Project Type field (service_name), NOT from notes or
+        // body text — so a customer mentioning "tub to shower" in a comment does
+        // not misclassify a different service.
         const normalize = (s: string) => (s || '').toLowerCase().replace(/[-_]/g, ' ').replace(/\s+/g, ' ').trim();
         const serviceNameHasTubToShower = normalize(extracted.service_name || '').includes('tub to shower');
         const isTubToShower = serviceNameHasTubToShower && normalize(extracted.renovation_type || '').includes('tub to shower');
-        if (!isTubToShower) {
-          console.log(`Email "${subject}" renovation_type="${extracted.renovation_type}" is not Tub to Shower Conversion, skipping (current filter)`);
-          results.push({ messageId, skipped: true, reason: 'filtered_out_renovation_type', renovation_type: extracted.renovation_type || null });
+        const isRenosForRealtors = normalize(extracted.service_name || '').includes('renos for realtor');
+        if (!isTubToShower && !isRenosForRealtors) {
+          console.log(`Email "${subject}" service_name="${extracted.service_name}" is not a recognized intake service, skipping (current filter)`);
+          results.push({ messageId, skipped: true, reason: 'filtered_out_service_name', service_name: extracted.service_name || null, renovation_type: extracted.renovation_type || null });
           continue;
+        }
+
+        // "Renos for Realtors" is a Realtor-partner program, not a renovation type.
+        // Leave renovation_type null so the assigned sales rep can choose the
+        // correct renovation type for the customer's actual project.
+        if (isRenosForRealtors) {
+          extracted.renovation_type = null;
         }
 
         // De-duplicate narrowly so returning customers with a new job/store still flow through.
