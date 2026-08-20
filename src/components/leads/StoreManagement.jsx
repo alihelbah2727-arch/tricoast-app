@@ -130,7 +130,8 @@ export default function StoreManagement() {
         if (Array.isArray(v) && v.length) base = v;
       } catch (e) { base = null; }
     }
-    const known = new Set(base || DEFAULT_LEAD_TYPES);
+    const known = new Set(DEFAULT_LEAD_TYPES);
+    if (base) base.forEach((t) => known.add(t));
     stores.forEach((s) => (s.lead_types || []).forEach((t) => known.add(t)));
     return Array.from(known).map((v) => ({ value: v, label: v }));
   }, [renoSettings, stores]);
