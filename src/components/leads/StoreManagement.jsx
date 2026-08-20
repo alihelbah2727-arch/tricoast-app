@@ -24,6 +24,7 @@ const DEFAULT_LEAD_TYPES = [
   'Miscellaneous Fees',
   'Tub to Shower Conversion',
   'Tile Install',
+  'Renos for Realtors',
 ];
 
 function MultiSelect({ value, onChange, options, placeholder, allowCustom }) {
