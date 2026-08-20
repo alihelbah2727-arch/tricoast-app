@@ -21,10 +21,6 @@ const OPEN_STATUSES = ['New', 'In Progress', 'Pending', 'On Hold'];
 
 export interface LeadRouteContext {
   renovation_type?: string | null;
-  // Service name / project type from the lead email (e.g. "Renos for Realtors").
-  // Used as the lead-type routing key when renovation_type is null, so service-
-  // name-based lead types can still route to their assigned reps.
-  project_type?: string | null;
   store_number?: string | null;
   store_name?: string | null;
   region?: string | null;
@@ -224,11 +220,8 @@ export async function autoAssignRep(
 
   // 2. Lead-type match — explicit LeadTypeAssignment rows (with percentages) first,
   //    falling back to the union of reps from active stores that list this lead type.
-  //    When the lead has no renovation_type (e.g. "Renos for Realtors" service
-  //    leads), route by the service name / project_type instead.
-  const routeType = ctx.renovation_type || ctx.project_type;
-  if (routeType) {
-    const type = String(routeType).toLowerCase();
+  if (ctx.renovation_type) {
+    const type = String(ctx.renovation_type).toLowerCase();
     const rows = leadTypeAssignments.filter(
       (a: any) => a.rep_email && String(a.renovation_type).toLowerCase() === type
     );
