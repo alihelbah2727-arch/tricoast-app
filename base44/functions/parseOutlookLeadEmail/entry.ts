@@ -420,6 +420,7 @@ Deno.serve(async (req) => {
           try {
             const assignment = await autoAssignRep(base44, {
               renovation_type: extracted.renovation_type || null,
+              project_type: extracted.service_name || null,
               store_number: extracted.store_number || null,
               store_name: null,
               region: extracted.region || null,
