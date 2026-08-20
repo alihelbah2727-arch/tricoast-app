@@ -76,7 +76,7 @@ Extract the following fields if present. Return ONLY a JSON object with these fi
 - booking_id: the Booking ID number from the email (e.g. "701747282") — look for "Booking ID No" or "Booking ID No:"
 - store_number: the store number from the email (e.g. "7026") — look for "Store" followed by a number
 - region: the full Canadian province name derived from the province abbreviation in the address (e.g. "ON" → "Ontario", "BC" → "British Columbia", "AB" → "Alberta", "QC" → "Quebec", "MB" → "Manitoba", "SK" → "Saskatchewan", "NS" → "Nova Scotia", "NB" → "New Brunswick", "NL" → "Newfoundland and Labrador", "PE" → "Prince Edward Island", "YT" → "Yukon", "NT" → "Northwest Territories", "NU" → "Nunavut") — look for the province abbreviation in the address field
-- notes: any other relevant details from the email including service details and additional information
+- notes: any other relevant context from the email (e.g. scheduling preferences, access notes, special requests, budget, photos availability). Do NOT include the renovation type or service/project type here — those are captured in renovation_type and service_name. Specifically, do not mention "Tub to Shower Conversion", "tub to shower", or any generic service label in the notes field; only include concrete customer-provided details beyond the service type.
 - source: always "Home Depot" if the email mentions Home Depot, otherwise "Outlook Email"
 
 If this email does not appear to be a customer lead inquiry (e.g. it's spam, internal, or unrelated), set a field "is_lead": false. Otherwise set "is_lead": true.`;
