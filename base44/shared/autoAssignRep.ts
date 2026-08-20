@@ -126,6 +126,56 @@ export async function autoAssignRep(
     return pickLightest(avail) || avail[0];
   }
 
+  // 0. Project-type LeadTypeAssignment — for lead types that have no
+  //    renovation_type enum value (e.g. "Renos for Realtors"), the parser sets
+  //    project_type instead. An explicit LeadTypeAssignment for that project
+  //    type takes precedence over store routing so a dedicated rep (e.g. 100%)
+  //    always receives these leads.
+  if (!ctx.renovation_type && ctx.project_type) {
+    const type = String(ctx.project_type).toLowerCase();
+    const rows = leadTypeAssignments.filter(
+      (a: any) => a.rep_email && String(a.renovation_type).toLowerCase() === type
+    );
+    if (rows.length > 0) {
+      const reps: string[] = rows.map((a: any) => a.rep_email);
+      const pctRaw: number[] = rows.map((a: any) => Number(a.percentage) || 0);
+      let totalPct = 0;
+      for (let i = 0; i < reps.length; i++) totalPct += pctRaw[i] || 0;
+      const targetShare: Record<string, number> = {};
+      reps.forEach((e, i) => {
+        const p = totalPct > 0 ? (pctRaw[i] || 0) / totalPct : 1 / reps.length;
+        targetShare[norm(e)] = Math.max(p, 0);
+      });
+      const typeCount: Record<string, number> = {};
+      for (const e of reps) typeCount[norm(e)] = 0;
+      for (const l of recentLeads) {
+        if (!l.assigned_to_email) continue;
+        const ltype = (l.renovation_type || l.project_type || '').toLowerCase();
+        if (ltype !== type) continue;
+        const k = norm(l.assigned_to_email);
+        if (k in typeCount) typeCount[k]++;
+      }
+      const avail = reps.filter(eligible);
+      if (avail.length > 0) {
+        const totalTypeCount = avail.reduce((s, e) => s + typeCount[norm(e)], 0);
+        let chosen: string | null = null;
+        let bestRatio = Infinity;
+        for (const e of avail) {
+          const k = norm(e);
+          const target = targetShare[k] || 0;
+          if (target <= 0) continue;
+          const actual = totalTypeCount > 0 ? typeCount[k] / totalTypeCount : 0;
+          const ratio = actual / target;
+          if (ratio < bestRatio) { bestRatio = ratio; chosen = e; }
+        }
+        if (!chosen) chosen = pickLightest(avail) || avail[0];
+        if (chosen) {
+          return { rep_email: chosen, rep_name: nameByEmail(chosen) || (rows.find((a: any) => norm(a.rep_email) === norm(chosen))?.rep_name || ''), matched_rule: 'lead_type' };
+        }
+      }
+    }
+  }
+
   // 1. Store match
   if (ctx.store_number) {
     const store = stores.find(
