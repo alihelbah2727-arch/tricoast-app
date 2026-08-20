@@ -21,6 +21,7 @@ const OPEN_STATUSES = ['New', 'In Progress', 'Pending', 'On Hold'];
 
 export interface LeadRouteContext {
   renovation_type?: string | null;
+  project_type?: string | null;
   store_number?: string | null;
   store_name?: string | null;
   region?: string | null;
