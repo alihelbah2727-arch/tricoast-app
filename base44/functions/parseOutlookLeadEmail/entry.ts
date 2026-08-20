@@ -293,6 +293,19 @@ Deno.serve(async (req) => {
         // Extract lead info using LLM
         const extracted = await extractLeadFromEmail(base44, subject, plainBody, fromName, fromEmail);
 
+        // The LLM occasionally returns the literal string "null" (or "n/a") for
+        // fields it was told to set to null — the JSON schema types every field as
+        // string, so an actual JSON null can come back as "null". Normalize those
+        // to real null so downstream routing checks (e.g. `!renovation_type`) work.
+        const nullIfEmpty = (v: any) => {
+          if (v == null) return null;
+          const s = String(v).trim();
+          if (!s || s.toLowerCase() === 'null' || s.toLowerCase() === 'n/a') return null;
+          return v;
+        };
+        extracted.renovation_type = nullIfEmpty(extracted.renovation_type);
+        extracted.service_name = nullIfEmpty(extracted.service_name);
+
         if (!extracted?.is_lead) {
           console.log(`Email "${subject}" does not appear to be a lead, skipping`);
           results.push({ messageId, skipped: true, reason: 'not_a_lead' });
