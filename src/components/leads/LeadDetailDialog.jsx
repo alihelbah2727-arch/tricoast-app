@@ -171,9 +171,21 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
     }
   };
 
+  // Fetch activities for this lead AND any child leads (parent-lead view) so the
+  // admin/data_admin sees the full history across the whole project, not just the
+  // main lead record. Cap raised so larger jobs aren't truncated at 100.
   const { data: activities = [], isLoading: loadingActivities } = useQuery({
-    queryKey: ['leadActivities', lead?.id],
-    queryFn: () => base44.entities.LeadActivity.filter({ lead_id: lead.id }, '-created_date', 100),
+    queryKey: ['leadActivities', lead?.id, (allLeads || []).map(l => l.id).join(',')],
+    queryFn: async () => {
+      const childIds = (allLeads || [])
+        .filter(l => l.parent_lead_id === lead.id)
+        .map(l => l.id);
+      const leadIds = [lead.id, ...childIds];
+      if (leadIds.length === 1) {
+        return base44.entities.LeadActivity.filter({ lead_id: lead.id }, '-created_date', 500);
+      }
+      return base44.entities.LeadActivity.filter({ lead_id: { $in: leadIds } }, '-created_date', 500);
+    },
     enabled: !!lead?.id && open,
   });
 
@@ -902,7 +914,15 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                               <Calendar className="w-3 h-3" /> Follow-up: {format(new Date(a.follow_up_date), 'MMM d, yyyy')}
                             </p>
                           )}
-                          <p className="text-xs text-muted-foreground/60 mt-1">by {a.actor_name || a.actor_email}</p>
+                          {(a.old_status || a.new_status) && (
+                            <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                              <ArrowRight className="w-3 h-3" /> {a.old_status || '—'} → {a.new_status || '—'}
+                            </p>
+                          )}
+                          <p className="text-xs text-muted-foreground/60 mt-1">
+                            by <span className="font-medium text-muted-foreground">{a.actor_name || a.actor_email || 'System'}</span>
+                            {a.actor_name && a.actor_email ? ` (${a.actor_email})` : ''}
+                          </p>
                         </div>
                       </div>
                     ))}
