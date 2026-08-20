@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Settings, Plus, Trash2, GripVertical, Save, DollarSign, List, Wrench, RefreshCw, Store, Shield, Bot, GitCompare, Percent, CalendarClock, Lock, Unlock, AlertCircle } from 'lucide-react';
+import { Settings, Plus, Trash2, GripVertical, Save, DollarSign, List, Wrench, RefreshCw, Store, Shield, Bot, GitCompare, Percent, CalendarClock } from 'lucide-react';
 import { toast } from 'sonner';
 import FinancialSettings from '@/components/settings/FinancialSettings';
 import SoftwareUpdatePanel from '@/components/settings/SoftwareUpdatePanel';
@@ -15,7 +15,6 @@ import NotificationRulesSettings from '@/components/settings/NotificationRulesSe
 import StoreCatalogSettings from '@/components/settings/StoreCatalogSettings';
 import CompetingQuoteStandardsSettings from '@/components/settings/CompetingQuoteStandardsSettings';
 import SecuritySettings from '@/components/settings/SecuritySettings';
-import SecurityTabPinCard from '@/components/settings/SecurityTabPinCard';
 import IsmRecipientsSettings from '@/components/settings/IsmRecipientsSettings';
 import NotificationCCSettings from '@/components/settings/NotificationCCSettings';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -55,11 +54,6 @@ export default function SettingsPage() {
   const [currentUser, setCurrentUser] = useState(null);
   const [searchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState(() => searchParams.get('tab') || 'reno');
-  // Security tab PIN gate state
-  const [securityUnlocked, setSecurityUnlocked] = useState(false);
-  const [pinInput, setPinInput] = useState('');
-  const [pinError, setPinError] = useState('');
-  const [verifyingPin, setVerifyingPin] = useState(false);
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -71,50 +65,10 @@ export default function SettingsPage() {
     base44.auth.me().then(setCurrentUser);
   }, []);
 
-  // Lock the Security tab again whenever the user navigates away from it.
-  useEffect(() => {
-    if (activeTab !== 'security') {
-      setSecurityUnlocked(false);
-      setPinInput('');
-      setPinError('');
-    }
-  }, [activeTab]);
-
-  // Verify the entered PIN against the custom Security-tab PIN stored in
-  // SecuritySettings. Simple compare — no per-role lockout for the custom PIN.
-  const handleSecurityPinSubmit = async (e) => {
-    e?.preventDefault?.();
-    if (!securityPinRecord?.setting_value) { setSecurityUnlocked(true); return; }
-    setVerifyingPin(true);
-    setPinError('');
-    try {
-      if (btoa(pinInput) === securityPinRecord.setting_value) {
-        setSecurityUnlocked(true);
-        setPinInput('');
-      } else {
-        setPinError('Incorrect PIN');
-        setPinInput('');
-      }
-    } catch (err) {
-      setPinError('Verification failed: ' + (err?.message || err));
-    } finally {
-      setVerifyingPin(false);
-    }
-  };
-
   const { data: settings = [], isLoading } = useQuery({
     queryKey: ['appSettings'],
     queryFn: () => base44.entities.AppSettings.filter({ key: SETTING_KEY }),
   });
-
-  // Custom Security-tab PIN stored in SecuritySettings (admin-managed). When set,
-  // visiting the Security tab requires this PIN before showing its content.
-  const { data: securityPinSettings = [] } = useQuery({
-    queryKey: ['securitySettings', 'security_tab_pin'],
-    queryFn: () => base44.entities.SecuritySettings.filter({ setting_key: 'security_tab_pin' }),
-  });
-  const securityPinRecord = securityPinSettings[0];
-  const securityPinRequired = !!securityPinRecord?.setting_value;
 
   useEffect(() => {
     if (settings.length > 0) {
@@ -260,68 +214,31 @@ export default function SettingsPage() {
       )}
       {activeTab === 'competing' && <CompetingQuoteStandardsSettings />}
       {activeTab === 'security' && (
-        securityPinRequired && !securityUnlocked ? (
-          <Card className="p-6 max-w-md">
+        <div className="space-y-6">
+          <Card className="p-6">
             <div className="flex items-center gap-3 mb-4">
               <div className="p-2 rounded-lg bg-primary/10">
-                <Lock className="w-5 h-5 text-primary" />
+                <Shield className="w-5 h-5 text-primary" />
               </div>
               <div>
-                <h2 className="text-lg font-semibold">Security PIN Required</h2>
+                <h2 className="text-lg font-semibold">Role PIN Management</h2>
                 <p className="text-sm text-muted-foreground">
-                  Enter your role PIN to access Security settings.
+                  Configure and manage PINs for each user role
                 </p>
               </div>
             </div>
-            <form onSubmit={handleSecurityPinSubmit} className="space-y-3">
-              <Input
-                type="password"
-                placeholder="Enter PIN"
-                value={pinInput}
-                onChange={e => setPinInput(e.target.value)}
-                autoComplete="off"
-                autoFocus
-              />
-              {pinError && (
-                <p className="text-sm text-destructive flex items-center gap-1.5">
-                  <AlertCircle className="w-4 h-4 shrink-0" />
-                  {pinError}
-                </p>
-              )}
-              <Button type="submit" disabled={verifyingPin || !pinInput} className="w-full gap-2">
-                <Unlock className="w-4 h-4" />
-                {verifyingPin ? 'Verifying...' : 'Unlock'}
+            <p className="text-sm text-muted-foreground mb-4">
+              Use the dedicated PIN management page to add, edit, or remove role-based PINs.
+            </p>
+            <Link to="/role-pin-management">
+              <Button className="gap-2">
+                <Shield className="w-4 h-4" />
+                Open PIN Manager
               </Button>
-            </form>
+            </Link>
           </Card>
-        ) : (
-          <div className="space-y-6">
-            <SecurityTabPinCard onPinSet={() => setSecurityUnlocked(true)} />
-            <Card className="p-6">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="p-2 rounded-lg bg-primary/10">
-                  <Shield className="w-5 h-5 text-primary" />
-                </div>
-                <div>
-                  <h2 className="text-lg font-semibold">Role PIN Management</h2>
-                  <p className="text-sm text-muted-foreground">
-                    Configure and manage PINs for each user role
-                  </p>
-                </div>
-              </div>
-              <p className="text-sm text-muted-foreground mb-4">
-                Use the dedicated PIN management page to add, edit, or remove role-based PINs.
-              </p>
-              <Link to="/role-pin-management">
-                <Button className="gap-2">
-                  <Shield className="w-4 h-4" />
-                  Open PIN Manager
-                </Button>
-              </Link>
-            </Card>
-            <SecuritySettings />
-          </div>
-        )
+          <SecuritySettings />
+        </div>
       )}
       {activeTab === 'agent' && (
         <Card className="p-6">
