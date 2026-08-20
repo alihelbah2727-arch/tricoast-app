@@ -39,10 +39,17 @@ export default function LeadTypeAssignmentManager() {
   });
 
   const leadTypes = useMemo(() => {
+    let fromSettings = [];
     if (renoSettings.length > 0) {
-      try { const v = JSON.parse(renoSettings[0].value); if (Array.isArray(v) && v.length) return v; } catch {}
+      try { const v = JSON.parse(renoSettings[0].value); if (Array.isArray(v) && v.length) fromSettings = v; } catch {}
     }
-    return DEFAULT_RENOVATION_TYPES;
+    // Merge defaults with any admin-configured list so built-in lead types
+    // (incl. "Renos for Realtors") always remain selectable.
+    const merged = [...fromSettings];
+    for (const t of DEFAULT_RENOVATION_TYPES) {
+      if (!merged.some((x) => x.toLowerCase() === t.toLowerCase())) merged.push(t);
+    }
+    return merged;
   }, [renoSettings]);
 
   const reps = useMemo(
