@@ -119,25 +119,45 @@ export default function JobAttachmentsDialog({ open, onClose, quoteId, quoteName
   };
 
   const handleAddHD = async (section, e) => {
-    const file = e.target.files?.[0];
-    if (file) e.target.value = '';
-    if (!file) return;
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (files.length === 0) return;
     try {
       setUploading(section);
       const target = await findTargetMaterialOrder();
-      if (!target) {
-        toast({ title: 'No Purchase Order found', description: 'Create the PO for this job before attaching HD order files.', variant: 'destructive' });
-        return;
+      let saved = 0;
+      if (target) {
+        // Append to the linked PO's hd_order_attachments array.
+        const existing = Array.isArray(target.hd_order_attachments) ? target.hd_order_attachments : [];
+        const newEntries = [];
+        for (const file of files) {
+          const { file_url } = await base44.integrations.Core.UploadFile({ file });
+          newEntries.push({ url: file_url, name: file.name, section, uploaded_by: user?.email, uploaded_at: new Date().toISOString() });
+        }
+        await base44.entities.MaterialOrder.update(target.id, { hd_order_attachments: [...existing, ...newEntries] });
+        saved = newEntries.length;
+      } else {
+        // No linked PO yet — store HD attachments on the QuoteAttachment entity
+        // so jobs without a PO can still upload HD order documents.
+        for (const file of files) {
+          const { file_url } = await base44.integrations.Core.UploadFile({ file });
+          await base44.entities.QuoteAttachment.create({
+            quote_id: quoteId,
+            attachment_type: 'Home Depot Orders',
+            hd_section: section,
+            file_name: file.name,
+            file_url,
+            file_type: file.type,
+            file_size: file.size,
+          });
+        }
+        saved = files.length;
       }
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
-      const existing = Array.isArray(target.hd_order_attachments) ? target.hd_order_attachments : [];
-      const newEntry = { url: file_url, name: file.name, section, uploaded_by: user?.email, uploaded_at: new Date().toISOString() };
-      await base44.entities.MaterialOrder.update(target.id, { hd_order_attachments: [...existing, newEntry] });
       queryClient.invalidateQueries({ queryKey: ['poHDAttachments', quoteNumber] });
       queryClient.invalidateQueries({ queryKey: ['jobAttachments', quoteId] });
-      toast({ title: 'Attachment added', description: `${file.name} saved under ${section === 'rough' ? 'Rough' : 'Finished'}.` });
+      toast({ title: 'Attachment added', description: `${saved} file${saved !== 1 ? 's' : ''} saved under ${section === 'rough' ? 'Rough' : 'Finished'}${!target ? ' (no linked PO — stored on the job)' : ''}.` });
     } catch (err) {
-      toast({ title: 'Upload failed', description: err?.message || 'Could not upload the file.', variant: 'destructive' });
+      toast({ title: 'Upload failed', description: err?.message || 'Could not upload the file(s).', variant: 'destructive' });
     } finally {
       setUploading(null);
     }
@@ -146,10 +166,15 @@ export default function JobAttachmentsDialog({ open, onClose, quoteId, quoteName
   const handleRemoveHD = async (att) => {
     try {
       setRemovingIdx(att.file_url + att.file_name);
-      const po = hdOrders.find(po => po.id === att._po_id);
-      if (!po) return;
-      const next = (po.hd_order_attachments || []).filter(a => a.url !== att.file_url);
-      await base44.entities.MaterialOrder.update(po.id, { hd_order_attachments: next });
+      if (!att._po_id) {
+        // Fallback attachment stored on the QuoteAttachment entity (no linked PO).
+        await base44.entities.QuoteAttachment.delete(att.id);
+      } else {
+        const po = hdOrders.find(po => po.id === att._po_id);
+        if (!po) return;
+        const next = (po.hd_order_attachments || []).filter(a => a.url !== att.file_url);
+        await base44.entities.MaterialOrder.update(po.id, { hd_order_attachments: next });
+      }
       queryClient.invalidateQueries({ queryKey: ['poHDAttachments', quoteNumber] });
       queryClient.invalidateQueries({ queryKey: ['jobAttachments', quoteId] });
       toast({ title: 'Attachment removed' });
@@ -190,7 +215,7 @@ export default function JobAttachmentsDialog({ open, onClose, quoteId, quoteName
                         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{type} ({items.length})</p>
                         {isHD && canManageHD && (
                           <div className="flex gap-2">
-                            <input ref={finishedInputRef} type="file" className="hidden" accept="image/*,application/pdf" onChange={(e) => handleAddHD('finished', e)} />
+                            <input ref={finishedInputRef} type="file" multiple className="hidden" accept="image/*,application/pdf" onChange={(e) => handleAddHD('finished', e)} />
                             <button
                               type="button"
                               onClick={() => finishedInputRef.current?.click()}
@@ -227,7 +252,7 @@ export default function JobAttachmentsDialog({ open, onClose, quoteId, quoteName
                     <div className="flex items-center justify-between mb-2">
                       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Home Depot Orders (0)</p>
                       <div className="flex gap-2">
-                        <input ref={finishedInputRef} type="file" className="hidden" accept="image/*,application/pdf" onChange={(e) => handleAddHD('finished', e)} />
+                        <input ref={finishedInputRef} type="file" multiple className="hidden" accept="image/*,application/pdf" onChange={(e) => handleAddHD('finished', e)} />
                         <button type="button" onClick={() => finishedInputRef.current?.click()} disabled={!!uploading} className="flex items-center gap-1 text-xs text-primary hover:text-primary/80 disabled:opacity-50">
                           {uploading === 'finished' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
                           Add attachment

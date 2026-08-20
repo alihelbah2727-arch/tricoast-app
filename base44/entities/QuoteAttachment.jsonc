@@ -23,10 +23,19 @@
         "Drawing",
         "Photo",
         "Other",
-        "Visualizer"
+        "Visualizer",
+        "Home Depot Orders"
       ],
       "default": "Other",
       "description": "Type of attachment"
+    },
+    "hd_section": {
+      "type": "string",
+      "enum": [
+        "finished",
+        "rough"
+      ],
+      "description": "For Home Depot Orders attachments: whether this is a finished or rough order document"
     },
     "room_type": {
       "type": "string",
