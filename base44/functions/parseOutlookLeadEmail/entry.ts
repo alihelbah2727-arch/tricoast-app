@@ -71,8 +71,8 @@ Extract the following fields if present. Return ONLY a JSON object with these fi
 - address: customer address
 - city: customer city
 - postal_code: customer postal code
-- renovation_type: ONLY return "Tub to Shower Conversion" (if the email is about a tub-to-shower conversion project) or null (for any other renovation type — do NOT classify them). The inbox is currently restricted to tub-to-shower leads only; do not map generic "Bathroom Renovation Services" to anything other than null unless the email explicitly describes converting a tub to a shower.
-- service_name: the raw service/project type text exactly as it appears in the email (e.g. "Bathroom Renovation Services", "Supply & Install", "Labour Only") — look for "Service" or "Project Type" fields
+- service_name: the raw service/project type text exactly as it appears in the email (e.g. "Bathroom Renovation Services", "Tub to Shower Conversion", "Supply & Install", "Labour Only") — look for "Service" or "Project Type" fields. Copy this verbatim from the email's Service/Project Type field.
+- renovation_type: Derive this ONLY from the service_name field above. Return "Tub to Shower Conversion" ONLY if the service_name itself explicitly contains the words "tub to shower" (or "tub-to-shower"). Do NOT infer it from the notes, customer comments, body text, or any other part of the email — if the service_name does not literally mention converting a tub to a shower, return null. Generic service names like "Bathroom Renovation Services" must map to null.
 - booking_id: the Booking ID number from the email (e.g. "701747282") — look for "Booking ID No" or "Booking ID No:"
 - store_number: the store number from the email (e.g. "7026") — look for "Store" followed by a number
 - region: the full Canadian province name derived from the province abbreviation in the address (e.g. "ON" → "Ontario", "BC" → "British Columbia", "AB" → "Alberta", "QC" → "Quebec", "MB" → "Manitoba", "SK" → "Saskatchewan", "NS" → "Nova Scotia", "NB" → "New Brunswick", "NL" → "Newfoundland and Labrador", "PE" → "Prince Edward Island", "YT" → "Yukon", "NT" → "Northwest Territories", "NU" → "Nunavut") — look for the province abbreviation in the address field
@@ -300,15 +300,12 @@ Deno.serve(async (req) => {
         }
 
         // TEMPORARY FILTER: only ingest "Tub to Shower Conversion" leads for now.
-        // Normalize hyphens/spaces and accept any "tub to shower" wording, since the
-        // LLM sometimes returns "Tub to Shower" or "tub-to-shower Conversion" — both
-        // refer to the same project type the current intake filter is restricted to.
-        const isTubToShower = (extracted.renovation_type || '')
-          .toLowerCase()
-          .replace(/[-_]/g, ' ')
-          .replace(/\s+/g, ' ')
-          .trim()
-          .includes('tub to shower');
+        // The classification must come from the email's Service/Project Type field
+        // (service_name), NOT from notes or body text — so a customer mentioning
+        // "tub to shower" in a comment does not misclassify a different service.
+        const normalize = (s: string) => (s || '').toLowerCase().replace(/[-_]/g, ' ').replace(/\s+/g, ' ').trim();
+        const serviceNameHasTubToShower = normalize(extracted.service_name || '').includes('tub to shower');
+        const isTubToShower = serviceNameHasTubToShower && normalize(extracted.renovation_type || '').includes('tub to shower');
         if (!isTubToShower) {
           console.log(`Email "${subject}" renovation_type="${extracted.renovation_type}" is not Tub to Shower Conversion, skipping (current filter)`);
           results.push({ messageId, skipped: true, reason: 'filtered_out_renovation_type', renovation_type: extracted.renovation_type || null });
