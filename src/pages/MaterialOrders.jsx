@@ -349,16 +349,30 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
       const messageBlock = message ? `<p style="background:#f8f9fa;border-left:3px solid #F26522;padding:10px 14px;margin:16px 0;font-style:italic;color:#444">${message}</p>` : '';
       const body = `<p>Dear Vendor,</p><p>Please find the Purchase Order details below for quote <strong>${quote.quote_number}</strong>.</p>${messageBlock}<p><strong>Customer:</strong> ${quote.customer_name}<br/><strong>Total Amount:</strong> $${totalAmount.toFixed(2)}</p><table style="width:100%;border-collapse:collapse;margin:20px 0"><thead><tr style="background:#1B2A4A;color:white"><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Qty</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Item</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Description/SKU</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:right">Total</th></tr></thead><tbody>${itemsHtml}</tbody></table><p>Best regards,<br/>Tri Coast Renovations</p>`;
       const recipients = [toEmail, ...ccEmails.filter(e => e.trim())];
-      await base44.functions.invoke('sendPOEmail', { to: recipients, subject, body, quote_number: quote.quote_number, customer_name: quote.customer_name });
-      // Persist the selected vendor on the linked MaterialOrder so its name
-      // surfaces on the material card.
-      if (selectedVendor) {
+      const sendRes = await base44.functions.invoke('sendPOEmail', { to: recipients, subject, body, quote_number: quote.quote_number, customer_name: quote.customer_name });
+      // Stamp every sent line item so the Purchasing Hub checklist can track
+      // which materials have been sent to the vendor (po_sent_date / po_sent_to).
+      const sentIds = itemsToSend.map(m => m.id).filter(Boolean);
+      if (sentIds.length > 0) {
+        const now = new Date().toISOString();
         try {
-          const linked = materialOrders.find(po => po.order_number === quote.quote_number);
-          if (linked) await base44.entities.MaterialOrder.update(linked.id, { vendor_name: selectedVendor.name || '', vendor_email: selectedVendor.email || '' });
-          queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
+          await base44.entities.MaterialLineItem.bulkUpdate(sentIds.map(id => ({ id, po_sent_date: now, po_sent_to: toEmail || '' })));
+          queryClient.invalidateQueries({ queryKey: ['allMaterials'] });
+          queryClient.invalidateQueries({ queryKey: ['purchasing-checklist-line-items'] });
         } catch { /* non-fatal — email already sent */ }
       }
+      // Persist the selected vendor and mark the PO-level send date on the
+      // linked MaterialOrder so its name surfaces on the material card.
+      try {
+        const linked = materialOrders.find(po => po.order_number === quote.quote_number);
+        if (linked) await base44.entities.MaterialOrder.update(linked.id, {
+          vendor_name: selectedVendor?.name || linked.vendor_name || '',
+          vendor_email: selectedVendor?.email || linked.vendor_email || '',
+          po_email_sent_date: new Date().toISOString().split('T')[0],
+        });
+        queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
+        queryClient.invalidateQueries({ queryKey: ['purchasing-checklist-orders'] });
+      } catch { /* non-fatal — email already sent */ }
       toast.success(`PO sent to ${recipients.join(', ')}`);
       setShowSendDialog(false);
     } catch { toast.error('Failed to send PO'); } finally { setSendingPO(false); }
@@ -409,6 +423,18 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
     const recipients = [toEmail, ...ccEmails.filter(e => e.trim())];
     try {
       await base44.functions.invoke('sendPOEmail', { to: recipients, subject: `Materials Ready to Order — ${quote.quote_number} (${quote.customer_name})`, body, quote_number: quote.quote_number, customer_name: quote.customer_name });
+      // Stamp the selected (sent) line items — this is a partial send, so only
+      // these items' po_sent_date are set; the PO-level email date is NOT set,
+      // leaving the checklist "PO Sent" step amber until all are sent.
+      const sentIds = chosen.map(m => m.id).filter(Boolean);
+      if (sentIds.length > 0) {
+        const now = new Date().toISOString();
+        try {
+          await base44.entities.MaterialLineItem.bulkUpdate(sentIds.map(id => ({ id, po_sent_date: now, po_sent_to: toEmail || '' })));
+          queryClient.invalidateQueries({ queryKey: ['allMaterials'] });
+          queryClient.invalidateQueries({ queryKey: ['purchasing-checklist-line-items'] });
+        } catch { /* non-fatal */ }
+      }
       toast.success(`Sent ${chosen.length} item${chosen.length!==1?'s':''} to ${toEmail}`);
       setShowSelectedSendDialog(false); setSelectedMaterialIds(new Set());
     } catch { toast.error('Failed to send'); } finally { setSendingSelected(false); }
@@ -1099,6 +1125,20 @@ export default function MaterialOrders() {
       // Subject pairs the customer name directly with the PO number so vendors
       // can identify which job the PO belongs to at a glance.
       await base44.functions.invoke('sendPOEmail', { to: recipients, subject: `Purchase Order ${po.order_number} — ${po.customer_name}${storeLabel} from Tri Coast Renovations`, body, po_html: poHtml, po_filename: `${po.order_number}.pdf`, quote_number: po.order_number, customer_name: po.customer_name });
+      // Stamp the sent standalone PO line items + mark the PO-level send date.
+      const sentIds = poMaterials.map(m => m.id).filter(Boolean);
+      if (sentIds.length > 0) {
+        const now = new Date().toISOString();
+        try {
+          await base44.entities.MaterialLineItem.bulkUpdate(sentIds.map(id => ({ id, po_sent_date: now, po_sent_to: toEmail || '' })));
+        } catch { /* non-fatal */ }
+      }
+      try {
+        await base44.entities.MaterialOrder.update(po.id, { po_email_sent_date: new Date().toISOString().split('T')[0] });
+        queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
+        queryClient.invalidateQueries({ queryKey: ['purchasing-checklist-orders'] });
+        queryClient.invalidateQueries({ queryKey: ['purchasing-checklist-line-items'] });
+      } catch { /* non-fatal */ }
       toast.success(`PO sent to ${recipients.join(', ')}`);
     } catch { toast.error('Failed to send PO'); } finally { setSendingEmail(null); }
   };
@@ -1123,8 +1163,16 @@ export default function MaterialOrders() {
       const body = `<p style="font-family:sans-serif;font-size:14px;color:#333">Please find the Finished Materials Purchase Order for quote <strong>${q.quote_number}</strong> — <strong>${q.customer_name}</strong> below.</p>${poHtml}<p style="font-family:sans-serif;font-size:13px;color:#555">Best regards,<br/>Tri Coast Renovations</p>`;
       const recipients = [toEmail, ...ccEmails].filter(Boolean);
       await base44.functions.invoke('sendPOEmail', { to: recipients, subject: `Finished Materials PO — ${q.quote_number} (${q.customer_name})`, body, quote_number: q.quote_number, customer_name: q.customer_name });
+      // Stamp the sent line items for this quote (full finished PO send).
+      const bSentIds = mats.map(m => m.id).filter(Boolean);
+      if (bSentIds.length > 0) {
+        const now = new Date().toISOString();
+        try { await base44.entities.MaterialLineItem.bulkUpdate(bSentIds.map(id => ({ id, po_sent_date: now, po_sent_to: toEmail || '' }))); } catch { /* non-fatal */ }
+      }
       sent++;
     }
+    queryClient.invalidateQueries({ queryKey: ['allMaterials'] });
+    queryClient.invalidateQueries({ queryKey: ['purchasing-checklist-line-items'] });
     setBatchSending(false);
     setSelectedIds(new Set());
     toast.success(`Sent ${sent} PO${sent !== 1 ? 's' : ''}`);

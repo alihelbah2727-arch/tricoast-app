@@ -20,38 +20,57 @@ const CHECKLIST_STEPS = [
   { key: 'materials_delivered',    label: 'Materials Delivered to Site',              description: 'Materials arrived date has been recorded' },
 ];
 
-function StepBadge({ done }) {
-  return done
-    ? <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
-    : <Circle className="w-5 h-5 text-muted-foreground/40 shrink-0" />;
+function StepBadge({ state }) {
+  if (state === 'done') return <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />;
+  if (state === 'partial') return <Circle className="w-5 h-5 text-amber-500 fill-amber-400/25 shrink-0" />;
+  return <Circle className="w-5 h-5 text-muted-foreground/40 shrink-0" />;
 }
 
 function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, roughMaterialLists, canEdit, onToggleStep }) {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
 
-  const steps = useMemo(() => {
+  const { steps, poSentState } = useMemo(() => {
+    // "PO Sent to Vendor" is tracked per material line item: a line is "sent"
+    // once it has a po_sent_date (stamped by the Send PO / Send Selected flows).
+    // The step is complete (green) when every material on the job has been sent.
+    // It is partial (yellow) once at least one material is sent but not all.
     const items = materialLineItems.filter(m => m.quote_id === quote.id);
-    const onlineItems = items.filter(m => m.source === 'Online');
-    const hasOnlineOrderDate = onlineItems.length > 0 && onlineItems.every(m => m.eta);
+    const poItems = items.filter(m => m.material);
+    const poTotal = poItems.length;
+    const poSent = poItems.filter(m => m.po_sent_date).length;
+    const poComplete = poTotal > 0 && poSent === poTotal;
     const anyOrdered = !!materialOrder?.po_email_sent_date
       || !!materialOrder?.finished_vendor_order_date
       || !!materialOrder?.rough_vendor_order_date;
+    const poDone = poComplete || anyOrdered;
+    const poPartial = !poDone && poSent > 0;
+
+    const onlineItems = items.filter(m => m.source === 'Online');
+    const hasOnlineOrderDate = onlineItems.length > 0 && onlineItems.every(m => m.eta);
     const hasRoughMaterials = roughMaterialLists.some(r => r.quote_id === quote.id);
-    const allArrived = items.length > 0 && items.every(m => m.received_on_site);
 
     const roughApproved = roughMaterialLists.filter(r => r.quote_id === quote.id).some(r => r.status === 'approved') || !!materialOrder?.rough_materials_approved_date;
 
     return {
-      p1_verified:         !!report?.payment_1_verified,
-      po_sent:             anyOrdered,
-      quotes_received:     !!materialOrder?.quotes_received_date,
-      online_order_placed: onlineItems.length === 0 || hasOnlineOrderDate,
-      rough_materials:     hasRoughMaterials,
-      rough_approved:      roughApproved,
-      final_order_sent:    !!materialOrder?.final_order_sent_date || !!materialOrder?.finished_vendor_order_date || !!materialOrder?.rough_vendor_order_date,
-      order_confirmation:  !!materialOrder?.order_confirmation_received_date,
-      materials_delivered: !!materialOrder?.materials_arrived_date,
+      steps: {
+        p1_verified:         !!report?.payment_1_verified,
+        po_sent:             poDone,
+        quotes_received:     !!materialOrder?.quotes_received_date,
+        online_order_placed: onlineItems.length === 0 || hasOnlineOrderDate,
+        rough_materials:     hasRoughMaterials,
+        rough_approved:      roughApproved,
+        final_order_sent:    !!materialOrder?.final_order_sent_date || !!materialOrder?.finished_vendor_order_date || !!materialOrder?.rough_vendor_order_date,
+        order_confirmation:  !!materialOrder?.order_confirmation_received_date,
+        materials_delivered: !!materialOrder?.materials_arrived_date,
+      },
+      poSentState: {
+        total: poTotal,
+        sent: poSent,
+        done: poDone,
+        partial: poPartial,
+        unsent: poItems.filter(m => !m.po_sent_date).map(m => m.material),
+      },
     };
   }, [quote, report, materialOrder, materialLineItems, roughMaterialLists]); // eslint-disable-line
 
@@ -64,6 +83,15 @@ function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, ro
     });
     return e;
   }, [steps, overrides]); // eslint-disable-line
+
+  // Visual state for the PO Sent step: green when complete, amber when partial,
+  // grey when nothing has been sent yet. Manual overrides force done/none.
+  const poSentDisplayState = useMemo(() => {
+    if (Object.prototype.hasOwnProperty.call(overrides, 'po_sent')) return overrides['po_sent'] ? 'done' : 'none';
+    if (poSentState.done) return 'done';
+    if (poSentState.partial) return 'partial';
+    return 'none';
+  }, [overrides, poSentState]); // eslint-disable-line
 
   const handleToggle = (s) => {
     if (!canEdit || !materialOrder?.id) return;
@@ -118,7 +146,11 @@ function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, ro
           {CHECKLIST_STEPS.map(s => (
             <div
               key={s.key}
-              className={`w-2 h-2 rounded-full ${effective[s.key] ? 'bg-emerald-500' : 'bg-muted-foreground/20'}`}
+              className={`w-2 h-2 rounded-full ${
+                s.key === 'po_sent'
+                  ? (poSentDisplayState === 'done' ? 'bg-emerald-500' : poSentDisplayState === 'partial' ? 'bg-amber-400' : 'bg-muted-foreground/20')
+                  : (effective[s.key] ? 'bg-emerald-500' : 'bg-muted-foreground/20')
+              }`}
               title={s.label}
             />
           ))}
@@ -148,7 +180,7 @@ function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, ro
                   onClick={canEdit ? () => handleToggle(s) : undefined}
                   title={canEdit ? 'Click to toggle / override' : undefined}
                 >
-                  <StepBadge done={effective[s.key]} />
+                  <StepBadge state={s.key === 'po_sent' ? poSentDisplayState : (effective[s.key] ? 'done' : 'none')} />
                   <div className="flex-1">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <p className={`text-xs font-medium leading-snug ${effective[s.key] ? 'text-foreground' : 'text-muted-foreground'}`}>{s.label}</p>
@@ -159,6 +191,22 @@ function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, ro
                       )}
                     </div>
                     <p className="text-[11px] text-muted-foreground leading-snug">{s.description}</p>
+                    {s.key === 'po_sent' && poSentState.total > 0 && (
+                      <div className="mt-1 space-y-1">
+                        <span className={`inline-block text-[10px] px-1.5 py-0.5 rounded-full font-medium ${
+                          poSentDisplayState === 'done' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
+                          poSentDisplayState === 'partial' ? 'bg-amber-50 text-amber-700 border border-amber-200' :
+                          'bg-muted text-muted-foreground'
+                        }`}>
+                          {poSentState.sent}/{poSentState.total} materials sent
+                        </span>
+                        {poSentDisplayState !== 'done' && poSentState.unsent.length > 0 && (
+                          <p className="text-[10px] text-muted-foreground leading-snug">
+                            Not sent yet: {poSentState.unsent.slice(0, 5).join(', ')}{poSentState.unsent.length > 5 ? ` +${poSentState.unsent.length - 5} more` : ''}
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               );
@@ -270,6 +318,8 @@ export default function PurchasingChecklist() {
     const onlineItems = items.filter(m => m.source === 'Online');
     const hasOnlineOrderDate = onlineItems.length === 0 || (onlineItems.length > 0 && onlineItems.every(m => m.eta));
     const anyOrdered = !!materialOrder?.po_email_sent_date || !!materialOrder?.finished_vendor_order_date || !!materialOrder?.rough_vendor_order_date;
+    const poItems = items.filter(m => m.material);
+    const poDone = (poItems.length > 0 && poItems.every(m => m.po_sent_date)) || anyOrdered;
     const hasRoughMaterials = roughMaterialLists.some(r => r.quote_id === q.id);
     const allArrived = items.length > 0 && items.every(m => m.received_on_site);
     const roughApproved = roughMaterialLists.filter(r => r.quote_id === q.id).some(r => r.status === 'approved') || !!materialOrder?.rough_materials_approved_date;
@@ -277,7 +327,7 @@ export default function PurchasingChecklist() {
     const overrides = (materialOrder && materialOrder.checklist_overrides) || {};
     const derived = [
       !!report?.payment_1_verified,
-      anyOrdered,
+      poDone,
       !!materialOrder?.quotes_received_date,
       hasOnlineOrderDate,
       hasRoughMaterials,
