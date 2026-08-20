@@ -170,6 +170,14 @@
       "type": "string",
       "description": "Additional notes for the order"
     },
+    "checklist_overrides": {
+      "type": "object",
+      "default": {},
+      "description": "Manual per-step overrides for the Purchasing Hub checklist. Keys are checklist step keys (p1_verified, po_sent, quotes_received, online_order_placed, rough_materials, rough_approved, final_order_sent, order_confirmation, materials_delivered); boolean values override the derived state for that step.",
+      "additionalProperties": {
+        "type": "boolean"
+      }
+    },
     "comments": {
       "type": "array",
       "default": [],

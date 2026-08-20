@@ -1,11 +1,12 @@
 import React, { useState, useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Search, CheckCircle2, Circle, ChevronDown, ChevronRight, ExternalLink } from 'lucide-react';
+import { useToast } from '@/components/ui/use-toast';
+import { Search, CheckCircle2, Circle, ChevronDown, ChevronRight, ExternalLink, PenLine, Undo2 } from 'lucide-react';
 
 const CHECKLIST_STEPS = [
   { key: 'p1_verified',            label: 'P1 Payment Verified',                     description: 'Finance has verified the first payment' },
@@ -25,7 +26,7 @@ function StepBadge({ done }) {
     : <Circle className="w-5 h-5 text-muted-foreground/40 shrink-0" />;
 }
 
-function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, roughMaterialLists }) {
+function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, roughMaterialLists, canEdit, onToggleStep }) {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
 
@@ -54,7 +55,31 @@ function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, ro
     };
   }, [quote, report, materialOrder, materialLineItems, roughMaterialLists]); // eslint-disable-line
 
-  const completedCount = Object.values(steps).filter(Boolean).length;
+  const overrides = (materialOrder && materialOrder.checklist_overrides) || {};
+  const effective = useMemo(() => {
+    const e = {};
+    CHECKLIST_STEPS.forEach(s => {
+      const has = Object.prototype.hasOwnProperty.call(overrides, s.key);
+      e[s.key] = has ? !!overrides[s.key] : steps[s.key];
+    });
+    return e;
+  }, [steps, overrides]); // eslint-disable-line
+
+  const handleToggle = (s) => {
+    if (!canEdit || !materialOrder?.id) return;
+    const has = Object.prototype.hasOwnProperty.call(overrides, s.key);
+    let next;
+    if (has) {
+      next = { ...overrides };
+      delete next[s.key];
+      if (Object.keys(next).length === 0) next = {};
+    } else {
+      next = { ...overrides, [s.key]: !steps[s.key] };
+    }
+    onToggleStep(materialOrder, next);
+  };
+
+  const completedCount = Object.values(effective).filter(Boolean).length;
   const pct = Math.round((completedCount / CHECKLIST_STEPS.length) * 100);
   const allDone = completedCount === CHECKLIST_STEPS.length;
 
@@ -93,7 +118,7 @@ function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, ro
           {CHECKLIST_STEPS.map(s => (
             <div
               key={s.key}
-              className={`w-2 h-2 rounded-full ${steps[s.key] ? 'bg-emerald-500' : 'bg-muted-foreground/20'}`}
+              className={`w-2 h-2 rounded-full ${effective[s.key] ? 'bg-emerald-500' : 'bg-muted-foreground/20'}`}
               title={s.label}
             />
           ))}
@@ -114,17 +139,40 @@ function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, ro
       {open && (
         <div className="border-t px-4 py-3 space-y-2">
           <div className="grid gap-2 sm:grid-cols-2">
-            {CHECKLIST_STEPS.map(s => (
-              <div key={s.key} className="flex items-start gap-2.5">
-                <StepBadge done={steps[s.key]} />
-                <div>
-                  <p className={`text-xs font-medium leading-snug ${steps[s.key] ? 'text-foreground' : 'text-muted-foreground'}`}>{s.label}</p>
-                  <p className="text-[11px] text-muted-foreground leading-snug">{s.description}</p>
+            {CHECKLIST_STEPS.map(s => {
+              const overridden = Object.prototype.hasOwnProperty.call(overrides, s.key);
+              return (
+                <div
+                  key={s.key}
+                  className={`flex items-start gap-2.5 ${canEdit ? 'cursor-pointer hover:bg-muted/40 rounded -mx-1 px-1 transition-colors' : ''}`}
+                  onClick={canEdit ? () => handleToggle(s) : undefined}
+                  title={canEdit ? 'Click to toggle / override' : undefined}
+                >
+                  <StepBadge done={effective[s.key]} />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <p className={`text-xs font-medium leading-snug ${effective[s.key] ? 'text-foreground' : 'text-muted-foreground'}`}>{s.label}</p>
+                      {overridden && (
+                        <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded px-1 py-px" title="Manually overridden">
+                          <PenLine className="w-2.5 h-2.5" /> Override
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-muted-foreground leading-snug">{s.description}</p>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
-          <div className="pt-2 flex justify-end">
+          <div className="pt-2 flex justify-between items-center">
+            {canEdit && Object.keys(overrides).length > 0 ? (
+              <button
+                onClick={() => onToggleStep(materialOrder, {})}
+                className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground hover:underline"
+              >
+                <Undo2 className="w-3.5 h-3.5" /> Reset overrides
+              </button>
+            ) : <span />}
             <button
               onClick={() => navigate(`/material-order/${quote.id}`)}
               className="flex items-center gap-1.5 text-xs text-primary hover:underline"
@@ -140,8 +188,30 @@ function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, ro
 
 export default function PurchasingChecklist() {
   const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const canEdit = user?.role === 'admin' || user?.role === 'po_orderer';
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('in_progress');
+
+  const overrideMutation = useMutation({
+    mutationFn: async ({ materialOrder, overrides }) => {
+      await base44.entities.MaterialOrder.update(materialOrder.id, { checklist_overrides: overrides });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['purchasing-checklist-orders'] });
+      toast({ title: 'Checklist updated' });
+    },
+    onError: () => toast({ title: 'Could not update checklist', variant: 'destructive' }),
+  });
+
+  const handleToggleStep = (materialOrder, nextOverrides) => {
+    if (!materialOrder?.id) {
+      toast({ title: 'No material order for this job', description: 'Open the PO page to create one first.', variant: 'destructive' });
+      return;
+    }
+    overrideMutation.mutate({ materialOrder, overrides: nextOverrides });
+  };
 
   const { data: quotes = [], isLoading } = useQuery({
     queryKey: ['purchasing-checklist-quotes'],
@@ -203,7 +273,9 @@ export default function PurchasingChecklist() {
     const hasRoughMaterials = roughMaterialLists.some(r => r.quote_id === q.id);
     const allArrived = items.length > 0 && items.every(m => m.received_on_site);
     const roughApproved = roughMaterialLists.filter(r => r.quote_id === q.id).some(r => r.status === 'approved') || !!materialOrder?.rough_materials_approved_date;
-    return [
+    const keys = ['p1_verified','po_sent','quotes_received','online_order_placed','rough_materials','rough_approved','final_order_sent','order_confirmation','materials_delivered'];
+    const overrides = (materialOrder && materialOrder.checklist_overrides) || {};
+    const derived = [
       !!report?.payment_1_verified,
       anyOrdered,
       !!materialOrder?.quotes_received_date,
@@ -213,7 +285,8 @@ export default function PurchasingChecklist() {
       !!materialOrder?.final_order_sent_date || !!materialOrder?.finished_vendor_order_date || !!materialOrder?.rough_vendor_order_date,
       !!materialOrder?.order_confirmation_received_date,
       !!materialOrder?.materials_arrived_date,
-    ].filter(Boolean).length;
+    ];
+    return derived.map((v, i) => (Object.prototype.hasOwnProperty.call(overrides, keys[i]) ? !!overrides[keys[i]] : v)).filter(Boolean).length;
   };
 
   const filtered = useMemo(() => {
@@ -312,6 +385,8 @@ export default function PurchasingChecklist() {
               materialOrder={materialOrderMap[q.id]}
               materialLineItems={materialLineItems}
               roughMaterialLists={roughMaterialLists}
+              canEdit={canEdit}
+              onToggleStep={handleToggleStep}
             />
           ))}
         </div>
