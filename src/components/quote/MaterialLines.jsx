@@ -125,19 +125,12 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
 
   const renovationType = parentQuote?.renovation_type || '';
   // Tile Install uses its own dedicated material pricing catalog (master CSV
-  // → renovation_type = 'Tile Install'). list() caps at 500 rows, so we always
-  // union the Tile Install subset to guarantee every catalog row is present.
+  // → renovation_type = 'Tile Install'). list() caps at 500 rows, so we use
+  // filter({ material_type: 'Finished' }) which returns the full set (every
+  // finished material across all renovation types — general + Tile Install).
   const { data: materials = [] } = useQuery({
     queryKey: ['materials', renovationType],
-    queryFn: async () => {
-      const [listAll, tileInstall] = await Promise.all([
-        base44.entities.Material.list('name', 500),
-        base44.entities.Material.filter({ renovation_type: 'Tile Install' }),
-      ]);
-      const merged = new Map();
-      [...listAll, ...tileInstall].forEach(m => merged.set(m.id, m));
-      return [...merged.values()];
-    },
+    queryFn: () => base44.entities.Material.filter({ material_type: 'Finished' }),
   });
 
   const { data: stores = [] } = useQuery({
