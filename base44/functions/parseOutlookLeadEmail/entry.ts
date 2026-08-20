@@ -299,16 +299,17 @@ Deno.serve(async (req) => {
           continue;
         }
 
-        // TEMPORARY FILTER: only ingest "Tub to Shower Conversion" leads for now.
+        // TEMPORARY FILTER: only ingest "Tub to Shower Conversion" and "Renos for Realtors" leads for now.
         // The classification must come from the email's Service/Project Type field
         // (service_name), NOT from notes or body text — so a customer mentioning
         // "tub to shower" in a comment does not misclassify a different service.
         const normalize = (s: string) => (s || '').toLowerCase().replace(/[-_]/g, ' ').replace(/\s+/g, ' ').trim();
         const serviceNameHasTubToShower = normalize(extracted.service_name || '').includes('tub to shower');
         const isTubToShower = serviceNameHasTubToShower && normalize(extracted.renovation_type || '').includes('tub to shower');
-        if (!isTubToShower) {
-          console.log(`Email "${subject}" renovation_type="${extracted.renovation_type}" is not Tub to Shower Conversion, skipping (current filter)`);
-          results.push({ messageId, skipped: true, reason: 'filtered_out_renovation_type', renovation_type: extracted.renovation_type || null });
+        const isRenosForRealtors = normalize(extracted.service_name || '').includes('renos for realtors');
+        if (!isTubToShower && !isRenosForRealtors) {
+          console.log(`Email "${subject}" renovation_type="${extracted.renovation_type}" service_name="${extracted.service_name}" is not Tub to Shower Conversion or Renos for Realtors, skipping (current filter)`);
+          results.push({ messageId, skipped: true, reason: 'filtered_out_renovation_type', renovation_type: extracted.renovation_type || null, service_name: extracted.service_name || null });
           continue;
         }
 
