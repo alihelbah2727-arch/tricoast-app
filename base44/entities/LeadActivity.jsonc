@@ -45,6 +45,14 @@
     "new_status": {
       "type": "string",
       "description": "New status (for status_change type)"
+    },
+    "reply_to_activity_id": {
+      "type": "string",
+      "description": "ID of the original LeadActivity this note is replying to (set on reply notes)"
+    },
+    "mentioned_actor_email": {
+      "type": "string",
+      "description": "Email of the original activity creator being replied to / mentioned (set on reply notes)"
     }
   },
   "required": [
@@ -57,6 +65,9 @@
       "$or": [
         {
           "data.actor_email": "{{user.email}}"
+        },
+        {
+          "data.mentioned_actor_email": "{{user.email}}"
         },
         {
           "user_condition": {
