@@ -241,6 +241,7 @@ export default function PurchasingChecklist() {
   const canEdit = user?.role === 'admin' || user?.role === 'po_orderer';
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('in_progress');
+  const [showP1Only, setShowP1Only] = useState(false);
 
   const overrideMutation = useMutation({
     mutationFn: async ({ materialOrder, overrides }) => {
@@ -308,8 +309,9 @@ export default function PurchasingChecklist() {
     return m;
   }, [materialOrders]);
 
-  // Only show P1-verified quotes
+  // P1-verified quotes subset; base list defaults to ALL sold jobs
   const p1Quotes = useMemo(() => quotes.filter(q => reportMap[q.id]?.payment_1_verified), [quotes, reportMap]);
+  const baseQuotes = showP1Only ? p1Quotes : quotes;
 
   const getCompletedCount = (q) => {
     const report = reportMap[q.id];
@@ -340,7 +342,7 @@ export default function PurchasingChecklist() {
   };
 
   const filtered = useMemo(() => {
-    let result = p1Quotes;
+    let result = baseQuotes;
     if (filterStatus === 'in_progress') result = result.filter(q => getCompletedCount(q) < CHECKLIST_STEPS.length);
     else if (filterStatus === 'complete') result = result.filter(q => getCompletedCount(q) === CHECKLIST_STEPS.length);
     if (search) {
@@ -353,10 +355,10 @@ export default function PurchasingChecklist() {
       );
     }
     return result.sort((a, b) => getCompletedCount(b) - getCompletedCount(a));
-  }, [p1Quotes, filterStatus, search, reports, materialOrders, materialLineItems, roughMaterialLists]);
+  }, [baseQuotes, filterStatus, search, reports, materialOrders, materialLineItems, roughMaterialLists]);
 
-  const completeCount = useMemo(() => p1Quotes.filter(q => getCompletedCount(q) === CHECKLIST_STEPS.length).length, [p1Quotes, reports, materialOrders, materialLineItems, roughMaterialLists]);
-  const inProgressCount = p1Quotes.length - completeCount;
+  const completeCount = useMemo(() => baseQuotes.filter(q => getCompletedCount(q) === CHECKLIST_STEPS.length).length, [baseQuotes, reports, materialOrders, materialLineItems, roughMaterialLists]);
+  const inProgressCount = baseQuotes.length - completeCount;
 
   if (isLoading) {
     return <div className="flex justify-center py-20"><div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" /></div>;
@@ -367,8 +369,8 @@ export default function PurchasingChecklist() {
       {/* Summary */}
       <div className="flex flex-wrap gap-3">
         <div className="bg-blue-50 border border-blue-200 rounded-lg px-4 py-2 text-sm">
-          <span className="font-semibold text-blue-800">{p1Quotes.length}</span>
-          <span className="text-blue-600 ml-1">P1 Verified Jobs</span>
+          <span className="font-semibold text-blue-800">{baseQuotes.length}</span>
+          <span className="text-blue-600 ml-1">{showP1Only ? 'P1 Verified Jobs' : 'Sold Jobs'}</span>
         </div>
         <div className="bg-amber-50 border border-amber-200 rounded-lg px-4 py-2 text-sm">
           <span className="font-semibold text-amber-800">{inProgressCount}</span>
@@ -381,8 +383,8 @@ export default function PurchasingChecklist() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1 max-w-sm">
+      <div className="flex flex-col sm:flex-row gap-3 flex-wrap">
+        <div className="relative flex-1 max-w-sm min-w-[200px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
             placeholder="Search customer, quote #, type…"
@@ -390,6 +392,24 @@ export default function PurchasingChecklist() {
             onChange={e => setSearch(e.target.value)}
             className="pl-9"
           />
+        </div>
+        <div className="flex gap-1.5">
+          {[
+            { id: false, label: 'All Sold Jobs' },
+            { id: true,  label: 'P1 Verified Only' },
+          ].map(f => (
+            <button
+              key={String(f.id)}
+              onClick={() => setShowP1Only(f.id)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                showP1Only === f.id
+                  ? 'bg-secondary text-secondary-foreground shadow-sm'
+                  : 'bg-muted text-muted-foreground hover:bg-muted/80'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
         </div>
         <div className="flex gap-1.5">
           {[
@@ -441,7 +461,7 @@ export default function PurchasingChecklist() {
           ))}
         </div>
       )}
-      <p className="text-xs text-muted-foreground">Showing {filtered.length} of {p1Quotes.length} P1-verified jobs</p>
+      <p className="text-xs text-muted-foreground">Showing {filtered.length} of {baseQuotes.length} {showP1Only ? 'P1-verified' : 'sold'} jobs</p>
     </div>
   );
 }
