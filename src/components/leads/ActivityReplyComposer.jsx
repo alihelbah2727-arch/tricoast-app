@@ -44,20 +44,28 @@ export default function ActivityReplyComposer({ activity, lead, currentUser, onR
       if (canEmail) {
         const subject = `New reply on lead — ${lead.customer_name || ''}`.trim();
         const leadUrl = `${window.location.origin}/leads`;
+        const sender = currentUser?.full_name || currentUser?.email || 'A teammate';
+        const esc = (s) => (s || '').replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>').replace(/\n/g, '<br/>');
+        const contextBlock = activity.notes
+          ? `<p style="margin:8px 0 0;font-size:13px;color:#64748b;border-left:3px solid #e2e8f0;padding:8px 12px;background:#f8fafc;border-radius:6px;"><strong style="color:#475569;">${esc(activity.title || 'Original activity')}</strong><br/>${esc(activity.notes)}</p>`
+          : '';
         const emailBody =
-          `Hi ${mentionedName},\n\n` +
-          `${currentUser?.full_name || currentUser?.email || 'A teammate'} replied to your activity on the lead for ${lead.customer_name || 'a customer'}:\n\n` +
-          `--- Your activity (${activity.title || 'note'}) ---\n` +
-          `${activity.notes || ''}\n` +
-          `----------------------------------------------\n\n` +
-          `Reply:\n${body}\n\n` +
-          `View the lead here: ${leadUrl}\n`;
+          `<div style="font-family:Inter,Arial,sans-serif;color:#0f172a;font-size:14px;line-height:1.6;">` +
+          `<p style="margin:0 0 12px;">Hi ${esc(mentionedName)},</p>` +
+          `<p style="margin:0 0 12px;"><strong>${esc(sender)}</strong> replied to your activity on the lead for <strong>${esc(lead.customer_name || 'a customer')}</strong>:</p>` +
+          contextBlock +
+          `<p style="margin:16px 0 8px;font-size:13px;color:#64748b;letter-spacing:.04em;text-transform:uppercase;">Reply</p>` +
+          `<p style="margin:0 0 16px;padding:12px 14px;background:#fff7ed;border-left:3px solid #f97316;border-radius:6px;">${esc(body)}</p>` +
+          `<p style="margin:0;"><a href="${esc(leadUrl)}" style="color:#f97316;font-weight:600;text-decoration:none;">View the lead →</a></p>` +
+          `</div>`;
         try {
-          await base44.integrations.Core.SendEmail({
-            to: mentionedEmail,
+          await base44.functions.invoke('sendEmail', {
+            to: [mentionedEmail],
             subject,
             body: emailBody,
             from_name: currentUser?.full_name || currentUser?.email || 'Tri Coast OS',
+            sent_by_email: currentUser?.email || '',
+            cc: currentUser?.email ? [currentUser.email] : [],
           });
         } catch (emailErr) {
           // Non-fatal: the note still saved; surface a soft warning.
