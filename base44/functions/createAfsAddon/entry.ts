@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
+import { sendAddonPoAlert } from '../../shared/poOrdererAlert.ts';
 
 export default async function(req) {
   try {
@@ -68,6 +69,7 @@ export default async function(req) {
     let addonId;
     let action;
     let returnedTotal;
+    let createdQuote = null;
 
     if (existing) {
       if (items.length === 0) {
@@ -139,9 +141,10 @@ export default async function(req) {
         ...shared,
       });
       addonId = created.id;
-      action = 'created';
-      returnedTotal = total;
-    }
+        action = 'created';
+        returnedTotal = total;
+        createdQuote = created;
+      }
 
     if (items.length > 0) {
       await Promise.all(items.map((it) => {
@@ -161,6 +164,21 @@ export default async function(req) {
           approval_status: 'N/A',
         });
       }));
+    }
+
+    // Alert PO orderers the first time an AFS Add-on is created (updates are
+    // silent here — material-line events handle their own notifications).
+    if (action === 'created' && createdQuote) {
+      try {
+        await sendAddonPoAlert(base44, {
+          addonQuote: createdQuote,
+          parentQuote: parent,
+          kind: 'afs',
+          summary: `AFS price adjustments applied:\n${notesLines.join('\n')}`,
+        });
+      } catch (e) {
+        console.error('sendAddonPoAlert (AFS) failed:', e?.message || e);
+      }
     }
 
     return Response.json({ success: true, action, addonId, total: returnedTotal });
