@@ -5,7 +5,16 @@ import {
   History, ChevronDown, ChevronUp, Plus, Pencil, Trash2,
   ShieldCheck, ShieldX, Clock, AlertTriangle, CheckCircle2, Package
 } from 'lucide-react';
-import { format } from 'date-fns';
+const formatEst = (iso) => {
+  if (!iso) return '';
+  try {
+    return new Date(iso).toLocaleString('en-US', {
+      timeZone: 'America/Toronto',
+      month: 'short', day: 'numeric', year: 'numeric',
+      hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+    });
+  } catch { return iso; }
+};
 
 const ACTION_CONFIG = {
   created:                { icon: Plus,         color: 'text-emerald-600', bg: 'bg-emerald-50',  label: 'Created' },
@@ -60,7 +69,7 @@ function LogEntry({ entry }) {
             <div className="text-xs text-muted-foreground mt-0.5">
               {entry.actor_name || entry.actor_email || 'System'}
               {' · '}
-              {entry.created_date ? format(new Date(entry.created_date), 'MMM d, yyyy h:mm a') : ''}
+              {entry.created_date ? formatEst(entry.created_date) : ''}
             </div>
           </div>
           {hasDetails && (

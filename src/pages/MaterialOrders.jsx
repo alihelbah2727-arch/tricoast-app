@@ -24,6 +24,7 @@ import PODuplicateAlert from '@/components/materialorders/PODuplicateAlert';
 import MaterialBatchActionsBar from '@/components/materialorders/MaterialBatchActionsBar';
 import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
 import POModalPreview from '@/components/materialorders/POModalPreview';
+import POAuditLogPanel from '@/components/materialorders/POAuditLog';
 import { getAddOnType } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { useNavigate, Link } from 'react-router-dom';
@@ -570,6 +571,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
               onSave={onSaveComments}
             />
           )}
+          {linkedPO && isPurchasing && <POAuditLogPanel poId={linkedPO.id} />}
         </div>
       )}
 
@@ -760,6 +762,7 @@ function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, s
             currentUser={currentUser}
             onSave={onSaveComments}
           />
+          {isPurchasing && <POAuditLogPanel poId={po.id} />}
         </div>
       )}
       <POModalPreview
