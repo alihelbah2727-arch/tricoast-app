@@ -21,6 +21,7 @@ import NonactionedLeadsBanner from '@/components/leads/NonactionedLeadsBanner';
 import LeadsGlobalFilters from '@/components/leads/LeadsGlobalFilters';
 import LeadsSummaryCard from '@/components/leads/LeadsSummaryCard';
 import NewQuoteDialog from '@/components/quote/NewQuoteDialog';
+import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
 import SiteVisitTimeWindowDialog, { formatSiteVisitWindow } from '@/components/quote/SiteVisitTimeWindowDialog';
 import LeadsAnalytics from '@/components/leads/LeadsAnalytics';
 import RegionDashboard from '@/components/leads/RegionDashboard';
@@ -84,6 +85,7 @@ export default function Leads() {
   const [showImport, setShowImport] = useState(false);
   const [quotePrompt, setQuotePrompt] = useState(null); // { leadId, quoteId }
   const [showNewQuoteDialog, setShowNewQuoteDialog] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [showSiteVisitTimePrompt, setShowSiteVisitTimePrompt] = useState(false);
   const [isPrivateLead, setIsPrivateLead] = useState(false);
   const [privateLeadNumber, setPrivateLeadNumber] = useState('');
@@ -770,7 +772,7 @@ export default function Leads() {
           onOpen={lead => setSelectedLeadId(lead?.id || null)}
           onOpenTab={(lead, tab) => { setSelectedLeadInitialTab(tab || 'overview'); setSelectedLeadId(lead?.id || null); }}
           onEdit={openEdit}
-          onDelete={id => deleteMutation.mutate(id)}
+          onDelete={id => setDeleteTarget(id)}
           onQuickEmail={handleQuickEmail}
           onQuickLogCall={handleQuickLogCall}
           onQuickCreateQuote={handleQuickCreateQuote}
@@ -802,6 +804,18 @@ export default function Leads() {
         onLeadUpdate={() => queryClient.invalidateQueries({ queryKey: ['leads'] })}
         allLeads={leads}
         initialTab={selectedLeadInitialTab}
+      />
+
+      {/* Delete Lead Confirmation */}
+      <ConfirmDeleteDialog
+        open={!!deleteTarget}
+        title="Delete this lead?"
+        description="This will permanently remove the lead and cannot be undone. Are you sure?"
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          deleteMutation.mutate(deleteTarget);
+          setDeleteTarget(null);
+        }}
       />
 
       {/* New Quote Dialog */}
