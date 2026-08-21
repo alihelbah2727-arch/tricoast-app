@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Inbox, Search, UserCircle2, ExternalLink, Mail, MailCheck } from 'lucide-react';
+import { Inbox, Search, UserCircle2, ExternalLink, Mail, MailCheck, RefreshCw } from 'lucide-react';
 import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
 
 const STATUS_TONE = {
@@ -21,7 +23,32 @@ export default function LeadIntakeTab() {
   const [search, setSearch] = useState('');
   const [selectedLeadId, setSelectedLeadId] = useState(null);
   const [currentUser, setCurrentUser] = useState(null);
+  const [fetching, setFetching] = useState(false);
   const queryClient = useQueryClient();
+
+  const handleFetchNewLeads = async () => {
+    setFetching(true);
+    try {
+      const res = await base44.functions.invoke('pollOutlookInboxForLeads', {});
+      const result = res.data || {};
+      await queryClient.invalidateQueries({ queryKey: ['lead-automation-intake'] });
+      await queryClient.invalidateQueries({ queryKey: ['leads'] });
+      const created = result.created ?? result.new_leads ?? result.count ?? result.total ?? result.results?.length;
+      if (created === undefined) {
+        toast.success(result.message || 'Inbox polled for new lead emails.');
+      } else if (created === 0) {
+        toast.info(result.message || 'No new lead emails found.');
+      } else {
+        toast.success(result.message || `Fetched ${created} new lead${Number(created) !== 1 ? 's' : ''}.`);
+      }
+    } catch (err) {
+      console.error('fetch new leads error', err);
+      const msg = err?.response?.data?.error || err?.message || 'Failed to poll inbox.';
+      toast.error(msg);
+    } finally {
+      setFetching(false);
+    }
+  };
   const { data: leads = [], isLoading } = useQuery({
     queryKey: ['lead-automation-intake'],
     queryFn: () => base44.entities.Lead.list('-created_date', 500),
@@ -69,14 +96,25 @@ export default function LeadIntakeTab() {
             {filtered.length} email-parsed leads · {assignedCount} assigned · {filtered.length - assignedCount} unassigned
           </p>
         </div>
-        <div className="relative w-full sm:w-72">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search leads, stores, reps…"
-            className="pl-9"
-          />
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div className="relative w-full sm:w-72">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search leads, stores, reps…"
+              className="pl-9"
+            />
+          </div>
+          <Button
+            onClick={handleFetchNewLeads}
+            disabled={fetching}
+            className="shrink-0 gap-1.5"
+            title="Poll the connected Outlook inbox for new Home Depot lead emails and parse them into leads"
+          >
+            <RefreshCw className={`w-4 h-4 ${fetching ? 'animate-spin' : ''}`} />
+            {fetching ? 'Fetching…' : 'Fetch new leads'}
+          </Button>
         </div>
       </div>
 
