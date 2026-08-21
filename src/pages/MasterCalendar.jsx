@@ -12,7 +12,7 @@ import {
 import {
   ChevronLeft, ChevronRight, CalendarDays, Clock, Truck, CreditCard,
   HardHat, FileText, PhoneCall, AlertCircle, RefreshCw, Search, X, Users, Plus,
-  Package, CalendarClock, Filter
+  Package, CalendarClock, Filter, GitBranch
 } from 'lucide-react';
 import QuickAddDialog from '@/components/calendar/QuickAddDialog';
 import {
@@ -77,6 +77,7 @@ export default function MasterCalendar() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [customerFilter, setCustomerFilter] = useState('all');
   const [lateOnly, setLateOnly] = useState(false);
+  const [overlapOnly, setOverlapOnly] = useState(false);
 
   useQuery({
     queryKey: ['me', 'mastercalendar'],
@@ -194,7 +195,10 @@ export default function MasterCalendar() {
     return evs;
   }, [data, quoteMap, leadMap]);
 
-  const filteredEvents = useMemo(() => {
+  // All filters except the "overlapping trade starts" toggle — used as the
+  // base for computing overlap days so the conflict detection respects the
+  // user's rep/region/reno/etc. selections.
+  const baseFiltered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return events.filter(e => {
       if (!enabledTypes.includes(e.type)) return false;
@@ -213,6 +217,21 @@ export default function MasterCalendar() {
       return true;
     });
   }, [events, enabledTypes, search, repFilter, regionFilter, renoFilter, pmFilter, subFilter, statusFilter, customerFilter, lateOnly]);
+
+  // Dates where two or more different jobs have a trade_start on the same day.
+  const overlapDates = useMemo(() => {
+    const map = {};
+    baseFiltered.forEach(e => {
+      if (e.type !== 'trade_start' || !e.meta?.id) return;
+      (map[e.date] ||= new Set()).add(e.meta.id);
+    });
+    return new Set(Object.entries(map).filter(([, s]) => s.size >= 2).map(([d]) => d));
+  }, [baseFiltered]);
+
+  const filteredEvents = useMemo(() => {
+    if (!overlapOnly) return baseFiltered;
+    return baseFiltered.filter(e => overlapDates.has(e.date));
+  }, [baseFiltered, overlapOnly, overlapDates]);
 
   const byDate = useMemo(() => {
     const map = {};
@@ -506,9 +525,18 @@ export default function MasterCalendar() {
         >
           <Filter className="w-3.5 h-3.5" /> Late materials only
         </Button>
+        <Button
+          variant={overlapOnly ? 'default' : 'outline'}
+          size="sm"
+          onClick={() => setOverlapOnly(v => !v)}
+          className="h-9 gap-1.5"
+          title={`Show only days where 2+ jobs have trades starting the same day${overlapDates.size ? ` (${overlapDates.size} day${overlapDates.size !== 1 ? 's' : ''} in view)` : ''}`}
+        >
+          <GitBranch className="w-3.5 h-3.5" /> Overlapping trade starts{overlapOnly && overlapDates.size > 0 ? ` · ${overlapDates.size}d` : ''}
+        </Button>
 
-        {(repFilter !== 'all' || regionFilter !== 'all' || renoFilter !== 'all' || pmFilter !== 'all' || subFilter !== 'all' || statusFilter !== 'all' || customerFilter !== 'all' || lateOnly || search) && (
-          <Button variant="ghost" size="sm" onClick={() => { setRepFilter('all'); setRegionFilter('all'); setRenoFilter('all'); setPmFilter('all'); setSubFilter('all'); setStatusFilter('all'); setCustomerFilter('all'); setLateOnly(false); setSearch(''); }}>Clear filters</Button>
+        {(repFilter !== 'all' || regionFilter !== 'all' || renoFilter !== 'all' || pmFilter !== 'all' || subFilter !== 'all' || statusFilter !== 'all' || customerFilter !== 'all' || lateOnly || overlapOnly || search) && (
+          <Button variant="ghost" size="sm" onClick={() => { setRepFilter('all'); setRegionFilter('all'); setRenoFilter('all'); setPmFilter('all'); setSubFilter('all'); setStatusFilter('all'); setCustomerFilter('all'); setLateOnly(false); setOverlapOnly(false); setSearch(''); }}>Clear filters</Button>
         )}
       </div>
 
