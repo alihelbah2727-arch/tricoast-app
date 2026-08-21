@@ -470,7 +470,9 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="max-w-7xl max-h-[90vh] flex flex-col p-0 overflow-hidden">
         {/* Header */}
-        <div className="px-6 pt-6 pb-4 border-b">
+        <div className="px-6 pt-5 pb-4 border-b">
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+          <div className="lg:col-span-3">
           <div className="flex items-start justify-between gap-3">
             <div>
               <div className="flex items-center gap-2 mb-1">
@@ -576,13 +578,15 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
               <span className="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-medium">Uses TriCoast contract</span>
             )}
           </div>
+        </div>{/* end left column */}
 
-          {/* Job Access Info — editable site access details */}
-          <div className="mt-3 rounded-lg border border-border bg-muted/20 p-3">
+          {/* Job Access Info — right column, editable site access details */}
+          <div className="lg:col-span-2">
+          <div className="rounded-lg border border-border bg-muted/20 p-3">
             <p className="text-xs font-semibold mb-2 flex items-center gap-1.5">
               <KeyRound className="w-3.5 h-3.5 text-muted-foreground" /> Job Access Info
             </p>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               <div>
                 <Label className="text-[10px] text-muted-foreground">Buzz Code</Label>
                 <input
@@ -645,85 +649,8 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
               </div>
             </div>
           </div>
-
-          {/* Win / Loss Reason — shown only when Sold or Lost */}
-          {(lead.status === 'Sold' || lead.status === 'Lost' || lead.status === 'No Opportunity') && (
-            <div className={`mt-3 rounded-lg border p-3 ${lead.status === 'Sold' ? 'bg-emerald-50 border-emerald-200' : lead.status === 'No Opportunity' ? 'bg-slate-50 border-slate-200' : 'bg-red-50 border-red-200'}`}>
-              <p className={`text-xs font-semibold mb-2 ${lead.status === 'Sold' ? 'text-emerald-700' : lead.status === 'No Opportunity' ? 'text-slate-600' : 'text-red-700'}`}>
-                {lead.status === 'Sold' ? '🏆 Reason for Win' : lead.status === 'No Opportunity' ? '🚫 Reason — No Opportunity' : '📋 Reason for Loss'}
-              </p>
-              <div className="flex flex-col gap-2">
-                <Select
-                  value={lead.closing_reason_category || ''}
-                  onValueChange={v => handleClosingReasonSave('closing_reason_category', v)}
-                >
-                  <SelectTrigger className="h-8 text-xs bg-white">
-                    <SelectValue placeholder="Select a reason..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {lead.status === 'Sold'
-                      ? ['Strong Relationship', 'Best Value', 'Referral', 'Price', 'Timeline', 'Other'].map(r => (
-                          <SelectItem key={r} value={r}>{r}</SelectItem>
-                        ))
-                      : lead.status === 'No Opportunity'
-                      ? [
-                          'Duplicate lead',
-                          'Outside of service area',
-                          'Customer information missing',
-                          'Customer unreachable',
-                          'Service not offered',
-                          'Wrong program',
-                          'Test lead',
-                          'Other',
-                        ].map(r => (
-                          <SelectItem key={r} value={r}>{r}</SelectItem>
-                        ))
-                      : [
-                          'Quoted - Over CX budget',
-                          'Quoted Virtually - Over CX budget',
-                          'Quoted - Unrealistic Timeline for Completion',
-                          'Quoted - Not approved for HD finance',
-                          'Quoted - No response after',
-                          'Quoted - Work already completed',
-                          'Quoted - Hired another contractor',
-                          'Quoted - Reno on hold for now',
-                          'Other',
-                        ].map(r => (
-                          <SelectItem key={r} value={r}>{r}</SelectItem>
-                        ))
-                    }
-                  </SelectContent>
-                </Select>
-                <textarea
-                  defaultValue={lead.closing_reason_notes || ''}
-                  onBlur={e => handleClosingReasonSave('closing_reason_notes', e.target.value)}
-                  placeholder={lead.closing_reason_category === 'Other' ? 'Please specify the reason...' : 'Add notes (optional)...'}
-                  rows={2}
-                  className={`w-full text-xs rounded-md border px-3 py-2 resize-none focus:outline-none focus:ring-1 focus:ring-ring bg-white ${lead.closing_reason_category === 'Other' && !lead.closing_reason_notes ? 'border-amber-400' : 'border-input'}`}
-                />
-              </div>
-            </div>
-          )}
-
-          {/* Project Photo Links */}
-          {lead.project_photo_urls?.length > 0 && (
-            <div className="flex flex-wrap gap-2 mt-3">
-              <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                <Image className="w-3.5 h-3.5" /> Project Photos:
-              </span>
-              {lead.project_photo_urls.map((url, i) => (
-                <a
-                  key={i}
-                  href={url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-1 text-xs text-primary hover:underline"
-                >
-                  <ExternalLink className="w-3 h-3" /> Photo {i + 1}
-                </a>
-              ))}
-            </div>
-          )}
+        </div>{/* end right column */}
+        </div>{/* end grid */}
         </div>
 
         {/* Tabs */}
@@ -764,7 +691,62 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
 
           {/* Lead Overview */}
           {activeTab === 'overview' && (
-            <LeadProjectSummary lead={lead} linkedCustomer={linkedCustomer} customerQuotes={customerQuotes} childLeads={childLeads} isParentLead={isParentLead} onClose={onClose} />
+            <div className="space-y-3">
+              {/* Win / Loss Reason — moved from header */}
+              {(lead.status === 'Sold' || lead.status === 'Lost' || lead.status === 'No Opportunity') && (
+                <div className={`rounded-lg border p-3 ${lead.status === 'Sold' ? 'bg-emerald-50 border-emerald-200' : lead.status === 'No Opportunity' ? 'bg-slate-50 border-slate-200' : 'bg-red-50 border-red-200'}`}>
+                  <p className={`text-xs font-semibold mb-2 ${lead.status === 'Sold' ? 'text-emerald-700' : lead.status === 'No Opportunity' ? 'text-slate-600' : 'text-red-700'}`}>
+                    {lead.status === 'Sold' ? '🏆 Reason for Win' : lead.status === 'No Opportunity' ? '🚫 Reason — No Opportunity' : '📋 Reason for Loss'}
+                  </p>
+                  <div className="flex flex-col gap-2">
+                    <Select
+                      value={lead.closing_reason_category || ''}
+                      onValueChange={v => handleClosingReasonSave('closing_reason_category', v)}
+                    >
+                      <SelectTrigger className="h-8 text-xs bg-white">
+                        <SelectValue placeholder="Select a reason..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {lead.status === 'Sold'
+                          ? ['Strong Relationship', 'Best Value', 'Referral', 'Price', 'Timeline', 'Other'].map(r => (
+                              <SelectItem key={r} value={r}>{r}</SelectItem>
+                            ))
+                          : lead.status === 'No Opportunity'
+                          ? ['Duplicate lead','Outside of service area','Customer information missing','Customer unreachable','Service not offered','Wrong program','Test lead','Other'].map(r => (
+                              <SelectItem key={r} value={r}>{r}</SelectItem>
+                            ))
+                          : ['Quoted - Over CX budget','Quoted Virtually - Over CX budget','Quoted - Unrealistic Timeline for Completion','Quoted - Not approved for HD finance','Quoted - No response after','Quoted - Work already completed','Quoted - Hired another contractor','Quoted - Reno on hold for now','Other'].map(r => (
+                              <SelectItem key={r} value={r}>{r}</SelectItem>
+                            ))}
+                      </SelectContent>
+                    </Select>
+                    <textarea
+                      defaultValue={lead.closing_reason_notes || ''}
+                      onBlur={e => handleClosingReasonSave('closing_reason_notes', e.target.value)}
+                      placeholder={lead.closing_reason_category === 'Other' ? 'Please specify the reason...' : 'Add notes (optional)...'}
+                      rows={2}
+                      className={`w-full text-xs rounded-md border px-3 py-2 resize-none focus:outline-none focus:ring-1 focus:ring-ring bg-white ${lead.closing_reason_category === 'Other' && !lead.closing_reason_notes ? 'border-amber-400' : 'border-input'}`}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Project Photo Links — moved from header */}
+              {lead.project_photo_urls?.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                    <Image className="w-3.5 h-3.5" /> Project Photos:
+                  </span>
+                  {lead.project_photo_urls.map((url, i) => (
+                    <a key={i} href={url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs text-primary hover:underline">
+                      <ExternalLink className="w-3 h-3" /> Photo {i + 1}
+                    </a>
+                  ))}
+                </div>
+              )}
+
+              <LeadProjectSummary lead={lead} linkedCustomer={linkedCustomer} customerQuotes={customerQuotes} childLeads={childLeads} isParentLead={isParentLead} onClose={onClose} />
+            </div>
           )}
 
           {/* Edit Lead Info */}
