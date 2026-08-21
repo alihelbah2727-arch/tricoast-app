@@ -12,7 +12,7 @@ import {
 import {
   ChevronLeft, ChevronRight, CalendarDays, Clock, Truck, CreditCard,
   HardHat, FileText, PhoneCall, AlertCircle, RefreshCw, Search, X, Users, Plus,
-  Package, CalendarClock
+  Package, CalendarClock, Filter
 } from 'lucide-react';
 import QuickAddDialog from '@/components/calendar/QuickAddDialog';
 import {
@@ -74,6 +74,9 @@ export default function MasterCalendar() {
   const [renoFilter, setRenoFilter] = useState('all');
   const [pmFilter, setPmFilter] = useState('all');
   const [subFilter, setSubFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [customerFilter, setCustomerFilter] = useState('all');
+  const [lateOnly, setLateOnly] = useState(false);
 
   useQuery({
     queryKey: ['me', 'mastercalendar'],
@@ -127,7 +130,7 @@ export default function MasterCalendar() {
         { customer: l.customer_name || '', rep: l.assigned_to_name || '', region: l.region || '', reno: l.renovation_type || '' });
     });
     data.quotes.forEach(q => {
-      const ctxQ = { customer: q.customer_name || q.quote_number || '', rep: q.sales_rep_name || '', region: q.region || '', reno: q.renovation_type || '', pm: q.project_manager_name || '' };
+      const ctxQ = { customer: q.customer_name || q.quote_number || '', rep: q.sales_rep_name || '', region: q.region || '', reno: q.renovation_type || '', pm: q.project_manager_name || '', status: q.status || '' };
       push(q.job_start_date, 'job_start', `Job Start — ${q.customer_name || q.quote_number}`, q.renovation_type, `/quote/${q.id}`, { kind: 'quote', id: q.id, field: 'job_start_date' }, ctxQ);
       push(q.customer_delivery_date, 'delivery_date', `Delivery Date — ${q.customer_name || q.quote_number}`, q.renovation_type, `/quote/${q.id}`, { kind: 'quote', id: q.id, field: 'customer_delivery_date' }, ctxQ);
       if (q.trade_start_dates && typeof q.trade_start_dates === 'object') {
@@ -147,7 +150,7 @@ export default function MasterCalendar() {
       const q = quoteMap[r.quote_id];
       const cust = q?.customer_name || r.quote_number;
       const link = q ? `/quote/${q.id}` : null;
-      const ctxR = { customer: cust || '', rep: q?.sales_rep_name || '', region: q?.region || '', reno: q?.renovation_type || '', pm: q?.project_manager_name || '' };
+      const ctxR = { customer: cust || '', rep: q?.sales_rep_name || '', region: q?.region || '', reno: q?.renovation_type || '', pm: q?.project_manager_name || '', status: q?.status || '' };
       push(r.payment_1_date, 'payment_due', `Payment 1 Due — ${cust}`, r.quote_number, link, { kind: 'report', id: r.id, field: 'payment_1_date' }, ctxR);
       push(r.payment_2_date, 'payment_due', `Payment 2 Due — ${cust}`, r.quote_number, link, { kind: 'report', id: r.id, field: 'payment_2_date' }, ctxR);
       push(r.payment_3_date, 'payment_due', `Payment 3 Due — ${cust}`, r.quote_number, link, { kind: 'report', id: r.id, field: 'payment_3_date' }, ctxR);
@@ -157,7 +160,7 @@ export default function MasterCalendar() {
     });
     data.materials.forEach(m => {
       const q = m.quote_id ? quoteMap[m.quote_id] : null;
-      const ctxM = { customer: q?.customer_name || '', rep: q?.sales_rep_name || '', region: q?.region || '', reno: q?.renovation_type || '', pm: q?.project_manager_name || '' };
+      const ctxM = { customer: q?.customer_name || '', rep: q?.sales_rep_name || '', region: q?.region || '', reno: q?.renovation_type || '', pm: q?.project_manager_name || '', status: q?.status || '' };
       const etaD = asDate(m.eta);
       const jobD = q?.job_start_date ? asDate(q.job_start_date) : null;
       const late = !!(etaD && jobD && etaD > jobD);
@@ -172,7 +175,7 @@ export default function MasterCalendar() {
       if (!d) return;
       const q = m.quote_id ? quoteMap[m.quote_id] : null;
       const cust = q?.customer_name || m.customer_name || m.vendor_name || 'Material';
-      const ctx = { customer: cust, rep: q?.sales_rep_name || '', region: q?.region || '', reno: q?.renovation_type || '', pm: q?.project_manager_name || '' };
+      const ctx = { customer: cust, rep: q?.sales_rep_name || '', region: q?.region || '', reno: q?.renovation_type || '', pm: q?.project_manager_name || '', status: q?.status || '' };
       const key = `${d}|${cust}`;
       const g = poGroups[key] ||= { date: d, customer: cust, ctx, qid: m.quote_id, items: [] };
       g.items.push(m.material || m.sku || m.vendor_name || 'Item');
@@ -200,13 +203,16 @@ export default function MasterCalendar() {
       if (renoFilter !== 'all' && (e.filter?.reno || '') !== renoFilter) return false;
       if (pmFilter !== 'all' && (e.filter?.pm || '') !== pmFilter) return false;
       if (subFilter !== 'all' && (e.filter?.sub || '') !== subFilter) return false;
+      if (statusFilter !== 'all' && (e.filter?.status || '') !== statusFilter) return false;
+      if (customerFilter !== 'all' && (e.filter?.customer || '') !== customerFilter) return false;
+      if (lateOnly && !(e.type === 'material_eta' && e.meta?.late)) return false;
       if (q) {
         const hay = `${e.title} ${e.subtitle || ''} ${e.filter?.customer || ''} ${e.filter?.rep || ''} ${e.filter?.reno || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [events, enabledTypes, search, repFilter, regionFilter, renoFilter, pmFilter, subFilter]);
+  }, [events, enabledTypes, search, repFilter, regionFilter, renoFilter, pmFilter, subFilter, statusFilter, customerFilter, lateOnly]);
 
   const byDate = useMemo(() => {
     const map = {};
@@ -286,6 +292,8 @@ export default function MasterCalendar() {
   const renos = useMemo(() => [...new Set(events.map(e => e.filter?.reno).filter(Boolean))].sort(), [events]);
   const pms = useMemo(() => [...new Set(events.map(e => e.filter?.pm).filter(Boolean))].sort(), [events]);
   const subs = useMemo(() => [...new Set(events.map(e => e.filter?.sub).filter(Boolean))].sort(), [events]);
+  const statuses = useMemo(() => [...new Set(events.map(e => e.filter?.status).filter(Boolean))].sort(), [events]);
+  const customers = useMemo(() => [...new Set(events.map(e => e.filter?.customer).filter(Boolean))].sort(), [events]);
 
   const matches = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -475,9 +483,32 @@ export default function MasterCalendar() {
             {subs.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
           </SelectContent>
         </Select>
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="h-9 w-[150px]"><SelectValue placeholder="All job statuses" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All job statuses</SelectItem>
+            {statuses.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={customerFilter} onValueChange={setCustomerFilter}>
+          <SelectTrigger className="h-9 w-[200px]"><SelectValue placeholder="All customers" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All customers</SelectItem>
+            {customers.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Button
+          variant={lateOnly ? 'default' : 'outline'}
+          size="sm"
+          onClick={() => setLateOnly(v => !v)}
+          className="h-9 gap-1.5"
+          title="Show only material ETAs that land after their job start date"
+        >
+          <Filter className="w-3.5 h-3.5" /> Late materials only
+        </Button>
 
-        {(repFilter !== 'all' || regionFilter !== 'all' || renoFilter !== 'all' || pmFilter !== 'all' || subFilter !== 'all' || search) && (
-          <Button variant="ghost" size="sm" onClick={() => { setRepFilter('all'); setRegionFilter('all'); setRenoFilter('all'); setPmFilter('all'); setSubFilter('all'); setSearch(''); }}>Clear filters</Button>
+        {(repFilter !== 'all' || regionFilter !== 'all' || renoFilter !== 'all' || pmFilter !== 'all' || subFilter !== 'all' || statusFilter !== 'all' || customerFilter !== 'all' || lateOnly || search) && (
+          <Button variant="ghost" size="sm" onClick={() => { setRepFilter('all'); setRegionFilter('all'); setRenoFilter('all'); setPmFilter('all'); setSubFilter('all'); setStatusFilter('all'); setCustomerFilter('all'); setLateOnly(false); setSearch(''); }}>Clear filters</Button>
         )}
       </div>
 
