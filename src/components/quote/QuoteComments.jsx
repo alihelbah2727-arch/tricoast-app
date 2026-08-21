@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
+import { useAllUsers } from '@/lib/useAllUsers';
 import { Button } from '@/components/ui/button';
 import { MessageSquare, Send, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
@@ -21,10 +22,9 @@ export default function QuoteComments({ quoteId }) {
   const queryClient = useQueryClient();
   const bottomRef = useRef(null);
 
-  const { data: allUsers = [] } = useQuery({
-    queryKey: ['users-for-mention'],
-    queryFn: () => base44.entities.User.list('full_name', 200),
-  });
+  // Workspace-wide list (admin fallback to the service-role listAllUsers helper)
+  // so non-admins can @mention any user, not just themselves.
+  const { data: allUsers = [] } = useAllUsers();
 
   const { data: comments = [], isLoading } = useQuery({
     queryKey: ['quoteComments', quoteId],

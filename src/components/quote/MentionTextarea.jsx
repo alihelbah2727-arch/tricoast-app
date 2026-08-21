@@ -66,9 +66,10 @@ export default function MentionTextarea({ value, onChange, onKeyDown, placeholde
     const cursor = textarea.selectionStart;
     const before = value.slice(0, cursor);
     const after = value.slice(cursor);
-    // Replace the @query with @FirstName
-    const firstName = user.full_name?.split(' ')[0] || user.email.split('@')[0];
-    const replaced = before.replace(/@(\w*)$/, `@${firstName} `);
+    // Insert a token that extractMentionedEmails can match back to this user:
+    // the full name with whitespace removed, or the email local part as a fallback.
+    const token = user.full_name ? user.full_name.replace(/\s+/g, '') : user.email.split('@')[0];
+    const replaced = before.replace(/@(\w*)$/, `@${token} `);
     const newVal = replaced + after;
 
     // Fire synthetic change
