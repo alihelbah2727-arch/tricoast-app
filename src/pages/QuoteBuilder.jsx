@@ -53,6 +53,7 @@ import RepAssignPicker from '@/components/quote/RepAssignPicker';
 import QuoteDetailsFields from '@/components/quote/QuoteDetailsFields';
 import CatalogOverviewDialog from '@/components/quote/CatalogOverviewDialog';
 import SendMaterialListButton from '@/components/quote/SendMaterialListButton';
+import HighMaterialCostBanner from '@/components/quote/HighMaterialCostBanner';
 
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
@@ -1572,6 +1573,7 @@ export default function QuoteBuilder() {
           </CollapsibleTrigger>
           <CollapsibleContent>
             <div className="px-6 pb-6 max-h-[50vh] overflow-y-auto">
+              <HighMaterialCostBanner totals={totals} />
               {isSalesRep ? (
                 <MaterialLines materialItems={materialItems} setMaterialItems={setMaterialItems} hidePrices={hideprices} quoteId={id} readOnly={false} parentQuote={quote} />
               ) : (
@@ -1585,6 +1587,7 @@ export default function QuoteBuilder() {
                     </TabsTrigger>
                   </TabsList>
                   <TabsContent value="finished" className="mt-0">
+                    <HighMaterialCostBanner totals={totals} />
                     <MaterialLines materialItems={materialItems} setMaterialItems={setMaterialItems} hidePrices={hideprices} quoteId={id} readOnly={false} parentQuote={quote} />
                   </TabsContent>
                   <TabsContent value="rough" className="mt-0">
