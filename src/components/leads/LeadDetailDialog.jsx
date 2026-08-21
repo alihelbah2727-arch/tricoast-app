@@ -68,6 +68,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
   const [showSiteVisitTimePrompt, setShowSiteVisitTimePrompt] = useState(false);
   const [editForm, setEditForm] = useState(null);
   const [savingEdit, setSavingEdit] = useState(false);
+  const [notifyingRep, setNotifyingRep] = useState(false);
   const { data: allUsers = [] } = useAllUsers();
   const { data: storeCatalog = [] } = useQuery({
     queryKey: ['storeCatalog'],
@@ -401,6 +402,55 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
     }
   };
 
+  const handleNotifySiteVisit = async () => {
+    if (!lead.site_visit_date || !lead.assigned_to_email) return;
+    setNotifyingRep(true);
+    try {
+      const visitDisplay = format(new Date(lead.site_visit_date), 'EEEE, MMMM d, yyyy');
+      const windowDisplay = lead.site_visit_time_window
+        ? ` (${formatSiteVisitWindow(lead.site_visit_time_window, lead.site_visit_start_time, lead.site_visit_end_time)})`
+        : '';
+      const senderName = currentUser?.full_name || currentUser?.email || 'Tri Coast OS';
+      const subject = `Site visit scheduled for ${lead.customer_name} — ${visitDisplay}`;
+      const body = `<div style="font-family:Inter,Arial,sans-serif;color:#0f172a;max-width:600px;margin:0 auto">
+  <p style="font-size:14px">Hi ${lead.assigned_to_name || ''},</p>
+  <p style="font-size:14px">${senderName} has scheduled a site visit for your lead <strong>${lead.customer_name}</strong>:</p>
+  <table style="border-collapse:collapse;font-size:14px;margin:12px 0">
+    <tr><td style="padding:4px 16px 4px 0;color:#64748b">Date</td><td style="padding:4px 0"><strong>${visitDisplay}</strong></td></tr>
+    ${windowDisplay ? `<tr><td style="padding:4px 16px 4px 0;color:#64748b">Window</td><td style="padding:4px 0"><strong>${windowDisplay.slice(2, -1)}</strong></td></tr>` : ''}
+    ${lead.address ? `<tr><td style="padding:4px 16px 4px 0;color:#64748b">Address</td><td style="padding:4px 0">${lead.address}</td></tr>` : ''}
+    ${lead.phone ? `<tr><td style="padding:4px 16px 4px 0;color:#64748b">Contact</td><td style="padding:4px 0">${lead.phone}${lead.email ? ' · ' + lead.email : ''}</td></tr>` : ''}
+  </table>
+  <p style="font-size:14px">Please reach out to the customer to confirm and prepare accordingly.</p>
+  <p style="font-size:12px;color:#94a3b8;margin-top:24px">— ${senderName} via Tri Coast OS</p>
+</div>`;
+      const result = await base44.functions.invoke('sendEmail', {
+        to: [lead.assigned_to_email],
+        subject,
+        body,
+        from_name: senderName,
+        sent_by_email: currentUser?.email || 'system',
+        cc: currentUser?.email ? [currentUser.email] : [],
+      });
+      if (result?.data?.error) {
+        toast.error('Failed to notify rep: ' + result.data.error);
+        return;
+      }
+      await logActivity({
+        type: 'follow_up',
+        title: `Site visit notification sent to ${lead.assigned_to_name || lead.assigned_to_email}: ${visitDisplay}${windowDisplay}`,
+        notes: `Assigned rep ${lead.assigned_to_name || lead.assigned_to_email} notified that a site visit was scheduled.`,
+        follow_up_date: lead.site_visit_date,
+      });
+      toast.success(`Rep notified about the site visit on ${visitDisplay}`);
+    } catch (err) {
+      const msg = err?.message || String(err);
+      toast.error('Could not notify rep: ' + msg);
+    } finally {
+      setNotifyingRep(false);
+    }
+  };
+
   const handleSendEmail = async () => {
     const toEmail = emailRecipient === 'rep' ? lead.assigned_to_email : lead.email;
     if (!toEmail || !emailForm.subject) return;
@@ -536,6 +586,17 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
             {lead.site_visit_date && lead.quote_created_from_site_visit && (
               <span className="text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-medium">Quote Created ✓</span>
             )}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={!lead.site_visit_date || !lead.assigned_to_email || notifyingRep}
+              onClick={handleNotifySiteVisit}
+              className="h-7 px-2 text-xs gap-1.5"
+            >
+              {notifyingRep ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+              Notify Rep
+            </Button>
           </div>
 
           {/* Private Lead toggle — drives which contract template is used */}
