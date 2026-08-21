@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import {
   Phone, Mail, Calendar, MessageSquare, MapPin, UserCheck,
   Loader2, Send, PhoneCall, CalendarClock, Clock, ArrowRight, Pencil,
-  User, FileText, ExternalLink, Image, Upload, Trash2, Paperclip, Download, ArrowUpRight, Hammer, Inbox, Copy, Check, KeyRound, Eye, CornerUpLeft
+  User, FileText, ExternalLink, Image, Upload, Trash2, Paperclip, Download, ArrowUpRight, Hammer, Inbox, Copy, Check, KeyRound, Eye
 } from 'lucide-react';
 import QuoteEngagementWidget from '@/components/quote/QuoteEngagementWidget';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -23,7 +23,7 @@ import { useNavigate } from 'react-router-dom';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { useAllUsers } from '@/lib/useAllUsers';
 import LeadProjectSummary from '@/components/leads/LeadProjectSummary';
-import ActivityReplyComposer from '@/components/leads/ActivityReplyComposer';
+import LeadActivityLog from '@/components/leads/LeadActivityLog';
 import SiteVisitTimeWindowDialog, { formatSiteVisitWindow } from '@/components/quote/SiteVisitTimeWindowDialog';
 
 const STATUS_COLORS = {
@@ -37,14 +37,6 @@ const STATUS_COLORS = {
 };
 
 const LEAD_STATUSES = ['New', 'In Progress', 'On Hold', 'Pending', 'Lost', 'Sold', 'No Opportunity'];
-
-const ACTIVITY_ICONS = {
-  phone_call: <PhoneCall className="w-4 h-4 text-blue-500" />,
-  follow_up: <CalendarClock className="w-4 h-4 text-amber-500" />,
-  email: <Mail className="w-4 h-4 text-purple-500" />,
-  status_change: <ArrowRight className="w-4 h-4 text-emerald-500" />,
-  note: <MessageSquare className="w-4 h-4 text-muted-foreground" />,
-};
 
 const ACTIVITY_LABELS = {
   phone_call: 'Phone Call',
@@ -77,7 +69,6 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
   const [showSiteVisitTimePrompt, setShowSiteVisitTimePrompt] = useState(false);
   const [editForm, setEditForm] = useState(null);
   const [savingEdit, setSavingEdit] = useState(false);
-  const [replyToActivityId, setReplyToActivityId] = useState(null);
   const { data: allUsers = [] } = useAllUsers();
   const { data: storeCatalog = [] } = useQuery({
     queryKey: ['storeCatalog'],
@@ -865,73 +856,14 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
 
           {/* Activity Log */}
           {activeTab === 'activity' && (
-            <div>
-              {loadingActivities ? (
-                <div className="flex justify-center py-8">
-                  <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-                </div>
-              ) : activities.length === 0 ? (
-                <div className="text-center py-10 text-muted-foreground">
-                  <Clock className="w-8 h-8 mx-auto mb-2 opacity-30" />
-                  <p className="text-sm">No activity yet. Log your first interaction!</p>
-                </div>
-              ) : (
-                <div className="relative">
-                  <div className="absolute left-4 top-0 bottom-0 w-px bg-border" />
-                  <div className="space-y-4">
-                    {activities.map(a => (
-                      <div key={a.id} className="flex gap-4 pl-2">
-                        <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center shrink-0 relative z-10 border-2 border-background">
-                          {ACTIVITY_ICONS[a.type] || <MessageSquare className="w-4 h-4" />}
-                        </div>
-                        <div className="flex-1 bg-muted/30 rounded-lg px-4 py-3 min-w-0">
-                          <div className="flex items-start justify-between gap-2">
-                            <p className="text-sm font-medium">{a.title || ACTIVITY_LABELS[a.type]}</p>
-                            <span className="text-xs text-muted-foreground shrink-0 text-right">
-                              {a.created_date ? formatDistanceToNow(parseServerTimestamp(a.created_date), { addSuffix: true }) : ''}
-                              {a.created_date && <span className="block text-[10px]">{format(parseServerTimestamp(a.created_date), 'MMM d, yyyy h:mm a')}</span>}
-                            </span>
-                          </div>
-                          {a.notes && <p className="text-xs text-muted-foreground mt-1">{a.notes}</p>}
-                          {a.follow_up_date && (
-                            <p className="text-xs text-amber-600 mt-1 flex items-center gap-1">
-                              <Calendar className="w-3 h-3" /> Follow-up: {format(new Date(a.follow_up_date), 'MMM d, yyyy')}
-                            </p>
-                          )}
-                          {(a.old_status || a.new_status) && (
-                            <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-                              <ArrowRight className="w-3 h-3" /> {a.old_status || '—'} → {a.new_status || '—'}
-                            </p>
-                          )}
-                          <p className="text-xs text-muted-foreground/60 mt-1">
-                            by <span className="font-medium text-muted-foreground">{a.actor_name || a.actor_email || 'System'}</span>
-                            {a.actor_name && a.actor_email ? ` (${a.actor_email})` : ''}
-                          </p>
-                          <div className="flex items-center gap-1 mt-1.5">
-                            <button
-                              type="button"
-                              onClick={() => setReplyToActivityId(prev => (prev === a.id ? null : a.id))}
-                              className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
-                            >
-                              <CornerUpLeft className="w-3 h-3" /> Reply
-                            </button>
-                          </div>
-                          {replyToActivityId === a.id && (
-                            <ActivityReplyComposer
-                              activity={a}
-                              lead={lead}
-                              currentUser={currentUser}
-                              onReplied={() => queryClient.invalidateQueries({ queryKey: ['leadActivities', lead.id, (allLeads || []).map(l => l.id).join(',')] })}
-                              onClose={() => setReplyToActivityId(null)}
-                            />
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
+            <LeadActivityLog
+              activities={activities}
+              loadingActivities={loadingActivities}
+              currentUser={currentUser}
+              lead={lead}
+              allLeads={allLeads}
+              onActivityUpdated={() => queryClient.invalidateQueries({ queryKey: ['leadActivities', lead?.id, (allLeads || []).map(l => l.id).join(',')] })}
+            />
           )}
 
           {/* Log Interaction */}
