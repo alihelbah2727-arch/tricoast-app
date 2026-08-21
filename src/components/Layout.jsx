@@ -41,12 +41,12 @@ const NAV_GROUPS = [
       { path: '/settings?tab=notifications', label: 'Notifications', icon: BellRing },
       { path: '/system-docs', label: 'SOPs', icon: BookOpen },
       { path: '/hd-intake', label: 'HD Lead Intake', icon: Webhook },
+      { path: '/support', label: 'Support', icon: Headphones },
     ],
   },
   { type: 'link', path: '/hr', label: 'HR Portal', icon: UserCog, adminOrDataAdminOrFinance: true },
   { type: 'link', path: '/contractor-dashboard', label: 'My Work', icon: HardHat, contractorOnly: true },
   { type: 'link', path: '/email-logs', label: 'Email Logs', icon: Mail, hideFromAdmin: true, hideFromContractor: true },
-  { type: 'link', path: '/support', label: 'Support', icon: Headphones },
   { type: 'link', path: '/profile', label: 'My Profile', icon: UserCircle },
 ];
 
