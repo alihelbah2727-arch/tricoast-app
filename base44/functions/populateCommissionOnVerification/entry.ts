@@ -27,7 +27,31 @@ Deno.serve(async (req) => {
     return Response.json({ error: 'Quote not found' }, { status: 404 });
   }
 
-  const commissionTotal = quote.commission_amount || 0;
+  // Base consultant commission defaults to 9% when a payment is verified,
+  // but finance can override it anytime (commission_percent on the Quote).
+  // Only auto-apply the 9% base when finance has not set a value yet.
+  let commissionPercent = Number(quote.commission_percent) || 0;
+  let commissionTotal = Number(quote.commission_amount) || 0;
+  const quoteTotal = Number(quote.total) || 0;
+  const quoteUpdates = {};
+
+  if ((!commissionPercent || commissionPercent === 0) && !quote.commission_override_by_finance) {
+    commissionPercent = 9;
+    quoteUpdates.commission_percent = 9;
+  }
+
+  // (Re)compute the commission amount from the active percent so splits are correct
+  if (commissionPercent > 0) {
+    const computedAmount = Math.round(((quoteTotal * commissionPercent) / 100) * 100) / 100;
+    if (Math.abs(computedAmount - commissionTotal) > 0.001) {
+      commissionTotal = computedAmount;
+      quoteUpdates.commission_amount = computedAmount;
+    }
+  }
+
+  if (Object.keys(quoteUpdates).length > 0) {
+    await base44.asServiceRole.entities.Quote.update(quote.id, quoteUpdates);
+  }
 
   // Calculate proportional commission splits based on payment amounts
   const payments = [
