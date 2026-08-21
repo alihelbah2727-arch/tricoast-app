@@ -17,6 +17,7 @@ import { format } from 'date-fns';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
 import { getScopeDesc } from '@/lib/getScopeDesc';
 import SendScopeDialog from '@/components/quote/SendScopeDialog';
+import { logScopeAudit } from '@/lib/scopeAuditLog';
 import { isHeicFile, heicFileToPdf } from '@/lib/heicToPdf';
 import AttachmentLightbox from '@/components/quote/AttachmentLightbox';
 import TradeScheduleDialog from '@/components/quote/TradeScheduleDialog';
@@ -36,6 +37,8 @@ const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
 export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesSaved, isSalesRep = false, buildGeneralLabourHtml, onSendGeneralLabour, suggestedScheduleDate, autoOpenSchedule = false, isScheduling = false, servicesLoadError, attachments = [], scopeLineItems = [], scopeReviews = [], refetchScopeLineItems = async () => {}, refetchAttachments = async () => {} }) {
   const { user } = useAuth();
+  const actor = { email: user?.email || '', name: user?.full_name || user?.display_name || user?.email || '' };
+  const audit = (trade, action, description) => logScopeAudit({ quote, trade, action, description, actor });
   const [expandedTrade, setExpandedTrade] = useState(null);
   const [editItems, setEditItems] = useState({});
   const [savingTrade, setSavingTrade] = useState(null);
@@ -121,6 +124,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
         requested_by_name: reviewerName,
         status: 'Pending',
       });
+      audit(trade, 'review_requested', `${reviewerName} requested admin review`);
 
       // Email all admins
       const allUsers = await base44.entities.User.filter({ role: 'admin' });
@@ -355,6 +359,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
     // If it's a persisted scope-only item, delete from DB and refetch to keep cache in sync
     if (item?._scopeOnly && item?.id && !item?._custom) {
       await base44.entities.ScopeLineItem.delete(item.id);
+      audit(trade, 'removed', `"${item.line_item_name || item.description || ''}" scope line removed`);
       await refetchScopeLineItems();
     }
   };
@@ -366,6 +371,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
 
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
+      const itemName = item.line_item_name || item.description || '';
 
       if (item._scopeOnly) {
         // Scope-only items: save to ScopeLineItem entity, never touch ServiceLineItem
@@ -379,6 +385,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
             is_hidden_from_subcontractor: item.is_hidden_from_subcontractor ?? false,
             assigned_contractor_name: item.assigned_contractor_name || null,
           });
+          audit(trade, 'updated', `"${itemName}" scope line updated (qty ${item.quantity ?? 1})`);
         } else if (item._custom && item.description) {
           await base44.entities.ScopeLineItem.create({
             quote_id: quote.id,
@@ -391,6 +398,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
             is_hidden_from_subcontractor: item.is_hidden_from_subcontractor ?? false,
             assigned_contractor_name: item.assigned_contractor_name || null,
           });
+          audit(trade, 'added', `"${itemName}" scope line added (qty ${item.quantity || 1})`);
         }
       } else if (item.id) {
         // Regular service line items: update scope description, prices, and contractor
@@ -403,6 +411,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
           assigned_contractor_trade: contractorName ? trade : null,
           is_hidden_from_subcontractor: item.is_hidden_from_subcontractor ?? false,
         });
+        audit(trade, 'updated', `"${item.line_item_name || ''}" scope updated${contractorName ? ` (contractor: ${contractorName})` : ''}`);
       }
     }
 
@@ -440,12 +449,14 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
       file_type: uploadedFile.type,
       file_size: uploadedFile.size,
     });
+    audit(trade, 'attachment_added', `${attachmentType} "${uploadedFile.name}" attached`);
     refetchAttachments();
     setUploadingTrade(null);
   };
 
-  const deleteAttachment = async (attachmentId) => {
-    await base44.entities.QuoteAttachment.delete(attachmentId);
+  const deleteAttachment = async (file) => {
+    await base44.entities.QuoteAttachment.delete(file.id);
+    audit(file?.trade || '', 'attachment_removed', `${file?.file_name || 'Attachment'} removed`);
     refetchAttachments();
   };
 
@@ -520,6 +531,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
       });
     }
 
+    audit('', 'mgmt_fee_toggled', newValue ? 'Enabled MGMT fee across all scope items' : 'Disabled MGMT fee across all scope items');
     toast.success(newValue ? 'MGMT fee applied to all scope items' : 'MGMT fee removed from all scope items');
   };
 
@@ -988,6 +1000,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                             return Promise.resolve();
                           }));
                           setSavingContractor(null);
+                          audit(trade, 'contractor_assigned', chosen ? `Assigned ${chosen.name} to ${trade}` : `Removed contractor from ${trade}`);
                           toast.success(chosen ? `${chosen.name} assigned to ${trade}` : `${trade} contractor removed`);
                         }
                       }}
@@ -1112,7 +1125,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                                     )}
                                     {!isSelecting && (
                                       <button
-                                        onClick={() => deleteAttachment(file.id)}
+                                        onClick={() => deleteAttachment(file)}
                                         className="absolute top-1 right-1 hidden group-hover:flex items-center justify-center w-5 h-5 bg-destructive text-white rounded-full text-xs"
                                         title="Remove"
                                       >
@@ -1227,6 +1240,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
               contractorAssignedAt: contractorAssignedAt[extraTrade] || null,
             });
           }}
+          onSent={({ toEmail }) => audit(sendScopeTrade, 'sent', `Scope sent to ${toEmail}`)}
         />
       )}
 
@@ -1243,6 +1257,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
           showLineAmounts={false}
           showTotals={sendGenLabourConfig.showTotals}
           getScopeHtml={() => buildGeneralLabourHtml()}
+          onSent={({ toEmail }) => audit('Labour', 'sent', `General Labour scope sent to ${toEmail}`)}
         />
       )}
 
@@ -1260,7 +1275,12 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
           onOpenChange={setScheduleOpen}
           trade={scheduleTrade}
           quote={{ ...quote, trade_start_dates: localStartDates }}
-          onSaved={(newDates) => setLocalStartDates(newDates)}
+          onSaved={(newDates) => {
+            setLocalStartDates(newDates);
+            const entry = newDates?.[scheduleTrade];
+            const date = typeof entry === 'object' ? entry?.date : entry;
+            audit(scheduleTrade, 'scheduled', date ? `${entry?.type === 'confirmed' ? 'Confirmed' : 'Tentative'} start: ${date}` : 'Schedule cleared');
+          }}
         />
       )}
 
@@ -1269,7 +1289,14 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
         onOpenChange={setScheduleAllOpen}
         quote={quote}
         suggestedDate={suggestedScheduleDate}
-        onSaved={(newDates) => setLocalStartDates(newDates)}
+        onSaved={(newDates) => {
+          setLocalStartDates(newDates);
+          const scheduled = Object.entries(newDates || {})
+            .filter(([, v]) => v)
+            .map(([t, v]) => `${t}: ${typeof v === 'object' ? v.date : v}`)
+            .join(', ');
+          audit('', 'sched_all', scheduled ? `Job scheduled — ${scheduled}` : 'Job schedule updated');
+        }}
       />
 
       {allOptionsTrade && (

@@ -20,7 +20,7 @@ const EXTRA_TRADE_MODES = [
   { label: 'Mgmt Fee Only', priceMode: 'mgmt_only', showLineAmounts: false, showTotals: true },
 ];
 
-export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, contractors, getScopeHtml, getExtraScopeHtml, priceMode, hideMgmtFeeFromItems, attachQuotePdf, showLineAmounts, onShowLineAmountsChange, showTotals }) {
+export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, contractors, getScopeHtml, getExtraScopeHtml, priceMode, hideMgmtFeeFromItems, attachQuotePdf, showLineAmounts, onShowLineAmountsChange, showTotals, onSent }) {
   const [sending, setSending] = useState(false);
   const [step, setStep] = useState('form'); // 'form' | 'preview'
   const [previewHtml, setPreviewHtml] = useState('');
@@ -79,6 +79,7 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
 
       if (response.data.success) {
         toast.success(`Scope sent to ${toEmail}`);
+        onSent?.({ toEmail, trade });
         onOpenChange(false);
       } else {
         toast.error(response.data.error || 'Failed to send scope');

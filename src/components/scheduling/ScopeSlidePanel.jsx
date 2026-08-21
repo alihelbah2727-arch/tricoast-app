@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { X, HardHat, ExternalLink, DollarSign, ChevronDown, ChevronRight, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import ScopePanel from '@/components/quote/ScopePanel';
+import ScopeAuditTrail from '@/components/scheduling/ScopeAuditTrail';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import { formatCurrency, computeTradeCosts } from '@/lib/quoteUtils';
 
@@ -224,6 +225,7 @@ function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, auto
         isScheduling={isScheduling}
         servicesLoadError={servicesError}
       />
+      <ScopeAuditTrail quoteId={quote.id} />
     </>
   );
 }
