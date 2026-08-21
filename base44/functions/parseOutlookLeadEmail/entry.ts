@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
 import { autoAssignRep } from '../../shared/autoAssignRep.ts';
 import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
 import { getTriCoastLogoImg } from '../../shared/triCoastLogo.ts';
+import { findDuplicateClient } from '../../shared/duplicateClientMatch.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
@@ -371,6 +372,32 @@ Deno.serve(async (req) => {
           continue;
         }
 
+        // --- Duplicate CLIENT detection (broader than booking-id dedupe) ---
+        // Catches DIFFERENT leads for the SAME client (same/similar address
+        // incl. unit-number differences, same name + different phone/email, same
+        // household with different contact details, same client from a
+        // different store). When matched, the new lead is linked to the existing
+        // client's lead family and KEPT with the original rep — no auto-reassign.
+        let duplicateClient: any = null;
+        let duplicateReason: string | null = null;
+        let parentLeadId: string | null = null;
+        try {
+          const recentForDup = await base44.asServiceRole.entities.Lead.list('-created_date', 500);
+          const cand = {
+            customer_name: extracted.customer_name, email: extracted.email, phone: extracted.phone,
+            address: extracted.address, city: extracted.city, postal_code: extracted.postal_code, region: extracted.region,
+          };
+          const m: any = findDuplicateClient(cand, recentForDup);
+          if (m) {
+            duplicateClient = m.lead;
+            duplicateReason = m.reason;
+            parentLeadId = m.lead.id;
+            console.log(`Duplicate client detected (${duplicateReason}) → existing lead ${m.lead.id}`);
+          }
+        } catch (e) {
+          console.log('Duplicate-client check failed:', (e as Error).message);
+        }
+
         // Generate lead number
         let leadNumber = null;
         try {
@@ -383,7 +410,7 @@ Deno.serve(async (req) => {
         // Detect high-value Repeat Customer: same customer (email) returning for a DIFFERENT project scope.
         let isRepeatCustomer = false;
         let previousRenovationType: string | null = null;
-        if (extracted.email && extracted.renovation_type) {
+        if (!duplicateClient && extracted.email && extracted.renovation_type) {
           try {
             const priorLeads = await base44.asServiceRole.entities.Lead.filter({ email: extracted.email }, '-created_date', 20);
             const priorDifferent = priorLeads.find((l: any) =>
@@ -405,7 +432,13 @@ Deno.serve(async (req) => {
         let assignedEmail: string | null = null;
         let assignedName: string | null = null;
         let matchedRule = 'none';
-        if (isRepeatCustomer) {
+        if (duplicateClient) {
+          // Duplicate client — link to the existing client family and KEEP the
+          // original assigned rep (do not auto-assign a new rep).
+          assignedEmail = duplicateClient.assigned_to_email || null;
+          assignedName = duplicateClient.assigned_to_name || null;
+          matchedRule = 'duplicate_client';
+        } else if (isRepeatCustomer) {
           try {
             const allUsers = await base44.asServiceRole.entities.User.list();
             const salesManagers = allUsers.filter((u: any) => u.role === 'sales_manager' && u.is_active !== false);
@@ -454,6 +487,7 @@ Deno.serve(async (req) => {
         // Create the lead
         const leadData = {
           lead_number: leadNumber,
+          parent_lead_id: parentLeadId,
           customer_name: extracted.customer_name || fromName || 'Unknown',
           email: extracted.email || fromEmail || null,
           phone: extracted.phone || null,
@@ -470,6 +504,9 @@ Deno.serve(async (req) => {
           email_attachments: uploadedAttachments,
           lead_documents: docLinks.map((d) => ({ name: d.name, url: d.url, type: 'file' })),
           notes: [
+            duplicateClient
+              ? `🔁 DUPLICATE CLIENT — matched existing lead #${duplicateClient.lead_number || duplicateClient.id} (${duplicateClient.customer_name || 'unknown'}) by "${duplicateReason || 'client match'}". Linked to the existing client record and kept with the original assigned rep. Please verify the two records are linked in Tri Coast OS.`
+              : '',
             isRepeatCustomer
               ? `🔥 HIGH-VALUE REPEAT CUSTOMER — previously completed ${previousRenovationType}, now requesting ${extracted.renovation_type}. Auto-routed to Sales Manager.`
               : '',
@@ -487,12 +524,17 @@ Deno.serve(async (req) => {
         const newLead = await base44.asServiceRole.entities.Lead.create(leadData);
         console.log(`Created lead ${newLead.id} for ${leadData.customer_name}`);
 
-        // Send assignment email to the assigned rep
+        // Send assignment / duplicate notification email to the assigned rep
         if (assignedEmail) {
-          const assignmentSubject = isRepeatCustomer
-            ? `🔥 HIGH-VALUE REPEAT CUSTOMER Lead: ${leadData.customer_name}`
-            : `New Lead Assigned: ${leadData.customer_name}`;
+          const assignmentSubject = duplicateClient
+            ? `🔁 Duplicate Client Lead: ${leadData.customer_name}`
+            : isRepeatCustomer
+              ? `🔥 HIGH-VALUE REPEAT CUSTOMER Lead: ${leadData.customer_name}`
+              : `New Lead Assigned: ${leadData.customer_name}`;
           const ccEmails = await getNotificationCCEmails(base44);
+          const duplicateNoticeHtml = duplicateClient
+            ? `<p style="border-left: 4px solid #d97706; padding: 12px 16px; background: #fffbeb; color: #92400e; margin-bottom: 16px;"><strong>🔁 Duplicate client detected</strong><br />This new lead appears to be a duplicate of an existing client (<strong>${duplicateClient.customer_name || 'existing record'}</strong>, Lead #${duplicateClient.lead_number || (duplicateClient.id || '').slice(0, 8)}). Match reason: <strong>${duplicateReason || 'client match'}</strong>. The lead has been <strong>linked to the existing client record</strong> and <strong>kept with the original rep</strong> (${assignedName || assignedEmail}) — please verify the two records are linked in Tri Coast OS.</p>`
+            : '';
           try {
             await sendBrandedEmail({
               to: assignedEmail,
@@ -501,6 +543,7 @@ Deno.serve(async (req) => {
               bodyHtml: `
 <p>Hi ${assignedName || assignedEmail},</p>
 
+${duplicateNoticeHtml}
 ${isRepeatCustomer ? `<p style="border-left: 4px solid #ea580c; padding: 12px 16px; background: #fff7ed; color: #9a3412; margin-bottom: 16px;"><strong>🔥 HIGH-VALUE REPEAT CUSTOMER</strong><br />This customer previously completed a <strong>${previousRenovationType}</strong> project with Tri Coast and is now requesting a <strong>${extracted.renovation_type || 'new'}</strong> renovation. Please give this lead priority personal attention.</p>` : ''}
 
 <p>A new lead has been assigned to you from <strong>${leadData.source || 'Home Depot'}</strong>.</p>
