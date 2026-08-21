@@ -667,8 +667,8 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
             { key: 'documents', label: 'Documents', icon: <FileText className="w-3.5 h-3.5" />, badge: (lead.lead_documents || []).length },
             { key: 'emails', label: 'Email Thread', icon: <Inbox className="w-3.5 h-3.5" />, badge: allEmailLogs.length },
             { key: 'engagement', label: 'Quote Engagement', icon: <Eye className="w-3.5 h-3.5" />, badge: customerQuotes.filter(q => ['Sent', 'Sold', 'Sold Paid in Full'].includes(q.status)).length },
-            { key: 'discussion', label: 'Discussion', icon: <MessageSquare className="w-3.5 h-3.5" />, badge: (lead.conversation || []).length },
-          ].map(tab => (
+            { key: 'discussion', label: 'Discussion', icon: <MessageSquare className="w-3.5 h-3.5" />, badge: (lead.conversation || []).length, hidden: true },
+          ].filter(tab => !tab.hidden).map(tab => (
             <button
               key={tab.key}
               onClick={() => setActiveTab(tab.key)}
