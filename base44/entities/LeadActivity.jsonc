@@ -145,6 +145,9 @@
           "data.actor_email": "{{user.email}}"
         },
         {
+          "data.mentioned_actor_email": "{{user.email}}"
+        },
+        {
           "user_condition": {
             "role": "admin"
           }
@@ -157,6 +160,11 @@
         {
           "user_condition": {
             "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
           }
         }
       ]
