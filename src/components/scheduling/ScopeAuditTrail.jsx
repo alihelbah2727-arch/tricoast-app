@@ -2,7 +2,23 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { ChevronDown, ChevronRight, History, Loader2, UserCircle } from 'lucide-react';
-import { format } from 'date-fns';
+
+const formatEst = (iso) => {
+  if (!iso) return '';
+  try {
+    return new Date(iso).toLocaleString('en-US', {
+      timeZone: 'America/Toronto',
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZoneName: 'short',
+    });
+  } catch {
+    return iso;
+  }
+};
 
 const ACTION_LABELS = {
   added: 'Added item',
@@ -78,7 +94,7 @@ export default function ScopeAuditTrail({ quoteId }) {
                       <UserCircle className="w-3 h-3" />
                       {e.actor_name || e.actor_email || 'Unknown'}
                       {' · '}
-                      {e.created_date ? format(new Date(e.created_date), 'MMM d, yyyy h:mm a') : ''}
+                      {e.created_date ? formatEst(e.created_date) : ''}
                     </p>
                   </div>
                 </li>
