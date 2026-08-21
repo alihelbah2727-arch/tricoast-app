@@ -626,7 +626,14 @@ function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, s
       const v = Object.values(vendorMap).find(v => v.email && v.email.toLowerCase() === email.toLowerCase());
       return v?.name || email;
     }
-    return po.vendor_name || '';
+    if (po.vendor_name) return po.vendor_name;
+    // Fall back to the vendor tagged on the line items
+    const tagged = poMaterials.find(m => m.vendor_id || m.vendor_name);
+    if (tagged) {
+      const v = vendorMap[tagged.vendor_id] || vendorMap[tagged.vendor_name];
+      return v?.name || tagged.vendor_name || '';
+    }
+    return '';
   }, [poMaterials, vendorMap, po.vendor_name]);
   const standalonePOHtml = useMemo(() => {
     if (!buildPOHtml || !poMaterials.length) return '';
