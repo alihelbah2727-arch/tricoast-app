@@ -53,6 +53,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
   const [activeTab, setActiveTab] = useState(initialTab);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [emailForm, setEmailForm] = useState(EMPTY_EMAIL);
+  const [emailRecipient, setEmailRecipient] = useState('customer');
   const [sendingEmail, setSendingEmail] = useState(false);
   const [selectedTransferAttachments, setSelectedTransferAttachments] = useState([]);
   const [transferring, setTransferring] = useState(false);
@@ -401,11 +402,12 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
   };
 
   const handleSendEmail = async () => {
-    if (!lead.email || !emailForm.subject) return;
+    const toEmail = emailRecipient === 'rep' ? lead.assigned_to_email : lead.email;
+    if (!toEmail || !emailForm.subject) return;
     setSendingEmail(true);
     try {
       const result = await base44.functions.invoke('sendEmail', {
-        to: [lead.email],
+        to: [toEmail],
         subject: emailForm.subject,
         body: emailForm.body,
         from_name: currentUser?.full_name || currentUser?.email || 'Tri Coast OS',
@@ -421,13 +423,16 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
         }
         return;
       }
+      const recipientLabel = emailRecipient === 'rep'
+        ? `Assigned rep (${lead.assigned_to_name || toEmail})`
+        : `Customer (${toEmail})`;
       await logActivity({
         type: 'email',
-        title: `Email sent: ${emailForm.subject}`,
+        title: `Email sent to ${recipientLabel}: ${emailForm.subject}`,
         notes: emailForm.body,
       });
       setEmailForm(EMPTY_EMAIL);
-      toast.success(`✓ Email sent to ${lead.email}`);
+      toast.success(`✓ Email sent to ${toEmail}`);
       setActiveTab('activity');
     } catch (err) {
       const msg = err?.message || String(err);
@@ -978,16 +983,45 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
           {/* Send Email */}
           {activeTab === 'email' && (
             <div className="space-y-4">
-              {!lead.email ? (
+              {!lead.email && !lead.assigned_to_email ? (
                 <div className="text-center py-10 text-muted-foreground">
                   <Mail className="w-8 h-8 mx-auto mb-2 opacity-30" />
-                  <p className="text-sm">No email address on file for this lead.</p>
+                  <p className="text-sm">No email address on file for this lead or its assigned rep.</p>
                 </div>
               ) : (
                 <>
+                  {/* Recipient toggle */}
+                  <div>
+                    <Label className="text-xs text-muted-foreground mb-1.5 block">Recipient</Label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        disabled={!lead.email}
+                        onClick={() => setEmailRecipient('customer')}
+                        className={`flex items-center gap-2 p-2.5 rounded-lg border-2 text-xs font-medium transition-all disabled:opacity-40 disabled:cursor-not-allowed ${emailRecipient === 'customer' ? 'border-primary bg-primary/5 text-primary' : 'border-border text-muted-foreground hover:border-muted-foreground'}`}
+                      >
+                        <User className="w-4 h-4" /> Customer
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!lead.assigned_to_email}
+                        onClick={() => setEmailRecipient('rep')}
+                        className={`flex items-center gap-2 p-2.5 rounded-lg border-2 text-xs font-medium transition-all disabled:opacity-40 disabled:cursor-not-allowed ${emailRecipient === 'rep' ? 'border-primary bg-primary/5 text-primary' : 'border-border text-muted-foreground hover:border-muted-foreground'}`}
+                      >
+                        <UserCheck className="w-4 h-4" /> Assigned Rep
+                      </button>
+                    </div>
+                  </div>
                   <div>
                     <Label className="text-xs text-muted-foreground mb-1.5 block">To</Label>
-                    <Input value={lead.email} readOnly className="bg-muted/50" />
+                    <Input
+                      value={emailRecipient === 'rep' ? (lead.assigned_to_email || '') : (lead.email || '')}
+                      readOnly
+                      className="bg-muted/50"
+                    />
+                    {emailRecipient === 'rep' && lead.assigned_to_name && (
+                      <p className="text-[10px] text-muted-foreground mt-1">{lead.assigned_to_name}</p>
+                    )}
                   </div>
                   <div>
                     <Label className="text-xs text-muted-foreground mb-1.5 block">Subject</Label>
@@ -1008,7 +1042,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                   </div>
                   <Button
                     onClick={handleSendEmail}
-                    disabled={sendingEmail || !emailForm.subject}
+                    disabled={sendingEmail || !emailForm.subject || (emailRecipient === 'customer' ? !lead.email : !lead.assigned_to_email)}
                     className="w-full gap-2"
                   >
                     {sendingEmail ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
