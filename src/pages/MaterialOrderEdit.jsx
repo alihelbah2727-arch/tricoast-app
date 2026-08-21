@@ -153,10 +153,7 @@ export default function MaterialOrderEdit() {
       // Detect material changes
       const prevCount = existingMaterials.length;
       const newCount = materials.length;
-      let materialsAction = null;
-      if (newCount > prevCount) materialsAction = 'materials_added';
-      else if (newCount < prevCount) materialsAction = 'materials_removed';
-      else if (newCount > 0) materialsAction = 'materials_updated';
+      const originalsById = Object.fromEntries((existingMaterials || []).map(m => [m.id, m]));
 
       for (const existing of existingMaterials) {
         await base44.entities.MaterialLineItem.delete(existing.id);
@@ -176,14 +173,46 @@ export default function MaterialOrderEdit() {
         const changedFieldNames = Object.keys(fieldChanges).join(', ');
         await logAuditEntry('updated', `PO updated — fields changed: ${changedFieldNames}`, fieldChanges);
       }
-      if (materialsAction) {
-        await logAuditEntry(materialsAction,
-          `Materials ${materialsAction === 'materials_added' ? 'added' : materialsAction === 'materials_removed' ? 'removed' : 'updated'} (${newCount} item${newCount !== 1 ? 's' : ''})`,
+
+      // Detect per-line price changes vs the persisted snapshot
+      const PRICE_FIELDS = ['unit_price', 'material_allowance', 'total_allowance', 'quantity', 'retail', 'price_per_unit_sold'];
+      const priceChanges = [];
+      for (const m of materials) {
+        if (!m.id) continue;
+        const orig = originalsById[m.id];
+        if (!orig) continue;
+        for (const f of PRICE_FIELDS) {
+          const ov = orig[f] ?? 0;
+          const nv = m[f] ?? 0;
+          if (Number(ov) !== Number(nv)) {
+            priceChanges.push({ material: m.material || m.description || '(unnamed)', field: f, old: ov, new: nv });
+          }
+        }
+      }
+      if (priceChanges.length > 0) {
+        await logAuditEntry('materials_updated', `Prices changed on ${priceChanges.length} item${priceChanges.length !== 1 ? 's' : ''}`, priceChanges);
+      }
+
+      if (newCount > prevCount) {
+        await logAuditEntry('materials_added',
+          `Materials added (${newCount - prevCount} new item${(newCount - prevCount) !== 1 ? 's' : ''})`,
+          null,
+          { prev_count: prevCount, new_count: newCount }
+        );
+      } else if (newCount < prevCount) {
+        await logAuditEntry('materials_removed',
+          `Materials removed (${prevCount - newCount} item${(prevCount - newCount) !== 1 ? 's' : ''})`,
+          null,
+          { prev_count: prevCount, new_count: newCount }
+        );
+      } else if (newCount > 0 && priceChanges.length === 0 && !hasFieldChanges) {
+        await logAuditEntry('materials_updated',
+          `Materials updated (${newCount} item${newCount !== 1 ? 's' : ''})`,
           null,
           { prev_count: prevCount, new_count: newCount }
         );
       }
-      if (!hasFieldChanges && !materialsAction) {
+      if (!hasFieldChanges && newCount === 0 && prevCount === 0) {
         await logAuditEntry('updated', 'PO saved (no field changes detected)');
       }
 

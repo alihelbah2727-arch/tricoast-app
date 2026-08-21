@@ -38,11 +38,13 @@ const FIELD_LABELS = {
   target_store_number: 'Target Store', materials_arrived_date: 'Materials Arrived',
   approval_notes: 'Approval Notes', credit_claim_status: 'Credit Claim Status',
   credit_claim_amount: 'Credit Amount', credit_claim_notes: 'Credit Notes',
+  unit_price: 'Unit Price', material_allowance: 'Allowance', total_allowance: 'Total',
+  quantity: 'Quantity', retail: 'Retail', price_per_unit_sold: 'Price Sold',
 };
 
 function formatVal(field, val) {
   if (val === null || val === undefined || val === '') return '—';
-  if (field === 'total_amount' || field === 'credit_claim_amount') return `$${Number(val).toFixed(2)}`;
+  if (['total_amount','credit_claim_amount','unit_price','material_allowance','total_allowance','retail','price_per_unit_sold'].includes(field)) return `$${Number(val).toFixed(2)}`;
   return String(val);
 }
 
@@ -55,7 +57,8 @@ function LogEntry({ entry }) {
   if (entry.changes) {
     try { changes = JSON.parse(entry.changes); } catch {}
   }
-  const hasDetails = changes && Object.keys(changes).length > 0;
+  const isPriceChanges = Array.isArray(changes);
+  const hasDetails = changes && (isPriceChanges ? changes.length > 0 : Object.keys(changes).length > 0);
 
   return (
     <div className="flex gap-3">
@@ -84,26 +87,51 @@ function LogEntry({ entry }) {
         </div>
 
         {expanded && changes && (
-          <div className="mt-2 rounded-lg border border-border overflow-hidden text-xs">
-            <table className="w-full">
-              <thead>
-                <tr className="bg-muted/50">
-                  <th className="text-left px-3 py-1.5 text-muted-foreground font-medium w-1/3">Field</th>
-                  <th className="text-left px-3 py-1.5 text-muted-foreground font-medium w-1/3">Before</th>
-                  <th className="text-left px-3 py-1.5 text-muted-foreground font-medium w-1/3">After</th>
-                </tr>
-              </thead>
-              <tbody>
-                {Object.entries(changes).map(([field, { old: oldVal, new: newVal }]) => (
-                  <tr key={field} className="border-t border-border/50">
-                    <td className="px-3 py-1.5 font-medium text-foreground">{FIELD_LABELS[field] || field}</td>
-                    <td className="px-3 py-1.5 text-red-500 line-through">{formatVal(field, oldVal)}</td>
-                    <td className="px-3 py-1.5 text-emerald-600 font-medium">{formatVal(field, newVal)}</td>
+          isPriceChanges ? (
+            <div className="mt-2 rounded-lg border border-border overflow-hidden text-xs">
+              <table className="w-full">
+                <thead>
+                  <tr className="bg-muted/50">
+                    <th className="text-left px-3 py-1.5 text-muted-foreground font-medium">Material</th>
+                    <th className="text-left px-3 py-1.5 text-muted-foreground font-medium">Field</th>
+                    <th className="text-left px-3 py-1.5 text-muted-foreground font-medium">Before</th>
+                    <th className="text-left px-3 py-1.5 text-muted-foreground font-medium">After</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {changes.map((c, i) => (
+                    <tr key={i} className="border-t border-border/50">
+                      <td className="px-3 py-1.5 font-medium text-foreground">{c.material || '—'}</td>
+                      <td className="px-3 py-1.5 text-muted-foreground">{FIELD_LABELS[c.field] || c.field}</td>
+                      <td className="px-3 py-1.5 text-red-500 line-through">{formatVal(c.field, c.old)}</td>
+                      <td className="px-3 py-1.5 text-emerald-600 font-medium">{formatVal(c.field, c.new)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="mt-2 rounded-lg border border-border overflow-hidden text-xs">
+              <table className="w-full">
+                <thead>
+                  <tr className="bg-muted/50">
+                    <th className="text-left px-3 py-1.5 text-muted-foreground font-medium w-1/3">Field</th>
+                    <th className="text-left px-3 py-1.5 text-muted-foreground font-medium w-1/3">Before</th>
+                    <th className="text-left px-3 py-1.5 text-muted-foreground font-medium w-1/3">After</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {Object.entries(changes).map(([field, { old: oldVal, new: newVal }]) => (
+                    <tr key={field} className="border-t border-border/50">
+                      <td className="px-3 py-1.5 font-medium text-foreground">{FIELD_LABELS[field] || field}</td>
+                      <td className="px-3 py-1.5 text-red-500 line-through">{formatVal(field, oldVal)}</td>
+                      <td className="px-3 py-1.5 text-emerald-600 font-medium">{formatVal(field, newVal)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
         )}
       </div>
     </div>
