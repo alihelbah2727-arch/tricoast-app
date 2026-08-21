@@ -1,0 +1,38 @@
+{
+  "name": "Notify Site Visit Date to Consultant",
+  "description": "When a lead's site_visit_date field is set or changed, email the assigned consultant (managers on CC) and log an activity note.",
+  "trigger": {
+    "config": {
+      "trigger_type": "entity",
+      "entity_name": "Lead",
+      "events": [
+        "update"
+      ]
+    },
+    "condition": "${ (.trigger.changed_fields // []) | index(\"site_visit_date\") != null and .trigger.data.site_visit_date != null }"
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "notify_site_visit_date",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "notify": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "notifySiteVisit",
+            "args": {
+              "lead_id": "${ .trigger.entity_id }",
+              "old_site_visit_date": "${ .trigger.old_data.site_visit_date }",
+              "updated_by_email": "${ .trigger.data.assigned_to_email }"
+            }
+          },
+          "then": "end"
+        }
+      }
+    ]
+  }
+}

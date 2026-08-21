@@ -10,6 +10,23 @@ import { parseServerTimestamp } from '@/lib/dateUtils';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const isRealEmail = (e) => !!e && EMAIL_RE.test(e) && !/^(system|unknown|n\/a)$/i.test(e);
 
+// Quick canned replies for the activity log. Placeholders:
+//   {{name}}  -> the person being replied to
+//   {{customer}} -> the lead's customer name
+const CANNED_REPLIES = [
+  { label: 'Got it', body: "Got it — thanks {{name}}. 👍" },
+  { label: 'Will follow up', body: "Thanks {{name}}, I'll reach out to {{customer}} shortly and update the lead." },
+  { label: 'Contacted customer', body: "I've contacted the customer and confirmed the details. Will keep this lead moving." },
+  { label: 'Need more info', body: "Hi {{name}}, could you share a bit more about {{customer}}'s situation so I can prioritise correctly?" },
+  { label: 'On it', body: "On it — I'll take this over from here and post back once there's progress." },
+  { label: 'Looks good', body: "Looks good to me. Proceeding with the next step." },
+  { label: 'Escalating', body: "Flagging this for management review given the timing — please hold off until we confirm next steps." },
+];
+
+function fillTemplate(tpl, vars) {
+  return tpl.replace(/\{\{(\w+)\}\}/g, (_, k) => vars[k] || '');
+}
+
 /**
  * Per-entry reply composer for the Lead Activity Log.
  * On send it logs a new `note` LeadActivity that references the original
@@ -107,6 +124,19 @@ export default function ActivityReplyComposer({ activity, lead, currentUser, onR
           if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) handleSend();
         }}
       />
+      <div className="flex flex-wrap gap-1 items-center">
+        <span className="text-[10px] text-muted-foreground mr-0.5">Quick replies:</span>
+        {CANNED_REPLIES.map((tpl) => (
+          <button
+            key={tpl.label}
+            type="button"
+            onClick={() => setText(fillTemplate(tpl.body, { name: mentionedName, customer: lead?.customer_name || 'the customer' }))}
+            className="text-[11px] px-2 py-0.5 rounded-full border border-border bg-muted/40 hover:bg-primary/10 hover:border-primary/40 hover:text-primary transition-colors"
+          >
+            {tpl.label}
+          </button>
+        ))}
+      </div>
       <div className="flex items-center justify-between">
         <span className="text-[10px] text-muted-foreground">
           {canEmail ? `${mentionedEmail} will get a notification.` : mentionedName === 'System' ? 'No creator to notify — saves as a note.' : 'Saves as a note.'}
