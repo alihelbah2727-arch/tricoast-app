@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import {
   Phone, Mail, Calendar, MessageSquare, MapPin, UserCheck,
   Loader2, Send, PhoneCall, CalendarClock, Clock, ArrowRight, Pencil,
-  User, FileText, ExternalLink, Image, Upload, Trash2, Paperclip, Download, ArrowUpRight, Hammer, Inbox, Copy, Check, KeyRound, Eye
+  User, FileText, ExternalLink, Image, Upload, Trash2, Paperclip, Download, ArrowUpRight, Hammer, Inbox, Copy, Check, KeyRound, Eye, CornerUpLeft
 } from 'lucide-react';
 import QuoteEngagementWidget from '@/components/quote/QuoteEngagementWidget';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -23,6 +23,7 @@ import { useNavigate } from 'react-router-dom';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { useAllUsers } from '@/lib/useAllUsers';
 import LeadProjectSummary from '@/components/leads/LeadProjectSummary';
+import ActivityReplyComposer from '@/components/leads/ActivityReplyComposer';
 import SiteVisitTimeWindowDialog, { formatSiteVisitWindow } from '@/components/quote/SiteVisitTimeWindowDialog';
 
 const STATUS_COLORS = {
@@ -76,6 +77,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
   const [showSiteVisitTimePrompt, setShowSiteVisitTimePrompt] = useState(false);
   const [editForm, setEditForm] = useState(null);
   const [savingEdit, setSavingEdit] = useState(false);
+  const [replyToActivityId, setReplyToActivityId] = useState(null);
   const { data: allUsers = [] } = useAllUsers();
   const { data: storeCatalog = [] } = useQuery({
     queryKey: ['storeCatalog'],
@@ -905,6 +907,24 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                             by <span className="font-medium text-muted-foreground">{a.actor_name || a.actor_email || 'System'}</span>
                             {a.actor_name && a.actor_email ? ` (${a.actor_email})` : ''}
                           </p>
+                          <div className="flex items-center gap-1 mt-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setReplyToActivityId(prev => (prev === a.id ? null : a.id))}
+                              className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
+                            >
+                              <CornerUpLeft className="w-3 h-3" /> Reply
+                            </button>
+                          </div>
+                          {replyToActivityId === a.id && (
+                            <ActivityReplyComposer
+                              activity={a}
+                              lead={lead}
+                              currentUser={currentUser}
+                              onReplied={() => queryClient.invalidateQueries({ queryKey: ['leadActivities', lead.id, (allLeads || []).map(l => l.id).join(',')] })}
+                              onClose={() => setReplyToActivityId(null)}
+                            />
+                          )}
                         </div>
                       </div>
                     ))}
