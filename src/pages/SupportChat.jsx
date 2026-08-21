@@ -393,6 +393,7 @@ export default function SupportChat() {
                     <SelectItem value="operations">Operations & Scheduling</SelectItem>
                     <SelectItem value="finance">Finance & Commission</SelectItem>
                     <SelectItem value="hr">Onboarding & HR</SelectItem>
+                    <SelectItem value="new_line_item_suggestion">New Line Item Suggestion</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

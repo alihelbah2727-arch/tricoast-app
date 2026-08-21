@@ -27,7 +27,8 @@
         "sales",
         "finance",
         "hr",
-        "general"
+        "general",
+        "new_line_item_suggestion"
       ],
       "default": "general",
       "description": "Support category for routing and prioritization"
