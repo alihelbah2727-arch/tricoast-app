@@ -459,6 +459,11 @@
     "commission_slab": {
       "type": "string"
     },
+    "commission_percent": {
+      "type": "number",
+      "default": 0,
+      "description": "Consultant commission percentage for this job (editable by finance). commission_amount = round(total * commission_percent / 100)."
+    },
     "commission_amount": {
       "type": "number",
       "default": 0

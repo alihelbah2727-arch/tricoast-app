@@ -14,6 +14,8 @@ import { Label } from '@/components/ui/label';
 import { DollarSign, AlertTriangle, CheckCircle2, Clock, Search, ShieldCheck, BadgeCheck, CreditCard, Lock, Wallet, XCircle, GitBranch, CalendarCheck, RefreshCw, Ban, MinusCircle, Plus } from 'lucide-react';
 import PaymentAgingBreakdown from '@/components/finance/PaymentAgingBreakdown';
 import DeclinedPaymentDialog from '@/components/finance/DeclinedPaymentDialog';
+import CommissionPaidChip from '@/components/finance/CommissionPaidChip';
+import ConsultantCommissionPanel from '@/components/finance/ConsultantCommissionPanel';
 import { differenceInDays } from 'date-fns';
 import { toast } from 'sonner';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
@@ -46,6 +48,8 @@ export default function PaymentSummary() {
   const [cancelling, setCancelling] = useState(false);
   const [creditDialog, setCreditDialog] = useState(null); // { row, amount, description }
   const [creditSaving, setCreditSaving] = useState(false);
+  const [savingPercentId, setSavingPercentId] = useState(null);
+  const [savingPayoutKey, setSavingPayoutKey] = useState(null); // `${rowId}|commission_paid_n`
 
   const { data: vaultEntries = [], isLoading: loadingVault } = useQuery({
     queryKey: ['card-vault'],
@@ -261,6 +265,69 @@ export default function PaymentSummary() {
     toast.success(value ? 'Payment date saved' : 'Payment date cleared');
   };
 
+  // Finance edits the single commission % on the Quote → recomputes commission_amount.
+  // If none of the per-installment commission_paid_n values are manually set yet,
+  // re-split commission_amount across P1/P2/P3 proportionally (mirroring
+  // populateCommissionOnVerification) so the chips reflect the new total.
+  const handleUpdateCommissionPercent = async (row, percent) => {
+    setSavingPercentId(row.id);
+    try {
+      const newAmount = Math.round((row.total || 0) * percent) / 100;
+      await base44.entities.Quote.update(row.id, {
+        commission_percent: percent,
+        commission_amount: newAmount,
+        commission_override_by_finance: true,
+      });
+
+      const payoutsUntouched = !row.commissionPaid1 && !row.commissionPaid2 && !row.commissionPaid3;
+      const payments = [row.p1, row.p2, row.p3];
+      const paymentTotal = payments.reduce((s, p) => s + p, 0);
+      if (payoutsUntouched && newAmount > 0 && paymentTotal > 0 && row.reportId) {
+        const updates = {};
+        [1, 2, 3].forEach((n) => {
+          const pa = payments[n - 1];
+          if (pa > 0) {
+            updates[`commission_paid_${n}`] = Math.round((pa / paymentTotal) * newAmount * 100) / 100;
+          }
+        });
+        if (Object.keys(updates).length) {
+          await base44.entities.QuoteReport.update(row.reportId, updates);
+        }
+      }
+      queryClient.invalidateQueries({ queryKey: ['payment-summary-sold'] });
+      queryClient.invalidateQueries({ queryKey: ['payment-summary-paid'] });
+      queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
+      queryClient.invalidateQueries({ queryKey: ['quotes'] });
+      toast.success('Commission updated');
+    } catch (e) {
+      toast.error('Failed to update commission: ' + (e?.message || 'Unknown error'));
+    } finally {
+      setSavingPercentId(null);
+    }
+  };
+
+  // Finance edits the per-installment consultant payout (commission_paid_n on the report).
+  const handleUpdateCommissionPaid = async (row, field, value) => {
+    const key = `${row.id}|${field}`;
+    setSavingPayoutKey(key);
+    try {
+      const cleaned = Math.round((value || 0) * 100) / 100;
+      if (!row.reportId) {
+        await base44.entities.QuoteReport.create({ quote_id: row.id, [field]: cleaned });
+      } else {
+        await base44.entities.QuoteReport.update(row.reportId, { [field]: cleaned });
+      }
+      queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
+      queryClient.invalidateQueries({ queryKey: ['payment-summary-sold'] });
+      queryClient.invalidateQueries({ queryKey: ['payment-summary-paid'] });
+      toast.success('Consultant payout saved');
+    } catch (e) {
+      toast.error('Failed to save payout: ' + (e?.message || 'Unknown error'));
+    } finally {
+      setSavingPayoutKey(null);
+    }
+  };
+
   const rows = useMemo(() => {
     return quotes.filter(q => !q.parent_quote_id).map(q => {
       const r = reportMap[q.id] || {};
@@ -289,6 +356,10 @@ export default function PaymentSummary() {
         consultantPaidDate: q.consultant_paid_date || null,
         consultantPaidBy: q.consultant_paid_by || null,
         commissionAmount: q.commission_amount || 0,
+        commissionPercent: q.commission_percent || 0,
+        commissionPaid1: r.commission_paid_1 || 0,
+        commissionPaid2: r.commission_paid_2 || 0,
+        commissionPaid3: r.commission_paid_3 || 0,
         reportId: r.id,
         p1, p2, p3,
         p1Date: r.payment_1_date,
@@ -718,9 +789,9 @@ export default function PaymentSummary() {
                     {/* Payment installment columns */}
                     <div className="flex flex-wrap gap-x-1 gap-y-3 flex-1 min-w-0 items-start">
                       {[
-                        { amount: row.p1, date: row.p1Date, dateField: 'payment_1_date', verified: row.p1Verified, verifyField: 'payment_1_verified', status: row.p1Status, statusField: 'payment_1_status', declinedNotes: row.p1DeclinedNotes, reprocessDate: row.p1ReprocessDate, notesField: 'payment_1_declined_notes', reprocessField: 'payment_1_reprocess_date', label: 'P1' },
-                        { amount: row.p2, date: row.p2Date, dateField: 'payment_2_date', verified: row.p2Verified, verifyField: 'payment_2_verified', status: row.p2Status, statusField: 'payment_2_status', declinedNotes: row.p2DeclinedNotes, reprocessDate: row.p2ReprocessDate, notesField: 'payment_2_declined_notes', reprocessField: 'payment_2_reprocess_date', label: 'P2' },
-                        { amount: row.p3, date: row.p3Date, dateField: 'payment_3_date', verified: row.p3Verified, verifyField: 'payment_3_verified', status: row.p3Status, statusField: 'payment_3_status', declinedNotes: row.p3DeclinedNotes, reprocessDate: row.p3ReprocessDate, notesField: 'payment_3_declined_notes', reprocessField: 'payment_3_reprocess_date', label: 'P3' },
+                        { amount: row.p1, date: row.p1Date, dateField: 'payment_1_date', verified: row.p1Verified, verifyField: 'payment_1_verified', status: row.p1Status, statusField: 'payment_1_status', declinedNotes: row.p1DeclinedNotes, reprocessDate: row.p1ReprocessDate, notesField: 'payment_1_declined_notes', reprocessField: 'payment_1_reprocess_date', label: 'P1', commissionPaid: row.commissionPaid1, commissionPaidField: 'commission_paid_1' },
+                        { amount: row.p2, date: row.p2Date, dateField: 'payment_2_date', verified: row.p2Verified, verifyField: 'payment_2_verified', status: row.p2Status, statusField: 'payment_2_status', declinedNotes: row.p2DeclinedNotes, reprocessDate: row.p2ReprocessDate, notesField: 'payment_2_declined_notes', reprocessField: 'payment_2_reprocess_date', label: 'P2', commissionPaid: row.commissionPaid2, commissionPaidField: 'commission_paid_2' },
+                        { amount: row.p3, date: row.p3Date, dateField: 'payment_3_date', verified: row.p3Verified, verifyField: 'payment_3_verified', status: row.p3Status, statusField: 'payment_3_status', declinedNotes: row.p3DeclinedNotes, reprocessDate: row.p3ReprocessDate, notesField: 'payment_3_declined_notes', reprocessField: 'payment_3_reprocess_date', label: 'P3', commissionPaid: row.commissionPaid3, commissionPaidField: 'commission_paid_3' },
                       ].map((m, i) => {
                         if (!m.amount) return null;
                         return (
@@ -784,6 +855,12 @@ export default function PaymentSummary() {
                                 Re-process: {new Date(m.reprocessDate + 'T00:00:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}
                               </span>
                             )}
+                            {/* Consultant commission payout for this installment */}
+                            <CommissionPaidChip
+                              amount={m.commissionPaid}
+                              saving={savingPayoutKey === `${row.id}|${m.commissionPaidField}`}
+                              onSave={(v) => handleUpdateCommissionPaid(row, m.commissionPaidField, v)}
+                            />
                           </div>
                         );
                       })}
@@ -826,60 +903,19 @@ export default function PaymentSummary() {
                       )}
                     </div>
 
-                    {/* Actions: mark paid + consultant */}
-                    <div className="flex flex-col gap-1.5 items-end justify-end self-end shrink-0 border-l pl-3 ml-1">
-                      {row.status === 'Sold' && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-7 text-xs gap-1 text-emerald-700 border-emerald-300 hover:bg-emerald-50"
-                          disabled={markingPaidId === row.id}
-                          onClick={(e) => handleMarkPaidInFull(row, e)}
-                        >
-                          <BadgeCheck className="w-3.5 h-3.5" />
-                          Paid in Full
-                        </Button>
-                      )}
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-7 text-xs gap-1 text-red-600 border-red-300 hover:bg-red-50"
-                        onClick={(e) => { e.stopPropagation(); setCancelReason(''); setCancelDialog({ row }); }}
-                      >
-                        <Ban className="w-3.5 h-3.5" />
-                        Cancel Job
-                      </Button>
-                      {row.consultantPaid ? (
-                        <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            <CheckCircle2 className="w-3 h-3" /> Consultant Paid
-                          </span>
-                          {row.consultantPaidDate && <span className="text-[10px] text-muted-foreground">{row.consultantPaidDate}</span>}
-                          <button
-                            title="Undo consultant paid"
-                            onClick={(e) => handleToggleConsultantPaid(row, e)}
-                            disabled={markingConsultantPaidId === row.id}
-                            className="text-muted-foreground hover:text-destructive transition-colors"
-                          >
-                            <XCircle className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-2">
-                          {row.commissionAmount > 0 && <span className="text-xs text-muted-foreground">{formatCurrency(row.commissionAmount)}</span>}
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="h-7 text-xs gap-1 text-purple-700 border-purple-300 hover:bg-purple-50"
-                            disabled={markingConsultantPaidId === row.id}
-                            onClick={(e) => handleToggleConsultantPaid(row, e)}
-                          >
-                            <Wallet className="w-3.5 h-3.5" />
-                            Mark Consultant Paid
-                          </Button>
-                        </div>
-                      )}
-                    </div>
+                    {/* Actions: mark paid + cancel + editable commission */}
+                    <ConsultantCommissionPanel
+                      row={row}
+                      savingPercent={savingPercentId === row.id}
+                      savingPayout={!!savingPayoutKey && savingPayoutKey.startsWith(row.id + '|')}
+                      markingPaidId={markingPaidId}
+                      markingConsultantPaidId={markingConsultantPaidId}
+                      cancelling={cancelling}
+                      onMarkPaidInFull={(e) => handleMarkPaidInFull(row, e)}
+                      onOpenCancel={() => { setCancelReason(''); setCancelDialog({ row }); }}
+                      onPercentChange={(p) => handleUpdateCommissionPercent(row, p)}
+                      onToggleConsultantPaid={(e) => handleToggleConsultantPaid(row, e)}
+                    />
                   </div>
                 )}
               </div>
