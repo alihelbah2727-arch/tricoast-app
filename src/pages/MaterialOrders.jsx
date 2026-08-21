@@ -277,7 +277,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
     const email = sent?.po_sent_to;
     if (email) {
       const v = Object.values(vendorMap).find(v => v.email && v.email.toLowerCase() === email.toLowerCase());
-      if (v?.name || email) return v?.name || email;
+      if (v?.name) return v.name;
     }
     // No PO email stamped yet — fall back to the vendor the purchasing team
     // selected when sending the PO (persisted on the linked MaterialOrder).
@@ -624,7 +624,7 @@ function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, s
     const email = sent?.po_sent_to;
     if (email) {
       const v = Object.values(vendorMap).find(v => v.email && v.email.toLowerCase() === email.toLowerCase());
-      return v?.name || email;
+      return v?.name || '';
     }
     if (po.vendor_name) return po.vendor_name;
     // Fall back to the vendor tagged on the line items
