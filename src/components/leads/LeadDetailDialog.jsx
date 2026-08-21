@@ -52,10 +52,8 @@ const EMPTY_EMAIL = { subject: '', body: '' };
 export default function LeadDetailDialog({ lead, open, onClose, currentUser, onLeadUpdate, allLeads = [], initialTab = 'overview' }) {
   const [activeTab, setActiveTab] = useState(initialTab);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
-  const [actionForm, setActionForm] = useState(EMPTY_ACTION);
   const [emailForm, setEmailForm] = useState(EMPTY_EMAIL);
   const [sendingEmail, setSendingEmail] = useState(false);
-  const [loggingActivity, setLoggingActivity] = useState(false);
   const [selectedTransferAttachments, setSelectedTransferAttachments] = useState([]);
   const [transferring, setTransferring] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -254,7 +252,6 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
   };
 
   const logActivity = async (activityData) => {
-    setLoggingActivity(true);
     await base44.entities.LeadActivity.create({
       ...activityData,
       lead_id: lead.id,
@@ -262,19 +259,6 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
       actor_name: currentUser?.full_name || '',
     });
     queryClient.invalidateQueries({ queryKey: ['leadActivities', lead.id] });
-    setLoggingActivity(false);
-  };
-
-  const handleLogAction = async () => {
-    if (!actionForm.type) return;
-    await logActivity({
-      type: actionForm.type,
-      title: actionForm.title || ACTIVITY_LABELS[actionForm.type],
-      notes: actionForm.notes,
-      follow_up_date: actionForm.follow_up_date || null,
-    });
-    setActionForm(EMPTY_ACTION);
-    toast.success('Activity logged');
   };
 
   const handleStatusChange = async (newStatus) => {
@@ -653,7 +637,6 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
             { key: 'edit', label: 'Edit Info', icon: <Pencil className="w-3.5 h-3.5" /> },
             { key: 'activity', label: 'Activity Log', icon: <Clock className="w-3.5 h-3.5" /> },
             { key: 'customer', label: 'Customer', icon: <User className="w-3.5 h-3.5" /> },
-            { key: 'log', label: 'Log Interaction', icon: <PhoneCall className="w-3.5 h-3.5" /> },
             { key: 'email', label: 'Send Email', icon: <Mail className="w-3.5 h-3.5" /> },
             { key: 'photos', label: 'Photos', icon: <Image className="w-3.5 h-3.5" /> },
             { key: 'attachments', label: 'Attachments', icon: <Paperclip className="w-3.5 h-3.5" />, badge: (lead.email_attachments || []).length },
@@ -864,70 +847,6 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
               allLeads={allLeads}
               onActivityUpdated={() => queryClient.invalidateQueries({ queryKey: ['leadActivities', lead?.id, (allLeads || []).map(l => l.id).join(',')] })}
             />
-          )}
-
-          {/* Log Interaction */}
-          {activeTab === 'log' && (
-            <div className="space-y-4">
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1.5 block">Interaction Type</Label>
-                <div className="grid grid-cols-3 gap-2">
-                  {[
-                    { type: 'phone_call', label: 'Phone Call', icon: <PhoneCall className="w-4 h-4" /> },
-                    { type: 'follow_up', label: 'Schedule Follow-up', icon: <CalendarClock className="w-4 h-4" /> },
-                    { type: 'note', label: 'Add Note', icon: <MessageSquare className="w-4 h-4" /> },
-                  ].map(opt => (
-                    <button
-                      key={opt.type}
-                      onClick={() => setActionForm(p => ({ ...p, type: opt.type }))}
-                      className={`flex flex-col items-center gap-1.5 p-3 rounded-lg border-2 text-xs font-medium transition-all ${
-                        actionForm.type === opt.type
-                          ? 'border-primary bg-primary/5 text-primary'
-                          : 'border-border text-muted-foreground hover:border-muted-foreground'
-                      }`}
-                    >
-                      {opt.icon}
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1.5 block">Title / Subject</Label>
-                <Input
-                  value={actionForm.title}
-                  onChange={e => setActionForm(p => ({ ...p, title: e.target.value }))}
-                  placeholder={ACTIVITY_LABELS[actionForm.type]}
-                />
-              </div>
-
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1.5 block">Notes</Label>
-                <Textarea
-                  value={actionForm.notes}
-                  onChange={e => setActionForm(p => ({ ...p, notes: e.target.value }))}
-                  placeholder="What was discussed? Any important details..."
-                  rows={3}
-                />
-              </div>
-
-              {actionForm.type === 'follow_up' && (
-                <div>
-                  <Label className="text-xs text-muted-foreground mb-1.5 block">Follow-up Date</Label>
-                  <Input
-                    type="date"
-                    value={actionForm.follow_up_date}
-                    onChange={e => setActionForm(p => ({ ...p, follow_up_date: e.target.value }))}
-                  />
-                </div>
-              )}
-
-              <Button onClick={handleLogAction} disabled={loggingActivity} className="w-full gap-2">
-                {loggingActivity ? <Loader2 className="w-4 h-4 animate-spin" /> : <PhoneCall className="w-4 h-4" />}
-                Log Activity
-              </Button>
-            </div>
           )}
 
           {/* Customer */}

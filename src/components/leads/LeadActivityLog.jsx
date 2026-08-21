@@ -9,6 +9,7 @@ import { format, formatDistanceToNow, isToday, isYesterday } from 'date-fns';
 import { parseServerTimestamp } from '@/lib/dateUtils';
 import ActivityReactions from '@/components/leads/ActivityReactions';
 import ActivityReplyComposer from '@/components/leads/ActivityReplyComposer';
+import ActivityLogComposer from '@/components/leads/ActivityLogComposer';
 
 const ACTIVITY_ICONS = {
   phone_call: <PhoneCall className="w-4 h-4 text-blue-500" />,
@@ -116,25 +117,27 @@ export default function LeadActivityLog({ activities, loadingActivities, current
     });
   };
 
-  if (loadingActivities) {
-    return (
-      <div className="flex justify-center py-8">
-        <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
-
-  if (!activities || activities.length === 0) {
-    return (
-      <div className="text-center py-10 text-muted-foreground">
-        <MessageSquare className="w-8 h-8 mx-auto mb-2 opacity-30" />
-        <p className="text-sm">No activity yet. Log your first interaction!</p>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-3">
+      {/* Inline composer to log a new activity */}
+      <ActivityLogComposer
+        lead={lead}
+        currentUser={currentUser}
+        onLogged={onActivityUpdated}
+        defaultOpen={false}
+      />
+
+      {loadingActivities ? (
+        <div className="flex justify-center py-8">
+          <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+        </div>
+      ) : (!activities || activities.length === 0) ? (
+        <div className="text-center py-10 text-muted-foreground">
+          <MessageSquare className="w-8 h-8 mx-auto mb-2 opacity-30" />
+          <p className="text-sm">No activity yet — log your first interaction above.</p>
+        </div>
+      ) : (
+      <React.Fragment>
       {/* Filter bar */}
       <div className="rounded-lg border bg-muted/20 p-3 space-y-2.5">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -253,6 +256,8 @@ export default function LeadActivityLog({ activities, loadingActivities, current
             );
           })}
         </div>
+      )}
+      </React.Fragment>
       )}
     </div>
   );
