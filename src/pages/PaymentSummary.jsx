@@ -341,6 +341,23 @@ export default function PaymentSummary() {
       const allInstallmentsPaid = totalDefined > 0 &&
         (!p1 || r.payment_1_date) && (!p2 || r.payment_2_date) && (!p3 || r.payment_3_date);
       const outstanding = allInstallmentsPaid ? 0 : (q.total || 0) - collected;
+      // Consultant commission base defaults to 9% when finance hasn't set one
+      // (a non-zero stored percent OR commission_override_by_finance means finance
+      // has). Finance can still edit the percent on the Quote anytime.
+      const hasCommissionOverride = q.commission_override_by_finance === true;
+      const storedCommissionPercent = q.commission_percent || 0;
+      const effectiveCommissionPercent = hasCommissionOverride
+        ? storedCommissionPercent
+        : (storedCommissionPercent > 0 ? storedCommissionPercent : 9);
+      const effectiveCommissionAmount = Math.round((q.total || 0) * effectiveCommissionPercent) / 100;
+      const paymentSum = p1 + p2 + p3;
+      const deriveCommissionPaid = (n, stored, verified) => {
+        if (stored > 0) return stored;
+        if (!verified || effectiveCommissionAmount <= 0) return 0;
+        const pa = n === 1 ? p1 : n === 2 ? p2 : p3;
+        if (paymentSum > 0) return pa > 0 ? Math.round((pa / paymentSum) * effectiveCommissionAmount * 100) / 100 : 0;
+        return n === 1 ? effectiveCommissionAmount : 0;
+      };
       return {
         id: q.id,
         quoteNumber: q.quote_number,
@@ -355,11 +372,11 @@ export default function PaymentSummary() {
         consultantPaid: q.consultant_paid || false,
         consultantPaidDate: q.consultant_paid_date || null,
         consultantPaidBy: q.consultant_paid_by || null,
-        commissionAmount: q.commission_amount || 0,
-        commissionPercent: q.commission_percent || 0,
-        commissionPaid1: r.commission_paid_1 || 0,
-        commissionPaid2: r.commission_paid_2 || 0,
-        commissionPaid3: r.commission_paid_3 || 0,
+        commissionAmount: effectiveCommissionAmount,
+        commissionPercent: effectiveCommissionPercent,
+        commissionPaid1: deriveCommissionPaid(1, r.commission_paid_1 || 0, r.payment_1_verified || false),
+        commissionPaid2: deriveCommissionPaid(2, r.commission_paid_2 || 0, r.payment_2_verified || false),
+        commissionPaid3: deriveCommissionPaid(3, r.commission_paid_3 || 0, r.payment_3_verified || false),
         reportId: r.id,
         p1, p2, p3,
         p1Date: r.payment_1_date,
