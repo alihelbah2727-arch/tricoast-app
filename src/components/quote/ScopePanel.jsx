@@ -26,6 +26,25 @@ import AllOptionsDialog from '@/components/quote/AllOptionsDialog';
 import { toast } from 'sonner';
 
 
+const _fmtPrice = (v) => `$${(Number(v) || 0).toFixed(2)}`;
+
+function describeScopeChange(oldItem, newItem, trade, label) {
+  const name = label || newItem.line_item_name || newItem.description || '';
+  const oldPrice = oldItem?.scope_labour_prices?.[trade] ?? 0;
+  const newPrice = newItem.scope_labour_prices?.[trade] ?? 0;
+  const oldQty = oldItem?.quantity ?? 1;
+  const newQty = newItem.quantity ?? 1;
+  const parts = [];
+  if (oldPrice !== newPrice) parts.push(`price ${_fmtPrice(oldPrice)} → ${_fmtPrice(newPrice)}`);
+  if (oldQty !== newQty) parts.push(`qty ${oldQty} → ${newQty}`);
+  if ((oldItem?.include_management_fee ?? false) !== (newItem.include_management_fee ?? false)) parts.push(`mgmt fee ${newItem.include_management_fee ? 'on' : 'off'}`);
+  if ((oldItem?.is_hidden_from_subcontractor ?? false) !== (newItem.is_hidden_from_subcontractor ?? false)) parts.push(`hidden ${newItem.is_hidden_from_subcontractor ? 'on' : 'off'}`);
+  if ((oldItem?.assigned_contractor_name || '') !== (newItem.assigned_contractor_name || '')) {
+    parts.push(`contractor ${oldItem?.assigned_contractor_name || 'none'} → ${newItem.assigned_contractor_name || 'none'}`);
+  }
+  return `"${name}" ${parts.length ? parts.join('; ') : 'updated'}`;
+}
+
 const TRADE_COLORS = {
   Labour:     { hex: '#DC2626', bg: 'bg-red-50',     text: 'text-red-700',     border: 'border-red-200' },
   Plumbing:   { hex: '#7C3AED', bg: 'bg-violet-50',  text: 'text-violet-700',  border: 'border-violet-200' },
@@ -359,7 +378,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
     // If it's a persisted scope-only item, delete from DB and refetch to keep cache in sync
     if (item?._scopeOnly && item?.id && !item?._custom) {
       await base44.entities.ScopeLineItem.delete(item.id);
-      audit(trade, 'removed', `"${item.line_item_name || item.description || ''}" scope line removed`);
+      audit(trade, 'removed', `"${item.line_item_name || item.description || ''}" removed (price ${_fmtPrice(item.scope_labour_prices?.[trade] || 0)})`);
       await refetchScopeLineItems();
     }
   };
@@ -367,6 +386,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
   const saveItems = async (trade) => {
     setSavingTrade(trade);
     const items = editItems[trade] || [];
+    const originals = Object.fromEntries(getTradeItems(trade).filter(s => s.id).map(s => [s.id, s]));
     const chosen = selectedContractors[trade] || null;
 
     for (let i = 0; i < items.length; i++) {
@@ -385,7 +405,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
             is_hidden_from_subcontractor: item.is_hidden_from_subcontractor ?? false,
             assigned_contractor_name: item.assigned_contractor_name || null,
           });
-          audit(trade, 'updated', `"${itemName}" scope line updated (qty ${item.quantity ?? 1})`);
+          audit(trade, 'updated', describeScopeChange(originals[item.id], item, trade, itemName));
         } else if (item._custom && item.description) {
           await base44.entities.ScopeLineItem.create({
             quote_id: quote.id,
@@ -398,7 +418,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
             is_hidden_from_subcontractor: item.is_hidden_from_subcontractor ?? false,
             assigned_contractor_name: item.assigned_contractor_name || null,
           });
-          audit(trade, 'added', `"${itemName}" scope line added (qty ${item.quantity || 1})`);
+          audit(trade, 'added', `"${itemName}" added (price ${_fmtPrice(item.scope_labour_prices?.[trade] || 0)}, qty ${item.quantity || 1})`);
         }
       } else if (item.id) {
         // Regular service line items: update scope description, prices, and contractor
@@ -411,7 +431,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
           assigned_contractor_trade: contractorName ? trade : null,
           is_hidden_from_subcontractor: item.is_hidden_from_subcontractor ?? false,
         });
-        audit(trade, 'updated', `"${item.line_item_name || ''}" scope updated${contractorName ? ` (contractor: ${contractorName})` : ''}`);
+        audit(trade, 'updated', describeScopeChange(originals[item.id], item, trade, item.line_item_name || ''));
       }
     }
 
