@@ -53,6 +53,59 @@
     "mentioned_actor_email": {
       "type": "string",
       "description": "Email of the original activity creator being replied to / mentioned (set on reply notes)"
+    },
+    "reactions": {
+      "type": "array",
+      "default": [],
+      "description": "Lightweight emoji reactions on this activity. Each entry is one user's reaction; toggling removes the matching actor_email+emoji entry.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "emoji": {
+            "type": "string",
+            "description": "The emoji character (e.g. \ud83d\udc4d, \ud83d\udc40, \u2705, \u2753)"
+          },
+          "actor_email": {
+            "type": "string"
+          },
+          "actor_name": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "emoji",
+          "actor_email",
+          "timestamp"
+        ]
+      }
+    },
+    "acknowledgements": {
+      "type": "array",
+      "default": [],
+      "description": "Users who have acknowledged/seen this activity. Appended on ack, removed on un-ack. Drives the \u2705/acknowledged state per user.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "actor_email": {
+            "type": "string"
+          },
+          "actor_name": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "actor_email",
+          "timestamp"
+        ]
+      }
     }
   },
   "required": [
