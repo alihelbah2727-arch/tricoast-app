@@ -21,6 +21,17 @@ export default async function(req: Request): Promise<Response> {
       return Response.json({ skipped: 'kill_switch_active' });
     }
 
+    // Optional one-time backfill: pass { lookback_hours: N } to widen the
+    // lookback window beyond the default 60 min (e.g. to recover leads missed
+    // during a connector outage). Default behaviour is unchanged.
+    let lookbackHours = 1;
+    try {
+      const body = await req.json();
+      if (body && typeof body.lookback_hours === 'number' && body.lookback_hours > 0) {
+        lookbackHours = body.lookback_hours;
+      }
+    } catch (_) { /* no body / not JSON — default 1h */ }
+
     // Shared platform Outlook connector (builder's shared lead-intake mailbox).
     // Scheduled runs have no calling app user, so the per-user connection can't be used here;
     // the builder must consent the Outlook shared connector once.
@@ -29,11 +40,11 @@ export default async function(req: Request): Promise<Response> {
       return Response.json({ error: 'Outlook shared connector not authorized — the builder must consent the Outlook connector.' }, { status: 500 });
     }
 
-    // Look back ~60 min to cover scheduling jitter and connector/refresh outages
-    // without dropping lead emails that arrived during a gap. Only unread messages.
-    const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    // Look back `lookbackHours` (default 60 min) to cover scheduling jitter and
+    // connector/refresh outages without dropping lead emails that arrived during a gap.
+    const since = new Date(Date.now() - lookbackHours * 60 * 60 * 1000).toISOString();
     const query = [
-      '$top=25',
+      '$top=100',
       '$orderby=receivedDateTime desc',
       '$select=id,subject,from,receivedDateTime',
       `$filter=receivedDateTime ge ${since} and isDraft eq false`
