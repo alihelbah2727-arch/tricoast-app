@@ -33,13 +33,18 @@ export default function LeadIntakeTab() {
       const result = res.data || {};
       await queryClient.invalidateQueries({ queryKey: ['lead-automation-intake'] });
       await queryClient.invalidateQueries({ queryKey: ['leads'] });
-      const created = result.created ?? result.new_leads ?? result.count ?? result.total ?? result.results?.length;
-      if (created === undefined) {
-        toast.success(result.message || 'Inbox polled for new lead emails.');
-      } else if (created === 0) {
-        toast.info(result.message || 'No new lead emails found.');
+      // The poll function returns { success, polled, results: [...] }, where each
+      // result.parse.results[] entry is either { created: true } or { skipped, reason }.
+      // Count actually-created vs skipped leads so the toast reflects reality.
+      const outcomes = (result.results || []).flatMap((r) => r?.parse?.results || []);
+      const created = outcomes.filter((o) => o.created).length;
+      const skipped = outcomes.filter((o) => o.skipped).length;
+      if (created > 0) {
+        toast.success(`Fetched ${created} new lead${created !== 1 ? 's' : ''}.`);
+      } else if (skipped > 0) {
+        toast.info(`Inbox polled — 0 new leads. ${skipped} email${skipped !== 1 ? 's' : ''} skipped (not a matching service type).`);
       } else {
-        toast.success(result.message || `Fetched ${created} new lead${Number(created) !== 1 ? 's' : ''}.`);
+        toast.info('No new lead emails found.');
       }
     } catch (err) {
       console.error('fetch new leads error', err);
