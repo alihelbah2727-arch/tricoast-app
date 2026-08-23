@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { formatCurrency } from '@/lib/quoteUtils';
 import {
   Users, DollarSign, Calendar, Clock, FileSignature,
-  TrendingUp, Percent, BarChart2, ArrowRight
+  TrendingUp, Percent, BarChart2, ArrowRight, Filter
 } from 'lucide-react';
 
 function KPICard({ icon: Icon, label, value, sub, color, bgColor }) {
@@ -112,11 +112,33 @@ export default function ErpPosTab() {
     [quotes]
   );
 
+  const leadFunnel = useMemo(() => {
+    const quotesByLead = {};
+    quotes.forEach(q => {
+      if (!q.lead_id) return;
+      if (!quotesByLead[q.lead_id]) quotesByLead[q.lead_id] = [];
+      quotesByLead[q.lead_id].push(q);
+    });
+    let open = 0, quotedNotSold = 0, lost = 0;
+    leads.forEach(l => {
+      const ls = l.status;
+      if (ls === 'Lost' || ls === 'No Opportunity') { lost++; return; }
+      if (ls === 'Sold') return; // sold leads are counted in the POS/ERP cards
+      const lqs = quotesByLead[l.id] || [];
+      if (lqs.length === 0) { open++; return; }
+      const hasSold = lqs.some(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
+      if (!hasSold) quotedNotSold++;
+      // if a quote is sold, the lead "Sold" path above usually catches it; keep silent otherwise
+    });
+    return { open, quotedNotSold, lost, total: leads.length };
+  }, [leads, quotes]);
+
   if (!isAdmin) {
     return <div className="p-6 text-center text-muted-foreground">Access restricted to Finance and Admin roles.</div>;
   }
 
   const pct = (count) => quotes.length > 0 ? Math.round(count / quotes.length * 100) : 0;
+  const leadPct = (count) => leadFunnel.total > 0 ? Math.round(count / leadFunnel.total * 100) : 0;
 
   return (
     <div className="space-y-5">
@@ -156,10 +178,11 @@ export default function ErpPosTab() {
         />
       </div>
 
-      {/* POS vs ERP */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {/* POS vs ERP vs Lead Funnel */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <Card className="p-5">
           <h3 className="font-semibold text-sm mb-4 flex items-center gap-2"><TrendingUp className="w-4 h-4 text-blue-600" /> POS Sales Status</h3>
+          <p className="text-xs text-muted-foreground -mt-2 mb-3">Quote-based: did the sale happen?</p>
           <div className="space-y-3">
             {[['Sold', posErp.sold, 'bg-emerald-500'], ['Not Sold', posErp.notSold, 'bg-slate-300']].map(([label, count, bar]) => (
               <div key={label}>
@@ -171,12 +194,39 @@ export default function ErpPosTab() {
         </Card>
         <Card className="p-5">
           <h3 className="font-semibold text-sm mb-4 flex items-center gap-2"><DollarSign className="w-4 h-4 text-emerald-600" /> ERP Payment Status</h3>
+          <p className="text-xs text-muted-foreground -mt-2 mb-3">Quote-based: has it been collected?</p>
           <div className="space-y-3">
             {[['Paid in Full', posErp.paidFull, 'bg-emerald-500'], ['Payment Pending', posErp.pending, 'bg-amber-400'], ['Not Sold', posErp.notSold, 'bg-slate-300']].map(([label, count, bar]) => (
               <div key={label}>
                 <div className="flex justify-between text-xs mb-1"><span className="text-muted-foreground">{label}</span><span className="font-semibold">{count} ({pct(count)}%)</span></div>
                 <div className="h-2 bg-muted rounded-full overflow-hidden"><div className={`h-full rounded-full ${bar}`} style={{ width: `${pct(count)}%` }} /></div>
               </div>
+            ))}
+          </div>
+        </Card>
+        <Card className="p-5">
+          <h3 className="font-semibold text-sm mb-4 flex items-center gap-2"><Filter className="w-4 h-4 text-primary" /> Lead Pipeline Funnel</h3>
+          <p className="text-xs text-muted-foreground -mt-2 mb-3">Lead-based: where are the unconverted leads?</p>
+          <div className="space-y-3">
+            {[
+              ['Open Leads (unquoted)', leadFunnel.open, 'bg-blue-500', 'open'],
+              ['Quoted, Not Sold', leadFunnel.quotedNotSold, 'bg-amber-400', 'quoted_not_sold'],
+              ['Lost', leadFunnel.lost, 'bg-slate-400', 'lost'],
+            ].map(([label, count, bar, param]) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => navigate(`/leads?funnel=${param}`)}
+                className="w-full text-left group focus:outline-none"
+              >
+                <div className="flex justify-between text-xs mb-1">
+                  <span className="text-muted-foreground group-hover:text-foreground transition-colors">{label}</span>
+                  <span className="font-semibold">{count} ({leadPct(count)}%)</span>
+                </div>
+                <div className="h-2 bg-muted rounded-full overflow-hidden">
+                  <div className={`h-full rounded-full ${bar} group-hover:opacity-80 transition-opacity`} style={{ width: `${leadPct(count)}%` }} />
+                </div>
+              </button>
             ))}
           </div>
         </Card>

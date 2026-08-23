@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Plus, UserCheck, LayoutList, Calendar, AlertTriangle, Upload, Hammer, FileText } from 'lucide-react';
+import { Plus, UserCheck, LayoutList, Calendar, AlertTriangle, Upload, Hammer, FileText, Filter } from 'lucide-react';
 import LeadsTable from '@/components/leads/LeadsTable';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -593,6 +593,31 @@ export default function Leads() {
     return matchStatus && matchReno && matchRep && matchRegion && matchStale && matchDateFrom && matchDateTo;
   };
 
+  // Funnel filter from ERP & POS tab (?funnel=open|quoted_not_sold|lost)
+  const funnelParam = searchParams.get('funnel');
+  const funnelLeadIds = useMemo(() => {
+    if (!funnelParam) return null;
+    const quotesByLead = {};
+    allQuotes.forEach(q => { if (q.lead_id) (quotesByLead[q.lead_id] ||= []).push(q); });
+    const ids = new Set();
+    leads.forEach(l => {
+      const ls = l.status;
+      const lqs = quotesByLead[l.id] || [];
+      if (funnelParam === 'lost') {
+        if (ls === 'Lost' || ls === 'No Opportunity') ids.add(l.id);
+      } else if (funnelParam === 'open') {
+        if (ls !== 'Sold' && ls !== 'Lost' && ls !== 'No Opportunity' && lqs.length === 0) ids.add(l.id);
+      } else if (funnelParam === 'quoted_not_sold') {
+        if (ls !== 'Sold' && lqs.length > 0 && !lqs.some(q => q.status === 'Sold' || q.status === 'Sold Paid in Full')) ids.add(l.id);
+      }
+    });
+    return ids;
+  }, [funnelParam, leads, allQuotes]);
+  const funnelLabel = funnelParam === 'open' ? 'Open Leads (unquoted)'
+    : funnelParam === 'quoted_not_sold' ? 'Quoted, Not Sold'
+    : funnelParam === 'lost' ? 'Lost leads'
+    : null;
+
   // Find child leads that match the search (so we can surface their parents)
   const matchingChildIds = new Set(
     deduplicatedLeads.allChildren
@@ -602,6 +627,7 @@ export default function Leads() {
   );
 
   const filtered = deduplicatedLeads.primaryLeads.filter(l => {
+    if (funnelLeadIds && !funnelLeadIds.has(l.id)) return false;
     const parentMatchesSearch = matchesSearch(l);
     const childMatches = matchingChildIds.has(l.id);
     return (parentMatchesSearch || childMatches) && matchesOtherFilters(l);
@@ -695,6 +721,20 @@ export default function Leads() {
           </Button>
         </div>
       </div>
+
+      {/* Funnel filter banner (from ERP & POS tab) */}
+      {funnelLabel && (
+        <div className="mb-4 flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary/10 border border-primary/20">
+          <Filter className="w-4 h-4 text-primary" />
+          <span className="text-sm font-medium text-primary">Funnel filter: {funnelLabel}</span>
+          <button
+            onClick={() => setSearchParams(params => { params.delete('funnel'); return params; }, { replace: true })}
+            className="ml-auto text-xs text-muted-foreground hover:text-foreground underline"
+          >
+            Clear
+          </button>
+        </div>
+      )}
 
       {/* Global Filters — applied to all views */}
       <LeadsGlobalFilters
