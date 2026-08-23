@@ -818,13 +818,14 @@ export default function SalesManagerDashboard() {
             })()}
           </div>
 
-          {/* Margin table */}
+          {/* Margin + Store tables side-by-side (capped scroll heights) */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <Card className="overflow-hidden">
-            <div className="px-5 py-3.5 border-b flex items-center gap-2">
+            <div className="px-4 py-3 border-b flex items-center gap-2">
               <DollarSign className="w-4 h-4 text-purple-600" />
               <h2 className="font-semibold text-sm">Margin by Consultant & Quote</h2>
             </div>
-            <div className="overflow-x-auto">
+            <div className="overflow-auto max-h-[340px]">
               <table className="w-full text-sm">
                 <thead className="bg-muted/40">
                   <tr>
@@ -869,13 +870,12 @@ export default function SalesManagerDashboard() {
             </div>
           </Card>
 
-          {/* Store performance */}
           <Card className="overflow-hidden">
-            <div className="px-5 py-3.5 border-b flex items-center gap-2">
+            <div className="px-4 py-3 border-b flex items-center gap-2">
               <Users className="w-4 h-4 text-primary" />
               <h2 className="font-semibold text-sm">Store Performance</h2>
             </div>
-            <div className="overflow-x-auto">
+            <div className="overflow-auto max-h-[340px]">
               {(() => {
                 const storeStats = {};
                 filteredQuotes.forEach(q => {
@@ -919,6 +919,7 @@ export default function SalesManagerDashboard() {
               })()}
             </div>
           </Card>
+          </div>
         </TabsContent>
 
         {/* Contracts Tab */}
