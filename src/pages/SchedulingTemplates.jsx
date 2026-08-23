@@ -99,6 +99,15 @@ export default function SchedulingTemplates() {
 
   const patch = (field, value) => setDraft((d) => ({ ...d, [field]: value }));
 
+  // Derive a 1-based "day number" per task from same_day_with_prev flags:
+  // a task that is same-day as its predecessor inherits the predecessor's day;
+  // otherwise it starts the next day. Used purely for display grouping.
+  const dayNumbers = (draft?.tasks || []).reduce((acc, t, i) => {
+    if (i === 0 || !t.same_day_with_prev) acc.push((acc[i - 1] || 0) + 1);
+    else acc.push(acc[i - 1]);
+    return acc;
+  }, []);
+
   const save = async () => {
     setSaving(true);
     try {
@@ -203,11 +212,21 @@ export default function SchedulingTemplates() {
               </div>
 
               <div className="space-y-2">
-                {draft.tasks.map((t, idx) => (
-                  <div key={t.task_id} className="border rounded-md p-3 space-y-2 bg-muted/20">
+                {draft.tasks.map((t, idx) => {
+                  const sharesDay = idx > 0 && t.same_day_with_prev;
+                  const dayNum = dayNumbers[idx];
+                  const grouped = !!sharesDay;
+                  return (
+                  <div
+                    key={t.task_id}
+                    className={`border-l-4 rounded-md p-3 space-y-2 ${
+                      grouped ? 'border-l-primary bg-primary/5 border-t border-b border-r' : 'border-l-transparent bg-muted/20 border'
+                    }`}
+                  >
                     <div className="flex items-start gap-2">
-                      <div className="flex flex-col">
+                      <div className="flex flex-col items-center">
                         <button onClick={() => moveTask(idx, -1)} className="text-muted-foreground hover:text-foreground" title="Move up"><ArrowUp className="w-3.5 h-3.5" /></button>
+                        <span className="my-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-secondary text-secondary-foreground whitespace-nowrap" title="Workday this task is scheduled to run">Day {dayNum}</span>
                         <button onClick={() => moveTask(idx, 1)} className="text-muted-foreground hover:text-foreground" title="Move down"><ArrowDown className="w-3.5 h-3.5" /></button>
                       </div>
                       <div className="flex-1 grid grid-cols-1 md:grid-cols-12 gap-2">
@@ -216,9 +235,11 @@ export default function SchedulingTemplates() {
                           {TRADES.map((tr) => <option key={tr} value={tr}>{tr}</option>)}
                         </select>
                         <Input className="md:col-span-2" type="number" min={1} value={t.duration_days} onChange={(e) => updateTask(idx, { duration_days: Number(e.target.value) })} placeholder="Days" />
-                        <div className="md:col-span-2 flex items-center gap-2">
-                          <Switch checked={!!t.same_day_with_prev} onCheckedChange={(c) => updateTask(idx, { same_day_with_prev: c })} />
-                          <span className="text-xs text-muted-foreground whitespace-nowrap" title="If on, this task may start the same workday its predecessor ends">Same-day</span>
+                        <div className="md:col-span-2 flex flex-col gap-1 justify-center">
+                          <label className="flex items-center gap-2 cursor-pointer select-none" title="If on, this task runs on the same workday as the task above (grouped)">
+                            <Switch checked={!!t.same_day_with_prev} onCheckedChange={(c) => updateTask(idx, { same_day_with_prev: c })} />
+                            <span className={`text-xs whitespace-nowrap ${t.same_day_with_prev ? 'font-medium text-primary' : 'text-muted-foreground'}`}>Same day</span>
+                          </label>
                         </div>
                       </div>
                       <button onClick={() => removeTask(idx)} className="text-red-500 hover:text-red-700 pt-1"><Trash2 className="w-4 h-4" /></button>
@@ -244,7 +265,8 @@ export default function SchedulingTemplates() {
                       </div>
                     )}
                   </div>
-                ))}
+                  );
+                })}
               </div>
 
               <div className="flex justify-end pt-2 border-t">
