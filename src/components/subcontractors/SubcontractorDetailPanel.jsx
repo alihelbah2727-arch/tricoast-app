@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Pencil, Mail, Phone, MapPin, UserCircle, FileText, ExternalLink, X, Upload, Loader2, Check, Plus, Trash2, ShieldCheck, AlertTriangle, Send, CalendarClock, Users, GitBranch, Building2, ClipboardList, Paperclip, ChevronRight, CornerDownRight, Eye, Award, BadgeCheck, Archive, ArchiveRestore, PowerOff, MessageSquare } from 'lucide-react';
 import DateInput from '@/components/ui/DateInput';
 import BulkInstallersUploadDialog from '@/components/subcontractors/BulkInstallersUploadDialog';
+import BulkBadgeUploadDialog from '@/components/subcontractors/BulkBadgeUploadDialog';
 import InstallerCalendar from '@/components/subcontractors/InstallerCalendar';
 import OnboardingChecklist from '@/components/subcontractors/OnboardingChecklist';
 import { toast } from 'sonner';
@@ -111,6 +112,7 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState(null);
   const [uploadingBadge, setUploadingBadge] = useState(false);
+  const [bulkBadgesOpen, setBulkBadgesOpen] = useState(false);
   const [viewingDocs, setViewingDocs] = useState(null); // installer index for doc viewer
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [bulkDeleting, setBulkDeleting] = useState(false);
@@ -308,6 +310,9 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
           )}
           <Button variant="outline" size="sm" className="h-7 text-xs gap-1" onClick={onBulkUpload}>
             <Upload className="w-3 h-3" /> Bulk Upload
+          </Button>
+          <Button variant="outline" size="sm" className="h-7 text-xs gap-1" onClick={() => setBulkBadgesOpen(true)} disabled={installers.length === 0}>
+            <BadgeCheck className="w-3 h-3" /> Badges
           </Button>
           <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => setAdding(a => !a)}>
             <Plus className="w-3 h-3" /> Add One
@@ -585,6 +590,15 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
           })}
         </div>
       )}
+
+      <BulkBadgeUploadDialog
+        open={bulkBadgesOpen}
+        onClose={() => setBulkBadgesOpen(false)}
+        subcontractor={subcontractor}
+        installers={installers}
+        updateMutation={updateMutation}
+        onSaved={() => queryClient.invalidateQueries({ queryKey: ['installers', subcontractor.id] })}
+      />
     </div>
   );
 }
