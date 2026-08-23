@@ -19,6 +19,10 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {} }) {
   const [selectedRep, setSelectedRep] = useState(null);
   const [selectedMonth, setSelectedMonth] = useState(null);
 
+  // Commissions are earned when a deal is SOLD — attribute by sold_date,
+  // falling back to quote_date only when sold_date isn't set.
+  const periodDate = (q) => q.sold_date || q.quote_date || '';
+
   const filteredCommissions = useMemo(() => {
     const filtered = soldQuotes.filter(q => q.commission_amount > 0);
     if (selectedRep) {
@@ -26,13 +30,13 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {} }) {
     }
     if (selectedMonth) {
       const monthKey = `${selectedYear}-${String(selectedMonth).padStart(2, '0')}`;
-      return filtered.filter(q => q.quote_date?.startsWith(monthKey));
+      return filtered.filter(q => periodDate(q)?.startsWith(monthKey));
     }
     return filtered;
   }, [soldQuotes, selectedRep, selectedMonth, selectedYear]);
 
   const availableYears = useMemo(() => {
-    const years = new Set(soldQuotes.map(q => q.quote_date?.slice(0, 4)).filter(Boolean));
+    const years = new Set(soldQuotes.map(q => periodDate(q)?.slice(0, 4)).filter(Boolean));
     return [...years].sort((a, b) => b - a);
   }, [soldQuotes]);
 
@@ -42,8 +46,9 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {} }) {
     const monthMap = {}; // { '2025-01': { repName: amount } }
 
     soldQuotes.forEach(q => {
-      if (!q.quote_date || q.quote_date.slice(0, 4) !== selectedYear) return;
-      const month = q.quote_date.slice(0, 7); // 'YYYY-MM'
+      const pd = periodDate(q);
+      if (!pd || pd.slice(0, 4) !== selectedYear) return;
+      const month = pd.slice(0, 7); // 'YYYY-MM'
       const rep = q.sales_rep_name || 'Unknown';
       const commission = q.commission_amount || 0;
       repSet.add(rep);
@@ -65,7 +70,8 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {} }) {
   const repTotals = useMemo(() => {
     const map = {};
     soldQuotes.forEach(q => {
-      if (!q.quote_date || q.quote_date.slice(0, 4) !== selectedYear) return;
+      const pd = periodDate(q);
+      if (!pd || pd.slice(0, 4) !== selectedYear) return;
       const rep = q.sales_rep_name || 'Unknown';
       if (!map[rep]) map[rep] = { rep, total: 0, count: 0 };
       map[rep].total += q.commission_amount || 0;
@@ -177,7 +183,7 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {} }) {
                     <tr key={q.id} className={`border-b last:border-0 ${idx % 2 === 0 ? '' : 'bg-muted/20'}`}>
                       <td className="py-2 px-3 font-mono">{q.quote_number}</td>
                       <td className="py-2 px-3 font-medium">{q.customer_name}</td>
-                      <td className="py-2 px-3 text-muted-foreground">{q.quote_date || '—'}</td>
+                      <td className="py-2 px-3 text-muted-foreground">{periodDate(q) || '—'}</td>
                       <td className="py-2 px-3 text-muted-foreground">{q.renovation_type || '—'}</td>
                       <td className="py-2 px-3 text-right font-semibold">{formatCurrency(q.total)}</td>
                       <td className="py-2 px-3 text-right font-semibold text-primary">{formatCurrency(q.commission_amount)}</td>

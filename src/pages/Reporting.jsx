@@ -134,7 +134,7 @@ export default function Reporting() {
   const { data: allSoldQuotesUnfiltered = [] } = useQuery({
     queryKey: ['allSoldQuotesUnfiltered'],
     queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] } }, '-quote_date', 2000),
-    enabled: isAuthorized && activeTab === 'finance',
+    enabled: isAuthorized && (activeTab === 'finance' || activeTab === 'commissions'),
     staleTime: 300000,
   });
 
@@ -548,7 +548,7 @@ export default function Reporting() {
           <FinancePanel soldQuotes={soldQuotes} reportMap={reportMap} combinedRows={combinedRows} allServiceLines={allServiceLines} />
         </>
       )}
-      {activeTab === 'commissions' && <CommissionsPanel soldQuotes={soldQuotes} reportMap={reportMap} />}
+      {activeTab === 'commissions' && <CommissionsPanel soldQuotes={allSoldQuotesUnfiltered.length > 0 ? allSoldQuotesUnfiltered : soldQuotes} reportMap={reportMap} />}
       {activeTab === 'leads' && <LeadsReportingPanel />}
       {activeTab === 'competitor' && <QuoteComparisonAnalytics />}
       {activeTab === 'disposal' && <DisposalFeeReport soldQuotes={soldQuotes} reportMap={reportMap} />}
