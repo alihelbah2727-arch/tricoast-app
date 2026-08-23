@@ -77,6 +77,7 @@ Deno.serve(async (req) => {
     // Create the merged quote
     const mergedQuote = await base44.entities.Quote.create({
       quote_number: generateQuoteNumber(),
+      lead_id: primary.lead_id,
       customer_id: primary.customer_id,
       customer_name: primary.customer_name,
       customer_email: primary.customer_email,
