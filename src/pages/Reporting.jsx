@@ -443,7 +443,7 @@ export default function Reporting() {
   const exportFilteredCSV = () => {
     const headers = [
       'Quote #', 'Customer', 'Sales Rep', 'Sold Date', 'Total Cost (Pre-Tax)',
-      'Lead Store Number', 'PO Store Number', 'District', 'Add On-Contract', 'Credit', 'Total Project',
+      'Lead Store Number', 'District', 'Add On-Contract', 'Credit', 'Total Project',
       'HD Fee (12%)', 'Additional HD Fee (1.25%)', 'HD %', 'Sales Rep Commission %',
       'Labour Cost', 'Plumbing Cost', 'Electrical Cost', 'HVAC Cost',
       'Disposal Fee', 'Final Profit', 'Profit Percentage', 'Material Cost',
@@ -457,7 +457,7 @@ export default function Reporting() {
       return [
         r.quote_number, r.customer_name, r.sales_rep_name || '', r.quote_date || '',
         (r.subtotal || 0).toFixed(2),
-        r.store_number || '', r.po_store_number || '', r.district || '',
+        r.store_number || '', r.district || '',
         isAddOn ? 'Yes' : 'No',
         '',
         (r.total || 0).toFixed(2),
