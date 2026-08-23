@@ -53,7 +53,6 @@ export default function GanttTradeBars({
   const dragStateRef = useRef(null);
   const [drag, setDrag] = useState(null);
   const today = startOfDay(new Date());
-  const conflictIds = useMemo(() => getConflictIds(trades), [trades]);
 
   const startDrag = (e, tr) => {
     if (!canEdit || !tr.taskId) return;
@@ -211,15 +210,13 @@ export default function GanttTradeBars({
         const colors = TRADE_COLORS[tr.trade] || TRADE_COLORS.General;
         const slipped = !!(tr.startDateStr && (isBlockedDate(tr.startDateStr) || isBlockedDate(tr.endDateStr)));
         const overdue = !!(tr.status && tr.end < today && tr.status !== 'Completed');
-        const conflict = conflictIds.has(tr.id);
         const extraBarClass = [
-          conflict ? 'ring-2 ring-red-800 ring-offset-0' : '',
-          !conflict && overdue ? 'ring-2 ring-red-500 ring-offset-0' : '',
-          !conflict && slipped ? 'ring-1 ring-amber-500 ring-offset-0' : '',
+          overdue ? 'ring-2 ring-red-500 ring-offset-0' : '',
+          !overdue && slipped ? 'ring-1 ring-amber-500 ring-offset-0' : '',
           drag && drag.taskId === tr.taskId ? 'opacity-90 z-20 cursor-grabbing' : '',
           canEdit && tr.taskId ? 'cursor-grab' : '',
         ].filter(Boolean).join(' ');
-        const label = conflict ? `⚠ ${tr.name || tr.trade}` : (slipped ? `⚠ ${tr.name || tr.trade}` : (tr.name || tr.trade));
+        const label = slipped ? `⚠ ${tr.name || tr.trade}` : (tr.name || tr.trade);
         return (
           <div key={tr.id} className="relative h-5">
             <GanttJobPopover
@@ -228,7 +225,7 @@ export default function GanttTradeBars({
               tradeStart={tr.start}
               tradeEnd={tr.end}
               barStyle={style}
-              barClass={conflict ? 'bg-red-600' : colors.bar}
+              barClass={colors.bar}
               extraBarClass={extraBarClass}
               canEdit={canEdit && !!tr.taskId}
               taskName={tr.name || tr.trade}
