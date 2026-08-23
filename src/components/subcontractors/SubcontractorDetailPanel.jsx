@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Pencil, Mail, Phone, MapPin, UserCircle, FileText, ExternalLink, X, Upload, Loader2, Check, Plus, Trash2, ShieldCheck, AlertTriangle, Send, CalendarClock, Users, GitBranch, Building2, ClipboardList, Paperclip, ChevronRight, CornerDownRight, Eye, Award, BadgeCheck, Archive, ArchiveRestore, PowerOff, MessageSquare } from 'lucide-react';
+import { Pencil, Mail, Phone, MapPin, UserCircle, FileText, ExternalLink, X, Upload, Loader2, Check, Plus, Trash2, ShieldCheck, AlertTriangle, Send, CalendarClock, Users, GitBranch, Building2, ClipboardList, Paperclip, ChevronRight, CornerDownRight, Eye, Award, BadgeCheck, Archive, ArchiveRestore, PowerOff, MessageSquare, Search } from 'lucide-react';
 import DateInput from '@/components/ui/DateInput';
 import BulkInstallersUploadDialog from '@/components/subcontractors/BulkInstallersUploadDialog';
 import BulkBadgeUploadDialog from '@/components/subcontractors/BulkBadgeUploadDialog';
@@ -109,12 +109,42 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
   const entityNames = new Set(entityInstallers.map(i => i.name?.toLowerCase()));
   const embeddedOnly = embeddedInstallers.filter(i => !entityNames.has(i.name?.toLowerCase()));
   const installers = [...entityInstallers, ...embeddedOnly];
+
+  // Installer search: match name, trade, email, phone, badge number, or badge status label
+  const badgeStatusText = (inst) => {
+    const badges = inst.home_depot_badges || [];
+    if (badges.length === 0 && !inst.home_depot_badge_expiry && !inst.home_depot_badge_document_url) return 'no badge';
+    const parts = [];
+    badges.forEach(b => {
+      if (b.badge_number) parts.push(b.badge_number);
+      if (b.expiry_date) {
+        const d = new Date(b.expiry_date + 'T00:00:00');
+        const daysLeft = Math.ceil((d - new Date()) / 86400000);
+        parts.push(daysLeft < 0 ? 'expired' : daysLeft <= 30 ? 'expiring' : 'active');
+      }
+    });
+    if (parts.length === 0 && inst.home_depot_badge_expiry) {
+      const d = new Date(inst.home_depot_badge_expiry + 'T00:00:00');
+      const daysLeft = Math.ceil((d - new Date()) / 86400000);
+      parts.push(daysLeft < 0 ? 'expired' : daysLeft <= 30 ? 'expiring' : 'active');
+    }
+    return parts.join(' ');
+  };
+  const searchTerm = installerSearch.trim().toLowerCase();
+  const filteredInstallers = searchTerm
+    ? installers.filter(i => {
+        const hay = [i.name, i.trade, i.email, i.phone, badgeStatusText(i)].filter(Boolean).join(' ').toLowerCase();
+        return hay.includes(searchTerm);
+      })
+    : installers;
+
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState(null);
   const [uploadingBadge, setUploadingBadge] = useState(false);
   const [bulkBadgesOpen, setBulkBadgesOpen] = useState(false);
   const [viewingDocs, setViewingDocs] = useState(null); // installer index for doc viewer
   const [selectedIds, setSelectedIds] = useState(new Set());
+  const [installerSearch, setInstallerSearch] = useState('');
   const [bulkDeleting, setBulkDeleting] = useState(false);
   const [newForm, setNewForm] = useState({ first_name: '', last_name: '', name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '', home_depot_badges: [] });
   const setN = (k, v) => setNewForm(f => ({ ...f, [k]: typeof v === 'function' ? v(f[k]) : v }));
@@ -531,7 +561,16 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
       ) : (
         // Installer List View
         <div className="space-y-2">
-          {installers.length > 1 && (
+          <div className="relative">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
+            <Input
+              value={installerSearch}
+              onChange={(e) => setInstallerSearch(e.target.value)}
+              placeholder="Search installers by name, trade, badge number or status…"
+              className="pl-8 h-8 text-sm"
+            />
+          </div>
+          {filteredInstallers.length > 1 && (
             <div className="flex items-center gap-2 px-1 pb-1">
               <input
                 type="checkbox"
@@ -542,7 +581,10 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
               <span className="text-xs text-muted-foreground">{allSelected ? 'Deselect all' : 'Select all'}</span>
             </div>
           )}
-          {installers.map((inst, idx) => {
+          {filteredInstallers.length === 0 ? (
+            <div className="text-center py-10 text-sm text-muted-foreground">No installers match "{installerSearch}".</div>
+          ) : filteredInstallers.map((inst) => {
+            const idx = installers.indexOf(inst);
             const docCount = getInstallerDocuments(inst).length;
             const key = inst.id || `embedded-${idx}`;
             const isSelected = selectedIds.has(key);
