@@ -18,6 +18,7 @@ import FinanceActionsActivity from '@/components/finance/FinanceActionsActivity'
 import POAuditReport from '@/components/finance/POAuditReport';
 import CreditsAppliedReport, { useCreditsApplied } from '@/components/finance/CreditsAppliedReport';
 import CreditsAppliedSection from '@/components/finance/CreditsAppliedSection';
+import ErpPosTab from '@/components/finance/ErpPosTab';
 
 const FINANCE_HUB_TABS = [
   { id: 'overview', label: 'Overview', icon: BarChart2 },
@@ -28,6 +29,7 @@ const FINANCE_HUB_TABS = [
   { id: 'reports', label: 'Reports', icon: TrendingUp },
   { id: 'payroll', label: 'Payroll', icon: Users },
   { id: 'credits', label: 'Credits', icon: MinusCircle },
+  { id: 'erppos', label: 'ERP & POS', icon: TrendingUp },
   { id: 'quotes', label: 'Quotes', icon: FileText },
 ];
 
@@ -642,6 +644,7 @@ export default function FinanceHub() {
     reports: ReportsTab,
     payroll: Payroll,
     credits: CreditsAppliedSection,
+    erppos: ErpPosTab,
   }[activeTab];
 
   return (
