@@ -3,8 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { addDays, format, parseISO, startOfDay, differenceInDays, addWeeks, subWeeks, isToday } from 'date-fns';
-import { ChevronLeft, ChevronRight, ExternalLink, AlertTriangle } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ExternalLink, AlertTriangle, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import GanttTradeBars from './GanttTradeBars';
 import { TRADE_COLORS, getConflictIds } from './GanttTradeBars';
 import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
@@ -117,11 +118,50 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
   }, [scheduleTasks]);
   const rows = useMemo(() => buildRows(quotes, tasksByQuote), [quotes, tasksByQuote]);
 
-  // Flag counts across all visible rows: overdue tasks + tasks landing on weekends/holidays
+  // Gantt-local search + filters (independent of the dashboard's list filters)
+  const [query, setQuery] = useState('');
+  const [activeTrades, setActiveTrades] = useState(() => new Set());
+  const [regionFilter, setRegionFilter] = useState('All');
+
+  const availableTrades = useMemo(() => {
+    const set = new Set();
+    rows.forEach(r => r.trades.forEach(t => set.add(t.trade)));
+    return Array.from(set).sort();
+  }, [rows]);
+
+  const availableRegions = useMemo(() => {
+    const set = new Set();
+    quotes.forEach(q => { if (q.region) set.add(q.region); });
+    return ['All', ...Array.from(set).sort()];
+  }, [quotes]);
+
+  const toggleTrade = (trade) => {
+    setActiveTrades(prev => {
+      const next = new Set(prev);
+      if (next.has(trade)) next.delete(trade); else next.add(trade);
+      return next;
+    });
+  };
+
+  const filteredRows = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return rows.filter(r => {
+      const matchSearch = !q ||
+        r.quote.customer_name?.toLowerCase().includes(q) ||
+        r.quote.quote_number?.toLowerCase().includes(q) ||
+        r.quote.renovation_type?.toLowerCase().includes(q) ||
+        r.quote.customer_address?.toLowerCase().includes(q);
+      const matchTrade = activeTrades.size === 0 || r.trades.some(t => activeTrades.has(t.trade));
+      const matchRegion = regionFilter === 'All' || r.quote.region === regionFilter;
+      return matchSearch && matchTrade && matchRegion;
+    });
+  }, [rows, query, activeTrades, regionFilter]);
+
+  // Flag counts across visible (filtered) rows
   const today = startOfDay(new Date());
   const flagCounts = useMemo(() => {
     let overdue = 0, slipped = 0, conflicts = 0;
-    rows.forEach(r => {
+    filteredRows.forEach(r => {
       r.trades.forEach(tr => {
         if (tr.status && tr.end < today && tr.status !== 'Completed') overdue++;
         if (tr.startDateStr && (isBlockedDate(tr.startDateStr) || isBlockedDate(tr.endDateStr))) slipped++;
@@ -129,7 +169,7 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
       conflicts += getConflictIds(r.trades).size;
     });
     return { overdue, slipped, conflicts };
-  }, [rows, today]);
+  }, [filteredRows, today]);
 
   // Re-anchor the visible window to the earliest bar (incl. generated tasks) once on load
   const anchoredRef = useRef(false);
@@ -152,6 +192,9 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
       </div>
     );
   }
+
+  const hasFilters = query.trim() || activeTrades.size > 0 || regionFilter !== 'All';
+  const clearFilters = () => { setQuery(''); setActiveTrades(new Set()); setRegionFilter('All'); };
 
   const getBarStyle = (start, end) => {
     const startOffset = differenceInDays(start, windowStart);
@@ -217,6 +260,58 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
             <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => setWindowStart(startOfDay(subWeeks(new Date(), 1)))}>
               Today
             </Button>
+          </div>
+        </div>
+
+        {/* Search + filters */}
+        <div className="flex flex-col lg:flex-row lg:items-center gap-2 mb-3">
+          <div className="relative w-full lg:w-72">
+            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search customer, quote #, reno type, address…"
+              className="h-8 pl-8 pr-8 text-xs"
+            />
+            {query && (
+              <button onClick={() => setQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+          <select
+            className="h-8 rounded-md border border-input bg-transparent px-2 text-xs"
+            value={regionFilter}
+            onChange={(e) => setRegionFilter(e.target.value)}
+          >
+            {availableRegions.map(r => <option key={r} value={r}>{r === 'All' ? 'All Regions' : r}</option>)}
+          </select>
+          <div className="flex flex-wrap gap-1.5 items-center">
+            <span className="text-xs text-muted-foreground">Trade:</span>
+            {availableTrades.map(trade => {
+              const on = activeTrades.has(trade);
+              return (
+                <button
+                  key={trade}
+                  onClick={() => toggleTrade(trade)}
+                  className={`px-2 py-0.5 rounded-full text-[11px] border transition-colors ${
+                    on ? 'bg-primary text-primary-foreground border-primary' : 'bg-background text-muted-foreground border-border hover:bg-muted'
+                  }`}
+                >
+                  {trade}
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex items-center gap-2 lg:ml-auto">
+            <span className="text-xs text-muted-foreground whitespace-nowrap">
+              {filteredRows.length} / {rows.length} projects
+            </span>
+            {hasFilters && (
+              <Button variant="ghost" size="sm" className="h-7 text-xs gap-1" onClick={clearFilters}>
+                <X className="w-3 h-3" /> Clear
+              </Button>
+            )}
           </div>
         </div>
 
@@ -287,7 +382,12 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
 
           {/* Rows */}
           <div className="divide-y">
-            {rows.map(({ quote, trades }) => (
+            {filteredRows.length === 0 ? (
+              <div className="p-10 text-center text-sm text-muted-foreground">
+                No projects match your filters.
+                <button onClick={clearFilters} className="ml-2 text-primary hover:underline">Clear filters</button>
+              </div>
+            ) : filteredRows.map(({ quote, trades }) => (
               <div key={quote.id} className="flex hover:bg-muted/20 transition-colors group">
                 {/* Project label */}
                 <div className="w-56 shrink-0 border-r px-3 py-2 flex flex-col justify-center gap-0.5">
