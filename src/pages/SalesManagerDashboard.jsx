@@ -281,6 +281,24 @@ export default function SalesManagerDashboard() {
     lost: filteredLeads.filter(l => l.status === 'Lost').length,
   }), [filteredLeads]);
 
+  // Lead funnel buckets (lead-level) — surfaces unquoted / quoted-not-sold / lost
+  const leadFunnel = useMemo(() => {
+    const quotesByLead = {};
+    filteredQuotes.forEach(q => { if (q.lead_id) (quotesByLead[q.lead_id] ||= []).push(q); });
+    let open = 0, quotedNotSold = 0, lost = 0;
+    filteredLeads.forEach(l => {
+      const ls = l.status;
+      if (ls === 'Lost' || ls === 'No Opportunity') { lost++; return; }
+      if (ls === 'Sold') return;
+      const lqs = quotesByLead[l.id] || [];
+      if (lqs.length === 0) { open++; return; }
+      if (!lqs.some(q => q.status === 'Sold' || q.status === 'Sold Paid in Full')) quotedNotSold++;
+    });
+    const total = open + quotedNotSold + lost
+      + filteredLeads.filter(l => l.status === 'Sold').length;
+    return { open, quotedNotSold, lost, total };
+  }, [filteredLeads, filteredQuotes]);
+
   const unsignedContractQuotes = useMemo(() => quotes
     .filter(q => ['Sold', 'Sold Paid in Full'].includes(q.status))
     .filter(q => inManagerRegion(q.region))
@@ -739,34 +757,59 @@ export default function SalesManagerDashboard() {
             );
           })()}
 
-          {/* POS vs ERP */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* POS vs ERP vs Lead Funnel */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {(() => {
               const sold = filteredQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').length;
               const notSold = filteredQuotes.length - sold;
               const paidFull = filteredQuotes.filter(q => q.status === 'Sold Paid in Full').length;
               const pending = sold - paidFull;
+              const qPct = (count) => filteredQuotes.length > 0 ? Math.round(count / filteredQuotes.length * 100) : 0;
+              const lPct = (count) => leadFunnel.total > 0 ? Math.round(count / leadFunnel.total * 100) : 0;
               return (
                 <>
                   <Card className="p-5">
-                    <h3 className="font-semibold text-sm mb-4 flex items-center gap-2"><TrendingUp className="w-4 h-4 text-blue-600" /> POS Sales Status</h3>
+                    <h3 className="font-semibold text-sm mb-1 flex items-center gap-2"><TrendingUp className="w-4 h-4 text-blue-600" /> POS Sales Status</h3>
+                    <p className="text-xs text-muted-foreground mb-3">Quote-based: did the sale happen?</p>
                     <div className="space-y-3">
                       {[['Sold', sold, 'bg-emerald-500'], ['Not Sold', notSold, 'bg-slate-300']].map(([label, count, bar]) => (
                         <div key={label}>
-                          <div className="flex justify-between text-xs mb-1"><span className="text-muted-foreground">{label}</span><span className="font-semibold">{count} ({filteredQuotes.length > 0 ? Math.round(count / filteredQuotes.length * 100) : 0}%)</span></div>
-                          <div className="h-2 bg-muted rounded-full overflow-hidden"><div className={`h-full rounded-full ${bar}`} style={{ width: `${filteredQuotes.length > 0 ? (count / filteredQuotes.length) * 100 : 0}%` }} /></div>
+                          <div className="flex justify-between text-xs mb-1"><span className="text-muted-foreground">{label}</span><span className="font-semibold">{count} ({qPct(count)}%)</span></div>
+                          <div className="h-2 bg-muted rounded-full overflow-hidden"><div className={`h-full rounded-full ${bar}`} style={{ width: `${qPct(count)}%` }} /></div>
                         </div>
                       ))}
                     </div>
                   </Card>
                   <Card className="p-5">
-                    <h3 className="font-semibold text-sm mb-4 flex items-center gap-2"><DollarSign className="w-4 h-4 text-emerald-600" /> ERP Payment Status</h3>
+                    <h3 className="font-semibold text-sm mb-1 flex items-center gap-2"><DollarSign className="w-4 h-4 text-emerald-600" /> ERP Payment Status</h3>
+                    <p className="text-xs text-muted-foreground mb-3">Quote-based: has it been collected?</p>
                     <div className="space-y-3">
                       {[['Paid in Full', paidFull, 'bg-emerald-500'], ['Payment Pending', pending, 'bg-amber-400'], ['Not Sold', notSold, 'bg-slate-300']].map(([label, count, bar]) => (
                         <div key={label}>
-                          <div className="flex justify-between text-xs mb-1"><span className="text-muted-foreground">{label}</span><span className="font-semibold">{count} ({filteredQuotes.length > 0 ? Math.round(count / filteredQuotes.length * 100) : 0}%)</span></div>
-                          <div className="h-2 bg-muted rounded-full overflow-hidden"><div className={`h-full rounded-full ${bar}`} style={{ width: `${filteredQuotes.length > 0 ? (count / filteredQuotes.length) * 100 : 0}%` }} /></div>
+                          <div className="flex justify-between text-xs mb-1"><span className="text-muted-foreground">{label}</span><span className="font-semibold">{count} ({qPct(count)}%)</span></div>
+                          <div className="h-2 bg-muted rounded-full overflow-hidden"><div className={`h-full rounded-full ${bar}`} style={{ width: `${qPct(count)}%` }} /></div>
                         </div>
+                      ))}
+                    </div>
+                  </Card>
+                  <Card className="p-5">
+                    <h3 className="font-semibold text-sm mb-1 flex items-center gap-2"><Filter className="w-4 h-4 text-primary" /> Lead Pipeline Funnel</h3>
+                    <p className="text-xs text-muted-foreground mb-3">Lead-based: where are the unconverted leads?</p>
+                    <div className="space-y-3">
+                      {[
+                        ['Open Leads (unquoted)', leadFunnel.open, 'bg-blue-500', 'open'],
+                        ['Quoted, Not Sold', leadFunnel.quotedNotSold, 'bg-amber-400', 'quoted_not_sold'],
+                        ['Lost', leadFunnel.lost, 'bg-slate-400', 'lost'],
+                      ].map(([label, count, bar, param]) => (
+                        <button key={label} type="button" onClick={() => navigate(`/leads?funnel=${param}`)} className="w-full text-left group focus:outline-none">
+                          <div className="flex justify-between text-xs mb-1">
+                            <span className="text-muted-foreground group-hover:text-foreground transition-colors">{label}</span>
+                            <span className="font-semibold">{count} ({lPct(count)}%)</span>
+                          </div>
+                          <div className="h-2 bg-muted rounded-full overflow-hidden">
+                            <div className={`h-full rounded-full ${bar} group-hover:opacity-80 transition-opacity`} style={{ width: `${lPct(count)}%` }} />
+                          </div>
+                        </button>
                       ))}
                     </div>
                   </Card>
