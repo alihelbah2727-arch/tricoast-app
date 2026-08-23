@@ -6,8 +6,7 @@ import { addDays, format, parseISO, startOfDay, differenceInDays, addWeeks, subW
 import { ChevronLeft, ChevronRight, ExternalLink, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import GanttTradeBars from './GanttTradeBars';
-import { getConflictIds } from './GanttTradeBars';
+import GanttTradeBars, { TRADE_COLORS } from './GanttTradeBars';
 import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
 import { isBlockedDate } from '@/lib/canadianHolidays';
 import { useAuth } from '@/lib/AuthContext';
