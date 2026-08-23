@@ -282,15 +282,19 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
             <span className="text-xs text-muted-foreground">Trade:</span>
             {availableTrades.map(trade => {
               const on = activeTrades.has(trade);
+              const tc = TRADE_COLORS[trade];
               return (
                 <button
                   key={trade}
                   onClick={() => toggleTrade(trade)}
-                  className={`px-2 py-0.5 rounded-full text-[11px] border transition-colors ${
-                    on ? 'bg-primary text-primary-foreground border-primary' : 'bg-background text-muted-foreground border-border hover:bg-muted'
+                  className={`px-2 py-0.5 rounded-full text-[11px] border transition-colors flex items-center gap-1.5 ${
+                    on
+                      ? `${tc?.bar || 'bg-primary'} text-white border-transparent`
+                      : 'bg-background text-muted-foreground border-border hover:bg-muted'
                   }`}
                 >
-                  {trade}
+                  <span className={`w-2 h-2 rounded-full ${tc?.bar || 'bg-primary'}`} />
+                  {trade} <span className="font-mono text-[9px] opacity-70">{tc?.tag}</span>
                 </button>
               );
             })}

@@ -9,13 +9,13 @@ import GanttDependencies from './GanttDependencies';
 import { toast } from 'sonner';
 
 export const TRADE_COLORS = {
-  Labour:     { bar: 'bg-red-400' },
-  Plumbing:   { bar: 'bg-violet-400' },
-  Electrical: { bar: 'bg-orange-400' },
-  HVAC:       { bar: 'bg-emerald-400' },
-  General:    { bar: 'bg-emerald-400' },
-  Tile:       { bar: 'bg-rose-400' },
-  Carpentry:  { bar: 'bg-amber-400' },
+  Labour:     { bar: 'bg-red-400',     tag: 'LAB',  tint: 'bg-red-600' },
+  Plumbing:   { bar: 'bg-violet-400',  tag: 'PLB',  tint: 'bg-violet-700' },
+  Electrical: { bar: 'bg-orange-400',  tag: 'ELEC', tint: 'bg-orange-600' },
+  HVAC:       { bar: 'bg-emerald-400', tag: 'HVAC', tint: 'bg-emerald-700' },
+  General:    { bar: 'bg-emerald-400', tag: 'GEN',  tint: 'bg-emerald-700' },
+  Tile:       { bar: 'bg-rose-400',    tag: 'TILE', tint: 'bg-rose-600' },
+  Carpentry:  { bar: 'bg-amber-400',   tag: 'CARP', tint: 'bg-amber-600' },
 };
 
 function parseDate(val) {
@@ -226,6 +226,7 @@ export default function GanttTradeBars({
               tradeEnd={tr.end}
               barStyle={style}
               barClass={colors.bar}
+              tradeTag={colors.tag}
               extraBarClass={extraBarClass}
               canEdit={canEdit && !!tr.taskId}
               taskName={tr.name || tr.trade}
@@ -241,7 +242,12 @@ export default function GanttTradeBars({
               onToggleDependency={handleToggleDependency}
               onPointerDown={canEdit && tr.taskId ? (e) => startDrag(e, tr) : undefined}
             >
-              {label}
+              <span className="inline-flex items-center gap-1 min-w-0">
+                <span className="shrink-0 px-1 py-px rounded-sm bg-black/25 text-white text-[8px] font-bold tracking-wider leading-none">
+                  {colors.tag}
+                </span>
+                <span className="truncate">{label}</span>
+              </span>
             </GanttJobPopover>
           </div>
         );
