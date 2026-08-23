@@ -15,12 +15,12 @@ export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, ba
     <Popover>
       <PopoverTrigger asChild>
         <div
-          className={`absolute top-0 h-full rounded flex items-center px-1.5 text-white text-[10px] font-semibold whitespace-nowrap shadow-sm cursor-pointer hover:brightness-110 transition-all ${barClass} ${extraBarClass}`}
-          style={{ ...barStyle, minWidth: 'max-content' }}
+          className={`absolute top-0 h-full rounded flex items-center px-1 text-white text-[10px] font-semibold shadow-sm cursor-pointer hover:brightness-110 transition-all overflow-hidden ${barClass} ${extraBarClass}`}
+          style={barStyle}
           title={`${quote.customer_name} · ${trade}`}
           onPointerDown={onPointerDown}
         >
-          {children}
+          <span className="truncate">{children}</span>
         </div>
       </PopoverTrigger>
       <PopoverContent className="w-72 p-0 z-50" side="top" align="start">

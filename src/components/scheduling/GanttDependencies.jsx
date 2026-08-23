@@ -51,7 +51,7 @@ export default function GanttDependencies({ trades, windowStart, daysVisible }) 
   }, [trades, width, windowStart, daysVisible]);
 
   return (
-    <div ref={wrapRef} className="absolute inset-x-0.5 top-0 pointer-events-none z-10" style={{ height }}>
+    <div ref={wrapRef} className="absolute inset-0 top-0 pointer-events-none z-10" style={{ height }}>
       {width > 0 && arrows.length > 0 && (
         <svg width={width} height={height} className="block" style={{ overflow: 'visible' }}>
           {arrows.map((a, i) => {

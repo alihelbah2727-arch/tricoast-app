@@ -59,7 +59,7 @@ export default function GanttTradeBars({
     const el = containerRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    const innerWidth = Math.max(1, rect.width - 4); // px-0.5 padding
+    const innerWidth = Math.max(1, rect.width); // container has no horizontal padding; aligns with grid
     const dayWidth = innerWidth / daysVisible;
     dragStateRef.current = { taskId: tr.taskId, startX: e.clientX, dayWidth, origStart: tr.start, lastDelta: 0 };
     setDrag({ taskId: tr.taskId, deltaDays: 0 });
@@ -195,7 +195,7 @@ export default function GanttTradeBars({
   };
 
   return (
-    <div ref={containerRef} className="relative space-y-1 px-0.5">
+    <div ref={containerRef} className="relative space-y-1">
       <GanttDependencies trades={trades} windowStart={windowStart} daysVisible={daysVisible} />
 
       {trades.map(tr => {
