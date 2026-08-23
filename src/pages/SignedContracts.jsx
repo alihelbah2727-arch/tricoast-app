@@ -15,13 +15,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from '@
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
-export default function SignedContracts() {
+export default function SignedContracts({ initialTab = 'signed' }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const isAdmin = user?.role === 'admin' || user?.role === 'finance';
   const isSalesRep = user?.role === 'user';
 
-  const [activeTab, setActiveTab] = useState('signed');
+  const [activeTab, setActiveTab] = useState(initialTab);
   const [search, setSearch] = useState('');
   const [renovationFilter, setRenovationFilter] = useState('all');
   const [regionFilter, setRegionFilter] = useState('all');

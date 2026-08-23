@@ -1012,70 +1012,7 @@ export default function SalesManagerDashboard() {
 
         {/* Unsigned Tab */}
         <TabsContent value="unsigned" className="mt-0">
-          {(() => {
-            const unsignedQuotes = quotes.filter(q => ['Sold', 'Sold Paid in Full'].includes(q.status))
-              .filter(q => inManagerRegion(q.region))
-              .filter(q => !selectedRep || q.sales_rep_email === selectedRep)
-              .filter(q => selectedRegion ? q.region === selectedRegion : true)
-              .filter(q => !selectedDistrict || q.district === selectedDistrict)
-              .filter(q => !q.customer_signature || !q.rep_signature)
-              .sort((a, b) => new Date(b.updated_date) - new Date(a.updated_date));
-
-            return (
-              <Card className="overflow-hidden">
-                <div className="px-5 py-3.5 border-b flex items-center gap-2">
-                  <FileClock className="w-4 h-4 text-red-500" />
-                  <h2 className="font-semibold text-sm">Sold Jobs — Incomplete Signatures</h2>
-                  {unsignedQuotes.length > 0 && <span className="text-xs bg-red-100 text-red-700 font-medium px-2 py-0.5 rounded-full">{unsignedQuotes.length} need attention</span>}
-                </div>
-                {unsignedQuotes.length === 0 ? (
-                  <div className="p-12 text-center">
-                    <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto mb-3" />
-                    <p className="text-sm font-medium text-emerald-700">All sold jobs are fully signed!</p>
-                  </div>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                      <thead className="bg-muted/40">
-                        <tr>
-                          <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Customer</th>
-                          <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Quote #</th>
-                          <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Consultant</th>
-                          <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground">Total</th>
-                          <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Missing</th>
-                          <th className="px-4 py-3" />
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y">
-                        {unsignedQuotes.map(q => {
-                          const missing = [];
-                          if (!q.rep_signature) missing.push({ label: 'Rep sig', color: 'bg-red-100 text-red-700' });
-                          if (!q.customer_signature) missing.push({ label: 'Customer sig', color: 'bg-orange-100 text-orange-700' });
-                          if (!q.rep_signature && !q.customer_signature && !q.signed_contract_url) missing.push({ label: 'Signed PDF', color: 'bg-amber-100 text-amber-700' });
-                          return (
-                            <tr key={q.id} className="hover:bg-red-50/30 transition-colors">
-                              <td className="px-5 py-2.5 font-medium">{q.customer_name}</td>
-                              <td className="px-5 py-2.5 text-muted-foreground">{q.quote_number || '—'}</td>
-                              <td className="px-5 py-2.5 text-muted-foreground">{q.sales_rep_name || '—'}</td>
-                              <td className="px-4 py-2.5 text-right font-semibold">{formatCurrency(q.total || 0)}</td>
-                              <td className="px-5 py-2.5">
-                                <div className="flex flex-wrap gap-1">
-                                  {missing.map((m, i) => <span key={i} className={`px-2 py-0.5 rounded-full text-xs font-medium ${m.color}`}>{m.label}</span>)}
-                                </div>
-                              </td>
-                              <td className="px-4 py-2.5 text-right">
-                                <Button variant="ghost" size="sm" onClick={() => navigate(`/quote/${q.id}`)} className="h-7 text-xs gap-1">Open <ArrowRight className="w-3 h-3" /></Button>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </Card>
-            );
-          })()}
+          <SignedContracts initialTab="unsigned" />
         </TabsContent>
 
         {/* Materials Tab */}
