@@ -23,6 +23,7 @@ import CommissionBreakdown from '@/components/sales/CommissionBreakdown';
 import MonthlySalesTrendChart from '@/components/sales/MonthlySalesTrendChart';
 import QuotesDashboard from '@/pages/QuotesDashboard';
 import MaterialsStatus from '@/pages/MaterialsStatus';
+import SignedContracts from '@/pages/SignedContracts';
 import ComparisonView from '@/components/sales/ComparisonView';
 
 const BAR_COLORS = ['#ea580c', '#1e3a5f', '#0d9488', '#7c3aed', '#db2777', '#ca8a04', '#16a34a'];
@@ -924,52 +925,7 @@ export default function SalesManagerDashboard() {
 
         {/* Contracts Tab */}
         <TabsContent value="contracts" className="mt-0">
-          <Card className="overflow-hidden">
-            <div className="px-5 py-3.5 border-b flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <FileSignature className="w-4 h-4 text-emerald-600" />
-                <h2 className="font-semibold text-sm">Signed Contracts</h2>
-              </div>
-              <Button variant="ghost" size="sm" className="h-7 text-xs gap-1" onClick={() => navigate('/signed-contracts')}>
-                Full Page <ArrowRight className="w-3 h-3" />
-              </Button>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-muted/40">
-                  <tr>
-                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Customer</th>
-                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Quote #</th>
-                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Consultant</th>
-                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Region</th>
-                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Signed</th>
-                    <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground">Total</th>
-                    <th className="px-4 py-3" />
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {quotes.filter(q => q.customer_signature && inManagerRegion(q.region)).filter(q => !selectedRep || q.sales_rep_email === selectedRep).filter(q => selectedRegion ? q.region === selectedRegion : true).filter(q => !selectedDistrict || q.district === selectedDistrict)
-                    .sort((a, b) => new Date(b.customer_signature_date || b.updated_date) - new Date(a.customer_signature_date || a.updated_date))
-                    .map(q => (
-                      <tr key={q.id} className="hover:bg-muted/20 transition-colors">
-                        <td className="px-5 py-2.5 font-medium">{q.customer_name}</td>
-                        <td className="px-5 py-2.5 text-muted-foreground">{q.quote_number || '—'}</td>
-                        <td className="px-5 py-2.5 text-muted-foreground">{q.sales_rep_name || '—'}</td>
-                        <td className="px-5 py-2.5 text-muted-foreground">{q.region || '—'}</td>
-                        <td className="px-5 py-2.5 text-muted-foreground">{q.customer_signature_date ? new Date(q.customer_signature_date).toLocaleDateString() : '—'}</td>
-                        <td className="px-4 py-2.5 text-right font-semibold">{formatCurrency(q.total || 0)}</td>
-                        <td className="px-4 py-2.5 text-right">
-                          <Button variant="ghost" size="sm" onClick={() => navigate(`/quote/${q.id}`)} className="h-7 text-xs gap-1">Open <ArrowRight className="w-3 h-3" /></Button>
-                        </td>
-                      </tr>
-                    ))}
-                  {quotes.filter(q => q.customer_signature).length === 0 && (
-                    <tr><td colSpan={7} className="px-5 py-10 text-center text-sm text-muted-foreground">No signed contracts found</td></tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </Card>
+          <SignedContracts />
         </TabsContent>
 
         {/* Sent Contracts Tab */}
