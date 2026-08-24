@@ -19,6 +19,7 @@ import POAuditReport from '@/components/finance/POAuditReport';
 import CreditsAppliedReport, { useCreditsApplied } from '@/components/finance/CreditsAppliedReport';
 import CreditsAppliedSection from '@/components/finance/CreditsAppliedSection';
 import ErpPosTab from '@/components/finance/ErpPosTab';
+import FinanceBriefing from '@/components/finance/FinanceBriefing';
 
 const FINANCE_HUB_TABS = [
   { id: 'overview', label: 'Overview', icon: BarChart2 },
@@ -653,6 +654,8 @@ export default function FinanceHub() {
         <h1 className="text-2xl font-bold text-foreground">Finance Hub</h1>
         <p className="text-sm text-muted-foreground mt-1">Centralized financial operations, payments, and compliance</p>
       </div>
+
+      <FinanceBriefing />
 
       <div className="flex gap-1 bg-muted p-1 rounded-xl overflow-x-auto">
         {FINANCE_HUB_TABS.map(({ id, label, icon: Icon }) => {
