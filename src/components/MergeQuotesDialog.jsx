@@ -16,7 +16,7 @@ export default function MergeQuotesDialog({ open, onOpenChange, quotes = [] }) {
   const [merging, setMerging] = useState(false);
   const navigate = useNavigate();
 
-  const eligibleQuotes = Array.isArray(quotes) ? quotes.filter(q => q.status !== 'Merged') : [];
+  const eligibleQuotes = Array.isArray(quotes) ? quotes.filter(q => q.status !== 'Merged' && q.status !== 'Sold' && q.status !== 'Sold Paid in Full') : [];
 
   const filtered = eligibleQuotes.filter(q => {
     const s = search.toLowerCase();
