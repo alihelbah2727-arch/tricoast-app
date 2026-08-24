@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/use-toast';
 import { Search, CheckCircle2, Circle, ChevronDown, ChevronRight, ExternalLink, PenLine, Undo2 } from 'lucide-react';
+import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
 
 const CHECKLIST_STEPS = [
   { key: 'p1_verified',            label: 'P1 Payment Verified',                     description: 'Finance has verified the first payment' },
@@ -135,6 +136,7 @@ function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, ro
           <div className="flex items-center gap-2">
             <span className="font-semibold text-sm truncate">{quote.customer_name}</span>
             <span className="text-xs font-mono text-muted-foreground shrink-0">{quote.quote_number}</span>
+            <AddOnTypeBadge quote={quote} />
           </div>
           <div className="text-xs text-muted-foreground truncate">
             {quote.renovation_type}{quote.customer_address ? ` · ${quote.customer_address}` : ''}

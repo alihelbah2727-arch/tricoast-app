@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { format, differenceInCalendarDays } from 'date-fns';
 import { CalendarClock, AlertTriangle, Truck, CheckCircle2, ArrowRight } from 'lucide-react';
 import StatusPill from '@/components/StatusPill';
+import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
 import { base44 } from '@/api/base44Client';
 
 const ACTIVE_STATUSES = ['Sold', 'Sold Paid in Full', 'Ready for Scheduling'];
@@ -135,7 +136,12 @@ export default function JobsWithStartDates() {
                           <p className="text-xs text-muted-foreground truncate max-w-[200px]">{j.customer_address}</p>
                         )}
                       </td>
-                      <td className="px-4 py-2.5 font-mono text-xs text-muted-foreground">{j.quote_number || j.id}</td>
+                      <td className="px-4 py-2.5">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-mono text-xs text-muted-foreground">{j.quote_number || j.id}</span>
+                          <AddOnTypeBadge quote={j} />
+                        </div>
+                      </td>
                       <td className="px-4 py-2.5 font-medium">{j.start ? format(j.start, 'MMM d, yyyy') : '—'}</td>
                       <td className="px-4 py-2.5 font-medium text-amber-700">
                         {j.orderBy ? format(j.orderBy, 'MMM d, yyyy') : '—'}
