@@ -5,11 +5,12 @@ import { format, isToday, isPast, parseISO } from 'date-fns';
 import {
   AlertTriangle, CheckCircle2, Clock, Package, Truck,
   ChevronDown, ChevronRight, Zap, ExternalLink, ClipboardList,
-  Edit, CheckCheck, ArrowRight, Loader2, PencilLine
+  Edit, CheckCheck, ArrowRight, Loader2, PencilLine, Sparkles
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { computeEditedSoldQuotes } from '@/lib/editedSoldQuotes';
+import { getAddOnType } from '@/lib/quoteUtils';
 import { format as fmtDate, parseISO as fmtParseISO } from 'date-fns';
 
 const isMaterialComplete = (m) =>
@@ -164,6 +165,16 @@ export default function PurchasingActionItems({ onTabChange }) {
     [quotes, materialLogs]
   );
 
+  // 7. New Add-on / AFS quotes with no materials set up yet
+  const newAddOnQuotes = useMemo(() => {
+    return quotes.filter(q => {
+      const addOnType = getAddOnType(q);
+      if (!addOnType) return false;
+      const mats = materialsByQuote[q.id] || [];
+      return mats.length === 0;
+    });
+  }, [quotes, materialsByQuote]);
+
   const markArrived = async (orderId) => {
     setMarkingArrived(orderId);
     try {
@@ -250,6 +261,23 @@ export default function PurchasingActionItems({ onTabChange }) {
         { label: 'Review', icon: ArrowRight, to: `/material-order/${q.id}`, className: 'bg-purple-50 text-purple-700 hover:bg-purple-100' },
       ],
     })),
+    ...newAddOnQuotes.map(q => {
+      const addOnType = getAddOnType(q);
+      const typeLabel = addOnType === 'afs' ? 'AFS' : addOnType === 'credit' ? 'Credit (CR)' : 'Add-on (A+)';
+      return {
+        id: `new-addon-${q.id}`,
+        icon: Sparkles,
+        iconBg: 'bg-orange-50',
+        iconColor: 'text-orange-600',
+        label: `New ${typeLabel} — ${q.customer_name}`,
+        sub: `No materials set up yet · ${q.quote_number}`,
+        badge: 'NEW',
+        badgeColor: 'bg-orange-100 text-orange-700',
+        actions: [
+          { label: 'Set Up Materials', icon: ArrowRight, to: `/quote/${q.id}`, className: 'bg-orange-50 text-orange-700 hover:bg-orange-100' },
+        ],
+      };
+    }),
   ];
 
   const pendingItems = pendingDeliveries.map(o => ({
