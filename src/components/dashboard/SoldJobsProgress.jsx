@@ -407,6 +407,7 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
   const [search, setSearch] = useState('');
   const [repFilter, setRepFilter] = useState('all');
   const [regionFilter, setRegionFilter] = useState('all');
+  const [renoTypeFilter, setRenoTypeFilter] = useState('all');
   const [drawerQuote, setDrawerQuote] = useState(null);
 
   const handleVocRequest = async (quote) => {
@@ -439,6 +440,11 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
     return regions;
   }, [soldQuotes]);
 
+  const renoTypeOptions = useMemo(() => {
+    const types = [...new Set(soldQuotes.map(q => q.renovation_type).filter(Boolean))].sort();
+    return types;
+  }, [soldQuotes]);
+
   // Count per filter group
   const filterCounts = useMemo(() => {
     const counts = { all: soldQuotes.length };
@@ -459,6 +465,9 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
     }
     if (regionFilter !== 'all') {
       result = result.filter(q => q.region === regionFilter);
+    }
+    if (renoTypeFilter !== 'all') {
+      result = result.filter(q => q.renovation_type === renoTypeFilter);
     }
     if (search.trim()) {
       const s = search.trim().toLowerCase();
@@ -521,6 +530,17 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
             <SelectContent>
               <SelectItem value="all">All Regions</SelectItem>
               {regionOptions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        )}
+        {renoTypeOptions.length > 0 && (
+          <Select value={renoTypeFilter} onValueChange={setRenoTypeFilter}>
+            <SelectTrigger className="h-8 text-xs w-full sm:w-48">
+              <SelectValue placeholder="All Reno Types" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Reno Types</SelectItem>
+              {renoTypeOptions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
             </SelectContent>
           </Select>
         )}
