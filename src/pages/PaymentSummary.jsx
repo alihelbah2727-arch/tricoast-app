@@ -11,7 +11,7 @@ import { formatCurrency } from '@/lib/quoteUtils';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { DollarSign, AlertTriangle, CheckCircle2, Clock, Search, ShieldCheck, BadgeCheck, CreditCard, Lock, Wallet, XCircle, GitBranch, CalendarCheck, RefreshCw, Ban, MinusCircle, Plus } from 'lucide-react';
+import { DollarSign, AlertTriangle, CheckCircle2, Clock, Search, ShieldCheck, BadgeCheck, CreditCard, Lock, Wallet, XCircle, GitBranch, CalendarCheck, RefreshCw, Ban, MinusCircle, Plus, Paperclip, Loader2, X } from 'lucide-react';
 import PaymentAgingBreakdown from '@/components/finance/PaymentAgingBreakdown';
 import DeclinedPaymentDialog from '@/components/finance/DeclinedPaymentDialog';
 import CommissionPaidChip from '@/components/finance/CommissionPaidChip';
@@ -46,8 +46,23 @@ export default function PaymentSummary() {
   const [cancelDialog, setCancelDialog] = useState(null); // { row }
   const [cancelReason, setCancelReason] = useState('');
   const [cancelling, setCancelling] = useState(false);
-  const [creditDialog, setCreditDialog] = useState(null); // { row, amount, description }
+  const [creditDialog, setCreditDialog] = useState(null); // { row, amount, description, fileName, fileUrl }
   const [creditSaving, setCreditSaving] = useState(false);
+  const [creditUploading, setCreditUploading] = useState(false);
+
+  const handleCreditFileUpload = async (file) => {
+    if (!file) return;
+    setCreditUploading(true);
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      setCreditDialog(prev => prev ? { ...prev, fileName: file.name, fileUrl: file_url } : prev);
+      toast.success('File attached');
+    } catch (e) {
+      toast.error('Failed to upload file: ' + (e?.message || 'Unknown error'));
+    } finally {
+      setCreditUploading(false);
+    }
+  };
   const [savingPercentId, setSavingPercentId] = useState(null);
   const [savingPayoutKey, setSavingPayoutKey] = useState(null); // `${rowId}|commission_paid_n`
 
@@ -229,12 +244,14 @@ export default function PaymentSummary() {
     if (!amount || amount <= 0) { toast.error('Enter a valid credit amount'); return; }
     const description = (creditDialog.description || '').trim() || 'Manual Credit';
     const row = creditDialog.row;
+    const fileNote = creditDialog.fileUrl ? `\n\nAttachment: ${creditDialog.fileName} (${creditDialog.fileUrl})` : '';
     setCreditSaving(true);
     try {
       await base44.entities.ServiceLineItem.create({
         quote_id: row.id,
         line_item_name: `CREDIT — ${description}`,
-        description: `Manual credit applied by ${user?.email || 'admin'}`,
+        description: `Manual credit applied by ${user?.email || 'admin'}${fileNote}`,
+        contractor_notes: creditDialog.fileUrl || undefined,
         quantity: 1,
         unit_price: -amount,
         total_price: -amount,
@@ -1056,6 +1073,38 @@ export default function PaymentSummary() {
                 onChange={e => setCreditDialog(prev => prev ? { ...prev, description: e.target.value } : prev)}
                 placeholder="e.g. Goodwill, scope reduction..."
               />
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Attachment</Label>
+              {creditDialog?.fileUrl ? (
+                <div className="flex items-center gap-2 px-3 py-2 rounded-md border border-input bg-muted/30">
+                  <Paperclip className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                  <span className="text-xs text-foreground truncate flex-1">{creditDialog.fileName}</span>
+                  <button
+                    onClick={() => setCreditDialog(prev => prev ? { ...prev, fileName: undefined, fileUrl: undefined } : prev)}
+                    className="text-muted-foreground hover:text-red-600 transition-colors"
+                    title="Remove attachment"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <label className="flex items-center gap-2 px-3 py-2 rounded-md border border-dashed border-input bg-muted/20 hover:bg-muted/40 cursor-pointer transition-colors">
+                  {creditUploading ? (
+                    <Loader2 className="w-3.5 h-3.5 text-muted-foreground animate-spin" />
+                  ) : (
+                    <Paperclip className="w-3.5 h-3.5 text-muted-foreground" />
+                  )}
+                  <span className="text-xs text-muted-foreground">
+                    {creditUploading ? 'Uploading...' : 'Attach supporting document'}
+                  </span>
+                  <input
+                    type="file"
+                    className="hidden"
+                    onChange={e => { const f = e.target.files?.[0]; if (f) handleCreditFileUpload(f); e.target.value = ''; }}
+                  />
+                </label>
+              )}
             </div>
           </div>
           <DialogFooter>
