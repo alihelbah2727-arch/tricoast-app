@@ -384,12 +384,13 @@ function JobProgressRow({ quote, report, onlineOrderDate, materialsArrived, onCl
 
 // Grouped filters: label → array of stage labels they match
 const FILTER_GROUPS = [
-  { key: 'all',          label: 'All',               stageLabels: null },
-  { key: 'pre_contract', label: 'Awaiting Contract',  stageLabels: ['Awaiting Contract', 'Awaiting Customer Signature'] },
-  { key: 'p1_pending',   label: 'Awaiting P1',        stageLabels: ['Contract Signed'] },
-  { key: 'scheduling',   label: 'Scheduling',         stageLabels: ['Payment 1 Verified', 'Tentative Dates Scheduled', 'Tentative Start Called', 'Start Date Confirmed'] },
-  { key: 'in_progress',  label: 'In Progress',         stageLabels: ['Awaiting 2nd Payment', 'In Progress', 'Awaiting Final Payment'] },
-  { key: 'finalizing',   label: 'Finalizing',         stageLabels: ['Paid in Full', 'Completed'] },
+  { key: 'all',            label: 'All',                stageLabels: null },
+  { key: 'pre_contract',   label: 'Pre-Contract',      stageLabels: ['Awaiting Contract', 'Awaiting Customer Signature'] },
+  { key: 'p1_pending',     label: 'Awaiting P1',        stageLabels: ['Contract Signed'] },
+  { key: 'ready_sched',    label: 'Ready to Schedule',  stageLabels: ['Payment 1 Verified'] },
+  { key: 'scheduled',     label: 'Scheduled',          stageLabels: ['Tentative Dates Scheduled', 'Tentative Start Called', 'Start Date Confirmed'] },
+  { key: 'in_construction', label: 'In Construction',  stageLabels: ['Awaiting 2nd Payment', 'In Progress'] },
+  { key: 'finalizing',     label: 'Finalizing',         stageLabels: ['Awaiting Final Payment', 'Paid in Full', 'Completed'] },
 ];
 
 export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], onlineOrderDateByQuote = {}, materialsArrivedByQuote = {}, onQuoteUpdated }) {
