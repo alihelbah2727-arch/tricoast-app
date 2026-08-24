@@ -15,6 +15,7 @@ import {
   Package, CalendarClock, Filter, GitBranch
 } from 'lucide-react';
 import QuickAddDialog from '@/components/calendar/QuickAddDialog';
+import GanttChart from '@/components/scheduling/GanttChart';
 import {
   startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval,
   format, isSameDay, isSameMonth, isToday, addMonths, subMonths,
@@ -78,6 +79,7 @@ export default function MasterCalendar() {
   const [customerFilter, setCustomerFilter] = useState('all');
   const [lateOnly, setLateOnly] = useState(false);
   const [overlapOnly, setOverlapOnly] = useState(false);
+  const [topTab, setTopTab] = useState('calendar');
 
   useQuery({
     queryKey: ['me', 'mastercalendar'],
@@ -435,6 +437,25 @@ export default function MasterCalendar() {
         </div>
       </div>
 
+      {/* Top-level tab toggle */}
+      <div className="inline-flex items-center rounded-md border border-border bg-card overflow-hidden text-xs">
+        {['calendar', 'gantt'].map(t => (
+          <button key={t} onClick={() => setTopTab(t)} className={`px-3 py-1.5 capitalize font-medium ${topTab === t ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/50'}`}>{t === 'gantt' ? 'Gantt' : 'Calendar'}</button>
+        ))}
+      </div>
+
+      {topTab === 'gantt' ? (
+        <Card className="p-4">
+          {isLoading ? (
+            <div className="flex justify-center py-20">
+              <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
+            </div>
+          ) : (
+            <GanttChart quotes={data?.quotes || []} />
+          )}
+        </Card>
+      ) : (
+      <>
       {/* Toolbar: views + search + filters */}
       <div className="flex flex-wrap items-center gap-2">
         <div className="inline-flex items-center rounded-md border border-border bg-card overflow-hidden text-xs">
@@ -823,6 +844,8 @@ export default function MasterCalendar() {
           </p>
         </Card>
       </div>
+      )}
+      </>
       )}
 
       <QuickAddDialog
