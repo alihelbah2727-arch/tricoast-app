@@ -14,6 +14,7 @@ import POTracking from './POTracking';
 import InvoiceReconciliation from './InvoiceReconciliation';
 import SoldQuotesList from '@/components/purchasing/SoldQuotesList';
 import PurchasingActionItems from '@/components/purchasing/PurchasingActionItems';
+import NewAddOnAlertBanner from '@/components/purchasing/NewAddOnAlertBanner';
 import DailyBriefingSummary from '@/components/purchasing/DailyBriefingSummary';
 import PurchasingChecklist from '@/components/purchasing/PurchasingChecklist';
 import MaterialReturns from '@/components/purchasing/MaterialReturns';
@@ -68,6 +69,9 @@ export default function PurchasingDashboard() {
           </div>
         )}
       </div>
+
+      {/* New Add-on / AFS alert */}
+      <NewAddOnAlertBanner />
 
       {/* Daily Briefing */}
       <DailyBriefingSummary />

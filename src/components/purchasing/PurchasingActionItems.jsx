@@ -10,8 +10,8 @@ import {
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { computeEditedSoldQuotes } from '@/lib/editedSoldQuotes';
-import { getAddOnType } from '@/lib/quoteUtils';
-import { format as fmtDate, parseISO as fmtParseISO } from 'date-fns';
+import { getAddOnType, ADD_ON_TYPE_BADGES } from '@/lib/quoteUtils';
+import { format as fmtDate, parseISO as fmtParseISO, differenceInDays as fmtDiffDays } from 'date-fns';
 
 const isMaterialComplete = (m) =>
   m.material && m.material.trim() !== '' &&
@@ -165,15 +165,19 @@ export default function PurchasingActionItems({ onTabChange }) {
     [quotes, materialLogs]
   );
 
-  // 7. New Add-on / AFS quotes with no materials set up yet
+  // 7. Newly created Add-on / AFS quotes (created within last 7 days)
   const newAddOnQuotes = useMemo(() => {
-    return quotes.filter(q => {
-      const addOnType = getAddOnType(q);
-      if (!addOnType) return false;
-      const mats = materialsByQuote[q.id] || [];
-      return mats.length === 0;
-    });
-  }, [quotes, materialsByQuote]);
+    const now = new Date();
+    return quotes
+      .filter(q => {
+        const t = getAddOnType(q);
+        if (!t || t === 'credit') return false;
+        if (!q.created_date) return false;
+        const days = fmtDiffDays(now, fmtParseISO(q.created_date));
+        return days >= 0 && days <= 7;
+      })
+      .sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
+  }, [quotes]);
 
   const markArrived = async (orderId) => {
     setMarkingArrived(orderId);
@@ -263,19 +267,25 @@ export default function PurchasingActionItems({ onTabChange }) {
     })),
     ...newAddOnQuotes.map(q => {
       const addOnType = getAddOnType(q);
-      const typeLabel = addOnType === 'afs' ? 'AFS' : addOnType === 'credit' ? 'Credit (CR)' : 'Add-on (A+)';
+      const cfg = ADD_ON_TYPE_BADGES[addOnType] || {};
+      const typeLabel = cfg.label || (addOnType === 'afs' ? 'AFS' : 'Add-on (A+)');
+      // primary add-on badge in the row
+      const primaryAction = {
+        label: 'Review',
+        icon: ArrowRight,
+        to: `/quote/${q.id}`,
+        className: 'bg-orange-50 text-orange-700 hover:bg-orange-100',
+      };
       return {
         id: `new-addon-${q.id}`,
         icon: Sparkles,
         iconBg: 'bg-orange-50',
         iconColor: 'text-orange-600',
         label: `New ${typeLabel} — ${q.customer_name}`,
-        sub: `No materials set up yet · ${q.quote_number}`,
-        badge: 'NEW',
+        sub: `Created ${q.created_date ? fmtDate(fmtParseISO(q.created_date), 'MMM d') : 'recently'} · ${q.quote_number}`,
+        badge: `${typeLabel} · NEW`,
         badgeColor: 'bg-orange-100 text-orange-700',
-        actions: [
-          { label: 'Set Up Materials', icon: ArrowRight, to: `/quote/${q.id}`, className: 'bg-orange-50 text-orange-700 hover:bg-orange-100' },
-        ],
+        actions: [primaryAction],
       };
     }),
   ];
