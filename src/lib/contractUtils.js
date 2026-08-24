@@ -652,30 +652,83 @@ export const buildAlbertaContractHTML = (quote, services, materials, signatureDa
     return desc.replace(/\n/g, '<br/>');
   };
 
-  // Group services by type for description
-  const grouped = {};
-  validServices.forEach(s => {
-    const key = s.service_type || s.category || 'Services';
-    if (!grouped[key]) grouped[key] = [];
-    grouped[key].push(s);
-  });
-  const serviceDescHtml = Object.keys(grouped).map(scope => {
-    const items = grouped[scope];
-    return `<div style="font-weight:700;font-size:11px;margin:8px 0 3px 0;text-transform:uppercase;">${scope}</div><ul style="margin:0 0 8px 0;padding-left:18px;list-style-type:disc;">${items.map(s => `<li style="margin-bottom:2px;font-size:10px;">${formatDescForHTML(getDesc(s)) || s.line_item_name}</li>`).join('')}</ul>`;
-  }).join('');
+  // Group services by type for description (merged quotes group by renovation type first)
+  const isMergedAlberta = sourceQuotes && sourceQuotes.length > 0;
+  let serviceDescHtml;
+  if (isMergedAlberta) {
+    const renoGroups = {};
+    validServices.forEach(s => {
+      const key = s.source_renovation_type || quote.renovation_type || 'Services';
+      if (!renoGroups[key]) renoGroups[key] = [];
+      renoGroups[key].push(s);
+    });
+    serviceDescHtml = Object.entries(renoGroups).map(([renoType, items]) => {
+      const sortedItems = [...items].sort((a, b) => {
+        const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
+        const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
+        return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
+      });
+      const subGrouped = {};
+      sortedItems.forEach(s => {
+        const key = s.service_type || s.category || 'Services';
+        if (!subGrouped[key]) subGrouped[key] = [];
+        subGrouped[key].push(s);
+      });
+      const innerHtml = [...new Set([...CONSTRUCTION_ORDER, ...Object.keys(subGrouped)])]
+        .filter(key => subGrouped[key])
+        .map(scope => `<div style="font-weight:700;font-size:11px;margin:8px 0 3px 0;text-transform:uppercase;">${scope}</div><ul style="margin:0 0 8px 0;padding-left:18px;list-style-type:disc;">${subGrouped[scope].map(s => `<li style="margin-bottom:2px;font-size:10px;">${formatDescForHTML(getDesc(s)) || s.line_item_name}</li>`).join('')}</ul>`)
+        .join('');
+      return `<div style="font-weight:800;font-size:12px;margin:12px 0 4px 0;padding:4px 8px;background:#f0f0f0;border-left:4px solid #F26522;">${renoType.toUpperCase()}</div>${innerHtml}`;
+    }).join('');
+  } else {
+    const grouped = {};
+    validServices.forEach(s => {
+      const key = s.service_type || s.category || 'Services';
+      if (!grouped[key]) grouped[key] = [];
+      grouped[key].push(s);
+    });
+    serviceDescHtml = Object.keys(grouped).map(scope => {
+      const items = grouped[scope];
+      return `<div style="font-weight:700;font-size:11px;margin:8px 0 3px 0;text-transform:uppercase;">${scope}</div><ul style="margin:0 0 8px 0;padding-left:18px;list-style-type:disc;">${items.map(s => `<li style="margin-bottom:2px;font-size:10px;">${formatDescForHTML(getDesc(s)) || s.line_item_name}</li>`).join('')}</ul>`;
+    }).join('');
+  }
 
-  // Material rows for page 3
-  const materialRowsHtml = validMaterials.map((m, i) => {
-    const qty = m.quantity || 1;
-    const allowance = m.material_allowance || 0;
-    return `<tr style="background:${i%2===0?'white':'#fafafa'}">
-      <td style="border:1px solid #999;padding:3px 5px;text-align:center;">${qty}</td>
-      <td style="border:1px solid #999;padding:3px 5px;font-family:monospace;font-size:10px;">${m.sku||''}</td>
-      <td style="border:1px solid #999;padding:3px 5px;">${m.material}</td>
-      <td style="border:1px solid #999;padding:3px 5px;">${m.description||''}</td>
-      <td style="border:1px solid #999;padding:3px 5px;text-align:right;">${formatCurrency(allowance*qty)}</td>
-    </tr>`;
-  }).join('');
+  // Material rows for page 3 (merged quotes group by renovation type)
+  let materialRowsHtml;
+  if (isMergedAlberta && validMaterials.some(m => m.source_renovation_type)) {
+    const matRenoGroups = {};
+    validMaterials.forEach(m => {
+      const key = m.source_renovation_type || quote.renovation_type || 'Materials';
+      if (!matRenoGroups[key]) matRenoGroups[key] = [];
+      matRenoGroups[key].push(m);
+    });
+    materialRowsHtml = Object.entries(matRenoGroups).map(([renoType, items]) =>
+      `<tr><td colspan="5" style="background:#f0f0f0;font-weight:bold;border-left:3px solid #F26522;padding-left:6px;">${renoType}</td></tr>` +
+      items.map((m, i) => {
+        const qty = m.quantity || 1;
+        const allowance = m.material_allowance || 0;
+        return `<tr style="background:${i%2===0?'white':'#fafafa'}">
+          <td style="border:1px solid #999;padding:3px 5px;text-align:center;">${qty}</td>
+          <td style="border:1px solid #999;padding:3px 5px;font-family:monospace;font-size:10px;">${m.sku||''}</td>
+          <td style="border:1px solid #999;padding:3px 5px;">${m.material}</td>
+          <td style="border:1px solid #999;padding:3px 5px;">${m.description||''}</td>
+          <td style="border:1px solid #999;padding:3px 5px;text-align:right;">${formatCurrency(allowance*qty)}</td>
+        </tr>`;
+      }).join('')
+    ).join('');
+  } else {
+    materialRowsHtml = validMaterials.map((m, i) => {
+      const qty = m.quantity || 1;
+      const allowance = m.material_allowance || 0;
+      return `<tr style="background:${i%2===0?'white':'#fafafa'}">
+        <td style="border:1px solid #999;padding:3px 5px;text-align:center;">${qty}</td>
+        <td style="border:1px solid #999;padding:3px 5px;font-family:monospace;font-size:10px;">${m.sku||''}</td>
+        <td style="border:1px solid #999;padding:3px 5px;">${m.material}</td>
+        <td style="border:1px solid #999;padding:3px 5px;">${m.description||''}</td>
+        <td style="border:1px solid #999;padding:3px 5px;text-align:right;">${formatCurrency(allowance*qty)}</td>
+      </tr>`;
+    }).join('');
+  }
 
   const hdHeader = () => `
     <table style="width:100%;border-collapse:collapse;margin-bottom:10px;">
@@ -1036,25 +1089,68 @@ export const buildBCContractHTML = (quote, services, materials, signatureData = 
     return desc.replace(/\n/g, '<br/>');
   };
 
-  // Scope of work — description of services to be performed (with amount)
-  const scopeRowsHtml = validServices.map(s => {
-    const d = getDesc(s);
-    const label = d && d !== s.line_item_name ? formatDescForHTML(d) : s.line_item_name;
-    return `<tr><td style="border:1px solid #999;padding:4px 6px;font-size:10px;">${label}</td><td style="border:1px solid #999;padding:4px 6px;text-align:right;font-size:10px;width:110px;">${formatCurrency(s.total_price || (s.unit_price || 0) * (s.quantity || 1))}</td></tr>`;
-  }).join('');
+  // Scope of work — description of services to be performed (merged quotes group by renovation type)
+  const isMergedBC = sourceQuotes && sourceQuotes.length > 0;
+  let scopeRowsHtml;
+  if (isMergedBC) {
+    const renoGroups = {};
+    validServices.forEach(s => {
+      const key = s.source_renovation_type || quote.renovation_type || 'Services';
+      if (!renoGroups[key]) renoGroups[key] = [];
+      renoGroups[key].push(s);
+    });
+    scopeRowsHtml = Object.entries(renoGroups).map(([renoType, items]) =>
+      `<tr><td colspan="2" style="background:#f0f0f0;font-weight:800;font-size:11px;border-left:3px solid #F26522;padding-left:6px;">${renoType.toUpperCase()}</td></tr>` +
+      items.map(s => {
+        const d = getDesc(s);
+        const label = d && d !== s.line_item_name ? formatDescForHTML(d) : s.line_item_name;
+        return `<tr><td style="border:1px solid #999;padding:4px 6px;font-size:10px;">${label}</td><td style="border:1px solid #999;padding:4px 6px;text-align:right;font-size:10px;width:110px;">${formatCurrency(s.total_price || (s.unit_price || 0) * (s.quantity || 1))}</td></tr>`;
+      }).join('')
+    ).join('');
+  } else {
+    scopeRowsHtml = validServices.map(s => {
+      const d = getDesc(s);
+      const label = d && d !== s.line_item_name ? formatDescForHTML(d) : s.line_item_name;
+      return `<tr><td style="border:1px solid #999;padding:4px 6px;font-size:10px;">${label}</td><td style="border:1px solid #999;padding:4px 6px;text-align:right;font-size:10px;width:110px;">${formatCurrency(s.total_price || (s.unit_price || 0) * (s.quantity || 1))}</td></tr>`;
+    }).join('');
+  }
 
-  // List of purchased products (materials)
-  const materialRowsHtml = validMaterials.map((m, i) => {
-    const qty = m.quantity || 1;
-    const unitPrice = m.unit_price || 0;
-    const allowance = m.material_allowance || 0;
-    const priceValue = unitPrice > 0 ? unitPrice * qty : allowance * qty;
-    return `<tr style="background:${i % 2 === 0 ? 'white' : '#fafafa'}">
-      <td style="border:1px solid #999;padding:3px 5px;font-family:monospace;font-size:10px;">${m.sku || ''}</td>
-      <td style="border:1px solid #999;padding:3px 5px;font-size:10px;">${m.material}${m.description ? '<br/><span style="color:#666;font-size:9px;">' + m.description + '</span>' : ''}</td>
-      <td style="border:1px solid #999;padding:3px 5px;text-align:right;font-size:10px;">${formatCurrency(priceValue)}</td>
-    </tr>`;
-  }).join('');
+  // List of purchased products (materials) — merged quotes group by renovation type
+  let materialRowsHtml;
+  if (isMergedBC && validMaterials.some(m => m.source_renovation_type)) {
+    const matRenoGroups = {};
+    validMaterials.forEach(m => {
+      const key = m.source_renovation_type || quote.renovation_type || 'Materials';
+      if (!matRenoGroups[key]) matRenoGroups[key] = [];
+      matRenoGroups[key].push(m);
+    });
+    materialRowsHtml = Object.entries(matRenoGroups).map(([renoType, items]) =>
+      `<tr><td colspan="3" style="background:#f0f0f0;font-weight:800;font-size:11px;border-left:3px solid #F26522;padding-left:6px;">${renoType.toUpperCase()}</td></tr>` +
+      items.map((m, i) => {
+        const qty = m.quantity || 1;
+        const unitPrice = m.unit_price || 0;
+        const allowance = m.material_allowance || 0;
+        const priceValue = unitPrice > 0 ? unitPrice * qty : allowance * qty;
+        return `<tr style="background:${i % 2 === 0 ? 'white' : '#fafafa'}">
+          <td style="border:1px solid #999;padding:3px 5px;font-family:monospace;font-size:10px;">${m.sku || ''}</td>
+          <td style="border:1px solid #999;padding:3px 5px;font-size:10px;">${m.material}${m.description ? '<br/><span style="color:#666;font-size:9px;">' + m.description + '</span>' : ''}</td>
+          <td style="border:1px solid #999;padding:3px 5px;text-align:right;font-size:10px;">${formatCurrency(priceValue)}</td>
+        </tr>`;
+      }).join('')
+    ).join('');
+  } else {
+    materialRowsHtml = validMaterials.map((m, i) => {
+      const qty = m.quantity || 1;
+      const unitPrice = m.unit_price || 0;
+      const allowance = m.material_allowance || 0;
+      const priceValue = unitPrice > 0 ? unitPrice * qty : allowance * qty;
+      return `<tr style="background:${i % 2 === 0 ? 'white' : '#fafafa'}">
+        <td style="border:1px solid #999;padding:3px 5px;font-family:monospace;font-size:10px;">${m.sku || ''}</td>
+        <td style="border:1px solid #999;padding:3px 5px;font-size:10px;">${m.material}${m.description ? '<br/><span style="color:#666;font-size:9px;">' + m.description + '</span>' : ''}</td>
+        <td style="border:1px solid #999;padding:3px 5px;text-align:right;font-size:10px;">${formatCurrency(priceValue)}</td>
+      </tr>`;
+    }).join('');
+  }
 
   const hdHeader = (pageLabel) => `
     <table style="width:100%;border-collapse:collapse;margin-bottom:10px;">
@@ -1316,19 +1412,48 @@ if (addressParts.length >= 4) {
   }
 }
 
-// Description of Work — services + materials
+// Description of Work — services + materials (merged quotes group by renovation type)
 const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
-const workLines = [];
-validServices.forEach(s => {
-  const d = getDesc(s);
-  const itemLines = d.split('\n').map(l => l.replace(/^[-•]\s*/, '').trim()).filter(Boolean);
-  workLines.push(`• ${s.line_item_name}${itemLines.length ? ': ' + itemLines.join('; ') : ''}`);
-});
-validMaterials.forEach(m => {
-  const qty = m.quantity || 1;
-  workLines.push(`• ${qty}x ${m.material}${m.sku ? ` (${m.sku})` : ''}${m.description ? ' — ' + m.description : ''}`);
-});
-const descriptionOfWork = workLines.join('\n') || 'To be confirmed.';
+const hasMergedSources = validServices.some(s => s.source_renovation_type) || validMaterials.some(m => m.source_renovation_type);
+let descriptionOfWork;
+if (hasMergedSources) {
+  const renoGroups = {};
+  validServices.forEach(s => {
+    const key = s.source_renovation_type || quote.renovation_type || 'Services';
+    if (!renoGroups[key]) renoGroups[key] = { services: [], materials: [] };
+    renoGroups[key].services.push(s);
+  });
+  validMaterials.forEach(m => {
+    const key = m.source_renovation_type || quote.renovation_type || 'Materials';
+    if (!renoGroups[key]) renoGroups[key] = { services: [], materials: [] };
+    renoGroups[key].materials.push(m);
+  });
+  descriptionOfWork = Object.entries(renoGroups).map(([renoType, group]) => {
+    const lines = [];
+    group.services.forEach(s => {
+      const d = getDesc(s);
+      const itemLines = d.split('\n').map(l => l.replace(/^[-•]\s*/, '').trim()).filter(Boolean);
+      lines.push(`• ${s.line_item_name}${itemLines.length ? ': ' + itemLines.join('; ') : ''}`);
+    });
+    group.materials.forEach(m => {
+      const qty = m.quantity || 1;
+      lines.push(`• ${qty}x ${m.material}${m.sku ? ` (${m.sku})` : ''}${m.description ? ' — ' + m.description : ''}`);
+    });
+    return `【${renoType}】\n${lines.join('\n')}`;
+  }).join('\n\n') || 'To be confirmed.';
+} else {
+  const workLines = [];
+  validServices.forEach(s => {
+    const d = getDesc(s);
+    const itemLines = d.split('\n').map(l => l.replace(/^[-•]\s*/, '').trim()).filter(Boolean);
+    workLines.push(`• ${s.line_item_name}${itemLines.length ? ': ' + itemLines.join('; ') : ''}`);
+  });
+  validMaterials.forEach(m => {
+    const qty = m.quantity || 1;
+    workLines.push(`• ${qty}x ${m.material}${m.sku ? ` (${m.sku})` : ''}${m.description ? ' — ' + m.description : ''}`);
+  });
+  descriptionOfWork = workLines.join('\n') || 'To be confirmed.';
+}
 const projectDescription = quote.renovation_type || 'Renovation project';
 
 const customerSig = signatureData?.signatureDataUrl || quote.customer_signature || '';
