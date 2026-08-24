@@ -989,9 +989,13 @@ export default function MaterialOrders() {
         const matchStore = filterStore === 'All' || q.store_name === filterStore;
         const matchDistrict = filterDistrict === 'All' || q.district === filterDistrict;
         const matchRep = filterSalesRep === 'All' || q.sales_rep_name === filterSalesRep;
+        const quoteAddOnType = getAddOnType(q);
         const matchAddOn = filterAddOn === 'All' ||
-          (filterAddOn === 'add_on' && !!getAddOnType(q)) ||
-          (filterAddOn === 'standard' && !getAddOnType(q));
+          (filterAddOn === 'standard' && !quoteAddOnType) ||
+          (filterAddOn === 'add_on' && !!quoteAddOnType) ||
+          (filterAddOn === 'afs' && quoteAddOnType === 'afs') ||
+          (filterAddOn === 'credit' && quoteAddOnType === 'credit') ||
+          (filterAddOn === 'addon' && quoteAddOnType === 'addon');
 
         // Online order status filter — quote must have at least one matching item
         const mats = groupedMaterials[q.id] || [];
@@ -1348,7 +1352,10 @@ export default function MaterialOrders() {
             <SelectContent>
               <SelectItem value="All">All Job Types</SelectItem>
               <SelectItem value="standard">Standard Jobs</SelectItem>
-              <SelectItem value="add_on">Add-on Only</SelectItem>
+              <SelectItem value="add_on">All Add-ons</SelectItem>
+              <SelectItem value="afs">AFS Only</SelectItem>
+              <SelectItem value="credit">Credit (CR) Only</SelectItem>
+              <SelectItem value="addon">Add-on (A+) Only</SelectItem>
             </SelectContent>
           </Select>
           <Button onClick={exportCSV} variant="outline" className="gap-2"><Download className="w-4 h-4" /> Export CSV</Button>
