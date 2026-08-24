@@ -448,10 +448,10 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
         {!isSalesRep && <Checkbox checked={selected} onCheckedChange={onSelect} />}
         <div className="flex flex-1 flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
           <span className="text-sm font-semibold truncate">{quote.customer_name}</span>
-          <Link to={`/quote/${quote.id}`} className="text-xs text-muted-foreground hover:text-primary transition-colors font-mono shrink-0 flex items-center gap-1.5">
+          <Link to={`/quote/${quote.id}`} className="text-xs text-muted-foreground hover:text-primary transition-colors font-mono shrink-0">
             {quote.quote_number}
-            <AddOnTypeBadge quote={quote} />
           </Link>
+          <AddOnTypeBadge quote={quote} />
           {quote.lead_id && <span className="text-xs text-muted-foreground hidden sm:inline">Lead #{quote.lead_id.slice(-6)}</span>}
           {quote.store_name && <span className="text-xs text-muted-foreground hidden sm:inline">{quote.store_name}{quote.store_number ? ` #${quote.store_number}` : ''}</span>}
           {quote.renovation_type && <span className="text-xs bg-muted px-2 py-0.5 rounded hidden md:inline">{quote.renovation_type}</span>}
