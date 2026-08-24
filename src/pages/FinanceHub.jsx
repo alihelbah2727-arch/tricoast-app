@@ -13,7 +13,6 @@ import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import FinanceSmartSummary from '@/components/finance/FinanceSmartSummary';
 import FinancePulseMetrics from '@/components/finance/FinancePulseMetrics';
-import RegionalRevenueChart from '@/components/finance/RegionalRevenueChart';
 import FinanceActionsActivity from '@/components/finance/FinanceActionsActivity';
 import POAuditReport from '@/components/finance/POAuditReport';
 import CreditsAppliedReport, { useCreditsApplied } from '@/components/finance/CreditsAppliedReport';
@@ -209,8 +208,6 @@ function OverviewTab({ unsignedCount, nonCompliantCount, overdueCount }) {
 
       {/* Activity & Actions side by side */}
       <FinanceActionsActivity />
-
-      <RegionalRevenueChart />
     </div>
   );
 }

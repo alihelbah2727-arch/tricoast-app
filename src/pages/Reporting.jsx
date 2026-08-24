@@ -23,6 +23,7 @@ import ProfitMarginTrendChart from '@/components/reporting/ProfitMarginTrendChar
 import QuoteComparisonAnalytics from '@/components/reporting/CompetingQuoteAnalyticsPanel.jsx';
 import MaterialCostBalanceWidget from '@/components/materialorders/MaterialCostBalanceWidget';
 import DisposalFeeReport from '@/components/reporting/DisposalFeeReport';
+import RegionalRevenueChart from '@/components/finance/RegionalRevenueChart';
 
 const STATUS_COLORS = {
   'New': '#64748b',
@@ -630,6 +631,8 @@ export default function Reporting() {
 
           <CostBreakdownCard soldQuotes={soldQuotes} allServiceLines={allServiceLines} combinedRows={combinedRows} />
         </div>
+
+        <RegionalRevenueChart />
 
         <Card className="p-6">
           <div className="flex flex-col sm:flex-row sm:items-end gap-3 mb-5">
