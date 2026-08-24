@@ -139,6 +139,9 @@ function OverviewTab({ unsignedCount, nonCompliantCount, overdueCount }) {
 
   return (
     <div className="space-y-6">
+      {/* AI Finance Briefing — auto-generates on load */}
+      <FinanceSmartSummary />
+
       {/* Priority Attention Banner */}
       {totalAlerts > 0 && (
         <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-4">
@@ -206,9 +209,6 @@ function OverviewTab({ unsignedCount, nonCompliantCount, overdueCount }) {
 
       {/* Activity & Actions side by side */}
       <FinanceActionsActivity />
-
-      {/* AI Briefing — secondary, collapsed by default context */}
-      <FinanceSmartSummary />
 
       <RegionalRevenueChart />
     </div>

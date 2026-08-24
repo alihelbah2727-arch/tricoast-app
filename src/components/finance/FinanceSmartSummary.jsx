@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { Card } from '@/components/ui/card';
@@ -10,28 +10,27 @@ export default function FinanceSmartSummary() {
   const [loading, setLoading] = useState(false);
   const [generated, setGenerated] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const autoStartedRef = useRef(false);
 
-  const { data: soldQuotes = [] } = useQuery({
+  const { data: soldQuotes = [], isSuccess: soldOk } = useQuery({
     queryKey: ['smart-summary-sold'],
     queryFn: () => base44.entities.Quote.filter({ status: 'Sold' }, '-created_date', 500),
   });
 
-  const { data: paidQuotes = [] } = useQuery({
+  const { data: paidQuotes = [], isSuccess: paidOk } = useQuery({
     queryKey: ['smart-summary-paid'],
     queryFn: () => base44.entities.Quote.filter({ status: 'Sold Paid in Full' }, '-created_date', 200),
   });
 
-  const { data: restrictedInstallers = [] } = useQuery({
+  const { data: restrictedInstallers = [], isSuccess: restrictedOk } = useQuery({
     queryKey: ['smart-summary-restricted'],
     queryFn: () => base44.entities.Installer.filter({ is_restricted: true }),
   });
 
-  const { data: expiredCreds = [] } = useQuery({
+  const { data: expiredCreds = [], isSuccess: expiredOk } = useQuery({
     queryKey: ['smart-summary-expired-creds'],
     queryFn: () => base44.entities.VendorCredential.filter({ status: 'Expired' }),
   });
-
-
 
   const generateSummary = async () => {
     setLoading(true);
@@ -78,6 +77,16 @@ Write a concise executive-style financial briefing (3–5 sentences). Highlight 
     setGenerated(true);
     setLoading(false);
   };
+
+  // Auto-generate the briefing once all underlying data has loaded.
+  useEffect(() => {
+    if (autoStartedRef.current) return;
+    if (soldOk && paidOk && restrictedOk && expiredOk) {
+      autoStartedRef.current = true;
+      generateSummary();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [soldOk, paidOk, restrictedOk, expiredOk]);
 
   return (
     <Card className="mb-6 overflow-hidden border-primary/20">
