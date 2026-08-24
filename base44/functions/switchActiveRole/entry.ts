@@ -23,7 +23,14 @@ export default async function(req: Request): Promise<Response> {
       return Response.json({ error: 'You are not allowed to switch to that role' }, { status: 403 });
     }
 
-    const updated = await base44.asServiceRole.entities.User.update(user.id, { role });
+    // Add the user's current (previous) role to available_roles so they can always
+    // switch back. Without this, a consultant who switches to admin loses the
+    // consultant option from available_roles and can never switch back.
+    const updatedAvailableRoles = Array.from(new Set([...availableRoles, user.role]));
+    const updated = await base44.asServiceRole.entities.User.update(user.id, {
+      role,
+      available_roles: updatedAvailableRoles,
+    });
 
     return Response.json({ success: true, role: (updated && updated.role) ? updated.role : role });
   } catch (error) {
