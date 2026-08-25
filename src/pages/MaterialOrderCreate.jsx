@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
@@ -9,8 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Combobox } from '@/components/ui/combobox';
-import { Link } from 'react-router-dom';
-import { ArrowLeft, Plus, Trash2, Loader2, Save, Package, User, ClipboardList, FileText, ExternalLink, Clock, Building2 } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Loader2, Save, Package, User, ClipboardList, FileText, ExternalLink, Clock, Building2, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatCurrency } from '@/lib/quoteUtils';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
@@ -108,6 +107,9 @@ export default function MaterialOrderCreate() {
   const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
   const [validationErrors, setValidationErrors] = useState([]);
+  const [searchParams] = useSearchParams();
+  const prefillQuoteId = searchParams.get('quoteId');
+  const [linkedQuote, setLinkedQuote] = useState(null);
 
   const [deliveryType, setDeliveryType] = useState('Delivery');
 
@@ -125,10 +127,39 @@ export default function MaterialOrderCreate() {
     buzz_code: '',
     notes: '',
     lead_id: '',
+    quote_id: '',
     });
 
     const [selectedLead, setSelectedLead] = useState(null);
     const [selectedRelatedPO, setSelectedRelatedPO] = useState(null);
+
+  // Prefill from a linked quote (used by Purchasing "Set Up Materials" action for new add-ons)
+  useEffect(() => {
+    if (!prefillQuoteId) return;
+    let active = true;
+    (async () => {
+      try {
+        const q = await base44.entities.Quote.get(prefillQuoteId);
+        if (!active) return;
+        setLinkedQuote(q);
+        setPO(p => ({
+          ...p,
+          quote_id: q.id,
+          lead_id: q.lead_id || '',
+          customer_id: q.customer_id || '',
+          customer_name: q.customer_name || '',
+          customer_email: q.customer_email || '',
+          customer_phone: q.customer_phone || '',
+          customer_address: q.customer_address || '',
+          store_number: q.store_number || '',
+          store_name: q.store_name || '',
+        }));
+      } catch {
+        toast.error('Failed to load linked quote');
+      }
+    })();
+    return () => { active = false; };
+  }, [prefillQuoteId]);
 
   const [materials, setMaterials] = useState([]);
 
@@ -237,11 +268,13 @@ export default function MaterialOrderCreate() {
       const poId = await createMutation.mutateAsync(poData);
 
       const vendorStamp = selectedVendor ? { vendor_id: selectedVendor.id, vendor_name: selectedVendor.name } : {};
+      const quoteLink = po.quote_id ? { quote_id: po.quote_id } : {};
       for (const m of materials) {
         const { _key, ...mData } = m;
         await base44.entities.MaterialLineItem.create({
           ...mData,
           ...vendorStamp,
+          ...quoteLink,
           material_order_id: poId,
         });
       }
@@ -305,6 +338,13 @@ export default function MaterialOrderCreate() {
           <p className="text-sm text-muted-foreground">New standalone material order</p>
         </div>
       </div>
+
+      {linkedQuote && (
+        <div className="flex items-center gap-2 px-4 py-2.5 rounded-lg border border-orange-200 bg-orange-50 text-orange-800 text-xs">
+          <Sparkles className="w-3.5 h-3.5 shrink-0" />
+          <span>Setting up materials for <strong className="font-semibold">{linkedQuote.quote_number || 'Add-on'}</strong> — {linkedQuote.customer_name}. Saving will link this PO and its line items back to the quote.</span>
+        </div>
+      )}
 
       <ValidationErrorBanner errors={validationErrors} onDismiss={() => setValidationErrors([])} />
 

@@ -276,7 +276,7 @@ export default function PurchasingActionItems({ onTabChange }) {
       badge: 'NEW',
       badgeColor: 'bg-orange-100 text-orange-700',
       actions: [
-        { label: 'Set Up Materials', icon: ArrowRight, to: `/quote/${q.id}`, className: 'bg-orange-50 text-orange-700 hover:bg-orange-100' },
+        { label: 'Set Up Materials', icon: ArrowRight, to: `/material-order-create?quoteId=${q.id}`, className: 'bg-orange-50 text-orange-700 hover:bg-orange-100' },
       ],
     };
   });
