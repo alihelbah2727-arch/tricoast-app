@@ -272,6 +272,8 @@ export default function Approvals() {
           assigned_scopes: approveScopes,
           scope_labour_prices: scopeLabourPrices,
           scope_description: JSON.stringify(scopeDescription),
+          approved_by: user?.full_name || user?.email || '',
+          approved_at: new Date().toISOString(),
         },
       });
       toast({ title: 'Line item approved' });
@@ -287,7 +289,11 @@ export default function Approvals() {
     try {
       await updateMutation.mutateAsync({
         id: line.id,
-        data: { approval_status: 'Rejected' },
+        data: {
+          approval_status: 'Rejected',
+          approved_by: user?.full_name || user?.email || '',
+          approved_at: new Date().toISOString(),
+        },
       });
       toast({ title: 'Line item rejected' });
     } catch {
@@ -476,6 +482,7 @@ export default function Approvals() {
                           <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-32">Sales Rep</th>
                           <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3 w-28">Unit Price</th>
                           <th className="text-center text-xs font-semibold text-muted-foreground px-4 py-3 w-24">Status</th>
+                          <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-32">Approved By</th>
                           <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-28">Date</th>
                           <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-36">Comments</th>
                           <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3 w-40 shrink-0 sticky right-0 bg-muted-50 backdrop-blur z-10 border-l border-border/60">Actions</th>
@@ -499,6 +506,14 @@ export default function Approvals() {
                               <td className="px-4 py-3 text-sm w-32">{repDisplay(qInfo, line)}</td>
                               <td className="px-4 py-3 text-sm text-right font-medium w-28">{formatCurrency(line.unit_price)}</td>
                               <td className="px-4 py-3 text-center w-24"><ApprovalPill status={line.approval_status} /></td>
+                              <td className="px-4 py-3 text-sm w-32">
+                                {(line.approval_status === 'Approved' || line.approval_status === 'Rejected') ? (
+                                  <div>
+                                    <div className="text-xs font-medium truncate">{line.approved_by || '—'}</div>
+                                    {line.approved_at && <div className="text-xs text-muted-foreground">{format(new Date(line.approved_at), 'MMM d')}</div>}
+                                  </div>
+                                ) : '—'}
+                              </td>
                               <td className="px-4 py-3 text-sm text-muted-foreground w-28">
                                  {line.created_date ? format(new Date(line.created_date), 'MMM d, yyyy') : '—'}
                                </td>
@@ -569,6 +584,10 @@ export default function Approvals() {
                           <div>
                             <p className="text-muted-foreground">Date</p>
                             <p className="font-medium">{line.created_date ? format(new Date(line.created_date), 'MMM d') : '—'}</p>
+                          </div>
+                          <div>
+                            <p className="text-muted-foreground">Approved By</p>
+                            <p className="font-medium">{(line.approval_status === 'Approved' || line.approval_status === 'Rejected') ? (line.approved_by || '—') : '—'}</p>
                           </div>
                           </div>
                           <div className="flex items-center gap-1.5 pt-1">
@@ -647,6 +666,9 @@ export default function Approvals() {
                         {review.renovation_type && <div>Renovation: {review.renovation_type}</div>}
                         {review.customer_address && <div>{review.customer_address}</div>}
                         <div>Requested by: {review.requested_by_name || review.requested_by_email} · {review.created_date ? format(new Date(review.created_date), 'MMM d, yyyy h:mm a') : '—'}</div>
+                        {review.status !== 'Pending' && (
+                          <div>Reviewed by: {review.reviewed_by_email || '—'}{review.reviewed_at ? ` · ${format(new Date(review.reviewed_at), 'MMM d, yyyy h:mm a')}` : ''}</div>
+                        )}
                          <div className="flex items-center gap-1.5 mt-1">
                            <span className="text-xs">Admin Notes:</span>
                            <CommentPopover

@@ -70,7 +70,12 @@ export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
     if (!rejectDialog) return;
     updateQuote.mutate({
       id: rejectDialog.id,
-      data: { approval_status: 'rejected', approval_notes: rejectNote },
+      data: {
+        approval_status: 'rejected',
+        approval_notes: rejectNote,
+        approved_by: user?.full_name || user?.email || '',
+        approved_at: new Date().toISOString(),
+      },
     });
     setRejectDialog(null);
     setRejectNote('');
@@ -107,6 +112,7 @@ export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
                       <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Renovation Type</th>
                       <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Requested At</th>
                       <th className="text-center text-xs font-semibold text-muted-foreground px-4 py-3">Status</th>
+                      <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Approved By</th>
                       <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Comments</th>
                       <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3 sticky right-0 bg-muted-50 backdrop-blur z-10 border-l border-border/60">Actions</th>
                     </tr>
@@ -128,6 +134,14 @@ export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
                         </td>
                         <td className="px-4 py-3 text-center">
                           <ApprovalPill status={statusLabel(q.approval_status)} />
+                        </td>
+                        <td className="px-4 py-3 text-sm">
+                          {(q.approval_status === 'approved' || q.approval_status === 'rejected') ? (
+                            <div>
+                              <div className="text-xs font-medium truncate max-w-[140px]">{q.approved_by || '—'}</div>
+                              {q.approved_at && <div className="text-xs text-muted-foreground">{format(new Date(q.approved_at), 'MMM d, yyyy')}</div>}
+                            </div>
+                          ) : '—'}
                         </td>
                         <td className="px-4 py-3 w-16">
                           <CommentPopover
@@ -201,6 +215,13 @@ export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
                   {q.approval_requested_at && (
                     <div className="text-xs text-muted-foreground">
                       {format(new Date(q.approval_requested_at), 'MMM d, yyyy')}
+                    </div>
+                  )}
+                  {(q.approval_status === 'approved' || q.approval_status === 'rejected') && (
+                    <div className="text-xs">
+                      <span className="text-muted-foreground">{q.approval_status === 'approved' ? 'Approved' : 'Rejected'} by: </span>
+                      <span className="font-medium">{q.approved_by || '—'}</span>
+                      {q.approved_at && <span className="text-muted-foreground"> · {format(new Date(q.approved_at), 'MMM d, yyyy')}</span>}
                     </div>
                   )}
                   <div className="flex items-center gap-1.5">
