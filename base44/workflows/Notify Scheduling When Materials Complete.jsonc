@@ -1,6 +1,6 @@
 {
   "name": "Notify Scheduling When Materials Complete",
-  "description": "Triggers when a MaterialLineItem is updated. If all materials for the linked quote have a SKU and unit_price > 0, notifies the scheduling team via in-app notification and email, and sets the quote status to Ready for Scheduling.",
+  "description": "Triggers when a MaterialLineItem is updated. If all materials for the linked quote have a SKU and unit_price > 0, notifies the scheduling team via in-app notification and email, and marks the quote scheduling_ready (the Sold/Sold Paid in Full status is preserved).",
   "trigger": {
     "condition": null,
     "config": {
