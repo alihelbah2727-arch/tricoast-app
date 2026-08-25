@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/use-toast';
-import { Search, CheckCircle2, Circle, ChevronDown, ChevronRight, ExternalLink, PenLine, Undo2 } from 'lucide-react';
+import { Search, CheckCircle2, Circle, ChevronDown, ChevronRight, ExternalLink, PenLine, Undo2, ArrowRight } from 'lucide-react';
 import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
 
 const CHECKLIST_STEPS = [
@@ -27,7 +27,7 @@ function StepBadge({ state }) {
   return <Circle className="w-5 h-5 text-muted-foreground/40 shrink-0" />;
 }
 
-function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, roughMaterialLists, canEdit, onToggleStep }) {
+function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, roughMaterialLists, canEdit, onToggleStep, onStampStep }) {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
 
@@ -108,6 +108,35 @@ function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, ro
     onToggleStep(materialOrder, next);
   };
 
+  // Resolve a concrete action for a step so it's actionable (not just readable):
+  // navigation steps open the PO page where the work happens; stamp steps mark
+  // the PO-level date field directly for purchasing users.
+  const getStepAction = (s) => {
+    if (effective[s.key]) return null;
+    if (!materialOrder?.id) return null;
+    if (s.key === 'p1_verified') return { label: 'View Payments', run: () => navigate('/payment-summary') };
+    if (s.key === 'po_sent' || s.key === 'online_order_placed' || s.key === 'rough_materials') {
+      return { label: s.key === 'po_sent' ? 'Send PO' : 'Open PO', run: () => navigate(`/material-order-edit/${materialOrder.id}`) };
+    }
+    if (!canEdit) return null;
+    const stamp = {
+      quotes_received: 'quotes_received_date',
+      rough_approved: 'rough_materials_approved_date',
+      final_order_sent: 'final_order_sent_date',
+      order_confirmation: 'order_confirmation_received_date',
+      materials_delivered: 'materials_arrived_date',
+    }[s.key];
+    if (!stamp) return null;
+    const labels = {
+      quotes_received: 'Mark Received',
+      rough_approved: 'Mark Approved',
+      final_order_sent: 'Mark Final Sent',
+      order_confirmation: 'Mark Confirmed',
+      materials_delivered: 'Mark Delivered',
+    };
+    return { label: labels[s.key], run: () => onStampStep(materialOrder, stamp) };
+  };
+
   const completedCount = Object.values(effective).filter(Boolean).length;
   const pct = Math.round((completedCount / CHECKLIST_STEPS.length) * 100);
   const allDone = completedCount === CHECKLIST_STEPS.length;
@@ -175,6 +204,7 @@ function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, ro
           <div className="grid gap-2 sm:grid-cols-2">
             {CHECKLIST_STEPS.map(s => {
               const overridden = Object.prototype.hasOwnProperty.call(overrides, s.key);
+              const action = getStepAction(s);
               return (
                 <div
                   key={s.key}
@@ -183,7 +213,7 @@ function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, ro
                   title={canEdit ? 'Click to toggle / override' : undefined}
                 >
                   <StepBadge state={s.key === 'po_sent' ? poSentDisplayState : (effective[s.key] ? 'done' : 'none')} />
-                  <div className="flex-1">
+                  <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <p className={`text-xs font-medium leading-snug ${effective[s.key] ? 'text-foreground' : 'text-muted-foreground'}`}>{s.label}</p>
                       {overridden && (
@@ -208,6 +238,15 @@ function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, ro
                           </p>
                         )}
                       </div>
+                    )}
+                    {action && (
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); action.run(); }}
+                        className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-primary hover:underline"
+                      >
+                        <ArrowRight className="w-3 h-3" /> {action.label}
+                      </button>
                     )}
                   </div>
                 </div>
@@ -255,6 +294,28 @@ export default function PurchasingChecklist() {
     },
     onError: () => toast({ title: 'Could not update checklist', variant: 'destructive' }),
   });
+
+  // Stamps a completion date directly on the linked MaterialOrder when a purchasing
+  // user takes an actionable step (Mark Received / Approved / Final Sent / Confirmed / Delivered).
+  const stampMutation = useMutation({
+    mutationFn: async ({ materialOrder, field, value }) => {
+      await base44.entities.MaterialOrder.update(materialOrder.id, { [field]: value });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['purchasing-checklist-orders'] });
+      queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
+      toast({ title: 'Step marked complete' });
+    },
+    onError: () => toast({ title: 'Could not update step', variant: 'destructive' }),
+  });
+
+  const handleStampStep = (materialOrder, field) => {
+    if (!materialOrder?.id) {
+      toast({ title: 'No material order for this job', description: 'Open the PO page to create one first.', variant: 'destructive' });
+      return;
+    }
+    stampMutation.mutate({ materialOrder, field, value: new Date().toISOString().split('T')[0] });
+  };
 
   const handleToggleStep = (materialOrder, nextOverrides) => {
     if (!materialOrder?.id) {
@@ -459,6 +520,7 @@ export default function PurchasingChecklist() {
               roughMaterialLists={roughMaterialLists}
               canEdit={canEdit}
               onToggleStep={handleToggleStep}
+              onStampStep={handleStampStep}
             />
           ))}
         </div>
