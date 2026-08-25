@@ -624,7 +624,10 @@ function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, s
     const email = sent?.po_sent_to;
     if (email) {
       const v = Object.values(vendorMap).find(v => v.email && v.email.toLowerCase() === email.toLowerCase());
-      return v?.name || '';
+      if (v?.name) return v.name;
+      // Email went to a custom free-text vendor not in the directory — surface
+      // the custom name stamped on the PO (falling back to the address itself).
+      return po.vendor_name || email;
     }
     if (po.vendor_name) return po.vendor_name;
     // Fall back to the vendor tagged on the line items
