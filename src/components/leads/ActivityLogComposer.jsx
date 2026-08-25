@@ -2,10 +2,11 @@ import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { Loader2, PhoneCall, CalendarClock, MessageSquare, Plus, X, ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
+import MentionTextarea from '@/components/quote/MentionTextarea';
+import { useAllUsers } from '@/lib/useAllUsers';
 
 const EMPTY_ACTION = { type: 'phone_call', title: '', notes: '', follow_up_date: '' };
 
@@ -27,6 +28,9 @@ export default function ActivityLogComposer({ lead, currentUser, onLogged, defau
   const [open, setOpen] = useState(defaultOpen);
   const [actionForm, setActionForm] = useState(EMPTY_ACTION);
   const [logging, setLogging] = useState(false);
+  const [mentions, setMentions] = useState([]);
+  const { data: users = [] } = useAllUsers();
+  const mentionUsers = users.map((u) => ({ email: u.email, full_name: u.full_name }));
 
   const handleLog = async () => {
     if (!actionForm.type) return;
@@ -39,7 +43,25 @@ export default function ActivityLogComposer({ lead, currentUser, onLogged, defau
         actor_email: currentUser?.email || '',
         actor_name: currentUser?.full_name || '',
       });
+
+      // Notify the assigned rep + any @mentioned teammates (skips the actor).
+      try {
+        await base44.functions.invoke('notifyLeadActivity', {
+          lead_id: lead.id,
+          actor_email: currentUser?.email || '',
+          actor_name: currentUser?.full_name || '',
+          activity_type: actionForm.type,
+          title: actionForm.title || ACTIVITY_LABELS[actionForm.type],
+          notes: actionForm.notes,
+          mentioned_emails: mentions,
+          is_reply: false,
+        });
+      } catch (notifyErr) {
+        console.warn('notifyLeadActivity failed:', notifyErr?.message || notifyErr);
+      }
+
       setActionForm(EMPTY_ACTION);
+      setMentions([]);
       setOpen(false);
       toast.success('Activity logged');
       onLogged?.();
@@ -111,12 +133,13 @@ export default function ActivityLogComposer({ lead, currentUser, onLogged, defau
 
       <div>
         <Label className="text-xs text-muted-foreground mb-1.5 block">Notes</Label>
-        <Textarea
+        <MentionTextarea
           value={actionForm.notes}
-          onChange={e => setActionForm(p => ({ ...p, notes: e.target.value }))}
-          placeholder="What was discussed? Any important details..."
-          rows={3}
-          className="text-xs"
+          onChange={(e) => setActionForm(p => ({ ...p, notes: e.target.value }))}
+          onMentionsChange={setMentions}
+          users={mentionUsers}
+          placeholder="What was discussed? Use @ to mention a teammate..."
+          className="text-xs min-h-[72px]"
         />
       </div>
 

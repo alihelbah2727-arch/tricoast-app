@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import { Loader2, Send, CornerUpLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatDistanceToNow } from 'date-fns';
 import { parseServerTimestamp } from '@/lib/dateUtils';
+import MentionTextarea from '@/components/quote/MentionTextarea';
+import { useAllUsers } from '@/lib/useAllUsers';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const isRealEmail = (e) => !!e && EMAIL_RE.test(e) && !/^(system|unknown|n\/a)$/i.test(e);
@@ -36,6 +37,9 @@ function fillTemplate(tpl, vars) {
 export default function ActivityReplyComposer({ activity, lead, currentUser, onReplied, onClose }) {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
+  const [extraMentions, setExtraMentions] = useState([]);
+  const { data: users = [] } = useAllUsers();
+  const mentionUsers = users.map((u) => ({ email: u.email, full_name: u.full_name }));
 
   const mentionedEmail = activity?.actor_email;
   const mentionedName = activity?.actor_name || activity?.actor_email || 'System';
@@ -58,41 +62,36 @@ export default function ActivityReplyComposer({ activity, lead, currentUser, onR
       };
       await base44.entities.LeadActivity.create(payload);
 
-      if (canEmail) {
-        const subject = `New reply on lead — ${lead.customer_name || ''}`.trim();
-        const leadUrl = `${window.location.origin}/leads`;
-        const sender = currentUser?.full_name || currentUser?.email || 'A teammate';
-        const esc = (s) => (s || '').replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>').replace(/\n/g, '<br/>');
-        const contextBlock = activity.notes
-          ? `<p style="margin:8px 0 0;font-size:13px;color:#64748b;border-left:3px solid #e2e8f0;padding:8px 12px;background:#f8fafc;border-radius:6px;"><strong style="color:#475569;">${esc(activity.title || 'Original activity')}</strong><br/>${esc(activity.notes)}</p>`
-          : '';
-        const emailBody =
-          `<div style="font-family:Inter,Arial,sans-serif;color:#0f172a;font-size:14px;line-height:1.6;">` +
-          `<p style="margin:0 0 12px;">Hi ${esc(mentionedName)},</p>` +
-          `<p style="margin:0 0 12px;"><strong>${esc(sender)}</strong> replied to your activity on the lead for <strong>${esc(lead.customer_name || 'a customer')}</strong>:</p>` +
-          contextBlock +
-          `<p style="margin:16px 0 8px;font-size:13px;color:#64748b;letter-spacing:.04em;text-transform:uppercase;">Reply</p>` +
-          `<p style="margin:0 0 16px;padding:12px 14px;background:#fff7ed;border-left:3px solid #f97316;border-radius:6px;">${esc(body)}</p>` +
-          `<p style="margin:0;"><a href="${esc(leadUrl)}" style="color:#f97316;font-weight:600;text-decoration:none;">View the lead →</a></p>` +
-          `</div>`;
-        try {
-          await base44.functions.invoke('sendEmail', {
-            to: [mentionedEmail],
-            subject,
-            body: emailBody,
-            from_name: currentUser?.full_name || currentUser?.email || 'Tri Coast OS',
-            sent_by_email: currentUser?.email || '',
-            cc: currentUser?.email ? [currentUser.email] : [],
+      // Fold the original activity creator in with any @mentioned teammates and
+      // let notifyLeadActivity handle the email + in-app notification for everyone
+      // (it excludes the actor / self automatically).
+      const recipientEmails = Array.from(new Set([
+        ...(canEmail ? [mentionedEmail] : []),
+        ...extraMentions,
+      ].filter((e) => isRealEmail(e) && e !== currentUser?.email)));
+
+      try {
+        if (recipientEmails.length) {
+          await base44.functions.invoke('notifyLeadActivity', {
+            lead_id: lead.id,
+            actor_email: currentUser?.email || '',
+            actor_name: currentUser?.full_name || '',
+            activity_type: 'note',
+            title: payload.title,
+            notes: body,
+            mentioned_emails: recipientEmails,
+            is_reply: true,
+            reply_to_name: mentionedName,
           });
-        } catch (emailErr) {
-          // Non-fatal: the note still saved; surface a soft warning.
-          console.warn('Activity reply email failed:', emailErr?.message || emailErr);
-          toast.warning('Reply saved — email notification could not be sent.');
         }
+      } catch (notifyErr) {
+        console.warn('notifyLeadActivity failed:', notifyErr?.message || notifyErr);
+        toast.warning('Reply saved — notification could not be sent.');
       }
 
       toast.success('Reply added');
       setText('');
+      setExtraMentions([]);
       onReplied?.();
       onClose?.();
     } catch (err) {
@@ -113,13 +112,13 @@ export default function ActivityReplyComposer({ activity, lead, currentUser, onR
           )}
         </span>
       </div>
-      <Textarea
+      <MentionTextarea
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder={`Write a note to ${mentionedName}...`}
-        rows={2}
-        className="text-xs resize-none"
-        autoFocus
+        onMentionsChange={setExtraMentions}
+        users={mentionUsers}
+        placeholder={`Reply to ${mentionedName} — use @ to mention a teammate...`}
+        className="text-xs min-h-[64px] resize-none"
         onKeyDown={(e) => {
           if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) handleSend();
         }}
