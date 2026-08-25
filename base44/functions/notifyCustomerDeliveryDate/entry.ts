@@ -30,6 +30,24 @@ export default async function(req) {
     const startDateText = quote.job_start_date ? formatDate(quote.job_start_date) : 'Not yet set';
     const orderMaterialsBy = quote.job_start_date ? subtractDays(quote.job_start_date, 3) : 'TBD once start date set';
 
+    // Sync the customer delivery date onto all material orders linked to this quote
+    // so the Purchasing hub's "Expected" delivery date is populated automatically.
+    let syncedOrders = 0;
+    try {
+      const linkedOrders = await base44.asServiceRole.entities.MaterialOrder.filter({ quote_id: quoteId });
+      if (linkedOrders && linkedOrders.length) {
+        const toUpdate = linkedOrders.filter(o => (o.delivery_date || '') !== deliveryDate);
+        if (toUpdate.length) {
+          await base44.asServiceRole.entities.MaterialOrder.bulkUpdate(
+            toUpdate.map(o => ({ id: o.id, delivery_date: deliveryDate }))
+          );
+          syncedOrders = toUpdate.length;
+        }
+      }
+    } catch (syncErr) {
+      console.error('notifyCustomerDeliveryDate: material order sync failed:', syncErr);
+    }
+
     const [poOrderers, admins] = await Promise.all([
       base44.asServiceRole.entities.User.filter({ role: 'po_orderer' }),
       base44.asServiceRole.entities.User.filter({ role: 'admin' }),
@@ -98,6 +116,7 @@ export default async function(req) {
       success: true,
       message: `Purchasing notified of customer delivery date (${deliveryFormatted}) — ${recipients.length} recipient(s).`,
       notified: recipients.length,
+      syncedMaterialOrders: syncedOrders,
     });
   } catch (error) {
     console.error('notifyCustomerDeliveryDate error:', error);
