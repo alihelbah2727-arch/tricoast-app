@@ -5,6 +5,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
+import { Input } from '@/components/ui/input';
 import {
   Bell,
   Save,
@@ -24,6 +25,7 @@ import {
   BellRing,
   FlaskConical,
   Loader2,
+  Search,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -433,6 +435,7 @@ export default function NotificationRulesSettings() {
   const [bulkRole, setBulkRole] = useState('finance');
   const [userEmail, setUserEmail] = useState('');
   const [testing, setTesting] = useState(() => new Set());
+  const [searchQuery, setSearchQuery] = useState('');
 
   const { data: savedRules = [], isLoading } = useQuery({
     queryKey: ['notificationRules'],
@@ -586,15 +589,25 @@ export default function NotificationRulesSettings() {
     });
   };
 
+  const filteredRules = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return localRules;
+    return localRules.filter(r =>
+      r.label?.toLowerCase().includes(q) ||
+      r.description?.toLowerCase().includes(q) ||
+      r.notification_key?.toLowerCase().includes(q)
+    );
+  }, [localRules, searchQuery]);
+
   const grouped = useMemo(() => {
     const map = {};
     for (const cat of CATEGORY_ORDER) map[cat.name] = [];
-    for (const rule of localRules) {
+    for (const rule of filteredRules) {
       const cat = CATEGORY_BY_KEY[rule.notification_key];
       if (cat && map[cat]) map[cat].push(rule);
     }
     return map;
-  }, [localRules]);
+  }, [filteredRules]);
 
   if (isLoading) {
     return (
@@ -627,6 +640,16 @@ export default function NotificationRulesSettings() {
             {saveMutation.isPending ? 'Saving…' : 'Save Changes'}
           </Button>
         </div>
+      </div>
+
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <Input
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search notifications by name or description..."
+          className="pl-9 h-9"
+        />
       </div>
 
       {/* Bulk role edit */}
