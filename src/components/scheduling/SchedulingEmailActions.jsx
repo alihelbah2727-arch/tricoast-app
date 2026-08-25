@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Mail, Loader2, ChevronDown, CheckCircle2, Circle, StickyNote, X, Plus, Lock, Send, UserCheck, Eye, EyeOff, FileText, HardHat } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import {
@@ -120,6 +121,9 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
   const [savingNote, setSavingNote] = useState(false);
   const [confirmationEmailSent, setConfirmationEmailSent] = useState(false);
   const [tentativeEmailSent, setTentativeEmailSent] = useState(false);
+  const [overrideMode, setOverrideMode] = useState(false);
+  const canOverride = ['admin', 'scheduling', 'sales_manager'].includes(user?.role);
+  const overrideActive = overrideMode && canOverride;
 
   // Send Scope dialog state
   const [sendScopeOpen, setSendScopeOpen] = useState(false);
@@ -590,7 +594,7 @@ Email: admin@tricoastrenos.com<br/>
       label: 'Send Tentative Start Email',
       icon: Mail,
       sent: tentativeEmailSent || tentativeDone,
-      disabled: !customerEmail || !tentativeDone,
+      disabled: !customerEmail,
       lockedBy: !tentativeDone ? 'Complete "Contact Customer — Tentative Start Date" first' : null,
       tooltip: !customerEmail ? 'No customer email on file' : null,
       send: () => sendEmail('tentative_email', {
@@ -685,11 +689,11 @@ Email: admin@tricoastrenos.com<br/>
       label: 'Contact Customer — Confirmed Start Date',
       isCall: true,
       done: confirmedDone,
-      lockedBy: !materialsComplete
+      lockedBy: (!materialsComplete && !overrideActive)
         ? 'Materials must be marked complete / arrived on-site before booking a confirmed start date'
         : null,
       send: async () => {
-        if (!materialsComplete) {
+        if (!materialsComplete && !overrideActive) {
           toast.error('Cannot book a confirmed start date — material list is not marked complete.');
           return;
         }
@@ -699,7 +703,7 @@ Email: admin@tricoastrenos.com<br/>
           return;
         }
         // Not done yet — a trade must be scheduled before this can be marked done.
-        if (!tradeScheduled) {
+        if (!tradeScheduled && !overrideActive) {
           if (onScheduleOpen) onScheduleOpen(quote);
           toast.info('Schedule a trade first, then mark "Confirmed Start Date" as done.');
           return;
@@ -787,7 +791,7 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
       label: 'Send Confirmation Email',
       icon: Mail,
       sent: confirmationEmailSent || confirmedDone,
-      disabled: !customerEmail || !confirmedDone,
+      disabled: !customerEmail,
       lockedBy: !confirmedDone ? 'Complete "Contact Customer — Confirmed Start Date" first' : null,
       tooltip: !customerEmail ? 'No customer email on file' : null,
       send: async () => {
@@ -1176,13 +1180,13 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
           <Button
             size="sm"
             variant="outline"
-            className={`h-7 px-2 gap-1 text-xs font-medium ${anyCallDone ? 'border-teal-300 text-teal-700 bg-teal-50' : ''}`}
+            className={`h-7 px-2 gap-1 text-xs font-medium ${overrideActive ? 'border-amber-400 text-amber-700 bg-amber-50' : anyCallDone ? 'border-teal-300 text-teal-700 bg-teal-50' : ''}`}
             disabled={isAnySending}
           >
             {isAnySending
               ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
               : <CheckCircle2 className={`w-3.5 h-3.5 ${anyCallDone ? 'text-teal-600' : ''}`} />}
-            {!compact && 'Actions'}
+            {!compact && (overrideActive ? 'Override' : 'Actions')}
             <ChevronDown className="w-3 h-3 opacity-60" />
           </Button>
         </DropdownMenuTrigger>
@@ -1190,7 +1194,7 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
           <DropdownMenuLabel className="text-xs text-muted-foreground">Scheduling Actions</DropdownMenuLabel>
           <DropdownMenuSeparator />
           {actions.map(action => {
-            const isLocked = !!action.lockedBy;
+            const isLocked = !overrideActive && !!action.lockedBy;
             const Icon = action.isLocked
               ? Lock
               : action.isCall
@@ -1202,7 +1206,7 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
                 disabled={action.disabled || isLocked || sending === action.key}
                 onClick={isLocked ? undefined : action.send}
                 className={`text-xs flex items-start gap-2 cursor-pointer h-auto py-2 ${isLocked ? 'opacity-50' : ''} ${action.isCall && action.done ? 'bg-teal-50/60' : action.sent ? 'bg-emerald-50/50' : action.done && !action.isCall ? 'bg-teal-50/40' : ''}`}
-                title={action.lockedBy || action.tooltip}
+                title={isLocked ? action.lockedBy : action.tooltip}
               >
                 {sending === action.key
                   ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
@@ -1296,6 +1300,29 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
               </DropdownMenuItem>
             );
           })}
+          {canOverride && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onSelect={(e) => e.preventDefault()}
+                className="text-xs flex items-center gap-2 h-auto py-2 bg-amber-50/60"
+              >
+                <Switch
+                  checked={overrideMode}
+                  onCheckedChange={(v) => {
+                    setOverrideMode(v);
+                    toast.info(v ? 'Override enabled — prerequisite locks bypassed.' : 'Override disabled.');
+                  }}
+                  className="scale-90"
+                />
+                <div className="flex-1 min-w-0">
+                  <span className="font-medium text-amber-800">Override Locks</span>
+                  <span className="block text-[10px] text-amber-700/80">Bypass prerequisite gates (admin/scheduling)</span>
+                </div>
+                {overrideMode && <span className="ml-auto text-[10px] px-1.5 py-0.5 rounded text-amber-800 bg-amber-200">ON</span>}
+              </DropdownMenuItem>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
     </>
