@@ -363,8 +363,8 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
         </div>
       )}
 
-      {/* Table header — desktop only */}
-      <div className={`hidden sm:grid gap-x-2 text-xs font-medium text-muted-foreground uppercase tracking-wide px-2 pb-1 border-b ${!hidePrices ? 'grid-cols-[2fr_1fr_48px_64px_72px_72px_72px_28px_28px]' : 'grid-cols-[2fr_1fr_48px_64px_28px_28px]'}`}>
+      {/* Table header — desktop only (lg+). On tablet we use the card layout below. */}
+      <div className={`hidden lg:grid gap-x-2 text-xs font-medium text-muted-foreground uppercase tracking-wide px-2 pb-1 border-b ${!hidePrices ? 'grid-cols-[2fr_1fr_48px_64px_72px_72px_72px_28px_28px]' : 'grid-cols-[2fr_1fr_48px_64px_28px_28px]'}`}>
         <span>Material</span>
         <span>SKU</span>
         <span className="text-center">Qty</span>
@@ -384,8 +384,8 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
 
           return (
             <div key={rowKey} className={!complete ? 'bg-amber-50/30' : ''}>
-              {/* Desktop row */}
-              <div className={`hidden sm:grid items-center gap-2 px-2 py-1.5 ${!hidePrices ? 'grid-cols-[2fr_1fr_48px_64px_72px_72px_72px_28px_28px]' : 'grid-cols-[2fr_1fr_48px_64px_28px_28px]'}`}>
+              {/* Desktop row (lg+). On tablet the card row below is used instead. */}
+              <div className={`hidden lg:grid items-center gap-2 px-2 py-1.5 ${!hidePrices ? 'grid-cols-[2fr_1fr_48px_64px_72px_72px_72px_28px_28px]' : 'grid-cols-[2fr_1fr_48px_64px_28px_28px]'}`}>
                 <div className="flex items-center gap-1 min-w-0">
                   <MaterialSearch value={item.material} materials={finishedMaterials} onChange={v => updateRow(idx, 'material', v)} disabled={readOnly} />
                   {!readOnly && (
@@ -417,8 +417,8 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                 )}
               </div>
 
-              {/* Mobile card row */}
-              <div className="sm:hidden px-3 py-2.5 space-y-2">
+              {/* Card row — used on everything below the lg breakpoint (tablet + mobile) */}
+              <div className="lg:hidden px-3 py-2.5 space-y-2">
                 <div className="flex items-center gap-2">
                   <div className="flex-1 min-w-0">
                     <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Material</label>
