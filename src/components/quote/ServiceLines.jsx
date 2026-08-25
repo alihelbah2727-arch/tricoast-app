@@ -578,14 +578,14 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                         return;
                       }
                       const selectedServiceNum = selected.service_number ? String(selected.service_number) : null;
-                      const currentItem = serviceItems[idx];
-                      const selectedCatalogItem = (selectedServiceNum
-                        ? safeCatalog.find(cat => String(cat.service_number) === selectedServiceNum)
-                        : null) || safeCatalog.find(cat =>
-                          (cat.line_item || cat.name) === (selected.line_item || selected.name) &&
-                          (!currentItem?.service_type || cat.service_type === currentItem?.service_type)
-                        );
-                      const autoServiceType = selectedCatalogItem?.service_type || selected.service_type;
+                      // `selected` is already the exact catalog row the user clicked
+                      // (it came from getFilteredCatalog(item.service_type)), so use it
+                      // directly. Re-finding by service_number can resolve to the wrong
+                      // category for renovation types that repeat the same line item
+                      // across multiple area categories (e.g. Tile Install), which is
+                      // what caused Backsplash picks to flip the row to Tub Enclosure.
+                      const selectedCatalogItem = selected;
+                      const autoServiceType = selectedCatalogItem?.service_type || serviceItems[idx]?.service_type;
                       const basePrice = selectedCatalogItem?.unit_price ?? 0;
                       const computedPrice = basePrice * (1 + salesRepPriceAdjustment / 100);
                       setServiceItems(prev => {
@@ -748,14 +748,12 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                         setServiceItems(prev => {
                           const updated = [...prev];
 
-                          // Update current row with the selected line item
-                          // For items without a service_number (e.g. Tub to Shower), match by line_item AND service_type to avoid picking the wrong price
-                          const selectedCatalogItem = (selectedServiceNum
-                            ? safeCatalog.find(cat => String(cat.service_number) === selectedServiceNum)
-                            : null) || safeCatalog.find(cat =>
-                              (cat.line_item || cat.name) === (c.line_item || c.name) &&
-                              (!updated[idx]?.service_type || cat.service_type === updated[idx]?.service_type)
-                            );
+                          // Use the exact catalog row that was clicked (c) rather than
+                          // re-finding by service_number — Tile Install repeats the same
+                          // line item across many area categories, so the first
+                          // service_number match could be a different category (e.g.
+                          // Backsplash → Tub Enclosure).
+                          const selectedCatalogItem = c;
 
                           const autoServiceType = selectedCatalogItem?.service_type || updated[idx]?.service_type;
                           const basePrice = selectedCatalogItem?.unit_price ?? 0;
