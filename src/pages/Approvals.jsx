@@ -22,6 +22,7 @@ import QuoteApprovalsTab from '@/components/approvals/QuoteApprovalsTab';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import ScopeSlidePanel from '@/components/scheduling/ScopeSlidePanel';
 import POPendingApprovals from '@/components/finance/POPendingApprovals';
+import { useResolveUserName } from '@/lib/useResolveUserName';
 
 const FILTERS = ['All', 'Pending', 'Approved', 'Rejected'];
 
@@ -40,6 +41,7 @@ export default function Approvals() {
   const { toast } = useToast();
   const isAdmin = user?.role?.toLowerCase() === 'admin';
   const isSalesManager = user?.role?.toLowerCase() === 'sales_manager';
+  const resolveName = useResolveUserName();
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [attachmentIdx, setAttachmentIdx] = useState(0);
   const [approvingLine, setApprovingLine] = useState(false);
@@ -509,7 +511,7 @@ export default function Approvals() {
                               <td className="px-4 py-3 text-sm w-32">
                                 {(line.approval_status === 'Approved' || line.approval_status === 'Rejected') ? (
                                   <div>
-                                    <div className="text-xs font-medium truncate">{line.approved_by || '—'}</div>
+                                    <div className="text-xs font-medium truncate" title={line.approved_by}>{resolveName(line.approved_by) || '—'}</div>
                                     {line.approved_at && <div className="text-xs text-muted-foreground">{format(new Date(line.approved_at), 'MMM d')}</div>}
                                   </div>
                                 ) : '—'}
@@ -587,7 +589,7 @@ export default function Approvals() {
                           </div>
                           <div>
                             <p className="text-muted-foreground">Approved By</p>
-                            <p className="font-medium">{(line.approval_status === 'Approved' || line.approval_status === 'Rejected') ? (line.approved_by || '—') : '—'}</p>
+                            <p className="font-medium">{(line.approval_status === 'Approved' || line.approval_status === 'Rejected') ? (resolveName(line.approved_by) || '—') : '—'}</p>
                           </div>
                           </div>
                           <div className="flex items-center gap-1.5 pt-1">
@@ -667,7 +669,7 @@ export default function Approvals() {
                         {review.customer_address && <div>{review.customer_address}</div>}
                         <div>Requested by: {review.requested_by_name || review.requested_by_email} · {review.created_date ? format(new Date(review.created_date), 'MMM d, yyyy h:mm a') : '—'}</div>
                         {review.status !== 'Pending' && (
-                          <div>Reviewed by: {review.reviewed_by_email || '—'}{review.reviewed_at ? ` · ${format(new Date(review.reviewed_at), 'MMM d, yyyy h:mm a')}` : ''}</div>
+                          <div>Reviewed by: {resolveName(review.reviewed_by_email) || '—'}{review.reviewed_at ? ` · ${format(new Date(review.reviewed_at), 'MMM d, yyyy h:mm a')}` : ''}</div>
                         )}
                          <div className="flex items-center gap-1.5 mt-1">
                            <span className="text-xs">Admin Notes:</span>

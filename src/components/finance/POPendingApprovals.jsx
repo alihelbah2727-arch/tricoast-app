@@ -9,6 +9,7 @@ import { ShieldCheck, CheckCircle2, XCircle, Clock, Loader2, ExternalLink } from
 import CommentPopover from '@/components/approvals/CommentPopover';
 import { toast } from 'sonner';
 import POReviewDialog from '@/components/finance/POReviewDialog';
+import { useResolveUserName } from '@/lib/useResolveUserName';
 
 function fmt(n) {
   return `$${(n || 0).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -22,6 +23,7 @@ function fmtDate(d) {
 export default function POPendingApprovals({ filter = 'All' }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const resolveName = useResolveUserName();
   const [reviewPO, setReviewPO] = useState(null);
   const [actionState, setActionState] = useState({}); // { [poId]: { saving, showNotes, notes } }
   const isAdminOrFinance = user?.role === 'admin' || user?.role === 'finance';
@@ -119,7 +121,7 @@ export default function POPendingApprovals({ filter = 'All' }) {
                         <span className={`font-medium ${po.approval_status === 'approved' ? 'text-emerald-700' : 'text-red-700'}`}>
                           {po.approval_status === 'approved' ? 'Approved' : 'Rejected'}
                         </span>
-                        <span className="text-muted-foreground"> by {po.approved_by || '—'} · {fmtDate(po.approved_at)}</span>
+                        <span className="text-muted-foreground"> by {resolveName(po.approved_by) || '—'} · {fmtDate(po.approved_at)}</span>
                       </p>
                     )}
                     <div className="flex items-center gap-1.5 mt-1">

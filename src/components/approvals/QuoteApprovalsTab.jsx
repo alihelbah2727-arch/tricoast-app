@@ -12,11 +12,13 @@ import { format } from 'date-fns';
 import ApprovalPill from '@/components/ApprovalPill';
 import CommentPopover from '@/components/approvals/CommentPopover';
 import { useAuth } from '@/lib/AuthContext';
+import { useResolveUserName } from '@/lib/useResolveUserName';
 
 export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const resolveName = useResolveUserName();
   const [rejectDialog, setRejectDialog] = React.useState(null);
   const [rejectNote, setRejectNote] = React.useState('');
 
@@ -138,7 +140,7 @@ export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
                         <td className="px-4 py-3 text-sm">
                           {(q.approval_status === 'approved' || q.approval_status === 'rejected') ? (
                             <div>
-                              <div className="text-xs font-medium truncate max-w-[140px]">{q.approved_by || '—'}</div>
+                              <div className="text-xs font-medium truncate max-w-[140px]" title={q.approved_by}>{resolveName(q.approved_by) || '—'}</div>
                               {q.approved_at && <div className="text-xs text-muted-foreground">{format(new Date(q.approved_at), 'MMM d, yyyy')}</div>}
                             </div>
                           ) : '—'}
@@ -220,7 +222,7 @@ export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
                   {(q.approval_status === 'approved' || q.approval_status === 'rejected') && (
                     <div className="text-xs">
                       <span className="text-muted-foreground">{q.approval_status === 'approved' ? 'Approved' : 'Rejected'} by: </span>
-                      <span className="font-medium">{q.approved_by || '—'}</span>
+                      <span className="font-medium">{resolveName(q.approved_by) || '—'}</span>
                       {q.approved_at && <span className="text-muted-foreground"> · {format(new Date(q.approved_at), 'MMM d, yyyy')}</span>}
                     </div>
                   )}
