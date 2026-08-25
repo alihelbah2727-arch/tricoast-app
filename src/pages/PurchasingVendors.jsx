@@ -33,7 +33,21 @@ export default function PurchasingVendors() {
 
   const { data: vendors = [], isLoading } = useQuery({
     queryKey: ['vendors'],
-    queryFn: () => base44.entities.Vendor.list('name', 500),
+    queryFn: async () => {
+      // Page through the full vendor directory (the platform caps each
+      // request at 5,000 records), so the list isn't cut off alphabetically.
+      const all = [];
+      const limit = 5000;
+      let skip = 0;
+      for (;;) {
+        const page = await base44.entities.Vendor.list('name', limit, skip);
+        all.push(...page);
+        if (page.length < limit) break;
+        skip += limit;
+      }
+      return all;
+    },
+    staleTime: 60000,
   });
 
   const createVendor = useMutation({
