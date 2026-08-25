@@ -33,7 +33,7 @@ export default function PurchasingVendors() {
 
   const { data: vendors = [], isLoading } = useQuery({
     queryKey: ['vendors'],
-    queryFn: () => base44.entities.Vendor.list('name', 500),
+    queryFn: () => base44.entities.Vendor.list('name', 10000),
   });
 
   const createVendor = useMutation({
