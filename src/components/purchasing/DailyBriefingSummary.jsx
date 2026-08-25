@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
-import { ClipboardList, AlertTriangle, CheckCircle2, Package, TrendingUp, PencilLine, CalendarClock } from 'lucide-react';
+import { ClipboardList, AlertTriangle, CheckCircle2, Package, TrendingUp, PencilLine, CalendarClock, Send } from 'lucide-react';
 import { format, isToday, isPast, parseISO } from 'date-fns';
 import BriefingItemsSheet from '@/components/dashboard/BriefingItemsSheet';
 import { computeEditedSoldQuotes } from '@/lib/editedSoldQuotes';
@@ -57,6 +57,10 @@ export default function DailyBriefingSummary() {
 
     const incompletePOs = materialOrders.filter(po => po.status === 'Incomplete');
     const completePOs = materialOrders.filter(po => po.status === 'Complete');
+    // "Sent" = PO emailed to the vendor (po_email_sent_date stamped by the Send PO flows).
+    // "Delivered" = materials confirmed arrived on site (materials_arrived_date).
+    const sentPOs = materialOrders.filter(po => po.po_email_sent_date);
+    const deliveredPOs = materialOrders.filter(po => po.materials_arrived_date);
     const arrivedToday = materialOrders.filter(po => {
       if (!po.materials_arrived_date) return false;
       const arrived = new Date(po.materials_arrived_date);
@@ -102,6 +106,8 @@ export default function DailyBriefingSummary() {
         overdueOnline: overdueOnline.length,
         incompletePOs: incompletePOs.length,
         completePOs: completePOs.length,
+        sentPOs: sentPOs.length,
+        deliveredPOs: deliveredPOs.length,
         arrivedToday: arrivedToday.length,
         pendingDelivery: pendingDelivery.length,
         editedJobs: editedSoldQuotes.length,
@@ -112,6 +118,8 @@ export default function DailyBriefingSummary() {
       itemLists: {
         incompletePOs,
         completePOs,
+        sentPOs,
+        deliveredPOs,
         arrivedToday,
         pendingDelivery,
         allSoldQuotes: soldQuotes,
@@ -167,14 +175,19 @@ export default function DailyBriefingSummary() {
           </div>
 
           <div
-            className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:border-emerald-300 hover:shadow-md transition-all"
-            onClick={() => openSheet('Complete POs', 'completePOs', 'materialOrder')}
+            className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:border-blue-300 hover:shadow-md transition-all"
+            onClick={() => openSheet('POs Sent to Vendor', 'sentPOs', 'materialOrder')}
           >
             <div className="flex items-center gap-2 mb-1">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              <span className="text-xs font-medium text-muted-foreground">Complete POs</span>
+              <Send className="w-4 h-4 text-blue-600" />
+              <span className="text-xs font-medium text-muted-foreground">POs Sent</span>
             </div>
-            <p className="text-xl font-bold text-emerald-600">{stats.completePOs}/{stats.incompletePOs + stats.completePOs}</p>
+            <p className="text-xl font-bold text-blue-600">{stats.sentPOs}</p>
+            <p className="text-[11px] mt-0.5">
+              <span className="text-emerald-600 font-medium">{stats.deliveredPOs} delivered</span>
+              <span className="text-muted-foreground/50"> · </span>
+              <span className="text-amber-600 font-medium">{stats.sentPOs - stats.deliveredPOs} pending</span>
+            </p>
           </div>
 
           <div
