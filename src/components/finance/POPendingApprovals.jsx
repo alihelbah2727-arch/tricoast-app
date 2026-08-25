@@ -19,7 +19,7 @@ function fmtDate(d) {
   return new Date(d).toLocaleDateString('en-CA');
 }
 
-export default function POPendingApprovals() {
+export default function POPendingApprovals({ filter = 'All' }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [reviewPO, setReviewPO] = useState(null);
@@ -27,10 +27,27 @@ export default function POPendingApprovals() {
   const isAdminOrFinance = user?.role === 'admin' || user?.role === 'finance';
 
   const { data: pendingPOs = [], isLoading } = useQuery({
-    queryKey: ['po-pending-approvals'],
-    queryFn: () => base44.entities.MaterialOrder.filter({ approval_status: 'pending_approval' }, '-approval_requested_at', 200),
+    queryKey: ['po-pending-approvals', filter],
+    queryFn: () => {
+      if (filter === 'Pending') {
+        return base44.entities.MaterialOrder.filter({ approval_status: 'pending_approval' }, '-approval_requested_at', 200);
+      }
+      if (filter === 'Approved') {
+        return base44.entities.MaterialOrder.filter({ approval_status: 'approved' }, '-approved_at', 200);
+      }
+      if (filter === 'Rejected') {
+        return base44.entities.MaterialOrder.filter({ approval_status: 'rejected' }, '-approved_at', 200);
+      }
+      // All: fetch everything, exclude not_required client-side
+      return base44.entities.MaterialOrder.list('-created_date', 500);
+    },
     staleTime: 60000,
   });
+
+  // When "All", drop POs that never entered the approval workflow
+  const visiblePOs = filter === 'All'
+    ? pendingPOs.filter(po => po.approval_status && po.approval_status !== 'not_required')
+    : pendingPOs;
 
   const getState = (id) => actionState[id] || { saving: false, showNotes: false, notes: '' };
   const setState = (id, patch) => setActionState(prev => ({ ...prev, [id]: { ...getState(id), ...patch } }));
@@ -62,8 +79,8 @@ export default function POPendingApprovals() {
           </div>
         </div>
         {!isLoading && (
-          <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${pendingPOs.length > 0 ? 'bg-blue-100 text-blue-700' : 'bg-emerald-100 text-emerald-700'}`}>
-            {pendingPOs.length > 0 ? `${pendingPOs.length} pending` : 'All clear'}
+          <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${visiblePOs.length > 0 ? 'bg-blue-100 text-blue-700' : 'bg-emerald-100 text-emerald-700'}`}>
+            {visiblePOs.length > 0 ? `${visiblePOs.length} item${visiblePOs.length !== 1 ? 's' : ''}` : 'All clear'}
           </span>
         )}
       </div>
@@ -73,14 +90,14 @@ export default function POPendingApprovals() {
           <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 text-muted-foreground" />
           Loading…
         </div>
-      ) : pendingPOs.length === 0 ? (
+      ) : visiblePOs.length === 0 ? (
         <div className="py-10 text-center">
           <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
-          <p className="text-sm text-muted-foreground">No POs awaiting approval.</p>
+          <p className="text-sm text-muted-foreground">No POs to show.</p>
         </div>
       ) : (
         <div className="divide-y">
-          {pendingPOs.map(po => {
+          {visiblePOs.map(po => {
             const s = getState(po.id);
             return (
               <div key={po.id} className="px-5 py-4">
@@ -97,6 +114,14 @@ export default function POPendingApprovals() {
                     <p className="text-xs text-muted-foreground mt-0.5">
                       Submitted by {po.approval_requested_by || '—'} · {fmtDate(po.approval_requested_at)}
                     </p>
+                    {(po.approval_status === 'approved' || po.approval_status === 'rejected') && (
+                      <p className="text-xs mt-0.5">
+                        <span className={`font-medium ${po.approval_status === 'approved' ? 'text-emerald-700' : 'text-red-700'}`}>
+                          {po.approval_status === 'approved' ? 'Approved' : 'Rejected'}
+                        </span>
+                        <span className="text-muted-foreground"> by {po.approved_by || '—'} · {fmtDate(po.approved_at)}</span>
+                      </p>
+                    )}
                     <div className="flex items-center gap-1.5 mt-1">
                       <span className="text-xs text-muted-foreground">Comments:</span>
                       <CommentPopover
@@ -109,7 +134,7 @@ export default function POPendingApprovals() {
                       {po.approval_notes && <span className="text-xs text-muted-foreground italic truncate max-w-[200px]">{po.approval_notes}</span>}
                     </div>
 
-                    {isAdminOrFinance && (
+                    {isAdminOrFinance && po.approval_status === 'pending_approval' && (
                       <div className="mt-3 flex flex-wrap gap-2">
                         <Button
                           size="sm"

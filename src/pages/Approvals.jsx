@@ -627,7 +627,7 @@ export default function Approvals() {
           )}
         </TabsContent>
         <TabsContent value="po-approvals">
-          <POPendingApprovals />
+          <POPendingApprovals filter={filter} />
         </TabsContent>
 
         <TabsContent value="scope-reviews">
