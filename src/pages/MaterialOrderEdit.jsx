@@ -103,6 +103,16 @@ export default function MaterialOrderEdit() {
     }
   }, [existingMaterials]);
 
+  // Auto-populate the PO delivery date from the linked quote's customer delivery date
+  // (set by scheduling) when this PO doesn't already have one.
+  useEffect(() => {
+    if (!po || !po.quote_id || po.delivery_date) return;
+    const linkedQuote = quotes.find(q => q.id === po.quote_id);
+    if (linkedQuote?.customer_delivery_date) {
+      setPO(p => ({ ...p, delivery_date: linkedQuote.customer_delivery_date }));
+    }
+  }, [po?.id, po?.quote_id, po?.delivery_date, quotes]);
+
   const updateMutation = useMutation({
     mutationFn: (data) => base44.entities.MaterialOrder.update(id, data),
     onSuccess: () => {
