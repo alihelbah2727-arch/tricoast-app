@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { Resend } from 'npm:resend@4.5.0';
+import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
 
 Deno.serve(async (req) => {
     try {
@@ -20,12 +21,17 @@ Deno.serve(async (req) => {
             return Response.json({ message: 'No admins found to notify' });
         }
 
+        const eligibleAdmins = await filterRecipientsByNotificationRule(base44, 'permit_required', admins);
+        if (eligibleAdmins.length === 0) {
+            return Response.json({ message: 'Permit-required notification disabled by notification rules.' });
+        }
+
         const resend = new Resend(Deno.env.get('RESEND_API_KEY'));
 
         // Send email to each admin
         let successCount = 0;
         let failureCount = 0;
-        const emailPromises = admins.map(async (admin) => {
+        const emailPromises = eligibleAdmins.map(async (admin) => {
             try {
                 const result = await resend.emails.send({
                     from: 'Tricoast Renovations <onboarding@resend.dev>',
@@ -65,7 +71,7 @@ Deno.serve(async (req) => {
             message: `Notified ${successCount} admin(s) about permit requirement`,
             success_count: successCount,
             failure_count: failureCount,
-            admin_count: admins.length
+            admin_count: eligibleAdmins.length
         });
     } catch (error) {
         console.error('Failed to notify admins about permit:', error);

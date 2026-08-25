@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
+import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
 
 Deno.serve(async (req) => {
     try {
@@ -62,6 +63,11 @@ Deno.serve(async (req) => {
 
         if (!relevantUsers || relevantUsers.length === 0) {
             return Response.json({ status: 'success', message: 'Quote updated but no relevant users to notify.' });
+        }
+
+        const eligibleUsers = await filterRecipientsByNotificationRule(base44, 'scheduling_if_materials_complete', relevantUsers);
+        if (eligibleUsers.length === 0) {
+            return Response.json({ status: 'success', message: 'Quote updated; scheduling-complete notification disabled by notification rules.' });
         }
 
         const message = `Material list has been completed for ${quote.customer_name} — ${quote.sales_rep_name || 'Sales Rep'}. Quote #${quote.quote_number} is ready for scheduling.`;
@@ -159,7 +165,7 @@ Deno.serve(async (req) => {
 </html>`;
 
         // Notify each relevant user (scheduling, po_orderer, admin)
-        for (const user of relevantUsers) {
+        for (const user of eligibleUsers) {
             // In-app notification
             await base44.asServiceRole.entities.Notification.create({
                 user_email: user.email,
@@ -209,7 +215,7 @@ Deno.serve(async (req) => {
 
         return Response.json({
             status: 'success',
-            message: `Notified ${relevantUsers.length} relevant user(s) for quote ${quote.quote_number}.`,
+            message: `Notified ${eligibleUsers.length} eligible user(s) for quote ${quote.quote_number}.`,
         });
 
     } catch (error) {

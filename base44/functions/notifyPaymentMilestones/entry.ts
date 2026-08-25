@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { Resend } from 'npm:resend@4.0.0';
 import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
+import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -92,10 +93,12 @@ Deno.serve(async (req) => {
       return Response.json({ success: true, notified: 0, message: 'No pending milestones due today' });
     }
 
-    const adminEmails = users.filter(u => u.role === 'admin' || u.role === 'finance').map(u => u.email).filter(Boolean);
+    const adminUsers = users.filter(u => u.role === 'admin' || u.role === 'finance');
+    const eligibleAdminUsers = await filterRecipientsByNotificationRule(base44, 'payment_milestone', adminUsers);
+    const adminEmails = eligibleAdminUsers.map(u => u.email).filter(Boolean);
 
     if (adminEmails.length === 0) {
-      return Response.json({ success: true, notified: 0, message: 'No admin users found' });
+      return Response.json({ success: true, notified: 0, message: 'No eligible recipients for payment milestone notifications.' });
     }
 
     const resend = new Resend(Deno.env.get('RESEND_API_KEY'));

@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
+import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -37,6 +38,8 @@ Deno.serve(async (req) => {
       u.role === 'scheduling' || u.role === 'po_orderer'
     );
 
+    const eligibleTargetUsers = await filterRecipientsByNotificationRule(base44, 'payment_verification', targetUsers);
+
     // Determine coordinator based on quote district
     const quoteDistrict = quote.district;
     const coordinator = allUsers.find(u =>
@@ -65,7 +68,7 @@ Deno.serve(async (req) => {
     const promises = [];
 
     // Notify internal users (in-app + email)
-    for (const user of targetUsers) {
+    for (const user of eligibleTargetUsers) {
       promises.push(base44.asServiceRole.entities.Notification.create({
         user_email: user.email,
         quote_id: report.quote_id,
@@ -191,7 +194,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    return Response.json({ success: true, notified: targetUsers.length, customer_notified: !!customerEmail, executives_notified: execEmails.length });
+    return Response.json({ success: true,       notified: eligibleTargetUsers.length, customer_notified: !!customerEmail, executives_notified: execEmails.length });
   } catch (error) {
     console.error('notifyPaymentVerification error:', error);
     return Response.json({ error: error.message }, { status: 500 });

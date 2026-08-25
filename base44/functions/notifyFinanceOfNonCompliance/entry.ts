@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
@@ -33,6 +34,11 @@ Deno.serve(async (req) => {
     if (financeUsers.length === 0) {
       console.log('No finance users found');
       return Response.json({ message: 'No finance users to notify' });
+    }
+
+    const eligibleFinanceUsers = await filterRecipientsByNotificationRule(base44, 'finance_non_compliance', financeUsers);
+    if (eligibleFinanceUsers.length === 0) {
+      return Response.json({ message: 'Finance non-compliance notification disabled by notification rules.' });
     }
 
     // Build notification details
@@ -94,7 +100,7 @@ Deno.serve(async (req) => {
     `;
 
     // Send email to all finance users
-    const financeEmails = financeUsers.map(u => u.email);
+    const financeEmails = eligibleFinanceUsers.map(u => u.email);
     
     const resendPayload = {
       from: 'Tri Coast OS <noreply@tricoast-os.com>',

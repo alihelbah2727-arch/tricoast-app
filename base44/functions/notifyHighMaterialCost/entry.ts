@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
+import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 const MATERIAL_COST_THRESHOLD = 0.30; // 30%
@@ -70,10 +71,11 @@ Deno.serve(async (req) => {
     // Get Finance and Admin users
     const allUsers = await base44.asServiceRole.entities.User.list();
     const notifyUsers = allUsers.filter(u => u.role === 'finance' || u.role === 'admin');
-    const financeAdminEmails = notifyUsers.map(u => u.email).filter(Boolean);
+    const eligibleNotifyUsers = await filterRecipientsByNotificationRule(base44, 'high_material_cost', notifyUsers);
+    const financeAdminEmails = eligibleNotifyUsers.map(u => u.email).filter(Boolean);
 
     // Create in-app notifications
-    await Promise.all(notifyUsers.map(u =>
+    await Promise.all(eligibleNotifyUsers.map(u =>
       base44.asServiceRole.entities.Notification.create({
         user_email: u.email,
         quote_id: data.id,
@@ -85,7 +87,7 @@ Deno.serve(async (req) => {
     ));
 
     // Send email to Finance & Admin
-    if (financeAdminEmails.length > 0) {
+    if (eligibleNotifyUsers.length > 0 && financeAdminEmails.length > 0) {
       await sendResendEmail(
         financeAdminEmails,
         `⚠️ High Material Cost Alert: Quote ${quoteNumber} — ${customerName}`,

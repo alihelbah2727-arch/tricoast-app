@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { findDuplicateClientGroups } from '../../shared/duplicateClientMatch.ts';
+import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
 
 /**
  * Notifies data_admin users of potential DUPLICATE CLIENTS detected across
@@ -30,6 +31,11 @@ export default async function(req) {
 
     if (dataAdmins.length === 0) {
       return Response.json({ message: 'No data_admin users to notify.', groups: groups.length });
+    }
+
+    const eligibleDataAdmins = await filterRecipientsByNotificationRule(base44, 'duplicate_lead', dataAdmins);
+    if (eligibleDataAdmins.length === 0) {
+      return Response.json({ message: 'Duplicate-lead notification disabled by notification rules.', groups: groups.length });
     }
 
     const totalLeads = groups.reduce((n, g) => n + g.leads.length, 0);
@@ -83,7 +89,7 @@ export default async function(req) {
 
     const subject = `🔁 ${groups.length} Duplicate Client Group${groups.length > 1 ? 's' : ''} Need Review`;
 
-    await Promise.all(dataAdmins.map((u) =>
+    await Promise.all(eligibleDataAdmins.map((u) =>
       base44.asServiceRole.integrations.Core.SendEmail({
         to: u.email,
         subject,
@@ -94,7 +100,7 @@ export default async function(req) {
     return Response.json({
       message: `Notified ${dataAdmins.length} data_admin user(s) about ${groups.length} duplicate client group(s).`,
       group_count: groups.length,
-      data_admins_notified: dataAdmins.map((u) => u.email),
+      data_admins_notified: eligibleDataAdmins.map((u) => u.email),
     });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });

@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
+import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
 
 function formatDate(dateStr) {
   const d = new Date(dateStr + 'T12:00:00');
@@ -40,6 +41,11 @@ export default async function(req) {
       return Response.json({ success: true, message: 'No purchasing recipients configured.', notified: 0 });
     }
 
+    const eligibleRecipients = await filterRecipientsByNotificationRule(base44, 'job_start_date', recipients);
+    if (eligibleRecipients.length === 0) {
+      return Response.json({ success: true, message: 'Job-start-date notification disabled by notification rules.', notified: 0 });
+    }
+
     const message = `📅 Job start date set for ${quote.customer_name || '—'} (${quote.quote_number || quoteId}): ${startDateFormatted}. Please ensure all materials are ordered by ${materialOrderDate} (3 days prior).`;
 
     const subject = `📅 Job Start Date Set — ${quote.customer_name || '—'} (${quote.quote_number || quoteId}) starts ${startDateFormatted}`;
@@ -70,7 +76,7 @@ export default async function(req) {
     </div>`;
 
     await Promise.all([
-      ...recipients.map(u =>
+      ...eligibleRecipients.map(u =>
         base44.asServiceRole.entities.Notification.create({
           user_email: u.email,
           quote_id: quoteId,
@@ -80,7 +86,7 @@ export default async function(req) {
           read: false,
         })
       ),
-      ...recipients.map(u =>
+      ...eligibleRecipients.map(u =>
         base44.asServiceRole.integrations.Core.SendEmail({
           from_name: 'Tri Coast Renovations',
           to: u.email,
@@ -92,8 +98,8 @@ export default async function(req) {
 
     return Response.json({
       success: true,
-      message: `Purchasing emailed & notified of job start date (${startDateFormatted}) — ${recipients.length} recipient(s).`,
-      notified: recipients.length,
+      message: `Purchasing emailed & notified of job start date (${startDateFormatted}) — ${eligibleRecipients.length} recipient(s).`,
+      notified: eligibleRecipients.length,
     });
   } catch (error) {
     console.error('notifyJobStartDate error:', error);

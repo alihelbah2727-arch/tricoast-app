@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -21,6 +22,7 @@ Deno.serve(async (req) => {
     // Get all admin users
     const allUsers = await base44.asServiceRole.entities.User.list();
     const adminUsers = allUsers.filter(u => u.role === 'sales_manager' || u.role === 'finance');
+    const eligibleAdminUsers = await filterRecipientsByNotificationRule(base44, 'documentation_flagged', adminUsers);
 
     const quoteLabel = `${quote.quote_number} – ${quote.customer_name}`;
     const notesText = documentation_notes ? `\n\nNotes: ${documentation_notes}` : '';
@@ -43,7 +45,7 @@ Deno.serve(async (req) => {
     }
 
     // Notify admins and sales managers
-    for (const u of adminUsers) {
+    for (const u of eligibleAdminUsers) {
       if (u.email) recipientEmails.add(u.email);
     }
 

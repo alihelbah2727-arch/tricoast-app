@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
+import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
 
 Deno.serve(async (req) => {
     try {
@@ -44,13 +45,17 @@ Deno.serve(async (req) => {
 
         // Fetch all PO orderers
         const poOrderers = await base44.asServiceRole.entities.User.filter({ role: 'po_orderer' });
+        const eligiblePoOrderers = await filterRecipientsByNotificationRule(base44, 'materials_complete', poOrderers);
+        if (eligiblePoOrderers.length === 0) {
+            return Response.json({ success: true, notified: 0, message: 'Materials-complete notification disabled by notification rules.' });
+        }
 
         const quoteNumber = quote.quote_number || quote_id;
         const customerName = quote.customer_name || '';
         const message = `Materials complete for quote ${quoteNumber} — ${customerName}. All materials have name, SKU, and pricing. Ready for purchase order.`;
 
         // Send in-app notifications + emails
-        await Promise.all(poOrderers.map(async (u) => {
+        await Promise.all(eligiblePoOrderers.map(async (u) => {
             // In-app notification
             await base44.asServiceRole.entities.Notification.create({
                 user_email: u.email,
@@ -95,7 +100,7 @@ Deno.serve(async (req) => {
             }).catch(e => console.error('CC email error:', e.message));
         }
 
-        return Response.json({ success: true, notified: poOrderers.length });
+        return Response.json({ success: true, notified: eligiblePoOrderers.length });
 
     } catch (error) {
         console.error('notifyMaterialsCompletion error:', error);
