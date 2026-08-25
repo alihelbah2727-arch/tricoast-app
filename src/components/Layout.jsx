@@ -168,12 +168,12 @@ export default function Layout() {
 
   return (
     <CommentSidebarProvider>
-      <div className="min-h-screen bg-background flex flex-col overflow-x-hidden">
+      <div className="min-h-screen bg-background flex flex-col">
 
         {/* Top Navigation Bar */}
-        <header className="print-hide fixed top-0 left-0 right-0 z-40 bg-secondary text-secondary-foreground shadow-md h-14 flex items-center px-3 sm:px-4 gap-1.5 sm:gap-2">
+        <header className="print-hide fixed top-0 left-0 right-0 z-40 bg-secondary text-secondary-foreground shadow-md h-14 flex items-center px-4 gap-2">
           {/* Logo */}
-          <NavLink path="/" className="flex-shrink-0 mr-2 sm:mr-4 text-left">
+          <NavLink path="/" className="flex-shrink-0 mr-4 text-left">
             <h1 className="text-lg font-bold tracking-tight whitespace-nowrap">
               <span className="text-primary">Tri Coast</span> OS
             </h1>
@@ -252,7 +252,7 @@ export default function Layout() {
           </nav>
 
           {/* Right side actions */}
-          <div className="ml-auto flex items-center gap-1.5 sm:gap-3">
+          <div className="ml-auto flex items-center gap-3">
             <div className="hidden md:block">
               <SearchPopover />
             </div>
@@ -329,7 +329,7 @@ export default function Layout() {
 
         {/* Main content */}
         <main className={`flex-1 ${isReadOnlyActive ? 'pt-24' : 'pt-14'}`}>
-          <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto min-w-0">
+          <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
             {location.pathname !== '/' && !(isUser && location.pathname === '/sales') && location.pathname !== '/scheduling' && !location.pathname.startsWith('/quote/') && (
               <button
                 onClick={() => {
