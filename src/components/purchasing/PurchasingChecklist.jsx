@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/use-toast';
 import { Search, CheckCircle2, Circle, ChevronDown, ChevronRight, ExternalLink, PenLine, Undo2 } from 'lucide-react';
@@ -13,7 +14,7 @@ const CHECKLIST_STEPS = [
   { key: 'p1_verified',            label: 'P1 Payment Verified',                     description: 'Finance has verified the first payment' },
   { key: 'po_sent',                label: 'PO Sent to Vendor',                       description: 'Purchase order emailed to supplier' },
   { key: 'quotes_received',        label: 'Quotes Received',                         description: 'Quotes received from Home Depot or vendor' },
-  { key: 'online_order_placed',    label: 'Online Order Date Set',                   description: 'Online order date recorded for online-sourced items' },
+  { key: 'online_order_placed',    label: 'Online Order Date Set',                   description: 'Online order date recorded; mark Received once confirmed, or log a reason code if not received' },
   { key: 'rough_materials',        label: 'Rough Materials Generated',               description: 'Rough material list created for this job' },
   { key: 'rough_approved',         label: 'Rough Materials Approved',                description: 'PM has reviewed and approved the rough materials list' },
   { key: 'final_order_sent',       label: 'Final Order Sent to Home Depot / Vendor', description: 'Final order submitted to Home Depot or vendor' },
@@ -27,8 +28,10 @@ function StepBadge({ state }) {
   return <Circle className="w-5 h-5 text-muted-foreground/40 shrink-0" />;
 }
 
-function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, roughMaterialLists, canEdit, onToggleStep }) {
+function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, roughMaterialLists, canEdit, onToggleStep, onSetOnlineOrderStatus }) {
   const [open, setOpen] = useState(false);
+  const [showReason, setShowReason] = useState(false);
+  const [reason, setReason] = useState('');
   const navigate = useNavigate();
 
   const { steps, poSentState } = useMemo(() => {
@@ -49,6 +52,7 @@ function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, ro
 
     const onlineItems = items.filter(m => m.source === 'Online');
     const hasOnlineOrderDate = onlineItems.length > 0 && onlineItems.every(m => m.eta);
+    const onlineReceived = !!materialOrder?.online_order_received;
     const hasRoughMaterials = roughMaterialLists.some(r => r.quote_id === quote.id);
 
     const roughApproved = roughMaterialLists.filter(r => r.quote_id === quote.id).some(r => r.status === 'approved') || !!materialOrder?.rough_materials_approved_date;
@@ -58,7 +62,7 @@ function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, ro
         p1_verified:         !!report?.payment_1_verified,
         po_sent:             poDone,
         quotes_received:     !!materialOrder?.quotes_received_date,
-        online_order_placed: onlineItems.length === 0 || hasOnlineOrderDate,
+        online_order_placed: onlineItems.length === 0 || (hasOnlineOrderDate && onlineReceived),
         rough_materials:     hasRoughMaterials,
         rough_approved:      roughApproved,
         final_order_sent:    !!materialOrder?.final_order_sent_date || !!materialOrder?.finished_vendor_order_date || !!materialOrder?.rough_vendor_order_date,
@@ -93,6 +97,23 @@ function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, ro
     if (poSentState.partial) return 'partial';
     return 'none';
   }, [overrides, poSentState]); // eslint-disable-line
+
+  const onlineOrderDisplayState = useMemo(() => {
+    if (Object.prototype.hasOwnProperty.call(overrides, 'online_order_placed')) return overrides['online_order_placed'] ? 'done' : 'none';
+    const onlineItems = materialLineItems.filter(m => m.quote_id === quote.id && m.source === 'Online');
+    if (onlineItems.length === 0) return 'done';
+    if (!onlineItems.every(m => m.eta)) return 'none';
+    return materialOrder?.online_order_received ? 'done' : 'partial';
+  }, [materialLineItems, quote, materialOrder, overrides]); // eslint-disable-line
+
+  const handleMarkReceived = () => onSetOnlineOrderStatus?.(materialOrder, true, '');
+  const handleUndoReceived = () => onSetOnlineOrderStatus?.(materialOrder, false, '');
+  const handleSaveReason = () => {
+    if (!reason.trim()) return;
+    onSetOnlineOrderStatus?.(materialOrder, false, reason.trim());
+    setShowReason(false);
+    setReason('');
+  };
 
   const handleToggle = (s) => {
     if (!canEdit || !materialOrder?.id) return;
@@ -151,7 +172,9 @@ function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, ro
               className={`w-2 h-2 rounded-full ${
                 s.key === 'po_sent'
                   ? (poSentDisplayState === 'done' ? 'bg-emerald-500' : poSentDisplayState === 'partial' ? 'bg-amber-400' : 'bg-muted-foreground/20')
-                  : (effective[s.key] ? 'bg-emerald-500' : 'bg-muted-foreground/20')
+                  : s.key === 'online_order_placed'
+                    ? (onlineOrderDisplayState === 'done' ? 'bg-emerald-500' : onlineOrderDisplayState === 'partial' ? 'bg-amber-400' : 'bg-muted-foreground/20')
+                    : (effective[s.key] ? 'bg-emerald-500' : 'bg-muted-foreground/20')
               }`}
               title={s.label}
             />
@@ -182,7 +205,7 @@ function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, ro
                   onClick={canEdit ? () => handleToggle(s) : undefined}
                   title={canEdit ? 'Click to toggle / override' : undefined}
                 >
-                  <StepBadge state={s.key === 'po_sent' ? poSentDisplayState : (effective[s.key] ? 'done' : 'none')} />
+                  <StepBadge state={s.key === 'po_sent' ? poSentDisplayState : s.key === 'online_order_placed' ? onlineOrderDisplayState : (effective[s.key] ? 'done' : 'none')} />
                   <div className="flex-1">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <p className={`text-xs font-medium leading-snug ${effective[s.key] ? 'text-foreground' : 'text-muted-foreground'}`}>{s.label}</p>
@@ -209,6 +232,52 @@ function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, ro
                         )}
                       </div>
                     )}
+                    {s.key === 'online_order_placed' && (() => {
+                      const onlineItems = materialLineItems.filter(m => m.quote_id === quote.id && m.source === 'Online');
+                      if (onlineItems.length === 0) return null;
+                      if (!onlineItems.every(m => m.eta)) {
+                        return <p className="mt-1 text-[10px] text-muted-foreground leading-snug">Set an ETA on online items to enable the received action.</p>;
+                      }
+                      const received = !!materialOrder?.online_order_received;
+                      const notReceivedReason = materialOrder?.online_order_not_received_reason;
+                      return (
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                          {received ? (
+                            <>
+                              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-1.5 py-0.5">
+                                <CheckCircle2 className="w-2.5 h-2.5" /> Received
+                              </span>
+                              {canEdit && (
+                                <button onClick={handleUndoReceived} className="text-[10px] text-muted-foreground hover:underline">Undo</button>
+                              )}
+                            </>
+                          ) : notReceivedReason ? (
+                            <>
+                              <span className="text-[10px] font-semibold text-red-700 bg-red-50 border border-red-200 rounded px-1.5 py-0.5">Not received: {notReceivedReason}</span>
+                              {canEdit && (
+                                <button onClick={() => { setReason(notReceivedReason); setShowReason(true); }} className="text-[10px] text-muted-foreground hover:underline">Edit</button>
+                              )}
+                            </>
+                          ) : canEdit ? (
+                            <>
+                              <button onClick={handleMarkReceived} className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-1.5 py-0.5 hover:bg-emerald-100">
+                                <CheckCircle2 className="w-2.5 h-2.5" /> Mark Received
+                              </button>
+                              <button onClick={() => setShowReason(v => !v)} className="text-[10px] font-medium text-red-700 bg-red-50 border border-red-200 rounded px-1.5 py-0.5 hover:bg-red-100">
+                                Not Received
+                              </button>
+                            </>
+                          ) : null}
+                          {showReason && canEdit && (
+                            <div className="flex items-center gap-1.5 w-full mt-1">
+                              <Input value={reason} onChange={e => setReason(e.target.value)} placeholder="Reason code (e.g. backorder, cancelled, wrong item)" className="h-7 text-[11px] py-0 flex-1" />
+                              <Button size="sm" className="h-7 px-2 text-[11px]" onClick={handleSaveReason} disabled={!reason.trim()}>Save</Button>
+                              <Button size="sm" variant="ghost" className="h-7 px-2 text-[11px]" onClick={() => setShowReason(false)}>Cancel</Button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
               );
@@ -255,6 +324,29 @@ export default function PurchasingChecklist() {
     },
     onError: () => toast({ title: 'Could not update checklist', variant: 'destructive' }),
   });
+
+  const onlineOrderMutation = useMutation({
+    mutationFn: async ({ materialOrder, received, reason }) => {
+      await base44.entities.MaterialOrder.update(materialOrder.id, {
+        online_order_received: received,
+        online_order_not_received_reason: received ? '' : (reason || ''),
+        online_order_received_at: new Date().toISOString(),
+      });
+    },
+    onSuccess: (_d, vars) => {
+      queryClient.invalidateQueries({ queryKey: ['purchasing-checklist-orders'] });
+      toast({ title: vars.received ? 'Online order marked received' : 'Not-received reason saved' });
+    },
+    onError: () => toast({ title: 'Could not update online order status', variant: 'destructive' }),
+  });
+
+  const handleSetOnlineOrderStatus = (materialOrder, received, reason) => {
+    if (!materialOrder?.id) {
+      toast({ title: 'No material order for this job', description: 'Open the PO page to create one first.', variant: 'destructive' });
+      return;
+    }
+    onlineOrderMutation.mutate({ materialOrder, received, reason });
+  };
 
   const handleToggleStep = (materialOrder, nextOverrides) => {
     if (!materialOrder?.id) {
@@ -320,7 +412,7 @@ export default function PurchasingChecklist() {
     const materialOrder = materialOrderMap[q.id];
     const items = materialLineItems.filter(m => m.quote_id === q.id);
     const onlineItems = items.filter(m => m.source === 'Online');
-    const hasOnlineOrderDate = onlineItems.length === 0 || (onlineItems.length > 0 && onlineItems.every(m => m.eta));
+    const onlineReceivedDone = onlineItems.length === 0 || (onlineItems.every(m => m.eta) && !!materialOrder?.online_order_received);
     const anyOrdered = !!materialOrder?.po_email_sent_date || !!materialOrder?.finished_vendor_order_date || !!materialOrder?.rough_vendor_order_date;
     const poItems = items.filter(m => m.material);
     const poDone = (poItems.length > 0 && poItems.every(m => m.po_sent_date)) || anyOrdered;
@@ -333,7 +425,7 @@ export default function PurchasingChecklist() {
       !!report?.payment_1_verified,
       poDone,
       !!materialOrder?.quotes_received_date,
-      hasOnlineOrderDate,
+      onlineReceivedDone,
       hasRoughMaterials,
       roughApproved,
       !!materialOrder?.final_order_sent_date || !!materialOrder?.finished_vendor_order_date || !!materialOrder?.rough_vendor_order_date,
@@ -459,6 +551,7 @@ export default function PurchasingChecklist() {
               roughMaterialLists={roughMaterialLists}
               canEdit={canEdit}
               onToggleStep={handleToggleStep}
+              onSetOnlineOrderStatus={handleSetOnlineOrderStatus}
             />
           ))}
         </div>

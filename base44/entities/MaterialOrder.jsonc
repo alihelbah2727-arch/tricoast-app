@@ -264,6 +264,20 @@
     "rough_online_order_number": {
       "type": "string"
     },
+    "online_order_received": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the online order date set for this job has been confirmed received. Drives the green state of the 'Online Order Date Set' Purchasing Hub checklist step."
+    },
+    "online_order_not_received_reason": {
+      "type": "string",
+      "description": "Reason code recorded when the online order was confirmed NOT received (e.g. backorder, cancelled, wrong item)."
+    },
+    "online_order_received_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when the online order was marked received (or the not-received reason was last recorded)."
+    },
     "po_email_sent_date": {
       "type": "string",
       "format": "date"
