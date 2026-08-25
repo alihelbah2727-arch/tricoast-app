@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -23,6 +24,12 @@ Deno.serve(async (req) => {
       return Response.json({ message: 'No stale leads found', sent: 0 });
     }
 
+    const allUsers = await base44.asServiceRole.entities.User.list();
+    const repEmailSet = new Set(staleLeads.map(l => l.assigned_to_email).filter(Boolean));
+    const candidateReps = allUsers.filter(u => repEmailSet.has(u.email));
+    const eligibleReps = await filterRecipientsByNotificationRule(base44, 'stale_lad_reminder', candidateReps);
+    const eligibleRepEmails = new Set(eligibleReps.map(u => u.email));
+
     // Group stale leads by assigned rep
     const byRep = {};
     for (const lead of staleLeads) {
@@ -34,6 +41,7 @@ Deno.serve(async (req) => {
     let emailsSent = 0;
 
     for (const [repEmail, { name, leads: repLeads }] of Object.entries(byRep)) {
+      if (!eligibleRepEmails.has(repEmail)) continue;
       const leadRows = repLeads.map(lead => {
         const daysSince = Math.floor((now - new Date(lead.updated_date)) / (24 * 60 * 60 * 1000));
         return `

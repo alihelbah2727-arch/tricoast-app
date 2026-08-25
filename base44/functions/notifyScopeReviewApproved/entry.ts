@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
+import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -11,6 +12,7 @@ Deno.serve(async (req) => {
 
     const allUsers = await base44.asServiceRole.entities.User.list();
     const schedulingUsers = allUsers.filter(u => u.email?.toLowerCase() === requested_by_email.toLowerCase());
+    const eligibleSchedulingUsers = await filterRecipientsByNotificationRule(base44, 'scope_review_approved', schedulingUsers);
 
     const appUrl = req.headers.get('origin') || 'https://app.base44.com';
     const schedulingUrl = `${appUrl}/scheduling`;
@@ -43,7 +45,7 @@ Deno.serve(async (req) => {
       </div>
     `;
 
-    await Promise.all(schedulingUsers.map(async (u) => {
+    await Promise.all(eligibleSchedulingUsers.map(async (u) => {
       await Promise.all([
         base44.asServiceRole.integrations.Core.SendEmail({
           to: u.email,
@@ -61,7 +63,7 @@ Deno.serve(async (req) => {
       ]);
     }));
 
-    return Response.json({ success: true, notified: schedulingUsers.length });
+    return Response.json({ success: true, notified: eligibleSchedulingUsers.length });
   } catch (error) {
     console.error('notifyScopeReviewApproved error:', error);
     return Response.json({ error: error.message }, { status: 500 });

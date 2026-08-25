@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
+import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -12,10 +13,15 @@ Deno.serve(async (req) => {
       return Response.json({ message: 'No sales reps found' });
     }
 
+    const eligibleReps = await filterRecipientsByNotificationRule(base44, 'weekly_rep_summary', reps);
+    if (eligibleReps.length === 0) {
+      return Response.json({ message: 'Weekly rep summary disabled by notification rules.' });
+    }
+
     const results = [];
 
     // Process each sales rep
-    for (const rep of reps) {
+    for (const rep of eligibleReps) {
       // Get all quotes assigned to this rep
       const quotes = await base44.asServiceRole.entities.Quote.filter({ sales_rep_email: rep.email });
       

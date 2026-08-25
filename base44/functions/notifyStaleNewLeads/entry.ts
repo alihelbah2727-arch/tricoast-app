@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -26,6 +27,11 @@ Deno.serve(async (req) => {
 
     if (salesManagers.length === 0) {
       return Response.json({ message: 'No sales managers found to notify.', count: staleLeads.length });
+    }
+
+    const eligibleManagers = await filterRecipientsByNotificationRule(base44, 'stale_new_lead', salesManagers);
+    if (eligibleManagers.length === 0) {
+      return Response.json({ message: 'Stale new lead notification disabled by notification rules.', count: staleLeads.length });
     }
 
     // Build HTML table of stale leads
@@ -67,7 +73,7 @@ Deno.serve(async (req) => {
       </div>`;
 
     // Send email to each sales manager
-    const results = await Promise.all(salesManagers.map(manager =>
+    const results = await Promise.all(eligibleManagers.map(manager =>
       base44.asServiceRole.integrations.Core.SendEmail({
         to: manager.email,
         subject: `⚠️ ${staleLeads.length} Lead${staleLeads.length > 1 ? 's' : ''} Stuck in "New" for 5+ Days`,
@@ -76,9 +82,9 @@ Deno.serve(async (req) => {
     ));
 
     return Response.json({
-      message: `Notified ${salesManagers.length} sales manager(s) about ${staleLeads.length} stale lead(s).`,
+      message: `Notified ${eligibleManagers.length} sales manager(s) about ${staleLeads.length} stale lead(s).`,
       stale_count: staleLeads.length,
-      managers_notified: salesManagers.map(m => m.email),
+      managers_notified: eligibleManagers.map(m => m.email),
     });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });

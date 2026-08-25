@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
+import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
 
 Deno.serve(async (req) => {
     try {
@@ -14,6 +15,11 @@ Deno.serve(async (req) => {
         const admins = await base44.asServiceRole.entities.User.filter({ role: 'admin' });
         if (!admins || admins.length === 0) {
             return Response.json({ status: 'skipped', message: 'No admin users found.' });
+        }
+
+        const eligibleAdmins = await filterRecipientsByNotificationRule(base44, 'daily_summary', admins);
+        if (eligibleAdmins.length === 0) {
+            return Response.json({ status: 'skipped', message: 'Daily summary disabled by notification rules.' });
         }
 
         // Fetch pending custom line item approvals
@@ -229,7 +235,7 @@ Deno.serve(async (req) => {
         const resendKey = Deno.env.get('RESEND_API_KEY');
         const results = [];
 
-        for (const admin of admins) {
+        for (const admin of eligibleAdmins) {
             if (!admin.email) continue;
             const res = await fetch('https://api.resend.com/emails', {
                 method: 'POST',

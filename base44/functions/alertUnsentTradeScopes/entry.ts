@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
+import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -65,6 +66,11 @@ Deno.serve(async (req) => {
       return Response.json({ success: true, message: 'No scheduling users found', alerts: 0 });
     }
 
+    const eligibleSchedulingUsers = await filterRecipientsByNotificationRule(base44, 'unsent_trade_scopes', schedulingUsers);
+    if (eligibleSchedulingUsers.length === 0) {
+      return Response.json({ success: true, message: 'Unsent trade scopes notification disabled by notification rules', alerts: 0 });
+    }
+
     const notifications = [];
     let alertCount = 0;
 
@@ -83,7 +89,7 @@ Deno.serve(async (req) => {
           ? new Date(startDate + 'T12:00:00').toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' })
           : 'unknown date';
 
-        for (const u of schedulingUsers) {
+        for (const u of eligibleSchedulingUsers) {
           notifications.push(
             base44.asServiceRole.entities.Notification.create({
               user_email: u.email,

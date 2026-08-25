@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -28,9 +29,10 @@ Deno.serve(async (req) => {
     const totalPipeline = activeQuotes.reduce((sum, q) => sum + (q.total || 0), 0);
     const nonCompliant = restrictedInstallers.length + expiredCredentials.length;
 
-    const recipientEmails = financeUsers.map(u => u.email).filter(Boolean);
+    const eligibleFinanceUsers = await filterRecipientsByNotificationRule(base44, 'finance_weekly_digest', financeUsers);
+    const recipientEmails = eligibleFinanceUsers.map(u => u.email).filter(Boolean);
     if (recipientEmails.length === 0) {
-      return Response.json({ message: 'No finance users found to notify.' });
+      return Response.json({ message: 'No finance users to notify (or finance_weekly_digest disabled by notification rules).' });
     }
 
     const formatCurrency = (n) => `$${n.toLocaleString('en-CA', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;

@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
 import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
+import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -51,9 +52,10 @@ Deno.serve(async (req) => {
     // Get all scheduling and admin users
     const allUsers = await base44.asServiceRole.entities.User.list();
     const schedulingUsers = allUsers.filter(u => u.role === 'scheduling' || u.role === 'admin');
+    const eligibleSchedulingUsers = await filterRecipientsByNotificationRule(base44, 'eta_changed', schedulingUsers);
 
     // 1. In-app notifications
-    const notifications = schedulingUsers.map(u =>
+    const notifications = eligibleSchedulingUsers.map(u =>
       base44.asServiceRole.entities.Notification.create({
         user_email: u.email,
         quote_id: quoteId || null,
@@ -65,7 +67,7 @@ Deno.serve(async (req) => {
 
     // 2. Email notifications via Resend
     const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
-    if (RESEND_API_KEY && schedulingUsers.length > 0) {
+    if (RESEND_API_KEY && eligibleSchedulingUsers.length > 0) {
       const emailHtml = `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
           <div style="background: #f59e0b; padding: 16px 24px; border-radius: 8px 8px 0 0;">
@@ -94,7 +96,7 @@ Deno.serve(async (req) => {
         </div>
       `;
 
-      const emailPromises = schedulingUsers
+      const emailPromises = eligibleSchedulingUsers
         .filter(u => u.email)
         .map(u =>
           fetch('https://api.resend.com/emails', {
@@ -137,7 +139,7 @@ Deno.serve(async (req) => {
     }
 
     console.log(`ETA change notified: ${notificationMessage}, recipients: ${schedulingUsers.length}`);
-    return Response.json({ success: true, notified: schedulingUsers.length });
+    return Response.json({ success: true, notified: eligibleSchedulingUsers.length });
   } catch (error) {
     console.error('notifyETAChange error:', error);
     return Response.json({ error: error.message }, { status: 500 });

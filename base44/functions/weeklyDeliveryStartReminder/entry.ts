@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
+import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
 
 function formatDate(dateStr) {
   if (!dateStr) return '—';
@@ -52,8 +53,10 @@ Deno.serve(async (req) => {
       base44.asServiceRole.entities.User.filter({ role: 'po_orderer' }),
       base44.asServiceRole.entities.User.filter({ role: 'admin' }),
     ]);
+    const staffUsers = [...poOrderers, ...admins];
+    const eligibleStaffUsers = await filterRecipientsByNotificationRule(base44, 'weekly_delivery_start_reminder', staffUsers);
     const recipientSet = new Set();
-    [...poOrderers, ...admins].forEach(u => { if (u.email) recipientSet.add(u.email); });
+    eligibleStaffUsers.forEach(u => { if (u.email) recipientSet.add(u.email); });
     const ccEmails = await getNotificationCCEmails(base44);
     ccEmails.forEach(e => recipientSet.add(e));
     const recipients = [...recipientSet];

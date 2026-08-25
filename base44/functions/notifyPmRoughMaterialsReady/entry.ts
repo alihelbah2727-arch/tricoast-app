@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
 import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
+import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
 
 // Triggered when a Quote is updated and project_manager_email is newly set.
 // If P1 is already verified, send the PM the rough materials notification immediately.
@@ -88,6 +89,15 @@ Deno.serve(async (req) => {
         </div>
       </div>
     `;
+
+    // Gate internal PM recipient by notification rule (external/unlisted PMs still receive)
+    const pmUserRecord = (await base44.asServiceRole.entities.User.filter({ email: newPmEmail }))[0];
+    if (pmUserRecord) {
+      const eligiblePm = await filterRecipientsByNotificationRule(base44, 'pm_rough_materials_ready', [pmUserRecord]);
+      if (eligiblePm.length === 0) {
+        return Response.json({ skipped: 'pm_rough_materials_ready disabled by notification rules' });
+      }
+    }
 
     const resendRes = await fetch('https://api.resend.com/emails', {
       method: 'POST',

@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -21,6 +22,7 @@ Deno.serve(async (req) => {
     });
 
     const recipients = [...admins, ...relevantManagers];
+    const eligibleRecipients = await filterRecipientsByNotificationRule(base44, 'quote_approval_request', recipients);
 
     const quoteUrl = `${req.headers.get('origin') || 'https://app.base44.com'}/quote-preview/${quote_id}`;
 
@@ -43,7 +45,7 @@ Deno.serve(async (req) => {
       </div>
     `;
 
-    await Promise.all(recipients.map(async (recipient) => {
+    await Promise.all(eligibleRecipients.map(async (recipient) => {
       if (!recipient.email) return;
       await Promise.all([
         base44.asServiceRole.integrations.Core.SendEmail({
@@ -62,7 +64,7 @@ Deno.serve(async (req) => {
       ]);
     }));
 
-    return Response.json({ success: true, notified: recipients.length });
+    return Response.json({ success: true, notified: eligibleRecipients.length });
   } catch (error) {
     console.error('notifyQuoteApprovalRequest error:', error);
     return Response.json({ error: error.message }, { status: 500 });

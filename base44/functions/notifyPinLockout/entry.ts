@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -12,7 +13,8 @@ Deno.serve(async (req) => {
     // Get all admin users
     const allUsers = await base44.asServiceRole.entities.User.list();
     const adminRecipients = allUsers.filter(u => u.role === 'admin');
-    const adminEmails = adminRecipients.map(u => u.email).filter(Boolean);
+    const eligibleAdmins = await filterRecipientsByNotificationRule(base44, 'pin_lockout', adminRecipients);
+    const adminEmails = eligibleAdmins.map(u => u.email).filter(Boolean);
 
     if (adminEmails.length === 0) {
       return Response.json({ message: 'No admin emails found' });
