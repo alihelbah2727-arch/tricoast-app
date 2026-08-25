@@ -226,9 +226,10 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
       if (!Number.isFinite(afsVal) || afsVal <= 0) missing.push('AFS unit price');
       const qty = parseFloat(item.quantity);
       if (!Number.isFinite(qty) || qty <= 0) missing.push('quantity');
-      const retail = parseFloat(item.retail) || 0;
-      const allowance = parseFloat(item.total_allowance) || 0;
-      if (retail <= 0 && allowance <= 0) missing.push('original price (retail or allowance)');
+      if (!String(item.material || '').trim()) missing.push('material name');
+      // Note: an item with an AFS price but no original retail/allowance is a
+      // brand-new post-signing charge — that's a valid full-amount adjustment,
+      // not a missing field, so we don't block it here.
       if (missing.length > 0) missingFieldErrors.push(`${label}: ${missing.join(', ')}`);
     });
 
