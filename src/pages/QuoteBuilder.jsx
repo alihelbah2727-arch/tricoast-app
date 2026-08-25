@@ -1587,7 +1587,6 @@ export default function QuoteBuilder() {
                     </TabsTrigger>
                   </TabsList>
                   <TabsContent value="finished" className="mt-0">
-                    <HighMaterialCostBanner totals={totals} />
                     <MaterialLines materialItems={materialItems} setMaterialItems={setMaterialItems} hidePrices={hideprices} quoteId={id} readOnly={false} parentQuote={quote} />
                   </TabsContent>
                   <TabsContent value="rough" className="mt-0">
