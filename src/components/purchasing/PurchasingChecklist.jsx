@@ -10,7 +10,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { Search, CheckCircle2, Circle, ChevronDown, ChevronRight, ExternalLink, PenLine, Undo2 } from 'lucide-react';
 import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
 
-const CHECKLIST_STEPS = [
+export const CHECKLIST_STEPS = [
   { key: 'p1_verified',            label: 'P1 Payment Verified',                     description: 'Finance has verified the first payment' },
   { key: 'po_sent',                label: 'PO Sent to Vendor',                       description: 'Purchase order emailed to supplier' },
   { key: 'quotes_received',        label: 'Quotes Received',                         description: 'Quotes received from Home Depot or vendor' },
@@ -22,7 +22,7 @@ const CHECKLIST_STEPS = [
   { key: 'materials_delivered',    label: 'Materials Delivered to Site',              description: 'Materials arrived date has been recorded' },
 ];
 
-function StepBadge({ state }) {
+export function StepBadge({ state }) {
   if (state === 'done') return <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />;
   if (state === 'partial') return <Circle className="w-5 h-5 text-amber-500 fill-amber-400/25 shrink-0" />;
   return <Circle className="w-5 h-5 text-muted-foreground/40 shrink-0" />;

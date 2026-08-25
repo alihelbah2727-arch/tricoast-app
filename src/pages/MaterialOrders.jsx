@@ -8,7 +8,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown, AlertTriangle, Bell, MessageSquare, HardHat, Paperclip, Highlighter, FileText } from 'lucide-react';
+import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown, AlertTriangle, Bell, MessageSquare, HardHat, Paperclip, Highlighter, FileText, ClipboardCheck } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import SendPODialog from '@/components/materialorders/SendPODialog';
 import { getPOBrand, getPOBrandHeaderHtml } from '@/lib/poBrands';
@@ -25,6 +25,7 @@ import MaterialBatchActionsBar from '@/components/materialorders/MaterialBatchAc
 import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
 import POModalPreview from '@/components/materialorders/POModalPreview';
 import POAuditLogPanel from '@/components/materialorders/POAuditLog';
+import MaterialOrderChecklist from '@/components/materialorders/MaterialOrderChecklist';
 import { getAddOnType } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { useNavigate, Link } from 'react-router-dom';
@@ -307,6 +308,8 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
   const [showAttachments, setShowAttachments] = useState(false);
   const [batchUpdating, setBatchUpdating] = useState(false);
   const [showPOModal, setShowPOModal] = useState(false);
+  const [showChecklist, setShowChecklist] = useState(false);
+  const linkedMaterialOrder = useMemo(() => materialOrders.find(po => po.quote_id === quote.id || po.order_number === quote.quote_number), [materialOrders, quote]);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const totalAllowance = materials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
@@ -494,6 +497,9 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
             <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs"><Eye className="w-3.5 h-3.5" /><span className="hidden sm:inline">View</span></Button>
           </Link>
 
+          <Button variant="ghost" size="sm" className={`h-7 px-2 gap-1 text-xs ${showChecklist ? 'bg-primary/10 text-primary' : ''}`} onClick={() => setShowChecklist(s => !s)} title="Purchasing Checklist">
+            <ClipboardCheck className="w-3.5 h-3.5" /><span className="hidden sm:inline">Checklist</span>
+          </Button>
           <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs" onClick={() => setShowAttachments(true)}>
             <Paperclip className="w-3.5 h-3.5" /><span className="hidden sm:inline">Files</span>
           </Button>
@@ -522,6 +528,17 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
           </button>
         </div>
       </div>
+
+      {/* Purchasing checklist dropdown */}
+      {showChecklist && (
+        <MaterialOrderChecklist
+          quote={quote}
+          materialOrder={linkedMaterialOrder}
+          materialLineItems={materials}
+          report={quoteReport}
+          canEdit={isPurchasing}
+        />
+      )}
 
       {/* Expandable materials table */}
       {expanded && (
