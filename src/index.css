@@ -87,6 +87,20 @@
   }
 }
 
+@layer base {
+  html, body { max-width: 100%; }
+  body { overflow-wrap: anywhere; }
+  img, video, canvas, svg { max-width: 100%; height: auto; }
+  pre, code, kbd, samp { white-space: pre-wrap; word-break: break-word; }
+}
+
+/* Responsive scaffolding — only affects viewports below the desktop (lg) breakpoint.
+   Desktop (>1024px) rendering is untouched. */
+@media (max-width: 1023px) {
+  main table { display: block; overflow-x: auto; max-width: 100%; }
+  [role="tablist"] { max-width: 100%; }
+}
+
 @media print {
   aside,
   nav,
