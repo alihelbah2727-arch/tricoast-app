@@ -261,24 +261,25 @@ export default function PurchasingActionItems({ onTabChange }) {
         { label: 'Review', icon: ArrowRight, to: `/material-order/${q.id}`, className: 'bg-purple-50 text-purple-700 hover:bg-purple-100' },
       ],
     })),
-    ...newAddOnQuotes.map(q => {
-      const addOnType = getAddOnType(q);
-      const typeLabel = addOnType === 'afs' ? 'AFS' : addOnType === 'credit' ? 'Credit (CR)' : 'Add-on (A+)';
-      return {
-        id: `new-addon-${q.id}`,
-        icon: Sparkles,
-        iconBg: 'bg-orange-50',
-        iconColor: 'text-orange-600',
-        label: `New ${typeLabel} — ${q.customer_name}`,
-        sub: `No materials set up yet · ${q.quote_number}`,
-        badge: 'NEW',
-        badgeColor: 'bg-orange-100 text-orange-700',
-        actions: [
-          { label: 'Set Up Materials', icon: ArrowRight, to: `/quote/${q.id}`, className: 'bg-orange-50 text-orange-700 hover:bg-orange-100' },
-        ],
-      };
-    }),
   ];
+
+  const newAddOnItems = newAddOnQuotes.map(q => {
+    const addOnType = getAddOnType(q);
+    const typeLabel = addOnType === 'afs' ? 'AFS' : addOnType === 'credit' ? 'Credit (CR)' : 'Add-on (A+)';
+    return {
+      id: `new-addon-${q.id}`,
+      icon: Sparkles,
+      iconBg: 'bg-orange-50',
+      iconColor: 'text-orange-600',
+      label: `New ${typeLabel} — ${q.customer_name}`,
+      sub: `No materials set up yet · ${q.quote_number}`,
+      badge: 'NEW',
+      badgeColor: 'bg-orange-100 text-orange-700',
+      actions: [
+        { label: 'Set Up Materials', icon: ArrowRight, to: `/quote/${q.id}`, className: 'bg-orange-50 text-orange-700 hover:bg-orange-100' },
+      ],
+    };
+  });
 
   const pendingItems = pendingDeliveries.map(o => ({
     id: `pending-${o.id}`,
@@ -295,6 +296,7 @@ export default function PurchasingActionItems({ onTabChange }) {
 
   const urgentCount = urgentItems.length;
   const pendingCount = pendingItems.length;
+  const newAddOnCount = newAddOnItems.length;
 
   return (
     <div className="border rounded-xl bg-card shadow-sm mb-6">
@@ -343,6 +345,12 @@ export default function PurchasingActionItems({ onTabChange }) {
             >
               Awaiting Delivery ({pendingCount})
             </button>
+            <button
+              onClick={() => setTab('new-addons')}
+              className={`px-4 py-2 text-xs font-medium border-b-2 transition-all -mb-px ${tab === 'new-addons' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+            >
+              New Add-ons ({newAddOnCount})
+            </button>
           </div>
 
           <div className="px-2 py-2 max-h-64 overflow-y-auto">
@@ -355,6 +363,11 @@ export default function PurchasingActionItems({ onTabChange }) {
               pendingItems.length === 0
                 ? <p className="text-xs text-muted-foreground text-center py-6">No orders currently awaiting delivery.</p>
                 : pendingItems.map(item => <ActionRow key={item.id} {...item} />)
+            )}
+            {tab === 'new-addons' && (
+              newAddOnItems.length === 0
+                ? <p className="text-xs text-muted-foreground text-center py-6">No new add-on / AFS quotes awaiting material setup.</p>
+                : newAddOnItems.map(item => <ActionRow key={item.id} {...item} />)
             )}
           </div>
         </div>
