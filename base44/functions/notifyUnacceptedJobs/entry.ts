@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { secrets } from 'base44:runtime';
+import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
 
 export default async function(req) {
   try {
@@ -47,6 +48,7 @@ export default async function(req) {
     // Get scheduling users
     const allUsers = await base44.asServiceRole.entities.User.list();
     const schedulingUsers = allUsers.filter(u => u.role === 'scheduling' || u.role === 'admin');
+    const eligibleSchedulingUsers = await filterRecipientsByNotificationRule(base44, 'unaccepted_job', schedulingUsers);
 
     // Build per-contractor grouping
     const byContractor = {};
@@ -121,7 +123,7 @@ export default async function(req) {
     }
 
     // Notify scheduling with a full summary
-    if (schedulingUsers.length > 0 && unacceptedQuotes.length > 0) {
+    if (eligibleSchedulingUsers.length > 0 && unacceptedQuotes.length > 0) {
       const summaryRows = unacceptedQuotes.map(j => {
         const tc = j.trade_contractors || {};
         const contractors = [...new Set(Object.values(tc).filter(n => n))].join(', ');
@@ -163,7 +165,7 @@ export default async function(req) {
         </div>
       `;
 
-      const schedulingEmails = [...new Set([...schedulingUsers.map(u => u.email), ...ccEmails])].filter(Boolean);
+      const schedulingEmails = [...new Set([...eligibleSchedulingUsers.map(u => u.email), ...ccEmails])].filter(Boolean);
       await resend.emails.send({
         from: 'Tri Coast OS <no-reply@tricoastos.com>',
         to: schedulingEmails,

@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
+import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
 
 export default async function(req) {
   try {
@@ -7,6 +8,11 @@ export default async function(req) {
     // Service-role: this runs as a scheduled job
     const now = new Date();
     const cutoffHours = 48;
+
+    // Build a role-lookup map so each PM recipient can be gated by the notification rule.
+    const allUsers = await base44.asServiceRole.entities.User.list();
+    const userByEmail = {};
+    allUsers.forEach(u => { if (u.email) userByEmail[u.email.toLowerCase()] = u; });
 
     // Fetch all active sold quotes that have a job start date
     const quotes = await base44.asServiceRole.entities.Quote.filter({
@@ -59,6 +65,12 @@ Store: ${quote.store_name || 'N/A'}</p>
 
 <p>Please take immediate action to confirm delivery or update the material status.</p>
       `.trim();
+
+      const pmUser = quote.project_manager_email ? userByEmail[quote.project_manager_email.toLowerCase()] : null;
+      const eligiblePm = pmUser ? await filterRecipientsByNotificationRule(base44, 'overdue_materials', [pmUser]) : [];
+      if (eligiblePm.length === 0) {
+        continue; // PM role not enabled for overdue_materials notification rule
+      }
 
       try {
         await base44.asServiceRole.integrations.Core.SendEmail({

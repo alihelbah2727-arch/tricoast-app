@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
 
 Deno.serve(async (req) => {
     try {
@@ -43,6 +44,11 @@ Deno.serve(async (req) => {
 
         if (recipients.length === 0) {
             return Response.json({ status: 'success', message: 'No recipients configured.' });
+        }
+
+        const eligibleRecipients = await filterRecipientsByNotificationRule(base44, 'material_order_reminder', recipients);
+        if (eligibleRecipients.length === 0) {
+            return Response.json({ status: 'success', message: 'Material order reminder disabled by notification rules.' });
         }
 
         // Build email summary rows
@@ -102,7 +108,7 @@ Deno.serve(async (req) => {
 
         // Send in-app notifications + emails
         await Promise.all([
-            ...recipients.map(u =>
+            ...eligibleRecipients.map(u =>
                 base44.asServiceRole.entities.Notification.create({
                     user_email: u.email,
                     type: 'po_message',
@@ -110,7 +116,7 @@ Deno.serve(async (req) => {
                     read: false,
                 })
             ),
-            ...recipients.map(u =>
+            ...eligibleRecipients.map(u =>
                 base44.asServiceRole.integrations.Core.SendEmail({
                     from_name: 'Tri Coast Renovations',
                     to: u.email,
@@ -122,7 +128,7 @@ Deno.serve(async (req) => {
 
         return Response.json({
             status: 'success',
-            message: `Reminded ${recipients.length} recipient(s) about ${matchingQuotes.length} project(s) starting on ${targetDateStr}.`,
+            message: `Reminded ${eligibleRecipients.length} recipient(s) about ${matchingQuotes.length} project(s) starting on ${targetDateStr}.`,
         });
 
     } catch (error) {

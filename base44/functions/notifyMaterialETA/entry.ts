@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -42,6 +43,8 @@ Deno.serve(async (req) => {
       return Response.json({ message: 'No po_orderer users found', notified: 0 });
     }
 
+    const eligiblePoOrderers = await filterRecipientsByNotificationRule(base44, 'material_eta', poOrderers);
+
     // Avoid duplicate notifications — check existing unread ETA notifications
     const existingNotifs = await base44.asServiceRole.entities.Notification.filter({ type: 'po_message', read: false });
     const recentlyNotified = new Set(existingNotifs.map(n => n.message?.includes('ETA') ? n.message : null).filter(Boolean));
@@ -78,7 +81,7 @@ Deno.serve(async (req) => {
       if (recentlyNotified.has(notifMessage)) continue;
 
       // Notify all PO orderers
-      for (const orderer of poOrderers) {
+      for (const orderer of eligiblePoOrderers) {
         await base44.asServiceRole.entities.Notification.create({
           user_email: orderer.email,
           type: 'po_message',
