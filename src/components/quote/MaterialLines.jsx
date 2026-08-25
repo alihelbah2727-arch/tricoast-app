@@ -442,7 +442,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                     )}
                   </div>
                 </div>
-                <div className={`grid gap-2 ${!hidePrices ? 'grid-cols-4' : 'grid-cols-2'}`}>
+                <div className={`grid gap-2 ${!hidePrices ? 'grid-cols-4 md:grid-cols-2' : 'grid-cols-2'}`}>
                   <div>
                     <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">SKU</label>
                     <Input className="h-8 text-xs px-2" value={item.sku} onChange={e => updateRow(idx, 'sku', e.target.value)} placeholder="SKU" readOnly={readOnly} disabled={readOnly} />
