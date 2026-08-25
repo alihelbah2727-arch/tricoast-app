@@ -46,7 +46,7 @@ export default function DashboardHero({ user, showFilter, dateRange, setDateRang
         <circle cx="150" cy="30" r="78" stroke="#F26522" strokeWidth="1.5" opacity="0.35" />
         <circle cx="150" cy="30" r="46" stroke="#F26522" strokeWidth="1.5" opacity="0.2" />
       </svg>
-      <div className="relative p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
+      <div className="relative p-6 lg:p-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
         <div className="min-w-0">
           <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
             <span className="h-1.5 w-1.5 rounded-full bg-primary" /> Tri Coast OS
@@ -58,8 +58,8 @@ export default function DashboardHero({ user, showFilter, dateRange, setDateRang
             <span className="mt-3 inline-block text-xs font-medium px-2.5 py-1 rounded-full bg-white/10 text-white/90 ring-1 ring-white/20">{managerRegion} Region</span>
           )}
         </div>
-        <div className="shrink-0 flex flex-col gap-3 items-stretch sm:items-end">
-          <div className="flex items-center gap-2 justify-between sm:justify-end">
+        <div className="shrink-0 flex flex-col gap-3 items-stretch lg:items-end">
+          <div className="flex items-center gap-2 justify-between lg:justify-end">
             <div className="inline-flex rounded-xl bg-white/10 p-1 ring-1 ring-white/20">
               {VIEWS.map(v => (
                 <button
