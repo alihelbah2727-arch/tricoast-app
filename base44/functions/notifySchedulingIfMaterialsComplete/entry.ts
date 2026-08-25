@@ -49,9 +49,10 @@ Deno.serve(async (req) => {
         // Fetch service line items
         const services = await base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id: quoteId });
 
-        // Update quote status to "Ready for Scheduling" and mark as notified
+        // Mark scheduling-ready (materials complete) without changing the sold status.
+        // Signed jobs stay "Sold" / "Sold Paid in Full"; readiness is tracked on scheduling_ready.
         await base44.asServiceRole.entities.Quote.update(quoteId, {
-            status: 'Ready for Scheduling',
+            scheduling_ready: true,
             scheduling_notified: true,
         });
 
