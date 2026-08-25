@@ -113,12 +113,15 @@ function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, ro
   // the PO-level date field directly for purchasing users.
   const getStepAction = (s) => {
     if (effective[s.key]) return null;
-    if (!materialOrder?.id) return null;
+    // The quote's PO page creates the order if none exists yet, so nav actions
+    // work whether or not a MaterialOrder record is present.
+    const poPage = `/material-order/${quote.id}`;
     if (s.key === 'p1_verified') return { label: 'View Payments', run: () => navigate('/payment-summary') };
-    if (s.key === 'po_sent' || s.key === 'online_order_placed' || s.key === 'rough_materials') {
-      return { label: s.key === 'po_sent' ? 'Send PO' : 'Open PO', run: () => navigate(`/material-order-edit/${materialOrder.id}`) };
+    if (s.key === 'po_sent') return { label: 'Send PO', run: () => navigate(poPage) };
+    if (s.key === 'online_order_placed' || s.key === 'rough_materials') {
+      return { label: 'Open PO', run: () => navigate(poPage) };
     }
-    if (!canEdit) return null;
+    // Stamp steps write a completion date on the linked MaterialOrder.
     const stamp = {
       quotes_received: 'quotes_received_date',
       rough_approved: 'rough_materials_approved_date',
@@ -127,6 +130,8 @@ function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, ro
       materials_delivered: 'materials_arrived_date',
     }[s.key];
     if (!stamp) return null;
+    // Nothing to stamp on yet → route the user to the PO page to create one.
+    if (!canEdit || !materialOrder?.id) return { label: 'Open PO', run: () => navigate(poPage) };
     const labels = {
       quotes_received: 'Mark Received',
       rough_approved: 'Mark Approved',
