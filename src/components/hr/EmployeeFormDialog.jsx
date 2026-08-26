@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import MobileSelect from '@/components/MobileSelect';
 
 const EMPTY = {
   full_name: '', email: '', phone: '', job_title: '', department: '',
@@ -22,14 +23,13 @@ const Field = ({ label, children }) => (
 );
 
 const Sel = ({ field, value, onChange, options, placeholder }) => (
-  <select
-    className="w-full h-9 text-sm border border-input rounded-md px-2 bg-transparent focus:outline-none"
+  <MobileSelect
     value={value || ''}
-    onChange={e => onChange(field, e.target.value)}
-  >
-    <option value="">{placeholder || '— Select —'}</option>
-    {options.map(o => <option key={o} value={o}>{o}</option>)}
-  </select>
+    onValueChange={v => onChange(field, v)}
+    placeholder={placeholder || '— Select —'}
+    options={[{ value: '', label: placeholder || '— Select —' }, ...options.map(o => ({ value: o, label: o }))]}
+    className="h-9 text-sm"
+  />
 );
 
 function EmployeeFormDialog({ open, onOpenChange, employee, onSaved }) {
@@ -104,24 +104,22 @@ function EmployeeFormDialog({ open, onOpenChange, employee, onSaved }) {
               <Sel field="region" value={form.region} onChange={set} options={['Ontario','British Columbia','Calgary','Edmonton','National']} />
             </Field>
             <Field label="Store">
-              <select
-                className="w-full h-9 text-sm border border-input rounded-md px-2 bg-transparent focus:outline-none"
+              <MobileSelect
                 value={form.store_number || ''}
-                onChange={e => set('store_number', e.target.value)}
-              >
-                <option value="">— No store —</option>
-                {stores.map(s => <option key={s.id} value={s.store_number}>{s.store_number} – {s.store_name}</option>)}
-              </select>
+                onValueChange={v => set('store_number', v)}
+                placeholder="— No store —"
+                options={[{ value: '', label: '— No store —' }, ...stores.map(s => ({ value: s.store_number, label: `${s.store_number} – ${s.store_name}` }))]}
+                className="h-9 text-sm"
+              />
             </Field>
             <Field label="Linked System User">
-              <select
-                className="w-full h-9 text-sm border border-input rounded-md px-2 bg-transparent focus:outline-none"
+              <MobileSelect
                 value={form.user_id || ''}
-                onChange={e => set('user_id', e.target.value)}
-              >
-                <option value="">— None —</option>
-                {users.map(u => <option key={u.id} value={u.id}>{u.full_name} ({u.email})</option>)}
-              </select>
+                onValueChange={v => set('user_id', v)}
+                placeholder="— None —"
+                options={[{ value: '', label: '— None —' }, ...users.map(u => ({ value: u.id, label: `${u.full_name} (${u.email})` }))]}
+                className="h-9 text-sm"
+              />
             </Field>
             <Field label="Start Date">
               <Input type="date" className="h-9 text-sm" value={form.start_date || ''} onChange={e => set('start_date', e.target.value)} />
