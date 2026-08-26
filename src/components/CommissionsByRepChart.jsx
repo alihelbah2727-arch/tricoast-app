@@ -3,6 +3,7 @@ import { Card } from '@/components/ui/card';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format, startOfMonth, subMonths } from 'date-fns';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
+import MobileSelect from '@/components/MobileSelect';
 
 const COLORS = ['#F26522', '#1B2A4A', '#10b981', '#3b82f6', '#8b5cf6', '#f59e0b', '#ec4899', '#06b6d4'];
 
@@ -45,15 +46,15 @@ export default function CommissionsByRepChart({ quotes }) {
             {data.length > 0 && ` across ${data.length} rep${data.length !== 1 ? 's' : ''}`}
           </p>
         </div>
-        <select
-          value={selectedMonth}
-          onChange={e => setSelectedMonth(e.target.value)}
-          className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
-        >
-          {months.map(m => (
-            <option key={m.value} value={m.value}>{m.label}</option>
-          ))}
-        </select>
+        <div className="w-full sm:w-40">
+          <MobileSelect
+            value={selectedMonth}
+            onValueChange={setSelectedMonth}
+            placeholder="Select month"
+            options={months.map(m => ({ value: m.value, label: m.label }))}
+            className="h-9 text-sm"
+          />
+        </div>
       </div>
 
       {data.length === 0 ? (
