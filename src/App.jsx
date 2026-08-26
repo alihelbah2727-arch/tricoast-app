@@ -13,90 +13,101 @@ import Register from '@/pages/Register';
 import ForgotPassword from '@/pages/ForgotPassword';
 import ResetPassword from '@/pages/ResetPassword';
 import Layout from '@/components/Layout';
-import Dashboard from '@/pages/Dashboard';
-import QuoteBuilder from '@/pages/QuoteBuilder';
-import QuotePreview from '@/pages/QuotePreview';
-import Approvals from '@/pages/Approvals';
-import MaterialOrder from '@/pages/MaterialOrder';
-import MaterialOrders from '@/pages/MaterialOrders';
-import MaterialOrderCreate from '@/pages/MaterialOrderCreate';
-import MaterialOrderEdit from '@/pages/MaterialOrderEdit';
-import ArrivedMaterialsReport from '@/pages/ArrivedMaterialsReport';
-import Customers from '@/pages/Customers';
-import Leads from '@/pages/Leads';
-import LeadAutomation from '@/pages/LeadAutomation';
-import MasterCalendar from '@/pages/MasterCalendar';
-import Settings from '@/pages/Settings';
-import Reporting from '@/pages/Reporting';
-import ReceiptBreakdown from '@/pages/ReceiptBreakdown';
-import Users from '@/pages/Users';
-import ReassignmentTool from '@/pages/ReassignmentTool';
-import Profile from '@/pages/Profile';
-import SignContract from '@/pages/SignContract';
-import PublicQuoteView from '@/pages/PublicQuoteView';
-import ContractorReport from '@/pages/ContractorReport.jsx';
-import OverduePayments from '@/pages/OverduePayments';
-import PaymentSummary from '@/pages/PaymentSummary';
-import FinancialOperations from '@/pages/FinancialOperations';
-import SchedulingDashboard from '@/pages/SchedulingDashboard';
-import SchedulingTemplates from '@/pages/SchedulingTemplates';
-import MaterialsStatus from '@/pages/MaterialsStatus';
-import SignedContracts from '@/pages/SignedContracts';
-import PaymentAlerts from '@/pages/PaymentAlerts';
-import PaymentHolds from '@/pages/PaymentHolds';
-import Vendors from '@/pages/Vendors';
-import SalesRepProfile from '@/pages/SalesRepProfile';
-import SalesReps from '@/pages/SalesReps';
-import ContractorDashboard from '@/pages/ContractorDashboard';
-import LeadPerformance from '@/pages/LeadPerformance';
-import SalesDashboard from '@/pages/SalesDashboard';
-import SalesManagerDashboard from '@/pages/SalesManagerDashboard';
-import FinanceDashboard from '@/pages/FinanceDashboard';
-import SubcontractorPayments from '@/pages/SubcontractorPayments';
-import OperationsDashboard from '@/pages/OperationsDashboard';
-import EmailLogs from '@/pages/EmailLogs';
-import Escalations from '@/pages/Escalations';
-import Warranties from '@/pages/Warranties';
-import SystemDocumentation from '@/pages/SystemDocumentation';
-import CustomerPortal from '@/pages/CustomerPortal';
-import QuoteEngagementDashboard from '@/pages/QuoteEngagementDashboard';
-import StandaloneVisualizer from '@/pages/StandaloneVisualizer';
-import ContractorsManagement from '@/pages/ContractorsManagement';
-import HRPortal from '@/pages/HRPortal';
-import StaffDirectory from '@/pages/hr/StaffDirectory';
-import InstallerDirectoryPage from '@/pages/hr/InstallerDirectoryPage';
-import CompliancePage from '@/pages/hr/CompliancePage';
-import LegalPage from '@/pages/hr/LegalPage';
-import PurchasingVendors from '@/pages/PurchasingVendors';
-import DocumentRepository from '@/pages/hr/DocumentRepository';
-import RoughMaterialsAdvisor from '@/pages/RoughMaterialsAdvisor';
-import SupportChat from '@/pages/SupportChat';
-import SupportTickets from '@/pages/SupportTickets';
-import TemplateLibrary from '@/pages/TemplateLibrary.jsx';
-import StaleQuotes from '@/pages/StaleQuotes';
-import DocumentTemplates from '@/pages/DocumentTemplates';
-import InstallerMatching from '@/pages/InstallerMatching';
-import PasscodeGate from '@/pages/PasscodeGate';
-import SecurityActivityLog from '@/pages/SecurityActivityLog';
-import RolePINManagement from '@/pages/RolePINManagement';
-import InvoiceReconciliation from '@/pages/InvoiceReconciliation';
-import POTracking from '@/pages/POTracking';
-import PurchasingDashboard from '@/pages/PurchasingDashboard';
-import FinanceHub from '@/pages/FinanceHub';
-import TaxRateSettings from '@/pages/TaxRateSettings';
-import QuotesDashboard from '@/pages/QuotesDashboard';
-import HDLeadIntakeDashboard from '@/pages/HDLeadIntakeDashboard';
-import SystemOverview from '@/pages/SystemOverview';
-import Payroll from '@/pages/Payroll';
-import AgentLearning from '@/pages/AgentLearning';
-import VocResponse from '@/pages/VocResponse';
-import SystemWireframe from '@/pages/SystemWireframe';
-import HDIntegrationDashboard from '@/pages/HDIntegrationDashboard';
-import Mentions from '@/pages/Mentions';
-import OAuthConsent from '@/pages/OAuthConsent';
+import { Suspense, lazy } from 'react';
+
+const Dashboard = lazy(() => import('@/pages/Dashboard'));
+const QuoteBuilder = lazy(() => import('@/pages/QuoteBuilder'));
+const QuotePreview = lazy(() => import('@/pages/QuotePreview'));
+const Approvals = lazy(() => import('@/pages/Approvals'));
+const MaterialOrder = lazy(() => import('@/pages/MaterialOrder'));
+const MaterialOrders = lazy(() => import('@/pages/MaterialOrders'));
+const MaterialOrderCreate = lazy(() => import('@/pages/MaterialOrderCreate'));
+const MaterialOrderEdit = lazy(() => import('@/pages/MaterialOrderEdit'));
+const ArrivedMaterialsReport = lazy(() => import('@/pages/ArrivedMaterialsReport'));
+const Customers = lazy(() => import('@/pages/Customers'));
+const Leads = lazy(() => import('@/pages/Leads'));
+const LeadAutomation = lazy(() => import('@/pages/LeadAutomation'));
+const MasterCalendar = lazy(() => import('@/pages/MasterCalendar'));
+const Settings = lazy(() => import('@/pages/Settings'));
+const Reporting = lazy(() => import('@/pages/Reporting'));
+const ReceiptBreakdown = lazy(() => import('@/pages/ReceiptBreakdown'));
+const Users = lazy(() => import('@/pages/Users'));
+const ReassignmentTool = lazy(() => import('@/pages/ReassignmentTool'));
+const Profile = lazy(() => import('@/pages/Profile'));
+const SignContract = lazy(() => import('@/pages/SignContract'));
+const PublicQuoteView = lazy(() => import('@/pages/PublicQuoteView'));
+const ContractorReport = lazy(() => import('@/pages/ContractorReport.jsx'));
+const OverduePayments = lazy(() => import('@/pages/OverduePayments'));
+const PaymentSummary = lazy(() => import('@/pages/PaymentSummary'));
+const FinancialOperations = lazy(() => import('@/pages/FinancialOperations'));
+const SchedulingDashboard = lazy(() => import('@/pages/SchedulingDashboard'));
+const SchedulingTemplates = lazy(() => import('@/pages/SchedulingTemplates'));
+const MaterialsStatus = lazy(() => import('@/pages/MaterialsStatus'));
+const SignedContracts = lazy(() => import('@/pages/SignedContracts'));
+const PaymentAlerts = lazy(() => import('@/pages/PaymentAlerts'));
+const PaymentHolds = lazy(() => import('@/pages/PaymentHolds'));
+const Vendors = lazy(() => import('@/pages/Vendors'));
+const SalesRepProfile = lazy(() => import('@/pages/SalesRepProfile'));
+const SalesReps = lazy(() => import('@/pages/SalesReps'));
+const ContractorDashboard = lazy(() => import('@/pages/ContractorDashboard'));
+const LeadPerformance = lazy(() => import('@/pages/LeadPerformance'));
+const SalesDashboard = lazy(() => import('@/pages/SalesDashboard'));
+const SalesManagerDashboard = lazy(() => import('@/pages/SalesManagerDashboard'));
+const FinanceDashboard = lazy(() => import('@/pages/FinanceDashboard'));
+const SubcontractorPayments = lazy(() => import('@/pages/SubcontractorPayments'));
+const OperationsDashboard = lazy(() => import('@/pages/OperationsDashboard'));
+const EmailLogs = lazy(() => import('@/pages/EmailLogs'));
+const Escalations = lazy(() => import('@/pages/Escalations'));
+const Warranties = lazy(() => import('@/pages/Warranties'));
+const SystemDocumentation = lazy(() => import('@/pages/SystemDocumentation'));
+const CustomerPortal = lazy(() => import('@/pages/CustomerPortal'));
+const QuoteEngagementDashboard = lazy(() => import('@/pages/QuoteEngagementDashboard'));
+const StandaloneVisualizer = lazy(() => import('@/pages/StandaloneVisualizer'));
+const ContractorsManagement = lazy(() => import('@/pages/ContractorsManagement'));
+const HRPortal = lazy(() => import('@/pages/HRPortal'));
+const StaffDirectory = lazy(() => import('@/pages/hr/StaffDirectory'));
+const InstallerDirectoryPage = lazy(() => import('@/pages/hr/InstallerDirectoryPage'));
+const CompliancePage = lazy(() => import('@/pages/hr/CompliancePage'));
+const LegalPage = lazy(() => import('@/pages/hr/LegalPage'));
+const PurchasingVendors = lazy(() => import('@/pages/PurchasingVendors'));
+const DocumentRepository = lazy(() => import('@/pages/hr/DocumentRepository'));
+const RoughMaterialsAdvisor = lazy(() => import('@/pages/RoughMaterialsAdvisor'));
+const SupportChat = lazy(() => import('@/pages/SupportChat'));
+const SupportTickets = lazy(() => import('@/pages/SupportTickets'));
+const TemplateLibrary = lazy(() => import('@/pages/TemplateLibrary.jsx'));
+const StaleQuotes = lazy(() => import('@/pages/StaleQuotes'));
+const DocumentTemplates = lazy(() => import('@/pages/DocumentTemplates'));
+const InstallerMatching = lazy(() => import('@/pages/InstallerMatching'));
+const PasscodeGate = lazy(() => import('@/pages/PasscodeGate'));
+const SecurityActivityLog = lazy(() => import('@/pages/SecurityActivityLog'));
+const RolePINManagement = lazy(() => import('@/pages/RolePINManagement'));
+const InvoiceReconciliation = lazy(() => import('@/pages/InvoiceReconciliation'));
+const POTracking = lazy(() => import('@/pages/POTracking'));
+const PurchasingDashboard = lazy(() => import('@/pages/PurchasingDashboard'));
+const FinanceHub = lazy(() => import('@/pages/FinanceHub'));
+const TaxRateSettings = lazy(() => import('@/pages/TaxRateSettings'));
+const QuotesDashboard = lazy(() => import('@/pages/QuotesDashboard'));
+const HDLeadIntakeDashboard = lazy(() => import('@/pages/HDLeadIntakeDashboard'));
+const SystemOverview = lazy(() => import('@/pages/SystemOverview'));
+const Payroll = lazy(() => import('@/pages/Payroll'));
+const AgentLearning = lazy(() => import('@/pages/AgentLearning'));
+const VocResponse = lazy(() => import('@/pages/VocResponse'));
+const SystemWireframe = lazy(() => import('@/pages/SystemWireframe'));
+const HDIntegrationDashboard = lazy(() => import('@/pages/HDIntegrationDashboard'));
+const Mentions = lazy(() => import('@/pages/Mentions'));
+const OAuthConsent = lazy(() => import('@/pages/OAuthConsent'));
+
+function PageLoader() {
+  return (
+    <div className="flex justify-center items-center py-24">
+      <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
+    </div>
+  );
+}
 
 const AuthenticatedApp = () => {
   return (
+    <Suspense fallback={<PageLoader />}>
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
@@ -185,6 +196,7 @@ const AuthenticatedApp = () => {
       <Route path="/customer-portal" element={<CustomerPortal />} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
+    </Suspense>
   );
 };
 
@@ -194,6 +206,7 @@ function App() {
   return (
     <QueryClientProvider client={queryClientInstance}>
       <Router>
+        <Suspense fallback={<PageLoader />}>
         <Routes>
           <Route path="/sign-contract/:id" element={<SignContract />} />
           <Route path="/public-quote/:id" element={<PublicQuoteView />} />
@@ -215,6 +228,7 @@ function App() {
             </AuthProvider>
           } />
         </Routes>
+        </Suspense>
         <Toaster />
       </Router>
     </QueryClientProvider>

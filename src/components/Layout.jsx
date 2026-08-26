@@ -171,7 +171,7 @@ export default function Layout() {
       <div className="min-h-screen bg-background flex flex-col">
 
         {/* Top Navigation Bar */}
-        <header className="print-hide fixed top-0 left-0 right-0 z-40 bg-secondary text-secondary-foreground shadow-md h-14 flex items-center px-4 gap-2">
+        <header className="print-hide fixed top-0 left-0 right-0 z-40 bg-secondary text-secondary-foreground shadow-md flex items-center px-4 gap-2" style={{ paddingTop: 'env(safe-area-inset-top)', height: 'calc(3.5rem + env(safe-area-inset-top))' }}>
           {/* Logo */}
           <NavLink path="/" className="flex-shrink-0 mr-4 text-left">
             <h1 className="flex items-center gap-2 text-lg font-bold tracking-tight whitespace-nowrap">
@@ -331,7 +331,7 @@ export default function Layout() {
         )}
 
         {/* Main content */}
-        <main className={`flex-1 ${isReadOnlyActive ? 'pt-24' : 'pt-14'}`}>
+        <main className="flex-1" style={{ paddingTop: `calc(${isReadOnlyActive ? '6rem' : '3.5rem'} + env(safe-area-inset-top))` }}>
           <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
             {location.pathname !== '/' && !(isUser && location.pathname === '/sales') && location.pathname !== '/scheduling' && !location.pathname.startsWith('/quote/') && (
               <button
@@ -349,11 +349,30 @@ export default function Layout() {
               </button>
             )}
             <Outlet />
+            <div className="h-20 lg:hidden" />
           </div>
         </main>
 
         <div className="print-hide"><CommentSidebar /></div>
         <AIAssistantWidget />
+
+        {/* Mobile bottom tab bar */}
+        <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-secondary border-t border-sidebar-border flex items-center justify-around" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+          {[
+            { path: '/', label: 'Home', icon: LayoutDashboard },
+            { path: '/master-calendar', label: 'Calendar', icon: CalendarDays },
+            { path: '/sales', label: 'Sales', icon: UserCheck },
+            { path: '/profile', label: 'Profile', icon: UserCircle },
+          ].map(item => {
+            const active = location.pathname === item.path;
+            return (
+              <button key={item.path} onClick={() => guardedNavigate(item.path)} className={`flex flex-col items-center gap-0.5 flex-1 py-2 text-xs ${active ? 'text-primary' : 'text-sidebar-foreground/60'}`}>
+                <item.icon className="w-5 h-5" />
+                {item.label}
+              </button>
+            );
+          })}
+        </nav>
       </div>
     </CommentSidebarProvider>
   );
