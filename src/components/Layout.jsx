@@ -12,6 +12,7 @@ import CommentSidebar from '@/components/CommentSidebar';
 import AIAssistantWidget from '@/components/AIAssistantWidget';
 import ReadOnlySystemBanner from '@/components/ReadOnlySystemBanner';
 import { useReadOnlyMode } from '@/lib/useReadOnlyMode';
+import AnimatedOutlet from '@/components/AnimatedOutlet';
 
 // Nav groups definition — each group can be a direct link or a dropdown
 const NAV_GROUPS = [
@@ -50,6 +51,14 @@ const NAV_GROUPS = [
   { type: 'link', path: '/profile', label: 'My Profile', icon: UserCircle },
 ];
 
+const TAB_ROOTS = { home: '/', calendar: '/master-calendar', sales: '/sales', profile: '/profile' };
+const pathToTab = (p) => {
+  if (p === '/master-calendar' || p.startsWith('/master-calendar')) return 'calendar';
+  if (p === '/sales' || p.startsWith('/sales')) return 'sales';
+  if (p === '/profile' || p.startsWith('/profile')) return 'profile';
+  return 'home';
+};
+
 export default function Layout() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -76,6 +85,24 @@ export default function Layout() {
       navigate(path);
     }
     // if guard returns false, it handled showing the dialog itself
+  };
+
+  // Mobile bottom-nav tab stacks: remember the last path per tab so switching
+  // back returns you where you were; re-clicking the active tab resets to root.
+  const currentTab = pathToTab(location.pathname);
+  const tabPaths = useRef({ home: '/', calendar: '/master-calendar', sales: '/sales', profile: '/profile' });
+
+  useEffect(() => {
+    tabPaths.current[currentTab] = location.pathname;
+  }, [location.pathname, currentTab]);
+
+  const handleTabClick = (tab) => {
+    if (tab === currentTab) {
+      tabPaths.current[tab] = TAB_ROOTS[tab];
+      guardedNavigate(TAB_ROOTS[tab]);
+    } else {
+      guardedNavigate(tabPaths.current[tab] || TAB_ROOTS[tab]);
+    }
   };
 
   useEffect(() => {
@@ -348,7 +375,7 @@ export default function Layout() {
                 Back
               </button>
             )}
-            <Outlet />
+            <AnimatedOutlet />
             <div className="h-20 lg:hidden" />
           </div>
         </main>
@@ -356,17 +383,17 @@ export default function Layout() {
         <div className="print-hide"><CommentSidebar /></div>
         <AIAssistantWidget />
 
-        {/* Mobile bottom tab bar */}
+        {/* Mobile bottom tab bar — per-tab view stacks with reset-on-reclick */}
         <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-secondary border-t border-sidebar-border flex items-center justify-around" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
           {[
-            { path: '/', label: 'Home', icon: LayoutDashboard },
-            { path: '/master-calendar', label: 'Calendar', icon: CalendarDays },
-            { path: '/sales', label: 'Sales', icon: UserCheck },
-            { path: '/profile', label: 'Profile', icon: UserCircle },
+            { tab: 'home', label: 'Home', icon: LayoutDashboard },
+            { tab: 'calendar', label: 'Calendar', icon: CalendarDays },
+            { tab: 'sales', label: 'Sales', icon: UserCheck },
+            { tab: 'profile', label: 'Profile', icon: UserCircle },
           ].map(item => {
-            const active = location.pathname === item.path;
+            const active = currentTab === item.tab;
             return (
-              <button key={item.path} onClick={() => guardedNavigate(item.path)} className={`flex flex-col items-center gap-0.5 flex-1 py-2 text-xs ${active ? 'text-primary' : 'text-sidebar-foreground/60'}`}>
+              <button key={item.tab} onClick={() => handleTabClick(item.tab)} className={`flex flex-col items-center gap-0.5 flex-1 py-2 text-xs ${active ? 'text-primary' : 'text-sidebar-foreground/60'}`}>
                 <item.icon className="w-5 h-5" />
                 {item.label}
               </button>

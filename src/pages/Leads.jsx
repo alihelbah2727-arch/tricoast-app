@@ -8,6 +8,8 @@ import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import MobileSelect from '@/components/MobileSelect';
+import PullToRefresh from '@/components/PullToRefresh';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
@@ -656,6 +658,7 @@ export default function Leads() {
   }
 
   return (
+    <PullToRefresh onRefresh={() => queryClient.invalidateQueries()}>
     <div>
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
@@ -954,63 +957,38 @@ export default function Leads() {
               </div>
               <div>
                 <Label>Renovation Type</Label>
-                <Select value={form.renovation_type} onValueChange={handleRenoTypeChange}>
-                  <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
-                  <SelectContent>
-                    {RENOVATION_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <MobileSelect value={form.renovation_type} onValueChange={handleRenoTypeChange} placeholder="Select type" options={RENOVATION_TYPES.map(t => ({ value: t, label: t }))} />
               </div>
               <div>
                 <Label>Source</Label>
-                <Select value={form.source} onValueChange={v => setForm(p => ({ ...p, source: v }))}>
-                  <SelectTrigger><SelectValue placeholder="Lead source" /></SelectTrigger>
-                  <SelectContent>
-                    {SOURCES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <MobileSelect value={form.source} onValueChange={v => setForm(p => ({ ...p, source: v }))} placeholder="Lead source" options={SOURCES.map(s => ({ value: s, label: s }))} />
               </div>
               <div>
                 <Label>Region</Label>
-                <Select value={form.region} onValueChange={handleRegionChange}>
-                  <SelectTrigger><SelectValue placeholder="Select region" /></SelectTrigger>
-                  <SelectContent>
-                    {CANADIAN_REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <MobileSelect value={form.region} onValueChange={handleRegionChange} placeholder="Select region" options={CANADIAN_REGIONS.map(r => ({ value: r, label: r }))} />
               </div>
               <div>
                 <Label>Store {!isPrivateLead && '*'}</Label>
-                <Select value={form.store_number} onValueChange={handleStoreChange}>
-                  <SelectTrigger><SelectValue placeholder="Select store" /></SelectTrigger>
-                  <SelectContent>
-                    {stores.map(s => <SelectItem key={s.id} value={s.store_number}>{s.store_number} – {s.store_name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <MobileSelect value={form.store_number} onValueChange={handleStoreChange} placeholder="Select store" options={stores.map(s => ({ value: s.store_number, label: `${s.store_number} – ${s.store_name}` }))} />
               </div>
               <div>
                 <Label>Assign To (auto)</Label>
-                <Select value={form.assigned_to_email} onValueChange={v => {
-                  const rep = salesReps.find(r => r.email === v);
-                  setForm(p => ({ ...p, assigned_to_email: v, assigned_to_name: rep?.full_name || '' }));
-                }}>
-                  <SelectTrigger><SelectValue placeholder="Sales rep" /></SelectTrigger>
-                  <SelectContent>
-                    {salesReps.map(r => <SelectItem key={r.id} value={r.email}>{r.full_name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <MobileSelect
+                  value={form.assigned_to_email}
+                  onValueChange={v => {
+                    const rep = salesReps.find(r => r.email === v);
+                    setForm(p => ({ ...p, assigned_to_email: v, assigned_to_name: rep?.full_name || '' }));
+                  }}
+                  placeholder="Sales rep"
+                  options={salesReps.map(r => ({ value: r.email, label: r.full_name }))}
+                />
                 {form.assigned_to_email && (
                   <p className="text-xs text-muted-foreground mt-1">Auto-assigned based on region</p>
                 )}
               </div>
               <div>
                 <Label>Status</Label>
-                <Select value={form.status} onValueChange={v => setForm(p => ({ ...p, status: v }))}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {LEAD_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <MobileSelect value={form.status} onValueChange={v => setForm(p => ({ ...p, status: v }))} placeholder="Status" options={LEAD_STATUSES.map(s => ({ value: s, label: s }))} />
               </div>
               <div>
                 <Label>Site Visit Date</Label>
@@ -1081,5 +1059,6 @@ export default function Leads() {
         </DialogContent>
       </Dialog>
     </div>
+    </PullToRefresh>
   );
 }

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
@@ -22,6 +22,7 @@ import DashboardAIBriefing from '@/components/dashboard/DashboardAIBriefing';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format, subDays } from 'date-fns';
 import DateRangeFilter, { getDateBounds } from '@/components/shared/DateRangeFilter';
+import PullToRefresh from '@/components/PullToRefresh';
 
 const ACCENTS = {
   emerald: 'from-emerald-400 to-teal-400',
@@ -88,6 +89,7 @@ function QuickLinkCard({ label, description, icon: Icon, to, color }) {
 export default function Dashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [soldDrilldownOpen, setSoldDrilldownOpen] = useState(false);
   const [approvalsDrilldownOpen, setApprovalsDrilldownOpen] = useState(false);
   const [view, setView] = useState(() => {
@@ -480,6 +482,7 @@ export default function Dashboard() {
   }, [isSalesRep, repSoldQuotes, pipelineQuotes, pipelineValue, projectedRevenue]);
 
   return (
+    <PullToRefresh onRefresh={() => queryClient.invalidateQueries()}>
     <div className="space-y-8">
       <DashboardHero
         user={user}
@@ -982,5 +985,6 @@ export default function Dashboard() {
         </SheetContent>
       </Sheet>
     </div>
+    </PullToRefresh>
   );
 }
