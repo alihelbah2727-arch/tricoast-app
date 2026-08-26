@@ -1,0 +1,118 @@
+{
+  "name": "Task",
+  "type": "object",
+  "description": "A native OS Task. Created manually or converted from a Meeting AI action item (source = meeting_ai). Links back to its source Meeting via meeting_id. Surfaced through the OS Task list, meeting detail, and (future) Global Search.",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Task title"
+    },
+    "description": {
+      "type": "string",
+      "description": "Task details / context"
+    },
+    "due_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Optional due date"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "in_progress",
+        "completed"
+      ],
+      "default": "pending"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "default": "medium"
+    },
+    "assignee_email": {
+      "type": "string",
+      "description": "Email of the person responsible"
+    },
+    "assignee_name": {
+      "type": "string",
+      "description": "Display name of the person responsible"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "manual",
+        "meeting_ai"
+      ],
+      "default": "manual",
+      "description": "Whether this task was created manually or converted from a Meeting AI action item"
+    },
+    "meeting_id": {
+      "type": "string",
+      "description": "Reference to the Meeting this task originated from (when source = meeting_ai)"
+    },
+    "meeting_title": {
+      "type": "string",
+      "description": "Snapshot of the source meeting title"
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "title"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.assignee_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.assignee_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.assignee_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

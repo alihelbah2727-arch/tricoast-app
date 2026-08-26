@@ -1,0 +1,220 @@
+{
+  "name": "Meeting",
+  "type": "object",
+  "description": "A first-class OS Meeting object. Connects to Calendar (start/end time), Contacts (participants), Tasks (converted action items), Notifications, and Search. Supports an AI Notetaker that transcribes the meeting and produces a structured summary, decisions, action items, and follow-ups. Provider field is modular so Google Meet, Zoom, and Teams can be added later.",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Meeting title / subject"
+    },
+    "description": {
+      "type": "string",
+      "description": "Agenda or free-text description"
+    },
+    "start_time": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 start datetime"
+    },
+    "end_time": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 end datetime"
+    },
+    "duration_minutes": {
+      "type": "number",
+      "default": 30,
+      "description": "Planned meeting length in minutes"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "scheduled",
+        "in_progress",
+        "completed",
+        "cancelled"
+      ],
+      "default": "scheduled"
+    },
+    "provider": {
+      "type": "string",
+      "enum": [
+        "in_person",
+        "phone",
+        "google_meet",
+        "zoom",
+        "teams",
+        "other"
+      ],
+      "default": "in_person",
+      "description": "Meeting provider / location type. Modular for future Google Meet, Zoom, Teams integrations."
+    },
+    "location": {
+      "type": "string",
+      "description": "Physical location or phone number for in-person/phone meetings"
+    },
+    "meeting_link": {
+      "type": "string",
+      "description": "Video conference URL (Google Meet, Zoom, Teams, etc.)"
+    },
+    "participants": {
+      "type": "array",
+      "default": [],
+      "description": "Participant names and/or emails (free text). Future: link to Contact/Customer records.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "organizer_email": {
+      "type": "string",
+      "description": "Email of the meeting organizer (defaults to the creating user)"
+    },
+    "organizer_name": {
+      "type": "string"
+    },
+    "notetaker_enabled": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the AI Notetaker is enabled for this meeting"
+    },
+    "notetaker_consent": {
+      "type": "string",
+      "description": "Consent state for recording/notetaking (e.g. 'consented', 'pending', 'declined'). The AI clearly identifies itself and handles participant consent."
+    },
+    "transcript": {
+      "type": "string",
+      "description": "Full meeting transcript text (populated by transcription or manual paste)"
+    },
+    "transcript_url": {
+      "type": "string",
+      "description": "URL to an uploaded transcript or audio file"
+    },
+    "summary": {
+      "type": "string",
+      "description": "AI-generated meeting summary"
+    },
+    "key_points": {
+      "type": "array",
+      "default": [],
+      "description": "AI-extracted key discussion points",
+      "items": {
+        "type": "string"
+      }
+    },
+    "decisions": {
+      "type": "array",
+      "default": [],
+      "description": "AI-extracted decisions made in the meeting",
+      "items": {
+        "type": "string"
+      }
+    },
+    "action_items": {
+      "type": "array",
+      "default": [],
+      "description": "AI-extracted action items. Each can be converted into a native OS Task (converted_task_id links back).",
+      "items": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "assignee": {
+            "type": "string"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "converted_task_id": {
+            "type": "string",
+            "description": "ID of the native OS Task created from this action item"
+          },
+          "completed": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "text"
+        ]
+      }
+    },
+    "follow_ups": {
+      "type": "array",
+      "default": [],
+      "description": "AI-extracted follow-up reminders",
+      "items": {
+        "type": "string"
+      }
+    },
+    "ai_processed": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the AI has processed the transcript into summary/decisions/actions"
+    },
+    "ai_processed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "tags": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "title",
+    "start_time"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.organizer_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.organizer_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.organizer_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}
