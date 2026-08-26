@@ -146,6 +146,11 @@ export default function QuoteBuilder() {
   // still prompts to confirm before leaving; it's only cleared by an explicit
   // manual Save or a fresh load/restore.
   const hasEditsRef = useRef(false);
+  // Synchronous mutex shared by manual save and auto-save. `saving` (state) updates
+  // async, so two save triggers firing in the same tick both read false and both
+  // reach the backend — duplicating every line. This ref is checked + set in the
+  // same synchronous stretch, closing that race.
+  const savingLockRef = useRef(false);
   const isDirty = () => hasEditsRef.current || hasUnsavedChanges;
   const [showLeaveDialog, setShowLeaveDialog] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState(null);
@@ -301,7 +306,7 @@ export default function QuoteBuilder() {
 
   // Define saveQuote early (before useAutoSave) as a useCallback to avoid reference issues
   const saveQuote = useCallback(async (isAutoSave = false) => {
-    if (saving) return false; // prevent concurrent saves
+    if (savingLockRef.current) return false; // prevent concurrent saves (synchronous mutex)
     const errors = [];
     if (!quote.customer_name) errors.push('Customer name is required');
     if (!quote.renovation_type) errors.push('Renovation type is required');
@@ -328,6 +333,7 @@ export default function QuoteBuilder() {
     }
     setValidationErrors([]);
 
+    savingLockRef.current = true; // acquire mutex before the first await
     setSaving(true);
     try {
       // Sanitize status
@@ -483,6 +489,7 @@ export default function QuoteBuilder() {
       toast.error('Save failed — please try again');
       return false;
     } finally {
+      savingLockRef.current = false; // release mutex
       setSaving(false);
     }
   }, [quote, serviceItems, materialItems, report, totals, commission, existingAttachments, existingServices, existingReport, id, isNew, tempKey, queryClient, navigate]);
