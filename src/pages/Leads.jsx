@@ -338,17 +338,43 @@ export default function Leads() {
         try { await base44.functions.invoke('syncLeadContactToQuotes', { lead_id: id }); } catch {}
       }
     },
-    onSuccess: () => {
+    // Optimistic: reflect the edit / status shift in the leads list instantly.
+    onMutate: async ({ id, data }) => {
+      await queryClient.cancelQueries({ queryKey: ['leads'] });
+      const prev = queryClient.getQueriesData({ queryKey: ['leads'] });
+      queryClient.setQueriesData({ queryKey: ['leads'] }, (old) => {
+        if (!Array.isArray(old)) return old;
+        return old.map(l => (l.id === id ? { ...l, ...data } : l));
+      });
+      return { prev };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prev) ctx.prev.forEach(([key, val]) => queryClient.setQueryData(key, val));
+    },
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['leads'] });
       queryClient.invalidateQueries({ queryKey: ['quotes'] });
       queryClient.invalidateQueries({ queryKey: ['quote'] });
-      closeForm();
     },
+    onSuccess: () => closeForm(),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id) => base44.entities.Lead.delete(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['leads'] }),
+    // Optimistic: remove the lead from the list instantly.
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: ['leads'] });
+      const prev = queryClient.getQueriesData({ queryKey: ['leads'] });
+      queryClient.setQueriesData({ queryKey: ['leads'] }, (old) => {
+        if (!Array.isArray(old)) return old;
+        return old.filter(l => l.id !== id);
+      });
+      return { prev };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prev) ctx.prev.forEach(([key, val]) => queryClient.setQueryData(key, val));
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['leads'] }),
   });
 
   // Quick actions for LeadsTable rows

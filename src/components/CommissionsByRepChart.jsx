@@ -46,15 +46,13 @@ export default function CommissionsByRepChart({ quotes }) {
             {data.length > 0 && ` across ${data.length} rep${data.length !== 1 ? 's' : ''}`}
           </p>
         </div>
-        <select
+        <MobileSelect
           value={selectedMonth}
-          onChange={e => setSelectedMonth(e.target.value)}
-          className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
-        >
-          {months.map(m => (
-            <option key={m.value} value={m.value}>{m.label}</option>
-          ))}
-        </select>
+          onValueChange={setSelectedMonth}
+          placeholder="Select month"
+          options={months.map(m => ({ value: m.value, label: m.label }))}
+          className="h-9 text-sm w-40"
+        />
       </div>
 
       {data.length === 0 ? (

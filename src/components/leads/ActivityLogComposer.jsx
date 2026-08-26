@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -27,49 +28,73 @@ const TYPE_OPTIONS = [
 export default function ActivityLogComposer({ lead, currentUser, onLogged, defaultOpen = false }) {
   const [open, setOpen] = useState(defaultOpen);
   const [actionForm, setActionForm] = useState(EMPTY_ACTION);
-  const [logging, setLogging] = useState(false);
   const [mentions, setMentions] = useState([]);
   const { data: users = [] } = useAllUsers();
   const mentionUsers = users.map((u) => ({ email: u.email, full_name: u.full_name }));
+  const queryClient = useQueryClient();
 
-  const handleLog = async () => {
-    if (!actionForm.type) return;
-    setLogging(true);
-    try {
-      await base44.entities.LeadActivity.create({
-        ...actionForm,
-        lead_id: lead.id,
-        title: actionForm.title || ACTIVITY_LABELS[actionForm.type],
-        actor_email: currentUser?.email || '',
-        actor_name: currentUser?.full_name || '',
+  // Optimistic: the new note appears in the activity timeline instantly,
+  // rolling back if the server rejects it.
+  const logMutation = useMutation({
+    mutationFn: async (payload) => base44.entities.LeadActivity.create(payload),
+    onMutate: async (payload) => {
+      await queryClient.cancelQueries({ queryKey: ['leadActivities', lead.id] });
+      const prev = queryClient.getQueriesData({ queryKey: ['leadActivities', lead.id] });
+      const tempActivity = {
+        ...payload,
+        id: `temp-${Date.now()}`,
+        created_date: new Date().toISOString(),
+      };
+      queryClient.setQueriesData({ queryKey: ['leadActivities', lead.id] }, (old) => {
+        if (!Array.isArray(old)) return old;
+        return [tempActivity, ...old];
       });
+      return { prev };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prev) ctx.prev.forEach(([key, val]) => queryClient.setQueryData(key, val));
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['leadActivities', lead.id] });
+      queryClient.invalidateQueries({ queryKey: ['lead-activities-for-flag'] });
+      queryClient.invalidateQueries({ queryKey: ['upcomingActivities'] });
+    },
+  });
 
-      // Notify the assigned rep + any @mentioned teammates (skips the actor).
-      try {
-        await base44.functions.invoke('notifyLeadActivity', {
-          lead_id: lead.id,
-          actor_email: currentUser?.email || '',
-          actor_name: currentUser?.full_name || '',
-          activity_type: actionForm.type,
-          title: actionForm.title || ACTIVITY_LABELS[actionForm.type],
-          notes: actionForm.notes,
-          mentioned_emails: mentions,
-          is_reply: false,
-        });
-      } catch (notifyErr) {
-        console.warn('notifyLeadActivity failed:', notifyErr?.message || notifyErr);
-      }
-
-      setActionForm(EMPTY_ACTION);
-      setMentions([]);
-      setOpen(false);
-      toast.success('Activity logged');
-      onLogged?.();
-    } catch (err) {
-      toast.error('Could not log activity: ' + (err?.message || err));
-    } finally {
-      setLogging(false);
-    }
+  const handleLog = () => {
+    if (!actionForm.type) return;
+    const payload = {
+      ...actionForm,
+      lead_id: lead.id,
+      title: actionForm.title || ACTIVITY_LABELS[actionForm.type],
+      actor_email: currentUser?.email || '',
+      actor_name: currentUser?.full_name || '',
+    };
+    logMutation.mutate(payload, {
+      onSuccess: async () => {
+        // Notify the assigned rep + any @mentioned teammates (skips the actor).
+        try {
+          await base44.functions.invoke('notifyLeadActivity', {
+            lead_id: lead.id,
+            actor_email: currentUser?.email || '',
+            actor_name: currentUser?.full_name || '',
+            activity_type: actionForm.type,
+            title: actionForm.title || ACTIVITY_LABELS[actionForm.type],
+            notes: actionForm.notes,
+            mentioned_emails: mentions,
+            is_reply: false,
+          });
+        } catch (notifyErr) {
+          console.warn('notifyLeadActivity failed:', notifyErr?.message || notifyErr);
+        }
+        setActionForm(EMPTY_ACTION);
+        setMentions([]);
+        setOpen(false);
+        toast.success('Activity logged');
+        onLogged?.();
+      },
+      onError: (err) => toast.error('Could not log activity: ' + (err?.message || err)),
+    });
   };
 
   if (!open) {
@@ -155,9 +180,9 @@ export default function ActivityLogComposer({ lead, currentUser, onLogged, defau
         </div>
       )}
 
-      <Button onClick={handleLog} disabled={logging} className="w-full gap-2">
-        {logging ? <Loader2 className="w-4 h-4 animate-spin" /> : <PhoneCall className="w-4 h-4" />}
-        {logging ? 'Logging...' : 'Log Activity'}
+      <Button onClick={handleLog} disabled={logMutation.isPending} className="w-full gap-2">
+        {logMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <PhoneCall className="w-4 h-4" />}
+        {logMutation.isPending ? 'Logging...' : 'Log Activity'}
       </Button>
     </div>
   );
