@@ -174,9 +174,11 @@ export default function Layout() {
         <header className="print-hide fixed top-0 left-0 right-0 z-40 bg-secondary text-secondary-foreground shadow-md h-14 flex items-center px-4 gap-2">
           {/* Logo */}
           <NavLink path="/" className="flex-shrink-0 mr-4 text-left">
-            <h1 className="flex items-center gap-1.5 text-lg font-bold tracking-tight whitespace-nowrap">
-              <img src="https://static.wixstatic.com/media/46ea91_10e569c1e9634be4a5d6ed39ca7d6266~mv2.png" alt="Tri Coast" className="h-7 w-auto" />
-              OS
+            <h1 className="flex items-center gap-2 text-lg font-bold tracking-tight whitespace-nowrap">
+              <span className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-primary/10 ring-1 ring-primary/20 shadow-sm">
+                <img src="https://static.wixstatic.com/media/46ea91_10e569c1e9634be4a5d6ed39ca7d6266~mv2.png" alt="Tri Coast" className="h-6 w-auto" />
+                <span className="text-primary tracking-wider">OS</span>
+              </span>
             </h1>
           </NavLink>
 
