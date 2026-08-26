@@ -13,6 +13,8 @@ import AIAssistantWidget from '@/components/AIAssistantWidget';
 import ReadOnlySystemBanner from '@/components/ReadOnlySystemBanner';
 import { useReadOnlyMode } from '@/lib/useReadOnlyMode';
 import AnimatedOutlet from '@/components/AnimatedOutlet';
+import PullToRefresh from '@/components/PullToRefresh';
+import { useQueryClient } from '@tanstack/react-query';
 
 // Nav groups definition — each group can be a direct link or a dropdown
 const NAV_GROUPS = [
@@ -64,6 +66,7 @@ export default function Layout() {
   const navigate = useNavigate();
   const { checkGuard } = useNavigationGuard();
   const readOnlyState = useReadOnlyMode();
+  const queryClient = useQueryClient();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -375,7 +378,9 @@ export default function Layout() {
                 Back
               </button>
             )}
-            <AnimatedOutlet />
+            <PullToRefresh onRefresh={() => queryClient.invalidateQueries()}>
+              <AnimatedOutlet />
+            </PullToRefresh>
             <div className="h-20 lg:hidden" />
           </div>
         </main>

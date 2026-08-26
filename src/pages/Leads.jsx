@@ -9,7 +9,6 @@ import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import MobileSelect from '@/components/MobileSelect';
-import PullToRefresh from '@/components/PullToRefresh';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
@@ -658,7 +657,6 @@ export default function Leads() {
   }
 
   return (
-    <PullToRefresh onRefresh={() => queryClient.invalidateQueries()}>
     <div>
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
@@ -1059,6 +1057,5 @@ export default function Leads() {
         </DialogContent>
       </Dialog>
     </div>
-    </PullToRefresh>
   );
 }
