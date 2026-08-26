@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus, Trash2, ArrowUp, ArrowDown, Save, Loader2, ListChecks, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -190,13 +191,14 @@ export default function SchedulingTemplates() {
                 </div>
                 <div>
                   <Label className="text-xs">Renovation Type</Label>
-                  <select
-                    className="w-full h-9 rounded-md border border-input bg-transparent px-3 text-sm"
-                    value={draft.renovation_type}
-                    onChange={(e) => patch('renovation_type', e.target.value)}
-                  >
-                    {RENOVATION_TYPES.map((r) => <option key={r} value={r}>{r}</option>)}
-                  </select>
+                  <Select value={draft.renovation_type} onValueChange={(v) => patch('renovation_type', v)}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {RENOVATION_TYPES.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
               <div>
@@ -231,9 +233,14 @@ export default function SchedulingTemplates() {
                       </div>
                       <div className="flex-1 grid grid-cols-1 md:grid-cols-12 gap-2">
                         <Input className="md:col-span-5" value={t.name} onChange={(e) => updateTask(idx, { name: e.target.value })} placeholder="Task name" />
-                        <select className="md:col-span-3 h-9 rounded-md border border-input bg-transparent px-2 text-sm" value={t.trade} onChange={(e) => updateTask(idx, { trade: e.target.value })}>
-                          {TRADES.map((tr) => <option key={tr} value={tr}>{tr}</option>)}
-                        </select>
+                        <Select value={t.trade} onValueChange={(v) => updateTask(idx, { trade: v })}>
+                          <SelectTrigger className="md:col-span-3 h-9">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {TRADES.map((tr) => <SelectItem key={tr} value={tr}>{tr}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
                         <Input className="md:col-span-2" type="number" min={1} value={t.duration_days} onChange={(e) => updateTask(idx, { duration_days: Number(e.target.value) })} placeholder="Days" />
                         <div className="md:col-span-2 flex flex-col gap-1 justify-center">
                           <label className="flex items-center gap-2 cursor-pointer select-none" title="If on, this task runs on the same workday as the task above (grouped)">

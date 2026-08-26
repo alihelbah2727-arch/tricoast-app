@@ -12,6 +12,7 @@ import CommentSidebar from '@/components/CommentSidebar';
 import AIAssistantWidget from '@/components/AIAssistantWidget';
 import ReadOnlySystemBanner from '@/components/ReadOnlySystemBanner';
 import AnimatedOutlet from '@/components/AnimatedOutlet';
+import MobileTabBar from '@/components/MobileTabBar';
 import { useReadOnlyMode } from '@/lib/useReadOnlyMode';
 import { useTheme } from '@/lib/useTheme';
 
@@ -342,7 +343,7 @@ export default function Layout() {
 
         {/* Main content */}
         <main className={`flex-1 ${isReadOnlyActive ? 'pt-24' : 'pt-14'}`}>
-          <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
+          <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto pb-24 md:pb-6 lg:pb-8">
             {location.pathname !== '/' && !(isUser && location.pathname === '/sales') && location.pathname !== '/scheduling' && !location.pathname.startsWith('/quote/') && (
               <button
                 onClick={() => {
@@ -364,6 +365,7 @@ export default function Layout() {
 
         <div className="print-hide"><CommentSidebar /></div>
         <AIAssistantWidget />
+        <MobileTabBar />
       </div>
     </CommentSidebarProvider>
   );

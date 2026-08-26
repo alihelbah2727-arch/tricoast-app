@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import EmergencyKillSwitchBanner from '@/components/security/EmergencyKillSwitchBanner';
 import ReadOnlyModeBanner from '@/components/security/ReadOnlyModeBanner';
 import { 
@@ -244,40 +245,40 @@ export default function SecurityActivityLog() {
           <div className="space-y-2">
             <Label htmlFor="filterType">Filter by Event Type</Label>
             <div className="relative">
-              <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <select
-                id="filterType"
-                value={filterEventType}
-                onChange={(e) => setFilterEventType(e.target.value)}
-                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm pl-10"
-              >
-                <option value="all">All Events</option>
-                <option value="pin_verification_success">Successful Logins</option>
-                <option value="pin_verification_failed">Failed Attempts</option>
-                <option value="pin_lockout">Lockouts</option>
-                <option value="pin_changed">PIN Changes</option>
-                <option value="kill_switch_armed">Kill Switch Armed</option>
-                <option value="kill_switch_released">Kill Switch Released</option>
-                <option value="read_only_enabled">Read-Only Enabled</option>
-                <option value="read_only_disabled">Read-Only Disabled</option>
-              </select>
+              <Filter className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-4 h-4 text-muted-foreground pointer-events-none" />
+              <Select value={filterEventType} onValueChange={setFilterEventType}>
+                <SelectTrigger id="filterType" className="w-full pl-9">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Events</SelectItem>
+                  <SelectItem value="pin_verification_success">Successful Logins</SelectItem>
+                  <SelectItem value="pin_verification_failed">Failed Attempts</SelectItem>
+                  <SelectItem value="pin_lockout">Lockouts</SelectItem>
+                  <SelectItem value="pin_changed">PIN Changes</SelectItem>
+                  <SelectItem value="kill_switch_armed">Kill Switch Armed</SelectItem>
+                  <SelectItem value="kill_switch_released">Kill Switch Released</SelectItem>
+                  <SelectItem value="read_only_enabled">Read-Only Enabled</SelectItem>
+                  <SelectItem value="read_only_disabled">Read-Only Disabled</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
           <div className="space-y-2">
             <Label htmlFor="dateRange">Date Range</Label>
             <div className="relative">
-              <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <select
-                id="dateRange"
-                value={dateRange}
-                onChange={(e) => setDateRange(e.target.value)}
-                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm pl-10"
-              >
-                <option value="all">All Time</option>
-                <option value="today">Today</option>
-                <option value="7d">Last 7 Days</option>
-                <option value="30d">Last 30 Days</option>
-              </select>
+              <Clock className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-4 h-4 text-muted-foreground pointer-events-none" />
+              <Select value={dateRange} onValueChange={setDateRange}>
+                <SelectTrigger id="dateRange" className="w-full pl-9">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Time</SelectItem>
+                  <SelectItem value="today">Today</SelectItem>
+                  <SelectItem value="7d">Last 7 Days</SelectItem>
+                  <SelectItem value="30d">Last 30 Days</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
           <div className="flex items-end">
