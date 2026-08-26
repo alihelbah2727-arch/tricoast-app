@@ -34,15 +34,6 @@ export default function SalesRepProfile() {
 
   return (
     <div>
-      {/* Back button */}
-      <button
-        onClick={() => navigate(-1)}
-        className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        Back
-      </button>
-
       {/* Header */}
       <div className="flex items-center gap-3 mb-8">
         <div className="p-2.5 rounded-xl bg-primary/10">
@@ -82,7 +73,7 @@ export default function SalesRepProfile() {
       ) : (
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full responsive-card-table">
+            <table className="w-full">
               <thead>
                 <tr className="border-b bg-muted/50">
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Quote #</th>
@@ -102,16 +93,16 @@ export default function SalesRepProfile() {
                     className="border-b last:border-0 hover:bg-muted/30 transition-colors cursor-pointer"
                     onClick={() => navigate(`/quote/${q.id}`)}
                   >
-                    <td data-label="Quote #" className="px-4 py-3 text-sm font-mono font-medium text-primary">{q.quote_number}</td>
-                    <td data-label="Customer" className="px-4 py-3 text-sm font-medium">{q.customer_name}</td>
-                    <td data-label="Type" className="px-4 py-3 text-sm text-muted-foreground">{q.renovation_type || '—'}</td>
-                    <td data-label="Status" className="px-4 py-3"><StatusPill status={q.status} /></td>
-                    <td data-label="Total" className="px-4 py-3 text-sm font-semibold text-right">{formatCurrency(q.total)}</td>
-                    <td data-label="Commission" className="px-4 py-3 text-sm text-right">{formatCurrency(q.commission_amount)}</td>
-                    <td data-label="Date" className="px-4 py-3 text-sm text-muted-foreground">
+                    <td className="px-4 py-3 text-sm font-mono font-medium text-primary">{q.quote_number}</td>
+                    <td className="px-4 py-3 text-sm font-medium">{q.customer_name}</td>
+                    <td className="px-4 py-3 text-sm text-muted-foreground">{q.renovation_type || '—'}</td>
+                    <td className="px-4 py-3"><StatusPill status={q.status} /></td>
+                    <td className="px-4 py-3 text-sm font-semibold text-right">{formatCurrency(q.total)}</td>
+                    <td className="px-4 py-3 text-sm text-right">{formatCurrency(q.commission_amount)}</td>
+                    <td className="px-4 py-3 text-sm text-muted-foreground">
                       {q.quote_date ? format(new Date(q.quote_date), 'MMM d, yyyy') : '—'}
                     </td>
-                    <td className="px-4 py-3 text-right hidden lg:table-cell">
+                    <td className="px-4 py-3 text-right">
                       <Button variant="ghost" size="sm" onClick={e => { e.stopPropagation(); navigate(`/quote/${q.id}`); }}>
                         Open
                       </Button>

@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useNavigationGuard } from '@/lib/NavigationGuardContext';
-import {   LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, CalendarDays, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, Webhook, Workflow, UserX, ClipboardList } from 'lucide-react';
+import {   LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, CalendarDays, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, Webhook, Workflow, UserX } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import NotificationBell from '@/components/NotificationBell';
 import RoleSwitcher from '@/components/RoleSwitcher';
@@ -12,7 +12,6 @@ import CommentSidebar from '@/components/CommentSidebar';
 import AIAssistantWidget from '@/components/AIAssistantWidget';
 import ReadOnlySystemBanner from '@/components/ReadOnlySystemBanner';
 import { useReadOnlyMode } from '@/lib/useReadOnlyMode';
-import AnimatedOutlet from '@/components/AnimatedOutlet';
 
 // Nav groups definition — each group can be a direct link or a dropdown
 const NAV_GROUPS = [
@@ -51,13 +50,6 @@ const NAV_GROUPS = [
   { type: 'link', path: '/profile', label: 'My Profile', icon: UserCircle },
 ];
 
-const TAB_ROOTS = { home: '/', leads: '/leads', profile: '/profile' };
-const pathToTab = (p) => {
-  if (p === '/leads' || p.startsWith('/leads')) return 'leads';
-  if (p === '/profile' || p.startsWith('/profile')) return 'profile';
-  return 'home';
-};
-
 export default function Layout() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -84,24 +76,6 @@ export default function Layout() {
       navigate(path);
     }
     // if guard returns false, it handled showing the dialog itself
-  };
-
-  // Mobile bottom-nav tab stacks: remember the last path per tab so switching
-  // back returns you where you were; re-clicking the active tab resets to root.
-  const currentTab = pathToTab(location.pathname);
-  const tabPaths = useRef({ home: '/', leads: '/leads', profile: '/profile' });
-
-  useEffect(() => {
-    tabPaths.current[currentTab] = location.pathname;
-  }, [location.pathname, currentTab]);
-
-  const handleTabClick = (tab) => {
-    if (tab === currentTab) {
-      tabPaths.current[tab] = TAB_ROOTS[tab];
-      guardedNavigate(TAB_ROOTS[tab]);
-    } else {
-      guardedNavigate(tabPaths.current[tab] || TAB_ROOTS[tab]);
-    }
   };
 
   useEffect(() => {
@@ -197,7 +171,7 @@ export default function Layout() {
       <div className="min-h-screen bg-background flex flex-col">
 
         {/* Top Navigation Bar */}
-        <header className="print-hide fixed top-0 left-0 right-0 z-40 bg-secondary text-secondary-foreground shadow-md flex items-center px-4 gap-2" style={{ paddingTop: 'env(safe-area-inset-top)', height: 'calc(3.5rem + env(safe-area-inset-top))' }}>
+        <header className="print-hide fixed top-0 left-0 right-0 z-40 bg-secondary text-secondary-foreground shadow-md h-14 flex items-center px-4 gap-2">
           {/* Logo */}
           <NavLink path="/" className="flex-shrink-0 mr-4 text-left">
             <h1 className="flex items-center gap-2 text-lg font-bold tracking-tight whitespace-nowrap">
@@ -357,9 +331,9 @@ export default function Layout() {
         )}
 
         {/* Main content */}
-        <main className="flex-1" style={{ paddingTop: `calc(${isReadOnlyActive ? '6rem' : '3.5rem'} + env(safe-area-inset-top))` }}>
+        <main className={`flex-1 ${isReadOnlyActive ? 'pt-24' : 'pt-14'}`}>
           <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
-            {location.pathname !== '/' && !(isUser && location.pathname === '/sales') && location.pathname !== '/scheduling' && !location.pathname.startsWith('/quote/') && !location.pathname.startsWith('/sales-rep/') && (
+            {location.pathname !== '/' && !(isUser && location.pathname === '/sales') && location.pathname !== '/scheduling' && !location.pathname.startsWith('/quote/') && (
               <button
                 onClick={() => {
                   if (location.pathname.startsWith('/quote/')) {
@@ -374,30 +348,12 @@ export default function Layout() {
                 Back
               </button>
             )}
-            <AnimatedOutlet />
-            <div className="h-20 md:hidden" />
+            <Outlet />
           </div>
         </main>
 
         <div className="print-hide"><CommentSidebar /></div>
         <AIAssistantWidget />
-
-        {/* Mobile bottom tab bar — per-tab view stacks with reset-on-reclick */}
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-secondary border-t border-sidebar-border flex items-center justify-around" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-          {[
-            { tab: 'home', label: 'Dashboard', icon: LayoutDashboard },
-            { tab: 'leads', label: 'Leads', icon: ClipboardList },
-            { tab: 'profile', label: 'Profile', icon: UserCircle },
-          ].map(item => {
-            const active = currentTab === item.tab;
-            return (
-              <button key={item.tab} onClick={() => handleTabClick(item.tab)} className={`flex flex-col items-center gap-0.5 flex-1 py-2 text-xs ${active ? 'text-primary' : 'text-sidebar-foreground/60'}`}>
-                <item.icon className="w-5 h-5" />
-                {item.label}
-              </button>
-            );
-          })}
-        </nav>
       </div>
     </CommentSidebarProvider>
   );

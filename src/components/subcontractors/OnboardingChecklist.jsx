@@ -78,21 +78,6 @@ export default function OnboardingChecklist({ subcontractor }) {
 
   const updateMutation = useMutation({
     mutationFn: (data) => base44.entities.Subcontractor.update(subcontractor.id, data),
-    onMutate: async (data) => {
-      await queryClient.cancelQueries({ queryKey: ['subcontractors'] });
-      const previous = queryClient.getQueriesData({ queryKey: ['subcontractors'] });
-      queryClient.setQueriesData({ queryKey: ['subcontractors'] }, (old) => {
-        if (!Array.isArray(old)) return old;
-        return old.map(s => (s.id === subcontractor.id ? { ...s, ...data } : s));
-      });
-      return { previous };
-    },
-    onError: (_err, _data, context) => {
-      if (context?.previous) {
-        context.previous.forEach(([queryKey, data]) => queryClient.setQueryData(queryKey, data));
-      }
-      toast.error('Failed to update — reverting.');
-    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['subcontractors'] }),
   });
 
