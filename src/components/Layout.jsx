@@ -359,7 +359,7 @@ export default function Layout() {
         {/* Main content */}
         <main className="flex-1" style={{ paddingTop: `calc(${isReadOnlyActive ? '6rem' : '3.5rem'} + env(safe-area-inset-top))` }}>
           <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
-            {location.pathname !== '/' && !(isUser && location.pathname === '/sales') && location.pathname !== '/scheduling' && !location.pathname.startsWith('/quote/') && (
+            {location.pathname !== '/' && !(isUser && location.pathname === '/sales') && location.pathname !== '/scheduling' && !location.pathname.startsWith('/quote/') && !location.pathname.startsWith('/sales-rep/') && (
               <button
                 onClick={() => {
                   if (location.pathname.startsWith('/quote/')) {
