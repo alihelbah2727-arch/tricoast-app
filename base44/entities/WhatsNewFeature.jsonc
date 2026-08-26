@@ -1,0 +1,55 @@
+{
+  "name": "WhatsNewFeature",
+  "type": "object",
+  "description": "Admin-managed 'What's New' feature announcement surfaced to users via the navbar hover popover. Users see entries whose published_at is after their last_seen_whats_new_at timestamp (stored on the User profile).",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Feature title shown in the popover"
+    },
+    "description": {
+      "type": "string",
+      "description": "Short summary of the feature shown under the title"
+    },
+    "link_route": {
+      "type": "string",
+      "description": "Optional deep-link route (e.g. '/quotes') for the 'View' button"
+    },
+    "published_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When this feature was published; compared against user.last_seen_whats_new_at to determine which entries are unseen"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Inactive entries are hidden from users"
+    },
+    "created_by_email": {
+      "type": "string",
+      "description": "Email of the admin who created this entry"
+    }
+  },
+  "required": [
+    "title",
+    "published_at"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": true,
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

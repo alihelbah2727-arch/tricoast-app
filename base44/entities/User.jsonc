@@ -54,6 +54,11 @@
       "type": "string",
       "format": "date-time",
       "description": "Most recent heartbeat timestamp from the user's active session \u2014 written every ~60s while authenticated and used to compute the currently-live user count on the Security Activity Log."
+    },
+    "last_seen_whats_new_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp of the most recent 'What's New' dismissal. The navbar badge counts active WhatsNewFeature entries with published_at after this value; updated via auth.updateMe when the user dismisses the popover."
     }
   }
 }

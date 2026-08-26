@@ -5,6 +5,7 @@ import { useNavigationGuard } from '@/lib/NavigationGuardContext';
 import {   LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, CalendarDays, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, Webhook, UserX, Sun, Moon, Workflow } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import NotificationBell from '@/components/NotificationBell';
+import WhatsNewPopover from '@/components/WhatsNewPopover';
 import RoleSwitcher from '@/components/RoleSwitcher';
 import SearchPopover from '@/components/SearchPopover';
 import { CommentSidebarProvider } from '@/lib/CommentSidebarContext';
@@ -264,6 +265,7 @@ export default function Layout() {
               <SearchPopover />
             </div>
             <NotificationBell userEmail={userEmail} />
+            <WhatsNewPopover />
             <button
               onClick={toggleTheme}
               aria-label="Toggle dark mode"
