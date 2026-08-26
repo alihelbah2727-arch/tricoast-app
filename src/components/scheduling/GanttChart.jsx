@@ -46,7 +46,10 @@ function buildRows(quotes, tasksByQuote = {}) {
           status: t.status,
           startDateStr: t.start_date,
           endDateStr: t.end_date,
-        };
+          baselineStart: parseDate(t.baseline_start_date),
+          baselineEnd: parseDate(t.baseline_end_date),
+          isMilestone: !!t.is_milestone,
+          };
       }).filter(Boolean);
     } else {
       const trades = q.trade_start_dates && typeof q.trade_start_dates === 'object'
@@ -334,6 +337,14 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
           <span className="flex items-center gap-1.5">
             <span className="w-3 h-3 rounded bg-violet-500" />
             <span className="text-muted-foreground">Contract Signed</span>
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded border border-dashed border-slate-400 bg-slate-300/30" />
+            <span className="text-muted-foreground">Baseline (Original Plan)</span>
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="w-3 h-3 rotate-45 rounded-[2px] bg-slate-600" />
+            <span className="text-muted-foreground">Milestone</span>
           </span>
           <span className="flex items-center gap-1.5">
             <span className="w-3 h-3 rounded bg-red-600 ring-2 ring-red-800" />

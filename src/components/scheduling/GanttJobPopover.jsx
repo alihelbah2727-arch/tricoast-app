@@ -1,11 +1,11 @@
 import React from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
-import { ExternalLink, MapPin, User, Wrench, Calendar, Phone, Trash2, Link2 } from 'lucide-react';
-import { format } from 'date-fns';
+import { ExternalLink, MapPin, User, Wrench, Calendar, Phone, Trash2, Link2, Milestone, Pin } from 'lucide-react';
+import { format, differenceInDays } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 
-export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, barStyle, barClass, tradeTag, extraBarClass = '', canEdit = false, taskName, taskEntityId, templateId, currentTaskId, taskStatus, allTasks = [], dependsOn = [], onDeleteTask, onDeleteTemplate, onUpdateStatus, onToggleDependency, onPointerDown, children }) {
+export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, barStyle, barClass, tradeTag, extraBarClass = '', canEdit = false, taskName, taskEntityId, templateId, currentTaskId, taskStatus, allTasks = [], dependsOn = [], onDeleteTask, onDeleteTemplate, onUpdateStatus, onToggleDependency, onPointerDown, isMilestone = false, baselineStart, baselineEnd, onSetBaseline, onToggleMilestone, children }) {
   const navigate = useNavigate();
 
   const tradeDates = quote.trade_start_dates || {};
@@ -15,12 +15,14 @@ export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, ba
     <Popover>
       <PopoverTrigger asChild>
         <div
-          className={`absolute top-0 h-full rounded flex items-center px-1 text-white text-[10px] font-semibold shadow-sm cursor-pointer hover:brightness-110 transition-all overflow-hidden ${barClass} ${extraBarClass}`}
+          className={isMilestone
+            ? `absolute w-3 h-3 rounded-[2px] cursor-pointer hover:brightness-110 transition-all z-10 shadow-md ${barClass} ${extraBarClass}`
+            : `absolute top-0 h-full rounded flex items-center px-1 text-white text-[10px] font-semibold shadow-sm cursor-pointer hover:brightness-110 transition-all overflow-hidden ${barClass} ${extraBarClass}`}
           style={barStyle}
-          title={`${quote.customer_name} · ${trade}`}
+          title={`${quote.customer_name} · ${trade}${isMilestone ? ' · Milestone' : ''}`}
           onPointerDown={onPointerDown}
         >
-          <span className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">{children}</span>
+          {isMilestone ? null : <span className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">{children}</span>}
         </div>
       </PopoverTrigger>
       <PopoverContent className="w-72 p-0 z-50" side="top" align="start">
@@ -101,6 +103,27 @@ export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, ba
             </div>
           )}
 
+          {baselineStart && baselineEnd && (
+            <div className="pt-1 border-t">
+              <p className="font-semibold text-foreground mb-1.5 flex items-center gap-1.5">
+                <Milestone className="w-3.5 h-3.5" /> Baseline (Original Plan)
+              </p>
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-muted-foreground">Planned {isMilestone ? 'date' : 'window'}</span>
+                <span className="font-medium">
+                  {format(baselineStart, 'MMM d')}{isMilestone ? `, ${format(baselineEnd, 'yyyy')}` : ` – ${format(baselineEnd, 'MMM d, yyyy')}`}
+                </span>
+              </div>
+              {tradeStart && Math.abs(differenceInDays(tradeStart, baselineStart)) > 0 && (
+                <div className={`text-[11px] mt-1 font-medium ${differenceInDays(tradeStart, baselineStart) > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>
+                  {differenceInDays(tradeStart, baselineStart) > 0
+                    ? `Slipped ${differenceInDays(tradeStart, baselineStart)}d vs baseline`
+                    : `Ahead ${Math.abs(differenceInDays(tradeStart, baselineStart))}d vs baseline`}
+                </div>
+              )}
+            </div>
+          )}
+
           {quote.notes && (
             <div className="pt-1 border-t">
               <p className="text-muted-foreground italic line-clamp-2">{quote.notes}</p>
@@ -142,6 +165,13 @@ export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, ba
 
           {canEdit && taskEntityId && (
             <div className="p-3 pt-2 border-t space-y-2">
+              <label className="flex items-center gap-2 text-xs cursor-pointer select-none">
+                <input type="checkbox" checked={!!isMilestone} className="h-3 w-3 accent-teal-600 shrink-0" onChange={() => onToggleMilestone?.(taskEntityId)} />
+                <span className="flex items-center gap-1"><Milestone className="w-3 h-3" /> Milestone (point-in-time marker)</span>
+              </label>
+              <Button size="sm" variant="outline" className="w-full h-8 text-xs gap-1.5" onClick={() => onSetBaseline?.(taskEntityId)}>
+                <Pin className="w-3.5 h-3.5" /> Set baseline to current dates
+              </Button>
               <div className="space-y-1">
                 <p className="text-xs font-semibold text-muted-foreground">Task Status</p>
                 <div className="grid grid-cols-2 gap-1.5">

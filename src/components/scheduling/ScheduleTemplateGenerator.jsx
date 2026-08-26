@@ -68,8 +68,11 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
           duration_days: t.duration_days || 1,
           start_date: t.start_date,
           end_date: t.end_date,
+          baseline_start_date: t.start_date,
+          baseline_end_date: t.end_date,
           depends_on: t.depends_on || [],
           same_day_with_prev: !!t.same_day_with_prev,
+          is_milestone: !!t.is_milestone,
           status: 'Not Started',
           assigned_contractor_name: '',
         }));

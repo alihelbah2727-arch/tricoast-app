@@ -75,6 +75,11 @@
             "type": "boolean",
             "default": false,
             "description": "When true, this task may start on the same workday its predecessor ends; otherwise it starts the next workday"
+          },
+          "is_milestone": {
+            "type": "boolean",
+            "default": false,
+            "description": "When true, generated tasks from this template task render as milestone diamonds on the tracking Gantt"
           }
         },
         "required": [

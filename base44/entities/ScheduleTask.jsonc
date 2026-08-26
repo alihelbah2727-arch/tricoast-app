@@ -1,7 +1,7 @@
 {
   "name": "ScheduleTask",
   "type": "object",
-  "description": "A single task in a job's generated construction schedule, snapped to Monday\u2013Friday workdays. Moving a task reschedules its dependents.",
+  "description": "A single task in a job's generated construction schedule, snapped to Monday\u2013Friday workdays. Moving a task reschedules its dependents. baseline_start_date/baseline_end_date capture the original plan for tracking-Gantt variance; is_milestone renders the task as a point-in-time diamond.",
   "properties": {
     "quote_id": {
       "type": "string",
@@ -46,6 +46,21 @@
     "end_date": {
       "type": "string",
       "format": "date"
+    },
+    "baseline_start_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Original planned start date (snapshot at generation or when baseline is set). Used by the tracking Gantt to show variance against the current plan."
+    },
+    "baseline_end_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Original planned end date (snapshot at generation or when baseline is set)."
+    },
+    "is_milestone": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, this task renders as a point-in-time milestone diamond on the Gantt instead of a duration bar."
     },
     "depends_on": {
       "type": "array",

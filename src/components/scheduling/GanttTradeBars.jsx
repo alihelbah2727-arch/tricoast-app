@@ -146,6 +146,30 @@ export default function GanttTradeBars({
     }
   };
 
+  const handleSetBaseline = async (taskEntityId) => {
+    const t = rawTasks.find(x => x.id === taskEntityId);
+    if (!t) return;
+    try {
+      await base44.entities.ScheduleTask.update(taskEntityId, { baseline_start_date: t.start_date, baseline_end_date: t.end_date });
+      queryClient.invalidateQueries({ queryKey: ['gantt-schedule-tasks'] });
+      toast.success('Baseline set to current dates');
+    } catch {
+      toast.error('Failed to set baseline');
+    }
+  };
+
+  const handleToggleMilestone = async (taskEntityId) => {
+    const t = rawTasks.find(x => x.id === taskEntityId);
+    if (!t) return;
+    try {
+      await base44.entities.ScheduleTask.update(taskEntityId, { is_milestone: !t.is_milestone });
+      queryClient.invalidateQueries({ queryKey: ['gantt-schedule-tasks'] });
+      toast.success(t.is_milestone ? 'Milestone removed' : 'Marked as milestone');
+    } catch {
+      toast.error('Failed to update milestone');
+    }
+  };
+
   // Cycle guard: returns true if `startId` already (transitively) depends on `targetId`,
   // which would make adding targetId as a predecessor of startId create a cycle.
   const wouldCreateCycle = (tasks, startId, targetId) => {
@@ -210,6 +234,9 @@ export default function GanttTradeBars({
         const colors = TRADE_COLORS[tr.trade] || TRADE_COLORS.General;
         const slipped = !!(tr.startDateStr && (isBlockedDate(tr.startDateStr) || isBlockedDate(tr.endDateStr)));
         const overdue = !!(tr.status && tr.end < today && tr.status !== 'Completed');
+        const isMs = !!tr.isMilestone;
+        const hasBaseline = !!tr.baselineStart && !!tr.baselineEnd;
+        const baselineStyle = hasBaseline ? getBarStyle(tr.baselineStart, isMs ? tr.baselineStart : tr.baselineEnd) : null;
         const extraBarClass = [
           overdue ? 'ring-2 ring-red-500 ring-offset-0' : '',
           !overdue && slipped ? 'ring-1 ring-amber-500 ring-offset-0' : '',
@@ -217,38 +244,106 @@ export default function GanttTradeBars({
           canEdit && tr.taskId ? 'cursor-grab' : '',
         ].filter(Boolean).join(' ');
         const label = slipped ? `⚠ ${tr.name || tr.trade}` : (tr.name || tr.trade);
+        const taskEntityId = tr.taskId ? (rawTasks.find(t => t.task_id === tr.taskId)?.id) : null;
+        const templateId = tr.taskId ? (rawTasks.find(t => t.task_id === tr.taskId)?.template_id) : null;
+
+        // Milestone diamond — centered on the start date
+        const msBase = getBarStyle(tr.start, tr.start);
+        const diamondLeftPct = msBase ? parseFloat(msBase.left) + parseFloat(msBase.width) / 2 : 0;
+        const diamondStyle = { left: `${diamondLeftPct}%`, top: '50%', transform: 'translate(-50%, -50%) rotate(45deg)' };
+        const baselineDiamondLeft = (hasBaseline && isMs && baselineStyle) ? parseFloat(baselineStyle.left) + parseFloat(baselineStyle.width) / 2 : 0;
+
         return (
-          <div key={tr.id} className="relative h-5">
-            <GanttJobPopover
-              quote={quote}
-              trade={tr.trade}
-              tradeStart={tr.start}
-              tradeEnd={tr.end}
-              barStyle={style}
-              barClass={colors.bar}
-              tradeTag={colors.tag}
-              extraBarClass={extraBarClass}
-              canEdit={canEdit && !!tr.taskId}
-              taskName={tr.name || tr.trade}
-              taskEntityId={tr.taskId ? (rawTasks.find(t => t.task_id === tr.taskId)?.id) : null}
-              templateId={tr.taskId ? (rawTasks.find(t => t.task_id === tr.taskId)?.template_id) : null}
-              currentTaskId={tr.taskId}
-              taskStatus={tr.status || 'Not Started'}
-              allTasks={rawTasks}
-              dependsOn={tr.dependsOn}
-              onDeleteTask={handleDeleteTask}
-              onDeleteTemplate={handleDeleteTemplate}
-              onUpdateStatus={handleUpdateStatus}
-              onToggleDependency={handleToggleDependency}
-              onPointerDown={canEdit && tr.taskId ? (e) => startDrag(e, tr) : undefined}
-            >
-              <span className="inline-flex items-center gap-1 min-w-0">
-                <span className="shrink-0 px-1 py-px rounded-sm bg-black/25 text-white text-[8px] font-bold tracking-wider leading-none">
-                  {colors.tag}
-                </span>
-                <span className="truncate">{label}</span>
-              </span>
-            </GanttJobPopover>
+          <div key={tr.id} className="relative">
+            {isMs ? (
+              <div className="relative h-5">
+                <GanttJobPopover
+                  quote={quote}
+                  trade={tr.trade}
+                  tradeStart={tr.start}
+                  tradeEnd={tr.end}
+                  barStyle={diamondStyle}
+                  barClass={colors.bar}
+                  tradeTag={colors.tag}
+                  extraBarClass="shadow-md"
+                  canEdit={canEdit && !!tr.taskId}
+                  taskName={tr.name || tr.trade}
+                  taskEntityId={taskEntityId}
+                  templateId={templateId}
+                  currentTaskId={tr.taskId}
+                  taskStatus={tr.status || 'Not Started'}
+                  allTasks={rawTasks}
+                  dependsOn={tr.dependsOn}
+                  onDeleteTask={handleDeleteTask}
+                  onDeleteTemplate={handleDeleteTemplate}
+                  onUpdateStatus={handleUpdateStatus}
+                  onToggleDependency={handleToggleDependency}
+                  isMilestone
+                  baselineStart={tr.baselineStart}
+                  baselineEnd={tr.baselineEnd}
+                  onSetBaseline={handleSetBaseline}
+                  onToggleMilestone={handleToggleMilestone}
+                  onPointerDown={canEdit && tr.taskId ? (e) => startDrag(e, tr) : undefined}
+                />
+              </div>
+            ) : (
+              <div className="relative h-5">
+                <GanttJobPopover
+                  quote={quote}
+                  trade={tr.trade}
+                  tradeStart={tr.start}
+                  tradeEnd={tr.end}
+                  barStyle={style}
+                  barClass={colors.bar}
+                  tradeTag={colors.tag}
+                  extraBarClass={extraBarClass}
+                  canEdit={canEdit && !!tr.taskId}
+                  taskName={tr.name || tr.trade}
+                  taskEntityId={taskEntityId}
+                  templateId={templateId}
+                  currentTaskId={tr.taskId}
+                  taskStatus={tr.status || 'Not Started'}
+                  allTasks={rawTasks}
+                  dependsOn={tr.dependsOn}
+                  onDeleteTask={handleDeleteTask}
+                  onDeleteTemplate={handleDeleteTemplate}
+                  onUpdateStatus={handleUpdateStatus}
+                  onToggleDependency={handleToggleDependency}
+                  baselineStart={tr.baselineStart}
+                  baselineEnd={tr.baselineEnd}
+                  onSetBaseline={handleSetBaseline}
+                  onToggleMilestone={handleToggleMilestone}
+                  onPointerDown={canEdit && tr.taskId ? (e) => startDrag(e, tr) : undefined}
+                >
+                  <span className="inline-flex items-center gap-1 min-w-0">
+                    <span className="shrink-0 px-1 py-px rounded-sm bg-black/25 text-white text-[8px] font-bold tracking-wider leading-none">
+                      {colors.tag}
+                    </span>
+                    <span className="truncate">{label}</span>
+                  </span>
+                </GanttJobPopover>
+              </div>
+            )}
+
+            {/* Baseline (original plan) beneath the current bar */}
+            {hasBaseline && !isMs && baselineStyle && (
+              <div className="relative h-3 -mt-0.5">
+                <div
+                  className="absolute top-0 h-full rounded border border-dashed border-slate-400/70 bg-slate-300/20"
+                  style={baselineStyle}
+                  title={`Baseline (original plan): ${format(tr.baselineStart, 'MMM d')} – ${format(tr.baselineEnd, 'MMM d, yyyy')}`}
+                />
+              </div>
+            )}
+            {hasBaseline && isMs && (
+              <div className="relative h-3 -mt-0.5">
+                <div
+                  className="absolute w-2 h-2 rounded-[1px] border border-dashed border-slate-400/70 bg-slate-300/20"
+                  style={{ left: `${baselineDiamondLeft}%`, top: '50%', transform: 'translate(-50%, -50%) rotate(45deg)' }}
+                  title="Baseline milestone"
+                />
+              </div>
+            )}
           </div>
         );
       })}
