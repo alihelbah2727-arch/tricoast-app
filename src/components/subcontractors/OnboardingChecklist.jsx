@@ -78,7 +78,20 @@ export default function OnboardingChecklist({ subcontractor }) {
 
   const updateMutation = useMutation({
     mutationFn: (data) => base44.entities.Subcontractor.update(subcontractor.id, data),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['subcontractors'] }),
+    // Optimistic update: toggle the checkbox instantly, roll back on error.
+    onMutate: async (data) => {
+      await queryClient.cancelQueries({ queryKey: ['subcontractors'] });
+      const previous = queryClient.getQueryData(['subcontractors']);
+      queryClient.setQueryData(['subcontractors'], (old) => {
+        if (!Array.isArray(old)) return old;
+        return old.map(s => s.id === subcontractor.id ? { ...s, ...data } : s);
+      });
+      return { previous };
+    },
+    onError: (_err, _data, context) => {
+      if (context?.previous) queryClient.setQueryData(['subcontractors'], context.previous);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['subcontractors'] }),
   });
 
   const toggleStep = (key) => {
