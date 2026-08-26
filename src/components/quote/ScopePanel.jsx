@@ -24,6 +24,7 @@ import TradeScheduleDialog from '@/components/quote/TradeScheduleDialog';
 import ScheduleAllTradesDialog from '@/components/quote/ScheduleAllTradesDialog';
 import AllOptionsDialog from '@/components/quote/AllOptionsDialog';
 import { toast } from 'sonner';
+import MobileSelect from '@/components/MobileSelect';
 
 
 const _fmtPrice = (v) => `$${(Number(v) || 0).toFixed(2)}`;
@@ -555,6 +556,32 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
     toast.success(newValue ? 'MGMT fee applied to all scope items' : 'MGMT fee removed from all scope items');
   };
 
+  const handleAssignContractor = async (trade, chosenName) => {
+    const chosen = chosenName ? (contractors.find(c => c.name === chosenName) || null) : null;
+    setSelectedContractors(prev => ({ ...prev, [trade]: chosen }));
+    if (chosen) setContractorAssignedAt(prev => ({ ...prev, [trade]: new Date().toISOString() }));
+    else setContractorAssignedAt(prev => { const n = { ...prev }; delete n[trade]; return n; });
+    setEditItems(prev => {
+      const arr = prev[trade] || [];
+      return { ...prev, [trade]: arr.map(item => ({ ...item, assigned_contractor_name: chosen?.name || null })) };
+    });
+    const tradeItems = getTradeItems(trade);
+    if (tradeItems.length > 0) {
+      setSavingContractor(trade);
+      await Promise.all(tradeItems.map((s) => {
+        if (s._scopeOnly && s.id) {
+          return base44.entities.ScopeLineItem.update(s.id, { assigned_contractor_name: chosen?.name || null });
+        } else if (s.id) {
+          return base44.entities.ServiceLineItem.update(s.id, { assigned_contractor_name: chosen?.name || null, assigned_contractor_trade: chosen ? trade : null });
+        }
+        return Promise.resolve();
+      }));
+      setSavingContractor(null);
+      audit(trade, 'contractor_assigned', chosen ? `Assigned ${chosen.name} to ${trade}` : `Removed contractor from ${trade}`);
+      toast.success(chosen ? `${chosen.name} assigned to ${trade}` : `${trade} contractor removed`);
+    }
+  };
+
   return (
     <div className="mt-8 overflow-hidden">
       {/* Header row */}
@@ -850,21 +877,18 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                           {/* Per-line contractor assignment */}
                           <div className="flex items-center gap-2 pl-1">
                             <UserCheck className="w-3 h-3 text-muted-foreground shrink-0" />
-                            <select
-                              className="flex-1 text-xs border border-input rounded px-1.5 py-1 bg-transparent focus:outline-none focus:ring-1 focus:ring-ring"
+                            <MobileSelect
                               value={item.assigned_contractor_name || ''}
-                              onChange={e => updateItem(trade, idx, 'assigned_contractor_name', e.target.value || null)}
-                            >
-                              <option value="">— Assign contractor —</option>
-                              {lineContractors
-                                .filter(c => !restrictedNames.has(c.name))
-                                .map(c => (
-                                  <option key={c.name} value={c.name}>{c.name}</option>
-                                ))}
-                              {lineContractors.filter(c => restrictedNames.has(c.name)).length > 0 && (
-                                <option disabled>— Non-compliant contractors hidden —</option>
-                              )}
-                            </select>
+                              onValueChange={(v) => updateItem(trade, idx, 'assigned_contractor_name', v || null)}
+                              placeholder="— Assign contractor —"
+                              options={[
+                                { value: '', label: '— Assign contractor —' },
+                                ...lineContractors
+                                  .filter(c => !restrictedNames.has(c.name))
+                                  .map(c => ({ value: c.name, label: c.name })),
+                              ]}
+                              className="text-xs h-8"
+                            />
                           </div>
                           {/* Per-item MGMT fee toggle + breakdown */}
                           {showFinancials && unitPrice > 0 && (
@@ -985,56 +1009,18 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                       {savingContractor === trade && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
                     </label>
                     <div className="space-y-1">
-                    <select
-                      className="w-full text-xs border border-input rounded-md px-2 py-1.5 bg-transparent focus:outline-none focus:ring-1 focus:ring-ring"
+                    <MobileSelect
                       value={selectedContractors[trade]?.name || ''}
-                      onChange={async e => {
-                        const chosen = contractors.find(c => c.name === e.target.value) || null;
-                        setSelectedContractors(prev => ({ ...prev, [trade]: chosen }));
-                        if (chosen) setContractorAssignedAt(prev => ({ ...prev, [trade]: new Date().toISOString() }));
-                        else setContractorAssignedAt(prev => { const n = { ...prev }; delete n[trade]; return n; });
-
-                        // Also update editItems so Save Changes persists the contractor
-                        setEditItems(prev => {
-                          const arr = prev[trade] || [];
-                          return {
-                            ...prev,
-                            [trade]: arr.map(item => ({ ...item, assigned_contractor_name: chosen?.name || null })),
-                          };
-                        });
-
-                        const tradeItems = getTradeItems(trade);
-                        if (tradeItems.length > 0) {
-                          setSavingContractor(trade);
-                          await Promise.all(tradeItems.map((s) => {
-                            if (s._scopeOnly && s.id) {
-                              return base44.entities.ScopeLineItem.update(s.id, {
-                                assigned_contractor_name: chosen?.name || null,
-                              });
-                            } else if (s.id) {
-                              return base44.entities.ServiceLineItem.update(s.id, {
-                                assigned_contractor_name: chosen?.name || null,
-                                assigned_contractor_trade: chosen ? trade : null,
-                              });
-                            }
-                            return Promise.resolve();
-                          }));
-                          setSavingContractor(null);
-                          audit(trade, 'contractor_assigned', chosen ? `Assigned ${chosen.name} to ${trade}` : `Removed contractor from ${trade}`);
-                          toast.success(chosen ? `${chosen.name} assigned to ${trade}` : `${trade} contractor removed`);
-                        }
-                      }}
-                    >
-                      <option value="">— Select contractor —</option>
-                      {contractors
-                        .filter(c => (c.trade === trade || c.trade === 'Multiple') && !restrictedNames.has(c.name))
-                        .map(c => (
-                           <option key={c.name} value={c.name}>{c.name}</option>
-                         ))}
-                        {contractors.filter(c => (c.trade === trade || c.trade === 'Multiple') && restrictedNames.has(c.name)).length > 0 && (
-                        <option disabled>— Non-compliant contractors hidden —</option>
-                        )}
-                        </select>
+                      onValueChange={(v) => handleAssignContractor(trade, v)}
+                      placeholder="— Select contractor —"
+                      options={[
+                        { value: '', label: '— Select contractor —' },
+                        ...contractors
+                          .filter(c => (c.trade === trade || c.trade === 'Multiple') && !restrictedNames.has(c.name))
+                          .map(c => ({ value: c.name, label: c.name })),
+                      ]}
+                      className="text-xs h-9"
+                    />
                         {contractors.filter(c => (c.trade === trade || c.trade === 'Multiple') && restrictedNames.has(c.name)).length > 0 && (
                       <p className="text-xs text-red-600 flex items-center gap-1">
                         <AlertCircle className="w-3 h-3" />
@@ -1093,15 +1079,19 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
 
                         {/* Upload controls */}
                         <div className="flex items-center gap-2">
-                          <select
-                            className="text-xs border border-input rounded px-2 py-1.5 bg-transparent focus:outline-none focus:ring-1 focus:ring-ring"
-                            value={uploadTypeMap[trade] || 'Photo'}
-                            onChange={e => setUploadTypeMap(prev => ({ ...prev, [trade]: e.target.value }))}
-                          >
-                            <option value="Photo">Site Photo</option>
-                            <option value="Drawing">Permit / Drawing</option>
-                            <option value="Other">Other Document</option>
-                          </select>
+                          <div className="w-44 shrink-0">
+                            <MobileSelect
+                              value={uploadTypeMap[trade] || 'Photo'}
+                              onValueChange={(v) => setUploadTypeMap(prev => ({ ...prev, [trade]: v }))}
+                              placeholder="File type"
+                              options={[
+                                { value: 'Photo', label: 'Site Photo' },
+                                { value: 'Drawing', label: 'Permit / Drawing' },
+                                { value: 'Other', label: 'Other Document' },
+                              ]}
+                              className="text-xs h-9"
+                            />
+                          </div>
                           <label className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-md border cursor-pointer transition-colors ${uploadingTrade === trade ? 'opacity-50 pointer-events-none' : 'hover:bg-muted/40 border-input'}`}>
                             {uploadingTrade === trade ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
                             {uploadingTrade === trade ? 'Uploading...' : 'Upload File'}
