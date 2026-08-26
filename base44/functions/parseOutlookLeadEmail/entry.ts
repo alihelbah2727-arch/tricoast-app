@@ -328,16 +328,23 @@ Deno.serve(async (req) => {
         }
 
         // De-duplicate narrowly so returning customers with a new job/store still flow through.
+        // A Home Depot lead email carries a Booking ID — a DIFFERENT booking ID means
+        // HD sent a genuinely new lead for the same customer (a new job), NOT a customer
+        // reply. Such leads must NOT be swallowed by the email-based dedupe; they fall
+        // through to the broader duplicate-client detection below and are created as a
+        // linked child lead so they surface in Duplicate Client Review.
         let existingLead: any = null;
         if (extracted.booking_id) {
           const byBooking = await base44.asServiceRole.entities.Lead.filter({ booking_id: extracted.booking_id });
           if (byBooking.length > 0) existingLead = byBooking[0];
         }
-        if (!existingLead && extracted.email && extracted.store_number) {
+        // Email-based narrow dedupe only applies to emails WITHOUT a booking ID — i.e.
+        // genuine customer replies/forwards, not new HD lead emails.
+        if (!existingLead && !extracted.booking_id && extracted.email && extracted.store_number) {
           const byEmailStore = await base44.asServiceRole.entities.Lead.filter({ email: extracted.email, store_number: extracted.store_number });
           if (byEmailStore.length > 0) existingLead = byEmailStore[0];
         }
-        if (!existingLead && extracted.email) {
+        if (!existingLead && !extracted.booking_id && extracted.email) {
           // Only skip when the same customer emailed very recently and we have no booking/store to disambiguate
           const byEmail = await base44.asServiceRole.entities.Lead.filter({ email: extracted.email }, '-created_date', 20);
           const cutoff = Date.now() - 1000 * 60 * 60 * 24 * 45;
