@@ -16,6 +16,7 @@ export default function WhatsNewPopover() {
   const [hovering, setHovering] = useState(false);
   const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
   const [lastSeen, setLastSeen] = useState(null);
+  const [userRole, setUserRole] = useState(null);
   const [marking, setMarking] = useState(false);
   const buttonRef = useRef(null);
   const dropdownRef = useRef(null);
@@ -24,7 +25,10 @@ export default function WhatsNewPopover() {
 
   useEffect(() => {
     base44.auth.me()
-      .then(u => setLastSeen(u?.last_seen_whats_new_at || null))
+      .then(u => {
+        setLastSeen(u?.last_seen_whats_new_at || null);
+        setUserRole(u?.role || null);
+      })
       .catch(() => {});
   }, []);
 
@@ -33,7 +37,8 @@ export default function WhatsNewPopover() {
     queryFn: () => base44.entities.WhatsNewFeature.filter({ is_active: true }, '-published_at', 50),
   });
 
-  const unseen = features.filter(f => !lastSeen || new Date(f.published_at) > new Date(lastSeen));
+  const visibleToUser = features.filter(f => !f.visible_roles || f.visible_roles.length === 0 || (userRole && f.visible_roles.includes(userRole)));
+  const unseen = visibleToUser.filter(f => !lastSeen || new Date(f.published_at) > new Date(lastSeen));
   const badge = unseen.length;
   const showDropdown = open || hovering;
 
@@ -125,12 +130,12 @@ export default function WhatsNewPopover() {
           </div>
 
           <div className="max-h-80 overflow-y-auto bg-white">
-            {features.length === 0 ? (
+            {visibleToUser.length === 0 ? (
               <div className="px-4 py-8 text-center text-sm text-gray-400">
                 No new features to show
               </div>
             ) : (
-              features.map(f => {
+              visibleToUser.map(f => {
                 const isUnseen = !lastSeen || new Date(f.published_at) > new Date(lastSeen);
                 return (
                   <div key={f.id} className={`px-4 py-3 border-b border-gray-100 ${isUnseen ? 'bg-primary/5' : 'bg-white'}`}>

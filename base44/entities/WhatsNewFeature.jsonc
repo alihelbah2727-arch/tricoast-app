@@ -1,7 +1,7 @@
 {
   "name": "WhatsNewFeature",
   "type": "object",
-  "description": "Admin-managed 'What's New' feature announcement surfaced to users via the navbar hover popover. Users see entries whose published_at is after their last_seen_whats_new_at timestamp (stored on the User profile).",
+  "description": "Admin-managed 'What's New' feature announcement surfaced to users via the navbar hover popover. Users see entries whose published_at is after their last_seen_whats_new_at timestamp (stored on the User profile). visible_roles optionally restricts which roles see a given entry; empty = visible to all roles.",
   "properties": {
     "title": {
       "type": "string",
@@ -24,6 +24,28 @@
       "type": "boolean",
       "default": true,
       "description": "Inactive entries are hidden from users"
+    },
+    "visible_roles": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "admin",
+          "user",
+          "sales_manager",
+          "scheduling",
+          "po_orderer",
+          "contractor",
+          "subcontractor",
+          "finance",
+          "data_admin",
+          "project_manager",
+          "senior_project_manager",
+          "contract_admin"
+        ]
+      },
+      "default": [],
+      "description": "Roles that should see this feature announcement. Empty array = visible to all roles."
     },
     "created_by_email": {
       "type": "string",

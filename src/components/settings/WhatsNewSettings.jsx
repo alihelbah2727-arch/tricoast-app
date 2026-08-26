@@ -11,12 +11,19 @@ import { Plus, Pencil, Trash2, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 
+const ROLE_OPTIONS = [
+  'admin', 'sales_manager', 'scheduling', 'po_orderer', 'finance',
+  'data_admin', 'project_manager', 'senior_project_manager',
+  'contract_admin', 'contractor', 'subcontractor', 'user',
+];
+
 const emptyForm = {
   title: '',
   description: '',
   link_route: '',
   published_at: new Date().toISOString().slice(0, 16),
   is_active: true,
+  visible_roles: [],
 };
 
 export default function WhatsNewSettings() {
@@ -38,6 +45,7 @@ export default function WhatsNewSettings() {
         link_route: data.link_route.trim() || null,
         published_at: new Date(data.published_at).toISOString(),
         is_active: data.is_active,
+        visible_roles: Array.isArray(data.visible_roles) ? data.visible_roles : [],
       };
       if (editing) {
         return base44.entities.WhatsNewFeature.update(editing.id, payload);
@@ -83,6 +91,7 @@ export default function WhatsNewSettings() {
       link_route: f.link_route || '',
       published_at: f.published_at ? new Date(f.published_at).toISOString().slice(0, 16) : new Date().toISOString().slice(0, 16),
       is_active: f.is_active !== false,
+      visible_roles: Array.isArray(f.visible_roles) ? f.visible_roles : [],
     });
     setDialogOpen(true);
   };
@@ -117,6 +126,7 @@ export default function WhatsNewSettings() {
                   <th className="text-left px-4 py-2.5 font-medium">Description</th>
                   <th className="text-left px-4 py-2.5 font-medium">Link</th>
                   <th className="text-left px-4 py-2.5 font-medium">Published</th>
+                  <th className="text-left px-4 py-2.5 font-medium">Roles</th>
                   <th className="text-left px-4 py-2.5 font-medium">Active</th>
                   <th className="px-4 py-2.5"></th>
                 </tr>
@@ -128,6 +138,7 @@ export default function WhatsNewSettings() {
                     <td className="px-4 py-3 text-muted-foreground max-w-xs truncate">{f.description}</td>
                     <td className="px-4 py-3 text-muted-foreground">{f.link_route || '—'}</td>
                     <td className="px-4 py-3 text-muted-foreground">{f.published_at ? format(new Date(f.published_at), 'MMM d, yyyy') : '—'}</td>
+                    <td className="px-4 py-3 text-muted-foreground text-xs">{(!f.visible_roles || f.visible_roles.length === 0) ? 'All roles' : f.visible_roles.join(', ')}</td>
                     <td className="px-4 py-3"><Switch checked={f.is_active !== false} onCheckedChange={() => toggleActive(f)} /></td>
                     <td className="px-4 py-3">
                       <div className="flex gap-1">
@@ -151,7 +162,7 @@ export default function WhatsNewSettings() {
                 </div>
                 {f.description && <p className="text-xs text-muted-foreground mt-1">{f.description}</p>}
                 <div className="flex items-center justify-between mt-3">
-                  <span className="text-xs text-muted-foreground">{f.published_at ? format(new Date(f.published_at), 'MMM d, yyyy') : '—'}{f.link_route ? ` · ${f.link_route}` : ''}</span>
+                  <span className="text-xs text-muted-foreground">{f.published_at ? format(new Date(f.published_at), 'MMM d, yyyy') : '—'}{f.link_route ? ` · ${f.link_route}` : ''} · {(!f.visible_roles || f.visible_roles.length === 0) ? 'All roles' : `${f.visible_roles.length} role(s)`}</span>
                   <div className="flex gap-1">
                     <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(f)}><Pencil className="w-3.5 h-3.5" /></Button>
                     <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => deleteMutation.mutate(f.id)}><Trash2 className="w-3.5 h-3.5" /></Button>
@@ -188,6 +199,26 @@ export default function WhatsNewSettings() {
             <div className="flex items-center gap-2">
               <Switch checked={form.is_active} onCheckedChange={v => setForm({ ...form, is_active: v })} />
               <span className="text-sm">Active (visible to users)</span>
+            </div>
+            <div>
+              <label className="text-sm font-medium">Visible to roles</label>
+              <p className="text-xs text-muted-foreground mb-2">Leave empty to show to all roles</p>
+              <div className="grid grid-cols-2 gap-2 mt-1">
+                {ROLE_OPTIONS.map(r => {
+                  const checked = form.visible_roles.includes(r);
+                  return (
+                    <label key={r} className="flex items-center gap-2 text-sm cursor-pointer rounded-md border border-border px-2.5 py-1.5 hover:bg-muted/50">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => setForm({ ...form, visible_roles: checked ? form.visible_roles.filter(x => x !== r) : [...form.visible_roles, r] })}
+                        className="rounded border-input"
+                      />
+                      <span className="capitalize">{r.replace(/_/g, ' ')}</span>
+                    </label>
+                  );
+                })}
+              </div>
             </div>
           </div>
           <DialogFooter>
