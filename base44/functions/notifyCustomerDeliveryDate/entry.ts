@@ -48,12 +48,9 @@ export default async function(req) {
       console.error('notifyCustomerDeliveryDate: material order sync failed:', syncErr);
     }
 
-    const [poOrderers, admins] = await Promise.all([
-      base44.asServiceRole.entities.User.filter({ role: 'po_orderer' }),
-      base44.asServiceRole.entities.User.filter({ role: 'admin' }),
-    ]);
+    const poOrderers = await base44.asServiceRole.entities.User.filter({ role: 'po_orderer' });
     const recipientSet = new Set();
-    [...poOrderers, ...admins].forEach(u => { if (u.email) recipientSet.add(u.email); });
+    poOrderers.forEach(u => { if (u.email) recipientSet.add(u.email); });
     const ccEmails = await getNotificationCCEmails(base44);
     ccEmails.forEach(e => recipientSet.add(e));
     const recipients = [...recipientSet];

@@ -327,14 +327,14 @@ const DEFAULT_RULES = [
     notification_key: 'job_start_date',
     label: 'Job Start Date Set',
     description: 'Sent when a start date is set on a sold job.',
-    enabled_roles: ['scheduling', 'admin', 'sales_manager'],
+    enabled_roles: ['po_orderer'],
     enabled: true,
   },
   {
     notification_key: 'customer_delivery_date',
     label: 'Customer Delivery Date Confirmed',
-    description: 'Sent to the customer when their delivery date is confirmed by scheduling.',
-    enabled_roles: ['scheduling', 'admin'],
+    description: 'Sent to PO orderers when scheduling confirms a customer-requested delivery date.',
+    enabled_roles: ['po_orderer'],
     enabled: true,
   },
   {

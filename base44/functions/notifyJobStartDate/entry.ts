@@ -29,11 +29,8 @@ export default async function(req) {
     const startDateFormatted = formatDate(startDate);
     const materialOrderDate = subtractDays(startDate, 3);
 
-    const [poOrderers, admins] = await Promise.all([
-      base44.asServiceRole.entities.User.filter({ role: 'po_orderer' }),
-      base44.asServiceRole.entities.User.filter({ role: 'admin' }),
-    ]);
-    const recipients = [...poOrderers, ...admins].filter(
+    const poOrderers = await base44.asServiceRole.entities.User.filter({ role: 'po_orderer' });
+    const recipients = poOrderers.filter(
       (u, i, arr) => arr.findIndex(x => x.email === u.email) === i
     );
 
