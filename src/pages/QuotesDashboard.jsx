@@ -242,6 +242,21 @@ export default function QuotesDashboard() {
 
   const toggleActiveMutation = useMutation({
     mutationFn: ({ quoteId, is_active }) => base44.entities.Quote.update(quoteId, { is_active }),
+    // Optimistically flip the active flag in the cached list before the server responds
+    onMutate: async ({ quoteId, is_active }) => {
+      await queryClient.cancelQueries({ queryKey: ['quotes'] });
+      const previousQuotes = queryClient.getQueriesData({ queryKey: ['quotes'] });
+      queryClient.setQueriesData({ queryKey: ['quotes'] }, (old) => {
+        if (!Array.isArray(old)) return old;
+        return old.map(q => (q.id === quoteId ? { ...q, is_active } : q));
+      });
+      return { previousQuotes };
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.previousQuotes) {
+        context.previousQuotes.forEach(([key, val]) => queryClient.setQueryData(key, val));
+      }
+    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['quotes'] }),
   });
 
