@@ -1118,12 +1118,36 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
             </Button>
           </div>
         </div>
-        <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3">
-          {subcontractor.contact_person && <span className="text-sm text-muted-foreground flex items-center gap-1"><UserCircle className="w-3.5 h-3.5" />{subcontractor.contact_person}</span>}
-          {subcontractor.email && <a href={`mailto:${subcontractor.email}`} className="text-sm text-muted-foreground flex items-center gap-1 hover:text-foreground"><Mail className="w-3.5 h-3.5" />{subcontractor.email}</a>}
-          {subcontractor.phone && <span className="text-sm text-muted-foreground flex items-center gap-1"><Phone className="w-3.5 h-3.5" />{subcontractor.phone}</span>}
-          {subcontractor.address && <span className="text-sm text-muted-foreground flex items-center gap-1"><MapPin className="w-3.5 h-3.5" />{subcontractor.address}</span>}
-        </div>
+        {/* Contacts: prefer the multi-contact `contacts` array; fall back to legacy single-value fields */}
+        {(() => {
+          const contacts = (subcontractor.contacts || []).filter(c => c && (c.name || c.email || c.phone));
+          const hasLegacy = subcontractor.contact_person || subcontractor.email || subcontractor.phone;
+          if (contacts.length > 0) {
+            return (
+              <div className="mt-3 space-y-1.5">
+                {contacts.map((c, idx) => (
+                  <div key={idx} className="flex flex-wrap gap-x-4 gap-y-1 items-center">
+                    {c.name && <span className="text-sm text-muted-foreground flex items-center gap-1"><UserCircle className="w-3.5 h-3.5" />{c.name}</span>}
+                    {c.email && <a href={`mailto:${c.email}`} className="text-sm text-muted-foreground flex items-center gap-1 hover:text-foreground"><Mail className="w-3.5 h-3.5" />{c.email}</a>}
+                    {c.phone && <span className="text-sm text-muted-foreground flex items-center gap-1"><Phone className="w-3.5 h-3.5" />{c.phone}</span>}
+                  </div>
+                ))}
+                {subcontractor.address && <span className="text-sm text-muted-foreground flex items-center gap-1"><MapPin className="w-3.5 h-3.5" />{subcontractor.address}</span>}
+              </div>
+            );
+          }
+          if (hasLegacy) {
+            return (
+              <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3">
+                {subcontractor.contact_person && <span className="text-sm text-muted-foreground flex items-center gap-1"><UserCircle className="w-3.5 h-3.5" />{subcontractor.contact_person}</span>}
+                {subcontractor.email && <a href={`mailto:${subcontractor.email}`} className="text-sm text-muted-foreground flex items-center gap-1 hover:text-foreground"><Mail className="w-3.5 h-3.5" />{subcontractor.email}</a>}
+                {subcontractor.phone && <span className="text-sm text-muted-foreground flex items-center gap-1"><Phone className="w-3.5 h-3.5" />{subcontractor.phone}</span>}
+                {subcontractor.address && <span className="text-sm text-muted-foreground flex items-center gap-1"><MapPin className="w-3.5 h-3.5" />{subcontractor.address}</span>}
+              </div>
+            );
+          }
+          return null;
+        })()}
         {/* Compliance quick-view */}
         {(subcontractor.liability_insurance_expiry || subcontractor.wsib_expiry || subcontractor.license_number || subcontractor.hst_number) && (
           <div className="mt-2 pt-2 border-t">
