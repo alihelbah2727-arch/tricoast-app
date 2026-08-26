@@ -181,16 +181,10 @@ export default function PaymentSummary() {
 
   const handleCancelJob = async () => {
     if (!cancelDialog || !cancelReason.trim()) return;
-    const cancelledId = cancelDialog.row.id;
     setCancelling(true);
-    // Optimistically drop the row from both caches so it vanishes instantly —
-    // invalidation alone waits on a background refetch (which can lag behind the
-    // stale React Query cache), leaving the cancelled job visible until refresh.
-    queryClient.setQueryData(['payment-summary-sold'], (old) => (old || []).filter(q => q.id !== cancelledId));
-    queryClient.setQueryData(['payment-summary-paid'], (old) => (old || []).filter(q => q.id !== cancelledId));
     try {
       await base44.functions.invoke('cancelQuote', {
-        quote_id: cancelledId,
+        quote_id: cancelDialog.row.id,
         cancellation_reason: cancelReason.trim(),
       });
       queryClient.invalidateQueries({ queryKey: ['payment-summary-sold'] });
@@ -200,9 +194,6 @@ export default function PaymentSummary() {
       setCancelReason('');
     } catch (err) {
       toast.error('Failed to cancel job: ' + (err?.message || 'Unknown error'));
-      // Restore the row if the backend cancel failed
-      queryClient.invalidateQueries({ queryKey: ['payment-summary-sold'] });
-      queryClient.invalidateQueries({ queryKey: ['payment-summary-paid'] });
     } finally {
       setCancelling(false);
     }

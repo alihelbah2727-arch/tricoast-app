@@ -98,8 +98,6 @@ const VocResponse = lazy(() => import('@/pages/VocResponse'));
 const SystemWireframe = lazy(() => import('@/pages/SystemWireframe'));
 const HDIntegrationDashboard = lazy(() => import('@/pages/HDIntegrationDashboard'));
 const Mentions = lazy(() => import('@/pages/Mentions'));
-const MeetAI = lazy(() => import('@/pages/MeetAI'));
-const MeetAIDetail = lazy(() => import('@/pages/MeetAIDetail'));
 
 function PageLoader() {
   return (
@@ -194,8 +192,6 @@ const AuthenticatedApp = () => {
         <Route path="/lead-automation" element={<LeadAutomation />} />
         <Route path="/master-calendar" element={<MasterCalendar />} />
         <Route path="/mentions" element={<Mentions />} />
-        <Route path="/meet" element={<MeetAI />} />
-        <Route path="/meet/:id" element={<MeetAIDetail />} />
       </Route>
       </Route>{/* end ProtectedRoute */}
       <Route path="/customer-portal" element={<CustomerPortal />} />
