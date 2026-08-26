@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
+import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
 
 export default async function(req) {
   try {
@@ -65,12 +66,13 @@ export default async function(req) {
       </div>
     </div>`;
 
-    if (recipients.length === 0) {
-      return Response.json({ success: true, message: 'Flag set; no scheduling recipients configured.', notified: 0 });
+    const eligibleRecipients = await filterRecipientsByNotificationRule(base44, 'scope_change_for_scheduling', recipients);
+    if (eligibleRecipients.length === 0) {
+      return Response.json({ success: true, message: 'Flag set; scope-change notification disabled by notification rules.', notified: 0 });
     }
 
     await Promise.all([
-      ...recipients.map(u =>
+      ...eligibleRecipients.map(u =>
         base44.asServiceRole.entities.Notification.create({
           user_email: u.email,
           quote_id,
@@ -80,7 +82,7 @@ export default async function(req) {
           read: false,
         })
       ),
-      ...recipients.map(u =>
+      ...eligibleRecipients.map(u =>
         base44.asServiceRole.integrations.Core.SendEmail({
           from_name: 'Tri Coast OS',
           to: u.email,
@@ -92,8 +94,8 @@ export default async function(req) {
 
     return Response.json({
       success: true,
-      message: `Scheduling flagged for scope change on ${qNum} — ${recipients.length} recipient(s).`,
-      notified: recipients.length,
+      message: `Scheduling flagged for scope change on ${qNum} — ${eligibleRecipients.length} recipient(s).`,
+      notified: eligibleRecipients.length,
     });
   } catch (error) {
     console.error('flagSchedulingScopeChange error:', error);

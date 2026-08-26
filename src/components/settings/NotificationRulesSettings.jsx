@@ -82,6 +82,7 @@ const CATEGORY_BY_KEY = {
   materials_arrived: 'Scheduling',
   eta_changed: 'Scheduling',
   permit_required: 'Scheduling',
+  scope_change_for_scheduling: 'Scheduling',
   unsent_trade_scopes: 'Scheduling',
   contractor_job_assigned: 'Scheduling',
   unaccepted_job: 'Scheduling',
@@ -300,6 +301,13 @@ const DEFAULT_RULES = [
     label: 'VOC Review Request',
     description: 'Sent to the project manager when a Voice of Customer review is requested.',
     enabled_roles: ['admin', 'project_manager'],
+    enabled: true,
+  },
+  {
+    notification_key: 'scope_change_for_scheduling',
+    label: 'Scope Changed (After Sold Notes)',
+    description: 'Sent to scheduling when a sold job\'s "After Sold" notes are updated, flagging a scope change for review.',
+    enabled_roles: ['scheduling', 'admin'],
     enabled: true,
   },
   {
