@@ -1103,10 +1103,10 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                     <div>
                       <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Service</label>
                       {(item.is_custom || readOnly) ? (
-                        <div className="h-8 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
+                        <div className="h-11 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
                       ) : (
                         <Select value={item.service_type || ''} onValueChange={v => updateRow(idx, 'service_type', v)}>
-                          <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Service" /></SelectTrigger>
+                          <SelectTrigger className="h-11 text-xs"><SelectValue placeholder="Service" /></SelectTrigger>
                           <SelectContent>{availableServiceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}</SelectContent>
                         </Select>
                       )}
@@ -1114,37 +1114,37 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                     <div>
                       <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Line Item</label>
                       <LineItemWordingHover item={item}>
-                        {readOnly ? <div className="h-8 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>
-                          : item.is_custom ? <Input className="h-8 text-xs" defaultValue={item.line_item_name} key={`mob-name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
+                        {readOnly ? <div className="h-11 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>
+                          : item.is_custom ? <Input className="h-11 text-xs" defaultValue={item.line_item_name} key={`mob-name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
                           : <LineItemSearch item={item} idx={idx} />}
                       </LineItemWordingHover>
                     </div>
                     <div className={`grid gap-2 ${!hidePrices ? 'grid-cols-3' : 'grid-cols-1'}`}>
                       <div>
                         <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Qty</label>
-                        <Input type="number" min="1" className="h-8 text-xs text-center px-1" value={item.quantity} onChange={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} />
+                        <Input type="number" min="1" className="h-11 text-xs text-center px-1" value={item.quantity} onChange={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} />
                       </div>
                       {!hidePrices && (
                         <div>
                           <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Unit $</label>
-                          {item.is_custom && !readOnly ? <Input type="number" min="0" step="0.01" className="h-8 text-xs px-1" value={item.unit_price || 0} onChange={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)} />
-                            : <div className="h-8 flex items-center text-xs font-medium">${(item.unit_price || 0).toFixed(2)}</div>}
+                          {item.is_custom && !readOnly ? <Input type="number" min="0" step="0.01" className="h-11 text-xs px-1" value={item.unit_price || 0} onChange={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)} />
+                            : <div className="h-11 flex items-center text-xs font-medium">${(item.unit_price || 0).toFixed(2)}</div>}
                         </div>
                       )}
                       {!hidePrices && (
                         <div>
                           <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Total</label>
-                          <div className="h-8 flex items-center text-xs font-semibold">${(item.total_price || 0).toFixed(2)}</div>
+                          <div className="h-11 flex items-center text-xs font-semibold">${(item.total_price || 0).toFixed(2)}</div>
                         </div>
                       )}
                     </div>
                   </div>
                   <div className="flex flex-col gap-1 shrink-0 mt-5">
-                    <button type="button" className={`w-7 h-7 flex items-center justify-center rounded transition-colors border ${isExpanded ? 'bg-primary text-primary-foreground border-primary' : 'bg-muted/60 border-border text-muted-foreground'}`}
+                    <button type="button" className={`w-11 h-11 flex items-center justify-center rounded transition-colors border ${isExpanded ? 'bg-primary text-primary-foreground border-primary' : 'bg-muted/60 border-border text-muted-foreground'}`}
                       onClick={() => setExpandedRows(prev => { const next = new Set(prev); next.has(rowKey) ? next.delete(rowKey) : next.add(rowKey); return next; })}>
                       <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
                     </button>
-                    {!readOnly && <button type="button" className="w-7 h-7 flex items-center justify-center rounded hover:bg-red-50 text-muted-foreground hover:text-destructive transition-colors" onClick={() => setConfirmDelete(idx)}><Trash2 className="w-3.5 h-3.5" /></button>}
+                    {!readOnly && <button type="button" className="w-11 h-11 flex items-center justify-center rounded hover:bg-red-50 text-muted-foreground hover:text-destructive transition-colors" onClick={() => setConfirmDelete(idx)}><Trash2 className="w-3.5 h-3.5" /></button>}
                   </div>
                 </div>
               </div>
@@ -1370,32 +1370,32 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                         <div className="flex-1 min-w-0 space-y-2">
                           <div>
                             <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Service</label>
-                            {(item.is_custom || readOnly) ? <div className="h-8 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
-                              : <Select value={item.service_type || ''} onValueChange={v => updateRow(idx, 'service_type', v)}><SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Service" /></SelectTrigger><SelectContent>{availableServiceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}</SelectContent></Select>}
+                            {(item.is_custom || readOnly) ? <div className="h-11 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
+                              : <Select value={item.service_type || ''} onValueChange={v => updateRow(idx, 'service_type', v)}><SelectTrigger className="h-11 text-xs"><SelectValue placeholder="Service" /></SelectTrigger><SelectContent>{availableServiceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}</SelectContent></Select>}
                           </div>
                           <div>
                             <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Line Item</label>
                             <LineItemWordingHover item={item}>
-                              {readOnly ? <div className="h-8 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>
-                                : item.is_custom ? <Input className="h-8 text-xs" defaultValue={item.line_item_name} key={`mob-opt-name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
+                              {readOnly ? <div className="h-11 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>
+                                : item.is_custom ? <Input className="h-11 text-xs" defaultValue={item.line_item_name} key={`mob-opt-name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
                                 : <LineItemSearch item={item} idx={idx} />}
                             </LineItemWordingHover>
                           </div>
                           <div className={`grid gap-2 ${!hidePrices ? 'grid-cols-3' : 'grid-cols-1'}`}>
                             <div>
                               <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Qty</label>
-                              <Input type="number" min="1" className="h-8 text-xs text-center px-1" value={item.quantity} onChange={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} />
+                              <Input type="number" min="1" className="h-11 text-xs text-center px-1" value={item.quantity} onChange={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} />
                             </div>
-                            {!hidePrices && <div><label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Unit $</label>{item.is_custom && !readOnly ? <Input type="number" min="0" step="0.01" className="h-8 text-xs px-1" value={item.unit_price || 0} onChange={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)} /> : <div className="h-8 flex items-center text-xs font-medium">${(item.unit_price || 0).toFixed(2)}</div>}</div>}
-                            {!hidePrices && <div><label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Total</label><div className="h-8 flex items-center text-xs font-semibold">${(item.total_price || 0).toFixed(2)}</div></div>}
+                            {!hidePrices && <div><label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Unit $</label>{item.is_custom && !readOnly ? <Input type="number" min="0" step="0.01" className="h-11 text-xs px-1" value={item.unit_price || 0} onChange={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)} /> : <div className="h-11 flex items-center text-xs font-medium">${(item.unit_price || 0).toFixed(2)}</div>}</div>}
+                            {!hidePrices && <div><label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Total</label><div className="h-11 flex items-center text-xs font-semibold">${(item.total_price || 0).toFixed(2)}</div></div>}
                           </div>
                         </div>
                         <div className="flex flex-col gap-1 shrink-0 mt-5">
-                          <button type="button" className={`w-7 h-7 flex items-center justify-center rounded transition-colors border ${isExpanded ? 'bg-primary text-primary-foreground border-primary' : 'bg-muted/60 border-border text-muted-foreground'}`}
+                          <button type="button" className={`w-11 h-11 flex items-center justify-center rounded transition-colors border ${isExpanded ? 'bg-primary text-primary-foreground border-primary' : 'bg-muted/60 border-border text-muted-foreground'}`}
                             onClick={() => setExpandedRows(prev => { const next = new Set(prev); next.has(rowKey) ? next.delete(rowKey) : next.add(rowKey); return next; })}>
                             <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
                           </button>
-                          {!readOnly && <button type="button" className="w-7 h-7 flex items-center justify-center rounded hover:bg-red-50 text-muted-foreground hover:text-destructive transition-colors" onClick={() => setConfirmDelete(idx)}><Trash2 className="w-3.5 h-3.5" /></button>}
+                          {!readOnly && <button type="button" className="w-11 h-11 flex items-center justify-center rounded hover:bg-red-50 text-muted-foreground hover:text-destructive transition-colors" onClick={() => setConfirmDelete(idx)}><Trash2 className="w-3.5 h-3.5" /></button>}
                           </div>
                           </div>
                           </div>

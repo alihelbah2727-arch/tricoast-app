@@ -62,7 +62,7 @@ export default function MobileTabBar() {
   return (
     <nav
       className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-secondary/95 backdrop-blur supports-[backdrop-filter]:bg-secondary/80 border-t border-sidebar-border"
-      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+      style={{ paddingBottom: 'env(safe-area-inset-bottom)', paddingLeft: 'env(safe-area-inset-left)', paddingRight: 'env(safe-area-inset-right)' }}
     >
       <div className="flex items-stretch justify-around h-14">
         {TABS.map((tab) => {

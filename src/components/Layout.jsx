@@ -175,7 +175,7 @@ export default function Layout() {
       <div className="min-h-screen bg-background flex flex-col">
 
         {/* Top Navigation Bar */}
-        <header className="print-hide fixed top-0 left-0 right-0 z-40 bg-secondary text-secondary-foreground shadow-md h-14 flex items-center px-4 gap-2">
+        <header className="print-hide fixed top-0 left-0 right-0 z-40 bg-secondary text-secondary-foreground shadow-md h-14 flex items-center gap-2" style={{ paddingTop: 'env(safe-area-inset-top)', paddingLeft: 'calc(env(safe-area-inset-left) + 1rem)', paddingRight: 'calc(env(safe-area-inset-right) + 1rem)', boxSizing: 'content-box' }}>
           {/* Logo */}
           <NavLink path="/" className="flex-shrink-0 mr-4 text-left">
             <h1 className="flex items-center gap-2 text-lg font-bold tracking-tight whitespace-nowrap">

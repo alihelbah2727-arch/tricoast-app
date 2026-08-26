@@ -259,8 +259,26 @@ export default function QuotesDashboard() {
       }
       return base44.entities.Quote.update(quoteId, updates);
     },
-    onError: (err) => toast.error(err?.message || 'Failed to update status'),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['quotes'] }),
+    // Optimistically flip the status pill in the list before the server responds
+    onMutate: async ({ quoteId, status, currentStatus }) => {
+      const soldDate = (status === 'Sold' || status === 'Sold Paid in Full') && currentStatus !== 'Sold' && currentStatus !== 'Sold Paid in Full'
+        ? new Date().toISOString().split('T')[0] : undefined;
+      const optimistic = { id: quoteId, status, ...(soldDate ? { sold_date: soldDate } : {}) };
+      await queryClient.cancelQueries({ queryKey: ['quotes'] });
+      const previousQuotes = queryClient.getQueriesData({ queryKey: ['quotes'] });
+      queryClient.setQueriesData({ queryKey: ['quotes'] }, (old) => {
+        if (!Array.isArray(old)) return old;
+        return old.map(q => q.id === quoteId ? { ...q, ...optimistic } : q);
+      });
+      return { previousQuotes };
+    },
+    onError: (err, _vars, context) => {
+      toast.error(err?.message || 'Failed to update status');
+      if (context?.previousQuotes) {
+        context.previousQuotes.forEach(([key, data]) => queryClient.setQueryData(key, data));
+      }
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['quotes'] }),
   });
 
   const allRegions = useMemo(() => [...new Set(quotes.map(q => q.region).filter(Boolean))].sort(), [quotes]);

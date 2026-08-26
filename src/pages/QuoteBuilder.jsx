@@ -403,6 +403,9 @@ export default function QuoteBuilder() {
       let savedServices = [];
       let savedMaterials = [];
       if (!isNew) {
+        // Optimistically prime the line-item cache so other views reflect edits instantly
+        queryClient.setQueryData(['serviceLines', quoteId], validServices);
+        queryClient.setQueryData(['materialLines', quoteId], validMaterials);
         const lineRes = await base44.functions.invoke('saveQuoteLineItems', {
           quoteId,
           services: validServices.map(stripLine),
