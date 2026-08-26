@@ -1,20 +1,63 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, FileText, Users, UserCircle } from 'lucide-react';
 
 const TABS = [
-  { path: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { path: '/quotes', label: 'Quotes', icon: FileText },
-  { path: '/leads', label: 'Leads', icon: Users },
-  { path: '/profile', label: 'Profile', icon: UserCircle },
+  { path: '/', label: 'Dashboard', icon: LayoutDashboard, match: (p) => p === '/' },
+  { path: '/quotes', label: 'Quotes', icon: FileText, match: (p) => p.startsWith('/quotes') || p.startsWith('/quote') },
+  { path: '/leads', label: 'Leads', icon: Users, match: (p) => p.startsWith('/leads') },
+  { path: '/profile', label: 'Profile', icon: UserCircle, match: (p) => p.startsWith('/profile') },
 ];
+
+// Per-tab route history persisted to localStorage for native-style tab restoration.
+const STORAGE_KEY = 'mobileTabStack';
+
+function readStack() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+  } catch {
+    return {};
+  }
+}
+
+function writeStack(stack) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(stack));
+  } catch {
+    /* ignore quota / private-mode errors */
+  }
+}
+
+function activeTabIndex(pathname) {
+  const idx = TABS.findIndex((t) => t.match(pathname));
+  return idx === -1 ? -1 : idx;
+}
 
 export default function MobileTabBar() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const isActive = (path) =>
-    path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
+  // Persist the current route under its owning tab so we can restore it later.
+  useEffect(() => {
+    const idx = activeTabIndex(location.pathname);
+    if (idx === -1) return;
+    const tab = TABS[idx];
+    const stack = readStack();
+    stack[tab.path] = location.pathname;
+    writeStack(stack);
+  }, [location.pathname]);
+
+  const handleTabClick = (tab) => {
+    const active = tab.match(location.pathname);
+    if (active) {
+      // Already on this tab — reset to its root path.
+      navigate(tab.path);
+    } else {
+      // Restore the last-saved nested route for this tab, or fall back to root.
+      const stack = readStack();
+      navigate(stack[tab.path] || tab.path);
+    }
+  };
 
   return (
     <nav
@@ -23,12 +66,12 @@ export default function MobileTabBar() {
     >
       <div className="flex items-stretch justify-around h-14">
         {TABS.map((tab) => {
-          const active = isActive(tab.path);
+          const active = tab.match(location.pathname);
           const Icon = tab.icon;
           return (
             <button
               key={tab.path}
-              onClick={() => navigate(tab.path)}
+              onClick={() => handleTabClick(tab)}
               aria-current={active ? 'page' : undefined}
               className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors ${
                 active

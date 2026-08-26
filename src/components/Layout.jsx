@@ -342,7 +342,10 @@ export default function Layout() {
         )}
 
         {/* Main content */}
-        <main className={`flex-1 ${isReadOnlyActive ? 'pt-24' : 'pt-14'}`}>
+        <main
+          className="flex-1"
+          style={{ paddingTop: `calc(3.5rem + env(safe-area-inset-top)${isReadOnlyActive ? ' + 2.5rem' : ''})` }}
+        >
           <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto pb-24 md:pb-6 lg:pb-8">
             {location.pathname !== '/' && !(isUser && location.pathname === '/sales') && location.pathname !== '/scheduling' && !location.pathname.startsWith('/quote/') && (
               <button
