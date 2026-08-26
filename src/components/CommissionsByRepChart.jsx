@@ -3,6 +3,7 @@ import { Card } from '@/components/ui/card';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format, startOfMonth, subMonths } from 'date-fns';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
+import MobileSelect from '@/components/MobileSelect';
 
 const COLORS = ['#F26522', '#1B2A4A', '#10b981', '#3b82f6', '#8b5cf6', '#f59e0b', '#ec4899', '#06b6d4'];
 
