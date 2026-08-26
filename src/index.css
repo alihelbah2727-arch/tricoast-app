@@ -151,6 +151,57 @@
   overscroll-behavior-y: contain;
 }
 
+/* ===== Mobile WebView safe-area insets (notches) =====
+   viewport-fit=cover (index.html) lets env() return real inset values.
+   Apply .safe-top / .safe-bottom to fixed headers/footers so they don't clip under notches. */
+.safe-top { padding-top: env(safe-area-inset-top); }
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+.safe-pt { padding-top: env(safe-area-inset-top); }
+.safe-pb { padding-bottom: env(safe-area-inset-bottom); }
+.safe-mt { margin-top: env(safe-area-inset-top); }
+.safe-mb { margin-bottom: env(safe-area-inset-bottom); }
+
+/* ===== Responsive tables → stacked cards on mobile (<1024px) =====
+   Add class "responsive-card-table" to a <table> and data-label="Label" to each <td>.
+   Desktop keeps normal tabular styles; on mobile each row collapses to a labeled card. */
+@media (max-width: 1023px) {
+  .responsive-card-table thead { display: none; }
+  .responsive-card-table,
+  .responsive-card-table tbody { display: block; width: 100%; }
+  .responsive-card-table tr {
+    display: block;
+    margin-bottom: 0.75rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.5rem;
+    background: hsl(var(--card));
+    overflow: hidden;
+  }
+  .responsive-card-table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+    max-width: none !important;
+    padding: 0.625rem 1rem;
+    border-bottom: 1px solid hsl(var(--border));
+    text-align: right;
+    white-space: normal !important;
+  }
+  .responsive-card-table tr:last-child td:last-child { border-bottom: none; }
+  .responsive-card-table td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: hsl(var(--muted-foreground));
+    text-align: left;
+    flex-shrink: 0;
+  }
+  .responsive-card-table td[data-label=""]::before { content: none; }
+}
+
 @media print {
   aside,
   nav,

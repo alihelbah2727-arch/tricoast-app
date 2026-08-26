@@ -481,7 +481,7 @@ export default function Profile() {
             <p className="text-sm text-muted-foreground text-center py-8">No emails found.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full text-sm responsive-card-table">
                 <thead>
                   <tr className="border-b bg-muted/40 text-xs text-muted-foreground uppercase tracking-wide">
                     <th className="text-left px-3 py-2">Status</th>
@@ -495,23 +495,23 @@ export default function Profile() {
                   {filteredLogs.map(log => (
                     <React.Fragment key={log.id}>
                       <tr className={`hover:bg-muted/20 cursor-pointer ${log.status === 'failed' ? 'bg-red-50/50' : ''}`} onClick={() => setExpandedId(expandedId === log.id ? null : log.id)}>
-                        <td className="px-3 py-2.5">
+                        <td data-label="Status" className="px-3 py-2.5">
                           {log.status === 'success' ? (
                             <span className="flex items-center gap-1 text-emerald-600 font-medium text-xs"><CheckCircle2 className="w-3.5 h-3.5" /> Delivered</span>
                           ) : (
                             <span className="flex items-center gap-1 text-red-600 font-medium text-xs"><XCircle className="w-3.5 h-3.5" /> Failed</span>
                           )}
                         </td>
-                        <td className="px-3 py-2.5">
+                        <td data-label="Type" className="px-3 py-2.5">
                           <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${TYPE_COLORS[log.type] || TYPE_COLORS.general}`}>{TYPE_LABELS[log.type] || log.type}</span>
                         </td>
-                        <td className="px-3 py-2.5 max-w-xs truncate text-gray-700 text-xs">{log.subject || '—'}</td>
-                        <td className="px-3 py-2.5 text-gray-500 text-xs max-w-xs truncate">{log.recipients || '—'}</td>
-                        <td className="px-3 py-2.5 text-gray-400 text-xs whitespace-nowrap">{log.created_date ? format(new Date(log.created_date), 'MMM d, yyyy h:mm a') : '—'}</td>
+                        <td data-label="Subject" className="px-3 py-2.5 max-w-xs truncate text-gray-700 text-xs">{log.subject || '—'}</td>
+                        <td data-label="Recipients" className="px-3 py-2.5 text-gray-500 text-xs max-w-xs truncate">{log.recipients || '—'}</td>
+                        <td data-label="Date" className="px-3 py-2.5 text-gray-400 text-xs whitespace-nowrap">{log.created_date ? format(new Date(log.created_date), 'MMM d, yyyy h:mm a') : '—'}</td>
                       </tr>
                       {expandedId === log.id && log.error_details && (
                         <tr className="bg-red-50">
-                          <td colSpan={5} className="px-3 py-2">
+                          <td colSpan={5} data-label="" className="px-3 py-2">
                             <p className="text-xs font-semibold text-red-700 mb-1">Error Details:</p>
                             <pre className="text-xs text-red-600 whitespace-pre-wrap break-all bg-red-100 rounded p-2">{log.error_details}</pre>
                           </td>

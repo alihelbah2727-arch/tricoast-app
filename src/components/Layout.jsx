@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useNavigationGuard } from '@/lib/NavigationGuardContext';
-import {   LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, CalendarDays, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, Webhook, Workflow, UserX } from 'lucide-react';
+import {   LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, CalendarDays, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, Webhook, Workflow, UserX, ClipboardList } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import NotificationBell from '@/components/NotificationBell';
 import RoleSwitcher from '@/components/RoleSwitcher';
@@ -51,10 +51,9 @@ const NAV_GROUPS = [
   { type: 'link', path: '/profile', label: 'My Profile', icon: UserCircle },
 ];
 
-const TAB_ROOTS = { home: '/', calendar: '/master-calendar', sales: '/sales', profile: '/profile' };
+const TAB_ROOTS = { home: '/', leads: '/leads', profile: '/profile' };
 const pathToTab = (p) => {
-  if (p === '/master-calendar' || p.startsWith('/master-calendar')) return 'calendar';
-  if (p === '/sales' || p.startsWith('/sales')) return 'sales';
+  if (p === '/leads' || p.startsWith('/leads')) return 'leads';
   if (p === '/profile' || p.startsWith('/profile')) return 'profile';
   return 'home';
 };
@@ -90,7 +89,7 @@ export default function Layout() {
   // Mobile bottom-nav tab stacks: remember the last path per tab so switching
   // back returns you where you were; re-clicking the active tab resets to root.
   const currentTab = pathToTab(location.pathname);
-  const tabPaths = useRef({ home: '/', calendar: '/master-calendar', sales: '/sales', profile: '/profile' });
+  const tabPaths = useRef({ home: '/', leads: '/leads', profile: '/profile' });
 
   useEffect(() => {
     tabPaths.current[currentTab] = location.pathname;
@@ -376,7 +375,7 @@ export default function Layout() {
               </button>
             )}
             <AnimatedOutlet />
-            <div className="h-20 lg:hidden" />
+            <div className="h-20 md:hidden" />
           </div>
         </main>
 
@@ -384,11 +383,10 @@ export default function Layout() {
         <AIAssistantWidget />
 
         {/* Mobile bottom tab bar — per-tab view stacks with reset-on-reclick */}
-        <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-secondary border-t border-sidebar-border flex items-center justify-around" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-secondary border-t border-sidebar-border flex items-center justify-around" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
           {[
-            { tab: 'home', label: 'Home', icon: LayoutDashboard },
-            { tab: 'calendar', label: 'Calendar', icon: CalendarDays },
-            { tab: 'sales', label: 'Sales', icon: UserCheck },
+            { tab: 'home', label: 'Dashboard', icon: LayoutDashboard },
+            { tab: 'leads', label: 'Leads', icon: ClipboardList },
             { tab: 'profile', label: 'Profile', icon: UserCircle },
           ].map(item => {
             const active = currentTab === item.tab;
