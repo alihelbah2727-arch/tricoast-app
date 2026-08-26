@@ -284,7 +284,7 @@ export default function ContractorReport() {
           </div>
           {showPending && (
             <div className="border-t border-orange-200">
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto hidden md:block">
                 <table className="w-full">
                   <thead>
                     <tr className="bg-orange-100/60">
@@ -331,6 +331,25 @@ export default function ContractorReport() {
                     ))}
                   </tbody>
                 </table>
+              </div>
+              {/* Mobile card list */}
+              <div className="md:hidden divide-y border-t border-orange-200">
+                {pendingAssignments.map(({ quote, trades }) => (
+                  <div key={quote.id} className="px-4 py-3 space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-mono font-medium text-orange-700">{quote.quote_number}</span>
+                      <span className={`px-1.5 py-0.5 rounded text-xs font-medium ${STATUS_COLORS[quote.status] || 'bg-slate-100 text-slate-700'}`}>{quote.status}</span>
+                    </div>
+                    <p className="text-xs font-medium text-orange-900">{quote.customer_name}</p>
+                    <p className="text-xs text-orange-700">{quote.renovation_type || '—'}</p>
+                    <div className="flex flex-wrap gap-1">
+                      {[...trades].map(trade => (
+                        <span key={trade} className="px-1.5 py-0.5 rounded text-xs font-semibold border border-orange-300 bg-white text-orange-700">{trade}</span>
+                      ))}
+                    </div>
+                    <Button size="sm" variant="ghost" className="h-9 px-2 text-orange-600" onClick={() => navigate(`/quote/${quote.id}`)}>Open Quote</Button>
+                  </div>
+                ))}
               </div>
             </div>
           )}
@@ -524,7 +543,7 @@ export default function ContractorReport() {
                           )}
                         </div>
 
-                        <div className="overflow-x-auto">
+                        <div className="overflow-x-auto hidden md:block">
                           <table className="w-full">
                             <thead>
                               <tr className="bg-muted/40">
@@ -591,6 +610,26 @@ export default function ContractorReport() {
                               ))}
                             </tbody>
                           </table>
+                        </div>
+                        {/* Mobile card list */}
+                        <div className="md:hidden divide-y">
+                          {visibleJobs.map(job => (
+                            <div key={job.quoteId} className="px-4 py-3 space-y-1.5">
+                              <div className="flex items-center justify-between">
+                                <span className="text-xs font-mono font-medium text-primary">{job.quoteNumber}</span>
+                                <span className={`px-1.5 py-0.5 rounded text-xs font-medium ${STATUS_COLORS[job.status] || 'bg-slate-100 text-slate-700'}`}>{job.status}</span>
+                              </div>
+                              <p className="text-xs font-medium">{job.customerName}</p>
+                              <p className="text-xs text-muted-foreground">{job.renovationType || '—'} · {job.assignedTrade || '—'}</p>
+                              {canViewFinancials && (
+                                <div className="flex justify-between text-xs">
+                                  <span className="text-muted-foreground">Total: <span className="font-semibold text-foreground">{formatCurrency(job.total)}</span></span>
+                                  <span className="text-muted-foreground">Net: <span className="font-semibold text-emerald-600">{formatCurrency(job.total - job.tradeCost)}</span></span>
+                                </div>
+                              )}
+                              <Button size="sm" variant="ghost" className="h-9 px-2" onClick={() => navigate(`/quote/${job.quoteId}`)}>Open Quote</Button>
+                            </div>
+                          ))}
                         </div>
                       </>
                     )}

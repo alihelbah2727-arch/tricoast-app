@@ -269,7 +269,8 @@ export default function UsersPage() {
           <p className="text-muted-foreground">No users found</p>
         </Card>
       ) : (
-        <Card className="overflow-hidden">
+        <>
+        <Card className="overflow-hidden hidden md:block">
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
@@ -567,6 +568,38 @@ export default function UsersPage() {
             </table>
           </div>
         </Card>
+
+        {/* Mobile card list */}
+        <div className="md:hidden space-y-3">
+          {filtered.map(user => {
+            const isLocked = lockouts.some(l => l.user_email === user.email);
+            return (
+              <Card key={user.id} className="p-4 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-sm truncate">{formatName(user.display_name || user.full_name || '') || '—'}</p>
+                    <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                    <p className="text-xs text-muted-foreground">{user.phone || '—'}</p>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => navigate(`/sales-rep/${encodeURIComponent(user.email)}`)} title="View profile"><ExternalLink className="w-4 h-4" /></Button>
+                    <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setConfirmDeleteUser(user)} title="Delete"><Trash2 className="w-4 h-4" /></Button>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="px-2 py-0.5 rounded-full bg-secondary/10 text-secondary font-medium">{ROLE_LABELS[user.role] || user.role}</span>
+                  {user.region && <span className="text-muted-foreground">{user.region}</span>}
+                  {isLocked && <button onClick={() => handleUnlockUser(user.email)} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-destructive text-destructive-foreground font-medium"><LockOpen className="w-3 h-3" /> Locked</button>}
+                </div>
+                <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t">
+                  <span>Added {user.created_date ? format(new Date(user.created_date), 'MMM d, yyyy') : '—'}</span>
+                  <span>{user.last_login_date ? format(new Date(user.last_login_date), 'MMM d') : 'Never'}</span>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+        </>
       )}
 
       <ConfirmDeleteDialog

@@ -568,7 +568,8 @@ export default function PaymentSummary() {
               <p className="text-muted-foreground">No card details on file yet.</p>
             </Card>
           ) : (
-            <Card className="overflow-hidden">
+            <>
+            <Card className="overflow-hidden hidden md:block">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
@@ -602,6 +603,25 @@ export default function PaymentSummary() {
                 </table>
               </div>
             </Card>
+            {/* Mobile card list */}
+            <div className="md:hidden divide-y border-t">
+              {filteredVault.map(v => (
+                <div key={v.id} className="px-4 py-3 space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono font-medium text-primary text-sm">{v.quote_number || '—'}</span>
+                    <span className="font-medium text-sm">{v.customer_name || '—'}</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">{v.cardholder_name || '—'}</p>
+                  <div className="flex items-center gap-2 text-xs">
+                    <CreditCard className="w-3.5 h-3.5 text-muted-foreground" />
+                    <span className="capitalize font-medium">{v.card_brand || 'Card'}</span>
+                    <span className="font-mono text-muted-foreground">•••• {v.card_last4}</span>
+                    <span className="text-muted-foreground">{v.card_exp_month}/{v.card_exp_year}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+            </>
           )}
         </div>
       )}

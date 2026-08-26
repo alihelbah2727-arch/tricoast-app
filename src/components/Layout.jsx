@@ -11,6 +11,7 @@ import { CommentSidebarProvider } from '@/lib/CommentSidebarContext';
 import CommentSidebar from '@/components/CommentSidebar';
 import AIAssistantWidget from '@/components/AIAssistantWidget';
 import ReadOnlySystemBanner from '@/components/ReadOnlySystemBanner';
+import AnimatedOutlet from '@/components/AnimatedOutlet';
 import { useReadOnlyMode } from '@/lib/useReadOnlyMode';
 import { useTheme } from '@/lib/useTheme';
 
@@ -357,7 +358,7 @@ export default function Layout() {
                 Back
               </button>
             )}
-            <Outlet />
+            <AnimatedOutlet />
           </div>
         </main>
 
