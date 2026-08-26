@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -14,7 +14,6 @@ import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 import { regionMatches } from '@/lib/regionUtils';
 import { toast } from 'sonner';
 import LineItemWordingHover from '@/components/quote/LineItemWordingHover';
-import MobileSelect from '@/components/MobileSelect';
 
 const ALL_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 const ALL_CATEGORIES = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Custom'];
@@ -31,16 +30,6 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   const [optionalServiceType, setOptionalServiceType] = useState('');
   const [optionalExpanded, setOptionalExpanded] = useState(true);
   const [expandedRows, setExpandedRows] = useState(new Set());
-
-  // Optimistic add/edit/delete: apply changes to local state instantly (onMutate)
-  // and roll back to the snapshot if the mutation ever fails (onError). Row
-  // persistence is bulk-handled by the parent Save, so the mutationFn is a
-  // no-op; this wraps the row operations in react-query's optimistic pattern.
-  const rowMutation = useMutation({
-    mutationFn: async () => {},
-    onMutate: ({ apply }) => apply(),
-    onError: (_e, { snapshot }) => { if (snapshot) setServiceItems(snapshot); },
-  });
 
   const toggleBulkMode = () => {
     setBulkMode(v => !v);
@@ -200,28 +189,25 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   }, [showPlumbingMinWarning]);
 
   const addRow = () => {
-    rowMutation.mutate({
-      snapshot: serviceItems,
-      apply: () => setServiceItems(prev => [...prev, {
-        _key: Date.now(),
-        category: '',
-        service_type: '',
-        line_item_name: '',
-        description: '',
-        labour_description: '',
-        plumbing_description: '',
-        electrical_description: '',
-        hvac_description: '',
-        quantity: 1,
-        unit_price: 0,
-        total_price: 0,
-        is_custom: false,
-        approval_status: 'N/A',
-        sort_order: 0,
-        quote_id: '',
-        scope_labour_prices: { Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0 },
-      }]),
-    });
+    setServiceItems(prev => [...prev, {
+      _key: Date.now(),
+      category: '',
+      service_type: '',
+      line_item_name: '',
+      description: '',
+      labour_description: '',
+      plumbing_description: '',
+      electrical_description: '',
+      hvac_description: '',
+      quantity: 1,
+      unit_price: 0,
+      total_price: 0,
+      is_custom: false,
+      approval_status: 'N/A',
+      sort_order: 0,
+      quote_id: '',
+      scope_labour_prices: { Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0 },
+    }]);
   };
 
   // Get unique service_type values from safeCatalog (persisted) to prevent dropdown clearing during re-fetches
@@ -251,9 +237,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   });
 
   const updateRow = (idx, field, value) => {
-    rowMutation.mutate({
-      snapshot: serviceItems,
-      apply: () => setServiceItems(prev => {
+    setServiceItems(prev => {
       const updated = [...prev];
       updated[idx] = { ...updated[idx], [field]: value };
 
@@ -341,15 +325,11 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
       }
 
       return updated;
-    }),
     });
   };
 
   const removeRow = (idx) => {
-    rowMutation.mutate({
-      snapshot: serviceItems,
-      apply: () => setServiceItems(prev => prev.filter((_, i) => i !== idx)),
-    });
+    setServiceItems(prev => prev.filter((_, i) => i !== idx));
   };
 
   // Auto-append a blank row when the last non-optional row has a line_item_name filled in
@@ -969,13 +949,14 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
               {/* Category select */}
               <div className="flex items-center gap-2 border-l pl-3 ml-1">
                 <span className="text-xs text-muted-foreground font-medium">Category:</span>
-                <MobileSelect
+                <select
+                  className="text-xs border border-input rounded-md px-2 py-1 bg-transparent focus:outline-none h-7"
                   value={bulkCategory}
-                  onValueChange={v => setBulkCategory(v)}
-                  placeholder="— no change —"
-                  options={[{ value: '', label: '— no change —' }, ...ALL_CATEGORIES.map(c => ({ value: c, label: c }))]}
-                  className="h-7 text-xs"
-                />
+                  onChange={e => setBulkCategory(e.target.value)}
+                >
+                  <option value="">— no change —</option>
+                  {ALL_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
               </div>
 
               <Button
@@ -1526,13 +1507,16 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
               onChange={e => setOptionalSearch(e.target.value)}
               className="h-8 text-sm flex-1 min-w-40"
             />
-            <MobileSelect
+            <select
+              className="text-xs border border-input rounded-md px-2 py-1 bg-transparent focus:outline-none h-8"
               value={optionalServiceType}
-              onValueChange={v => setOptionalServiceType(v)}
-              placeholder="All services"
-              options={[{ value: '', label: 'All services' }, ...availableServiceTypes.filter(t => t !== 'Custom').map(t => ({ value: t, label: t }))]}
-              className="h-8 text-xs"
-            />
+              onChange={e => setOptionalServiceType(e.target.value)}
+            >
+              <option value="">All services</option>
+              {availableServiceTypes.filter(t => t !== 'Custom').map(t => (
+                <option key={t} value={t}>{t}</option>
+              ))}
+            </select>
           </div>
           <div className="overflow-y-auto flex-1 space-y-1 mt-1 pr-1">
             {galleryCatalog.length === 0 ? (

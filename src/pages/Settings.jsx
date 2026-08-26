@@ -20,7 +20,6 @@ import NotificationCCSettings from '@/components/settings/NotificationCCSettings
 import { Link, useSearchParams } from 'react-router-dom';
 import TaxRateSettings from '@/pages/TaxRateSettings';
 import SchedulingTemplates from '@/pages/SchedulingTemplates';
-import DeleteAccountCard from '@/components/settings/DeleteAccountCard';
 
 const TABS = [
   { id: 'reno', label: 'Renovation Types', icon: List },
@@ -267,7 +266,6 @@ export default function SettingsPage() {
         <div className="space-y-6">
           <SoftwareUpdatePanel />
 <SharePointExportPanel />
-          <DeleteAccountCard />
         </div>
       )}
     </div>

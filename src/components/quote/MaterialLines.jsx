@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -123,16 +123,6 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   const [etaChangeDialog, setEtaChangeDialog] = useState(null); // { idx, oldEta, newEta, materialName }
   const [confirmDelete, setConfirmDelete] = useState(null); // idx to delete
 
-  // Optimistic add/edit/delete: apply changes to local state instantly (onMutate)
-  // and roll back to the snapshot if the mutation ever fails (onError). Row
-  // persistence is bulk-handled by the parent Save, so the mutationFn is a
-  // no-op; this wraps the row operations in react-query's optimistic pattern.
-  const rowMutation = useMutation({
-    mutationFn: async () => {},
-    onMutate: ({ apply }) => apply(),
-    onError: (_e, { snapshot }) => { if (snapshot) setMaterialItems(snapshot); },
-  });
-
   const renovationType = parentQuote?.renovation_type || '';
   // Tile Install uses its own dedicated material pricing catalog (master CSV
   // → renovation_type = 'Tile Install'). list() caps at 500 rows, so we use
@@ -184,21 +174,16 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   };
 
   const addRow = () => {
-    rowMutation.mutate({
-      snapshot: materialItems,
-      apply: () => setMaterialItems(prev => [...prev, {
-        _key: Date.now(), material: '', sku: '', store: '', quantity: 1,
-        qty_unit: 'Each',
-        unit_price: 0, material_allowance: 0, retail: 0, price_per_unit_sold: 0,
-        total_allowance: 0, description: '',
-      }]),
-    });
+    setMaterialItems(prev => [...prev, {
+      _key: Date.now(), material: '', sku: '', store: '', quantity: 1,
+      qty_unit: 'Each',
+      unit_price: 0, material_allowance: 0, retail: 0, price_per_unit_sold: 0,
+      total_allowance: 0, description: '',
+    }]);
   };
 
   const updateRow = (idx, field, value) => {
-    rowMutation.mutate({
-      snapshot: materialItems,
-      apply: () => setMaterialItems(prev => {
+    setMaterialItems(prev => {
       const updated = [...prev];
       updated[idx] = { ...updated[idx], [field]: value };
       if (field === 'material') {
@@ -218,14 +203,10 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
       const effectivePrice = (updated[idx].unit_price || 0) > 0 ? (updated[idx].unit_price || 0) : (updated[idx].material_allowance || 0);
       updated[idx].retail = (updated[idx].quantity || 0) * effectivePrice;
       return updated;
-    }),
     });
   };
 
-  const removeRow = (idx) => rowMutation.mutate({
-    snapshot: materialItems,
-    apply: () => setMaterialItems(prev => prev.filter((_, i) => i !== idx)),
-  });
+  const removeRow = (idx) => setMaterialItems(prev => prev.filter((_, i) => i !== idx));
 
   const createAfsAddonQuote = async (updatedItems, mode = 'update') => {
     if (!parentQuote || !quoteId || quoteId === 'new') return;
