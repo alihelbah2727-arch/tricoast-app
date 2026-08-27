@@ -855,7 +855,7 @@ export default function Dashboard() {
             <QuickLinkCard label="Reporting" description="Performance analytics" icon={BarChart2} to="/reporting" color="bg-slate-100 text-slate-600" />
           )}
           {isAdmin && (
-            <QuickLinkCard label="HR Portal" description="Staff & subcontractors" icon={Users} to="/hr" color="bg-indigo-100 text-indigo-700" />
+            <QuickLinkCard label="Warranties" description="Manage job warranties" icon={ShieldCheck} to="/warranties" color="bg-indigo-100 text-indigo-700" />
           )}
           {isAdmin && (
             <QuickLinkCard label="Operations Dashboard" description="Projects overview" icon={Wrench} to="/operations" color="bg-orange-100 text-orange-700" />
