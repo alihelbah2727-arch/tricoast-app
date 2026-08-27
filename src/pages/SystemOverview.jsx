@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import {
   Users, FileText, BarChart2, Calendar, Wrench, ClipboardList,
   DollarSign, ShieldCheck, Truck, MessageSquare, Settings, Star,
   ChevronDown, ChevronRight, Home, Package, Bell, Search, Layers,
-  UserCheck, Map, BookOpen, Award, CheckSquare, Lock, Mail
+  UserCheck, Map, BookOpen, Award, CheckSquare, Lock, Mail, Download, Loader2
 } from 'lucide-react';
 
 const MODULES = [
@@ -564,6 +565,47 @@ function ModuleCard({ module }) {
 
 export default function SystemOverview() {
   const [search, setSearch] = useState('');
+  const [downloading, setDownloading] = useState(false);
+  const contentRef = useRef(null);
+
+  const handleDownloadPdf = async () => {
+    if (!contentRef.current || downloading) return;
+    setDownloading(true);
+    try {
+      const [{ default: jsPDF }, { default: html2canvas }] = await Promise.all([
+        import('jspdf'),
+        import('html2canvas'),
+      ]);
+      const element = contentRef.current;
+      const canvas = await html2canvas(element, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        windowWidth: element.scrollWidth,
+      });
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = pdf.internal.pageSize.getHeight();
+      const imgWidth = pdfWidth;
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      let heightLeft = imgHeight;
+      let position = 0;
+      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+      heightLeft -= pdfHeight;
+      while (heightLeft > 0) {
+        position -= pdfHeight;
+        pdf.addPage();
+        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+        heightLeft -= pdfHeight;
+      }
+      pdf.save('Tri-Coast-OS-System-Overview.pdf');
+    } catch (err) {
+      console.error('PDF generation failed:', err);
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   const filtered = MODULES.filter(m =>
     !search ||
@@ -573,7 +615,15 @@ export default function SystemOverview() {
   );
 
   return (
-    <div className="max-w-5xl mx-auto py-10 px-6 space-y-10">
+    <div ref={contentRef} className="max-w-5xl mx-auto py-10 px-6 space-y-10 bg-white">
+      {/* Download button - excluded from PDF */}
+      <div className="flex justify-end no-print">
+        <Button onClick={handleDownloadPdf} disabled={downloading} variant="outline" className="gap-2">
+          {downloading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+          {downloading ? 'Generating PDF...' : 'Download PDF'}
+        </Button>
+      </div>
+
       {/* Header */}
       <div className="text-center space-y-3">
         <div className="inline-flex items-center gap-2 bg-primary/10 text-primary text-sm font-semibold px-4 py-1.5 rounded-full">
