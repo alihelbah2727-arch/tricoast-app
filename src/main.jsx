@@ -27,8 +27,12 @@ async function clearStaleBrowserCaches() {
 if (storedVersion !== CACHE_VERSION) {
   sessionStorage.setItem('vite_cache_version', CACHE_VERSION);
   // Await cleanup so the next load starts from a clean slate.
+  // Use a cache-busting URL (not reload()) to force the browser to
+  // re-fetch the HTML document fresh, which references the current
+  // Vite dep chunks with their up-to-date ?v= hashes.
   clearStaleBrowserCaches().then(() => {
-    window.location.reload();
+    const sep = window.location.search ? '&' : '?';
+    window.location.href = window.location.pathname + window.location.search + sep + 't=' + Date.now();
   });
 } else {
   ReactDOM.createRoot(document.getElementById('root')).render(
