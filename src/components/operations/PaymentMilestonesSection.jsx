@@ -5,7 +5,6 @@ import { useNavigate } from 'react-router-dom';
 import { format, parseISO } from 'date-fns';
 import { DollarSign, CheckCircle2, Clock, ExternalLink, ChevronDown, ChevronRight } from 'lucide-react';
 import { Card } from '@/components/ui/card';
-import AddonContractDialog from '@/components/finance/AddonContractDialog';
 
 export default function PaymentMilestonesSection() {
   const navigate = useNavigate();
@@ -109,7 +108,6 @@ export default function PaymentMilestonesSection() {
                       <th className="text-left px-4 py-3 font-semibold text-xs text-muted-foreground uppercase tracking-wider">Quote #</th>
                       <th className="text-left px-4 py-3 font-semibold text-xs text-muted-foreground uppercase tracking-wider">Payment 1</th>
                       <th className="text-left px-4 py-3 font-semibold text-xs text-muted-foreground uppercase tracking-wider">Payment 2</th>
-                      <th className="text-left px-4 py-3 font-semibold text-xs text-muted-foreground uppercase tracking-wider">Add-on</th>
                       <th className="text-left px-4 py-3 font-semibold text-xs text-muted-foreground uppercase tracking-wider">Status</th>
                       <th className="px-4 py-3" />
                     </tr>
@@ -142,9 +140,6 @@ export default function PaymentMilestonesSection() {
                                 {formatDate(report.payment_2_date)} (pending)
                               </span>
                             ) : <span className="text-muted-foreground">—</span>}
-                          </td>
-                          <td className="px-4 py-3">
-                            <AddonContractDialog report={report} quote={quote} triggerStyle="badge" />
                           </td>
                           <td className="px-4 py-3">
                             {pmt2Verified ? (

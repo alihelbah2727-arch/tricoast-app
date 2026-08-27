@@ -6,7 +6,7 @@ import '@/index.css'
 // Force a clean reload when the Vite dep-cache version changes to avoid
 // stale-chunk "Cannot read properties of null (reading 'useEffect')" errors
 // (browser holding mixed old/new optimized dependency chunks → duplicate React).
-const CACHE_VERSION = '14';
+const CACHE_VERSION = '13';
 const storedVersion = sessionStorage.getItem('vite_cache_version');
 
 async function clearStaleBrowserCaches() {
