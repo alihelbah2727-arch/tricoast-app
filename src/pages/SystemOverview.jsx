@@ -320,6 +320,183 @@ const MODULES = [
     ],
     roles: ['Admin'],
   },
+  {
+    id: 'lead-automation',
+    icon: <Map className="w-5 h-5" />,
+    color: 'bg-sky-100 text-sky-700',
+    title: 'Lead Automation & Routing',
+    tagline: 'Auto-assignment engine with store, rep, and capacity rules',
+    description: 'Automated lead routing engine that assigns inbound leads to the right sales rep based on store catalog mappings, rep capacity, leave coverage, and lead-type-specific percentage splits.',
+    features: [
+      'Store catalog: maps store numbers to assigned reps with lead-type filtering',
+      'Rep capacity config: max open leads, active toggle, on-leave windows with date bounds',
+      'Round-robin distribution among available reps with percentage weighting',
+      'Per-lead-type rep percentage overrides on each store',
+      'Leave coverage: temporary rep substitution with automatic daily revert',
+      'Lead type assignment rules for renovation-type-specific routing',
+      'Auto-progression of lead status on customer interaction',
+      'Duplicate lead detection with Home Depot booking ID deduplication',
+      'Daily lead assignment nudge for unactioned leads',
+      'Stale new lead alerts (daily email to admins)',
+    ],
+    roles: ['Admin', 'Data Admin'],
+  },
+  {
+    id: 'hd-integration',
+    icon: <Layers className="w-5 h-5" />,
+    color: 'bg-orange-100 text-orange-700',
+    title: 'Home Depot Integration',
+    tagline: 'Bi-directional lead intake, SFI orders, and survey questionnaires',
+    description: 'Enterprise integration with Home Depot APIs for automated lead creation, order status sync, and survey questionnaire ingestion. Includes a full integration dashboard with retry and error tracking.',
+    features: [
+      'Inbound lead intake (MI_LeadCreateSAM) with XML parsing and idempotency',
+      'Lead status sync (MI_LeadStatusSAM) for real-time HD status updates',
+      'SFI order creation status (MI_SFIOrderCreateStatus) outbound to HD',
+      'Survey questionnaire ingestion (MI_SurveyQuestionnaireSAM)',
+      'SFI order creation inbound (MI_SFIOrderCreate) for order tracking',
+      'Integration dashboard with per-interface log viewer and retry queue',
+      'HD integration config: API keys, endpoint URLs, interface toggles',
+      'HD lead intake log with raw XML, parsed JSON, and processing status',
+      'Automatic retry with exponential backoff for failed interfaces',
+      'Idempotency key tracking to prevent duplicate processing',
+    ],
+    roles: ['Admin', 'Data Admin'],
+  },
+  {
+    id: 'master-calendar',
+    icon: <Calendar className="w-5 h-5" />,
+    color: 'bg-teal-100 text-teal-700',
+    title: 'Master Calendar & Mentions',
+    tagline: 'Unified calendar view and @mention collaboration',
+    description: 'Centralized calendar aggregating site visits, job starts, trade schedules, and follow-ups across all reps and regions. Paired with an @mention system for cross-team collaboration on any record.',
+    features: [
+      'Unified master calendar: site visits, job starts, trade dates, follow-ups',
+      'Day/week/month views with rep and region filtering',
+      '@mention system across quotes, leads, and job records',
+      'Mention notifications with deep-link navigation to the referenced record',
+      'Mentions inbox page for tracking all outstanding mentions',
+      'Comment threads with mention autocomplete on any entity',
+    ],
+    roles: ['All roles'],
+  },
+  {
+    id: 'voc',
+    icon: <Star className="w-5 h-5" />,
+    color: 'bg-pink-100 text-pink-700',
+    title: 'VOC (Voice of Customer) Reviews',
+    tagline: 'Post-installation customer satisfaction surveys',
+    description: 'Voice of Customer review system that sends post-installation satisfaction surveys to customers, tracks responses, and surfaces approval/decline outcomes for management review.',
+    features: [
+      'Automated VOC review request after job completion',
+      'Customer survey via unique public link (VocResponse page)',
+      'Review status tracking: none → requested → approved / declined',
+      'Customer email notification on review request',
+      'VOC response processing with approval/decline workflow',
+      'VOC performance card on the dashboard',
+    ],
+    roles: ['Admin', 'Operations', 'Project Manager'],
+  },
+  {
+    id: 'support',
+    icon: <MessageSquare className="w-5 h-5" />,
+    color: 'bg-blue-100 text-blue-700',
+    title: 'Support & Ticketing',
+    tagline: 'AI-powered support chat with human escalation',
+    description: 'Customer-facing support system combining an AI chat assistant with a human-managed ticket queue. Tickets can be escalated from chat or submitted directly, with full reply threading.',
+    features: [
+      'AI-powered support chat agent (SupportChat)',
+      'Automatic ticket creation from chat escalation',
+      'Support ticket queue with status and priority tracking',
+      'Ticket reply threading via backend function',
+      'Support request email notifications to admins',
+      'Ticket list with filtering by status and date',
+    ],
+    roles: ['Admin', 'All roles (submit)'],
+  },
+  {
+    id: 'installer-matching',
+    icon: <UserCheck className="w-5 h-5" />,
+    color: 'bg-indigo-100 text-indigo-700',
+    title: 'Installer Matching',
+    tagline: 'Matching installers to subcontractor profiles',
+    description: 'Automated matching engine that links installer records to subcontractor company profiles based on name, email, and trade compatibility, ensuring accurate job assignment and compliance tracking.',
+    features: [
+      'Automated installer-to-subcontractor matching algorithm',
+      'Name and email fuzzy matching with confidence scoring',
+      'Bulk matching with manual override capability',
+      'Trade compatibility validation',
+      'Unmatched installer report for data cleanup',
+    ],
+    roles: ['Admin', 'Data Admin', 'Operations'],
+  },
+  {
+    id: 'agent-learning',
+    icon: <BookOpen className="w-5 h-5" />,
+    color: 'bg-violet-100 text-violet-700',
+    title: 'Agent Learning & AI Training',
+    tagline: 'Admin-managed notes that steer AI agent behavior',
+    description: 'Admin-managed learning notes that inject corrections, updated rules, and product changes into AI agents at runtime. Notes are toggled active/inactive and applied by the relevant agent during conversations.',
+    features: [
+      'Per-agent learning notes (rough_materials_advisor, support_agent, etc.)',
+      'Active/inactive toggle for each note',
+      'Notes applied automatically by agents during conversations',
+      'Admin-only creation and management',
+      'Agent learning dashboard with note history',
+    ],
+    roles: ['Admin'],
+  },
+  {
+    id: 'addon-contracts',
+    icon: <FileText className="w-5 h-5" />,
+    color: 'bg-amber-100 text-amber-700',
+    title: 'Add-on Contracts (AFS)',
+    tagline: 'Manual add-on quote creation linked to parent jobs',
+    description: 'Manual add-on contract creation from the Payment Summary finance hub. Supports file attachments, quote detail entry, and automatic linking to the parent quote for consolidated financial tracking.',
+    features: [
+      'Manual add-on quote creation from Payment Summary',
+      'File attachment upload for supporting documentation',
+      'Automatic parent quote linking via parent_quote_id',
+      'Add-on quote number and financial total entry',
+      'Add-on type badge for visual distinction',
+      'Consolidated payment tracking across parent and add-on quotes',
+    ],
+    roles: ['Admin', 'Finance'],
+  },
+  {
+    id: 'material-returns',
+    icon: <Package className="w-5 h-5" />,
+    color: 'bg-red-100 text-red-700',
+    title: 'Material Returns & COGS',
+    tagline: 'Return tracking with COGS credit processing',
+    description: 'Material return logging system that tracks returned items, calculates COGS credit amounts, and manages the credit approval workflow for accurate cost-of-goods accounting.',
+    features: [
+      'Material return logging per material line item',
+      'Automatic COGS credit calculation (quantity × unit cost)',
+      'Return reason categorization (Wrong Item, Damaged, Excess, Cancelled, Other)',
+      'Credit status workflow: Pending → Credited / Rejected',
+      'Finance approval with credited-by attribution',
+      'Integration with material order line items',
+    ],
+    roles: ['Admin', 'Finance', 'Purchasing'],
+  },
+  {
+    id: 'whats-new',
+    icon: <Bell className="w-5 h-5" />,
+    color: 'bg-yellow-100 text-yellow-700',
+    title: 'What\'s New & System Updates',
+    tagline: 'Feature announcements and software update tracking',
+    description: 'Admin-managed feature announcement system that surfaces new capabilities to users via a navbar popover. Users see entries published since their last viewed timestamp, with optional role-based visibility.',
+    features: [
+      'Admin-managed "What\'s New" feature announcements',
+      'Navbar hover popover showing unseen entries',
+      'Role-based visibility (visible_roles multi-picker)',
+      'Per-user last-seen timestamp tracking',
+      'Deep-link route for "View" button on each announcement',
+      'Software update panel with version history dashboard',
+      'System update log for all platform changes',
+    ],
+    roles: ['Admin (manage), All roles (view)'],
+  },
 ];
 
 const ROLE_SUMMARY = [
@@ -333,6 +510,8 @@ const ROLE_SUMMARY = [
   { role: 'HR', access: 'Employee records, onboarding, documents, compliance', color: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
   { role: 'Subcontractor', access: 'Contractor portal: job scope documents, credential uploads', color: 'bg-orange-50 text-orange-700 border-orange-200' },
   { role: 'Data Admin', access: 'Read-only access to analytics, reports, and KPIs across all reps', color: 'bg-slate-50 text-slate-700 border-slate-200' },
+  { role: 'Project Manager', access: 'Job scheduling, PM checklist, rough materials, scope review', color: 'bg-green-50 text-green-700 border-green-200' },
+  { role: 'PO Orderer', access: 'Material orders, PO generation, vendor directory, material returns', color: 'bg-amber-50 text-amber-700 border-amber-200' },
 ];
 
 function ModuleCard({ module }) {
@@ -406,7 +585,7 @@ export default function SystemOverview() {
           covering lead management, quoting, scheduling, materials, finance, HR, and subcontractor coordination.
         </p>
         <div className="flex flex-wrap justify-center gap-3 pt-2">
-          {['14 Modules', '10 User Roles', 'AI-Powered', 'Real-Time', 'Multi-Region'].map(tag => (
+          {['24 Modules', '10 User Roles', 'AI-Powered', 'Real-Time', 'Multi-Region'].map(tag => (
             <span key={tag} className="text-xs bg-muted text-muted-foreground px-3 py-1 rounded-full font-medium">{tag}</span>
           ))}
         </div>
@@ -487,11 +666,11 @@ export default function SystemOverview() {
               },
               {
                 title: 'Backend & Data',
-                items: ['Base44 BaaS (entities, auth, functions)', 'Deno-based serverless functions', 'Real-time entity subscriptions', 'Role-based data access (RLS)', '30+ backend automation functions', 'Scheduled cron automations'],
+                items: ['Base44 BaaS (entities, auth, functions)', 'Deno-based serverless functions', 'Real-time entity subscriptions', 'Role-based data access (RLS)', '120+ backend automation functions', '50+ scheduled workflow automations'],
               },
               {
                 title: 'Integrations',
-                items: ['Resend API (transactional email)', 'Stripe (payments, card vault)', 'SharePoint / Microsoft Graph', 'Lead Intake API', 'Google Sheets API', 'Slack Bot', 'DocRaptor (PDF generation)', 'Outlook Calendar OAuth'],
+                items: ['Resend API (transactional email)', 'Stripe (payments, card vault)', 'SharePoint / Microsoft Graph', 'Home Depot Lead & Order APIs', 'Google Sheets API', 'Slack Bot', 'DocRaptor (PDF generation)', 'Outlook Calendar + Inbox OAuth', 'Twilio (SMS notifications)'],
               },
             ].map(section => (
               <div key={section.title} className="bg-muted/30 rounded-xl p-5 border">
@@ -512,7 +691,7 @@ export default function SystemOverview() {
 
       {/* Footer */}
       <div className="text-center text-xs text-muted-foreground border-t pt-6">
-        Tri Coast OS · Renovation Sales Platform · Document generated July 2026
+        Tri Coast OS · Renovation Sales Platform · Document generated August 2026
       </div>
     </div>
   );
