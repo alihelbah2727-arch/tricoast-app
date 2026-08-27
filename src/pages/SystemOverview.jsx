@@ -581,15 +581,18 @@ export default function SystemOverview() {
       let y = margin;
       let pageNum = 1;
 
-      const ORANGE = [232, 99, 44];
-      const DARK = [30, 41, 59];
-      const GREY = [100, 116, 139];
-      const LIGHT_GREY = [148, 163, 184];
+      const ORANGE = '#e8632c';
+      const DARK = '#1e293b';
+      const GREY = '#64748b';
+      const LIGHT_GREY = '#94a3b8';
+      const BODY = '#475569';
+      const LIGHT_BG = '#f8fafc';
+      const BORDER = '#e6e8ec';
 
       const addPageFooter = () => {
         pdf.setFontSize(7.5);
         pdf.setFont('helvetica', 'normal');
-        pdf.setTextColor(...LIGHT_GREY);
+        pdf.setTextColor(LIGHT_GREY);
         pdf.text('Tri Coast OS · System Overview', margin, pageH - 8);
         pdf.text(`Page ${pageNum}`, pageW - margin - 14, pageH - 8);
       };
@@ -608,7 +611,7 @@ export default function SystemOverview() {
       const addText = (text, size, style = 'normal', color = DARK, lineGap = 1.45, indent = 0) => {
         pdf.setFontSize(size);
         pdf.setFont('helvetica', style);
-        pdf.setTextColor(color[0], color[1], color[2]);
+        pdf.setTextColor(color);
         const lines = pdf.splitTextToSize(text, maxW - indent);
         const lineHeight = (size * 0.3528) * lineGap;
         for (const line of lines) {
@@ -624,11 +627,11 @@ export default function SystemOverview() {
         addSpacer(3);
         ensureSpace(14);
         // Orange accent bar
-        pdf.setFillColor(...ORANGE);
+        pdf.setFillColor(ORANGE);
         pdf.rect(margin, y - 3, 1.5, 6, 'F');
         pdf.setFontSize(13);
         pdf.setFont('helvetica', 'bold');
-        pdf.setTextColor(...DARK);
+        pdf.setTextColor(DARK);
         pdf.text(label, margin + 5, y + 1.5);
         y += 7;
         addSpacer(2);
@@ -637,32 +640,32 @@ export default function SystemOverview() {
       const addModuleBlock = (m) => {
         ensureSpace(25);
         // Module title with accent
-        pdf.setFillColor(...ORANGE);
+        pdf.setFillColor(ORANGE);
         pdf.rect(margin, y - 3.5, 1.5, 5, 'F');
         pdf.setFontSize(11);
         pdf.setFont('helvetica', 'bold');
-        pdf.setTextColor(...DARK);
+        pdf.setTextColor(DARK);
         pdf.text(m.title, margin + 5, y);
         y += 4.5;
 
         // Tagline
         pdf.setFontSize(8.5);
         pdf.setFont('helvetica', 'italic');
-        pdf.setTextColor(...GREY);
+        pdf.setTextColor(GREY);
         pdf.text(m.tagline, margin, y);
         y += 4;
 
         // Description
-        addText(m.description, 8.5, 'normal', [71, 85, 105], 1.45);
+        addText(m.description, 8.5, 'normal', BODY, 1.45);
         addSpacer(1.5);
 
         // Roles
         pdf.setFontSize(7.5);
         pdf.setFont('helvetica', 'bold');
-        pdf.setTextColor(...ORANGE);
+        pdf.setTextColor(ORANGE);
         pdf.text('Roles:', margin, y);
         pdf.setFont('helvetica', 'normal');
-        pdf.setTextColor(...GREY);
+        pdf.setTextColor(GREY);
         const rolesText = m.roles.join('  ·  ');
         const rolesLines = pdf.splitTextToSize(rolesText, maxW - 12);
         pdf.text(rolesLines, margin + 12, y);
@@ -672,18 +675,18 @@ export default function SystemOverview() {
         // Features header
         pdf.setFontSize(8);
         pdf.setFont('helvetica', 'bold');
-        pdf.setTextColor(...DARK);
+        pdf.setTextColor(DARK);
         pdf.text('Key Features', margin, y);
         y += 4;
 
         // Feature list
         pdf.setFontSize(8.5);
         pdf.setFont('helvetica', 'normal');
-        pdf.setTextColor([71, 85, 105]);
+        pdf.setTextColor(BODY);
         for (const f of m.features) {
           // Bullet dot
           ensureSpace(4);
-          pdf.setFillColor(...ORANGE);
+          pdf.setFillColor(ORANGE);
           pdf.circle(margin + 1.5, y - 1.2, 0.7, 'F');
           pdf.text(pdf.splitTextToSize(f, maxW - 6), margin + 4, y);
           const fLines = pdf.splitTextToSize(f, maxW - 6);
@@ -694,19 +697,19 @@ export default function SystemOverview() {
 
       // ===== COVER / HEADER =====
       // Top orange bar
-      pdf.setFillColor(...ORANGE);
+      pdf.setFillColor(ORANGE);
       pdf.rect(0, 0, pageW, 3, 'F');
 
       // Title
       pdf.setFontSize(26);
       pdf.setFont('helvetica', 'bold');
-      pdf.setTextColor(...DARK);
+      pdf.setTextColor(DARK);
       pdf.text('Tri Coast OS', margin, y + 6);
       y += 12;
 
       pdf.setFontSize(11);
       pdf.setFont('helvetica', 'normal');
-      pdf.setTextColor(...ORANGE);
+      pdf.setTextColor(ORANGE);
       pdf.text('SYSTEM DOCUMENTATION', margin, y);
       y += 7;
 
@@ -717,12 +720,12 @@ export default function SystemOverview() {
       // Tags
       pdf.setFontSize(8);
       pdf.setFont('helvetica', 'normal');
-      pdf.setTextColor(...LIGHT_GREY);
+      pdf.setTextColor(LIGHT_GREY);
       pdf.text('24 Modules    ·    10 User Roles    ·    AI-Powered    ·    Real-Time    ·    Multi-Region', margin, y);
       y += 5;
 
       // Divider line
-      pdf.setDrawColor(...ORANGE);
+      pdf.setDrawColor(ORANGE);
       pdf.setLineWidth(0.6);
       pdf.line(margin, y, pageW - margin, y);
       y += 6;
@@ -743,15 +746,15 @@ export default function SystemOverview() {
           const h = pair[j];
           const x = margin + j * colW;
           // Light box
-          pdf.setFillColor(248, 250, 252);
+          pdf.setFillColor(LIGHT_BG);
           pdf.roundedRect(x, y - 3, colW - 4, 10, 1.5, 1.5, 'F');
           pdf.setFontSize(7.5);
           pdf.setFont('helvetica', 'normal');
-          pdf.setTextColor(...LIGHT_GREY);
+          pdf.setTextColor(LIGHT_GREY);
           pdf.text(h.label.toUpperCase(), x + 3, y + 0.5);
           pdf.setFontSize(9.5);
           pdf.setFont('helvetica', 'bold');
-          pdf.setTextColor(...DARK);
+          pdf.setTextColor(DARK);
           pdf.text(h.value, x + 3, y + 4.5);
         }
         y += 12;
@@ -767,7 +770,7 @@ export default function SystemOverview() {
         addModuleBlock(m);
         // Light divider between modules
         ensureSpace(3);
-        pdf.setDrawColor(230, 232, 236);
+        pdf.setDrawColor(BORDER);
         pdf.setLineWidth(0.2);
         pdf.line(margin, y, pageW - margin, y);
         y += 3;
@@ -777,15 +780,15 @@ export default function SystemOverview() {
       addSectionHeader('Role Access Summary');
       for (const r of ROLE_SUMMARY) {
         ensureSpace(8);
-        pdf.setFillColor(248, 250, 252);
+        pdf.setFillColor(LIGHT_BG);
         pdf.roundedRect(margin, y - 3.5, maxW, 8, 1.5, 1.5, 'F');
         pdf.setFontSize(9);
         pdf.setFont('helvetica', 'bold');
-        pdf.setTextColor(...DARK);
+        pdf.setTextColor(DARK);
         pdf.text(r.role, margin + 3, y);
         pdf.setFontSize(8);
         pdf.setFont('helvetica', 'normal');
-        pdf.setTextColor(...GREY);
+        pdf.setTextColor(GREY);
         const accessLines = pdf.splitTextToSize(r.access, maxW - 40);
         pdf.text(accessLines, margin + 30, y);
         y += 8 + (accessLines.length > 1 ? 3 : 0);
@@ -804,15 +807,15 @@ export default function SystemOverview() {
         ensureSpace(8);
         pdf.setFontSize(9.5);
         pdf.setFont('helvetica', 'bold');
-        pdf.setTextColor(...ORANGE);
+        pdf.setTextColor(ORANGE);
         pdf.text(s.title, margin, y);
         y += 4.5;
         pdf.setFontSize(8.5);
         pdf.setFont('helvetica', 'normal');
-        pdf.setTextColor([71, 85, 105]);
+        pdf.setTextColor(BODY);
         for (const item of s.items) {
           ensureSpace(4);
-          pdf.setFillColor(...ORANGE);
+          pdf.setFillColor(ORANGE);
           pdf.circle(margin + 1.5, y - 1.2, 0.7, 'F');
           pdf.text(pdf.splitTextToSize(item, maxW - 6), margin + 4, y);
           const iLines = pdf.splitTextToSize(item, maxW - 6);
@@ -823,13 +826,13 @@ export default function SystemOverview() {
 
       // Footer
       addSpacer(4);
-      pdf.setDrawColor(230, 232, 236);
+      pdf.setDrawColor(BORDER);
       pdf.setLineWidth(0.3);
       pdf.line(margin, y, pageW - margin, y);
       y += 4;
       pdf.setFontSize(7.5);
       pdf.setFont('helvetica', 'normal');
-      pdf.setTextColor(...LIGHT_GREY);
+      pdf.setTextColor(LIGHT_GREY);
       pdf.text('Tri Coast OS · Renovation Sales Platform · Document generated August 2026', margin, y);
 
       addPageFooter();
