@@ -130,14 +130,6 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
     }
     return parts.join(' ');
   };
-  const searchTerm = installerSearch.trim().toLowerCase();
-  const filteredInstallers = searchTerm
-    ? installers.filter(i => {
-        const hay = [i.name, i.trade, i.email, i.phone, badgeStatusText(i)].filter(Boolean).join(' ').toLowerCase();
-        return hay.includes(searchTerm);
-      })
-    : installers;
-
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState(null);
   const [uploadingBadge, setUploadingBadge] = useState(false);
@@ -148,6 +140,14 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
   const [bulkDeleting, setBulkDeleting] = useState(false);
   const [newForm, setNewForm] = useState({ first_name: '', last_name: '', name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '', home_depot_badges: [] });
   const setN = (k, v) => setNewForm(f => ({ ...f, [k]: typeof v === 'function' ? v(f[k]) : v }));
+
+  const searchTerm = installerSearch.trim().toLowerCase();
+  const filteredInstallers = searchTerm
+    ? installers.filter(i => {
+        const hay = [i.name, i.trade, i.email, i.phone, badgeStatusText(i)].filter(Boolean).join(' ').toLowerCase();
+        return hay.includes(searchTerm);
+      })
+    : installers;
 
 
   const handleAdd = () => {
