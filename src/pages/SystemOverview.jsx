@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -566,39 +566,129 @@ function ModuleCard({ module }) {
 export default function SystemOverview() {
   const [search, setSearch] = useState('');
   const [downloading, setDownloading] = useState(false);
-  const contentRef = useRef(null);
 
   const handleDownloadPdf = async () => {
-    if (!contentRef.current || downloading) return;
+    if (downloading) return;
     setDownloading(true);
     try {
-      const [{ default: jsPDF }, { default: html2canvas }] = await Promise.all([
-        import('jspdf'),
-        import('html2canvas'),
-      ]);
-      const element = contentRef.current;
-      const canvas = await html2canvas(element, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: '#ffffff',
-        windowWidth: element.scrollWidth,
-      });
-      const imgData = canvas.toDataURL('image/png');
+      const { default: jsPDF } = await import('jspdf');
+
       const pdf = new jsPDF('p', 'mm', 'a4');
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
-      const imgWidth = pdfWidth;
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
-      let heightLeft = imgHeight;
-      let position = 0;
-      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-      heightLeft -= pdfHeight;
-      while (heightLeft > 0) {
-        position -= pdfHeight;
-        pdf.addPage();
-        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-        heightLeft -= pdfHeight;
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+      const margin = 15;
+      const maxW = pageW - margin * 2;
+      let y = margin;
+
+      const ensureSpace = (needed) => {
+        if (y + needed > pageH - margin) {
+          pdf.addPage();
+          y = margin;
+        }
+      };
+
+      const addText = (text, size, style = 'normal', color = [30, 30, 30], lineGap = 1.5) => {
+        pdf.setFontSize(size);
+        pdf.setFont('helvetica', style);
+        pdf.setTextColor(color[0], color[1], color[2]);
+        const lines = pdf.splitTextToSize(text, maxW);
+        const lineHeight = (size * 0.3528) * lineGap;
+        for (const line of lines) {
+          ensureSpace(lineHeight);
+          pdf.text(line, margin, y);
+          y += lineHeight;
+        }
+      };
+
+      const addSpacer = (h = 4) => { y += h; };
+
+      const addDivider = () => {
+        ensureSpace(6);
+        pdf.setDrawColor(220, 220, 220);
+        pdf.setLineWidth(0.3);
+        pdf.line(margin, y, pageW - margin, y);
+        y += 4;
+      };
+
+      // Title
+      addText('Tri Coast OS', 24, 'bold', [18, 90, 54]);
+      addSpacer(2);
+      addText('System Documentation', 12, 'normal', [120, 120, 120]);
+      addSpacer(4);
+      addText('An end-to-end renovation sales operating system built for renovation contractors — covering lead management, quoting, scheduling, materials, finance, HR, and subcontractor coordination.', 10, 'normal', [80, 80, 80]);
+      addSpacer(3);
+      addText('24 Modules  ·  10 User Roles  ·  AI-Powered  ·  Real-Time  ·  Multi-Region', 9, 'normal', [120, 120, 120]);
+      addSpacer(4);
+      addDivider();
+
+      // System Highlights
+      addText('System Highlights', 14, 'bold');
+      addSpacer(2);
+      const highlights = [
+        { label: 'Lead Pipeline', value: 'Full CRM' },
+        { label: 'Quote Builder', value: 'Automated' },
+        { label: 'Scheduling', value: 'Trade-Level' },
+        { label: 'Finance Hub', value: 'Commissions + Payments' },
+      ];
+      for (const h of highlights) {
+        addText(`• ${h.label}: ${h.value}`, 10, 'normal', [60, 60, 60]);
       }
+      addSpacer(4);
+      addDivider();
+
+      // Modules
+      addText('System Modules', 14, 'bold');
+      addSpacer(2);
+
+      for (const m of MODULES) {
+        ensureSpace(20);
+        addText(m.title, 12, 'bold', [18, 90, 54]);
+        addText(m.tagline, 9, 'italic', [120, 120, 120]);
+        addSpacer(1);
+        addText(m.description, 9, 'normal', [70, 70, 70]);
+        addSpacer(1);
+        addText(`Roles: ${m.roles.join(', ')}`, 8, 'normal', [100, 100, 100]);
+        addSpacer(2);
+        addText('Key Features:', 9, 'bold', [60, 60, 60]);
+        for (const f of m.features) {
+          addText(`  • ${f}`, 9, 'normal', [70, 70, 70], 1.4);
+        }
+        addSpacer(3);
+        addDivider();
+      }
+
+      // Role Access Summary
+      addText('Role Access Summary', 14, 'bold');
+      addSpacer(2);
+      for (const r of ROLE_SUMMARY) {
+        addText(`${r.role}`, 10, 'bold', [40, 40, 40]);
+        addText(`  ${r.access}`, 9, 'normal', [90, 90, 90], 1.4);
+        addSpacer(1);
+      }
+      addSpacer(3);
+      addDivider();
+
+      // Technical Overview
+      addText('Technical Overview', 14, 'bold');
+      addSpacer(2);
+      const techSections = [
+        { title: 'Frontend', items: ['React 18 + Vite', 'Tailwind CSS + shadcn/ui', 'TanStack Query (real-time data)', 'React Router v6', 'Recharts for analytics', 'Framer Motion for animations'] },
+        { title: 'Backend & Data', items: ['Base44 BaaS (entities, auth, functions)', 'Deno-based serverless functions', 'Real-time entity subscriptions', 'Role-based data access (RLS)', '120+ backend automation functions', '50+ scheduled workflow automations'] },
+        { title: 'Integrations', items: ['Resend API (transactional email)', 'Stripe (payments, card vault)', 'SharePoint / Microsoft Graph', 'Home Depot Lead & Order APIs', 'Google Sheets API', 'Slack Bot', 'DocRaptor (PDF generation)', 'Outlook Calendar + Inbox OAuth', 'Twilio (SMS notifications)'] },
+      ];
+      for (const s of techSections) {
+        addText(s.title, 10, 'bold', [18, 90, 54]);
+        for (const item of s.items) {
+          addText(`  • ${item}`, 9, 'normal', [70, 70, 70], 1.4);
+        }
+        addSpacer(2);
+      }
+
+      // Footer
+      addSpacer(4);
+      addDivider();
+      addText('Tri Coast OS · Renovation Sales Platform · Document generated August 2026', 8, 'normal', [140, 140, 140]);
+
       pdf.save('Tri-Coast-OS-System-Overview.pdf');
     } catch (err) {
       console.error('PDF generation failed:', err);
@@ -615,7 +705,7 @@ export default function SystemOverview() {
   );
 
   return (
-    <div ref={contentRef} className="max-w-5xl mx-auto py-10 px-6 space-y-10 bg-white">
+    <div className="max-w-5xl mx-auto py-10 px-6 space-y-10 bg-white">
       {/* Download button - excluded from PDF */}
       <div className="flex justify-end no-print">
         <Button onClick={handleDownloadPdf} disabled={downloading} variant="outline" className="gap-2">
