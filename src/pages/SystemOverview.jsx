@@ -767,7 +767,11 @@ export default function SystemOverview() {
       addSpacer(2);
 
       for (const m of MODULES) {
-        addModuleBlock(m);
+        // Skip Home Depot integration module in the PDF
+        if (m.id === 'hd-integration') continue;
+        // Filter out any features that reference Home Depot
+        const sanitized = { ...m, features: m.features.filter(f => !/home depot|\bHD\b/i.test(f)) };
+        addModuleBlock(sanitized);
         // Light divider between modules
         ensureSpace(3);
         pdf.setDrawColor(BORDER);
@@ -795,34 +799,6 @@ export default function SystemOverview() {
         addSpacer(1);
       }
       addSpacer(3);
-
-      // ===== TECHNICAL OVERVIEW =====
-      addSectionHeader('Technical Overview');
-      const techSections = [
-        { title: 'Frontend', items: ['React 18 + Vite', 'Tailwind CSS + shadcn/ui', 'TanStack Query (real-time data)', 'React Router v6', 'Recharts for analytics', 'Framer Motion for animations'] },
-        { title: 'Backend & Data', items: ['Base44 BaaS (entities, auth, functions)', 'Deno-based serverless functions', 'Real-time entity subscriptions', 'Role-based data access (RLS)', '120+ backend automation functions', '50+ scheduled workflow automations'] },
-        { title: 'Integrations', items: ['Resend API (transactional email)', 'Stripe (payments, card vault)', 'SharePoint / Microsoft Graph', 'Home Depot Lead & Order APIs', 'Google Sheets API', 'Slack Bot', 'DocRaptor (PDF generation)', 'Outlook Calendar + Inbox OAuth', 'Twilio (SMS notifications)'] },
-      ];
-      for (const s of techSections) {
-        ensureSpace(8);
-        pdf.setFontSize(9.5);
-        pdf.setFont('helvetica', 'bold');
-        pdf.setTextColor(ORANGE);
-        pdf.text(s.title, margin, y);
-        y += 4.5;
-        pdf.setFontSize(8.5);
-        pdf.setFont('helvetica', 'normal');
-        pdf.setTextColor(BODY);
-        for (const item of s.items) {
-          ensureSpace(4);
-          pdf.setFillColor(ORANGE);
-          pdf.circle(margin + 1.5, y - 1.2, 0.7, 'F');
-          pdf.text(pdf.splitTextToSize(item, maxW - 6), margin + 4, y);
-          const iLines = pdf.splitTextToSize(item, maxW - 6);
-          y += iLines.length * 3.6;
-        }
-        addSpacer(3);
-      }
 
       // Footer
       addSpacer(4);
