@@ -860,6 +860,12 @@ export default function Dashboard() {
           {isAdmin && (
             <QuickLinkCard label="Operations Dashboard" description="Projects overview" icon={Wrench} to="/operations" color="bg-orange-100 text-orange-700" />
           )}
+          {isAdmin && (
+            <QuickLinkCard label="Subcontractors" description="Manage subcontractors & compliance" icon={HardHat} to="/subcontractors" color="bg-teal-100 text-teal-600" />
+          )}
+          {isAdmin && (
+            <QuickLinkCard label="Escalations" description="Track & resolve escalations" icon={AlertTriangle} to="/escalations" color="bg-rose-100 text-rose-700" />
+          )}
           {(isAdmin || isSalesManager) && (
             <QuickLinkCard label="Reassignment Tool" description="Recover jobs from departed reps" icon={UserX} to="/reassignment-tool" color="bg-rose-100 text-rose-700" />
           )}
