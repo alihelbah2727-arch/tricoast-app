@@ -240,7 +240,46 @@ Deno.serve(async (req) => {
                   <h1 style="margin: 0; font-size: 24px;">🎯 New Sold Project</h1>
                   <p style="margin: 5px 0 0 0; opacity: 0.9;">Ready for Scheduling</p>
                 </div>
-...
+                <div style="background: #f8f9fa; padding: 30px; border: 1px solid #e9ecef; border-top: none;">
+                  <div style="background: white; padding: 20px; border-radius: 6px; margin-bottom: 20px;">
+                    <h2 style="margin: 0 0 20px 0; color: #1B2A4A; font-size: 18px;">Project Details</h2>
+                    <table style="width: 100%; border-collapse: collapse;">
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Quote #:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee; font-family: monospace;">${quoteNumber}</td></tr>
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Customer:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${customerName}</td></tr>
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Phone:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${data.customer_phone || 'N/A'}</td></tr>
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Address:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${data.customer_address || 'N/A'}</td></tr>
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Renovation Type:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${renovationType}</td></tr>
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Property Type:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${data.property_type || 'N/A'}</td></tr>
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Sales Rep:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${salesRepName}</td></tr>
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Region:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${data.region || 'N/A'}</td></tr>
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Store:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${data.store_name || data.store_number || 'N/A'}</td></tr>
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Project Total:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee; font-weight: bold; font-size: 18px; color: #1B2A4A;">$${totalAmount}</td></tr>
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Sold Date:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee; font-weight: bold;">${soldDate}</td></tr>
+                    </table>
+                  </div>
+                  ${(data.lockbox_code || data.parking_instructions || data.buzz_code || data.has_concierge) ? `
+                  <div style="background: #fff8e1; padding: 15px; border-radius: 6px; margin-bottom: 20px; border-left: 4px solid #ffc107;">
+                    <h3 style="margin: 0 0 10px 0; color: #856404; font-size: 16px;">🔑 Site Access Info</h3>
+                    ${data.lockbox_code ? `<p style="margin: 4px 0;"><strong>Lockbox Code:</strong> ${data.lockbox_code}</p>` : ''}
+                    ${data.parking_instructions ? `<p style="margin: 4px 0;"><strong>Parking:</strong> ${data.parking_instructions}</p>` : ''}
+                    ${data.buzz_code ? `<p style="margin: 4px 0;"><strong>Buzz Code:</strong> ${data.buzz_code}</p>` : ''}
+                    ${data.has_concierge ? `<p style="margin: 4px 0;"><strong>Concierge:</strong> ${data.concierge_info || 'Yes'}</p>` : ''}
+                  </div>` : ''}
+                  <div style="margin-top: 25px; padding: 20px; background: #e3f2fd; border-radius: 6px; border-left: 4px solid #1B2A4A;">
+                    <h3 style="margin: 0 0 10px 0; color: #1B2A4A; font-size: 16px;">📋 Scheduling Action Items</h3>
+                    <ul style="margin: 0; padding-left: 20px; color: #333; line-height: 2;">
+                      <li>Review project scope and timeline</li>
+                      <li>Assign trades / subcontractors</li>
+                      <li>Coordinate material ordering</li>
+                      <li>Contact customer to confirm start date</li>
+                    </ul>
+                  </div>
+                  ${data.notes ? `<div style="background: #fff3cd; padding: 15px; border-radius: 6px; margin-top: 20px; border-left: 4px solid #ffc107;"><strong style="color: #856404;">📝 Notes:</strong><p style="margin: 5px 0 0 0; white-space: pre-wrap;">${data.notes}</p></div>` : ''}
+                </div>
+                <div style="background: #1B2A4A; color: white; padding: 15px; border-radius: 0 0 8px 8px; text-align: center; font-size: 12px;">
+                  <p style="margin: 0;">Auto-generated notification from Tri Coast Renovations CRM</p>
+                </div>
+              </div>
             </body>
             </html>`
         );
@@ -356,7 +395,27 @@ Deno.serve(async (req) => {
                   <h1 style="margin: 0; font-size: 24px;">🏆 New Sale Closed!</h1>
                   <p style="margin: 5px 0 0 0; opacity: 0.9;">Quote ${quoteNumber} has been sold</p>
                 </div>
-...
+                <div style="background: #f8f9fa; padding: 30px; border: 1px solid #e9ecef; border-top: none;">
+                  <div style="background: white; padding: 20px; border-radius: 6px; margin-bottom: 20px;">
+                    <h2 style="margin: 0 0 20px 0; color: #1B2A4A; font-size: 18px;">Sale Summary</h2>
+                    <table style="width: 100%; border-collapse: collapse;">
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Quote #:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee; font-family: monospace;">${quoteNumber}</td></tr>
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Customer:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${customerName}</td></tr>
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Sales Rep:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${salesRepName} (${salesRepEmail || 'N/A'})</td></tr>
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Renovation Type:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${renovationType}</td></tr>
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Region:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${data.region || 'N/A'}</td></tr>
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Store:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${data.store_name || data.store_number || 'N/A'}</td></tr>
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Commission:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${data.commission_slab || 'N/A'} ($${(data.commission_amount || 0).toFixed(2)})</td></tr>
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Sold Date:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee; font-weight: bold;">${soldDate}</td></tr>
+                      <tr><td style="padding: 10px 0; color: #666;"><strong>Project Total:</strong></td><td style="padding: 10px 0; text-align: right; font-weight: bold; font-size: 20px; color: #F26522;">$${totalAmount}</td></tr>
+                    </table>
+                  </div>
+                  ${data.notes ? `<div style="background: #fff3cd; padding: 15px; border-radius: 6px; border-left: 4px solid #ffc107;"><strong style="color: #856404;">📝 Notes:</strong><p style="margin: 5px 0 0 0; white-space: pre-wrap;">${data.notes}</p></div>` : ''}
+                </div>
+                <div style="background: #1B2A4A; color: white; padding: 15px; border-radius: 0 0 8px 8px; text-align: center; font-size: 12px;">
+                  <p style="margin: 0;">Auto-generated notification from Tri Coast Renovations CRM</p>
+                </div>
+              </div>
             </body>
             </html>`
         );
