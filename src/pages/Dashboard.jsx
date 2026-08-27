@@ -807,7 +807,7 @@ export default function Dashboard() {
             <QuickLinkCard label="All Quotes" description="Full quotes table & search" icon={FileText} to="/quotes" color="bg-blue-100 text-blue-700" />
           )}
           {(isAdmin || isSalesManager || isDataAdmin) && (
-            <QuickLinkCard label="Sales Dashboard" description="Quotes, pipeline, targets" icon={UserCheck} to="/sales" color="bg-blue-100 text-blue-700" />
+            <QuickLinkCard label="Manager Overview" description="Consultants, pipeline & targets" icon={UserCheck} to="/sales-manager" color="bg-blue-100 text-blue-700" />
           )}
           {(isAdmin || isSalesManager || isDataAdmin) && (
             <QuickLinkCard label="Leads" description="Manage incoming leads" icon={TrendingUp} to="/leads" color="bg-emerald-100 text-emerald-700" />
