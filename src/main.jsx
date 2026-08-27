@@ -3,26 +3,34 @@ import ReactDOM from 'react-dom/client'
 import App from '@/App.jsx'
 import '@/index.css'
 
-// Force reload if Vite dep cache is stale (React null issue)
-const CACHE_VERSION = '11';
+// Force a clean reload when the Vite dep-cache version changes to avoid
+// stale-chunk "Cannot read properties of null (reading 'useEffect')" errors
+// (browser holding mixed old/new optimized dependency chunks → duplicate React).
+const CACHE_VERSION = '13';
 const storedVersion = sessionStorage.getItem('vite_cache_version');
-if (storedVersion !== CACHE_VERSION) {
-  sessionStorage.setItem('vite_cache_version', CACHE_VERSION);
-  // Unregister service workers and clear caches immediately
+
+async function clearStaleBrowserCaches() {
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.getRegistrations().then(registrations => {
-      registrations.forEach(reg => reg.unregister());
-    });
+    try {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(registrations.map(reg => reg.unregister()));
+    } catch { /* best-effort */ }
   }
   if ('caches' in window) {
-    caches.keys().then(keys => {
-      keys.forEach(key => caches.delete(key));
-    });
+    try {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(key => caches.delete(key)));
+    } catch { /* best-effort */ }
   }
-  // Force hard reload with cache bust
-  window.location.href = window.location.origin + window.location.pathname + '?v=' + Date.now();
+}
+
+if (storedVersion !== CACHE_VERSION) {
+  sessionStorage.setItem('vite_cache_version', CACHE_VERSION);
+  // Await cleanup so the next load starts from a clean slate.
+  clearStaleBrowserCaches().finally(() => {
+    window.location.reload();
+  });
 } else {
-  // Normal render
   ReactDOM.createRoot(document.getElementById('root')).render(
     <App />
   );
