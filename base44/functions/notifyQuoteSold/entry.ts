@@ -1,13 +1,17 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
+import { buildContractHTMLForQuote } from '../../shared/contractBuilders.ts';
+import { htmlToPdfBase64 } from '../../shared/pdfEmail.ts';
 
-async function sendResendEmail(to: string[], subject: string, html: string) {
+async function sendResendEmail(to: string[], subject: string, html: string, attachments?: any[]) {
   const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
   if (!RESEND_API_KEY || to.length === 0) return;
+  const payload: any = { from: 'Tri Coast Renovations <noreply@tricoast-os.com>', to, subject, html };
+  if (attachments && attachments.length > 0) payload.attachments = attachments;
   await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { 'Authorization': `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: 'Tri Coast Renovations <noreply@tricoast-os.com>', to, subject, html }),
+    body: JSON.stringify(payload),
   });
 }
 
@@ -41,6 +45,35 @@ Deno.serve(async (req) => {
       }
     } catch (err) {
       console.error('Failed to stamp sold_date:', (err as Error).message);
+    }
+
+    // Build the signed contract PDF (attached to customer + sales rep emails)
+    let contractAttachment: any = null;
+    try {
+      const quoteId = data?.id;
+      if (quoteId && data.customer_signature) {
+        const [services, materials] = await Promise.all([
+          base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id: quoteId }),
+          base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id: quoteId }),
+        ]);
+        const mergedFromIds = (data as any).merged_from_quote_ids || [];
+        let sourceQuotes: any[] = [];
+        if (mergedFromIds.length > 0) {
+          sourceQuotes = (await Promise.all(
+            mergedFromIds.map((qid: string) =>
+              base44.asServiceRole.entities.Quote.filter({ id: qid }).then((r) => r[0])
+            )
+          )).filter(Boolean);
+        }
+        const contractHtml = buildContractHTMLForQuote(data, services, materials, sourceQuotes);
+        const contractPdfBase64 = await htmlToPdfBase64(contractHtml);
+        contractAttachment = {
+          filename: `signed-contract-${data.quote_number || quoteId}.pdf`,
+          content: contractPdfBase64,
+        };
+      }
+    } catch (err) {
+      console.error('Failed to build contract PDF:', (err as Error).message);
     }
 
     // Load global CC emails
@@ -89,11 +122,10 @@ Deno.serve(async (req) => {
              </div>`
           : '';
 
-        await base44.integrations.Core.SendEmail({
-          from_name: 'Tri Coast Renovations',
-          to: customerEmail,
-          subject: `Contract Signed – ${quoteNumber}`,
-          body: `
+        await sendResendEmail(
+          [customerEmail],
+          `Contract Signed – ${quoteNumber}`,
+          `
             <html>
             <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
               <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
@@ -156,9 +188,42 @@ Deno.serve(async (req) => {
             </body>
             </html>
           `,
-        });
+          contractAttachment ? [contractAttachment] : undefined
+        );
       } catch (error) {
         console.error('Failed to send customer email:', error.message);
+      }
+    }
+
+    // 1b. Email to Sales Rep (with signed contract PDF attached)
+    if (salesRepEmail && contractAttachment) {
+      try {
+        const repEmailBody = `
+          <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">
+            <div style="background:#e8f5e9;border-left:4px solid #2e7d32;padding:16px 20px;border-radius:4px;margin-bottom:20px;">
+              <p style="margin:0;font-size:18px;font-weight:bold;color:#2e7d32;">🎉 Deal Signed! Contract Approved</p>
+            </div>
+            <p>Hi ${salesRepName},</p>
+            <p><strong>${customerName}</strong> has officially signed their contract for a <strong>${renovationType}</strong>.</p>
+            <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;">
+              <tr><td style="padding:8px;background:#f5f5f5;font-weight:bold;width:40%;">Quote #</td><td style="padding:8px;border:1px solid #e0e0e0;">${quoteNumber}</td></tr>
+              <tr><td style="padding:8px;background:#f5f5f5;font-weight:bold;">Customer</td><td style="padding:8px;border:1px solid #e0e0e0;">${customerName}</td></tr>
+              <tr><td style="padding:8px;background:#f5f5f5;font-weight:bold;">Renovation Type</td><td style="padding:8px;border:1px solid #e0e0e0;">${renovationType}</td></tr>
+              <tr><td style="padding:8px;background:#f5f5f5;font-weight:bold;">Contract Total</td><td style="padding:8px;border:1px solid #e0e0e0;font-weight:bold;color:#2e7d32;">$${totalAmount}</td></tr>
+              <tr><td style="padding:8px;background:#f5f5f5;font-weight:bold;">Date Signed</td><td style="padding:8px;border:1px solid #e0e0e0;">${data.customer_signature_date || 'Today'}</td></tr>
+            </table>
+            <p>The signed contract is attached. Please follow up with the customer and begin scheduling next steps.</p>
+            <p style="color:#666;font-size:12px;">Tri Coast Renovations · Home Depot Authorized Contractor</p>
+          </div>
+        `;
+        await sendResendEmail(
+          [salesRepEmail],
+          `🎉 Contract Signed – ${customerName} – ${quoteNumber}`,
+          repEmailBody,
+          [contractAttachment]
+        );
+      } catch (error) {
+        console.error('Failed to send sales rep email:', error.message);
       }
     }
 
