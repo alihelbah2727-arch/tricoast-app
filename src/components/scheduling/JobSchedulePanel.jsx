@@ -185,10 +185,15 @@ export default function JobSchedulePanel({ quote, onSaved }) {
                     ) : <span>{t.duration_days}</span>}
                   </td>
                   <td className="px-2 py-1.5">
-                    {canEdit ? (
-                      <input defaultValue={t.assigned_contractor_name || ''} onBlur={(e) => updateTaskField(t, { assigned_contractor_name: e.target.value })}
-                        placeholder="—" className="w-full text-[11px] border border-input rounded px-1 py-0.5 bg-background" />
-                    ) : <span className="text-[11px]">{t.assigned_contractor_name || '—'}</span>}
+                    {(() => {
+                      const inherited = quote?.trade_contractors?.[t.trade];
+                      const name = inherited || t.assigned_contractor_name || '';
+                      return (
+                        <span className={`text-[11px] ${inherited ? 'font-medium text-foreground' : 'text-muted-foreground'}`} title={inherited ? `Inherited from ${t.trade} trade assignment` : undefined}>
+                          {name || '—'}
+                        </span>
+                      );
+                    })()}
                   </td>
                   <td className="px-2 py-1.5">
                     {canEdit ? (
