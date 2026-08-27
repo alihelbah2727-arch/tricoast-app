@@ -8,6 +8,9 @@ export default defineConfig({
   resolve: {
     dedupe: ['react', 'react-dom'],
   },
+  optimizeDeps: {
+    force: true,
+  },
   build: {
     rollupOptions: {
       external: (id) => id.startsWith('core-js/'),

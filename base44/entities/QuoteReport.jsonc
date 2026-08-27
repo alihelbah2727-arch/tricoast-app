@@ -161,6 +161,15 @@
       "default": 0,
       "description": "Commission amount paid to the sales rep upon verification of payment 3"
     },
+    "addon_amount": {
+      "type": "number",
+      "default": 0,
+      "description": "Manually entered add-on contract amount"
+    },
+    "addon_description": {
+      "type": "string",
+      "description": "Description of the add-on contract (e.g. 'Extra tile work', 'Shower glass upgrade')"
+    },
     "addon_payment_date": {
       "type": "string",
       "format": "date",
