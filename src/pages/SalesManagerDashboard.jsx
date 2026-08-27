@@ -263,7 +263,7 @@ export default function SalesManagerDashboard() {
         avgCycleTime: repAvgCycle,        // site visit → signed (days)
         cycCount: cycValid.length,
       };
-    }).filter(r => r.quotes > 0 || r.sold > 0).sort((a, b) => b.revenue - a.revenue);
+    }).filter(r => r.quotes > 0 || r.sold > 0).sort((a, b) => b.sold - a.sold || b.revenue - a.revenue);
   }, [salesReps, filteredLeads, filteredQuotes, filteredAllSold, reports]);
 
   const leadPipelineData = useMemo(() => {
