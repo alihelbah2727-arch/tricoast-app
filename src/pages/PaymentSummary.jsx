@@ -16,6 +16,7 @@ import PaymentAgingBreakdown from '@/components/finance/PaymentAgingBreakdown';
 import DeclinedPaymentDialog from '@/components/finance/DeclinedPaymentDialog';
 import CommissionPaidChip from '@/components/finance/CommissionPaidChip';
 import ConsultantCommissionPanel from '@/components/finance/ConsultantCommissionPanel';
+import AddAddonDialog from '@/components/finance/AddAddonDialog';
 import { differenceInDays } from 'date-fns';
 import { toast } from 'sonner';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
@@ -49,6 +50,7 @@ export default function PaymentSummary() {
   const [creditDialog, setCreditDialog] = useState(null); // { row, amount, description, fileName, fileUrl }
   const [creditSaving, setCreditSaving] = useState(false);
   const [creditUploading, setCreditUploading] = useState(false);
+  const [addonDialog, setAddonDialog] = useState(null); // { row }
 
   const handleCreditFileUpload = async (file) => {
     if (!file) return;
@@ -413,7 +415,9 @@ export default function PaymentSummary() {
         p3Status: r.payment_3_status || '',
         p3DeclinedNotes: r.payment_3_declined_notes || '',
         p3ReprocessDate: r.payment_3_reprocess_date || '',
+        customerEmail: q.customer_email || '',
         customerPhone: q.customer_phone || '',
+        salesRepEmail: q.sales_rep_email || '',
         addonQuotes: addonQuoteMap[q.id] || [],
         addonTotal: (addonQuoteMap[q.id] || []).reduce((s, a) => s + (a.total || 0), 0),
         creditTotal: (creditByQuoteId[q.id] || 0) + (addonQuoteMap[q.id] || []).reduce((s, a) => s + (creditByQuoteId[a.id] || 0), 0),
@@ -973,46 +977,54 @@ export default function PaymentSummary() {
                   </div>
                 )}
               </div>
-              {/* Add-on contracts — sub-row below parent */}
-              {row.addonQuotes.length > 0 && (
-                <div className="border-t bg-purple-50/50 px-4 py-3" onClick={e => e.stopPropagation()}>
-                  <div className="flex flex-wrap gap-x-2 gap-y-3 items-start">
-                    <div className="flex flex-wrap gap-x-1 gap-y-3 flex-1 min-w-0">
-                      {row.addonQuotes.map(addon => (
-                        <div key={addon.id} className="flex flex-col gap-1.5 min-w-[200px] bg-white rounded-lg p-2.5 border border-purple-200">
-                          <div className="flex items-center justify-between gap-2">
-                            <button
-                              onClick={e => { e.stopPropagation(); navigate(`/quote-preview/${addon.id}`); }}
-                              className="text-xs font-bold text-purple-700 hover:underline"
-                            >
-                              Add-on · {addon.quote_number}
-                            </button>
-                            <span className="text-sm font-semibold text-foreground">{formatCurrency(addon.total || 0)}</span>
-                          </div>
-                          <input
-                            type="date"
-                            value={row.addonPaymentDate || ''}
-                            onChange={e => handleUpdateDate(row, 'addon_payment_date', e.target.value)}
-                            className="h-7 text-xs border border-input rounded px-2 bg-background focus:outline-none focus:ring-1 focus:ring-ring w-full"
-                          />
-                          <div className="flex items-center gap-1">
-                            <button
-                              title={row.addonPaymentVerified ? 'Add-on verified — click to remove' : 'Click to verify add-on payment'}
-                              onClick={() => handleToggleVerified(row.reportId, 'addon_payment_verified', row.addonPaymentVerified)}
-                              className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-semibold transition-colors ${
-                                row.addonPaymentVerified ? 'bg-purple-100 text-purple-700 hover:bg-purple-200' : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                              }`}
-                            >
-                              <ShieldCheck className="w-3 h-3" />
-                              {row.addonPaymentVerified ? 'Verified' : 'Verify'}
-                            </button>
-                          </div>
+              {/* Add-on contracts — sub-row below parent (always shown so finance can add add-ons) */}
+              <div className="border-t bg-purple-50/50 px-4 py-3" onClick={e => e.stopPropagation()}>
+                <div className="flex flex-wrap gap-x-2 gap-y-3 items-start">
+                  <div className="flex flex-wrap gap-x-1 gap-y-3 flex-1 min-w-0">
+                    {row.addonQuotes.map(addon => (
+                      <div key={addon.id} className="flex flex-col gap-1.5 min-w-[200px] bg-white rounded-lg p-2.5 border border-purple-200">
+                        <div className="flex items-center justify-between gap-2">
+                          <button
+                            onClick={e => { e.stopPropagation(); navigate(`/quote-preview/${addon.id}`); }}
+                            className="text-xs font-bold text-purple-700 hover:underline"
+                          >
+                            Add-on · {addon.quote_number}
+                          </button>
+                          <span className="text-sm font-semibold text-foreground">{formatCurrency(addon.total || 0)}</span>
                         </div>
-                      ))}
-                    </div>
+                        <input
+                          type="date"
+                          value={row.addonPaymentDate || ''}
+                          onChange={e => handleUpdateDate(row, 'addon_payment_date', e.target.value)}
+                          className="h-7 text-xs border border-input rounded px-2 bg-background focus:outline-none focus:ring-1 focus:ring-ring w-full"
+                        />
+                        <div className="flex items-center gap-1">
+                          <button
+                            title={row.addonPaymentVerified ? 'Add-on verified — click to remove' : 'Click to verify add-on payment'}
+                            onClick={() => handleToggleVerified(row.reportId, 'addon_payment_verified', row.addonPaymentVerified)}
+                            className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-semibold transition-colors ${
+                              row.addonPaymentVerified ? 'bg-purple-100 text-purple-700 hover:bg-purple-200' : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                            }`}
+                          >
+                            <ShieldCheck className="w-3 h-3" />
+                            {row.addonPaymentVerified ? 'Verified' : 'Verify'}
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                    {row.addonQuotes.length === 0 && (
+                      <span className="text-xs text-muted-foreground italic self-center">No add-on contracts linked yet.</span>
+                    )}
                   </div>
+                  <button
+                    onClick={() => setAddonDialog({ row })}
+                    className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded bg-purple-100 text-purple-700 hover:bg-purple-200 transition-colors border border-purple-200"
+                  >
+                    <Plus className="w-3 h-3" />
+                    Add Add-on
+                  </button>
                 </div>
-              )}
+              </div>
             </Card>
           ))}
         </div>
@@ -1135,6 +1147,18 @@ export default function PaymentSummary() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {addonDialog && (
+        <AddAddonDialog
+          open={!!addonDialog}
+          onOpenChange={(open) => { if (!open) setAddonDialog(null); }}
+          parentQuote={addonDialog.row}
+          onSaved={() => {
+            queryClient.invalidateQueries({ queryKey: ['payment-summary-sold'] });
+            queryClient.invalidateQueries({ queryKey: ['payment-summary-paid'] });
+          }}
+        />
+      )}
     </div>
   );
 }
