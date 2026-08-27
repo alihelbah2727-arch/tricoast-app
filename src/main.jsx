@@ -4,7 +4,7 @@ import App from '@/App.jsx'
 import '@/index.css'
 
 // Force reload if Vite dep cache is stale (React null issue)
-const CACHE_VERSION = '11';
+const CACHE_VERSION = '12';
 const storedVersion = sessionStorage.getItem('vite_cache_version');
 if (storedVersion !== CACHE_VERSION) {
   sessionStorage.setItem('vite_cache_version', CACHE_VERSION);
