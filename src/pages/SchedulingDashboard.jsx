@@ -12,7 +12,7 @@ import {
   Zap, Droplets, Wind, X, CheckCircle2, Clock, CalendarCheck,
   CalendarDays, Filter, LayoutList, Calendar,
   Package, ShoppingCart, TrendingUp, ArrowRight, Boxes, ExternalLink, Eye, AlertTriangle,
-  HardHat, Pencil, Save, Wrench, User, MapPin, MessageSquare, BadgeCheck, Users
+  HardHat, Pencil, Save, Wrench, User, MapPin, MessageSquare, BadgeCheck
 } from 'lucide-react';
 import { useCommentSidebar } from '@/lib/CommentSidebarContext';
 import TradeCalendarView from '@/components/scheduling/TradeCalendarView';
@@ -378,43 +378,6 @@ function PurchasingTab() {
   );
 }
 
-// ─── Subcontractors Quick Links Tab ───────────────────────────────────────────
-function SubcontractorsTab() {
-  const quickLinks = [
-    { label: 'Subcontractors', desc: 'Manage subcontractors, compliance & credentials', path: '/subcontractors', icon: Users, color: 'bg-teal-50 text-teal-600' },
-    { label: 'Contractors', desc: 'Contractor management & job assignments', path: '/contractors', icon: HardHat, color: 'bg-blue-50 text-blue-600' },
-    { label: 'Contractor Dashboard', desc: 'Contractor workloads & job status', path: '/contractor-dashboard', icon: Wrench, color: 'bg-amber-50 text-amber-600' },
-    { label: 'Installer Matching', desc: 'Match installers to subcontractors', path: '/installer-matching', icon: BadgeCheck, color: 'bg-emerald-50 text-emerald-600' },
-  ];
-
-  return (
-    <div>
-      <p className="text-sm text-muted-foreground mb-6">Quick access to subcontractor and contractor management tools.</p>
-      <div className="grid gap-4 sm:grid-cols-2">
-        {quickLinks.map(link => {
-          const Icon = link.icon;
-          return (
-            <Link key={link.path} to={link.path}>
-              <Card className="p-5 hover:shadow-md transition-all cursor-pointer group border hover:border-primary/30">
-                <div className="flex items-start gap-4">
-                  <div className={`p-2.5 rounded-xl ${link.color}`}>
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-sm group-hover:text-primary transition-colors">{link.label}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">{link.desc}</p>
-                  </div>
-                  <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors mt-0.5" />
-                </div>
-              </Card>
-            </Link>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
 // ─── Main Hub ─────────────────────────────────────────────────────────────────
 export default function SchedulingDashboard() {
   const [hubTab, setHubTab] = useState('scheduling');
@@ -658,7 +621,6 @@ export default function SchedulingDashboard() {
     { id: 'timeline', label: 'Timeline', icon: CalendarDays },
     { id: 'pm', label: 'Project Manager', icon: HardHat },
     { id: 'materials', label: 'Materials Pulse', icon: Package },
-    { id: 'subcontractors', label: 'Subcontractors', icon: Users },
   ];
 
   return (
@@ -868,9 +830,6 @@ export default function SchedulingDashboard() {
           materialOrders={materialOrders}
         />
       )}
-
-      {/* ── Subcontractors Tab ── */}
-      {hubTab === 'subcontractors' && <SubcontractorsTab />}
 
       {detailQuote && <JobDetailDrawer quote={(quotes.find(q => q.id === detailQuote.id) || detailQuote)} autoOpenSchedule={detailAutoSchedule} onClose={() => { setDetailAutoSchedule(false); setDetailQuote(null); }} />}
 
