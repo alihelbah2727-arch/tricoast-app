@@ -76,7 +76,7 @@ export const CONSTRUCTION_ORDER = [
   'Tub-To-Shower',
 ];
 
-export function calculateQuoteTotals(serviceItems, materialItems, managementFeeEnabled, markupPct, taxRate, condoChargeEnabled, scopeLineItems = [], contingencyEnabled = false, contingencyAmount = 0, permitEnabled = false, permitAmount = 0) {
+export function calculateQuoteTotals(serviceItems, materialItems, managementFeeEnabled, markupPct, taxRate, condoChargeEnabled, scopeLineItems = [], contingencyEnabled = false, contingencyAmount = 0, permitEnabled = false, permitAmount = 0, renovationType = '') {
   try {
     // Exclude optional items from all financial calculations
     const billableServices = serviceItems.filter(s => !s.is_optional);
@@ -85,10 +85,12 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
     const serviceTotal = billableServices.reduce((sum, s) => sum + (s.total_price || 0), 0);
 
     // 2. Material Total: use unit_price if > 0, otherwise use material_allowance, then multiply by 1.55 (55% markup).
+    //    Tile Install renovation type excludes the 55% markup — materials are billed at raw cost.
     //    Credited-back materials (negative unit_price) are excluded from the
     //    55% markup and applied at their raw cost, so the client's refund
     //    reflects the actual material cost (not the marked-up price) and can
     //    drive the balance negative when credits exceed new charges.
+    const markupMultiplier = renovationType === 'Tile Install' ? 1 : 1.55;
     let rawMaterialTotal = 0;
     let creditMaterialTotal = 0;
     for (const m of materialItems) {
@@ -100,7 +102,7 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
         rawMaterialTotal += unitVal * qty;
       }
     }
-    const materialTotal = rawMaterialTotal * 1.55 + creditMaterialTotal;
+    const materialTotal = rawMaterialTotal * markupMultiplier + creditMaterialTotal;
 
     // 3. AFS Difference (Price After Signing = price_per_unit_sold)
     const afsDifference = materialItems.reduce((sum, m) => {

@@ -51,11 +51,16 @@ Deno.serve(async (req) => {
       .filter(s => !s.is_optional)
       .reduce((s, item) => s + (item.total_price || 0), 0);
 
-    const rawMaterialTotal = combinedMaterials.reduce((s, m) => {
-      const unitVal = (m.unit_price || 0) > 0 ? (m.unit_price || 0) : (m.material_allowance || 0);
-      return s + unitVal * (m.quantity || 1);
+    // Material total: apply 55% markup per source quote's renovation type.
+    // Tile Install renovation type excludes the 55% markup (materials billed at raw cost).
+    const material_total = allMaterials.reduce((sum, mats, qi) => {
+      const renoType = quotes[qi]?.renovation_type || '';
+      const multiplier = renoType === 'Tile Install' ? 1 : 1.55;
+      return sum + mats.reduce((s, m) => {
+        const unitVal = (m.unit_price || 0) > 0 ? (m.unit_price || 0) : (m.material_allowance || 0);
+        return s + unitVal * (m.quantity || 1) * multiplier;
+      }, 0);
     }, 0);
-    const material_total = rawMaterialTotal * 1.55;
 
     const management_fee = quotes.some(q => q.management_fee_enabled)
       ? quotes.reduce((s, q) => s + (q.management_fee || 0), 0)

@@ -270,7 +270,7 @@ export default function QuotePreview() {
   const toggleMgmtFee = async (val) => {
     setMgmtFeeEnabled(val);
     setSavingFee(true);
-    const newTotals = calculateQuoteTotals(services, materials, val, quote.materials_markup_pct, quote.tax_rate, quote.condo_charge_enabled, scopeLineItems);
+    const newTotals = calculateQuoteTotals(services, materials, val, quote.materials_markup_pct, quote.tax_rate, quote.condo_charge_enabled, scopeLineItems, quote.contingency_enabled || false, quote.contingency_amount || 0, quote.permit_enabled || false, quote.permit_amount || 0, quote.renovation_type);
     await base44.entities.Quote.update(id, {
       management_fee_enabled: val,
       management_fee: newTotals.managementFee,
@@ -321,7 +321,8 @@ export default function QuotePreview() {
       quote.contingency_enabled || false,
       quote.contingency_amount || 0,
       quote.permit_enabled || false,
-      quote.permit_amount || 0
+      quote.permit_amount || 0,
+      quote.renovation_type
     );
   };
 
@@ -1565,7 +1566,7 @@ export default function QuotePreview() {
           onQuoteUpdate={async (updates) => {
             await base44.entities.Quote.update(id, updates);
             if ('management_fee_enabled' in updates) {
-              const newTotals = calculateQuoteTotals(services, materials, updates.management_fee_enabled, quote.materials_markup_pct, quote.tax_rate);
+              const newTotals = calculateQuoteTotals(services, materials, updates.management_fee_enabled, quote.materials_markup_pct, quote.tax_rate, quote.condo_charge_enabled, scopeLineItems, quote.contingency_enabled || false, quote.contingency_amount || 0, quote.permit_enabled || false, quote.permit_amount || 0, quote.renovation_type);
               await base44.entities.Quote.update(id, {
                 management_fee: newTotals.managementFee,
                 subtotal: newTotals.subtotal,
