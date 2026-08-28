@@ -88,9 +88,23 @@ Deno.serve(async (req) => {
       : [];
 
     const allUsers = await base44.asServiceRole.entities.User.list();
+    // Sales managers only see the sold-quote notification for consultants in the
+    // region they manage. Determine the relevant region from the quote first,
+    // then fall back to the sales rep's (consultant's) assigned region. When no
+    // region can be determined, notify all sales managers so nothing is missed.
+    const repEmailEarly = (data as any)?.sales_rep_email || '';
+    let targetRegion: string = (data as any)?.region || '';
+    if (!targetRegion && repEmailEarly) {
+      const repUser = allUsers.find((u: any) => u.email === repEmailEarly);
+      targetRegion = repUser?.region || '';
+    }
     const schedulingUsers = allUsers.filter(u => u.role === 'scheduling' && enabledRoles.includes('scheduling'));
     const financeUsers = allUsers.filter(u => u.role === 'finance' && enabledRoles.includes('finance'));
-    const salesManagerUsers = allUsers.filter(u => u.role === 'sales_manager' && enabledRoles.includes('sales_manager'));
+    const salesManagerUsers = allUsers.filter((u: any) => {
+      if (u.role !== 'sales_manager' || !enabledRoles.includes('sales_manager')) return false;
+      if (!targetRegion) return true;
+      return (u.region || '') === targetRegion;
+    });
     const adminUsers = allUsers.filter(u => u.role === 'admin' && enabledRoles.includes('admin'));
 
     const schedulingEmails = schedulingUsers.map(u => u.email).filter(Boolean);
