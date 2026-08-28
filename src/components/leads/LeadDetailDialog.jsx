@@ -548,7 +548,11 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
             )}
             {lead.address && (
               <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <MapPin className="w-3.5 h-3.5" /> {lead.address}
+                <MapPin className="w-3.5 h-3.5" />
+                {[lead.address,
+                  [lead.city, lead.region].filter(Boolean).join(', '),
+                  lead.postal_code
+                ].filter(Boolean).join(' · ') || lead.address}
               </span>
             )}
             {lead.assigned_to_name && (
