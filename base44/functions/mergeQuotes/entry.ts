@@ -38,11 +38,12 @@ Deno.serve(async (req) => {
     // Also fetch each source quote's QuoteReport (site visit date) and Lead (booking ID) so the
     // merged quote preserves them — without this, the merged quote starts with no report row and
     // the site visit date reads blank, and a child lead without a booking ID would hide the parent's.
-    const [allServices, allMaterials, allReports, allLeads] = await Promise.all([
+    const [allServices, allMaterials, allReports, allLeads, allAttachments] = await Promise.all([
       Promise.all(quoteIds.map(id => base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id: id }, null, 500))),
       Promise.all(quoteIds.map(id => base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id: id }, null, 500))),
       Promise.all(quoteIds.map(id => base44.asServiceRole.entities.QuoteReport.filter({ quote_id: id }, null, 50).then(r => r[0] || null).catch(() => null))),
       Promise.all(quotes.map(q => base44.asServiceRole.entities.Lead.filter({ id: q.lead_id }).then(r => r[0] || null).catch(() => null))),
+      Promise.all(quoteIds.map(id => base44.asServiceRole.entities.QuoteAttachment.filter({ quote_id: id }, null, 500).catch(() => []))),
     ]);
 
     // Prefer the source lead that carries a Home Depot booking ID (typically the parent lead);
@@ -203,6 +204,19 @@ Deno.serve(async (req) => {
     }
     for (let i = 0; i < materialItemsToCreate.length; i += chunkSize) {
       await base44.entities.MaterialLineItem.bulkCreate(materialItemsToCreate.slice(i, i + chunkSize));
+    }
+
+    // Copy photos, drawings, and other attachments from each source quote into the merged quote
+    // so they all surface on the merged quote's Attachments panel.
+    const attachmentItemsToCreate = [];
+    for (let qi = 0; qi < quoteIds.length; qi++) {
+      for (const a of allAttachments[qi]) {
+        const { id, created_date, updated_date, created_by, ...aData } = a;
+        attachmentItemsToCreate.push({ ...aData, quote_id: mergedQuote.id });
+      }
+    }
+    for (let i = 0; i < attachmentItemsToCreate.length; i += chunkSize) {
+      await base44.entities.QuoteAttachment.bulkCreate(attachmentItemsToCreate.slice(i, i + chunkSize));
     }
 
     // Mark original quotes as Merged
