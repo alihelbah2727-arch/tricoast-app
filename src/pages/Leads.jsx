@@ -579,6 +579,7 @@ export default function Leads() {
     l.customer_name?.toLowerCase().includes(search.toLowerCase()) ||
     l.email?.toLowerCase().includes(search.toLowerCase()) ||
     l.phone?.includes(search) ||
+    l.address?.toLowerCase().includes(search.toLowerCase()) ||
     l.assigned_to_name?.toLowerCase().includes(search.toLowerCase()) ||
     l.lead_number?.includes(search) ||
     l.booking_id?.includes(search);
