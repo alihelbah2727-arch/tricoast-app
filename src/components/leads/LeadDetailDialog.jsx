@@ -24,6 +24,7 @@ import { formatCurrency } from '@/lib/quoteUtils';
 import { useAllUsers } from '@/lib/useAllUsers';
 import LeadProjectSummary from '@/components/leads/LeadProjectSummary';
 import LeadActivityLog from '@/components/leads/LeadActivityLog';
+import NoOpportunityReasonDialog from '@/components/leads/NoOpportunityReasonDialog';
 import SiteVisitTimeWindowDialog, { formatSiteVisitWindow } from '@/components/quote/SiteVisitTimeWindowDialog';
 
 const STATUS_COLORS = {
@@ -66,6 +67,8 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
   const [creatingDoc, setCreatingDoc] = useState(false);
   const [showNewDoc, setShowNewDoc] = useState(false);
   const [showSiteVisitTimePrompt, setShowSiteVisitTimePrompt] = useState(false);
+  const [showNoOpportunityPrompt, setShowNoOpportunityPrompt] = useState(false);
+  const [pendingStatusChange, setPendingStatusChange] = useState(null);
   const [editForm, setEditForm] = useState(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const [notifyingRep, setNotifyingRep] = useState(false);
@@ -265,6 +268,13 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
 
   const handleStatusChange = async (newStatus) => {
     const oldStatus = lead.status;
+    // No Opportunity requires a closing reason — defer the update until the
+    // reason is captured via the dedicated dialog.
+    if (newStatus === 'No Opportunity' && oldStatus !== newStatus) {
+      setPendingStatusChange({ oldStatus, newStatus });
+      setShowNoOpportunityPrompt(true);
+      return;
+    }
     await base44.entities.Lead.update(lead.id, { status: newStatus });
     await logActivity({
       type: 'status_change',
@@ -274,6 +284,26 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
     });
     onLeadUpdate();
     toast.success(`Status updated to ${newStatus}`);
+  };
+
+  const confirmNoOpportunityStatus = async ({ closing_reason_category, closing_reason_notes }) => {
+    if (!pendingStatusChange) return;
+    const { oldStatus, newStatus } = pendingStatusChange;
+    await base44.entities.Lead.update(lead.id, {
+      status: newStatus,
+      closing_reason_category,
+      closing_reason_notes,
+    });
+    await logActivity({
+      type: 'status_change',
+      title: `Status changed: ${oldStatus} → ${newStatus} (${closing_reason_category})`,
+      old_status: oldStatus,
+      new_status: newStatus,
+    });
+    onLeadUpdate();
+    setShowNoOpportunityPrompt(false);
+    setPendingStatusChange(null);
+    toast.success(`Marked No Opportunity — ${closing_reason_category}`);
   };
 
   const handleClosingReasonSave = async (field, value) => {
@@ -1562,6 +1592,15 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
           )}
         </div>
       </DialogContent>
+      <NoOpportunityReasonDialog
+        open={showNoOpportunityPrompt}
+        lead={lead}
+        onConfirm={confirmNoOpportunityStatus}
+        onClose={() => {
+          setShowNoOpportunityPrompt(false);
+          setPendingStatusChange(null);
+        }}
+      />
       <SiteVisitTimeWindowDialog
         open={showSiteVisitTimePrompt}
         date={lead.site_visit_date}
