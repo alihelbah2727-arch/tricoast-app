@@ -59,7 +59,7 @@ const REASON_PRIORITY = [
  */
 export function findDuplicateGroups(leads) {
   const parent = new Map();
-  const find = (x) => { let c = x; while (parent.has(c) && parent.get(c) !== c) c = parent.get(c); return parent.has(c) ? c : x; };
+  const find = (x) => { let c = x; while (parent.has(c) && parent.get(c) !== c) c = parent.get(c); return c; };
   const union = (a, b) => { const ra = find(a), rb = find(b); if (ra !== rb) parent.set(ra, rb); };
   const memberReason = new Map();
   const setReason = (id, r) => {
