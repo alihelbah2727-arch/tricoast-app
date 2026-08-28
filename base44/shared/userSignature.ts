@@ -10,26 +10,48 @@
  * — so the same signature is never appended twice.
  */
 export async function getUserSignatureHtml(
-  base44: { asServiceRole: { entities: { EmailSignature: { filter: (q: unknown) => Promise<any[]> } } } },
+  base44: { asServiceRole: { entities: any } },
   email?: string | null,
   bodyForCheck?: string
 ): Promise<string> {
   if (!email) return '';
-  try {
-    const rows = await base44.asServiceRole.entities.EmailSignature.filter({ user_email: email });
-    const row = rows && rows[0];
-    if (!row) return '';
-    const marker = (row.email || '').trim().toLowerCase();
-    if (marker && String(bodyForCheck || '').toLowerCase().includes(marker)) return '';
+  const bodyLower = String(bodyForCheck || '').toLowerCase();
+  let signatureHtml = '';
+  let signatureImageUrl = '';
 
-    const url = row.signature_html_url;
-    if (url) {
-      const res = await fetch(url);
-      if (res.ok) return await res.text();
+  try {
+    const rows: any[] = await base44.asServiceRole.entities.EmailSignature.filter({ user_email: email });
+    const row = rows && rows[0];
+    if (row) {
+      const marker = (row.email || '').trim().toLowerCase();
+      if (marker && bodyLower.includes(marker)) {
+        // User already inserted their signature into the message manually — don't re-append anything (including the image).
+        return '';
+      }
+      const htmlUrl = row.signature_html_url;
+      if (htmlUrl) {
+        try {
+          const res = await fetch(htmlUrl);
+          if (res.ok) signatureHtml = await res.text();
+        } catch { /* ignore fetch failure */ }
+      }
+      if (!signatureHtml) signatureHtml = row.signature_html || '';
     }
-    // Fallback for legacy records that still store the HTML inline.
-    return row.signature_html || '';
-  } catch {
-    return '';
-  }
+  } catch { /* ignore */ }
+
+  // Look up the user's uploaded branded signature image (set from the Profile page signature area).
+  try {
+    const users: any[] = await base44.asServiceRole.entities.User.filter({ email });
+    const u = users && users[0];
+    if (u && u.signature_image_url && !bodyLower.includes(String(u.signature_image_url).toLowerCase())) {
+      signatureImageUrl = u.signature_image_url;
+    }
+  } catch { /* ignore */ }
+
+  if (!signatureHtml && !signatureImageUrl) return '';
+  const imageBlock = signatureImageUrl
+    ? `<div style="margin-top:16px;"><img src="${signatureImageUrl}" alt="Signature" style="max-width:100%;height:auto;max-height:220px;" /></div>`
+    : '';
+  if (signatureHtml && imageBlock) return `${signatureHtml}${imageBlock}`;
+  return signatureHtml || imageBlock;
 }

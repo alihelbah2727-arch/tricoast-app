@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { UserCircle, Save, Loader2, Mail, CheckCircle2, RefreshCw, XCircle, Search, Lock, Eye, EyeOff, AlertTriangle, Ticket, TrendingUp, DollarSign, Target, Award, FileText, ListChecks } from 'lucide-react';
+import { UserCircle, Save, Loader2, Mail, CheckCircle2, RefreshCw, XCircle, Search, Lock, Eye, EyeOff, AlertTriangle, Ticket, TrendingUp, DollarSign, Target, Award, FileText, ListChecks, Upload, Trash2 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -28,7 +28,9 @@ export default function Profile() {
     full_name: '',
     phone: '',
     email_signature: '',
+    signature_image_url: '',
   });
+  const [uploadingSig, setUploadingSig] = useState(false);
   const [saving, setSaving] = useState(false);
   const [passwordForm, setPasswordForm] = useState({
     current_password: '',
@@ -48,6 +50,7 @@ export default function Profile() {
           full_name: u.full_name || '',
           phone: u.phone || '',
           email_signature: u.email_signature || '',
+          signature_image_url: u.signature_image_url || '',
         });
       }
     });
@@ -58,11 +61,29 @@ export default function Profile() {
     await base44.auth.updateMe({
       phone: form.phone,
       email_signature: form.email_signature,
+      signature_image_url: form.signature_image_url,
     });
     // full_name update goes through the same call
     await base44.auth.updateMe({ full_name: form.full_name });
     setSaving(false);
     toast.success('Profile updated');
+  };
+
+  const handleUploadSignature = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { toast.error('Please select an image file'); return; }
+    setUploadingSig(true);
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      setForm(p => ({ ...p, signature_image_url: file_url }));
+      toast.success('Signature image uploaded — Save Profile to apply');
+    } catch (err) {
+      toast.error(err.message || 'Upload failed');
+    } finally {
+      setUploadingSig(false);
+      e.target.value = '';
+    }
   };
 
   const handleChangePassword = async () => {
@@ -291,6 +312,30 @@ export default function Profile() {
             <p className="text-xs text-muted-foreground mt-1">This is how your signature will appear in quote emails.</p>
           </div>
         )}
+
+        <div>
+          <Label className="text-xs text-muted-foreground mb-1.5 block">Signature Image (branded email footer)</Label>
+          <p className="text-xs text-muted-foreground mb-2">Upload a branded signature image — it will be appended to the bottom of emails you send from the system (quotes, contracts, POs, scope, etc.).</p>
+          {form.signature_image_url ? (
+            <div className="relative inline-block">
+              <img src={form.signature_image_url} alt="Signature preview" className="max-h-40 border rounded-lg bg-white" />
+              <button
+                type="button"
+                onClick={() => setForm(p => ({ ...p, signature_image_url: '' }))}
+                className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 shadow"
+                title="Remove signature image"
+              >
+                <Trash2 className="w-3 h-3" />
+              </button>
+            </div>
+          ) : (
+            <label className="flex flex-col items-center justify-center gap-2 border-2 border-dashed border-muted-foreground/30 rounded-lg p-6 cursor-pointer hover:bg-muted/40">
+              {uploadingSig ? <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /> : <Upload className="w-5 h-5 text-muted-foreground" />}
+              <span className="text-xs text-muted-foreground">{uploadingSig ? 'Uploading...' : 'Click to upload signature image (PNG/JPG)'}</span>
+              <input type="file" accept="image/*" className="hidden" onChange={handleUploadSignature} />
+            </label>
+          )}
+        </div>
 
             <Button onClick={handleSave} disabled={saving} className="w-full gap-2">
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}

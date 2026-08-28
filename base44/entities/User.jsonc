@@ -38,6 +38,10 @@
     "signature": {
       "type": "string"
     },
+    "signature_image_url": {
+      "type": "string",
+      "description": "User-uploaded branded email signature image. Appended to the footer of outgoing system emails the user sends (quotes, contracts, POs, scope, etc.). Set from the Profile page signature area."
+    },
     "first_sign_in_date": {
       "type": "string",
       "format": "date-time"
