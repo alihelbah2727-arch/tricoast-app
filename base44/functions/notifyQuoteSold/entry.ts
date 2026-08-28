@@ -240,9 +240,37 @@ Deno.serve(async (req) => {
                   <h1 style="margin: 0; font-size: 24px;">🎯 New Sold Project</h1>
                   <p style="margin: 5px 0 0 0; opacity: 0.9;">Ready for Scheduling</p>
                 </div>
-...
-            </body>
-            </html>`
+                <div style="background: #f8f9fa; padding: 30px; border: 1px solid #e9ecef; border-top: none;">
+                  <div style="background: white; padding: 20px; border-radius: 6px; margin-bottom: 20px;">
+                    <h2 style="margin: 0 0 20px 0; color: #1B2A4A; font-size: 18px;">Project Summary</h2>
+                    <table style="width: 100%; border-collapse: collapse;">
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Quote #:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee; font-family: monospace;">${quoteNumber}</td></tr>
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Customer:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${customerName}</td></tr>
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Sales Rep:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${salesRepName} (${salesRepEmail || 'N/A'})</td></tr>
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Renovation Type:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${renovationType}</td></tr>
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Region:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${data.region || 'N/A'}</td></tr>
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Store:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${data.store_name || data.store_number || 'N/A'}</td></tr>
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Sold Date:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee; font-weight: bold;">${soldDate}</td></tr>
+                      <tr><td style="padding: 10px 0; color: #666;"><strong>Project Total:</strong></td><td style="padding: 10px 0; text-align: right; font-weight: bold; font-size: 20px; color: #F26522;">$${totalAmount}</td></tr>
+                    </table>
+                  </div>
+                  ${data.notes ? `<div style="background: #fff3cd; padding: 15px; border-radius: 6px; margin-bottom: 20px; border-left: 4px solid #ffc107;"><strong style="color: #856404;">📝 Notes:</strong><p style="margin: 5px 0 0 0; white-space: pre-wrap;">${data.notes}</p></div>` : ''}
+                  <div style="padding: 20px; background: #eef2ff; border-radius: 6px; border-left: 4px solid #1B2A4A;">
+                    <h3 style="margin: 0 0 10px 0; color: #1B2A4A; font-size: 16px;">✓ Scheduling Action Items</h3>
+                    <ul style="margin: 0; padding-left: 20px; color: #333; line-height: 2;">
+                      <li>Review job details and confirm trade scope</li>
+                      <li>Coordinate customer delivery date & job start date</li>
+                      <li>Assign contractors and send trade scopes</li>
+                      <li>Verify contractor acceptance before job start</li>
+                    </ul>
+                  </div>
+                </div>
+                <div style="background: #1B2A4A; color: white; padding: 15px; border-radius: 0 0 8px 8px; text-align: center; font-size: 12px;">
+                  <p style="margin: 0;">Auto-generated notification from Tri Coast Renovations CRM</p>
+                </div>
+                </div>
+                </body>
+                </html>`
         );
       } catch (error) {
         console.error('Failed to send scheduling email:', error.message);
@@ -356,9 +384,29 @@ Deno.serve(async (req) => {
                   <h1 style="margin: 0; font-size: 24px;">🏆 New Sale Closed!</h1>
                   <p style="margin: 5px 0 0 0; opacity: 0.9;">Quote ${quoteNumber} has been sold</p>
                 </div>
-...
-            </body>
-            </html>`
+                <div style="background: #f8f9fa; padding: 30px; border: 1px solid #e9ecef; border-top: none;">
+                  <div style="background: white; padding: 20px; border-radius: 6px; margin-bottom: 20px;">
+                    <h2 style="margin: 0 0 20px 0; color: #1B2A4A; font-size: 18px;">Sale Summary</h2>
+                    <table style="width: 100%; border-collapse: collapse;">
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Quote #:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee; font-family: monospace;">${quoteNumber}</td></tr>
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Customer:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${customerName}</td></tr>
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Sales Rep:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${salesRepName} (${salesRepEmail || 'N/A'})</td></tr>
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Renovation Type:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${renovationType}</td></tr>
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Region:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${data.region || 'N/A'}</td></tr>
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Store:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${data.store_name || data.store_number || 'N/A'}</td></tr>
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Commission:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${data.commission_slab || 'N/A'} ($${(data.commission_amount || 0).toFixed(2)})</td></tr>
+                      <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Sold Date:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee; font-weight: bold;">${soldDate}</td></tr>
+                      <tr><td style="padding: 10px 0; color: #666;"><strong>Project Total:</strong></td><td style="padding: 10px 0; text-align: right; font-weight: bold; font-size: 20px; color: #F26522;">$${totalAmount}</td></tr>
+                    </table>
+                  </div>
+                  ${data.notes ? `<div style="background: #fff3cd; padding: 15px; border-radius: 6px; border-left: 4px solid #ffc107;"><strong style="color: #856404;">📝 Notes:</strong><p style="margin: 5px 0 0 0; white-space: pre-wrap;">${data.notes}</p></div>` : ''}
+                </div>
+                <div style="background: #1B2A4A; color: white; padding: 15px; border-radius: 0 0 8px 8px; text-align: center; font-size: 12px;">
+                  <p style="margin: 0;">Auto-generated notification from Tri Coast Renovations CRM</p>
+                </div>
+                </div>
+                </body>
+                </html>`
         );
       } catch (error) {
         console.error('Failed to send sales manager email:', error.message);
