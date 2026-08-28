@@ -25,7 +25,7 @@ const GENERAL_PERMIT_ITEM = {
   _is_strata_permit: true,
 };
 
-export default function CalculationsPanel({ totals, quote, setQuote, report = {}, serviceItems = [], setServiceItems, readOnly = false, hidePrices = false, isAdmin = false }) {
+export default function CalculationsPanel({ totals, quote, setQuote, report = {}, serviceItems = [], setServiceItems, readOnly = false, hidePrices = false }) {
   const [showStrataDialog, setShowStrataDialog] = useState(false);
   const [permitNotified, setPermitNotified] = useState(false);
   const taxLabel = ['Alberta', 'Calgary', 'Edmonton'].includes(quote.region) ? 'GST'
@@ -60,26 +60,10 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
       </div>
       {(totals.netCostVariance || 0) !== 0 && (
         <div className="flex justify-between text-sm pl-3 border-l-2 border-muted">
-          <span className="text-muted-foreground flex items-center gap-2" title="Difference between estimated raw material cost and final customer material pricing (55% markup less credits)">
+          <span className="text-muted-foreground" title="Difference between estimated raw material cost and final customer material pricing (55% markup less credits)">
             Net Cost Variance
-            {quote.net_cost_variance_voided && (
-              <span className="text-[10px] uppercase tracking-wide bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded">Voided</span>
-            )}
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={() => !readOnly && setQuote(p => ({ ...p, net_cost_variance_voided: !p.net_cost_variance_voided }))}
-                disabled={readOnly}
-                className="text-[10px] text-primary hover:underline disabled:opacity-40"
-                title={quote.net_cost_variance_voided ? 'Restore net cost variance' : 'Void net cost variance for this quote'}
-              >
-                {quote.net_cost_variance_voided ? 'Restore' : 'Void'}
-              </button>
-            )}
           </span>
-          <span className={`font-medium ${quote.net_cost_variance_voided ? 'text-muted-foreground line-through' : 'text-emerald-600'}`}>
-            {quote.net_cost_variance_voided ? formatCurrency(0) : formatCurrency(totals.netCostVariance)}
-          </span>
+          <span className="font-medium text-emerald-600">{formatCurrency(totals.netCostVariance)}</span>
         </div>
       )}
       {totals.afsDifference > 0 && (

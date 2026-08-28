@@ -1794,7 +1794,7 @@ export default function QuoteBuilder() {
         <>
           <Card className="p-5">
             <h3 className="text-sm font-semibold text-foreground mb-3">Summary</h3>
-            <CalculationsPanel totals={totals} quote={quote} setQuote={setQuote} report={report} serviceItems={serviceItems} setServiceItems={setServiceItems} readOnly={isSold && !isAdmin} hidePrices={hideprices} isAdmin={isAdmin} />
+            <CalculationsPanel totals={totals} quote={quote} setQuote={setQuote} report={report} serviceItems={serviceItems} setServiceItems={setServiceItems} readOnly={isSold && !isAdmin} hidePrices={hideprices} />
           </Card>
           {!isEstimator && (
           <Card className="p-5">
@@ -1807,7 +1807,7 @@ export default function QuoteBuilder() {
       {isSalesRep && (
         <Card className="p-5">
           <h3 className="text-sm font-semibold text-foreground mb-3">Quote Summary</h3>
-          <SalesRepQuoteSummary totals={totals} commission={commission} quote={quote} setQuote={setQuote} setServiceItems={setServiceItems} readOnly={isSold && !isAdmin} hidePrices={hideprices} isAdmin={isAdmin} />
+          <SalesRepQuoteSummary totals={totals} commission={commission} quote={quote} setQuote={setQuote} setServiceItems={setServiceItems} readOnly={isSold && !isAdmin} hidePrices={hideprices} />
           {!isNew && (
             <div className="mt-4">
               <QuoteEngagementWidget quoteId={id} quoteStatus={quote.status} quoteSentDate={quote.updated_date} />
