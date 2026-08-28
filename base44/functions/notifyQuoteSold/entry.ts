@@ -103,6 +103,10 @@ Deno.serve(async (req) => {
     const salesManagerUsers = allUsers.filter((u: any) => {
       if (u.role !== 'sales_manager' || !enabledRoles.includes('sales_manager')) return false;
       if (!targetRegion) return true;
+      // Match on the manager's managed_regions (the regions of consultants they oversee);
+      // fall back to their single region field for managers without managed_regions set.
+      const managed = Array.isArray(u.managed_regions) ? u.managed_regions : null;
+      if (managed && managed.length > 0) return managed.includes(targetRegion);
       return (u.region || '') === targetRegion;
     });
     const adminUsers = allUsers.filter(u => u.role === 'admin' && enabledRoles.includes('admin'));
