@@ -436,6 +436,11 @@
       "type": "number",
       "default": 0
     },
+    "net_cost_variance_voided": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, the Net Cost Variance (difference between estimated raw material cost and final customer material pricing) is voided/treated as zero for this quote. Admin-only override."
+    },
     "subtotal": {
       "type": "number",
       "default": 0

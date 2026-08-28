@@ -101,10 +101,15 @@ export default function SalesRepQuoteSummary({ totals, commission, quote, setQuo
       )}
       {(totals.netCostVariance || 0) !== 0 && (
         <div className="flex justify-between items-center pb-3 border-b">
-          <span className="text-sm text-muted-foreground" title="Difference between estimated raw material cost and final customer material pricing (markup less credits)">
+          <span className="text-sm text-muted-foreground flex items-center gap-2" title="Difference between estimated raw material cost and final customer material pricing (markup less credits)">
             Net Cost Variance
+            {quote?.net_cost_variance_voided && (
+              <span className="text-[10px] uppercase tracking-wide bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded">Voided</span>
+            )}
           </span>
-          <span className="text-sm font-medium text-emerald-600">{formatCurrency(totals.netCostVariance)}</span>
+          <span className={`text-sm font-medium ${quote?.net_cost_variance_voided ? 'text-muted-foreground line-through' : 'text-emerald-600'}`}>
+            {quote?.net_cost_variance_voided ? formatCurrency(0) : formatCurrency(totals.netCostVariance)}
+          </span>
         </div>
       )}
       <div className="flex justify-between items-center pb-4 border-b">
