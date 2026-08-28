@@ -34,11 +34,29 @@ Deno.serve(async (req) => {
 
     const primary = quotes[0];
 
-    // Fetch all service and material line items — use high limit to ensure all items are fetched
-    const [allServices, allMaterials] = await Promise.all([
+    // Fetch all service and material line items — use high limit to ensure all items are fetched.
+    // Also fetch each source quote's QuoteReport (site visit date) and Lead (booking ID) so the
+    // merged quote preserves them — without this, the merged quote starts with no report row and
+    // the site visit date reads blank, and a child lead without a booking ID would hide the parent's.
+    const [allServices, allMaterials, allReports, allLeads] = await Promise.all([
       Promise.all(quoteIds.map(id => base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id: id }, null, 500))),
       Promise.all(quoteIds.map(id => base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id: id }, null, 500))),
+      Promise.all(quoteIds.map(id => base44.asServiceRole.entities.QuoteReport.filter({ quote_id: id }, null, 50).then(r => r[0] || null).catch(() => null))),
+      Promise.all(quotes.map(q => base44.asServiceRole.entities.Lead.filter({ id: q.lead_id }).then(r => r[0] || null).catch(() => null))),
     ]);
+
+    // Prefer the source lead that carries a Home Depot booking ID (typically the parent lead);
+    // fall back to the primary quote's lead.
+    const leadWithBooking = allLeads.find(l => l && l.booking_id);
+    const chosenLead = leadWithBooking || allLeads[0] || null;
+    const effectiveLeadId = (chosenLead && chosenLead.id) || primary.lead_id;
+
+    // Site visit date + time window: prefer the primary quote's report, then the chosen lead.
+    const primaryReport = allReports[0];
+    const siteVisitDate = (primaryReport && primaryReport.site_visit_date) || primary.site_visit_date || (chosenLead && chosenLead.site_visit_date) || '';
+    const siteVisitWindow = (primaryReport && primaryReport.site_visit_time_window) || (chosenLead && chosenLead.site_visit_time_window) || '';
+    const siteVisitStart = (primaryReport && primaryReport.site_visit_start_time) || (chosenLead && chosenLead.site_visit_start_time) || '';
+    const siteVisitEnd = (primaryReport && primaryReport.site_visit_end_time) || (chosenLead && chosenLead.site_visit_end_time) || '';
 
     console.log('Services per quote:', allServices.map((s, i) => `${quoteIds[i]}: ${s.length} items`).join(', '));
     console.log('Materials per quote:', allMaterials.map((m, i) => `${quoteIds[i]}: ${m.length} items`).join(', '));
@@ -82,7 +100,8 @@ Deno.serve(async (req) => {
     // Create the merged quote
     const mergedQuote = await base44.entities.Quote.create({
       quote_number: generateQuoteNumber(),
-      lead_id: primary.lead_id,
+      lead_id: effectiveLeadId,
+      site_visit_date: siteVisitDate,
       customer_id: primary.customer_id,
       customer_name: primary.customer_name,
       customer_email: primary.customer_email,
@@ -116,6 +135,17 @@ Deno.serve(async (req) => {
     });
 
     console.log('Created merged quote:', mergedQuote.id, mergedQuote.quote_number);
+
+    // Create a QuoteReport for the merged quote so the site visit date + time window are preserved
+    // in the Quote Builder (the report row is what the builder reads site_visit_date from).
+    await base44.entities.QuoteReport.create({
+      quote_id: mergedQuote.id,
+      lead_id: effectiveLeadId,
+      site_visit_date: siteVisitDate,
+      site_visit_time_window: siteVisitWindow || null,
+      site_visit_start_time: siteVisitStart || null,
+      site_visit_end_time: siteVisitEnd || null,
+    });
 
     // Build service line items to copy, processing one quote at a time
     const serviceItemsToCreate = [];
