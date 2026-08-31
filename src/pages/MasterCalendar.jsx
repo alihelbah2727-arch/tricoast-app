@@ -588,6 +588,7 @@ export default function MasterCalendar() {
             {renos.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
           </SelectContent>
         </Select>
+        {role !== 'user' && (
         <Select value={pmFilter} onValueChange={setPmFilter}>
           <SelectTrigger className="h-9 w-[170px]"><SelectValue placeholder="All project managers" /></SelectTrigger>
           <SelectContent>
@@ -595,6 +596,8 @@ export default function MasterCalendar() {
             {pms.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
           </SelectContent>
         </Select>
+        )}
+        {role !== 'user' && (
         <Select value={subFilter} onValueChange={setSubFilter}>
           <SelectTrigger className="h-9 w-[170px]"><SelectValue placeholder="All subcontractors" /></SelectTrigger>
           <SelectContent>
@@ -602,6 +605,7 @@ export default function MasterCalendar() {
             {subs.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
           </SelectContent>
         </Select>
+        )}
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="h-9 w-[150px]"><SelectValue placeholder="All job statuses" /></SelectTrigger>
           <SelectContent>
@@ -616,6 +620,7 @@ export default function MasterCalendar() {
             {customers.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
           </SelectContent>
         </Select>
+        {role !== 'user' && (
         <Button
           variant={lateOnly ? 'default' : 'outline'}
           size="sm"
@@ -625,6 +630,8 @@ export default function MasterCalendar() {
         >
           <Filter className="w-3.5 h-3.5" /> Late materials only
         </Button>
+        )}
+        {role !== 'user' && (
         <Button
           variant={overlapOnly ? 'default' : 'outline'}
           size="sm"
@@ -634,6 +641,7 @@ export default function MasterCalendar() {
         >
           <GitBranch className="w-3.5 h-3.5" /> Overlapping trade starts{overlapOnly && overlapDates.size > 0 ? ` · ${overlapDates.size}d` : ''}
         </Button>
+        )}
 
         {(repFilter !== 'all' || regionFilter !== 'all' || renoFilter !== 'all' || pmFilter !== 'all' || subFilter !== 'all' || statusFilter !== 'all' || customerFilter !== 'all' || lateOnly || overlapOnly || search) && (
           <Button variant="ghost" size="sm" onClick={() => { setRepFilter('all'); setRegionFilter('all'); setRenoFilter('all'); setPmFilter('all'); setSubFilter('all'); setStatusFilter('all'); setCustomerFilter('all'); setLateOnly(false); setOverlapOnly(false); setSearch(''); }}>Clear filters</Button>
