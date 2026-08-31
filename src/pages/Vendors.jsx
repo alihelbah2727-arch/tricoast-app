@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
@@ -53,6 +54,13 @@ export default function Vendors() {
   const [statusFilter, setStatusFilter] = useState('active'); // 'active' | 'inactive' | 'archived' | 'all'
   const [tradeFilter, setTradeFilter] = useState('all');
   const [view, setView] = useState('list'); // 'list' | 'compliance'
+  const location = useLocation();
+
+  // Launch the Add Subcontractor form when arriving from the HR Portal onboarding action.
+  useEffect(() => {
+    if (location.state?.startOnboarding === 'subcontractor') setFormDialog('create');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state?.startOnboarding]);
 
   const { data: subcontractors = [], isLoading } = useQuery({
     queryKey: ['subcontractors'],

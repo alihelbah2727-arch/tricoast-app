@@ -61,6 +61,14 @@ const ONBOARDING_ACTIONS = [
     state: { startOnboarding: 'sales' },
     color: 'bg-amber-100 text-amber-700',
   },
+  {
+    title: 'Onboard Subcontractor',
+    description: 'Start the subcontractor onboarding checklist for a new trade partner.',
+    icon: HardHat,
+    path: '/subcontractors',
+    state: { startOnboarding: 'subcontractor' },
+    color: 'bg-emerald-100 text-emerald-700',
+  },
 ];
 
 function NavCard({ title, description, icon: Icon, path, color, state }) {
