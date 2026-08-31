@@ -75,7 +75,7 @@ function EmployeeFormDialog({ open, onOpenChange, employee, onSaved }) {
     <Dialog open={open} onOpenChange={onOpenChange} modal={true}>
       <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle>{employee ? 'Edit Employee' : 'Add Employee'}</DialogTitle>
+          <DialogTitle>{employee?.id ? 'Edit Employee' : 'Add Employee'}</DialogTitle>
         </DialogHeader>
         <div className="overflow-y-auto flex-1 pr-1 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

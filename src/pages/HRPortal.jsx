@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
-import { Users, HardHat, Shield, FileText, Scale, ArrowRight, BarChart2, ClipboardList, FolderOpen, PenLine } from 'lucide-react';
+import { Users, HardHat, Shield, FileText, Scale, ArrowRight, BarChart2, ClipboardList, FolderOpen, PenLine, Briefcase, Store, UserPlus } from 'lucide-react';
 import HRStatsPanel from '@/components/hr/HRStatsPanel';
 import OnboardingStatusWidget from '@/components/hr/OnboardingStatusWidget';
 import SignatureEditor from '@/components/settings/SignatureEditor';
@@ -44,12 +44,31 @@ const HR_CARDS = [
   },
 ];
 
-function NavCard({ title, description, icon: Icon, path, color }) {
+const ONBOARDING_ACTIONS = [
+  {
+    title: 'Onboard Office Staff',
+    description: 'Start the Office Staff & Management onboarding checklist for a new hire.',
+    icon: Briefcase,
+    path: '/hr/staff',
+    state: { startOnboarding: 'office' },
+    color: 'bg-blue-100 text-blue-700',
+  },
+  {
+    title: 'Onboard Sales Consultant',
+    description: 'Start the Sales Consultant onboarding checklist for a new field hire.',
+    icon: Store,
+    path: '/hr/staff',
+    state: { startOnboarding: 'sales' },
+    color: 'bg-amber-100 text-amber-700',
+  },
+];
+
+function NavCard({ title, description, icon: Icon, path, color, state }) {
   const navigate = useNavigate();
   return (
     <Card
       className="p-6 flex flex-col gap-4 cursor-pointer hover:shadow-md transition-shadow group"
-      onClick={() => navigate(path)}
+      onClick={() => navigate(path, state ? { state } : undefined)}
     >
       <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${color}`}>
         <Icon className="w-6 h-6" />
@@ -76,6 +95,16 @@ export default function HRPortal() {
       <HRStatsPanel />
 
       <OnboardingStatusWidget />
+
+      <section className="space-y-4">
+        <div className="flex items-center gap-2">
+          <UserPlus className="w-5 h-5 text-primary" />
+          <h2 className="text-lg font-semibold">Start Onboarding</h2>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {ONBOARDING_ACTIONS.map(card => <NavCard key={card.title} {...card} />)}
+        </div>
+      </section>
 
       <section className="space-y-4">
         <div className="flex items-center gap-2">

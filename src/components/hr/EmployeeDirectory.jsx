@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
@@ -33,7 +33,7 @@ function EmployeeDialogManager({ triggerRef }) {
 
   // Expose open methods via ref
   triggerRef.current = {
-    openNew: () => { setEditingEmployee(null); setDialogOpen(true); },
+    openNew: (preset) => { setEditingEmployee(preset || null); setDialogOpen(true); },
     openEdit: (emp) => { setEditingEmployee(emp); setDialogOpen(true); },
   };
 
@@ -51,7 +51,7 @@ function EmployeeDialogManager({ triggerRef }) {
   );
 }
 
-export default function EmployeeDirectory({ regionFilter = 'All Regions', departmentFilter }) {
+export default function EmployeeDirectory({ regionFilter = 'All Regions', departmentFilter, onboardingPreset, onPresetConsumed }) {
   const [search, setSearch] = useState('');
   const [filterDept, setFilterDept] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
@@ -62,6 +62,15 @@ export default function EmployeeDirectory({ regionFilter = 'All Regions', depart
   const [onboardingEmployee, setOnboardingEmployee] = useState(null);
   const queryClient = useQueryClient();
   const dialogRef = useRef({});
+
+  // Launch the Add Employee dialog with a prefilled onboarding checklist type
+  // (triggered from the HR Portal "Onboard Office Staff" / "Onboard Sales Consultant" actions).
+  useEffect(() => {
+    if (!onboardingPreset) return;
+    dialogRef.current.openNew?.(onboardingPreset);
+    onPresetConsumed?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onboardingPreset]);
 
   const { data: employees = [], isLoading } = useQuery({
     queryKey: ['employees', regionFilter, departmentFilter],

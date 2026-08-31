@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Building2, HardHat, Briefcase, Users, ClipboardList, CheckCircle2, Clock, AlertCircle } from 'lucide-react';
 import EmployeeDirectory from '@/components/hr/EmployeeDirectory';
@@ -52,6 +53,18 @@ function OnboardingMetrics({ employees }) {
 export default function StaffDirectory() {
   const [selectedRegion, setSelectedRegion] = useState('All Regions');
   const [staffTypeFilter, setStaffTypeFilter] = useState('all');
+  const location = useLocation();
+  const [onboardingPreset, setOnboardingPreset] = useState(null);
+
+  useEffect(() => {
+    const type = location.state?.startOnboarding;
+    if (!type) return;
+    setOnboardingPreset(
+      type === 'sales'
+        ? { department: 'Sales', status: 'Pending Onboarding', employment_type: 'Full-Time', job_title: 'Renovation Consultant' }
+        : { status: 'Pending Onboarding', employment_type: 'Full-Time' }
+    );
+  }, [location.state?.startOnboarding]);
 
   const { data: employees = [] } = useQuery({
     queryKey: ['employees'],
@@ -111,7 +124,12 @@ export default function StaffDirectory() {
         </div>
       </div>
 
-      <EmployeeDirectory regionFilter={selectedRegion} departmentFilter={staffTypeFilter === 'office' ? '' : undefined} />
+      <EmployeeDirectory
+        regionFilter={selectedRegion}
+        departmentFilter={staffTypeFilter === 'office' ? '' : undefined}
+        onboardingPreset={onboardingPreset}
+        onPresetConsumed={() => setOnboardingPreset(null)}
+      />
     </div>
   );
 }
