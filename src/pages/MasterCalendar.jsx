@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import QuickAddDialog from '@/components/calendar/QuickAddDialog';
 import GanttChart from '@/components/scheduling/GanttChart';
+import GanttJobPicker from '@/components/scheduling/GanttJobPicker';
 import {
   startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval,
   format, isSameDay, isSameMonth, isToday, addMonths, subMonths,
@@ -80,6 +81,7 @@ export default function MasterCalendar() {
   const [lateOnly, setLateOnly] = useState(false);
   const [overlapOnly, setOverlapOnly] = useState(false);
   const [topTab, setTopTab] = useState('calendar');
+  const [selectedGanttQuoteId, setSelectedGanttQuoteId] = useState(null);
 
   useQuery({
     queryKey: ['me', 'mastercalendar'],
@@ -445,15 +447,34 @@ export default function MasterCalendar() {
       </div>
 
       {topTab === 'gantt' ? (
-        <Card className="p-4">
-          {isLoading ? (
+        isLoading ? (
+          <Card className="p-4">
             <div className="flex justify-center py-20">
               <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
             </div>
-          ) : (
-            <GanttChart quotes={data?.quotes || []} />
-          )}
-        </Card>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-4">
+            <Card className="p-3 h-[70vh] flex flex-col">
+              <GanttJobPicker
+                quotes={data?.quotes || []}
+                selectedId={selectedGanttQuoteId}
+                onSelect={setSelectedGanttQuoteId}
+              />
+            </Card>
+            <Card className="p-4">
+              {selectedGanttQuoteId ? (
+                <GanttChart quotes={(data?.quotes || []).filter(q => q.id === selectedGanttQuoteId)} />
+              ) : (
+                <div className="flex flex-col items-center justify-center py-24 text-center text-muted-foreground">
+                  <HardHat className="w-10 h-10 mb-3 opacity-40" />
+                  <p className="text-sm font-medium">Select a job to view its schedule</p>
+                  <p className="text-xs mt-1">Pick a job from the list on the left.</p>
+                </div>
+              )}
+            </Card>
+          </div>
+        )
       ) : (
       <>
       {/* Toolbar: views + search + filters */}
