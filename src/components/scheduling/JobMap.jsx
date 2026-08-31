@@ -69,9 +69,17 @@ export default function JobMap({ events, data, isLoading }) {
   const leadAddress = (l) => [l?.address, l?.city, l?.postal_code, l?.region].filter(Boolean).join(', ');
   const quoteAddress = (q) => {
     if (!q) return '';
-    if (q.customer_address) return q.customer_address;
-    if (q.lead_id) { const l = leadMap[q.lead_id]; if (l) return leadAddress(l); }
-    return '';
+    const lead = q.lead_id ? leadMap[q.lead_id] : null;
+    if (!q.customer_address) return lead ? leadAddress(lead) : '';
+    const parts = [q.customer_address];
+    const lower = q.customer_address.toLowerCase();
+    const city = lead?.city;
+    const region = q.region || lead?.region;
+    const postal = lead?.postal_code;
+    if (city && !lower.includes(city.toLowerCase())) parts.push(city);
+    if (region && !lower.includes(region.toLowerCase())) parts.push(region);
+    if (postal && !lower.includes(postal.toLowerCase())) parts.push(postal);
+    return parts.filter(Boolean).join(', ');
   };
   const addressFor = (e) => {
     const m = e.meta || {};
