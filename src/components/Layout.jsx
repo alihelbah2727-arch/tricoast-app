@@ -223,7 +223,7 @@ export default function Layout() {
                     }`}
                   >
                     <group.icon className="w-4 h-4 shrink-0" />
-                    {group.label}
+                    {group.path !== '/messages' && group.label}
                     {group.path === '/messages' && messagesUnread.length > 0 && (
                       <span className="ml-1 inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold leading-none">
                         {messagesUnread.length}
