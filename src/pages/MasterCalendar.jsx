@@ -365,6 +365,29 @@ export default function MasterCalendar() {
     return map;
   }, [listEvents]);
 
+  // Map tab date scope — own anchor + range, independent of the calendar's viewMode/selectedDate.
+  const [mapRange, setMapRange] = useState('month');
+  const [mapAnchor, setMapAnchor] = useState(new Date());
+  const mapNavLabel = useMemo(() => {
+    if (mapRange === 'week') {
+      const s = startOfWeek(mapAnchor, { weekStartsOn: 0 });
+      const e = endOfWeek(mapAnchor, { weekStartsOn: 0 });
+      return `${format(s, 'MMM d')} – ${format(e, 'MMM d, yyyy')}`;
+    }
+    if (mapRange === 'month') return format(mapAnchor, 'MMMM yyyy');
+    return 'All upcoming';
+  }, [mapRange, mapAnchor]);
+  const mapEvents = useMemo(() => {
+    if (topTab !== 'map' || mapRange === 'all') return filteredEvents;
+    const start = mapRange === 'week' ? startOfWeek(mapAnchor, { weekStartsOn: 0 }) : startOfWeek(startOfMonth(mapAnchor), { weekStartsOn: 0 });
+    const end = mapRange === 'week' ? endOfWeek(mapAnchor, { weekStartsOn: 0 }) : endOfWeek(endOfMonth(mapAnchor), { weekStartsOn: 0 });
+    const s = format(start, 'yyyy-MM-dd');
+    const e = format(end, 'yyyy-MM-dd');
+    return filteredEvents.filter((ev) => ev.date >= s && ev.date <= e);
+  }, [filteredEvents, topTab, mapRange, mapAnchor]);
+  const mapNavPrev = () => setMapAnchor((d) => (mapRange === 'week' ? subWeeks(d, 1) : subMonths(d, 1)));
+  const mapNavNext = () => setMapAnchor((d) => (mapRange === 'week' ? addWeeks(d, 1) : addMonths(d, 1)));
+
   // Per-day conflict & capacity metadata
   const dayMeta = useMemo(() => {
     const map = {};
@@ -634,7 +657,25 @@ export default function MasterCalendar() {
       )}
 
       {topTab === 'map' ? (
-        <JobMap events={filteredEvents} data={data} isLoading={isLoading} />
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center rounded-md border border-border bg-card overflow-hidden text-xs">
+              {['week', 'month', 'all'].map(r => (
+                <button key={r} onClick={() => setMapRange(r)} className={`px-3 py-1.5 capitalize font-medium ${mapRange === r ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/50'}`}>{r === 'all' ? 'All upcoming' : r}</button>
+              ))}
+            </div>
+            {mapRange !== 'all' && (
+              <div className="flex items-center gap-1.5">
+                <Button variant="outline" size="sm" onClick={() => setMapAnchor(new Date())}>Today</Button>
+                <Button variant="outline" size="icon" onClick={mapNavPrev}><ChevronLeft className="w-4 h-4" /></Button>
+                <span className="text-sm font-semibold min-w-[150px] text-center">{mapNavLabel}</span>
+                <Button variant="outline" size="icon" onClick={mapNavNext}><ChevronRight className="w-4 h-4" /></Button>
+              </div>
+            )}
+            <span className="text-xs text-muted-foreground ml-auto">{mapEvents.length} event{mapEvents.length !== 1 ? 's' : ''} in range</span>
+          </div>
+          <JobMap events={mapEvents} data={data} isLoading={isLoading} />
+        </div>
       ) : viewMode === 'list' ? (
         <Card className="p-4">
           <div className="flex items-center justify-between mb-3">
