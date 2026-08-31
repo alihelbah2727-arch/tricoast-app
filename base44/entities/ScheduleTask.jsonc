@@ -88,6 +88,11 @@
       "type": "string",
       "description": "Contractor/subcontractor assigned to this task"
     },
+    "due_reminder_end_date": {
+      "type": "string",
+      "format": "date",
+      "description": "The task end_date the last due-date reminder was sent for. Set by the daily notifyUpcomingTaskDue job to avoid repeat reminders; if the task is rescheduled (end_date changes) a fresh reminder is sent."
+    },
     "notes": {
       "type": "string"
     }

@@ -1,0 +1,47 @@
+{
+  "name": "Notify Upcoming Task Due (Daily)",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "notify_upcoming_task_due",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "notify_due": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "notifyUpcomingTaskDue",
+            "args": {
+              "windowDays": 2
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Send due-date reminders",
+            "description": "Tasks due within 2 days"
+          }
+        }
+      }
+    ]
+  },
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 9 * * *",
+      "one_time_date": null,
+      "timezone": "America/Toronto",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "description": "Daily check that emails assigned subcontractors/team members when their Gantt tasks are due within 2 days."
+}

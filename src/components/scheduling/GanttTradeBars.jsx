@@ -72,6 +72,10 @@ export default function GanttTradeBars({
       await base44.entities.ScheduleTask.update(taskEntityId, { assigned_contractor_name: name || '' });
       queryClient.invalidateQueries({ queryKey: ['gantt-schedule-tasks'] });
       toast.success(name ? `Assigned to ${name}` : 'Assignment cleared');
+      if (name) {
+        // Fire-and-forget: email the assignee about the newly assigned task.
+        base44.functions.invoke('notifyTaskAssigned', { taskId: taskEntityId }).catch(() => {});
+      }
     } catch {
       toast.error('Failed to assign contractor');
     }
