@@ -17,6 +17,7 @@ import {
 import QuickAddDialog from '@/components/calendar/QuickAddDialog';
 import GanttChart from '@/components/scheduling/GanttChart';
 import GanttJobPicker from '@/components/scheduling/GanttJobPicker';
+import JobWbsTable from '@/components/scheduling/JobWbsTable';
 import {
   startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval,
   format, isSameDay, isSameMonth, isToday, addMonths, subMonths,
@@ -441,8 +442,8 @@ export default function MasterCalendar() {
 
       {/* Top-level tab toggle */}
       <div className="inline-flex items-center rounded-md border border-border bg-card overflow-hidden text-xs">
-        {['calendar', 'gantt'].map(t => (
-          <button key={t} onClick={() => setTopTab(t)} className={`px-3 py-1.5 capitalize font-medium ${topTab === t ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/50'}`}>{t === 'gantt' ? 'Gantt' : 'Calendar'}</button>
+        {['calendar', 'gantt', 'wbs'].map(t => (
+          <button key={t} onClick={() => setTopTab(t)} className={`px-3 py-1.5 capitalize font-medium ${topTab === t ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/50'}`}>{t === 'gantt' ? 'Gantt' : t === 'wbs' ? 'WBS' : 'Calendar'}</button>
         ))}
       </div>
 
@@ -472,6 +473,27 @@ export default function MasterCalendar() {
                   <p className="text-xs mt-1">Pick a job from the list on the left.</p>
                 </div>
               )}
+            </Card>
+          </div>
+        )
+      ) : topTab === 'wbs' ? (
+        isLoading ? (
+          <Card className="p-4">
+            <div className="flex justify-center py-20">
+              <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
+            </div>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-4">
+            <Card className="p-3 h-[70vh] flex flex-col">
+              <GanttJobPicker
+                quotes={data?.quotes || []}
+                selectedId={selectedGanttQuoteId}
+                onSelect={setSelectedGanttQuoteId}
+              />
+            </Card>
+            <Card className="p-4">
+              <JobWbsTable quoteId={selectedGanttQuoteId} />
             </Card>
           </div>
         )
