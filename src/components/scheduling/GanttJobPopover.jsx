@@ -5,7 +5,7 @@ import { ExternalLink, MapPin, User, Wrench, Calendar, Phone, Trash2, Link2, Mil
 import { format, differenceInDays } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 
-export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, barStyle, barClass, tradeTag, extraBarClass = '', canEdit = false, taskName, taskEntityId, templateId, currentTaskId, taskStatus, allTasks = [], dependsOn = [], onDeleteTask, onDeleteTemplate, onUpdateStatus, onToggleDependency, onPointerDown, isMilestone = false, baselineStart, baselineEnd, onSetBaseline, onToggleMilestone, children }) {
+export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, barStyle, barClass, tradeTag, extraBarClass = '', canEdit = false, taskName, taskEntityId, templateId, currentTaskId, taskStatus, allTasks = [], dependsOn = [], onDeleteTask, onDeleteTemplate, onUpdateStatus, onToggleDependency, onPointerDown, isMilestone = false, baselineStart, baselineEnd, onSetBaseline, onToggleMilestone, assignedContractor, contractorOptions = [], onAssignContractor, children }) {
   const navigate = useNavigate();
 
   const tradeDates = quote.trade_start_dates || {};
@@ -127,6 +127,45 @@ export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, ba
           {quote.notes && (
             <div className="pt-1 border-t">
               <p className="text-muted-foreground italic line-clamp-2">{quote.notes}</p>
+            </div>
+          )}
+
+          {(assignedContractor || (canEdit && taskEntityId)) && (
+            <div className="pt-1 border-t">
+              <p className="font-semibold text-foreground mb-1.5 flex items-center gap-1.5">
+                <User className="w-3.5 h-3.5" /> Assigned To
+              </p>
+              {canEdit && taskEntityId ? (
+                <div className="space-y-1">
+                  <input
+                    list="gantt-contractor-options"
+                    defaultValue={assignedContractor || ''}
+                    placeholder="Search subcontractor or type a name…"
+                    className="w-full h-8 rounded-md border border-input bg-transparent px-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    onBlur={(e) => {
+                      const v = e.target.value.trim();
+                      if (v !== (assignedContractor || '')) onAssignContractor?.(taskEntityId, v);
+                    }}
+                    onKeyDown={(e) => { if (e.key === 'Enter') e.target.blur(); }}
+                  />
+                  <datalist id="gantt-contractor-options">
+                    {contractorOptions.map(n => <option key={n} value={n} />)}
+                  </datalist>
+                  {assignedContractor && (
+                    <button
+                      type="button"
+                      className="text-[10px] text-red-600 hover:underline"
+                      onClick={() => onAssignContractor?.(taskEntityId, '')}
+                    >
+                      Clear assignment
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="flex items-center gap-1.5 text-muted-foreground">
+                  <span className="truncate">{assignedContractor}</span>
+                </div>
+              )}
             </div>
           )}
 

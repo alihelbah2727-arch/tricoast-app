@@ -1,5 +1,5 @@
-import React, { useRef, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import React, { useMemo, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { addDays, format, parseISO, startOfDay } from 'date-fns';
 import { rescheduleDownstream, toWorkday, addWorkdays, formatDate } from '@/lib/scheduleUtils';
@@ -53,6 +53,29 @@ export default function GanttTradeBars({
   const dragStateRef = useRef(null);
   const [drag, setDrag] = useState(null);
   const today = startOfDay(new Date());
+
+  // Subcontractor directory for the "Assign to" picker. Deduped by react-query across rows.
+  const { data: subcontractors = [] } = useQuery({
+    queryKey: ['gantt-subcontractor-options'],
+    queryFn: () => base44.entities.Subcontractor.list('-updated_date', 500),
+    staleTime: 5 * 60 * 1000,
+  });
+  const contractorOptions = useMemo(() => {
+    const set = new Set();
+    subcontractors.forEach(s => { if (s.name) set.add(s.name); });
+    Object.values(quote?.trade_contractors || {}).forEach(n => { if (n) set.add(n); });
+    return Array.from(set).sort();
+  }, [subcontractors, quote?.trade_contractors]);
+
+  const handleAssignContractor = async (taskEntityId, name) => {
+    try {
+      await base44.entities.ScheduleTask.update(taskEntityId, { assigned_contractor_name: name || '' });
+      queryClient.invalidateQueries({ queryKey: ['gantt-schedule-tasks'] });
+      toast.success(name ? `Assigned to ${name}` : 'Assignment cleared');
+    } catch {
+      toast.error('Failed to assign contractor');
+    }
+  };
 
   const startDrag = (e, tr) => {
     if (!canEdit || !tr.taskId) return;
@@ -283,6 +306,9 @@ export default function GanttTradeBars({
                   baselineEnd={tr.baselineEnd}
                   onSetBaseline={handleSetBaseline}
                   onToggleMilestone={handleToggleMilestone}
+                  assignedContractor={rawTasks.find(t => t.task_id === tr.taskId)?.assigned_contractor_name}
+                  contractorOptions={contractorOptions}
+                  onAssignContractor={handleAssignContractor}
                   onPointerDown={canEdit && tr.taskId ? (e) => startDrag(e, tr) : undefined}
                 />
               </div>
@@ -313,6 +339,9 @@ export default function GanttTradeBars({
                   baselineEnd={tr.baselineEnd}
                   onSetBaseline={handleSetBaseline}
                   onToggleMilestone={handleToggleMilestone}
+                  assignedContractor={rawTasks.find(t => t.task_id === tr.taskId)?.assigned_contractor_name}
+                  contractorOptions={contractorOptions}
+                  onAssignContractor={handleAssignContractor}
                   onPointerDown={canEdit && tr.taskId ? (e) => startDrag(e, tr) : undefined}
                 >
                   <span className="inline-flex items-center gap-1 min-w-0">
