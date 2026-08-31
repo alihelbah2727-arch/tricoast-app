@@ -86,6 +86,14 @@ export default function QuotePreview() {
     queryFn: () => base44.entities.Services.list(null, 5000),
     staleTime: 5 * 60 * 1000,
   });
+
+  // Fetch ServiceDependency rules so we can identify dependent (child) line items
+  // that depend on a parent — hidden from the Full Kitchen Renovation scope preview.
+  const { data: dependencyData = [] } = useQuery({
+    queryKey: ['serviceDependencies'],
+    queryFn: () => base44.entities.ServiceDependency.list(null, 5000),
+    staleTime: 5 * 60 * 1000,
+  });
   // Build map: service_number (string) → line_item name
   const serviceNumberToLineItemName = useMemo(() => {
     const map = {};
@@ -293,6 +301,26 @@ export default function QuotePreview() {
     return map;
   }, [catalogData]);
 
+  // Set of service_numbers that are dependents (children) — they appear as
+  // `service_number` in a ServiceDependency record, meaning they require a parent.
+  const dependentServiceNumbers = useMemo(() => {
+    const set = new Set();
+    dependencyData.forEach(d => {
+      if (d.is_active !== false && d.service_number) set.add(String(d.service_number));
+    });
+    return set;
+  }, [dependencyData]);
+
+  // For Full Kitchen Renovation, returns true if a service line item is a dependent
+  // (child) that should be hidden from the scope preview. Resolves the service_number
+  // directly, falling back to the line-item-name → service-number map.
+  const isDependentService = (s) => {
+    if (quote?.renovation_type !== 'Full Kitchen Renovation') return false;
+    const sNum = s.service_number || lineItemNameToServiceNumber[s.line_item_name];
+    if (!sNum) return false;
+    return dependentServiceNumbers.has(String(sNum));
+  };
+
 
 
   // For merged quotes, use stored totals (condo charge is a sum of source quotes, not recalculable).
@@ -364,6 +392,7 @@ export default function QuotePreview() {
       .filter(s => {
         if (!s.line_item_name || s.line_item_name === 'Plumbing Minimum Labour Fee' || s.is_optional) return false;
         if (!s.category && !s.service_type && !s.is_custom) return false;
+        if (isDependentService(s)) return false;
         return true;
       })
       .sort((a, b) => {
@@ -658,6 +687,7 @@ export default function QuotePreview() {
     .filter(s => {
       if (!s.line_item_name || s.line_item_name === 'Plumbing Minimum Labour Fee' || s.is_optional) return false;
       if (!s.category && !s.service_type && !s.is_custom) return false;
+      if (isDependentService(s)) return false;
       return true;
       })
       .sort((a, b) => {
