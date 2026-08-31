@@ -1,0 +1,214 @@
+import React, { useMemo, useState, useEffect } from 'react';
+import { MapContainer, TileLayer, CircleMarker, Popup, Tooltip } from 'react-leaflet';
+import 'leaflet/dist/leaflet.css';
+import { Link } from 'react-router-dom';
+import { base44 } from '@/api/base44Client';
+import { Card } from '@/components/ui/card';
+import { MapPin, Loader2 } from 'lucide-react';
+
+const STATUS_COLORS = {
+  New: '#64748b',
+  Pending: '#6366f1',
+  Sent: '#3b82f6',
+  Sold: '#10b981',
+  'Sold Paid in Full': '#8b5cf6',
+  Merged: '#94a3b8',
+  Cancelled: '#ef4444',
+};
+
+const TYPE_HEX = {
+  site_visit: '#3b82f6',
+  job_start: '#10b981',
+  trade_start: '#14b8a6',
+  payment_due: '#8b5cf6',
+  payment_reprocess: '#f59e0b',
+  material_eta: '#f97316',
+  po_sent: '#64748b',
+  follow_up: '#6366f1',
+  delivery_date: '#06b6d4',
+  tentative_date: '#d946ef',
+};
+
+const STATUS_LEGEND = [
+  { label: 'New', color: STATUS_COLORS.New },
+  { label: 'Sent', color: STATUS_COLORS.Sent },
+  { label: 'Sold', color: STATUS_COLORS.Sold },
+  { label: 'Sold Paid in Full', color: STATUS_COLORS['Sold Paid in Full'] },
+];
+
+function normalizeAddress(a) {
+  return (a || '').toString().trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+export default function JobMap({ events, data, isLoading }) {
+  const [coords, setCoords] = useState({});
+  const [geocoding, setGeocoding] = useState(false);
+
+  const quoteMap = useMemo(() => Object.fromEntries((data?.quotes || []).map((q) => [q.id, q])), [data]);
+  const leadMap = useMemo(() => Object.fromEntries((data?.leads || []).map((l) => [l.id, l])), [data]);
+  const materialMap = useMemo(() => Object.fromEntries((data?.materials || []).map((m) => [m.id, m])), [data]);
+  const reportMap = useMemo(() => Object.fromEntries((data?.reports || []).map((r) => [r.id, r])), [data]);
+  const activityMap = useMemo(() => Object.fromEntries((data?.activities || []).map((a) => [a.id, a])), [data]);
+
+  const leadAddress = (l) => [l?.address, l?.city, l?.postal_code, l?.region].filter(Boolean).join(', ');
+  const quoteAddress = (q) => {
+    if (!q) return '';
+    if (q.customer_address) return q.customer_address;
+    if (q.lead_id) { const l = leadMap[q.lead_id]; if (l) return leadAddress(l); }
+    return '';
+  };
+  const addressFor = (e) => {
+    const m = e.meta || {};
+    if (m.kind === 'quote') return quoteAddress(quoteMap[m.id]);
+    if (m.kind === 'lead') return leadAddress(leadMap[m.id]);
+    if (m.kind === 'activity') { const a = activityMap[m.id]; const l = a && leadMap[a.lead_id]; return l ? leadAddress(l) : ''; }
+    if (m.kind === 'material') { const mat = materialMap[m.id]; const q = mat && quoteMap[mat.quote_id]; return quoteAddress(q); }
+    if (m.kind === 'report') { const r = reportMap[m.id]; const q = r && quoteMap[r.quote_id]; return quoteAddress(q); }
+    return '';
+  };
+
+  const groups = useMemo(() => {
+    const map = {};
+    for (const e of events || []) {
+      const a = addressFor(e);
+      if (!a) continue;
+      const k = normalizeAddress(a);
+      if (!k) continue;
+      (map[k] ||= { address: a, items: [] }).items.push(e);
+    }
+    return Object.values(map);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [events, quoteMap, leadMap, materialMap, reportMap, activityMap]);
+
+  const addressesKey = useMemo(() => groups.map((g) => g.address).join('\u0001'), [groups]);
+
+  useEffect(() => {
+    if (!groups.length) { setCoords({}); return; }
+    let cancelled = false;
+    (async () => {
+      setGeocoding(true);
+      try {
+        const res = await base44.functions.invoke('geocodeAddresses', { addresses: groups.map((g) => g.address) });
+        const map = {};
+        for (const r of res.data?.results || []) {
+          if (typeof r.lat === 'number' && typeof r.lng === 'number') {
+            map[normalizeAddress(r.address)] = { lat: r.lat, lng: r.lng };
+          }
+        }
+        if (!cancelled) setCoords(map);
+      } catch (err) {
+        console.error('geocode failed', err);
+      } finally {
+        if (!cancelled) setGeocoding(false);
+      }
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addressesKey]);
+
+  const pinColor = (group) => {
+    const qEv = group.items.find((e) => e.meta?.kind === 'quote');
+    if (qEv) {
+      const q = quoteMap[qEv.meta.id];
+      if (q?.status && STATUS_COLORS[q.status]) return STATUS_COLORS[q.status];
+    }
+    return TYPE_HEX[group.items[0].type] || '#64748b';
+  };
+
+  const pinned = groups.filter((g) => coords[normalizeAddress(g.address)]);
+
+  if (isLoading) {
+    return (
+      <Card className="p-4">
+        <div className="flex justify-center py-20">
+          <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
+        </div>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+          <MapPin className="w-3.5 h-3.5" /> {pinned.length} pinned · {groups.length} with address · {Math.max(groups.length - pinned.length, 0)} unresolved
+        </span>
+        {geocoding && (
+          <span className="inline-flex items-center gap-1.5">
+            <Loader2 className="w-3.5 h-3.5 animate-spin" /> resolving addresses…
+          </span>
+        )}
+        <span className="flex flex-wrap items-center gap-2 ml-auto">
+          {STATUS_LEGEND.map((s) => (
+            <span key={s.label} className="inline-flex items-center gap-1">
+              <span className="w-2.5 h-2.5 rounded-full" style={{ background: s.color }} /> {s.label}
+            </span>
+          ))}
+        </span>
+      </div>
+
+      <Card className="p-0 overflow-hidden">
+        <div style={{ height: '70vh' }}>
+          <MapContainer center={[43.6532, -79.3832]} zoom={6} scrollWheelZoom style={{ height: '100%', width: '100%' }}>
+            <TileLayer
+              attribution='&copy; OpenStreetMap contributors'
+              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            />
+            {pinned.map((g, i) => {
+              const c = coords[normalizeAddress(g.address)];
+              const color = pinColor(g);
+              const radius = Math.min(6 + g.items.length, 14);
+              const primary = g.items.find((e) => e.link) || g.items[0];
+              return (
+                <CircleMarker
+                  key={i}
+                  center={[c.lat, c.lng]}
+                  radius={radius}
+                  pathOptions={{ color, fillColor: color, fillOpacity: 0.85, weight: 2 }}
+                >
+                  <Tooltip direction="top" offset={[0, -6]}>
+                    {g.items.length} event{g.items.length !== 1 ? 's' : ''} · {g.address}
+                  </Tooltip>
+                  <Popup>
+                    <div className="min-w-[220px]">
+                      <div className="px-3 py-2 text-white text-xs font-semibold rounded-t" style={{ background: color }}>
+                        {g.address}
+                      </div>
+                      <div className="p-3 space-y-1.5 max-h-48 overflow-auto">
+                        {g.items.slice(0, 6).map((e, j) => (
+                          <div key={j} className="text-xs">
+                            <p className="font-medium leading-snug">{e.title}</p>
+                            <p className="text-muted-foreground">{e.subtitle || e.date}</p>
+                          </div>
+                        ))}
+                        {g.items.length > 6 && (
+                          <p className="text-xs text-muted-foreground">+{g.items.length - 6} more</p>
+                        )}
+                      </div>
+                      {primary?.link && (
+                        <div className="px-3 pb-3">
+                          <Link
+                            to={primary.link}
+                            className="inline-flex items-center justify-center w-full rounded-md bg-primary text-primary-foreground text-xs font-medium px-3 py-1.5 hover:bg-primary/90"
+                          >
+                            Open job
+                          </Link>
+                        </div>
+                      )}
+                    </div>
+                  </Popup>
+                </CircleMarker>
+              );
+            })}
+          </MapContainer>
+        </div>
+      </Card>
+
+      {groups.length === 0 && (
+        <p className="text-sm text-muted-foreground text-center py-6">
+          No events with an address in the current filter.
+        </p>
+      )}
+    </div>
+  );
+}

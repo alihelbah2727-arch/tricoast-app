@@ -1,0 +1,43 @@
+{
+  "name": "GeocodeCache",
+  "type": "object",
+  "description": "Cached geocode result for a normalized address, used by the geocodeAddresses backend function to avoid re-resolving the same address on every Master Calendar map view.",
+  "properties": {
+    "address_key": {
+      "type": "string",
+      "description": "Normalized address string (lowercased, whitespace-collapsed) used as the lookup key"
+    },
+    "lat": {
+      "type": "number",
+      "description": "Latitude"
+    },
+    "lng": {
+      "type": "number",
+      "description": "Longitude"
+    },
+    "source": {
+      "type": "string",
+      "description": "Geocoding provider that produced this result (e.g. nominatim)",
+      "default": "nominatim"
+    }
+  },
+  "required": [
+    "address_key",
+    "lat",
+    "lng"
+  ],
+  "rls": {
+    "create": true,
+    "read": true,
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

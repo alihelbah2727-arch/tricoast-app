@@ -18,6 +18,7 @@ import QuickAddDialog from '@/components/calendar/QuickAddDialog';
 import GanttChart from '@/components/scheduling/GanttChart';
 import GanttJobPicker from '@/components/scheduling/GanttJobPicker';
 import JobWbsTable from '@/components/scheduling/JobWbsTable';
+import JobMap from '@/components/scheduling/JobMap';
 import {
   startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval,
   format, isSameDay, isSameMonth, isToday, addMonths, subMonths,
@@ -442,8 +443,8 @@ export default function MasterCalendar() {
 
       {/* Top-level tab toggle */}
       <div className="inline-flex items-center rounded-md border border-border bg-card overflow-hidden text-xs">
-        {['calendar', 'gantt', 'wbs'].map(t => (
-          <button key={t} onClick={() => setTopTab(t)} className={`px-3 py-1.5 capitalize font-medium ${topTab === t ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/50'}`}>{t === 'gantt' ? 'Gantt' : t === 'wbs' ? 'WBS' : 'Calendar'}</button>
+        {['calendar', 'gantt', 'wbs', 'map'].map(t => (
+          <button key={t} onClick={() => setTopTab(t)} className={`px-3 py-1.5 capitalize font-medium ${topTab === t ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/50'}`}>{t === 'gantt' ? 'Gantt' : t === 'wbs' ? 'WBS' : t === 'map' ? 'Map' : 'Calendar'}</button>
         ))}
       </div>
 
@@ -501,11 +502,13 @@ export default function MasterCalendar() {
       <>
       {/* Toolbar: views + search + filters */}
       <div className="flex flex-wrap items-center gap-2">
+        {topTab === 'calendar' && (
         <div className="inline-flex items-center rounded-md border border-border bg-card overflow-hidden text-xs">
           {['month', 'week', 'day', 'list'].map(m => (
             <button key={m} onClick={() => setViewMode(m)} className={`px-3 py-1.5 capitalize font-medium ${viewMode === m ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/50'}`}>{m}</button>
           ))}
         </div>
+        )}
 
         <div className="relative">
           <div className="relative">
@@ -630,7 +633,9 @@ export default function MasterCalendar() {
         </div>
       )}
 
-      {viewMode === 'list' ? (
+      {topTab === 'map' ? (
+        <JobMap events={filteredEvents} data={data} isLoading={isLoading} />
+      ) : viewMode === 'list' ? (
         <Card className="p-4">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-semibold">{format(month, 'MMMM yyyy')} — forward agenda</h3>
