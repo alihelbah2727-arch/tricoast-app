@@ -1,18 +1,24 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Plus, ShieldCheck, Search } from 'lucide-react';
+import { Plus, ShieldCheck, Search, Info } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { useAllUsers } from '@/lib/useAllUsers';
 import { format } from 'date-fns';
 
 const WARRANTY_TYPES = ['Workmanship', 'Materials', 'Full'];
 const STATUSES = ['Active', 'Claimed', 'Expired', 'Void'];
+const CLAIM_CATEGORIES = ['Unassigned', 'Workmanship', 'Materials', 'Installation', 'Other'];
+const CLAIM_PRIORITIES = ['Low', 'Medium', 'High', 'Critical'];
+const CLASSIFICATIONS = ['Defective Material', 'Workmanship Issue', 'Installation Error', 'Scope Issue', 'Other'];
+const ORIG_ITEM_OPTIONS = ['N/A', 'Material', 'Fixture', 'Labour', 'Appliance', 'Other'];
 
 const STATUS_COLORS = {
   Active: 'bg-emerald-50 text-emerald-700',
@@ -36,6 +42,18 @@ const EMPTY_FORM = {
   claim_description: '',
   claim_date: '',
   resolved_by: '',
+  claim_title: '',
+  claim_number: '',
+  claim_category: 'Unassigned',
+  claim_priority: 'Low',
+  problem_description: '',
+  internal_comments: '',
+  service_coordinator: 'All',
+  classification: '',
+  added_cost: 0,
+  show_client: true,
+  orig_item_user: 'N/A',
+  follow_up_date: '',
 };
 
 export default function Warranties() {
@@ -45,11 +63,14 @@ export default function Warranties() {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const queryClient = useQueryClient();
+  const { data: allUsers = [] } = useAllUsers();
 
   const { data: warranties = [], isLoading } = useQuery({
     queryKey: ['warranties'],
     queryFn: () => base44.entities.Warranty.list('-created_date', 200),
   });
+
+  const coordinatorOptions = ['All', ...allUsers.map(u => u.full_name || u.email).filter(Boolean)];
 
   const saveMutation = useMutation({
     mutationFn: (data) => editing
@@ -74,8 +95,23 @@ export default function Warranties() {
       start_date: w.start_date || '', end_date: w.end_date || '', notes: w.notes || '',
       claim_description: w.claim_description || '', claim_date: w.claim_date || '',
       resolved_by: w.resolved_by || '',
+      claim_title: w.claim_title || '', claim_number: w.claim_number || '',
+      claim_category: w.claim_category || 'Unassigned', claim_priority: w.claim_priority || 'Low',
+      problem_description: w.problem_description || '', internal_comments: w.internal_comments || '',
+      service_coordinator: w.service_coordinator || 'All', classification: w.classification || '',
+      added_cost: w.added_cost ?? 0, show_client: w.show_client !== false,
+      orig_item_user: w.orig_item_user || 'N/A', follow_up_date: w.follow_up_date || '',
     });
     setShowForm(true);
+  };
+
+  const handleSave = () => {
+    const payload = { ...form };
+    if (!editing && !payload.claim_number) {
+      const seq = String(Date.now()).slice(-6);
+      payload.claim_number = `WC-${seq}`;
+    }
+    saveMutation.mutate(payload);
   };
 
   const filtered = warranties.filter(w => {
@@ -199,6 +235,95 @@ export default function Warranties() {
                 <Input value={form.customer_address} onChange={e => setForm(p => ({ ...p, customer_address: e.target.value }))} placeholder="Project address" />
               </div>
             </div>
+            {/* Claim Details */}
+            <div className="pt-2">
+              <div className="flex items-center gap-2 mb-1">
+                <h4 className="text-sm font-semibold">Claim Details</h4>
+                <div className="flex-1 border-t" />
+              </div>
+              <div className="space-y-3">
+                <div>
+                  <Label>Claim Title</Label>
+                  <Input value={form.claim_title} onChange={e => setForm(p => ({ ...p, claim_title: e.target.value }))} placeholder="Add claim title" />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label className="flex items-center gap-1">Claim # <Info className="w-3 h-3 text-muted-foreground" /></Label>
+                    <Input value={form.claim_number} disabled placeholder="(Auto assign)" className="bg-muted/40 text-muted-foreground" />
+                  </div>
+                  <div>
+                    <Label>Category</Label>
+                    <Select value={form.claim_category} onValueChange={v => setForm(p => ({ ...p, claim_category: v }))}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>{CLAIM_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label>Priority</Label>
+                    <Select value={form.claim_priority} onValueChange={v => setForm(p => ({ ...p, claim_priority: v }))}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>{CLAIM_PRIORITIES.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </div>
+                  <div />
+                  <div className="col-span-2">
+                    <Label>Problem Description</Label>
+                    <Textarea value={form.problem_description} onChange={e => setForm(p => ({ ...p, problem_description: e.target.value }))} placeholder="Describe the reported problem..." rows={3} />
+                  </div>
+                  <div className="col-span-2">
+                    <Label>Internal Comments</Label>
+                    <Textarea value={form.internal_comments} onChange={e => setForm(p => ({ ...p, internal_comments: e.target.value }))} placeholder="Internal notes (hidden from client unless Show client is on)..." rows={2} />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Assigned Information */}
+            <div className="pt-2">
+              <div className="flex items-center gap-2 mb-1">
+                <h4 className="text-sm font-semibold">Assigned information</h4>
+                <div className="flex-1 border-t" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label className="flex items-center gap-1">Service Coordinator <Info className="w-3 h-3 text-muted-foreground" /></Label>
+                  <Select value={form.service_coordinator} onValueChange={v => setForm(p => ({ ...p, service_coordinator: v }))}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>{coordinatorOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="flex items-center gap-1">Classification <span className="text-destructive">*</span> <Info className="w-3 h-3 text-muted-foreground" /></Label>
+                  <Select value={form.classification} onValueChange={v => setForm(p => ({ ...p, classification: v }))}>
+                    <SelectTrigger><SelectValue placeholder="Please Select one" /></SelectTrigger>
+                    <SelectContent>{CLASSIFICATIONS.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label>Added Cost</Label>
+                  <div className="relative">
+                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">$</span>
+                    <Input type="number" min="0" step="0.01" value={form.added_cost} onChange={e => setForm(p => ({ ...p, added_cost: parseFloat(e.target.value) || 0 }))} className="pl-6" />
+                  </div>
+                </div>
+                <div>
+                  <Label>Follow-up Date</Label>
+                  <Input type="date" value={form.follow_up_date} onChange={e => setForm(p => ({ ...p, follow_up_date: e.target.value }))} />
+                </div>
+                <div className="flex items-center gap-2 pt-1">
+                  <Checkbox id="show-client" checked={!!form.show_client} onCheckedChange={v => setForm(p => ({ ...p, show_client: !!v }))} />
+                  <Label htmlFor="show-client" className="cursor-pointer font-normal">Show client?</Label>
+                </div>
+                <div>
+                  <Label className="flex items-center gap-1">Orig. Item/User <Info className="w-3 h-3 text-muted-foreground" /></Label>
+                  <Select value={form.orig_item_user} onValueChange={v => setForm(p => ({ ...p, orig_item_user: v }))}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>{ORIG_ITEM_OPTIONS.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </div>
+
             <div>
               <Label>Notes</Label>
               <Textarea value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} placeholder="Additional warranty notes..." rows={2} />
@@ -222,7 +347,7 @@ export default function Warranties() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowForm(false)}>Cancel</Button>
-            <Button onClick={() => saveMutation.mutate(form)} disabled={!form.customer_name || saveMutation.isPending}>
+            <Button onClick={handleSave} disabled={!form.customer_name || !form.classification || saveMutation.isPending}>
               {editing ? 'Save Changes' : 'Create Warranty'}
             </Button>
           </DialogFooter>
