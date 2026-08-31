@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
+import OnboardingStepActionDialog from './OnboardingStepActionDialog';
 import {
   UserCheck, FileSignature, CreditCard, Receipt, ShieldCheck,
   BookOpen, Monitor, GraduationCap, CheckCircle2, Circle, Save,
@@ -104,6 +105,7 @@ export default function OnboardingTrackerPanel({ employee, onUpdated }) {
   const [checklist, setChecklist] = useState(employee?.onboarding_checklist || {});
   const [notes, setNotes] = useState(employee?.onboarding_notes || '');
   const [saving, setSaving] = useState(false);
+  const [actionStep, setActionStep] = useState(null);
 
   const steps = getStepsForEmployee(employee);
   const { done, total, pct } = getProgress(checklist, steps);
@@ -179,28 +181,46 @@ export default function OnboardingTrackerPanel({ employee, onUpdated }) {
               const Icon = step.icon;
               const checked = !!checklist[step.key];
               return (
-                <button
+                <div
                   key={step.key}
-                  onClick={() => toggle(step.key)}
-                  className={`w-full flex items-start gap-3 rounded-xl border p-3 text-left transition-all hover:shadow-sm ${
+                  className={`flex items-start gap-3 rounded-xl border p-3 transition-all hover:shadow-sm ${
                     checked
                       ? 'border-emerald-200 bg-emerald-50/60'
                       : 'border-border bg-card hover:bg-muted/40'
                   }`}
                 >
-                  <div className={`mt-0.5 shrink-0 ${checked ? 'text-emerald-600' : 'text-muted-foreground'}`}>
+                  <button
+                    type="button"
+                    onClick={() => toggle(step.key)}
+                    className={`mt-0.5 shrink-0 ${checked ? 'text-emerald-600' : 'text-muted-foreground'}`}
+                    title={checked ? 'Mark as not done' : 'Mark as done'}
+                  >
                     {checked ? <CheckCircle2 className="w-5 h-5" /> : <Circle className="w-5 h-5" />}
-                  </div>
-                  <div className="flex-1 min-w-0">
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => toggle(step.key)}
+                    className="flex-1 min-w-0 text-left"
+                  >
                     <p className={`text-sm font-medium ${checked ? 'text-emerald-800 line-through decoration-emerald-400' : 'text-foreground'}`}>
                       {step.label}
                     </p>
                     <p className="text-xs text-muted-foreground mt-0.5">{step.description}</p>
-                  </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActionStep(step)}
+                    title="Send onboarding email for this step"
+                    className={`shrink-0 mt-0.5 inline-flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-md border transition-colors ${
+                      checked ? 'border-emerald-200 text-emerald-700 hover:bg-emerald-100' : 'border-border text-primary hover:bg-primary/10'
+                    }`}
+                  >
+                    <Mail className="w-3.5 h-3.5" /> Action
+                  </button>
                   <div className={`shrink-0 mt-1 ${checked ? 'text-emerald-500' : 'text-muted/50'}`}>
                     <Icon className="w-4 h-4" />
                   </div>
-                </button>
+                </div>
               );
             })}
           </div>
@@ -222,6 +242,16 @@ export default function OnboardingTrackerPanel({ employee, onUpdated }) {
         <Save className="w-4 h-4" />
         {saving ? 'Saving...' : 'Save Progress'}
       </Button>
+
+      <OnboardingStepActionDialog
+        open={!!actionStep}
+        step={actionStep}
+        employee={employee}
+        onOpenChange={(o) => !o && setActionStep(null)}
+        onSent={() => {
+          if (actionStep) setChecklist(prev => ({ ...prev, [actionStep.key]: true }));
+        }}
+      />
     </div>
   );
 }
