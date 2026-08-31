@@ -11,6 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useAllUsers } from '@/lib/useAllUsers';
+import WarrantySourcePicker from '@/components/warranties/WarrantySourcePicker';
 import { format } from 'date-fns';
 
 const WARRANTY_TYPES = ['Workmanship', 'Materials', 'Full'];
@@ -42,6 +43,8 @@ const EMPTY_FORM = {
   claim_description: '',
   claim_date: '',
   resolved_by: '',
+  linked_quote_id: '',
+  linked_lead_id: '',
   claim_title: '',
   claim_number: '',
   claim_category: 'Unassigned',
@@ -95,6 +98,7 @@ export default function Warranties() {
       start_date: w.start_date || '', end_date: w.end_date || '', notes: w.notes || '',
       claim_description: w.claim_description || '', claim_date: w.claim_date || '',
       resolved_by: w.resolved_by || '',
+      linked_quote_id: w.linked_quote_id || '', linked_lead_id: w.linked_lead_id || '',
       claim_title: w.claim_title || '', claim_number: w.claim_number || '',
       claim_category: w.claim_category || 'Unassigned', claim_priority: w.claim_priority || 'Low',
       problem_description: w.problem_description || '', internal_comments: w.internal_comments || '',
@@ -192,9 +196,16 @@ export default function Warranties() {
                 <Label>Customer Name *</Label>
                 <Input value={form.customer_name} onChange={e => setForm(p => ({ ...p, customer_name: e.target.value }))} placeholder="Customer full name" />
               </div>
+              <div className="col-span-2">
+                <Label>Attach to Quote / Lead</Label>
+                <WarrantySourcePicker
+                  value={form.linked_quote_id ? `Quote ${form.quote_number}` : form.linked_lead_id ? 'Lead attached' : ''}
+                  onSelect={(payload) => setForm(p => ({ ...p, ...payload }))}
+                />
+              </div>
               <div>
                 <Label>Quote Number</Label>
-                <Input value={form.quote_number} onChange={e => setForm(p => ({ ...p, quote_number: e.target.value }))} placeholder="e.g. Q-12345" />
+                <Input value={form.quote_number} onChange={e => setForm(p => ({ ...p, quote_number: e.target.value }))} placeholder="Auto-filled from quote, or type manually" />
               </div>
               <div>
                 <Label>Renovation Type</Label>

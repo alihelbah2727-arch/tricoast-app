@@ -10,6 +10,14 @@
       "type": "string",
       "description": "Associated quote number"
     },
+    "linked_quote_id": {
+      "type": "string",
+      "description": "ID of the linked Quote record (when the warranty is attached to a quote)"
+    },
+    "linked_lead_id": {
+      "type": "string",
+      "description": "ID of the linked Lead record (when the warranty is attached to a lead)"
+    },
     "customer_address": {
       "type": "string",
       "description": "Project address"
