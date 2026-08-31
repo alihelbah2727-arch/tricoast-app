@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
-import { MapContainer, TileLayer, CircleMarker, Popup, Tooltip } from 'react-leaflet';
+import { MapContainer, TileLayer, CircleMarker, Popup, Tooltip, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
@@ -38,6 +38,22 @@ const STATUS_LEGEND = [
 
 function normalizeAddress(a) {
   return (a || '').toString().trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function FitBounds({ points, pointsKey }) {
+  const map = useMap();
+  useEffect(() => {
+    if (!points.length) return;
+    if (points.length === 1) { map.setView(points[0], 13); return; }
+    const lats = points.map((p) => p[0]);
+    const lngs = points.map((p) => p[1]);
+    map.fitBounds(
+      [[Math.min(...lats), Math.min(...lngs)], [Math.max(...lats), Math.max(...lngs)]],
+      { padding: [40, 40] },
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pointsKey]);
+  return null;
 }
 
 export default function JobMap({ events, data, isLoading }) {
@@ -115,7 +131,21 @@ export default function JobMap({ events, data, isLoading }) {
     return TYPE_HEX[group.items[0].type] || '#64748b';
   };
 
+  const recordFor = (e) => {
+    const m = e.meta || {};
+    if (m.kind === 'quote') { const q = quoteMap[m.id]; return { status: q?.status, repName: q?.sales_rep_name }; }
+    if (m.kind === 'lead') { const l = leadMap[m.id]; return { status: l?.status, repName: l?.assigned_to_name }; }
+    if (m.kind === 'activity') { const a = activityMap[m.id]; const l = a && leadMap[a.lead_id]; return { status: l?.status, repName: l?.assigned_to_name }; }
+    if (m.kind === 'material') { const q = quoteMap[materialMap[m.id]?.quote_id]; return { status: q?.status, repName: q?.sales_rep_name }; }
+    if (m.kind === 'report') { const q = quoteMap[reportMap[m.id]?.quote_id]; return { status: q?.status, repName: q?.sales_rep_name }; }
+    return {};
+  };
+
   const pinned = groups.filter((g) => coords[normalizeAddress(g.address)]);
+  const fitPoints = pinned
+    .map((g) => { const c = coords[normalizeAddress(g.address)]; return c ? [c.lat, c.lng] : null; })
+    .filter(Boolean);
+  const pointsKey = fitPoints.map((p) => `${p[0]},${p[1]}`).join('|');
 
   if (isLoading) {
     return (
@@ -154,6 +184,7 @@ export default function JobMap({ events, data, isLoading }) {
               attribution='&copy; OpenStreetMap contributors'
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
+            <FitBounds points={fitPoints} pointsKey={pointsKey} />
             {pinned.map((g, i) => {
               const c = coords[normalizeAddress(g.address)];
               const color = pinColor(g);
@@ -174,13 +205,29 @@ export default function JobMap({ events, data, isLoading }) {
                       <div className="px-3 py-2 text-white text-xs font-semibold rounded-t" style={{ background: color }}>
                         {g.address}
                       </div>
-                      <div className="p-3 space-y-1.5 max-h-48 overflow-auto">
-                        {g.items.slice(0, 6).map((e, j) => (
-                          <div key={j} className="text-xs">
-                            <p className="font-medium leading-snug">{e.title}</p>
-                            <p className="text-muted-foreground">{e.subtitle || e.date}</p>
-                          </div>
-                        ))}
+                      <div className="p-3 space-y-1.5 max-h-56 overflow-auto">
+                        {g.items.slice(0, 6).map((e, j) => {
+                          const rec = recordFor(e);
+                          const tColor = TYPE_HEX[e.type] || '#64748b';
+                          const badge = rec.status ? (STATUS_COLORS[rec.status] || '#94a3b8') : null;
+                          return (
+                            <div key={j} className="text-xs border-b border-border/60 last:border-0 pb-1.5 last:pb-0 mb-1.5 last:mb-0">
+                              <div className="flex items-start gap-1.5">
+                                <span className="w-2 h-2 rounded-full shrink-0 mt-1" style={{ background: tColor }} />
+                                <span className="font-medium leading-snug flex-1">{e.title}</span>
+                                {badge && (
+                                  <span className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-semibold text-white" style={{ background: badge }}>
+                                    {rec.status}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-muted-foreground mt-0.5 ml-3.5">{e.subtitle || e.date}</div>
+                              {rec.repName && (
+                                <div className="text-muted-foreground ml-3.5">Rep: {rec.repName}</div>
+                              )}
+                            </div>
+                          );
+                        })}
                         {g.items.length > 6 && (
                           <p className="text-xs text-muted-foreground">+{g.items.length - 6} more</p>
                         )}
