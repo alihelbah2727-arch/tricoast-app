@@ -113,11 +113,16 @@ export default function Layout() {
   }, []);
 
   const isUser = !isAdmin && !isScheduling && !isPOOrderer && !isContractor && !isSubcontractor && !isFinance && !isProjectManager && !isDataAdmin;
+  const isConsultant = isUser && !isSalesManager;
 
   const filterItem = (item) => {
     if (!item) return false;
-    if (item.masterCalendar && isUser) return false;
-    if (item.masterCalendar) return true;
+    if (item.masterCalendar) {
+      if (isContractor || isSubcontractor) return false;
+      if (isConsultant) return true;
+      if (isUser) return false;
+      return true;
+    }
     if (item.adminOnly && !isAdmin) return false;
     if (item.hideFromAdmin && isAdmin) return false;
     if (item.hideFromContractor && (isContractor || isSubcontractor)) return false;

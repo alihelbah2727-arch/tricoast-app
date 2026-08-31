@@ -25,7 +25,7 @@ import {
   addWeeks, subWeeks, addDays, subDays
 } from 'date-fns';
 
-const ALLOWED_ROLES = ['admin', 'sales_manager', 'finance', 'scheduling', 'po_orderer', 'project_manager', 'data_admin', 'contractor', 'subcontractor'];
+const ALLOWED_ROLES = ['admin', 'sales_manager', 'finance', 'scheduling', 'po_orderer', 'project_manager', 'data_admin', 'contractor', 'subcontractor', 'user'];
 
 const EVENT_TYPES = {
   site_visit:        { label: 'Site Visit',        dot: 'bg-blue-500',    chip: 'bg-blue-50 text-blue-700',    icon: Clock },
@@ -113,7 +113,17 @@ export default function MasterCalendar() {
       [...soldActive, ...soldPaid, ...recentQuotes].forEach(q => {
         if (!seen.has(q.id)) { seen.add(q.id); quotes.push(q); }
       });
-      return { leads, quotes, reports, materials, activities };
+      // Consultants (role 'user') already receive only their own leads/quotes via RLS,
+      // but QuoteReport and MaterialLineItem are open-read — scope them to the
+      // consultant's own quotes so the calendar shows only their records.
+      let scopedReports = reports;
+      let scopedMaterials = materials;
+      if (role === 'user') {
+        const qids = new Set(quotes.map(q => q.id));
+        scopedReports = reports.filter(r => qids.has(r.quote_id));
+        scopedMaterials = materials.filter(m => qids.has(m.quote_id));
+      }
+      return { leads, quotes, reports: scopedReports, materials: scopedMaterials, activities };
     },
     enabled: !!role && ALLOWED_ROLES.includes(role),
   });
@@ -439,7 +449,7 @@ export default function MasterCalendar() {
         <AlertCircle className="w-10 h-10 text-amber-500 mb-3" />
         <h2 className="text-lg font-semibold">Access restricted</h2>
         <p className="text-sm text-muted-foreground max-w-sm">
-          The shared calendar is available to all team roles except sales consultants.
+          Your role doesn't have access to the shared calendar.
         </p>
       </div>
     );
