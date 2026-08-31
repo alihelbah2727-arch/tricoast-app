@@ -3,10 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { addDays, format, parseISO, startOfDay, differenceInDays, addWeeks, subWeeks, isToday } from 'date-fns';
-import { ChevronLeft, ChevronRight, ExternalLink, Search, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ExternalLink, Search, X, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import GanttTradeBars, { TRADE_COLORS } from './GanttTradeBars';
+import GanttAddTaskDialog from './GanttAddTaskDialog';
 import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
 import { isBlockedDate } from '@/lib/canadianHolidays';
 import { useAuth } from '@/lib/AuthContext';
@@ -90,6 +91,7 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
   const navigate = useNavigate();
   const { user } = useAuth();
   const canEdit = user?.role === 'admin' || user?.role === 'scheduling' || user?.role === 'project_manager';
+  const [addTaskQuote, setAddTaskQuote] = useState(null);
   const [windowStart, setWindowStart] = useState(() => {
     // Anchor to the earliest trade start date among all quotes, or 1 week ago
     let earliest = null;
@@ -414,6 +416,11 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
                   {quote.renovation_type && (
                     <span className="text-[10px] text-muted-foreground truncate">{quote.renovation_type}</span>
                   )}
+                  {canEdit && (
+                    <Button variant="outline" size="sm" className="h-6 mt-1 text-[11px] gap-1 w-fit" onClick={() => setAddTaskQuote(quote)}>
+                      <Plus className="w-3 h-3" /> Add task
+                    </Button>
+                  )}
                 </div>
 
                 {/* Gantt bars area */}
@@ -454,6 +461,14 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
             ))}
           </div>
         </div>
+
+        {addTaskQuote && (
+          <GanttAddTaskDialog
+            quote={addTaskQuote}
+            nextSequence={(() => { const ts = tasksByQuote[addTaskQuote.id] || []; return ts.length ? Math.max(...ts.map(t => t.sequence || 0)) + 1 : 0; })()}
+            onClose={() => setAddTaskQuote(null)}
+          />
+        )}
       </div>
     </div>
   );
