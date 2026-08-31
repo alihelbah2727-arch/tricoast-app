@@ -2,7 +2,8 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useNavigationGuard } from '@/lib/NavigationGuardContext';
-import {   LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, CalendarDays, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, Webhook, UserX, Sun, Moon, Workflow } from 'lucide-react';
+import {   LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, CalendarDays, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, Webhook, UserX, Sun, Moon,   Workflow, MessageSquare } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import NotificationBell from '@/components/NotificationBell';
 import WhatsNewPopover from '@/components/WhatsNewPopover';
@@ -20,6 +21,7 @@ import { useTheme } from '@/lib/useTheme';
 // Nav groups definition — each group can be a direct link or a dropdown
 const NAV_GROUPS = [
   { type: 'link', path: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { type: 'link', path: '/messages', label: 'Messages', icon: MessageSquare },
   { type: 'link', path: '/master-calendar', label: 'Calendar', icon: CalendarDays, masterCalendar: true },
   { type: 'link', path: '/sales', label: 'Sales', icon: UserCheck },
   {
@@ -74,6 +76,19 @@ export default function Layout() {
   const [userEmail, setUserEmail] = useState('');
   const dropdownRefs = useRef({});
   const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
+
+  // Unread mentions + comments — drives the Messages nav link badge.
+  const { data: messagesUnread = [] } = useQuery({
+    queryKey: ['messages-unread-count', userEmail],
+    queryFn: () => base44.entities.Notification.filter(
+      { user_email: userEmail, read: false, type: { $in: ['mention', 'comment'] } },
+      '-created_date',
+      50
+    ),
+    enabled: !!userEmail,
+    staleTime: 30000,
+    refetchInterval: 60000,
+  });
 
   // Guarded navigation — checks if any page has registered an unsaved-changes guard
   const guardedNavigate = (path) => {
@@ -135,13 +150,13 @@ export default function Layout() {
     if (item.hideFromSalesRep && isUser) return false;
     if (item.hideFromNonSalesAndAdmin && !isUser && !isAdmin && !isSalesManager) return false;
     if (item.adminOrEstimator && isUser && !isSalesManager && !isScheduling) return false;
-    if (isPOOrderer && item.path && !['/', '/purchasing', '/material-orders', '/materials-status', '/subcontractors', '/vendors', '/rough-materials-advisor', '/profile', '/support'].includes(item.path)) return false;
-    if (isScheduling && item.path && !['/', '/operations', '/scheduling', '/approvals', '/contractor-report', '/sales-reps', '/material-orders', '/customers', '/materials-status', '/profile', '/support', '/email-logs', '/quotes'].includes(item.path)) return false;
-    if ((isContractor || isSubcontractor) && item.path && !['/contractor-dashboard', '/profile', '/support'].includes(item.path)) return false;
-    if (isFinance && item.path && !['/', '/finance', '/contractor-report', '/subcontractors', '/vendors', '/operations', '/profile', '/reporting', '/support', '/payment-summary', '/payment-alerts', '/payment-holds', '/signed-contracts', '/overdue-payments', '/subcontractor-payments', '/invoice-reconciliation', '/receipts', '/po-tracking', '/email-logs', '/system-docs', '/hr'].includes(item.path)) return false;
-    if (isDataAdmin && item.path && !['/subcontractors', '/vendors', '/leads', '/customers', '/hr', '/profile', '/operations', '/support', '/rough-materials-advisor', '/quote-engagement', '/scheduling', '/lead-automation', '/'].includes(item.path)) return false;
-    if (isSalesManager && item.path && !['/sales', '/leads', '/customers', '/quotes', '/quote-engagement', '/sales-reps', '/sales-manager', '/approvals', '/profile', '/support', '/email-logs', '/'].includes(item.path)) return false;
-    if (isUser && !isSalesManager && !isContractor && !isSubcontractor && item.path && !['/', '/sales', '/leads', '/customers', '/quotes', '/profile', '/support', '/email-logs'].includes(item.path)) return false;
+    if (isPOOrderer && item.path && !['/', '/messages', '/purchasing', '/material-orders', '/materials-status', '/subcontractors', '/vendors', '/rough-materials-advisor', '/profile', '/support'].includes(item.path)) return false;
+    if (isScheduling && item.path && !['/', '/messages', '/operations', '/scheduling', '/approvals', '/contractor-report', '/sales-reps', '/material-orders', '/customers', '/materials-status', '/profile', '/support', '/email-logs', '/quotes'].includes(item.path)) return false;
+    if ((isContractor || isSubcontractor) && item.path && !['/contractor-dashboard', '/messages', '/profile', '/support'].includes(item.path)) return false;
+    if (isFinance && item.path && !['/', '/messages', '/finance', '/contractor-report', '/subcontractors', '/vendors', '/operations', '/profile', '/reporting', '/support', '/payment-summary', '/payment-alerts', '/payment-holds', '/signed-contracts', '/overdue-payments', '/subcontractor-payments', '/invoice-reconciliation', '/receipts', '/po-tracking', '/email-logs', '/system-docs', '/hr'].includes(item.path)) return false;
+    if (isDataAdmin && item.path && !['/subcontractors', '/vendors', '/leads', '/customers', '/hr', '/profile', '/operations', '/support', '/rough-materials-advisor', '/quote-engagement', '/scheduling', '/lead-automation', '/messages', '/'].includes(item.path)) return false;
+    if (isSalesManager && item.path && !['/sales', '/leads', '/customers', '/quotes', '/quote-engagement', '/sales-reps', '/sales-manager', '/approvals', '/profile', '/support', '/email-logs', '/messages', '/'].includes(item.path)) return false;
+    if (isUser && !isSalesManager && !isContractor && !isSubcontractor && item.path && !['/', '/sales', '/leads', '/customers', '/quotes', '/messages', '/profile', '/support', '/email-logs'].includes(item.path)) return false;
     return true;
   };
 
@@ -209,6 +224,11 @@ export default function Layout() {
                   >
                     <group.icon className="w-4 h-4 shrink-0" />
                     {group.label}
+                    {group.path === '/messages' && messagesUnread.length > 0 && (
+                      <span className="ml-1 inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold leading-none">
+                        {messagesUnread.length}
+                      </span>
+                    )}
                   </NavLink>
                 );
               }
@@ -313,6 +333,11 @@ export default function Layout() {
                   >
                     <group.icon className="w-4 h-4" />
                     {group.label}
+                    {group.path === '/messages' && messagesUnread.length > 0 && (
+                      <span className="ml-auto inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold leading-none">
+                        {messagesUnread.length}
+                      </span>
+                    )}
                   </NavLink>
                 ) : (
                   <div key={group.label}>

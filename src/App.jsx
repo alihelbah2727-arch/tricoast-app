@@ -97,7 +97,7 @@ const AgentLearning = lazy(() => import('@/pages/AgentLearning'));
 const VocResponse = lazy(() => import('@/pages/VocResponse'));
 const SystemWireframe = lazy(() => import('@/pages/SystemWireframe'));
 const HDIntegrationDashboard = lazy(() => import('@/pages/HDIntegrationDashboard'));
-const Mentions = lazy(() => import('@/pages/Mentions'));
+const Messages = lazy(() => import('@/pages/Messages'));
 
 function PageLoader() {
   return (
@@ -191,7 +191,8 @@ const AuthenticatedApp = () => {
         <Route path="/system-wireframe" element={<SystemWireframe />} />
         <Route path="/lead-automation" element={<LeadAutomation />} />
         <Route path="/master-calendar" element={<MasterCalendar />} />
-        <Route path="/mentions" element={<Mentions />} />
+        <Route path="/messages" element={<Messages />} />
+        <Route path="/mentions" element={<Navigate to="/messages" replace />} />
       </Route>
       </Route>{/* end ProtectedRoute */}
       <Route path="/customer-portal" element={<CustomerPortal />} />

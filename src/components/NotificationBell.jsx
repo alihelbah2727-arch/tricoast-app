@@ -61,7 +61,6 @@ const playChime = () => {
 export default function NotificationBell({ userEmail }) {
   const [notifications, setNotifications] = useState([]);
   const [open, setOpen] = useState(false);
-  const [filter, setFilter] = useState('all');
   const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
   const [pushPermission, setPushPermission] = useState(
     typeof Notification !== 'undefined' ? Notification.permission : 'denied'
@@ -75,14 +74,9 @@ export default function NotificationBell({ userEmail }) {
   const initializedRef = useRef(false);
   const navigate = useNavigate();
 
-  const unread = notifications.filter(n => !n.read);
-  const filtered = filter === 'mentions'
-    ? notifications.filter(n => n.type === 'mention')
-    : filter === 'comments'
-    ? notifications.filter(n => n.type === 'comment')
-    : filter === 'alerts'
-    ? notifications.filter(n => n.type !== 'mention' && n.type !== 'comment')
-    : notifications;
+  // Bell is alerts-only — mentions & comments live on the Messages page.
+  const alerts = notifications.filter(n => n.type !== 'mention' && n.type !== 'comment');
+  const unread = alerts.filter(n => !n.read);
 
   const onNewHighPriority = useCallback((items) => {
     if (!items || items.length === 0) return;
@@ -183,10 +177,9 @@ export default function NotificationBell({ userEmail }) {
 
     if (next && unread.length > 0) {
       for (const n of unread) {
-        if (n.type === 'mention') continue; // keep mentions unread until opened from the Mentions page
         await base44.entities.Notification.update(n.id, { read: true });
       }
-      setNotifications(prev => prev.map(n => ({ ...n, read: n.type === 'mention' ? n.read : true })));
+      setNotifications(prev => prev.map(n => ({ ...n, read: n.type === 'mention' || n.type === 'comment' ? n.read : true })));
     }
   };
 
@@ -209,9 +202,9 @@ export default function NotificationBell({ userEmail }) {
   };
 
   const handleClear = async () => {
-    if (notifications.length === 0) return;
-    await base44.entities.Notification.deleteMany({ user_email: userEmail });
-    setNotifications([]);
+    if (alerts.length === 0) return;
+    await base44.entities.Notification.deleteMany({ user_email: userEmail, type: { $nin: ['mention', 'comment'] } });
+    setNotifications(prev => prev.filter(n => n.type === 'mention' || n.type === 'comment'));
   };
 
   const handleClick = (n) => {
@@ -290,40 +283,13 @@ export default function NotificationBell({ userEmail }) {
             </div>
           </div>
 
-          <div className="flex border-b border-gray-100 bg-gray-50">
-            {[
-              { key: 'all', label: 'All' },
-              { key: 'mentions', label: 'Mentions' },
-              { key: 'comments', label: 'Comments' },
-              { key: 'alerts', label: 'Alerts' },
-            ].map(t => {
-              const active = filter === t.key;
-              const count = t.key === 'mentions'
-                ? notifications.filter(n => n.type === 'mention' && !n.read).length
-                : t.key === 'comments'
-                ? notifications.filter(n => n.type === 'comment' && !n.read).length
-                : t.key === 'alerts'
-                ? notifications.filter(n => n.type !== 'mention' && n.type !== 'comment' && !n.read).length
-                : unread.length;
-              return (
-                <button
-                  key={t.key}
-                  onClick={() => setFilter(t.key)}
-                  className={`flex-1 px-3 py-2 text-xs font-medium border-b-2 transition-colors ${active ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:text-gray-800'}`}
-                >
-                  {t.label}{count > 0 && <span className="ml-1 text-[10px]">({count})</span>}
-                </button>
-              );
-            })}
-          </div>
-
           <div className="max-h-72 overflow-y-auto bg-white">
-            {filtered.length === 0 ? (
+            {alerts.length === 0 ? (
               <div className="px-4 py-6 text-center text-sm text-gray-400">
-                {filter === 'mentions' ? 'No mentions yet' : filter === 'comments' ? 'No new comments' : filter === 'alerts' ? 'No alerts' : 'No notifications yet'}
+                No alerts yet
               </div>
             ) : (
-              filtered.map(n => {
+              alerts.map(n => {
                 const urgent = isHighPriority(n.type) && !n.read;
                 return (
                   <button
@@ -352,8 +318,8 @@ export default function NotificationBell({ userEmail }) {
             )}
           </div>
 
-          <button onClick={() => { setOpen(false); navigate('/mentions'); }} className="block w-full px-4 py-2.5 text-center text-xs font-medium text-primary border-t border-gray-100 hover:bg-primary/5 transition-colors">
-            View all mentions
+          <button onClick={() => { setOpen(false); navigate('/messages'); }} className="block w-full px-4 py-2.5 text-center text-xs font-medium text-primary border-t border-gray-100 hover:bg-primary/5 transition-colors">
+            View all messages
           </button>
         </div>,
         document.body
