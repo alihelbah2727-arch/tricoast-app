@@ -56,6 +56,156 @@ function FitBounds({ points, pointsKey }) {
   return null;
 }
 
+function badgeColor(status) {
+  return status ? (STATUS_COLORS[status] || '#94a3b8') : null;
+}
+
+function GroupPopup({ g }) {
+  return (
+    <div className="min-w-[220px]">
+      <div className="px-3 py-2 text-white text-xs font-semibold rounded-t" style={{ background: g.color }}>
+        {g.address}
+      </div>
+      <div className="p-3 space-y-1.5 max-h-56 overflow-auto">
+        {g.items.slice(0, 6).map((it, j) => {
+          const badge = badgeColor(it.status);
+          return (
+            <div key={j} className="text-xs border-b border-border/60 last:border-0 pb-1.5 last:pb-0 mb-1.5 last:mb-0">
+              <div className="flex items-start gap-1.5">
+                <span className="w-2 h-2 rounded-full shrink-0 mt-1" style={{ background: it.tColor }} />
+                <span className="font-medium leading-snug flex-1">{it.title}</span>
+                {badge && (
+                  <span className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-semibold text-white" style={{ background: badge }}>
+                    {it.status}
+                  </span>
+                )}
+              </div>
+              <div className="text-muted-foreground mt-0.5 ml-3.5">{it.subtitle || it.date}</div>
+              {it.repName && <div className="text-muted-foreground ml-3.5">Rep: {it.repName}</div>}
+            </div>
+          );
+        })}
+        {g.items.length > 6 && <p className="text-xs text-muted-foreground">+{g.items.length - 6} more</p>}
+      </div>
+      {g.primaryLink && (
+        <div className="px-3 pb-3">
+          <Link to={g.primaryLink} className="inline-flex items-center justify-center w-full rounded-md bg-primary text-primary-foreground text-xs font-medium px-3 py-1.5 hover:bg-primary/90">
+            Open job
+          </Link>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function dominantColor(members) {
+  const counts = {};
+  for (const m of members) counts[m.color] = (counts[m.color] || 0) + 1;
+  return Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
+}
+
+function ClusterPopup({ members }) {
+  const color = dominantColor(members);
+  return (
+    <div className="min-w-[240px]">
+      <div className="px-3 py-2 text-white text-xs font-semibold rounded-t" style={{ background: color }}>
+        {members.length} nearby jobs
+      </div>
+      <div className="p-3 space-y-1.5 max-h-60 overflow-auto">
+        {members.slice(0, 8).map((g, j) => {
+          const badge = badgeColor(g.items[0]?.status);
+          const row = (
+            <div className="text-xs flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full shrink-0" style={{ background: g.color }} />
+              <span className="font-medium flex-1 truncate">{g.address}</span>
+              {g.items.length > 1 && <span className="text-muted-foreground shrink-0">{g.items.length}</span>}
+              {badge && (
+                <span className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-semibold text-white" style={{ background: badge }}>
+                  {g.items[0].status}
+                </span>
+              )}
+            </div>
+          );
+          return g.primaryLink ? (
+            <Link key={j} to={g.primaryLink} className="block -mx-1 px-1 rounded hover:bg-muted/40">{row}</Link>
+          ) : (
+            <div key={j}>{row}</div>
+          );
+        })}
+        {members.length > 8 && <p className="text-xs text-muted-foreground">+{members.length - 8} more</p>}
+      </div>
+    </div>
+  );
+}
+
+// Zoom-aware clustering: pins within ~46px on screen merge into one circle that
+// splits apart as you zoom in. Recomputes on map move/zoom.
+function PinClusters({ pinned }) {
+  const map = useMap();
+  const [clusters, setClusters] = useState([]);
+  useEffect(() => {
+    const R = 46;
+    const compute = () => {
+      if (!pinned.length) { setClusters([]); return; }
+      const pts = pinned.map((g) => ({ g, px: map.latLngToContainerPoint([g.coord.lat, g.coord.lng]) }));
+      const used = new Array(pts.length).fill(false);
+      const out = [];
+      for (let i = 0; i < pts.length; i++) {
+        if (used[i]) continue;
+        used[i] = true;
+        const members = [pts[i].g];
+        let sx = pts[i].px.x;
+        let sy = pts[i].px.y;
+        for (let j = i + 1; j < pts.length; j++) {
+          if (used[j]) continue;
+          const dx = pts[j].px.x - pts[i].px.x;
+          const dy = pts[j].px.y - pts[i].px.y;
+          if (dx * dx + dy * dy <= R * R) {
+            used[j] = true;
+            members.push(pts[j].g);
+            sx += pts[j].px.x;
+            sy += pts[j].px.y;
+          }
+        }
+        out.push({ members, center: map.containerPointToLatLng([sx / members.length, sy / members.length]) });
+      }
+      setClusters(out);
+    };
+    compute();
+    map.on('moveend zoomend', compute);
+    return () => { map.off('moveend zoomend', compute); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pinned, map]);
+
+  return (
+    <>
+      {clusters.map((cl, i) => {
+        const single = cl.members.length === 1;
+        const g = cl.members[0];
+        const color = single ? g.color : dominantColor(cl.members);
+        const radius = single ? Math.min(6 + g.items.length, 14) : Math.min(8 + cl.members.length, 20);
+        return (
+          <CircleMarker
+            key={i}
+            center={cl.center}
+            radius={radius}
+            pathOptions={{ color, fillColor: color, fillOpacity: single ? 0.85 : 0.7, weight: 2 }}
+          >
+            <Tooltip direction="top" offset={[0, -6]}>
+              {single
+                ? `${g.items.length} event${g.items.length !== 1 ? 's' : ''} · ${g.address}`
+                : `${cl.members.length} nearby jobs`}
+            </Tooltip>
+            <Popup>
+              {single ? <GroupPopup g={g} /> : <ClusterPopup members={cl.members} />}
+            </Popup>
+          </CircleMarker>
+        );
+      })}
+    </>
+  );
+}
+
 export default function JobMap({ events, data, isLoading }) {
   const [coords, setCoords] = useState({});
   const [geocoding, setGeocoding] = useState(false);
@@ -149,10 +299,26 @@ export default function JobMap({ events, data, isLoading }) {
     return {};
   };
 
-  const pinned = groups.filter((g) => coords[normalizeAddress(g.address)]);
-  const fitPoints = pinned
-    .map((g) => { const c = coords[normalizeAddress(g.address)]; return c ? [c.lat, c.lng] : null; })
-    .filter(Boolean);
+  const pinned = groups
+    .filter((g) => coords[normalizeAddress(g.address)])
+    .map((g) => {
+      const coord = coords[normalizeAddress(g.address)];
+      const items = g.items.map((e) => {
+        const rec = recordFor(e);
+        return {
+          title: e.title,
+          subtitle: e.subtitle,
+          date: e.date,
+          link: e.link,
+          status: rec.status,
+          repName: rec.repName,
+          tColor: TYPE_HEX[e.type] || '#64748b',
+        };
+      });
+      const primaryLink = (g.items.find((e) => e.link) || g.items[0])?.link;
+      return { address: g.address, coord, color: pinColor(g), primaryLink, items };
+    });
+  const fitPoints = pinned.map((g) => [g.coord.lat, g.coord.lng]);
   const pointsKey = fitPoints.map((p) => `${p[0]},${p[1]}`).join('|');
 
   if (isLoading) {
@@ -193,68 +359,7 @@ export default function JobMap({ events, data, isLoading }) {
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
             <FitBounds points={fitPoints} pointsKey={pointsKey} />
-            {pinned.map((g, i) => {
-              const c = coords[normalizeAddress(g.address)];
-              const color = pinColor(g);
-              const radius = Math.min(6 + g.items.length, 14);
-              const primary = g.items.find((e) => e.link) || g.items[0];
-              return (
-                <CircleMarker
-                  key={i}
-                  center={[c.lat, c.lng]}
-                  radius={radius}
-                  pathOptions={{ color, fillColor: color, fillOpacity: 0.85, weight: 2 }}
-                >
-                  <Tooltip direction="top" offset={[0, -6]}>
-                    {g.items.length} event{g.items.length !== 1 ? 's' : ''} · {g.address}
-                  </Tooltip>
-                  <Popup>
-                    <div className="min-w-[220px]">
-                      <div className="px-3 py-2 text-white text-xs font-semibold rounded-t" style={{ background: color }}>
-                        {g.address}
-                      </div>
-                      <div className="p-3 space-y-1.5 max-h-56 overflow-auto">
-                        {g.items.slice(0, 6).map((e, j) => {
-                          const rec = recordFor(e);
-                          const tColor = TYPE_HEX[e.type] || '#64748b';
-                          const badge = rec.status ? (STATUS_COLORS[rec.status] || '#94a3b8') : null;
-                          return (
-                            <div key={j} className="text-xs border-b border-border/60 last:border-0 pb-1.5 last:pb-0 mb-1.5 last:mb-0">
-                              <div className="flex items-start gap-1.5">
-                                <span className="w-2 h-2 rounded-full shrink-0 mt-1" style={{ background: tColor }} />
-                                <span className="font-medium leading-snug flex-1">{e.title}</span>
-                                {badge && (
-                                  <span className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-semibold text-white" style={{ background: badge }}>
-                                    {rec.status}
-                                  </span>
-                                )}
-                              </div>
-                              <div className="text-muted-foreground mt-0.5 ml-3.5">{e.subtitle || e.date}</div>
-                              {rec.repName && (
-                                <div className="text-muted-foreground ml-3.5">Rep: {rec.repName}</div>
-                              )}
-                            </div>
-                          );
-                        })}
-                        {g.items.length > 6 && (
-                          <p className="text-xs text-muted-foreground">+{g.items.length - 6} more</p>
-                        )}
-                      </div>
-                      {primary?.link && (
-                        <div className="px-3 pb-3">
-                          <Link
-                            to={primary.link}
-                            className="inline-flex items-center justify-center w-full rounded-md bg-primary text-primary-foreground text-xs font-medium px-3 py-1.5 hover:bg-primary/90"
-                          >
-                            Open job
-                          </Link>
-                        </div>
-                      )}
-                    </div>
-                  </Popup>
-                </CircleMarker>
-              );
-            })}
+            <PinClusters pinned={pinned} />
           </MapContainer>
         </div>
       </Card>
