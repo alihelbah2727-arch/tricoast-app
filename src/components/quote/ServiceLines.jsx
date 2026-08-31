@@ -18,6 +18,13 @@ import LineItemWordingHover from '@/components/quote/LineItemWordingHover';
 const ALL_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 const ALL_CATEGORIES = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Custom'];
 
+// Service types whose dependency-line notice should be suppressed in the Quote
+// Builder (mirrors 3PC Bathroom, where these area titles never surface a
+// "Requires …" dependant-line notice).
+const DEP_NOTICE_HIDDEN_SERVICE_TYPES = ['Flooring and Wall Install', 'Floor and Wall Install'];
+const isDepNoticeHidden = (item) =>
+  DEP_NOTICE_HIDDEN_SERVICE_TYPES.includes((item?.service_type || '').trim());
+
 
 export default function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep, isPOOrderer, hidePrices, salesRepPriceAdjustment = 0, readOnly = false, canBypassApproval = false }) {
   const [selectedIdxs, setSelectedIdxs] = useState(new Set());
@@ -1018,7 +1025,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
           return (
             <div key={rowKey} className={`transition-colors ${isOwnDepUnmet ? 'bg-red-50/40' : isAutoAdded ? 'bg-blue-50/30' : ''}`}>
               {/* Dependency warning */}
-              {isOwnDepUnmet && (
+              {isOwnDepUnmet && !isDepNoticeHidden(item) && (
                 <div className="flex items-center justify-between gap-2 mx-2 mt-1.5 rounded-md bg-red-50 border border-red-200 px-2.5 py-1">
                   <div className="flex items-center gap-1.5">
                     <AlertTriangle className="w-3 h-3 text-red-500 shrink-0" />
@@ -1303,7 +1310,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
 
                 return (
                   <div key={rowKey} className={`transition-colors ${isOwnDepUnmet ? 'bg-red-50/40' : isAutoAdded ? 'bg-blue-50/30' : ''}`}>
-                    {isOwnDepUnmet && (
+                    {isOwnDepUnmet && !isDepNoticeHidden(item) && (
                       <div className="flex items-center justify-between gap-2 mx-2 mt-1.5 rounded-md bg-red-50 border border-red-200 px-2.5 py-1">
                         <div className="flex items-center gap-1.5">
                           <AlertTriangle className="w-3 h-3 text-red-500 shrink-0" />
