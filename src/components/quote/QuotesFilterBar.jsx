@@ -42,7 +42,7 @@ function FilterDropdown({ icon: Icon, label, value, children, active }) {
           <ChevronDown className="w-3 h-3 opacity-50 shrink-0" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
+      <DropdownMenuContent align="end" className="w-56 max-h-[60vh] overflow-y-auto">
         {children}
       </DropdownMenuContent>
     </DropdownMenu>
