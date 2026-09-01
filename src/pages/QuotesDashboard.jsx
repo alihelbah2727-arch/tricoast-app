@@ -84,7 +84,10 @@ export default function QuotesDashboard() {
   }, [reports]);
 
   const { data: quotes = [], isLoading } = useQuery({
-    queryKey: ['quotes', user?.email, search, statusFilter, regionFilter, salesRepFilter, siteVisitFilter, showInactive],
+    // NOTE: `search` is intentionally NOT in the queryKey — it is applied
+    // client-side in the `filtered` memo. Including it here made every
+    // keystroke refetch up to 5000 records, which was the table lag.
+    queryKey: ['quotes', user?.email, statusFilter, regionFilter, salesRepFilter, siteVisitFilter, showInactive],
     queryFn: () => {
       if (!user) return [];
       const filterQuery = {};
@@ -115,10 +118,9 @@ export default function QuotesDashboard() {
       else if (siteVisitFilter === 'Not Booked') filterQuery.site_visit_date = { $in: [null, undefined] };
       // Cancelled jobs are inactive — surface them only when explicitly filtering for Cancelled
       filterQuery.is_active = (statusFilter === 'Cancelled' || showInactive) ? false : true;
-      // When searching, pull a much larger set so older quotes that fall outside the newest-500
-      // (but sit within the newest-500 of a single status) still surface under 'All'.
-      const limit = search.trim() ? 5000 : 500;
-      return base44.entities.Quote.filter(filterQuery, '-created_date', limit);
+      // Load a generous pool once so client-side search can reach older quotes
+      // without refetching on every keystroke.
+      return base44.entities.Quote.filter(filterQuery, '-created_date', 2000);
     },
     enabled: !!user,
   });
