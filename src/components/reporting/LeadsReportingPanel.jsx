@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { PieChart, Pie, Cell, Tooltip, Legend, BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from 'recharts';
+import { exportToExcel } from '@/lib/exportExcel';
+import ExcelExportButton from './ExcelExportButton';
 
 const HD_SOURCES = ['home depot', 'hd', 'walk-in', 'walkin', 'store'];
 const isHDLead = (lead) => {
@@ -141,7 +143,18 @@ export default function LeadsReportingPanel() {
 
       {/* Breakdown by Source */}
       <Card className="p-6">
-        <h3 className="text-sm font-semibold mb-4">Lead Volume & Closing Rate by Source</h3>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-sm font-semibold">Lead Volume & Closing Rate by Source</h3>
+          <ExcelExportButton
+            onClick={() => exportToExcel('leads-by-source', [{
+              name: 'Leads by Source',
+              headers: ['Source', 'Total', 'Sold', 'Closing Rate'],
+              rows: bySource.map(r => [r.source, r.total, r.sold, r.total > 0 ? Math.round((r.sold / r.total) * 100) : 0]),
+            }])}
+            count={bySource.length}
+            className="h-7 text-xs"
+          />
+        </div>
         {bySource.length === 0 ? (
           <p className="text-sm text-muted-foreground text-center py-8">No source data available</p>
         ) : (

@@ -5,6 +5,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { formatCurrency } from '@/lib/quoteUtils';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, PieChart, Pie, Cell } from 'recharts';
 import { CheckCircle2, Clock, AlertCircle, X, Wrench, Users, TrendingUp } from 'lucide-react';
+import { exportToExcel } from '@/lib/exportExcel';
+import ExcelExportButton from './ExcelExportButton';
 
 function PaymentStatusBadge({ received, outstanding }) {
   if (outstanding <= 0) {
@@ -117,6 +119,29 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
     return Object.values(map).sort((a, b) => b.revenue - a.revenue);
   }, [combinedRows]);
 
+  const exportPaymentTracking = () => {
+    const headers = ['Quote #', 'Customer', 'Status', 'Total', 'Payment 1', 'Date', 'Payment 2', 'Date', 'Payment 3', 'Date', 'Received', 'Outstanding', 'Payment Status'];
+    const rows = paymentRows.map(r => [
+      r.quote_number, r.customer_name, r.status, r.total,
+      r.p1 || 0, r.report.payment_1_date || '',
+      r.p2 || 0, r.report.payment_2_date || '',
+      r.p3 || 0, r.report.payment_3_date || '',
+      r.received, r.outstanding > 0 ? r.outstanding : 0,
+      r.outstanding <= 0 ? 'Paid' : r.received > 0 ? 'Partial' : 'Unpaid',
+    ]);
+    exportToExcel('payment-tracking', [{ name: 'Payment Tracking', headers, rows }]);
+  };
+
+  const exportSubcontractorCosts = () => {
+    const headers = ['Contractor', 'Trades', 'Jobs', 'Total Cost'];
+    const rows = subcontractorCosts.map(c => [
+      c.contractor,
+      Object.entries(c.trades).map(([t, v]) => `${t}: ${formatCurrency(v)}`).join('; '),
+      c.jobCount, c.totalCost,
+    ]);
+    exportToExcel('subcontractor-costs', [{ name: 'Subcontractor Costs', headers, rows }]);
+  };
+
   return (
     <div className="space-y-6">
       {/* Cash Flow KPI Cards */}
@@ -176,9 +201,12 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
               <Wrench className="w-4 h-4 text-slate-500" />
               <h3 className="text-sm font-semibold">Subcontractor Costs</h3>
             </div>
-            <div className="text-right">
-              <p className="text-xs text-muted-foreground">Total</p>
-              <p className="text-sm font-bold text-amber-600">{formatCurrency(totalSubcontractorCosts)}</p>
+            <div className="flex items-center gap-3">
+              <ExcelExportButton onClick={exportSubcontractorCosts} count={subcontractorCosts.length} className="h-7 text-xs" />
+              <div className="text-right">
+                <p className="text-xs text-muted-foreground">Total</p>
+                <p className="text-sm font-bold text-amber-600">{formatCurrency(totalSubcontractorCosts)}</p>
+              </div>
             </div>
           </div>
           {subcontractorCosts.length === 0 ? (
@@ -311,7 +339,10 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
 
       {/* Payment Tracking Table */}
       <Card className="p-6">
-        <h3 className="text-sm font-semibold mb-4">Payment Tracking — Sold Quotes</h3>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-sm font-semibold">Payment Tracking — Sold Quotes</h3>
+          <ExcelExportButton onClick={exportPaymentTracking} count={paymentRows.length} className="h-7 text-xs" />
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>

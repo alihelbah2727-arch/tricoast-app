@@ -7,6 +7,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { X } from 'lucide-react';
 import CommissionDetailPanel from './CommissionDetailPanel';
+import { exportToExcel } from '@/lib/exportExcel';
+import ExcelExportButton from './ExcelExportButton';
 
 const COLORS = [
   '#f97316', '#3b82f6', '#10b981', '#8b5cf6', '#f59e0b',
@@ -79,6 +81,22 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {} }) {
     });
     return Object.values(map).sort((a, b) => b.total - a.total);
   }, [soldQuotes, selectedYear]);
+
+  const exportRepSummary = () => {
+    const headers = ['Sales Rep', 'Deals Sold', 'Total Commission'];
+    const rows = repTotals.map(r => [r.rep, r.count, r.total]);
+    rows.push(['Total', repTotals.reduce((s, r) => s + r.count, 0), repTotals.reduce((s, r) => s + r.total, 0)]);
+    exportToExcel(`commission-summary-${selectedYear}`, [{ name: 'Commission Summary', headers, rows }]);
+  };
+
+  const exportFilteredCommissions = () => {
+    const headers = ['Quote #', 'Customer', 'Date', 'Renovation Type', 'Total', 'Commission'];
+    const rows = filteredCommissions.map(q => [
+      q.quote_number, q.customer_name, periodDate(q) || '', q.renovation_type || '',
+      q.total, q.commission_amount,
+    ]);
+    exportToExcel('commissions-detail', [{ name: 'Commissions', headers, rows }]);
+  };
 
   return (
     <div className="space-y-6">
@@ -193,17 +211,23 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {} }) {
               </table>
             )}
           </div>
-          <div className="mt-4 pt-4 border-t flex justify-between items-center">
+          <div className="mt-4 pt-4 border-t flex justify-between items-center gap-3">
             <p className="text-sm text-muted-foreground">{filteredCommissions.length} commission{filteredCommissions.length !== 1 ? 's' : ''}</p>
             <p className="text-sm font-semibold">Total: {formatCurrency(filteredCommissions.reduce((sum, q) => sum + (q.commission_amount || 0), 0))}</p>
-            <Button onClick={() => { setSelectedRep(null); setSelectedMonth(null); }}>Close</Button>
+            <div className="flex items-center gap-2">
+              <ExcelExportButton onClick={exportFilteredCommissions} count={filteredCommissions.length} className="h-8 text-xs" />
+              <Button onClick={() => { setSelectedRep(null); setSelectedMonth(null); }}>Close</Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>
 
       {/* Per-rep summary table */}
       <Card className="p-6">
-        <h3 className="text-sm font-semibold mb-4">Commission Summary — {selectedYear}</h3>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-sm font-semibold">Commission Summary — {selectedYear}</h3>
+          <ExcelExportButton onClick={exportRepSummary} count={repTotals.length} className="h-7 text-xs" />
+        </div>
         {repTotals.length === 0 ? (
           <p className="text-sm text-muted-foreground">No sold quotes found for {selectedYear}.</p>
         ) : (

@@ -24,6 +24,8 @@ import QuoteComparisonAnalytics from '@/components/reporting/CompetingQuoteAnaly
 import MaterialCostBalanceWidget from '@/components/materialorders/MaterialCostBalanceWidget';
 import DisposalFeeReport from '@/components/reporting/DisposalFeeReport';
 import RegionalRevenueChart from '@/components/finance/RegionalRevenueChart';
+import { exportToExcel } from '@/lib/exportExcel';
+import ExcelExportButton from '@/components/reporting/ExcelExportButton';
 
 const STATUS_COLORS = {
   'New': '#64748b',
@@ -403,52 +405,41 @@ export default function Reporting() {
     ]);
 
     const quote = quotes.find(q => q.id === selectedProjectId);
-    const escape = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
 
-    const rows = [];
-    rows.push(['PROJECT SUMMARY REPORT'].map(escape).join(','));
-    rows.push(['Quote #', escape(quote?.quote_number || '')].join(','));
-    rows.push(['Customer', escape(quote?.customer_name || '')].join(','));
-    rows.push(['Sales Rep', escape(quote?.sales_rep_name || '')].join(','));
-    rows.push(['Renovation Type', escape(quote?.renovation_type || '')].join(','));
-    rows.push(['Status', escape(quote?.status || '')].join(','));
-    rows.push(['Quote Date', escape(quote?.quote_date || '')].join(','));
-    rows.push(['Total', escape(`$${(quote?.total || 0).toFixed(2)}`)].join(','));
-    rows.push([''].join(','));
-    rows.push(['--- SERVICES ---'].map(escape).join(','));
-    rows.push(['Category', 'Service', 'Description', 'Qty', 'Unit Price', 'Total', 'Approval Status'].map(escape).join(','));
-    services.forEach(s => {
-      rows.push([
-        s.category || '', s.line_item_name || '', s.description || '',
-        s.quantity || 1, (s.unit_price || 0).toFixed(2), (s.total_price || 0).toFixed(2),
-        s.approval_status || 'N/A'
-      ].map(escape).join(','));
-    });
-    rows.push([''].join(','));
-    rows.push(['--- MATERIALS ---'].map(escape).join(','));
-    rows.push(['Material', 'SKU', 'Store', 'Source', 'ETA', 'Qty', 'Unit Price', 'Allowance', 'Total Allowance'].map(escape).join(','));
-    materials.forEach(m => {
-      rows.push([
-        m.material || '', m.sku || '', m.store || '', m.source || 'N/A', m.eta || '',
-        m.quantity || 1, (m.unit_price || 0).toFixed(2),
-        (m.material_allowance || 0).toFixed(2), (m.total_allowance || 0).toFixed(2)
-      ].map(escape).join(','));
-    });
+    const summaryRows = [
+      ['Quote #', quote?.quote_number || ''],
+      ['Customer', quote?.customer_name || ''],
+      ['Sales Rep', quote?.sales_rep_name || ''],
+      ['Renovation Type', quote?.renovation_type || ''],
+      ['Status', quote?.status || ''],
+      ['Quote Date', quote?.quote_date || ''],
+      ['Total', quote?.total || 0],
+    ];
+    const serviceHeaders = ['Category', 'Service', 'Description', 'Qty', 'Unit Price', 'Total', 'Approval Status'];
+    const serviceRows = services.map(s => [
+      s.category || '', s.line_item_name || '', s.description || '',
+      s.quantity || 1, s.unit_price || 0, s.total_price || 0,
+      s.approval_status || 'N/A',
+    ]);
+    const materialHeaders = ['Material', 'SKU', 'Store', 'Source', 'ETA', 'Qty', 'Unit Price', 'Allowance', 'Total Allowance'];
+    const materialRows = materials.map(m => [
+      m.material || '', m.sku || '', m.store || '', m.source || 'N/A', m.eta || '',
+      m.quantity || 1, m.unit_price || 0,
+      m.material_allowance || 0, m.total_allowance || 0,
+    ]);
 
-    const csv = rows.join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `project-summary-${quote?.quote_number || selectedProjectId}-${formatDateISO(new Date())}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    exportToExcel(`project-summary-${quote?.quote_number || selectedProjectId}-${formatDateISO(new Date())}`, [
+      { name: 'Summary', rows: summaryRows },
+      { name: 'Services', headers: serviceHeaders, rows: serviceRows },
+      { name: 'Materials', headers: materialHeaders, rows: materialRows },
+    ]);
+
     setExportingProject(false);
     setShowProjectExport(false);
     setSelectedProjectId('');
   };
 
-  const exportFilteredCSV = () => {
+  const exportFilteredExcel = () => {
     const headers = [
       'Quote #', 'Customer', 'Sales Rep', 'Sold Date', 'Total Cost (Pre-Tax)',
       'Lead Store Number', 'District', 'Add On-Contract', 'Credit', 'Total Project',
@@ -457,35 +448,27 @@ export default function Reporting() {
       'Disposal Fee', 'Final Profit', 'Profit Percentage', 'Material Cost',
       '1st Payment', 'Date Paid', '2nd Payment', 'Date Paid', '3rd Payment', 'Date Paid'
     ];
-    const escape = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const rows = filteredRows.map(r => {
       const report = reportMap[r.id] || {};
       const commissionPct = (r.subtotal || 0) > 0 ? ((r.commission_amount || 0) / r.subtotal * 100).toFixed(2) : '0.00';
       const isAddOn = !!r.parent_quote_id;
       return [
         r.quote_number, r.customer_name, r.sales_rep_name || '', r.quote_date || '',
-        (r.subtotal || 0).toFixed(2),
+        (r.subtotal || 0),
         r.store_number || '', r.district || '',
         isAddOn ? 'Yes' : 'No',
         '',
-        (r.total || 0).toFixed(2),
-        r.hdFee.toFixed(2), r.additionalHdFee.toFixed(2), '12%', `${commissionPct}%`,
-        r.labour.toFixed(2), r.plumbing.toFixed(2), r.electrical.toFixed(2), r.hvac.toFixed(2),
-        (reportMap[r.id]?.disposal_fee != null ? reportMap[r.id].disposal_fee : 350).toFixed(2),
-        r.profit.toFixed(2), `${r.profitPct}%`, r.material.toFixed(2),
-        (report.payment_1_amount || 0).toFixed(2), report.payment_1_date || '',
-        (report.payment_2_amount || 0).toFixed(2), report.payment_2_date || '',
-        (report.payment_3_amount || 0).toFixed(2), report.payment_3_date || '',
+        (r.total || 0),
+        r.hdFee, r.additionalHdFee, '12%', `${commissionPct}%`,
+        r.labour, r.plumbing, r.electrical, r.hvac,
+        reportMap[r.id]?.disposal_fee != null ? reportMap[r.id].disposal_fee : 350,
+        r.profit, `${r.profitPct}%`, r.material,
+        (report.payment_1_amount || 0), report.payment_1_date || '',
+        (report.payment_2_amount || 0), report.payment_2_date || '',
+        (report.payment_3_amount || 0), report.payment_3_date || '',
       ];
     });
-    const csv = [headers.map(escape).join(','), ...rows.map(r => r.map(escape).join(','))].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `quotes-export-${formatDateISO(new Date())}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    exportToExcel(`quotes-export-${formatDateISO(new Date())}`, [{ name: 'Quotes', headers, rows }]);
   };
 
   if (!isAuthorized) {
@@ -690,9 +673,7 @@ export default function Reporting() {
                 </Button>
               )}
             </div>
-            <Button onClick={exportFilteredCSV} className="gap-2 shrink-0 h-9">
-              <Download className="w-4 h-4" /> Export CSV ({filteredRows.length})
-            </Button>
+            <ExcelExportButton onClick={exportFilteredExcel} count={filteredRows.length} label="Export Excel" className="h-9" />
           </div>
           <h3 className="text-sm font-semibold mb-4">Filtered Quotes — Detailed Profitability</h3>
           <ReportingTable rows={showAllRows ? filteredRows : filteredRows.slice(0, 15)} reportMap={reportMap} onMarkPaidInFull={handleMarkPaidInFull} canMarkPaidInFull={canMarkPaidInFull} />
@@ -735,7 +716,7 @@ export default function Reporting() {
             <Button variant="outline" onClick={() => setShowProjectExport(false)}>Cancel</Button>
             <Button onClick={exportProjectSummaryCSV} disabled={!selectedProjectId || exportingProject} className="gap-2">
               <Download className="w-4 h-4" />
-              {exportingProject ? 'Exporting...' : 'Export CSV'}
+              {exportingProject ? 'Exporting...' : 'Export Excel'}
             </Button>
           </DialogFooter>
         </DialogContent>

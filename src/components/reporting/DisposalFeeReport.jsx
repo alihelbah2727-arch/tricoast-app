@@ -4,6 +4,8 @@ import { Card } from '@/components/ui/card';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { Trash2 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { exportToExcel } from '@/lib/exportExcel';
+import ExcelExportButton from './ExcelExportButton';
 
 export default function DisposalFeeReport({ soldQuotes = [], reportMap = {} }) {
   // Build per-quote rows joined with disposal_fee from QuoteReport
@@ -93,7 +95,18 @@ export default function DisposalFeeReport({ soldQuotes = [], reportMap = {} }) {
 
       {/* Per-job table */}
       <Card className="p-6">
-        <h3 className="text-sm font-semibold mb-4">Per-Job Disposal Fees</h3>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-sm font-semibold">Per-Job Disposal Fees</h3>
+          <ExcelExportButton
+            onClick={() => exportToExcel('disposal-fees', [{
+              name: 'Disposal Fees',
+              headers: ['Quote #', 'Customer', 'Renovation', 'Date', 'Disposal Fee'],
+              rows: rows.map(r => [r.quote_number || '', r.customer_name, r.renovation_type || '', r.quote_date || '', r.disposal_fee]),
+            }])}
+            count={rows.length}
+            className="h-7 text-xs"
+          />
+        </div>
         {rows.length === 0 ? (
           <p className="text-sm text-muted-foreground text-center py-8">No disposal fees recorded in this date range.</p>
         ) : (

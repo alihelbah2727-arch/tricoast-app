@@ -15,6 +15,8 @@ import {
   Calendar,
 } from 'lucide-react';
 import { format, subMonths, startOfMonth } from 'date-fns';
+import { exportToExcel } from '@/lib/exportExcel';
+import ExcelExportButton from './ExcelExportButton';
 
 const VERDICT_CONFIG = {
   we_are_cheaper:     { label: 'We Were Cheaper',        color: '#10b981', icon: TrendingDown },
@@ -215,6 +217,25 @@ export default function CompetingQuoteAnalyticsPanel() {
           <button onClick={() => { setFilterReno('all'); setFilterVerdict('all'); }} className="text-xs text-primary hover:underline">Clear filters</button>
         )}
         <span className="text-xs text-muted-foreground ml-auto">{filteredLogs.length} of {logs.length} comparisons</span>
+        <ExcelExportButton
+          onClick={() => exportToExcel('competitor-quote-comparisons', [{
+            name: 'Comparisons',
+            headers: ['Date', 'Customer', 'Renovation Type', 'Competitor', 'Our Total', 'Competitor Total', 'Difference', 'Verdict', 'Gaps', 'Permits'],
+            rows: filteredLogs.map(l => {
+              const comp = l.competitor_normalized_total || l.competitor_stated_total;
+              const diff = (l.our_total != null && comp != null) ? comp - l.our_total : '';
+              const verdict = VERDICT_CONFIG[l.overall_verdict]?.label || l.overall_verdict || '';
+              const permits = l.permits_included === false ? 'Excluded' : l.permits_included === true ? 'Included' : 'Unknown';
+              return [
+                l.created_date ? format(new Date(l.created_date), 'yyyy-MM-dd') : '',
+                l.customer_name || '', l.renovation_type || '', l.competitor_name || '',
+                l.our_total ?? '', comp ?? '', diff, verdict, l.gap_count || 0, permits,
+              ];
+            }),
+          }])}
+          count={filteredLogs.length}
+          className="h-8 text-xs"
+        />
       </div>
 
       {!a ? (
