@@ -152,10 +152,18 @@ export default function SchedulingDataGrid({
   const saveStartDate = async (quoteId, value) => {
     setSavingDate(`start:${quoteId}`);
     try {
-      await base44.entities.Quote.update(quoteId, { job_start_date: value || null });
+      const updates = { job_start_date: value || null };
+      // Auto-populate delivery date = start date − 3 days when no delivery date is set
       if (value) {
+        const q = rows.find(r => r.id === quoteId);
+        if (q && !q.customer_delivery_date) {
+          const start = new Date(value + 'T12:00:00');
+          start.setDate(start.getDate() - 3);
+          updates.customer_delivery_date = start.toISOString().split('T')[0];
+        }
         try { await base44.functions.invoke('notifyJobStartDate', { quoteId, startDate: value }); } catch {}
       }
+      await base44.entities.Quote.update(quoteId, updates);
       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
       toast.success(value ? 'Job start date saved' : 'Job start date cleared');
     } catch (e) {
@@ -228,10 +236,10 @@ export default function SchedulingDataGrid({
               <th className="px-2 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Status</th>
               <th className="px-2 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">Materials</th>
               <th className="px-1 py-2.5 text-center text-[10px] font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">
-                <span className="flex flex-col items-center leading-none gap-0.5"><CalendarClock className="w-3 h-3" />Deliv.</span>
+                <span className="flex flex-col items-center leading-none gap-0.5"><CalendarCheck className="w-3 h-3" />Start</span>
               </th>
               <th className="px-1 py-2.5 text-center text-[10px] font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">
-                <span className="flex flex-col items-center leading-none gap-0.5"><CalendarCheck className="w-3 h-3" />Start</span>
+                <span className="flex flex-col items-center leading-none gap-0.5"><CalendarClock className="w-3 h-3" />Deliv.</span>
               </th>
               <th className="px-2 py-2.5 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider">Actions</th>
             </tr>
@@ -382,6 +390,30 @@ export default function SchedulingDataGrid({
                       )}
                     </td>
 
+                    {/* Job Start Date */}
+                    <td className="px-1 py-2" onClick={e => e.stopPropagation()}>
+                      <div className="relative flex items-center justify-center w-[104px]">
+                        <input
+                          type="date"
+                          key={`${q.id}-s-${q.job_start_date || ''}`}
+                          defaultValue={q.job_start_date || ''}
+                          disabled={!canEditScopes}
+                          title="Job start date"
+                          className="text-[11px] border border-input rounded px-1 py-0.5 w-full bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed"
+                          onChange={(e) => {
+                            if (e.target.value && e.target.value !== (q.job_start_date || '')) saveStartDate(q.id, e.target.value);
+                          }}
+                          onBlur={(e) => {
+                            if (e.target.value === (q.job_start_date || '')) return;
+                            saveStartDate(q.id, e.target.value);
+                          }}
+                        />
+                        {savingDate === `start:${q.id}` && (
+                          <Loader2 className="absolute right-1 w-3.5 h-3.5 animate-spin text-muted-foreground pointer-events-none" />
+                        )}
+                      </div>
+                    </td>
+
                     {/* Delivery Date */}
                     <td className="px-1 py-2" onClick={e => e.stopPropagation()}>
                       <div className="relative flex items-center justify-center w-[104px]">
@@ -403,30 +435,6 @@ export default function SchedulingDataGrid({
                           }}
                         />
                         {savingDate === `deliver:${q.id}` && (
-                          <Loader2 className="absolute right-1 w-3.5 h-3.5 animate-spin text-muted-foreground pointer-events-none" />
-                        )}
-                      </div>
-                    </td>
-
-                    {/* Job Start Date */}
-                    <td className="px-1 py-2" onClick={e => e.stopPropagation()}>
-                      <div className="relative flex items-center justify-center w-[104px]">
-                        <input
-                          type="date"
-                          key={`${q.id}-s-${q.job_start_date || ''}-${q.customer_delivery_date || ''}`}
-                          defaultValue={q.job_start_date || ''}
-                          disabled={!canEditScopes || !q.customer_delivery_date}
-                          title={!q.customer_delivery_date ? 'Set the delivery date first' : 'Job start date'}
-                          className="text-[11px] border border-input rounded px-1 py-0.5 w-full bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed"
-                          onChange={(e) => {
-                            if (e.target.value && e.target.value !== (q.job_start_date || '')) saveStartDate(q.id, e.target.value);
-                          }}
-                          onBlur={(e) => {
-                            if (e.target.value === (q.job_start_date || '')) return;
-                            saveStartDate(q.id, e.target.value);
-                          }}
-                        />
-                        {savingDate === `start:${q.id}` && (
                           <Loader2 className="absolute right-1 w-3.5 h-3.5 animate-spin text-muted-foreground pointer-events-none" />
                         )}
                       </div>
