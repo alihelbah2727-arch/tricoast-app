@@ -150,16 +150,11 @@ export default function PaymentSummary() {
     const newValue = !currentValue;
     await base44.entities.QuoteReport.update(reportId, { [field]: newValue });
     queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
-
-    // P1 verification triggers a payment email + rough materials generation.
-    // Fire these in the background so the toggle stays snappy for every payment.
-    if (field === 'payment_1_verified' && newValue === true && quoteId) {
-      base44.functions.invoke('sendPaymentVerificationEmail', { quote_id: quoteId, quote_report_id: reportId }).catch(() => {});
-      base44.functions.invoke('generateRoughMaterialsOnP1', { quote_id: quoteId }).catch(() => {});
-      toast.success('Payment verified — email sent and rough materials generated');
-    } else {
-      toast.success(!currentValue ? 'Payment verified' : 'Verification removed');
-    }
+    // P1's payment email and rough-materials generation are handled by the
+    // entity-trigger workflows ("Send Payment Verification Email" and
+    // "Generate Rough Materials on P1 Verified"), so we don't invoke them
+    // here — doing so would duplicate the email + agent run.
+    toast.success(!currentValue ? 'Payment verified' : 'Verification removed');
   };
 
   const handleMarkPaidInFull = async (row, e) => {
