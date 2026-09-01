@@ -89,7 +89,7 @@ export default function PaymentSummary() {
 
   const { data: reports = [], isLoading: loadingReports } = useQuery({
     queryKey: ['payment-summary-reports'],
-    queryFn: () => base44.entities.QuoteReport.list('-created_date', 2000),
+    queryFn: () => base44.entities.QuoteReport.list('-updated_date', 2000),
   });
 
   // Credit-back line items applied across add-on contracts (negative line items
@@ -132,9 +132,16 @@ export default function PaymentSummary() {
     return map;
   }, [quotes]);
 
+  // Some quotes have duplicate QuoteReport records. Pick the one with the
+  // latest updated_date so verified/dated payments win over stale duplicates.
   const reportMap = useMemo(() => {
     const map = {};
-    reports.forEach(r => { map[r.quote_id] = r; });
+    reports.forEach(r => {
+      const existing = map[r.quote_id];
+      if (!existing || new Date(r.updated_date || 0) > new Date(existing.updated_date || 0)) {
+        map[r.quote_id] = r;
+      }
+    });
     return map;
   }, [reports]);
 
