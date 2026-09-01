@@ -77,9 +77,9 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
   // Payment tracking: mirror PaymentSummary logic so the Reporting finance
   // view stays in sync with the Payment Summary page. Only payments that have
   // a date are counted as received (collected); undated amounts are pending.
-  // Add-on (child) quotes are excluded — they are tracked under their parent.
+  // Add-on contracts are included as their own rows.
   const paymentRows = useMemo(() => {
-    return soldQuotes.filter(q => !q.parent_quote_id).map(q => {
+    return soldQuotes.map(q => {
       const r = reportMap[q.id] || {};
       const p1 = r.payment_1_amount || 0;
       const p2 = r.payment_2_amount || 0;
