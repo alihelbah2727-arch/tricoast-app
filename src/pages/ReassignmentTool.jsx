@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
   AlertTriangle, RefreshCw, Loader2, Search, ArrowRight,
-  Users, FileText, UserX, CheckCircle2,
+  Users, FileText, UserX, CheckCircle2, ArrowLeftRight,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -46,6 +46,7 @@ export default function ReassignmentTool() {
   const [expanded, setExpanded] = useState({}); // orphan email -> bool (split view open)
   const [rowTargets, setRowTargets] = useState({}); // `${entity}|${id}` -> selected userId
   const [busyRow, setBusyRow] = useState(null);
+  const [mode, setMode] = useState('departed'); // 'departed' | 'active'
 
   const loadAll = async () => {
     setLoading(true);
@@ -70,13 +71,13 @@ export default function ReassignmentTool() {
     [users]
   );
 
-  // Orphan rollups: reps whose email appears on quotes/leads but isn't a live user
-  const orphans = useMemo(() => {
+  // Rep rollups: every rep (live or orphan) that owns quotes/leads, tagged with isLive
+  const reps = useMemo(() => {
     const map = {};
     const touch = (email, name) => {
       const e = (email || '').toLowerCase().trim();
-      if (!e || liveEmails.has(e)) return null;
-      if (!map[e]) map[e] = { email: e, name: name || '', quotes: 0, leads: 0, quoteStatuses: {}, leadStatuses: {} };
+      if (!e) return null;
+      if (!map[e]) map[e] = { email: e, name: name || '', quotes: 0, leads: 0, quoteStatuses: {}, leadStatuses: {}, isLive: liveEmails.has(e) };
       if (!map[e].name && name) map[e].name = name;
       return map[e];
     };
@@ -95,11 +96,15 @@ export default function ReassignmentTool() {
     return Object.values(map).sort((a, b) => (b.quotes + b.leads) - (a.quotes + a.leads));
   }, [quotes, leads, liveEmails]);
 
+  const orphans = useMemo(() => reps.filter(r => !r.isLive), [reps]);
+  const activeReps = useMemo(() => reps.filter(r => r.isLive && (r.quotes > 0 || r.leads > 0)), [reps]);
+
   const filtered = useMemo(() => {
-    if (!search.trim()) return orphans;
+    const base = mode === 'active' ? activeReps : orphans;
+    if (!search.trim()) return base;
     const s = search.toLowerCase();
-    return orphans.filter(o => o.email.includes(s) || o.name.toLowerCase().includes(s));
-  }, [orphans, search]);
+    return base.filter(o => o.email.includes(s) || o.name.toLowerCase().includes(s));
+  }, [orphans, activeReps, mode, search]);
 
   // Live users that make sense to reassign to (any active user)
   const liveReps = useMemo(
@@ -185,18 +190,34 @@ export default function ReassignmentTool() {
         <div>
           <h1 className="text-xl font-bold">Reassignment Tool</h1>
           <p className="text-sm text-muted-foreground max-w-2xl">
-            Recover jobs left behind by deleted or inactive employees. The tool detects
-            quotes and leads whose sales-rep assignment no longer matches a live user,
-            and lets you bulk-reassign them to current staff — nothing gets stranded.
+            Reassign quotes and leads between sales reps. Use <strong>Departed reps</strong> to
+            recover jobs left behind by deleted or inactive employees, or <strong>Active reps</strong>
+            to rebalance work across current staff — nothing gets stranded.
           </p>
         </div>
       </div>
 
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="relative flex-1 min-w-[240px] max-w-md">
+        <div className="inline-flex rounded-lg border border-input p-0.5 bg-card">
+          <button
+            type="button"
+            onClick={() => setMode('departed')}
+            className={`h-8 px-3 rounded-md text-sm font-medium flex items-center gap-1.5 transition-colors ${mode === 'departed' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'}`}
+          >
+            <UserX className="w-3.5 h-3.5" /> Departed reps
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode('active')}
+            className={`h-8 px-3 rounded-md text-sm font-medium flex items-center gap-1.5 transition-colors ${mode === 'active' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'}`}
+          >
+            <ArrowLeftRight className="w-3.5 h-3.5" /> Active reps
+          </button>
+        </div>
+        <div className="relative flex-1 min-w-[200px] max-w-md">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
-            placeholder="Filter by departed rep name/email…"
+            placeholder={`Filter by ${mode === 'active' ? 'rep' : 'departed rep'} name/email…`}
             value={search}
             onChange={e => setSearch(e.target.value)}
             className="pl-8 h-9"
@@ -215,8 +236,14 @@ export default function ReassignmentTool() {
       ) : filtered.length === 0 ? (
         <div className="rounded-xl border bg-card p-10 text-center">
           <CheckCircle2 className="w-8 h-8 mx-auto text-emerald-500 mb-2" />
-          <p className="font-semibold text-foreground">No orphaned jobs</p>
-          <p className="text-sm text-muted-foreground">Every quote and lead is assigned to a current staff member.</p>
+          <p className="font-semibold text-foreground">
+            {mode === 'active' ? 'No active reps with jobs' : 'No orphaned jobs'}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {mode === 'active'
+              ? 'No current staff members hold quotes or leads to reassign.'
+              : 'Every quote and lead is assigned to a current staff member.'}
+          </p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -225,8 +252,10 @@ export default function ReassignmentTool() {
               <div className="flex flex-col md:flex-row md:items-center gap-3 p-4">
                 {/* Rep identity */}
                 <div className="flex items-center gap-3 min-w-0 md:w-72">
-                  <div className="p-2 rounded-lg bg-amber-50 border border-amber-200 shrink-0">
-                    <AlertTriangle className="w-4 h-4 text-amber-600" />
+                  <div className={`p-2 rounded-lg border shrink-0 ${orph.isLive ? 'bg-blue-50 border-blue-200' : 'bg-amber-50 border-amber-200'}`}>
+                    {orph.isLive
+                      ? <Users className="w-4 h-4 text-blue-600" />
+                      : <AlertTriangle className="w-4 h-4 text-amber-600" />}
                   </div>
                   <div className="min-w-0">
                     <p className="font-semibold text-sm truncate">{orph.name || '(no name)'}</p>
@@ -259,7 +288,7 @@ export default function ReassignmentTool() {
                     onChange={e => setTargets(prev => ({ ...prev, [orph.email]: e.target.value }))}
                   >
                     <option value="">Reassign to…</option>
-                    {liveReps.map(u => (
+                    {liveReps.filter(u => (u.email || '').toLowerCase().trim() !== orph.email).map(u => (
                       <option key={u.id} value={u.id}>
                         {u.full_name || u.email}{u.role ? ` · ${u.role}` : ''}
                       </option>
@@ -313,7 +342,7 @@ export default function ReassignmentTool() {
                                 onChange={e => setRowTargets(prev => ({ ...prev, [key]: e.target.value }))}
                               >
                                 <option value="">Assign to…</option>
-                                {liveReps.map(u => (
+                                {liveReps.filter(u => (u.email || '').toLowerCase().trim() !== orph.email).map(u => (
                                   <option key={u.id} value={u.id}>{u.full_name || u.email}</option>
                                 ))}
                               </select>
@@ -355,7 +384,7 @@ export default function ReassignmentTool() {
                                 onChange={e => setRowTargets(prev => ({ ...prev, [key]: e.target.value }))}
                               >
                                 <option value="">Assign to…</option>
-                                {liveReps.map(u => (
+                                {liveReps.filter(u => (u.email || '').toLowerCase().trim() !== orph.email).map(u => (
                                   <option key={u.id} value={u.id}>{u.full_name || u.email}</option>
                                 ))}
                               </select>
@@ -387,7 +416,8 @@ export default function ReassignmentTool() {
 
       {!loading && filtered.length > 0 && (
         <p className="text-xs text-muted-foreground">
-          {filtered.length} departed rep{filtered.length !== 1 ? 's' : ''} detected · {orphans.reduce((s, o) => s + o.quotes + o.leads, 0)} total jobs recoverable.
+          {filtered.length} {mode === 'active' ? 'active rep' : 'departed rep'}{filtered.length !== 1 ? 's' : ''} ·{' '}
+          {(mode === 'active' ? activeReps : orphans).reduce((s, o) => s + o.quotes + o.leads, 0)} total jobs available to reassign.
         </p>
       )}
     </div>
