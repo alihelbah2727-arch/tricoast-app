@@ -34,12 +34,22 @@ export default async function(req) {
       (u, i, arr) => arr.findIndex(x => x.email === u.email) === i
     );
 
-    if (recipients.length === 0) {
-      return Response.json({ success: true, message: 'No purchasing recipients configured.', notified: 0 });
+    // Finance users are also notified when a job start date is set (mirrors the
+    // notifyTradeScheduled "Labour" flow from the scope-panel scheduling dialog)
+    // so they can verify the 2nd payment. This covers the scheduling-grid column
+    // path, which previously only alerted purchasing.
+    const financeUsers = await base44.asServiceRole.entities.User.filter({ role: { $in: ['admin', 'finance'] } });
+    const financeRecipients = financeUsers.filter(
+      (u, i, arr) => arr.findIndex(x => x.email === u.email) === i
+    );
+
+    if (recipients.length === 0 && financeRecipients.length === 0) {
+      return Response.json({ success: true, message: 'No recipients configured.', notified: 0 });
     }
 
     const eligibleRecipients = await filterRecipientsByNotificationRule(base44, 'job_start_date', recipients);
-    if (eligibleRecipients.length === 0) {
+    const eligibleFinance = await filterRecipientsByNotificationRule(base44, 'job_start_date', financeRecipients);
+    if (eligibleRecipients.length === 0 && eligibleFinance.length === 0) {
       return Response.json({ success: true, message: 'Job-start-date notification disabled by notification rules.', notified: 0 });
     }
 
@@ -72,6 +82,8 @@ export default async function(req) {
       </div>
     </div>`;
 
+    const financeMessage = `💳 Finance: Please verify the 2nd payment for ${quote.customer_name || '—'} (${quote.quote_number || quoteId}). Job is scheduled to start ${startDateFormatted}.`;
+
     await Promise.all([
       ...eligibleRecipients.map(u =>
         base44.asServiceRole.entities.Notification.create({
@@ -91,12 +103,22 @@ export default async function(req) {
           body: emailBody,
         })
       ),
+      ...eligibleFinance.map(u =>
+        base44.asServiceRole.entities.Notification.create({
+          user_email: u.email,
+          quote_id: quoteId,
+          quote_number: quote.quote_number,
+          type: 'scheduling',
+          message: financeMessage,
+          read: false,
+        })
+      ),
     ]);
 
     return Response.json({
       success: true,
-      message: `Purchasing emailed & notified of job start date (${startDateFormatted}) — ${eligibleRecipients.length} recipient(s).`,
-      notified: eligibleRecipients.length,
+      message: `Purchasing emailed & notified + finance alerted for 2nd payment (${startDateFormatted}) — ${eligibleRecipients.length} purchasing, ${eligibleFinance.length} finance.`,
+      notified: eligibleRecipients.length + eligibleFinance.length,
     });
   } catch (error) {
     console.error('notifyJobStartDate error:', error);
