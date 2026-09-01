@@ -134,7 +134,7 @@ export default function Layout() {
     if (!item) return false;
     if (item.masterCalendar) {
       if (isContractor || isSubcontractor) return false;
-      if (isConsultant) return true;
+      if (isConsultant || isSalesManager) return true;
       if (isUser) return false;
       return true;
     }
@@ -155,7 +155,7 @@ export default function Layout() {
     if ((isContractor || isSubcontractor) && item.path && !['/contractor-dashboard', '/messages', '/profile', '/support'].includes(item.path)) return false;
     if (isFinance && item.path && !['/', '/messages', '/finance', '/contractor-report', '/subcontractors', '/vendors', '/operations', '/profile', '/reporting', '/support', '/payment-summary', '/payment-alerts', '/payment-holds', '/signed-contracts', '/overdue-payments', '/subcontractor-payments', '/invoice-reconciliation', '/receipts', '/po-tracking', '/email-logs', '/system-docs', '/hr'].includes(item.path)) return false;
     if (isDataAdmin && item.path && !['/subcontractors', '/vendors', '/leads', '/customers', '/hr', '/profile', '/operations', '/support', '/rough-materials-advisor', '/quote-engagement', '/scheduling', '/lead-automation', '/messages', '/'].includes(item.path)) return false;
-    if (isSalesManager && item.path && !['/sales', '/leads', '/customers', '/quotes', '/quote-engagement', '/sales-reps', '/sales-manager', '/approvals', '/profile', '/support', '/email-logs', '/messages', '/'].includes(item.path)) return false;
+    if (isSalesManager && item.path && !['/sales', '/leads', '/customers', '/quotes', '/quote-engagement', '/sales-reps', '/sales-manager', '/approvals', '/profile', '/support', '/email-logs', '/messages', '/master-calendar', '/'].includes(item.path)) return false;
     if (isUser && !isSalesManager && !isContractor && !isSubcontractor && item.path && !['/', '/sales', '/leads', '/customers', '/quotes', '/messages', '/profile', '/support', '/email-logs'].includes(item.path)) return false;
     return true;
   };
