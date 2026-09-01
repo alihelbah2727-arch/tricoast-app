@@ -53,33 +53,41 @@ Deno.serve(async (req) => {
     await base44.asServiceRole.entities.Quote.update(quote.id, quoteUpdates);
   }
 
-  // Calculate proportional commission splits based on payment amounts
+  // Recompute ALL verified payment commission splits from the current total so
+  // earlier-verified payments don't keep a stale split when the quote total or
+  // later payment amounts change after they were first calculated.
   const payments = [
     data.payment_1_amount || 0,
     data.payment_2_amount || 0,
     data.payment_3_amount || 0,
   ];
+  const verifiedFlags = [
+    data.payment_1_verified === true,
+    data.payment_2_verified === true,
+    data.payment_3_verified === true,
+  ];
   const paymentTotal = payments.reduce((s, p) => s + p, 0);
 
   const updates = {};
 
-  for (const n of newlyVerified) {
-    const commissionPaidKey = `commission_paid_${n}`;
-    // Only auto-populate if not already manually set
-    if (!data[commissionPaidKey]) {
-      const paymentAmount = payments[n - 1];
-      let commissionShare = 0;
-      if (paymentTotal > 0 && paymentAmount > 0) {
-        commissionShare = (paymentAmount / paymentTotal) * commissionTotal;
-      } else if (paymentTotal === 0 && n === 1) {
-        commissionShare = commissionTotal;
-      }
-      updates[commissionPaidKey] = Math.round(commissionShare * 100) / 100;
+  for (let n = 1; n <= 3; n++) {
+    if (!verifiedFlags[n - 1]) continue;
+    const paymentAmount = payments[n - 1];
+    let commissionShare = 0;
+    if (paymentTotal > 0 && paymentAmount > 0) {
+      commissionShare = (paymentAmount / paymentTotal) * commissionTotal;
+    } else if (paymentTotal === 0 && n === 1) {
+      commissionShare = commissionTotal;
+    }
+    const rounded = Math.round(commissionShare * 100) / 100;
+    const key = `commission_paid_${n}`;
+    if (data[key] !== rounded) {
+      updates[key] = rounded;
     }
   }
 
   if (Object.keys(updates).length === 0) {
-    return Response.json({ message: 'Commission already set manually, skipping auto-populate' });
+    return Response.json({ message: 'Commission splits already up to date' });
   }
 
   await base44.asServiceRole.entities.QuoteReport.update(quoteReportId, updates);
