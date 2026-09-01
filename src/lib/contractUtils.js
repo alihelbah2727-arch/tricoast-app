@@ -1100,18 +1100,18 @@ export const buildBCContractHTML = (quote, services, materials, signatureData = 
       renoGroups[key].push(s);
     });
     scopeRowsHtml = Object.entries(renoGroups).map(([renoType, items]) =>
-      `<tr><td colspan="2" style="background:#f0f0f0;font-weight:800;font-size:11px;border-left:3px solid #F26522;padding-left:6px;">${renoType.toUpperCase()}</td></tr>` +
+      `<tr><td style="background:#f0f0f0;font-weight:800;font-size:11px;border-left:3px solid #F26522;padding-left:6px;">${renoType.toUpperCase()}</td></tr>` +
       items.map(s => {
         const d = getDesc(s);
         const label = d && d !== s.line_item_name ? formatDescForHTML(d) : s.line_item_name;
-        return `<tr><td style="border:1px solid #999;padding:4px 6px;font-size:10px;">${label}</td><td style="border:1px solid #999;padding:4px 6px;text-align:right;font-size:10px;width:110px;">${formatCurrency(s.total_price || (s.unit_price || 0) * (s.quantity || 1))}</td></tr>`;
+        return `<tr><td style="border:1px solid #999;padding:4px 6px;font-size:10px;">${label}</td></tr>`;
       }).join('')
     ).join('');
   } else {
     scopeRowsHtml = validServices.map(s => {
       const d = getDesc(s);
       const label = d && d !== s.line_item_name ? formatDescForHTML(d) : s.line_item_name;
-      return `<tr><td style="border:1px solid #999;padding:4px 6px;font-size:10px;">${label}</td><td style="border:1px solid #999;padding:4px 6px;text-align:right;font-size:10px;width:110px;">${formatCurrency(s.total_price || (s.unit_price || 0) * (s.quantity || 1))}</td></tr>`;
+      return `<tr><td style="border:1px solid #999;padding:4px 6px;font-size:10px;">${label}</td></tr>`;
     }).join('');
   }
 
@@ -1268,10 +1268,9 @@ export const buildBCContractHTML = (quote, services, materials, signatureData = 
   <table style="width:100%;border-collapse:collapse;margin-bottom:10px;">
     <tr style="background:#222;color:#fff;">
       <th style="border:1px solid #999;padding:5px 6px;font-size:10px;">DESCRIPTION OF SERVICES TO BE PERFORMED</th>
-      <th style="border:1px solid #999;padding:5px 6px;font-size:10px;width:110px;text-align:right;">AMOUNT $</th>
     </tr>
-    ${scopeRowsHtml || '<tr><td colspan="2" style="border:1px solid #999;padding:8px;text-align:center;color:#888;">No services listed.</td></tr>'}
-    <tr><td style="border:1px solid #999;padding:5px 6px;font-weight:800;text-align:right;">SUBTOTAL (before taxes)$</td><td style="border:1px solid #999;padding:5px 6px;text-align:right;font-weight:800;">${formatCurrency(subtotal)}</td></tr>
+    ${scopeRowsHtml || '<tr><td style="border:1px solid #999;padding:8px;text-align:center;color:#888;">No services listed.</td></tr>'}
+    <tr><td style="border:1px solid #999;padding:5px 6px;font-weight:800;text-align:right;">SUBTOTAL (before taxes) ${formatCurrency(subtotal)}</td></tr>
   </table>
   ${quote.notes ? `<div class="sec-h" style="margin-top:10px;">Additional Information</div><div style="border:1px solid #999;padding:6px;font-size:10px;min-height:50px;">${quote.notes.replace(/\n/g, '<br/>')}</div>` : ''}
 </div>
