@@ -161,11 +161,14 @@ export default function SchedulingDataGrid({
           start.setDate(start.getDate() - 3);
           updates.customer_delivery_date = start.toISOString().split('T')[0];
         }
-        try { await base44.functions.invoke('notifyJobStartDate', { quoteId, startDate: value }); } catch {}
       }
       await base44.entities.Quote.update(quoteId, updates);
       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
       toast.success(value ? 'Job start date saved' : 'Job start date cleared');
+      // Fire start-date notification in the background so it doesn't block the UI
+      if (value) {
+        base44.functions.invoke('notifyJobStartDate', { quoteId, startDate: value }).catch(() => {});
+      }
     } catch (e) {
       toast.error('Failed to save job start date');
     }
