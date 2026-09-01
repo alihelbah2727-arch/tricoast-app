@@ -12,7 +12,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
 import ApprovalPill from '@/components/ApprovalPill';
-import { formatCurrency } from '@/lib/quoteUtils';
+import { formatCurrency, calculateQuoteTotals } from '@/lib/quoteUtils';
 import { useToast } from '@/components/ui/use-toast';
 import { format } from 'date-fns';
 import ApprovalsMetrics from '@/components/approvals/ApprovalsMetrics';
@@ -163,6 +163,46 @@ export default function Approvals() {
     },
   });
 
+  // Recompute and persist a quote's financial totals after one of its line items changes
+  // (e.g. custom line item approved/rejected with a new price). Without this, add-on
+  // contracts can render with a stale $0 total even though the approved item has a price.
+  const recomputeQuoteTotals = async (quoteId) => {
+    try {
+      const [quote, services, materials, scopeLines] = await Promise.all([
+        base44.entities.Quote.get(quoteId),
+        base44.entities.ServiceLineItem.filter({ quote_id: quoteId }, null, 2000),
+        base44.entities.MaterialLineItem.filter({ quote_id: quoteId }, null, 2000),
+        base44.entities.ScopeLineItem.filter({ quote_id: quoteId }, null, 2000).catch(() => []),
+      ]);
+      const totals = calculateQuoteTotals(
+        services, materials,
+        quote.management_fee_enabled,
+        quote.materials_markup_pct,
+        quote.tax_rate,
+        quote.condo_charge_enabled,
+        scopeLines,
+        quote.contingency_enabled,
+        quote.contingency_amount,
+        quote.permit_enabled,
+        quote.permit_amount,
+        quote.renovation_type
+      );
+      await base44.entities.Quote.update(quoteId, {
+        service_total: totals.serviceTotal,
+        material_total: totals.materialTotal,
+        management_fee: totals.managementFee,
+        subtotal: totals.subtotal,
+        tax_amount: totals.taxAmount,
+        total: totals.total,
+        monthly_loan_estimate: totals.monthlyLoan ?? quote.monthly_loan_estimate ?? 0,
+      });
+      queryClient.invalidateQueries({ queryKey: ['allQuotes'] });
+      queryClient.invalidateQueries({ queryKey: ['quotes'] });
+    } catch (err) {
+      console.error('recomputeQuoteTotals failed', err);
+    }
+  };
+
   const deleteMutation = useMutation({
     mutationFn: (id) => base44.entities.ServiceLineItem.delete(id),
     onSuccess: () => {
@@ -278,6 +318,7 @@ export default function Approvals() {
           approved_at: new Date().toISOString(),
         },
       });
+      if (approveDialog?.quote_id) await recomputeQuoteTotals(approveDialog.quote_id);
       toast({ title: 'Line item approved' });
       setApproveDialog(null);
     } catch {
@@ -297,6 +338,7 @@ export default function Approvals() {
           approved_at: new Date().toISOString(),
         },
       });
+      if (line?.quote_id) await recomputeQuoteTotals(line.quote_id);
       toast({ title: 'Line item rejected' });
     } catch {
       // Error toast handled by updateMutation.onError
