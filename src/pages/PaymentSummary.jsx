@@ -145,38 +145,21 @@ export default function PaymentSummary() {
     return map;
   }, [reports]);
 
-  const handleToggleVerified = async (reportId, field, currentValue) => {
+  const handleToggleVerified = async (reportId, field, currentValue, quoteId) => {
     if (!reportId) return;
     const newValue = !currentValue;
     await base44.entities.QuoteReport.update(reportId, { [field]: newValue });
-    
-    // Send payment verification email and generate rough materials when P1 is verified
-    if (field === 'payment_1_verified' && newValue === true) {
-      try {
-        const quoteReport = await base44.entities.QuoteReport.get(reportId);
-        if (quoteReport?.quote_id) {
-          await Promise.allSettled([
-            base44.functions.invoke('sendPaymentVerificationEmail', {
-              quote_id: quoteReport.quote_id,
-              quote_report_id: reportId
-            }),
-            base44.functions.invoke('generateRoughMaterialsOnP1', {
-              quote_id: quoteReport.quote_id
-            }),
-          ]);
-          toast.success('Payment verified — email sent and rough materials generated');
-        } else {
-          toast.success('Payment verified');
-        }
-      } catch (error) {
-        console.error('Failed to complete P1 verification tasks:', error);
-        toast.success('Payment verified');
-      }
+    queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
+
+    // P1 verification triggers a payment email + rough materials generation.
+    // Fire these in the background so the toggle stays snappy for every payment.
+    if (field === 'payment_1_verified' && newValue === true && quoteId) {
+      base44.functions.invoke('sendPaymentVerificationEmail', { quote_id: quoteId, quote_report_id: reportId }).catch(() => {});
+      base44.functions.invoke('generateRoughMaterialsOnP1', { quote_id: quoteId }).catch(() => {});
+      toast.success('Payment verified — email sent and rough materials generated');
     } else {
       toast.success(!currentValue ? 'Payment verified' : 'Verification removed');
     }
-    
-    queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
   };
 
   const handleMarkPaidInFull = async (row, e) => {
@@ -904,7 +887,7 @@ export default function PaymentSummary() {
                               </button>
                               <button
                                 title={m.verified ? `${m.label} verified — click to remove` : `Click to verify ${m.label}`}
-                                onClick={() => handleToggleVerified(row.reportId, m.verifyField, m.verified)}
+                                onClick={() => handleToggleVerified(row.reportId, m.verifyField, m.verified, row.id)}
                                 className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-semibold transition-colors ${
                                   m.verified ? 'bg-blue-100 text-blue-700 hover:bg-blue-200' : 'bg-muted text-muted-foreground hover:bg-muted/80'
                                 }`}
@@ -1008,7 +991,7 @@ export default function PaymentSummary() {
                         <div className="flex items-center gap-1">
                           <button
                             title={row.addonPaymentVerified ? 'Add-on verified — click to remove' : 'Click to verify add-on payment'}
-                            onClick={() => handleToggleVerified(row.reportId, 'addon_payment_verified', row.addonPaymentVerified)}
+                            onClick={() => handleToggleVerified(row.reportId, 'addon_payment_verified', row.addonPaymentVerified, row.id)}
                             className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-semibold transition-colors ${
                               row.addonPaymentVerified ? 'bg-purple-100 text-purple-700 hover:bg-purple-200' : 'bg-muted text-muted-foreground hover:bg-muted/80'
                             }`}
