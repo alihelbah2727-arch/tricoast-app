@@ -74,15 +74,21 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
     return soldQuotes.filter(q => q.renovation_type === selectedRenoType);
   }, [selectedRenoType, soldQuotes]);
 
-  // Payment tracking: for each sold quote, sum up payments vs total
+  // Payment tracking: mirror PaymentSummary logic so the Reporting finance
+  // view stays in sync with the Payment Summary page. Only payments that have
+  // a date are counted as received (collected); undated amounts are pending.
+  // Add-on (child) quotes are excluded — they are tracked under their parent.
   const paymentRows = useMemo(() => {
-    return soldQuotes.map(q => {
+    return soldQuotes.filter(q => !q.parent_quote_id).map(q => {
       const r = reportMap[q.id] || {};
       const p1 = r.payment_1_amount || 0;
       const p2 = r.payment_2_amount || 0;
       const p3 = r.payment_3_amount || 0;
-      const received = p1 + p2 + p3;
-      const outstanding = (q.total || 0) - received;
+      const received = (r.payment_1_date ? p1 : 0) + (r.payment_2_date ? p2 : 0) + (r.payment_3_date ? p3 : 0);
+      const totalDefined = p1 + p2 + p3;
+      const allInstallmentsPaid = totalDefined > 0 &&
+        (!p1 || r.payment_1_date) && (!p2 || r.payment_2_date) && (!p3 || r.payment_3_date);
+      const outstanding = allInstallmentsPaid ? 0 : (q.total || 0) - received;
       return { ...q, p1, p2, p3, received, outstanding, report: r };
     }).sort((a, b) => b.outstanding - a.outstanding);
   }, [soldQuotes, reportMap]);
