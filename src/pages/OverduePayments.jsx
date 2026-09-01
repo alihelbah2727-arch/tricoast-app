@@ -4,7 +4,8 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { AlertTriangle, Clock, Search, DollarSign, Download, Printer } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { AlertTriangle, Clock, Search, Download, Printer, Filter, X } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { useNavigate } from 'react-router-dom';
 import { exportToExcel } from '@/lib/exportExcel';
@@ -27,6 +28,10 @@ export default function OverduePayments() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
+  const [repFilter, setRepFilter] = useState('all');
+  const [renoFilter, setRenoFilter] = useState('all');
+  const [milestoneFilter, setMilestoneFilter] = useState('all');
+  const [overdueRange, setOverdueRange] = useState('all');
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['overdue-quotes'],
@@ -96,15 +101,49 @@ export default function OverduePayments() {
     return rows.sort((a, b) => b.daysSinceSiteVisit - a.daysSinceSiteVisit);
   }, [quotes, reports, today]);
 
+  const repOptions = useMemo(() => {
+    const set = new Set(overdueRows.map(r => r.salesRepName).filter(n => n && n !== '—'));
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [overdueRows]);
+
+  const renoOptions = useMemo(() => {
+    const set = new Set(overdueRows.map(r => r.renovationType).filter(t => t && t !== '—'));
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [overdueRows]);
+
+  const milestoneOptions = ['1st Payment (40%)', '2nd Payment (40%)', '3rd Payment (20%)'];
+
   const filtered = useMemo(() => {
-    if (!search) return overdueRows;
-    const s = search.toLowerCase();
-    return overdueRows.filter(r =>
-      r.customerName?.toLowerCase().includes(s) ||
-      r.salesRepName?.toLowerCase().includes(s) ||
-      r.quoteNumber?.toLowerCase().includes(s)
-    );
-  }, [overdueRows, search]);
+    let result = overdueRows;
+    if (search) {
+      const s = search.toLowerCase();
+      result = result.filter(r =>
+        r.customerName?.toLowerCase().includes(s) ||
+        r.salesRepName?.toLowerCase().includes(s) ||
+        r.quoteNumber?.toLowerCase().includes(s)
+      );
+    }
+    if (repFilter !== 'all') result = result.filter(r => r.salesRepName === repFilter);
+    if (renoFilter !== 'all') result = result.filter(r => r.renovationType === renoFilter);
+    if (milestoneFilter !== 'all') result = result.filter(r => r.milestone === milestoneFilter);
+    if (overdueRange !== 'all') {
+      result = result.filter(r => {
+        const d = r.daysSinceSiteVisit;
+        if (overdueRange === '0-30') return d >= 0 && d <= 30;
+        if (overdueRange === '31-60') return d >= 31 && d <= 60;
+        if (overdueRange === '61-90') return d >= 61 && d <= 90;
+        if (overdueRange === '90+') return d > 90;
+        return true;
+      });
+    }
+    return result;
+  }, [overdueRows, search, repFilter, renoFilter, milestoneFilter, overdueRange]);
+
+  const activeFilterCount = [repFilter, renoFilter, milestoneFilter, overdueRange].filter(v => v !== 'all').length;
+
+  const clearFilters = () => {
+    setRepFilter('all'); setRenoFilter('all'); setMilestoneFilter('all'); setOverdueRange('all'); setSearch('');
+  };
 
   const totalOutstanding = useMemo(() => filtered.reduce((s, r) => s + (r.amount || 0), 0), [filtered]);
 
@@ -177,16 +216,60 @@ export default function OverduePayments() {
         </Card>
       </div>
 
-      {/* Search */}
+      {/* Filter Bar */}
       <Card className="p-4 mb-4">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input
-            placeholder="Search by customer, sales rep, or quote number..."
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            className="pl-9"
-          />
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="relative flex-1 min-w-[200px]">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                placeholder="Search by customer, sales rep, or quote number..."
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+            <Select value={repFilter} onValueChange={setRepFilter}>
+              <SelectTrigger className="w-[170px]"><SelectValue placeholder="Sales Rep" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Sales Reps</SelectItem>
+                {repOptions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={renoFilter} onValueChange={setRenoFilter}>
+              <SelectTrigger className="w-[180px]"><SelectValue placeholder="Renovation Type" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Renovation Types</SelectItem>
+                {renoOptions.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={milestoneFilter} onValueChange={setMilestoneFilter}>
+              <SelectTrigger className="w-[170px]"><SelectValue placeholder="Milestone" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Milestones</SelectItem>
+                {milestoneOptions.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={overdueRange} onValueChange={setOverdueRange}>
+              <SelectTrigger className="w-[150px]"><SelectValue placeholder="Overdue Range" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Ages</SelectItem>
+                <SelectItem value="0-30">0–30 days</SelectItem>
+                <SelectItem value="31-60">31–60 days</SelectItem>
+                <SelectItem value="61-90">61–90 days</SelectItem>
+                <SelectItem value="90+">90+ days</SelectItem>
+              </SelectContent>
+            </Select>
+            {activeFilterCount > 0 && (
+              <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground" onClick={clearFilters}>
+                <X className="w-4 h-4" /> Clear ({activeFilterCount})
+              </Button>
+            )}
+          </div>
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Filter className="w-3.5 h-3.5" />
+            Showing {filtered.length} of {overdueRows.length} overdue milestones
+          </div>
         </div>
       </Card>
 
