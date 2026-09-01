@@ -4,7 +4,9 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, PieChart, Pie, Cell } from 'recharts';
-import { CheckCircle2, Clock, AlertCircle, X, Wrench, Users, TrendingUp } from 'lucide-react';
+import { CheckCircle2, Clock, AlertCircle, X, Wrench, Users, TrendingUp, Search } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { exportToExcel } from '@/lib/exportExcel';
 import ExcelExportButton from './ExcelExportButton';
 
@@ -20,6 +22,12 @@ function PaymentStatusBadge({ received, outstanding }) {
 
 export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allServiceLines = [] }) {
   const [selectedRenoType, setSelectedRenoType] = useState(null);
+
+  // Payment Tracking filters
+  const [ptSearch, setPtSearch] = useState('');
+  const [ptStatus, setPtStatus] = useState('all');
+  const [ptReno, setPtReno] = useState('all');
+  const [ptRep, setPtRep] = useState('all');
 
   // Subcontractor cost breakdown
   const subcontractorCosts = useMemo(() => {
@@ -119,9 +127,41 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
     return Object.values(map).sort((a, b) => b.revenue - a.revenue);
   }, [combinedRows]);
 
+  // Filter options derived from the full payment-rows set
+  const renoOptions = useMemo(() => {
+    const set = new Set();
+    paymentRows.forEach(r => { if (r.renovation_type) set.add(r.renovation_type); });
+    return Array.from(set).sort();
+  }, [paymentRows]);
+
+  const repOptions = useMemo(() => {
+    const set = new Set();
+    paymentRows.forEach(r => { if (r.sales_rep_name) set.add(r.sales_rep_name); });
+    return Array.from(set).sort();
+  }, [paymentRows]);
+
+  // Payment Tracking rows after applying the filter bar
+  const filteredPaymentRows = useMemo(() => {
+    const q = ptSearch.trim().toLowerCase();
+    return paymentRows.filter(r => {
+      if (ptStatus === 'paid' && r.outstanding > 0) return false;
+      if (ptStatus === 'partial' && !(r.received > 0 && r.outstanding > 0)) return false;
+      if (ptStatus === 'unpaid' && r.received > 0) return false;
+      if (ptReno !== 'all' && r.renovation_type !== ptReno) return false;
+      if (ptRep !== 'all' && r.sales_rep_name !== ptRep) return false;
+      if (q) {
+        const hay = `${r.quote_number || ''} ${r.customer_name || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [paymentRows, ptSearch, ptStatus, ptReno, ptRep]);
+
+  const ptFiltersActive = ptSearch || ptStatus !== 'all' || ptReno !== 'all' || ptRep !== 'all';
+
   const exportPaymentTracking = () => {
     const headers = ['Quote #', 'Customer', 'Status', 'Total', 'Payment 1', 'Date', 'Payment 2', 'Date', 'Payment 3', 'Date', 'Received', 'Outstanding', 'Payment Status'];
-    const rows = paymentRows.map(r => [
+    const rows = filteredPaymentRows.map(r => [
       r.quote_number, r.customer_name, r.status, r.total,
       r.p1 || 0, r.report.payment_1_date || '',
       r.p2 || 0, r.report.payment_2_date || '',
@@ -340,9 +380,61 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
       {/* Payment Tracking Table */}
       <Card className="p-6">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-semibold">Payment Tracking — Sold Quotes</h3>
-          <ExcelExportButton onClick={exportPaymentTracking} count={paymentRows.length} className="h-7 text-xs" />
+          <h3 className="text-sm font-semibold">
+            Payment Tracking — Sold Quotes
+            <span className="ml-2 text-xs text-muted-foreground font-normal">
+              {filteredPaymentRows.length} of {paymentRows.length}
+            </span>
+          </h3>
+          <ExcelExportButton onClick={exportPaymentTracking} count={filteredPaymentRows.length} className="h-7 text-xs" />
         </div>
+
+        {/* Filter bar */}
+        <div className="flex flex-wrap items-center gap-2 mb-4">
+          <div className="relative">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+            <Input
+              value={ptSearch}
+              onChange={e => setPtSearch(e.target.value)}
+              placeholder="Search quote # or customer…"
+              className="h-8 w-56 pl-8 text-xs"
+            />
+          </div>
+          <Select value={ptStatus} onValueChange={setPtStatus}>
+            <SelectTrigger className="h-8 w-36 text-xs"><SelectValue placeholder="Payment status" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All statuses</SelectItem>
+              <SelectItem value="paid">Paid</SelectItem>
+              <SelectItem value="partial">Partial</SelectItem>
+              <SelectItem value="unpaid">Unpaid</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={ptReno} onValueChange={setPtReno}>
+            <SelectTrigger className="h-8 w-44 text-xs"><SelectValue placeholder="Renovation type" /></SelectTrigger>
+            <SelectContent className="max-h-[60vh]">
+              <SelectItem value="all">All renovation types</SelectItem>
+              {renoOptions.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={ptRep} onValueChange={setPtRep}>
+            <SelectTrigger className="h-8 w-40 text-xs"><SelectValue placeholder="Sales rep" /></SelectTrigger>
+            <SelectContent className="max-h-[60vh]">
+              <SelectItem value="all">All sales reps</SelectItem>
+              {repOptions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          {ptFiltersActive && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => { setPtSearch(''); setPtStatus('all'); setPtReno('all'); setPtRep('all'); }}
+              className="h-8 text-xs gap-1"
+            >
+              <X className="w-3 h-3" /> Clear
+            </Button>
+          )}
+        </div>
+
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
@@ -363,7 +455,13 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
               </tr>
             </thead>
             <tbody>
-              {paymentRows.map(row => (
+              {filteredPaymentRows.length === 0 ? (
+                <tr>
+                  <td colSpan={13} className="py-8 text-center text-muted-foreground">
+                    No quotes match the current filters.
+                  </td>
+                </tr>
+              ) : filteredPaymentRows.map(row => (
                 <tr key={row.id} className="border-b hover:bg-muted/20 transition-colors">
                   <td className="py-2 px-3 font-mono">{row.quote_number}</td>
                   <td className="py-2 px-3 font-medium">{row.customer_name}</td>
