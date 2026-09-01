@@ -554,8 +554,8 @@ export default function Profile() {
         </TabsContent>
       </Tabs>
 
-      {/* Account Deletion — App Store compliance */}
-      <AccountDeletionSection userEmail={user?.email} />
+      {/* Account Deletion — App Store compliance (admin only) */}
+      {user?.role === 'admin' && <AccountDeletionSection userEmail={user?.email} />}
     </div>
   );
 }
