@@ -421,8 +421,8 @@ export default function SchedulingDataGrid({
                           type="date"
                           key={`${q.id}-d-${q.customer_delivery_date || ''}`}
                           defaultValue={q.customer_delivery_date || ''}
-                          disabled={!canEditScopes}
-                          title="Customer requested delivery date"
+                          disabled={!canEditScopes || !q.job_start_date}
+                          title={!q.job_start_date ? 'Enter a start date first' : 'Customer requested delivery date'}
                           className="text-[11px] border border-input rounded px-1 py-0.5 w-full bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed"
                           onChange={(e) => {
                             const existing = q.customer_delivery_date || '';
