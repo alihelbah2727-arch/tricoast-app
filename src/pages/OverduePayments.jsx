@@ -4,9 +4,11 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { AlertTriangle, Clock, Search, DollarSign } from 'lucide-react';
+import { AlertTriangle, Clock, Search, DollarSign, Download, Printer } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { useNavigate } from 'react-router-dom';
+import { exportToExcel } from '@/lib/exportExcel';
+import { Button } from '@/components/ui/button';
 
 function OverdueBadge({ days }) {
   if (days === 0) return (
@@ -33,7 +35,7 @@ export default function OverduePayments() {
 
   const { data: reports = [], isLoading: loadingReports } = useQuery({
     queryKey: ['overdue-reports'],
-    queryFn: () => base44.entities.QuoteReport.list('-created_date', 1000),
+    queryFn: () => base44.entities.QuoteReport.list('-updated_date', 2000),
   });
 
   const today = useMemo(() => {
@@ -43,8 +45,15 @@ export default function OverduePayments() {
   }, []);
 
   const overdueRows = useMemo(() => {
+    // Dedupe by latest updated_date — mirrors Payment Summary so the same
+    // verified/dated payments win over stale duplicate QuoteReport records.
     const reportMap = {};
-    reports.forEach(r => { reportMap[r.quote_id] = r; });
+    reports.forEach(r => {
+      const existing = reportMap[r.quote_id];
+      if (!existing || new Date(r.updated_date || 0) > new Date(existing.updated_date || 0)) {
+        reportMap[r.quote_id] = r;
+      }
+    });
 
     const soldQuotes = quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
     const rows = [];
@@ -121,6 +130,34 @@ export default function OverduePayments() {
             <h1 className="text-2xl font-bold">Overdue Payments</h1>
             <p className="text-sm text-muted-foreground">Payment milestones past their expected collection date</p>
           </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1.5"
+            disabled={filtered.length === 0}
+            onClick={() => exportToExcel('overdue-payments', [{
+              name: 'Overdue Payments',
+              headers: ['Quote #', 'Customer', 'Sales Rep', 'Renovation', 'Milestone', 'Amount', 'Site Visit', 'Days Overdue'],
+              rows: filtered.map(r => [
+                r.quoteNumber, r.customerName, r.salesRepName, r.renovationType,
+                r.milestone, r.amount, r.siteVisitDate,
+                r.daysSinceSiteVisit === 0 ? 'Due today' : `${r.daysSinceSiteVisit}d overdue`,
+              ]),
+            }])}
+          >
+            <Download className="w-4 h-4" /> Download
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1.5"
+            disabled={filtered.length === 0}
+            onClick={() => window.print()}
+          >
+            <Printer className="w-4 h-4" /> Print
+          </Button>
         </div>
       </div>
 
