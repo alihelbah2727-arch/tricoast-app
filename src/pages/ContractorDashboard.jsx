@@ -204,6 +204,52 @@ export default function ContractorDashboard() {
   });
 
   const contractorLookupName = resolvedSubcontractor?.name || user?.full_name;
+  const contractorNameNorm = contractorLookupName?.toLowerCase();
+  const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
+  const normalizeTrade = (t) => (t && TRADES.includes(t) ? t : null);
+
+  // Contractor assignments are managed on scope line items and schedule tasks
+  // (assigned_contractor_name) — the source of truth — not the legacy
+  // quote.trade_contractors rollup, which is never populated by the scope panel.
+  // Match against both so jobs surface regardless of which screen the assignment
+  // was made from (Quote Builder scope panel OR scheduling Gantt).
+  const { data: contractorLineItems = [], isLoading: loadingContractorItems } = useQuery({
+    queryKey: ['contractorAssignedLineItems', contractorNameNorm],
+    queryFn: () => base44.entities.ServiceLineItem.filter({ assigned_contractor_name: contractorLookupName }, null, 500),
+    enabled: !!contractorLookupName,
+    staleTime: 60000,
+  });
+
+  const { data: contractorScheduleTasks = [], isLoading: loadingContractorTasks } = useQuery({
+    queryKey: ['contractorAssignedScheduleTasks', contractorNameNorm],
+    queryFn: () => base44.entities.ScheduleTask.filter({ assigned_contractor_name: contractorLookupName }, null, 500),
+    enabled: !!contractorLookupName,
+    staleTime: 60000,
+  });
+
+  const { assignedQuoteIds, assignedTradesByQuote } = useMemo(() => {
+    const ids = new Set();
+    const trades = {};
+    const addTrade = (qid, trade) => {
+      const t = normalizeTrade(trade);
+      if (!qid || !t) return;
+      ids.add(qid);
+      (trades[qid] = trades[qid] || new Set()).add(t);
+    };
+    contractorLineItems.forEach(li => {
+      if ((li.assigned_contractor_name || '').toLowerCase() === contractorNameNorm) {
+        ids.add(li.quote_id);
+        addTrade(li.quote_id, li.service_type || li.category);
+      }
+    });
+    contractorScheduleTasks.forEach(tk => {
+      if ((tk.assigned_contractor_name || '').toLowerCase() === contractorNameNorm) {
+        ids.add(tk.quote_id);
+        addTrade(tk.quote_id, tk.trade);
+      }
+    });
+    return { assignedQuoteIds: ids, assignedTradesByQuote: trades };
+  }, [contractorLineItems, contractorScheduleTasks, contractorNameNorm]);
 
   const { data: allSoldQuotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['contractorAllQuotes', contractorLookupName],
@@ -214,7 +260,8 @@ export default function ContractorDashboard() {
 
   const quotes = allSoldQuotes.filter(q => {
     const tc = q.trade_contractors || {};
-    return Object.values(tc).some(name => name && name.toLowerCase() === contractorLookupName?.toLowerCase());
+    const tcMatch = Object.values(tc).some(name => name && name.toLowerCase() === contractorNameNorm);
+    return tcMatch || assignedQuoteIds.has(q.id);
   });
 
   const quoteIds = quotes.map(q => q.id);
@@ -279,16 +326,18 @@ export default function ContractorDashboard() {
         q.customer_name?.toLowerCase().includes(search.toLowerCase()) ||
         q.quote_number?.toLowerCase().includes(search.toLowerCase()) ||
         q.customer_address?.toLowerCase().includes(search.toLowerCase());
-      const assignedTrades = Object.entries(q.trade_contractors || {})
-        .filter(([, name]) => name && name.toLowerCase() === contractorLookupName?.toLowerCase())
+      const tcTrades = Object.entries(q.trade_contractors || {})
+        .filter(([, name]) => name && name.toLowerCase() === contractorNameNorm)
         .map(([trade]) => trade);
+      const liTrades = assignedTradesByQuote[q.id] ? Array.from(assignedTradesByQuote[q.id]) : [];
+      const assignedTrades = Array.from(new Set([...tcTrades, ...liTrades]));
       const matchTrade = tradeFilter === 'all' || assignedTrades.includes(tradeFilter);
       const matchReno = renoFilter === 'all' || q.renovation_type === renoFilter;
       return matchSearch && matchTrade && matchReno;
     });
   }, [activeQuotes, search, tradeFilter, renoFilter, contractorLookupName]);
 
-  const isLoading = loadingItems || loadingQuotes || loadingMaterials;
+  const isLoading = loadingItems || loadingQuotes || loadingMaterials || loadingContractorItems || loadingContractorTasks;
 
   const sharedCardProps = { assignedItems, allMaterials, allAttachments, scopeLogs, contractorLookupName, contractorEmail, resolvedSubcontractor, uploadingQuoteId, handlePhotoUpload, handleDeletePhoto, setPreviewScope, handleToggleRequired, onSelect: setSelectedQuoteId };
 
