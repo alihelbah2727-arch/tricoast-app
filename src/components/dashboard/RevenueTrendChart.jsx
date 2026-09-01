@@ -38,8 +38,8 @@ export default function RevenueTrendChart({ soldQuotes = [] }) {
         </div>
         <span className="p-2 rounded-xl bg-primary/10 text-primary"><DollarSign className="w-5 h-5" /></span>
       </div>
-      <div className="flex-1 min-h-[200px]">
-        <ResponsiveContainer width="100%" height={220}>
+      <div className="flex-1 min-h-[220px]">
+        <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={data} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
             <defs>
               <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
