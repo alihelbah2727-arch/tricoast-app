@@ -5,6 +5,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { RefreshCw, Mail, ArrowUpRight, ArrowDownLeft, CheckCircle2, XCircle, ExternalLink, ChevronDown, ChevronUp, FileText, Loader2, Inbox } from 'lucide-react';
 import { format } from 'date-fns';
+import QuickReplyBar from './QuickReplyBar';
 
 const TYPE_LABELS = {
   quote: 'Quote',
@@ -97,6 +98,9 @@ export default function QuoteEmailChain({ quoteId, quoteNumber }) {
           <ArrowDownLeft className="w-3.5 h-3.5" /> {inboundCount} received
         </span>
       </div>
+
+      {/* Quick reply buttons */}
+      <QuickReplyBar quoteId={quoteId} quoteNumber={quoteNumber} onSent={refetch} />
 
       {isLoading ? (
         <div className="flex justify-center py-10">
