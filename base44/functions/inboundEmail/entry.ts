@@ -85,8 +85,9 @@ export default async function(req: Request): Promise<Response> {
     }
 
     const data = event.data || {};
-    const emailId = data.email_id;
+    const emailId = data.email_id || data.id || '';
     const fromEmail = pickEmail(data.from);
+    console.log('inboundEmail webhook data keys:', Object.keys(data), 'email_id:', data.email_id, 'id:', data.id);
     const toAddrs: string[] = Array.isArray(data.to) ? data.to : (data.to ? [data.to] : []);
 
     let match = null;
@@ -125,7 +126,7 @@ export default async function(req: Request): Promise<Response> {
     // extracting a quote number (TC-YYYYMMDD-NNNN) from the subject line and
     // looking up the Quote by quote_number.
     if (!quoteId && subject) {
-      const qnMatch = subject.match(/TC-\d{8}-\d+/i);
+      const qnMatch = subject.match(/TC-\d+(-\d+)?/i);
       if (qnMatch) {
         try {
           const quotes = await base44.asServiceRole.entities.Quote.filter({ quote_number: qnMatch[0] }, null, 1);
