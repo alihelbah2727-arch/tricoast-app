@@ -415,7 +415,22 @@ export default function SchedulingDashboard() {
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['scheduling-quotes'],
     queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'] } }, '-updated_date', 2000),
+    staleTime: 120000,
+    refetchOnWindowFocus: false,
   });
+
+  // Stagger the dependent reads so they don't all fire in the same tick once
+  // quotes arrive — a burst of 3-4 simultaneous large reads was the main trigger
+  // for "Rate limit exceeded" (429) retries, which add seconds of backoff.
+  const [fetchStage, setFetchStage] = useState(0);
+  useEffect(() => {
+    if (quotes.length > 0 && fetchStage === 0) {
+      setFetchStage(1);
+      const t1 = setTimeout(() => setFetchStage(2), 350);
+      const t2 = setTimeout(() => setFetchStage(3), 700);
+      return () => { clearTimeout(t1); clearTimeout(t2); };
+    }
+  }, [quotes.length, fetchStage]);
 
   const servicesByQuote = {};
 
@@ -443,7 +458,9 @@ export default function SchedulingDashboard() {
     // Defer until quotes have loaded so the dashboard's initial mount fires
     // a single read (quotes) instead of three simultaneous ones, which was
     // the main trigger for "Rate limit exceeded" on this page.
-    enabled: quotes.length > 0,
+    enabled: fetchStage >= 1,
+    staleTime: 120000,
+    refetchOnWindowFocus: false,
   });
 
   const isCompleted = (q) => {
@@ -537,6 +554,8 @@ export default function SchedulingDashboard() {
     // defer fetch until that view is active to avoid an extra simultaneous
     // read on dashboard mount (helps stay under the per-minute read limit).
     enabled: hubTab === 'scheduling' && viewTab === 'list' && quotes.length > 0,
+    staleTime: 120000,
+    refetchOnWindowFocus: false,
   });
 
   const paymentUrgencyByQuote = useMemo(() => {
@@ -578,13 +597,17 @@ export default function SchedulingDashboard() {
   const { data: materialLineItems = [] } = useQuery({
     queryKey: ['scheduling-material-line-items'],
     queryFn: () => base44.entities.MaterialLineItem.list(null, 2000),
-    enabled: quotes.length > 0,
+    enabled: fetchStage >= 2,
+    staleTime: 120000,
+    refetchOnWindowFocus: false,
   });
 
   const { data: materialOrders = [] } = useQuery({
     queryKey: ['scheduling-material-orders'],
     queryFn: () => base44.entities.MaterialOrder.list(null, 500),
-    enabled: quotes.length > 0,
+    enabled: fetchStage >= 3,
+    staleTime: 120000,
+    refetchOnWindowFocus: false,
   });
 
   const materialEtaByQuote = useMemo(() => {
