@@ -29,8 +29,8 @@ export default function HRCompliancePanel({ regionFilter = 'All Regions' }) {
   const vendorIds = new Set(vendors.filter(v => regionFilter === 'All Regions' || !regionFilter || v.region === regionFilter).map(v => v.id));
   
   const ownerMap = Object.fromEntries([
-    ...installers.map(i => [i.id, { name: i.name, type: 'Installer' }]),
-    ...vendors.map(v => [v.id, { name: v.name, type: 'Vendor' }]),
+    ...installers.map(i => [i.id, { name: i.name, type: 'Installer', isActive: i.is_active !== false }]),
+    ...vendors.map(v => [v.id, { name: v.name, type: 'Vendor', isActive: v.is_active !== false }]),
   ]);
 
   const today = new Date();
@@ -58,6 +58,8 @@ export default function HRCompliancePanel({ regionFilter = 'All Regions' }) {
   }));
 
   const filtered = enriched.filter(c => {
+    // Skip credentials whose owner (vendor/installer) has been disabled
+    if (c.ownerInfo && c.ownerInfo.isActive === false) return false;
     const ownerName = c.ownerInfo?.name || '';
     const matchSearch = !search || ownerName.toLowerCase().includes(search.toLowerCase()) || c.credential_type?.toLowerCase().includes(search.toLowerCase());
     const matchStatus = !filterStatus || c.status === filterStatus;
@@ -70,10 +72,11 @@ export default function HRCompliancePanel({ regionFilter = 'All Regions' }) {
   const ORDER = { expired: 0, expiring: 1, valid: 2, 'no-expiry': 3 };
   filtered.sort((a, b) => ORDER[a.status] - ORDER[b.status]);
 
+  const activeCreds = enriched.filter(c => !c.ownerInfo || c.ownerInfo.isActive !== false);
   const summary = {
-    expired: enriched.filter(c => c.status === 'expired').length,
-    expiring: enriched.filter(c => c.status === 'expiring').length,
-    valid: enriched.filter(c => c.status === 'valid').length,
+    expired: activeCreds.filter(c => c.status === 'expired').length,
+    expiring: activeCreds.filter(c => c.status === 'expiring').length,
+    valid: activeCreds.filter(c => c.status === 'valid').length,
   };
 
   return (
