@@ -901,8 +901,8 @@ export default function Dashboard() {
         <SoldJobsProgress soldQuotes={regionFilter(soldQuotes)} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} materialsArrivedByQuote={materialsArrivedByQuote} />
       )}
       {/* Job Progress — consultants see only their own sold jobs */}
-      {isSalesRep && repFilteredSold.length > 0 && (
-        <SoldJobsProgress soldQuotes={repFilteredSold} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} materialsArrivedByQuote={materialsArrivedByQuote} />
+      {isSalesRep && repSoldQuotes.length > 0 && (
+        <SoldJobsProgress soldQuotes={repSoldQuotes} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} materialsArrivedByQuote={materialsArrivedByQuote} />
       )}
       </>)}
 
