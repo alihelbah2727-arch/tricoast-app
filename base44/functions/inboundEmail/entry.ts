@@ -57,7 +57,11 @@ async function fetchReceivedEmail(emailId: string): Promise<{ html: string; text
     }
     const json = await res.json();
     const body = (json && json.data) ? json.data : json;
-    return { html: body?.html || '', text: body?.text || '' };
+    // HTML with base64-embedded images can exceed the entity field size limit.
+    // Only keep HTML if it's small enough; the plain-text body is always stored.
+    let html = body?.html || '';
+    if (html.length > 40000) html = '';
+    return { html, text: body?.text || '' };
   } catch (e) {
     console.error('fetchReceivedEmail error:', e?.message);
     return null;
@@ -157,10 +161,10 @@ export default async function(req: Request): Promise<Response> {
 
     const toDisplay = toAddrs.map(pickEmail).filter(Boolean).join(', ');
 
-    await base44.asServiceRole.entities.EmailLog.create({
-      type: 'inbound',
-      direction: 'inbound',
-      status: 'success',
+    const logBase = {
+      type: 'inbound' as const,
+      direction: 'inbound' as const,
+      status: 'success' as const,
       subject,
       recipients: fromEmail || toDisplay,
       recipient_email: repEmail || fromEmail,
@@ -168,7 +172,6 @@ export default async function(req: Request): Promise<Response> {
       reply_from: fromEmail,
       inbound_to: toDisplay,
       body_text: body?.text || '',
-      body_html: body?.html || '',
       matched_entity_type: match?.type || '',
       matched_entity_id: match?.id || '',
       in_reply_to_message_id: data.message_id || '',
@@ -177,7 +180,18 @@ export default async function(req: Request): Promise<Response> {
       quote_number: quoteNumber,
       customer_name: customerName,
       details: `Inbound reply from ${fromEmail}${match ? ` (matched: ${match.type}:${match.id})` : ''}`,
-    });
+    };
+
+    try {
+      await base44.asServiceRole.entities.EmailLog.create({
+        ...logBase,
+        body_html: body?.html || '',
+      });
+    } catch (createErr) {
+      // body_html may still exceed field limit (base64 images); retry without it
+      console.error('EmailLog create with html failed, retrying text-only:', createErr?.message);
+      await base44.asServiceRole.entities.EmailLog.create(logBase);
+    }
 
     // Forward a copy of the customer's reply to the original sender's inbox.
     let forwardTo = match?.sender || '';
