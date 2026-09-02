@@ -37,6 +37,7 @@ export default function EmailLogs() {
   const { user } = useAuth();
 
   const [previewError, setPreviewError] = useState(null);
+  const [replyLog, setReplyLog] = useState(null);
 
   const resolveQuoteId = async (log) => {
     if (log.quote_id) return log.quote_id;
@@ -396,10 +397,24 @@ export default function EmailLogs() {
                             <p className="text-xs text-gray-600 bg-muted/30 rounded p-2 whitespace-pre-wrap">{log.details}</p>
                           </div>
                         )}
-                        {log.direction === 'inbound' && log.body_text && (
+                        {log.direction === 'inbound' && (log.body_text || log.body_html) && (
                           <div>
-                            <p className="text-xs font-semibold text-muted-foreground mb-1">Reply body:</p>
-                            <p className="text-xs text-gray-700 bg-teal-50 border border-teal-100 rounded p-2 whitespace-pre-wrap">{log.body_text}</p>
+                            <div className="flex items-center justify-between mb-1">
+                              <p className="text-xs font-semibold text-muted-foreground">Reply body:</p>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-6 text-xs gap-1"
+                                onClick={e => { e.stopPropagation(); setReplyLog(log); }}
+                              >
+                                <Eye className="w-3 h-3" /> View Full Reply
+                              </Button>
+                            </div>
+                            {log.body_text ? (
+                              <p className="text-xs text-gray-700 bg-teal-50 border border-teal-100 rounded p-2 whitespace-pre-wrap line-clamp-6">{log.body_text}</p>
+                            ) : (
+                              <p className="text-xs text-gray-500 italic">HTML reply — click "View Full Reply" to render.</p>
+                            )}
                           </div>
                         )}
                         {/* Customer & quote info */}
@@ -488,6 +503,37 @@ export default function EmailLogs() {
                     Open Quote Preview instead
                   </a>
                 )}
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Inbound Reply Body Viewer */}
+      <Dialog open={!!replyLog} onOpenChange={() => setReplyLog(null)}>
+        <DialogContent className="max-w-3xl w-full h-[80vh] flex flex-col p-0">
+          <DialogHeader className="px-4 py-3 border-b shrink-0">
+            <DialogTitle className="text-sm font-semibold flex items-center gap-2">
+              <ArrowDownLeft className="w-4 h-4 text-teal-600" />
+              Reply from {replyLog?.reply_from || replyLog?.recipients || '—'}
+              {replyLog?.quote_number && <span className="ml-1 text-muted-foreground font-mono text-xs">#{replyLog.quote_number}</span>}
+            </DialogTitle>
+            {replyLog?.subject && <p className="text-xs text-muted-foreground mt-1 font-normal">{replyLog.subject}</p>}
+          </DialogHeader>
+          <div className="flex-1 overflow-auto p-4">
+            {replyLog?.body_html ? (
+              <iframe
+                srcDoc={replyLog.body_html}
+                className="w-full h-full min-h-[55vh] border-0 bg-white rounded"
+                sandbox=""
+                title="Reply body"
+              />
+            ) : replyLog?.body_text ? (
+              <pre className="text-sm text-gray-700 whitespace-pre-wrap font-sans bg-teal-50 border border-teal-100 rounded p-4">{replyLog.body_text}</pre>
+            ) : (
+              <div className="flex flex-col items-center justify-center h-full text-muted-foreground gap-2">
+                <FileText className="w-8 h-8 opacity-30" />
+                <p className="text-sm">No body content was stored for this reply.</p>
               </div>
             )}
           </div>
