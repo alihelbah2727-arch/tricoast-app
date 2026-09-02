@@ -18,6 +18,7 @@ const typeStyles = {
   scheduling: 'bg-purple-50 text-purple-700',
   mention: 'bg-violet-50 text-violet-700',
   comment: 'bg-teal-50 text-teal-700',
+  customer_reply: 'bg-orange-50 text-orange-700',
 };
 
 const typeLabel = {
@@ -28,6 +29,7 @@ const typeLabel = {
   scheduling: 'Scheduling',
   mention: 'Mention',
   comment: 'Comment',
+  customer_reply: 'Reply',
 };
 
 // Subtle two-note chime via Web Audio API (no asset files needed)
@@ -211,6 +213,8 @@ export default function NotificationBell({ userEmail }) {
     setOpen(false);
     if (n.quote_id) {
       navigate(n.type === 'po_message' ? `/material-order/${n.quote_id}` : `/quote/${n.quote_id}`);
+    } else if (n.type === 'customer_reply') {
+      navigate('/email-logs');
     }
   };
 

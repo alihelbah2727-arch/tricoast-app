@@ -29,9 +29,10 @@
         "po_message",
         "scheduling",
         "mention",
-        "comment"
+        "comment",
+        "customer_reply"
       ],
-      "description": "Type of notification ('mention' = someone @mentioned this user in a comment; 'comment' = a new internal discussion comment on a job this user has participated in)"
+      "description": "Type of notification ('mention' = someone @mentioned this user in a comment; 'comment' = a new internal discussion comment on a job this user has participated in; 'customer_reply' = a customer replied to an outbound scope/quote email)"
     },
     "message": {
       "type": "string"

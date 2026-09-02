@@ -153,6 +153,23 @@ export default async function(req: Request): Promise<Response> {
     // Forward a copy of the customer's reply to the original sender's inbox.
     let forwardTo = match?.sender || '';
     if (!forwardTo && match?.type === 'quote' && repEmail) forwardTo = repEmail;
+
+    // Create an in-app notification so the rep sees the reply in their notification bell.
+    if (forwardTo && forwardTo !== fromEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(forwardTo)) {
+      try {
+        await base44.asServiceRole.entities.Notification.create({
+          user_email: forwardTo,
+          type: 'customer_reply',
+          message: `Customer ${fromEmail} replied to your email${quoteNumber ? ` — Quote ${quoteNumber}` : ''}${subject ? `: "${subject.replace(/^Re:\s*/i, '')}"` : ''}`,
+          quote_id: quoteId,
+          quote_number: quoteNumber,
+          read: false,
+        });
+      } catch (e) {
+        console.error('notification create error:', e?.message);
+      }
+    }
+
     if (forwardTo && forwardTo !== fromEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(forwardTo) && RESEND_API_KEY) {
       try {
         const escapeHtml = (s) => s.split('').map((ch) => ch === '&' ? '&' + 'amp;' : ch === '<' ? '&' + 'lt;' : ch === '>' ? '&' + 'gt;' : ch).join('');
