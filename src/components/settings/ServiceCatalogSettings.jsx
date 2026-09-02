@@ -65,7 +65,20 @@ export default function ServiceCatalogSettings() {
 
   const { data: catalog = [], isLoading } = useQuery({
     queryKey: ['servicesEntity'],
-    queryFn: () => base44.entities.Services.list(null, 5000),
+    queryFn: async () => {
+      // The SDK caps list() at 5,000 records per request, but the catalog
+      // can exceed that — paginate with `skip` so filtering sees every record.
+      const all = [];
+      let skip = 0;
+      const pageSize = 5000;
+      while (true) {
+        const batch = await base44.entities.Services.list(null, pageSize, skip);
+        all.push(...batch);
+        if (batch.length < pageSize) break;
+        skip += pageSize;
+      }
+      return all;
+    },
     staleTime: 0,
     enabled: !collapsed,
   });
