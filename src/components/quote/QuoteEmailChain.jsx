@@ -38,8 +38,25 @@ export default function QuoteEmailChain({ quoteId, quoteNumber }) {
   const [expandedId, setExpandedId] = useState(null);
 
   const { data: logs = [], isLoading, refetch, isFetching } = useQuery({
-    queryKey: ['quoteEmailChain', quoteId],
-    queryFn: () => base44.entities.EmailLog.filter({ quote_id: quoteId }, '-created_date', 200),
+    queryKey: ['quoteEmailChain', quoteId, quoteNumber],
+    queryFn: async () => {
+      // Primary: match by quote_id. Fallback: also pull records that share the
+      // same quote_number (covers inbound replies whose reply-to address lacked
+      // the entity ID, so they were logged with quote_number only).
+      const byId = await base44.entities.EmailLog.filter({ quote_id: quoteId }, '-created_date', 200);
+      let byNumber = [];
+      if (quoteNumber) {
+        byNumber = await base44.entities.EmailLog.filter({ quote_number: quoteNumber }, '-created_date', 200);
+      }
+      // Merge + deduplicate by id
+      const seen = new Set();
+      const merged = [...byId, ...byNumber].filter(l => {
+        if (seen.has(l.id)) return false;
+        seen.add(l.id);
+        return true;
+      });
+      return merged;
+    },
     enabled: !!quoteId,
     staleTime: 30000,
   });

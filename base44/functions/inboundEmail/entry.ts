@@ -115,6 +115,28 @@ export default async function(req: Request): Promise<Response> {
       }
     }
 
+    // Fallback: the reply-to address may have omitted the quote ID (e.g. older
+    // buildReplyTo versions that only encoded the sender). Try to recover by
+    // extracting a quote number (TC-YYYYMMDD-NNNN) from the subject line and
+    // looking up the Quote by quote_number.
+    if (!quoteId && subject) {
+      const qnMatch = subject.match(/TC-\d{8}-\d+/i);
+      if (qnMatch) {
+        try {
+          const quotes = await base44.asServiceRole.entities.Quote.filter({ quote_number: qnMatch[0] }, null, 1);
+          const q = quotes[0];
+          if (q) {
+            quoteId = q.id;
+            quoteNumber = q.quote_number || qnMatch[0];
+            customerName = q.customer_name || '';
+            repEmail = q.sales_rep_email || '';
+          }
+        } catch (e) {
+          console.error('quote number fallback lookup error:', e?.message);
+        }
+      }
+    }
+
     // Idempotency — skip if we already logged this exact reply
     if (data.message_id) {
       try {
