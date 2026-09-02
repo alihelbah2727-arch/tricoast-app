@@ -179,10 +179,17 @@ function buildEmailHtml({ subject, message, version, downloadUrl, attachments })
                   const isImage = /\.(png|jpg|jpeg|gif|webp|svg)$/i.test(a.name);
                   if (isImage) {
                     return `<div style="margin-bottom:16px;">
+                      <table cellpadding="0" cellspacing="0" style="margin-bottom:10px;"><tr>
+                        <td style="background:#1e3a5f;border:1px solid #2563eb;border-radius:6px;">
+                          <a href="${a.url}" target="_blank" rel="noopener noreferrer" style="display:inline-block;color:#60a5fa;text-decoration:none;font-size:13px;padding:10px 18px;font-weight:600;">📎 ${a.name}</a>
+                        </td>
+                        <td style="padding-left:10px;">
+                          <a href="${a.url}" target="_blank" rel="noopener noreferrer" style="color:#60a5fa;text-decoration:underline;font-size:12px;font-weight:600;">⬇ Download</a>
+                        </td>
+                      </tr></table>
                       <a href="${a.url}" target="_blank" rel="noopener noreferrer" style="display:block;text-decoration:none;">
                         <img src="${a.url}" alt="${a.name}" style="max-width:100%;border-radius:8px;border:1px solid #2a2a2a;display:block;" />
                       </a>
-                      <a href="${a.url}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:8px;color:#60a5fa;text-decoration:underline;font-size:12px;font-weight:600;">⬇ Download ${a.name}</a>
                     </div>`;
                   }
                   return `<div style="margin-bottom:10px;">
