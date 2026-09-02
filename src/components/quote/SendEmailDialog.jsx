@@ -420,13 +420,7 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
           )}
         </Tabs>
 
-        <DialogFooter className="sm:justify-between">
-          {onOpenInOutlook ? (
-            <Button variant="outline" onClick={handleOpenInOutlook} disabled={openingInOutlook || sending || (!editablePrimaryEmail && extraEmails.length === 0) || !message.trim()}>
-              {openingInOutlook ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Mail className="w-4 h-4 mr-2" />}
-              {openingInOutlook ? 'Opening Outlook...' : 'Open in Outlook'}
-            </Button>
-          ) : <span />}
+        <DialogFooter className="sm:justify-end">
           <div className="flex gap-2">
             <Button variant="outline" onClick={handleClose}>Cancel</Button>
             <Button onClick={handleSend} disabled={sending || openingInOutlook || (!editablePrimaryEmail && extraEmails.length === 0) || !message.trim() || (sendSms && !smsPhone.trim() && extraSmsPhones.length === 0)}>

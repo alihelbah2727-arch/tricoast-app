@@ -958,27 +958,6 @@ export default function QuotePreview() {
           }} className="gap-2">
             <Printer className="w-4 h-4" /> Print / Download
           </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="gap-2" title="Copy / email shareable link">
-                <Link2 className="w-4 h-4" /> Copy Link
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => copyLink('quote')} className="gap-2">
-                <Eye className="w-4 h-4" /> Copy Quote Link
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => copyLink('contract')} className="gap-2">
-                <FileSignature className="w-4 h-4" /> Copy Contract Link
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => emailLink('quote')} className="gap-2">
-                <Mail className="w-4 h-4" /> Email Quote Link (Outlook)
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => emailLink('contract')} className="gap-2">
-                <Mail className="w-4 h-4" /> Email Contract Link (Outlook)
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
           <Button variant="default" onClick={() => navigate(`/quote/${id}`)} className="gap-2">
             <Edit className="w-4 h-4" /> Edit Quote
           </Button>
