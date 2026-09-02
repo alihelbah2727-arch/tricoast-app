@@ -179,10 +179,27 @@ export default function QuoteEmailChain({ quoteId, quoteNumber }) {
                 {expanded && (
                   <div className="px-4 pb-4 pl-12 space-y-3">
                     {/* Inbound reply body */}
-                    {isInbound && log.body_text && (
+                    {isInbound && (log.body_text || log.body_html) && (
                       <div>
                         <p className="text-xs font-semibold text-muted-foreground mb-1">Reply body:</p>
-                        <p className="text-sm text-gray-700 bg-white border border-teal-100 rounded p-3 whitespace-pre-wrap">{log.body_text}</p>
+                        {log.body_text ? (
+                          <p className="text-sm text-gray-700 bg-white border border-teal-100 rounded p-3 whitespace-pre-wrap">{log.body_text}</p>
+                        ) : (
+                          <iframe
+                            srcDoc={log.body_html}
+                            sandbox=""
+                            className="w-full min-h-[120px] bg-white border border-teal-100 rounded"
+                            title="Reply content"
+                          />
+                        )}
+                      </div>
+                    )}
+                    {isInbound && !log.body_text && !log.body_html && (
+                      <div>
+                        <p className="text-xs font-semibold text-muted-foreground mb-1">Reply body:</p>
+                        <p className="text-xs text-muted-foreground italic bg-muted/30 rounded p-3">
+                          Reply content could not be retrieved. The Resend receiving API key may lack permission — see Email Logs for details.
+                        </p>
                       </div>
                     )}
 

@@ -97,6 +97,10 @@
     "in_reply_to_message_id": {
       "type": "string",
       "description": "Inbound only: the Resend/SMTP message_id of the received reply, used for idempotency"
+    },
+    "resend_email_id": {
+      "type": "string",
+      "description": "Inbound only: the Resend email_id (UUID) from the webhook payload, used to re-fetch the full body via GET /emails/receiving/{id} if the initial fetch failed"
     }
   },
   "required": [

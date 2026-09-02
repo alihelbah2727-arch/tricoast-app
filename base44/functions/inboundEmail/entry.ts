@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { parseInboundAddress } from '../../shared/replyToAddress.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
+const RESEND_RECEIVING_API_KEY = Deno.env.get('RESEND_RECEIVING_API_KEY') || RESEND_API_KEY;
 const WEBHOOK_SECRET = Deno.env.get('RESEND_WEBHOOK_SECRET');
 
 function base64urlToBytes(b64url: string): Uint8Array {
@@ -44,12 +45,16 @@ function pickEmail(raw?: string | null): string {
 }
 
 async function fetchReceivedEmail(emailId: string): Promise<{ html: string; text: string } | null> {
-  if (!emailId || !RESEND_API_KEY) return null;
+  if (!emailId || !RESEND_RECEIVING_API_KEY) return null;
   try {
     const res = await fetch(`https://api.resend.com/emails/receiving/${emailId}`, {
-      headers: { Authorization: `Bearer ${RESEND_API_KEY}` },
+      headers: { Authorization: `Bearer ${RESEND_RECEIVING_API_KEY}` },
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      const errBody = await res.text().catch(() => '');
+      console.error('fetchReceivedEmail failed', { status: res.status, emailId, errBody: errBody.slice(0, 300) });
+      return null;
+    }
     const json = await res.json();
     const body = (json && json.data) ? json.data : json;
     return { html: body?.html || '', text: body?.text || '' };
@@ -166,6 +171,7 @@ export default async function(req: Request): Promise<Response> {
       matched_entity_type: match?.type || '',
       matched_entity_id: match?.id || '',
       in_reply_to_message_id: data.message_id || '',
+      resend_email_id: emailId || '',
       quote_id: quoteId,
       quote_number: quoteNumber,
       customer_name: customerName,
