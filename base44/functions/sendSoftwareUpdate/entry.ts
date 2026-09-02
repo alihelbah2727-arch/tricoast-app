@@ -177,8 +177,12 @@ function buildEmailHtml({ subject, message, version, downloadUrl, attachments })
                 <p style="margin:0 0 12px 0;color:#64748b;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;">Attachments</p>
                 ${attachments.map(a => {
                   const isImage = /\.(png|jpg|jpeg|gif|webp|svg)$/i.test(a.name);
+                  const isVideo = /\.(mp4|mov|webm|avi|mkv)$/i.test(a.name);
                   if (isImage) {
                     return `<div style="margin-bottom:12px;"><img src="${a.url}" alt="${a.name}" style="max-width:100%;border-radius:8px;border:1px solid #2a2a2a;" /></div>`;
+                  }
+                  if (isVideo) {
+                    return `<div style="margin-bottom:12px;"><video src="${a.url}" controls style="max-width:100%;border-radius:8px;border:1px solid #2a2a2a;display:block;"></video></div>`;
                   }
                   return `<div style="margin-bottom:8px;"><a href="${a.url}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#1e3a5f;color:#60a5fa;text-decoration:none;font-size:13px;padding:10px 18px;border-radius:6px;border:1px solid #2563eb;font-weight:600;">📎 ${a.name}</a></div>`;
                 }).join('')}
