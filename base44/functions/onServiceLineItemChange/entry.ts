@@ -52,8 +52,8 @@ Deno.serve(async (req) => {
     // identical entries and flood the entity-event API (the cause of the rate-limit
     // cascade). Only the genuine 'update' event is informative for the audit trail;
     // saveQuoteLineItems already writes its own services_updated audit entry separately.
+    const diffs: Record<string, { old: any; new: any }> = {};
     if (eventType === 'update' && oldData) {
-      const diffs: Record<string, { old: any; new: any }> = {};
       for (const field of TRACKED_FIELDS) {
         if (String(oldData[field] ?? '') !== String(data[field] ?? '')) {
           diffs[field] = { old: oldData[field], new: data[field] };
@@ -95,18 +95,11 @@ Deno.serve(async (req) => {
     const newStatus = data?.approval_status;
     const oldStatus = oldData?.approval_status;
 
-    if (eventType === 'update' && newStatus === oldStatus) {
-      return Response.json({ ok: true, skipped: 'status unchanged' });
-    }
-    if (eventType === 'create' && newStatus !== 'Pending') {
-      return Response.json({ ok: true, skipped: 'not pending on create' });
-    }
-
     const user = await safeAuthMe(base44);
     const actorEmail = user?.email || 'system';
     const actorName = user?.full_name || actorEmail;
 
-    // Lazy fetch: only the custom-approval path needs the quote context.
+    // Lazy fetch: the custom-item paths need the quote context.
     let quote: any = null;
     let quoteNumber: string = quoteId;
     try {
@@ -122,6 +115,36 @@ Deno.serve(async (req) => {
 
     if (!quote) return Response.json({ ok: false, error: 'Quote not found' });
     const salesRepEmail = quote.sales_rep_email;
+
+    // --- Custom item edited (approval_status unchanged) → notify the rep ---
+    // Fires when an admin updates a tracked field on a custom line item without
+    // changing its approval status. Skipped if the actor IS the rep (self-edit)
+    // or there are no tracked-field diffs.
+    if (eventType === 'update' && newStatus === oldStatus) {
+      const changedFields = Object.keys(diffs);
+      if (changedFields.length > 0 && salesRepEmail && actorEmail !== salesRepEmail) {
+        const changedLabels = changedFields.map((f) => FIELD_LABELS[f] || f);
+        try {
+          await base44.asServiceRole.entities.Notification.create({
+            user_email: salesRepEmail,
+            quote_id: quoteId,
+            quote_number: quoteNumber,
+            service_line_item_id: data.id,
+            line_item_name: lineItemName,
+            type: 'custom_item_updated',
+            message: `Your custom item "${lineItemName}" on Quote #${quoteNumber} was edited by ${actorName} (${changedLabels.join(', ')}).`,
+            read: false,
+          });
+        } catch (e) {
+          if (isRateLimitError(e)) return Response.json({ ok: true, skipped: 'rate_limited' });
+          throw e;
+        }
+      }
+      return Response.json({ ok: true, skipped: 'status unchanged' });
+    }
+    if (eventType === 'create' && newStatus !== 'Pending') {
+      return Response.json({ ok: true, skipped: 'not pending on create' });
+    }
 
     if (newStatus === 'Pending') {
       let rule: any = null;

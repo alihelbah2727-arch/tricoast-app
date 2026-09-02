@@ -30,9 +30,10 @@
         "scheduling",
         "mention",
         "comment",
-        "customer_reply"
+        "customer_reply",
+        "custom_item_updated"
       ],
-      "description": "Type of notification ('mention' = someone @mentioned this user in a comment; 'comment' = a new internal discussion comment on a job this user has participated in; 'customer_reply' = a customer replied to an outbound scope/quote email)"
+      "description": "Type of notification ('mention' = someone @mentioned this user in a comment; 'comment' = a new internal discussion comment on a job this user has participated in; 'customer_reply' = a customer replied to an outbound scope/quote email; 'custom_item_updated' = an admin edited a custom line item the rep submitted, without changing its approval status)"
     },
     "message": {
       "type": "string"

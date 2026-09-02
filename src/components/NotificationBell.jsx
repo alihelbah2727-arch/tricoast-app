@@ -19,6 +19,7 @@ const typeStyles = {
   mention: 'bg-violet-50 text-violet-700',
   comment: 'bg-teal-50 text-teal-700',
   customer_reply: 'bg-orange-50 text-orange-700',
+  custom_item_updated: 'bg-indigo-50 text-indigo-700',
 };
 
 const typeLabel = {
@@ -30,6 +31,7 @@ const typeLabel = {
   mention: 'Mention',
   comment: 'Comment',
   customer_reply: 'Reply',
+  custom_item_updated: 'Edited',
 };
 
 // Subtle two-note chime via Web Audio API (no asset files needed)
