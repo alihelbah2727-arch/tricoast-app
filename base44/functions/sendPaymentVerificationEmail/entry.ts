@@ -35,6 +35,11 @@ Deno.serve(async (req) => {
         const coordinatorName = rawFirst.charAt(0).toUpperCase() + rawFirst.slice(1).toLowerCase();
         const coordinatorPhone = coordinator?.phone || '888-510-7366 Ext. 204';
 
+        // Lori's template confirms the deposit was submitted; Olivia's template states it is due.
+        const depositLine = coordinatorName.toLowerCase() === 'olivia'
+            ? 'Your initial 40% deposit is due at The Home Depot.'
+            : 'Your initial 40% deposit has been successfully submitted to The Home Depot.';
+
         // Get payment notification recipients from settings
         const notificationSettings = await base44.entities.AppSettings.filter({ key: 'payment_notification_emails' });
         let notificationEmails = [];
@@ -92,7 +97,7 @@ Deno.serve(async (req) => {
     
     <p>Thank you for choosing TriCoast Renovations for your project. We're excited to partner with you and help bring your renovation vision to life.</p>
     
-    <p>Your initial 40% deposit has been successfully submitted to The Home Depot.</p>
+    <p>${depositLine}</p>
     
     <p>The TriCoast Renovations team will be confirming and scheduling your project start date. Projects begin within 6-8 weeks from the time we have a finalized finish materials list and we'll keep you updated as we finalize the schedule.</p>
     
@@ -181,7 +186,7 @@ Deno.serve(async (req) => {
                 reply_to: buildReplyTo('quote', quote.id, quote.sales_rep_email) || quote.sales_rep_email,
                 html: `<div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
                     <p style="margin-bottom: 16px;">Thank you for choosing TriCoast Renovations for your project. We're excited to partner with you and help bring your renovation vision to life.</p>
-                    <p style="margin-bottom: 16px;">Your initial 40% deposit has been successfully submitted to The Home Depot.</p>
+                    <p style="margin-bottom: 16px;">${depositLine}</p>
                     <p style="margin-bottom: 16px;">The TriCoast Renovations team will be confirming and scheduling your project start date. Projects begin within 6-8 weeks from the time we have a finalized finish materials list and we'll keep you updated as we finalize the schedule.</p>
                     <p style="margin-bottom: 16px;">If you're still working with your sales representative to finalize your finish material selections, completing this step as soon as possible is imperative to avoid any delays.</p>
                     <p style="margin-bottom: 16px;">Attached is a letter with helpful information and FAQs about your Home Depot renovation. If you have any questions along the way, we're here to help—please feel free to reach out to your project coordinator ${coordinatorName} who is copied on this email by email or at the phone number below.</p>
