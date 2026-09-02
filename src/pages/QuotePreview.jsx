@@ -939,7 +939,7 @@ export default function QuotePreview() {
           <ContractPDF quote={quoteWithPhone} services={services} materials={materials} report={report} sourceQuotes={sourceQuotes.filter(Boolean)} onPreview={(html) => handleOpenContractPreview(html)} />
           <ScopeOfWorkPDF quote={quote} services={services} materials={materials} />
           <Button variant="outline" onClick={() => setShowQuoteLinkDialog(true)} disabled={hasPendingCustomItems || sendBlocked} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : sendBlockedTitle}>
-            <Download className="w-4 h-4" /> Send PDF Link
+            <Download className="w-4 h-4" /> Send Quote Link
           </Button>
           <Button variant="outline" onClick={() => { if (!quote?.rep_signature) { setShowRepSignFirstDialog(true); } else { setShowContractLinkDialog(true); } }} disabled={sendingContractLink || hasPendingCustomItems || sendBlocked} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : sendBlockedTitle}>
             {sendingContractLink ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
