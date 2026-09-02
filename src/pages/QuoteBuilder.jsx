@@ -132,9 +132,14 @@ export default function QuoteBuilder() {
     if (sectionId === 'reporting') setReportingOpen(true);
     // approvals, attachments, notes have no collapsible to open
     // Mark customer-reply notifications as read when the Communication tab is opened
-    if (sectionId === 'communication' && unreadReplies.length > 0) {
-      Promise.all(unreadReplies.map(n => base44.entities.Notification.update(n.id, { read: true }).catch(() => {})))
-        .then(() => refetchUnreadReplies());
+    if (sectionId === 'communication') {
+      const now = new Date().toISOString();
+      try { localStorage.setItem(lastSeenKey, now); } catch {}
+      setLastSeenRepliesAt(now);
+      if (unreadReplies.length > 0) {
+        Promise.all(unreadReplies.map(n => base44.entities.Notification.update(n.id, { read: true }).catch(() => {})))
+          .then(() => refetchUnreadReplies());
+      }
     }
   };
   const [saving, setSaving] = useState(false);
@@ -305,6 +310,40 @@ export default function QuoteBuilder() {
     refetchInterval: 30000,
   });
   const unreadReplyCount = unreadReplies.length;
+
+  // Inbound email replies for this quote — drives the Communication tab badge
+  // for ALL viewers (rep, admin, manager), not just the assigned rep. Each
+  // viewer's "last seen" timestamp is stored in localStorage so the badge
+  // clears independently per person when they open the Communication tab.
+  const { data: inboundReplies = [] } = useQuery({
+    queryKey: ['inboundReplies', id],
+    queryFn: async () => {
+      if (!id) return [];
+      const logs = await base44.entities.EmailLog.filter({ quote_id: id, direction: 'inbound', status: 'success' });
+      return logs.sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
+    },
+    enabled: !isNew,
+    staleTime: 15000,
+    refetchInterval: 30000,
+  });
+
+  const lastSeenKey = `comm_last_seen_${id}_${user?.email || 'anon'}`;
+  const [lastSeenRepliesAt, setLastSeenRepliesAt] = useState(null);
+  useEffect(() => {
+    let v = null;
+    try { v = localStorage.getItem(lastSeenKey); } catch {}
+    if (!v) {
+      v = new Date().toISOString();
+      try { localStorage.setItem(lastSeenKey, v); } catch {}
+    }
+    setLastSeenRepliesAt(v);
+  }, [lastSeenKey]);
+
+  const newReplyCount = useMemo(() => {
+    if (!lastSeenRepliesAt || inboundReplies.length === 0) return 0;
+    const seen = new Date(lastSeenRepliesAt);
+    return inboundReplies.filter(r => new Date(r.created_date) > seen).length;
+  }, [inboundReplies, lastSeenRepliesAt]);
 
   // Calculate totals early (before saveQuote) so it's available in dependency array
   const totals = useMemo(() => {
@@ -1359,9 +1398,9 @@ export default function QuoteBuilder() {
             >
               {tab.icon}
               {tab.label}
-              {tab.id === 'communication' && unreadReplyCount > 0 && (
+              {tab.id === 'communication' && newReplyCount > 0 && (
                 <span className="ml-1 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1.5 text-[10px] font-bold rounded-full bg-primary text-primary-foreground">
-                  {unreadReplyCount}
+                  {newReplyCount}
                 </span>
               )}
             </button>
