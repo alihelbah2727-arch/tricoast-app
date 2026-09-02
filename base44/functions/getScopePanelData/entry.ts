@@ -41,12 +41,18 @@ export default async function(req: Request): Promise<Response> {
 
     const svc = base44.asServiceRole;
 
-    const [services, scopeLineItems, attachments, scopeReviews, quoteReports] = await Promise.all([
+    // Subcontractors are fetched here (service role) too because the
+    // Scheduling role's own Subcontractor.filter call from the browser trips
+    // the per-minute rate limit, leaving the "Send Scope" contractor dropdown
+    // empty and the Send button permanently disabled. Batching it here mirrors
+    // the fix already applied for services/scopeLineItems.
+    const [services, scopeLineItems, attachments, scopeReviews, quoteReports, subcontractors] = await Promise.all([
       svc.entities.ServiceLineItem.filter({ quote_id: quoteId }),
       svc.entities.ScopeLineItem.filter({ quote_id: quoteId }),
       svc.entities.QuoteAttachment.filter({ quote_id: quoteId }).catch(() => []),
       svc.entities.ScopeReview.filter({ quote_id: quoteId }).catch(() => []),
       svc.entities.QuoteReport.filter({ quote_id: quoteId }).catch(() => []),
+      svc.entities.Subcontractor.filter({ is_active: true }, null, 200).catch(() => []),
     ]);
 
     return Response.json({
@@ -56,6 +62,7 @@ export default async function(req: Request): Promise<Response> {
       attachments,
       scopeReviews,
       quoteReports,
+      subcontractors,
     });
   } catch (error) {
     return Response.json({ error: error?.message || String(error) }, { status: 500 });

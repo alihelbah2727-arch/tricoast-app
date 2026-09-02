@@ -54,7 +54,7 @@ const TRADE_COLORS = {
 
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
-export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesSaved, isSalesRep = false, buildGeneralLabourHtml, onSendGeneralLabour, suggestedScheduleDate, autoOpenSchedule = false, isScheduling = false, servicesLoadError, attachments = [], scopeLineItems = [], scopeReviews = [], refetchScopeLineItems = async () => {}, refetchAttachments = async () => {} }) {
+export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesSaved, isSalesRep = false, buildGeneralLabourHtml, onSendGeneralLabour, suggestedScheduleDate, autoOpenSchedule = false, isScheduling = false, servicesLoadError, attachments = [], scopeLineItems = [], scopeReviews = [], refetchScopeLineItems = async () => {}, refetchAttachments = async () => {}, contractors: providedContractors = null }) {
   const { user } = useAuth();
   const actor = { email: user?.email || '', name: user?.full_name || user?.display_name || user?.email || '' };
   const audit = (trade, action, description) => logScopeAudit({ quote, trade, action, description, actor });
@@ -248,10 +248,16 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
     }
   };
 
-  const { data: contractors = [] } = useQuery({
+  // When the scheduling slide panel passes subcontractors from the batched
+  // service-role read, use them directly and skip the browser-side query —
+  // the Scheduling role's own Subcontractor.filter trips the per-minute rate
+  // limit and leaves the "Send Scope" contractor dropdown empty.
+  const { data: queriedContractors = [] } = useQuery({
     queryKey: ['subcontractors-scope'],
     queryFn: () => base44.entities.Subcontractor.filter({ is_active: true }, null, 200),
+    enabled: !providedContractors || providedContractors.length === 0,
   });
+  const contractors = providedContractors && providedContractors.length > 0 ? providedContractors : queriedContractors;
 
   // Fetch restricted installers to prevent assignment
   const { data: restrictedInstallers = [] } = useQuery({

@@ -179,6 +179,10 @@ function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, auto
   const attachments = panelData?.attachments || [];
   const scopeReviews = panelData?.scopeReviews || [];
   const quoteReports = panelData?.quoteReports || [];
+  // Subcontractors come from the same batched service-role call so the
+  // Scheduling role's "Send Scope" contractor dropdown isn't left empty by a
+  // rate-limited browser-side Subcontractor.filter.
+  const subcontractors = panelData?.subcontractors || [];
 
   const mergedFromIds = quote.merged_from_quote_ids || [];
   const { data: sourceQuotes = [] } = useQuery({
@@ -224,6 +228,7 @@ function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, auto
         autoOpenSchedule={autoOpenSchedule}
         isScheduling={isScheduling}
         servicesLoadError={servicesError}
+        contractors={subcontractors}
       />
       <ScopeAuditTrail quoteId={quote.id} />
     </>
