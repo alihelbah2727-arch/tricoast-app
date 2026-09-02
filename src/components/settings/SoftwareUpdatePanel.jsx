@@ -336,7 +336,11 @@ export default function SoftwareUpdatePanel() {
                 {attachments.map((a, i) => (
                   <div key={i} className="flex items-center gap-2 bg-muted/40 rounded-md px-3 py-2 text-xs">
                     {a.uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" /> : /\.(mp4|mov|webm|avi|mkv)$/i.test(a.name) ? <Video className="w-3.5 h-3.5 text-muted-foreground" /> : <ImageIcon className="w-3.5 h-3.5 text-muted-foreground" />}
-                    <span className="flex-1 truncate text-foreground">{a.name}</span>
+                    {a.url ? (
+                      <a href={a.url} target="_blank" rel="noreferrer" className="flex-1 truncate text-foreground underline hover:text-primary" title={`Open ${a.name}`}>{a.name}</a>
+                    ) : (
+                      <span className="flex-1 truncate text-foreground">{a.name}</span>
+                    )}
                     {a.uploading ? <span className="text-muted-foreground">Uploading…</span> : (
                       <button onClick={() => removeAttachment(i)} className="text-muted-foreground hover:text-destructive">
                         <X className="w-3.5 h-3.5" />
