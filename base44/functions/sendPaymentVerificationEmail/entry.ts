@@ -163,7 +163,10 @@ Deno.serve(async (req) => {
         }
 
         // Build recipient list: customer + internal recipients
-        const allRecipients = [quote.customer_email, ...internalRecipients].filter(Boolean);
+        // Test mode: if test_email is provided, send only to that address
+        const allRecipients = data.test_email
+            ? [data.test_email]
+            : [quote.customer_email, ...internalRecipients].filter(Boolean);
 
         const emailRes = await fetch('https://api.resend.com/emails', {
             method: 'POST',
