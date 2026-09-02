@@ -46,7 +46,7 @@ function DaysLabel({ daysLeft }) {
   return <span className="text-xs text-muted-foreground">{daysLeft}d left</span>;
 }
 
-export default function SubcontractorComplianceTracker({ subcontractors = [] }) {
+export default function SubcontractorComplianceTracker({ subcontractors = [], onSelectProfile }) {
   const [region, setRegion] = useState('All Regions');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -83,6 +83,7 @@ export default function SubcontractorComplianceTracker({ subcontractors = [] }) 
         result.push({
           id: `sub-${s.id}-${docType}`,
           entityType: 'subcontractor',
+          subcontractorId: s.id,
           name: s.name,
           region: subRegion,
           trade: s.trade || '',
@@ -100,6 +101,7 @@ export default function SubcontractorComplianceTracker({ subcontractors = [] }) 
         result.push({
           id: `sub-${s.id}-hdbadge-${bi}`,
           entityType: 'subcontractor',
+          subcontractorId: s.id,
           name: s.name,
           region: subRegion,
           trade: s.trade || '',
@@ -123,6 +125,7 @@ export default function SubcontractorComplianceTracker({ subcontractors = [] }) 
       result.push({
         id: `cred-${c.id}`,
         entityType: 'subcontractor',
+        subcontractorId: ownerSub?.id || c.owner_id,
         name: ownerSub?.name || c.owner_name || 'Unknown',
         region: subRegion,
         trade: ownerSub?.trade || '',
@@ -155,6 +158,8 @@ export default function SubcontractorComplianceTracker({ subcontractors = [] }) 
           result.push({
             id: `inst-${inst.id}-hdbadge-${bi}`,
             entityType: 'installer',
+            installerId: inst.id,
+            subcontractorId: parentSub?.id || inst.vendor_id,
             name: inst.name,
             parentName: parentSub?.name || '',
             region: instRegion,
@@ -176,6 +181,8 @@ export default function SubcontractorComplianceTracker({ subcontractors = [] }) 
         result.push({
           id: `inst-${inst.id}-${docType}`,
           entityType: 'installer',
+          installerId: inst.id,
+          subcontractorId: parentSub?.id || inst.vendor_id,
           name: inst.name,
           parentName: parentSub?.name || '',
           region: instRegion,
@@ -281,13 +288,12 @@ export default function SubcontractorComplianceTracker({ subcontractors = [] }) 
       </div>
 
       {/* Condensed KPI strip — gap metrics + record status in one row */}
-      <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2">
+      <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-8 gap-2">
         {[
           { scope: 'gap', key: 'complete',         label: 'Complete',          value: gapMetrics.complete,         cls: 'text-emerald-700' },
           { scope: 'gap', key: 'incomplete',       label: 'Incomplete',        value: gapMetrics.incomplete,       cls: 'text-slate-600' },
           { scope: 'gap', key: 'expiredInsurance', label: 'Exp. Insurance',    value: gapMetrics.expiredInsurance, cls: 'text-red-700' },
           { scope: 'gap', key: 'missingWsib',      label: 'No WSIB',           value: gapMetrics.missingWsib,      cls: 'text-orange-700' },
-          { scope: 'gap', key: 'missingHst',       label: 'No GST/HST',        value: gapMetrics.missingHst,       cls: 'text-purple-700' },
           { scope: 'gap', key: 'missingLicense',   label: 'No Licence',        value: gapMetrics.missingLicense,   cls: 'text-amber-700' },
           { scope: 'status', key: 'expired',        label: 'Expired',           value: summary.expired,             cls: 'text-red-700' },
           { scope: 'status', key: 'expiring',      label: 'Expiring 30d',      value: summary.expiring,            cls: 'text-amber-700' },
@@ -381,7 +387,11 @@ export default function SubcontractorComplianceTracker({ subcontractors = [] }) 
           {filtered.map(row => {
             const cfg = STATUS_CONFIG[row.status];
             return (
-              <div key={row.id} className={`flex items-center gap-4 rounded-xl border p-3 ${cfg.bg} ${cfg.border}`}>
+              <div
+                key={row.id}
+                onClick={() => onSelectProfile?.(row)}
+                className={`flex items-center gap-4 rounded-xl border p-3 ${cfg.bg} ${cfg.border} ${onSelectProfile ? 'cursor-pointer hover:shadow-sm hover:border-primary/40 transition-all' : ''}`}
+              >
                 <div className="shrink-0">
                   {row.entityType === 'installer'
                     ? <Users className={`w-4 h-4 ${cfg.color}`} />

@@ -452,7 +452,18 @@ export default function Vendors() {
           <div className="p-6">
             <h2 className="text-lg font-bold mb-1">Compliance Tracker</h2>
             <p className="text-sm text-muted-foreground mb-4">All subcontractor and installer credentials, WSIB, liability insurance, and HD badges — filtered by region.</p>
-            <SubcontractorComplianceTracker subcontractors={subcontractors} />
+            <SubcontractorComplianceTracker
+              subcontractors={subcontractors}
+              onSelectProfile={(row) => {
+                const subId = row.subcontractorId;
+                if (!subId) return;
+                const sub = subcontractors.find(s => s.id === subId);
+                if (sub) {
+                  setSelected(sub);
+                  setView('list');
+                }
+              }}
+            />
           </div>
         ) : selected ? (
           <SubcontractorDetailPanel
