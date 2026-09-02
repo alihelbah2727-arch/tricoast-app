@@ -28,6 +28,7 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
   const [selectedContractorId, setSelectedContractorId] = useState('');
   const [manualEmail, setManualEmail] = useState('');
   const [message, setMessage] = useState('');
+  const [ccEmails, setCcEmails] = useState('');
   const [selectedAttachmentIds, setSelectedAttachmentIds] = useState(new Set());
   // Extra trade scopes to append: { [trade]: priceMode config label }
   const [extraTrades, setExtraTrades] = useState({});
@@ -75,6 +76,7 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
         photoAttachments: selectedUrls,
         htmlContent,
         message: message.trim(),
+        ccEmails: ccEmails.trim(),
       });
 
       if (response.data.success) {
@@ -104,6 +106,7 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
       setSelectedContractorId('');
       setManualEmail('');
       setMessage('');
+      setCcEmails('');
       setSelectedAttachmentIds(new Set());
       setStep('form');
       setPreviewHtml('');
@@ -220,6 +223,19 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
               />
             </div>
           )}
+
+          {/* CC recipients */}
+          <div>
+            <Label className="text-xs text-muted-foreground mb-2 block">CC (optional)</Label>
+            <Input
+              type="text"
+              value={ccEmails}
+              onChange={e => setCcEmails(e.target.value)}
+              placeholder="email@example.com, email2@example.com"
+              className="h-9 text-sm"
+            />
+            <p className="text-[11px] text-muted-foreground mt-1">Separate multiple addresses with commas. You'll also be CC'd automatically.</p>
+          </div>
 
           {/* Message */}
           <div>

@@ -15,11 +15,19 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { quoteId, trade, toEmail, attachQuotePdf = false, photoAttachments = [], htmlContent, versionLabel, message = '' } = await req.json();
+    const { quoteId, trade, toEmail, attachQuotePdf = false, photoAttachments = [], htmlContent, versionLabel, message = '', ccEmails = '' } = await req.json();
 
     if (!quoteId || !trade || !toEmail || !htmlContent) {
       return Response.json({ error: 'Missing required fields' }, { status: 400 });
     }
+
+    // Parse optional user-supplied CC list (comma- or semicolon-separated),
+    // trimmed and filtered for valid addresses. Merged with the sender CC by
+    // buildSenderCc below, de-duped against the "to" recipient.
+    const ccList = String(ccEmails || '')
+      .split(/[,;]/)
+      .map(e => e.trim())
+      .filter(e => e && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
 
     // Stamp the actual send date on the scope document (relabels "Issued:" → "Sent:")
     const sentDateStr = new Date().toLocaleDateString('en-CA', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
@@ -154,7 +162,7 @@ ${scopeGroupsHtml}${materialsHtml}
     const resendPayload = {
       from: `${user.full_name ? user.full_name.replace(/[._]/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).trim() : 'Tri Coast Renovations'} <noreply@tricoast-os.com>`,
       to: [toEmail],
-      cc: buildSenderCc(user.email, [toEmail]),
+      cc: buildSenderCc(user.email, [toEmail], ccList),
       reply_to: buildReplyTo('quote', quoteId, user.email) || user.email,
       subject: `${tradeTitle} – ${quote.quote_number || quoteId}`,
       html: emailBody,
