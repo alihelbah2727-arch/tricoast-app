@@ -131,6 +131,11 @@ export default function QuoteBuilder() {
     if (sectionId === 'materials') setMaterialsOpen(true);
     if (sectionId === 'reporting') setReportingOpen(true);
     // approvals, attachments, notes have no collapsible to open
+    // Mark customer-reply notifications as read when the Communication tab is opened
+    if (sectionId === 'communication' && unreadReplies.length > 0) {
+      Promise.all(unreadReplies.map(n => base44.entities.Notification.update(n.id, { read: true }).catch(() => {})))
+        .then(() => refetchUnreadReplies());
+    }
   };
   const [saving, setSaving] = useState(false);
   const [hideprices, setHideprices] = useState(false);
@@ -283,6 +288,23 @@ export default function QuoteBuilder() {
     queryFn: () => base44.entities.ScopeLineItem.filter({ quote_id: id }),
     enabled: !isNew,
   });
+
+  // Unread customer-reply notifications for this quote — drives the badge on the Communication tab
+  const { data: unreadReplies = [], refetch: refetchUnreadReplies } = useQuery({
+    queryKey: ['unreadCustomerReplies', id, user?.email],
+    queryFn: async () => {
+      if (!id || !user?.email) return [];
+      const notifs = await base44.entities.Notification.filter({
+        user_email: user.email,
+        type: 'customer_reply',
+      });
+      return notifs.filter(n => !n.read && (n.quote_id === id));
+    },
+    enabled: !isNew && !!user?.email,
+    staleTime: 15000,
+    refetchInterval: 30000,
+  });
+  const unreadReplyCount = unreadReplies.length;
 
   // Calculate totals early (before saveQuote) so it's available in dependency array
   const totals = useMemo(() => {
@@ -1337,6 +1359,11 @@ export default function QuoteBuilder() {
             >
               {tab.icon}
               {tab.label}
+              {tab.id === 'communication' && unreadReplyCount > 0 && (
+                <span className="ml-1 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1.5 text-[10px] font-bold rounded-full bg-primary text-primary-foreground">
+                  {unreadReplyCount}
+                </span>
+              )}
             </button>
           ))}
         </div>
