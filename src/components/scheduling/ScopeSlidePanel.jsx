@@ -107,7 +107,7 @@ function CostBreakdown({ quote, services = [], scopeLineItems = [], quoteReports
             const { totalScopeCosts, breakdown } = computeTradeCosts(services, scopeLineItems, quote.condo_charge_enabled);
             const hdFee = (quote.subtotal || 0) * 0.12;
             const additionalHdFee = (quote.subtotal || 0) * 0.0125;
-            const material = quote.material_total || 0;
+            const material = materialsCost || 0;
             const profit = (quote.subtotal || 0) - totalScopeCosts - material - hdFee - additionalHdFee - disposalFee;
             const margin = quote.subtotal > 0 ? (profit / quote.subtotal) * 100 : null;
             const marginColor = margin === null ? 'text-muted-foreground' : margin >= 30 ? 'text-emerald-600' : margin >= 15 ? 'text-amber-600' : 'text-red-500';
