@@ -298,7 +298,7 @@ export default function UsersPage() {
                 {filtered.map(user => {
                   const isLocked = lockouts.some(l => l.user_email === user.email);
                   return (
-                  <tr key={user.id} className={`border-b last:border-0 hover:bg-muted/30 transition-colors ${isLocked ? 'bg-destructive/5' : ''}`}>
+                  <tr key={user.id || user.email} className={`border-b last:border-0 hover:bg-muted/30 transition-colors ${isLocked ? 'bg-destructive/5' : ''}`}>
                     <td className="px-4 py-3 text-sm font-medium">
                       <div className="flex items-center gap-2">
                         <Input
@@ -574,7 +574,7 @@ export default function UsersPage() {
           {filtered.map(user => {
             const isLocked = lockouts.some(l => l.user_email === user.email);
             return (
-              <Card key={user.id} className="p-4 space-y-3">
+              <Card key={user.id || user.email} className="p-4 space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     <p className="font-medium text-sm truncate">{formatName(user.display_name || user.full_name || '') || '—'}</p>
