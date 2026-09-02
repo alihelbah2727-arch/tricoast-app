@@ -99,7 +99,7 @@ Deno.serve(async (req) => {
     
     <p>If you're still working with your sales representative to finalize your finish material selections, completing this step as soon as possible is imperative to avoid any delays.</p>
     
-    <p>Attached is a letter with helpful information and FAQs about your Home Depot renovation. If you have any questions along the way, we're here to help—please feel free to reach out to your project coordinator ${coordinatorName} who is copied on this email by email or at the phone number below.</p>
+    <p>Attached is a letter with helpful information and FAQs about your Home Depot renovation. If you have any questions along the way, we're here to help—please feel free to reach out to your project coordinator ${coordinatorName} who is copied on this email by email.</p>
     
     <p style="margin-top: 24px;">Thank you for the opportunity to help bring your renovation vision to life. As The Home Depot's trusted National Home Renovator, you can feel confident that we'll deliver an experience and result that exceeds your expectations.</p>
     
@@ -112,10 +112,10 @@ Deno.serve(async (req) => {
     
     <div class="signature">
       <p style="margin-top: 30px;">
-        <strong>${coordinatorName}</strong><br/>
-        Project Coordinator<br/>
+        <strong>Trishia Jose</strong><br/>
+        Contract Admin<br/>
         Tri Coast Renovations<br/>
-        Phone: ${coordinatorPhone} | Cell: ${coordinatorCell}
+        Phone: 905-669-7298 ext. 209 | Email: trishia.jose@tricoastrenos.com
       </p>
     </div>
   </div>
@@ -179,9 +179,9 @@ Deno.serve(async (req) => {
                     <p style="margin-bottom: 16px;">Thank you for choosing TriCoast Renovations for your project. We're excited to partner with you and help bring your renovation vision to life.</p>
                     <p style="margin-bottom: 16px;">Your initial 40% deposit has been successfully submitted to The Home Depot. The TriCoast Renovations team will be confirming and scheduling your project start date. Projects begin within 6-8 weeks from the time we have a finalized finish materials list and we'll keep you updated as we finalize the schedule.</p>
                     <p style="margin-bottom: 16px;">If you're still working with your sales representative to finalize your finish material selections, completing this step as soon as possible is imperative to avoid any delays.</p>
-                    <p style="margin-bottom: 16px;">Attached is a letter with helpful information and FAQs about your Home Depot renovation. If you have any questions along the way, we're here to help—please feel free to reach out to your project coordinator ${coordinatorName} who is copied on this email by email or at the phone number below.</p>
+                    <p style="margin-bottom: 16px;">Attached is a letter with helpful information and FAQs about your Home Depot renovation. If you have any questions along the way, we're here to help—please feel free to reach out to your project coordinator ${coordinatorName} who is copied on this email by email.</p>
                     <p style="margin-bottom: 16px; margin-top: 24px;">Thank you for the opportunity to help bring your renovation vision to life. As The Home Depot's trusted National Home Renovator, you can feel confident that we'll deliver an experience and result that exceeds your expectations.</p>
-                    <p style="margin-top: 30px;"><strong>${coordinatorName}</strong><br/>Project Coordinator<br/>Tri Coast Renovations<br/>Phone: ${coordinatorPhone} | Cell: ${coordinatorCell}</p>
+                    <p style="margin-top: 30px;"><strong>Trishia Jose</strong><br/>Contract Admin<br/>Tri Coast Renovations<br/>Phone: 905-669-7298 ext. 209 | Email: trishia.jose@tricoastrenos.com</p>
                 </div>`,
                 attachments: [{
                     filename: `Payment_Verification_${quote.quote_number || quote.id}.pdf`,
