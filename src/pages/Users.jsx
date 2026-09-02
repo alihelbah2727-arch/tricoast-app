@@ -46,11 +46,12 @@ export default function UsersPage() {
   const queryClient = useQueryClient();
 
   const { data: users = [], isLoading } = useQuery({
-    queryKey: ['users'],
+    queryKey: ['users', 'full'],
     queryFn: async () => {
       const res = await base44.functions.invoke('listAllUsers', {});
       return res.data?.users || [];
     },
+    staleTime: 0,
   });
 
   const { data: lockouts = [] } = useQuery({
