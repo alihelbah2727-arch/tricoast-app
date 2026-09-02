@@ -26,14 +26,14 @@ Deno.serve(async (req) => {
         const quoteDistrict = quote.district;
         const coordinators = allUsers.filter(u => u.role === 'scheduling');
         const coordinator =
-            coordinators.find(u => u.data?.assigned_districts?.includes(quoteDistrict)) ||
+            coordinators.find(u => (u.assigned_districts || []).includes(quoteDistrict)) ||
             coordinators.find(u => (u.full_name || '').toLowerCase().includes('lori')) ||
             coordinators[0];
 
         // Clean first name (handles "olivia", "lori.iannizzi", etc.)
         const rawFirst = (coordinator?.full_name || 'Lori').split(/[.\s]/)[0];
         const coordinatorName = rawFirst.charAt(0).toUpperCase() + rawFirst.slice(1).toLowerCase();
-        const coordinatorPhone = coordinator?.data?.phone || '888-510-7366 Ext. 204';
+        const coordinatorPhone = coordinator?.phone || '888-510-7366 Ext. 204';
 
         // Get payment notification recipients from settings
         const notificationSettings = await base44.entities.AppSettings.filter({ key: 'payment_notification_emails' });
