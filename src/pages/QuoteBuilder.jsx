@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator, GitBranch, AlertCircle, CheckCircle2, PenLine, Wand2, BellRing, Upload, FileText, GitMerge, MoreHorizontal, UserCircle } from 'lucide-react';
+import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator, GitBranch, AlertCircle, CheckCircle2, PenLine, Wand2, BellRing, Upload, FileText, GitMerge, MoreHorizontal, UserCircle, Mail } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuLabel } from '@/components/ui/dropdown-menu';
 import DrawingPad from '@/components/leads/DrawingPad';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
@@ -54,6 +54,7 @@ import QuoteDetailsFields from '@/components/quote/QuoteDetailsFields';
 import CatalogOverviewDialog from '@/components/quote/CatalogOverviewDialog';
 import SendMaterialListButton from '@/components/quote/SendMaterialListButton';
 import HighMaterialCostBanner from '@/components/quote/HighMaterialCostBanner';
+import QuoteEmailChain from '@/components/quote/QuoteEmailChain';
 
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
@@ -1322,6 +1323,7 @@ export default function QuoteBuilder() {
             ...(!isEstimator && !isSalesRep && !isPOOrderer ? [{ id: 'reporting', label: 'Reporting', icon: <ClipboardList className="w-3.5 h-3.5" /> }] : []),
             { id: 'notes', label: 'Notes', icon: <MessageSquare className="w-3.5 h-3.5" /> },
             { id: 'approvals', label: 'Approvals & Dependencies', icon: <CheckCircle2 className="w-3.5 h-3.5" /> },
+            { id: 'communication', label: 'Communication', icon: <Mail className="w-3.5 h-3.5" /> },
             ...(isAdmin || isSalesRep ? [{ id: 'version-history', label: 'Version History', icon: <GitBranch className="w-3.5 h-3.5" /> }] : []),
           ].map(tab => (
             <button
@@ -1725,6 +1727,14 @@ export default function QuoteBuilder() {
               isAdmin={isAdmin}
             />
           </Card>
+        </>
+      )}
+
+      {/* Email Communication Chain */}
+      {!isNew && (
+        <>
+          <div id="section-communication" className="scroll-mt-16" />
+          <QuoteEmailChain quoteId={id} quoteNumber={quote.quote_number} />
         </>
       )}
 
