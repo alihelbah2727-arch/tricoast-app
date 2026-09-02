@@ -6,7 +6,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { Loader2, Zap, Send } from 'lucide-react';
+import { Loader2, Zap, Send, PenLine } from 'lucide-react';
 
 const QUICK_REPLIES = [
   {
@@ -63,6 +63,13 @@ export default function QuickReplyBar({ quoteId, quoteNumber, onSent }) {
     setSelectedReply(reply);
   };
 
+  const openCustomReply = () => {
+    const prefix = quoteNumber ? `Re: ${quoteNumber} — ` : 'Re: ';
+    setSubject(prefix);
+    setBody('');
+    setSelectedReply({ label: 'Custom Reply', custom: true });
+  };
+
   const handleSend = async () => {
     if (!quote?.customer_email) {
       toast.error('No customer email found on this quote.');
@@ -105,14 +112,24 @@ export default function QuickReplyBar({ quoteId, quoteNumber, onSent }) {
             {reply.label}
           </Button>
         ))}
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-7 text-xs gap-1.5 border-primary/40 text-primary hover:bg-primary/5"
+          onClick={openCustomReply}
+        >
+          <PenLine className="w-3.5 h-3.5" /> Custom Reply
+        </Button>
       </div>
 
       <Dialog open={!!selectedReply} onOpenChange={(open) => !open && setSelectedReply(null)}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Zap className="w-4 h-4 text-primary" />
-              Quick Reply: {selectedReply?.label}
+              {selectedReply?.custom
+                ? <PenLine className="w-4 h-4 text-primary" />
+                : <Zap className="w-4 h-4 text-primary" />}
+              {selectedReply?.custom ? 'Custom Reply' : `Quick Reply: ${selectedReply?.label}`}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
