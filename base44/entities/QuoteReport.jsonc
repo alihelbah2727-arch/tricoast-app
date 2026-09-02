@@ -89,6 +89,16 @@
       "default": 0,
       "description": "Commission amount paid to the sales rep upon verification of payment 1"
     },
+    "commission_billed_1": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the consultant has billed the office for their commission on payment 1"
+    },
+    "commission_billed_1_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the consultant billed the office for payment 1 commission"
+    },
     "payment_2_amount": {
       "type": "number",
       "default": 0
@@ -125,6 +135,16 @@
       "default": 0,
       "description": "Commission amount paid to the sales rep upon verification of payment 2"
     },
+    "commission_billed_2": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the consultant has billed the office for their commission on payment 2"
+    },
+    "commission_billed_2_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the consultant billed the office for payment 2 commission"
+    },
     "payment_3_amount": {
       "type": "number",
       "default": 0
@@ -160,6 +180,16 @@
       "type": "number",
       "default": 0,
       "description": "Commission amount paid to the sales rep upon verification of payment 3"
+    },
+    "commission_billed_3": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the consultant has billed the office for their commission on payment 3"
+    },
+    "commission_billed_3_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the consultant billed the office for payment 3 commission"
     },
     "addon_payment_date": {
       "type": "string",

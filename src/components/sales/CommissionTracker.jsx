@@ -1,15 +1,23 @@
-import React, { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import React, { useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
-import { DollarSign, TrendingUp, FileText, Award, ChevronRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { DollarSign, TrendingUp, FileText, Award, ChevronRight, Send, CheckCircle2, Lock, Loader2 } from 'lucide-react';
 import { getCommission, formatCurrency } from '@/lib/quoteUtils';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
+import { useToast } from '@/components/ui/use-toast';
 
 const CURRENT_YEAR = new Date().getFullYear();
 const CURRENT_MONTH = new Date().getMonth();
+
+const PAYMENTS = [
+  { num: 1, label: 'P1 — Deposit', pct: '40%' },
+  { num: 2, label: 'P2 — At Start', pct: '40%' },
+  { num: 3, label: 'P3 — Final', pct: '20%' },
+];
 
 function StatCard({ label, value, sub, color, icon: Icon }) {
   return (
@@ -29,6 +37,9 @@ function StatCard({ label, value, sub, color, icon: Icon }) {
 export default function CommissionTracker() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [billing, setBilling] = useState(null); // `${quoteId}:${num}`
 
   const { data: slabs = [] } = useQuery({
     queryKey: ['commission-slabs'],
@@ -41,18 +52,36 @@ export default function CommissionTracker() {
     enabled: !!user?.email,
   });
 
+  const soldQuoteIds = useMemo(
+    () => quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').map(q => q.id),
+    [quotes]
+  );
+
+  const { data: reports = [] } = useQuery({
+    queryKey: ['my-commission-reports', soldQuoteIds.join(',')],
+    queryFn: async () => {
+      const all = await base44.entities.QuoteReport.filter({}, '-created_date', 500);
+      return all.filter(r => soldQuoteIds.includes(r.quote_id));
+    },
+    enabled: soldQuoteIds.length > 0,
+  });
+
+  const reportByQuote = useMemo(() => {
+    const m = {};
+    reports.forEach(r => { m[r.quote_id] = r; });
+    return m;
+  }, [reports]);
+
   const customRate = user?.commission_rate || null;
 
   const stats = useMemo(() => {
     const sold = quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
 
-    // All time
     const allTimeCommission = sold.reduce((sum, q) => {
       const { amount } = getCommission(q.total, slabs, customRate, q.subtotal, q.afsDifference || 0);
       return sum + amount;
     }, 0);
 
-    // This year
     const yearSold = sold.filter(q => {
       if (!q.quote_date) return false;
       return new Date(q.quote_date).getFullYear() === CURRENT_YEAR;
@@ -63,7 +92,6 @@ export default function CommissionTracker() {
     }, 0);
     const yearRevenue = yearSold.reduce((sum, q) => sum + (q.total || 0), 0);
 
-    // This month
     const monthSold = sold.filter(q => {
       if (!q.quote_date) return false;
       const d = new Date(q.quote_date);
@@ -74,17 +102,35 @@ export default function CommissionTracker() {
       return sum + amount;
     }, 0);
 
-    // Recent sold quotes for list
-    const recent = [...sold]
+    const jobs = [...sold]
       .sort((a, b) => new Date(b.quote_date) - new Date(a.quote_date))
-      .slice(0, 5)
       .map(q => {
         const { slab, amount } = getCommission(q.total, slabs, customRate, q.subtotal, q.afsDifference || 0);
-        return { ...q, commissionAmount: amount, commissionSlab: slab };
+        return { ...q, commissionAmount: amount, commissionSlab: slab, report: reportByQuote[q.id] };
       });
 
-    return { allTimeCommission, yearCommission, yearRevenue, monthCommission, yearSoldCount: yearSold.length, monthSoldCount: monthSold.length, recent };
-  }, [quotes, slabs, customRate]);
+    return { allTimeCommission, yearCommission, yearRevenue, monthCommission, yearSoldCount: yearSold.length, monthSoldCount: monthSold.length, jobs };
+  }, [quotes, slabs, customRate, reportByQuote]);
+
+  const handleBill = async (report, num) => {
+    if (!report) return;
+    const key = `${report.quote_id}:${num}`;
+    setBilling(key);
+    try {
+      const res = await base44.functions.invoke('sendConsultantInvoice', {
+        report_id: report.id,
+        payment_num: num,
+      });
+      const data = res.data || res;
+      if (data.error) throw new Error(data.error);
+      toast({ title: `Invoice sent for P${num}`, description: 'The office has been notified of your commission request.' });
+      queryClient.invalidateQueries({ queryKey: ['my-commission-reports'] });
+    } catch (e) {
+      toast({ variant: 'destructive', title: 'Could not send invoice', description: e.message });
+    } finally {
+      setBilling(null);
+    }
+  };
 
   if (isLoading) return null;
 
@@ -96,7 +142,7 @@ export default function CommissionTracker() {
         </div>
         <div>
           <h2 className="font-semibold text-base">My Commission Tracker</h2>
-          <p className="text-xs text-muted-foreground">Based on Sold &amp; Paid in Full quotes</p>
+          <p className="text-xs text-muted-foreground">Based on Sold & Paid in Full quotes — bill the office for each verified payment</p>
         </div>
         {customRate && (
           <span className="ml-auto text-xs font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary">
@@ -137,39 +183,110 @@ export default function CommissionTracker() {
         />
       </div>
 
-      {/* Recent Sold Jobs */}
-      {stats.recent.length > 0 && (
+      {/* Sold Jobs with per-payment billing */}
+      {stats.jobs.length > 0 && (
         <div>
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Recent Sold Jobs</p>
-          <div className="divide-y rounded-lg border overflow-hidden">
-            {stats.recent.map(q => (
-              <div
-                key={q.id}
-                className="flex items-center justify-between px-4 py-2.5 hover:bg-muted/30 cursor-pointer transition-colors group"
-                onClick={() => navigate(`/quote/${q.id}`)}
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-medium truncate">{q.customer_name}</p>
-                  <p className="text-xs text-muted-foreground">{q.quote_number} · {q.quote_date ? format(new Date(q.quote_date), 'MMM d, yyyy') : '—'}</p>
-                </div>
-                <div className="flex items-center gap-3 ml-3 shrink-0">
-                  <div className="text-right">
-                    <p className="text-sm font-semibold text-emerald-700">+${formatCurrency(q.commissionAmount)}</p>
-                    <p className="text-xs text-muted-foreground">{q.commissionSlab} · ${formatCurrency(q.total)}</p>
-                  </div>
-                  <ChevronRight className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
-                </div>
-              </div>
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
+            Sold Jobs & Billing
+          </p>
+          <div className="space-y-3">
+            {stats.jobs.map(q => (
+              <JobBillingCard key={q.id} quote={q} report={q.report} billing={billing} onBill={handleBill} onOpen={() => navigate(`/quote/${q.id}`)} />
             ))}
           </div>
         </div>
       )}
 
-      {stats.recent.length === 0 && (
+      {stats.jobs.length === 0 && (
         <div className="text-center py-6 text-sm text-muted-foreground">
           No sold quotes yet — your commissions will appear here once you close a deal!
         </div>
       )}
     </Card>
+  );
+}
+
+function JobBillingCard({ quote, report, billing, onBill, onOpen }) {
+  const totalBilled = PAYMENTS.reduce((s, p) => {
+    return s + (report?.[`commission_billed_${p.num}`] ? (report?.[`commission_paid_${p.num}`] || 0) : 0);
+  }, 0);
+  const totalCommission = PAYMENTS.reduce((s, p) => s + (report?.[`commission_paid_${p.num}`] || 0), 0) || quote.commissionAmount || 0;
+
+  return (
+    <div className="rounded-lg border overflow-hidden">
+      {/* Job header */}
+      <div
+        className="flex items-center justify-between px-4 py-3 bg-muted/30 cursor-pointer hover:bg-muted/50 transition-colors"
+        onClick={onOpen}
+      >
+        <div className="min-w-0">
+          <p className="text-sm font-medium truncate">{quote.customer_name}</p>
+          <p className="text-xs text-muted-foreground">
+            {quote.quote_number} · {quote.quote_date ? format(new Date(quote.quote_date), 'MMM d, yyyy') : '—'}
+            <span className="ml-2">· Total {formatCurrency(quote.total)}</span>
+          </p>
+        </div>
+        <div className="flex items-center gap-3 ml-3 shrink-0">
+          <div className="text-right">
+            <p className="text-xs text-muted-foreground">Commission</p>
+            <p className="text-sm font-semibold text-emerald-700">{formatCurrency(totalCommission)}</p>
+          </div>
+          <ChevronRight className="w-4 h-4 text-muted-foreground" />
+        </div>
+      </div>
+
+      {/* Payment rows */}
+      <div className="divide-y">
+        {PAYMENTS.map(p => {
+          const commission = report?.[`commission_paid_${p.num}`] || 0;
+          const verified = report?.[`payment_${p.num}_verified`];
+          const billed = report?.[`commission_billed_${p.num}`];
+          const billedDate = report?.[`commission_billed_${p.num}_date`];
+          const key = `${quote.id}:${p.num}`;
+          const isBilling = billing === key;
+
+          return (
+            <div key={p.num} className="flex items-center justify-between px-4 py-2.5 gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <p className="text-sm font-medium">{p.label}</p>
+                  <span className="text-xs text-muted-foreground">{p.pct}</span>
+                </div>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Commission: <span className="font-medium text-foreground">{formatCurrency(commission)}</span>
+                  {verified && report?.[`payment_${p.num}_date`] && (
+                    <span className="ml-2">· Verified {format(new Date(report[`payment_${p.num}_date`]), 'MMM d, yyyy')}</span>
+                  )}
+                </p>
+              </div>
+              <div className="shrink-0">
+                {billed ? (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    Billed{billedDate ? ` ${format(new Date(billedDate), 'MMM d')}` : ''}
+                  </span>
+                ) : !verified ? (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-muted text-muted-foreground border">
+                    <Lock className="w-3.5 h-3.5" />
+                    Awaiting verification
+                  </span>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-8 text-xs gap-1.5 text-primary border-primary/40 hover:bg-primary/10"
+                    disabled={isBilling}
+                    onClick={() => onBill(report, p.num)}
+                  >
+                    {isBilling ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                    Bill Office
+                  </Button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
   );
 }
