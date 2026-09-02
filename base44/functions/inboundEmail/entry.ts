@@ -63,6 +63,14 @@ export default async function(req: Request): Promise<Response> {
   try {
     const rawBody = await req.text();
     if (!(await verifySvix(rawBody, req.headers))) {
+      console.error('Signature verification failed', {
+        hasSvixId: !!req.headers.get('svix-id'),
+        hasSvixTimestamp: !!req.headers.get('svix-timestamp'),
+        hasSvixSignature: !!req.headers.get('svix-signature'),
+        hasSecret: !!WEBHOOK_SECRET,
+        bodyLength: rawBody.length,
+        bodyPreview: rawBody.slice(0, 200),
+      });
       return Response.json({ error: 'Invalid signature' }, { status: 400 });
     }
 
