@@ -12,7 +12,7 @@ Deno.serve(async (req) => {
     // @mention picker in comments & activity logs, so every role needs it.
     const users = await base44.asServiceRole.entities.User.list('-created_date', 200);
     return Response.json({
-      users: users.map(u => ({ email: u.email, full_name: u.full_name, role: u.role })),
+      users: users.map(u => ({ ...u })),
     });
   } catch (error) {
     console.error('listAllUsers error:', error);
