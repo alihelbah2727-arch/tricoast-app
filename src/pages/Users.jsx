@@ -279,13 +279,13 @@ export default function UsersPage() {
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Email</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Phone</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Region</th>
+                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Assigned Districts</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Role</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Language</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Requires Quote Approval</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Bypass Custom Approval</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Commission %</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Price Adj. %</th>
-                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Assigned Districts</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Assigned Stores</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Managed Regions</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Date Added</th>
@@ -337,6 +337,32 @@ export default function UsersPage() {
                           ))}
                         </SelectContent>
                       </Select>
+                    </td>
+                    <td className="px-4 py-3">
+                      {user.role === 'scheduling' ? (
+                        <div>
+                          <div className="flex flex-wrap gap-1 mb-1">
+                            {(user.assigned_districts || []).map(d => (
+                              <span key={d} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs bg-teal-50 text-teal-700 font-medium">
+                                {d}
+                                <button onClick={() => handleRemoveDistrict(user.id, d, user.assigned_districts || [])} className="hover:text-destructive">
+                                  <X className="w-2.5 h-2.5" />
+                                </button>
+                              </span>
+                            ))}
+                          </div>
+                          <Input
+                            placeholder="+ Add district"
+                            className="w-32 h-7 text-xs"
+                            onKeyDown={e => {
+                              if (e.key === 'Enter') {
+                                handleAddDistrict(user.id, e.target.value, user.assigned_districts || []);
+                                e.target.value = '';
+                              }
+                            }}
+                          />
+                        </div>
+                      ) : <span className="text-xs text-muted-foreground">—</span>}
                     </td>
                     <td className="px-4 py-3">
                       <Select value={user.role || 'user'} onValueChange={v => handleUpdateRole(user.id, v)}>
@@ -425,32 +451,6 @@ export default function UsersPage() {
                         className="w-20 h-8 text-xs"
                         onBlur={e => handleUpdatePriceAdjustment(user.id, e.target.value)}
                       />
-                    </td>
-                    <td className="px-4 py-3">
-                      {user.role === 'scheduling' ? (
-                        <div>
-                          <div className="flex flex-wrap gap-1 mb-1">
-                            {(user.assigned_districts || []).map(d => (
-                              <span key={d} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs bg-teal-50 text-teal-700 font-medium">
-                                {d}
-                                <button onClick={() => handleRemoveDistrict(user.id, d, user.assigned_districts || [])} className="hover:text-destructive">
-                                  <X className="w-2.5 h-2.5" />
-                                </button>
-                              </span>
-                            ))}
-                          </div>
-                          <Input
-                            placeholder="+ Add district"
-                            className="w-32 h-7 text-xs"
-                            onKeyDown={e => {
-                              if (e.key === 'Enter') {
-                                handleAddDistrict(user.id, e.target.value, user.assigned_districts || []);
-                                e.target.value = '';
-                              }
-                            }}
-                          />
-                        </div>
-                      ) : <span className="text-xs text-muted-foreground">—</span>}
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap gap-1 mb-1">
