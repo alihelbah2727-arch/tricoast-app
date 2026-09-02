@@ -1,9 +1,9 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 
-export default async function(req) {
+Deno.serve(async (req) => {
   try {
-    const base44 = createClientFromRequest(req);
     const { event, data } = await req.json();
+    const base44 = createClientFromRequest(req);
 
     const reportId = data?.id || event?.entity_id;
     if (!reportId) {
@@ -77,7 +77,7 @@ export default async function(req) {
             <strong>Quote:</strong> ${quoteNumber}<br/>
             <strong>Customer:</strong> ${customerName}
           </p>
-          <p>You can now <strong>bill for the job</strong>.</p>
+          <p>You can now <strong>bill for the job</strong> from your Commission Tracker.</p>
           <p style="margin-top:24px;">— Tri Coast Renovations</p>
         </div>`,
       }));
@@ -103,4 +103,4 @@ export default async function(req) {
     console.error('notifyConsultantPaymentVerified error:', error);
     return Response.json({ error: error.message }, { status: 500 });
   }
-}
+});

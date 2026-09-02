@@ -60,7 +60,7 @@ export default function CommissionTracker() {
   const { data: reports = [] } = useQuery({
     queryKey: ['my-commission-reports', soldQuoteIds.join(',')],
     queryFn: async () => {
-      const all = await base44.entities.QuoteReport.filter({}, '-created_date', 500);
+      const all = await base44.entities.QuoteReport.list('-updated_date', 2000);
       return all.filter(r => soldQuoteIds.includes(r.quote_id));
     },
     enabled: soldQuoteIds.length > 0,
@@ -68,7 +68,12 @@ export default function CommissionTracker() {
 
   const reportByQuote = useMemo(() => {
     const m = {};
-    reports.forEach(r => { m[r.quote_id] = r; });
+    reports.forEach(r => {
+      const existing = m[r.quote_id];
+      if (!existing || new Date(r.updated_date || 0) > new Date(existing.updated_date || 0)) {
+        m[r.quote_id] = r;
+      }
+    });
     return m;
   }, [reports]);
 
