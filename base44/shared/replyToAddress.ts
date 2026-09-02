@@ -35,8 +35,8 @@ export function buildReplyTo(
   const senderEnc = senderEncode(senderEmail);
   const candidates: string[] = [];
   if (entityId && senderEnc) candidates.push(`reply+${entityType}.${entityId}.${senderEnc}`);
-  if (senderEnc) candidates.push(`reply+${entityType}.${senderEnc}`);
   if (entityId) candidates.push(`reply+${entityType}.${entityId}`);
+  if (senderEnc) candidates.push(`reply+${entityType}.${senderEnc}`);
   for (const c of candidates) {
     if (c.length <= 64) return `${c}@${INBOUND_DOMAIN}`;
   }
