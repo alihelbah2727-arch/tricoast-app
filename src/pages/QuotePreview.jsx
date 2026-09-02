@@ -20,6 +20,7 @@ import ScopeOfWorkPDF from '@/components/quote/ScopeOfWorkPDF';
 import ContractPDF from '@/components/quote/ContractPDF';
 import SendEmailDialog from '@/components/quote/SendEmailDialog';
 import RepSignatureDialog from '@/components/quote/RepSignatureDialog';
+import PaymentVerificationBanner from '@/components/quote/PaymentVerificationBanner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -995,6 +996,12 @@ export default function QuotePreview() {
             : approvalStatus === 'rejected'
             ? `Quote was rejected by ${quote.approved_by || 'an admin'}. Return to the quote to re-request approval.`
             : 'This consultant requires admin approval before quotes can be sent. Go back to the quote to request approval.'}
+        </div>
+      )}
+
+      {(quote.status === 'Sold' || quote.status === 'Sold Paid in Full') && (
+        <div className="max-w-4xl mx-auto mb-4">
+          <PaymentVerificationBanner report={report} />
         </div>
       )}
 
