@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { getBillingWindowStatus } from '../../shared/consultantBillingWindow.ts';
 
 export default async function(req) {
   try {
@@ -6,6 +7,12 @@ export default async function(req) {
     const user = await base44.auth.me();
     if (!user) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    // Pay-week billing window: consultants may only bill on/before Monday of a pay week
+    const billingWindow = await getBillingWindowStatus(base44);
+    if (!billingWindow.allowed) {
+      return Response.json({ error: billingWindow.reason, billing_closed: true }, { status: 403 });
     }
 
     const { report_id, payment_num } = await req.json();

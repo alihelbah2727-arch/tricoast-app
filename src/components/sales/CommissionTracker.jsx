@@ -43,6 +43,18 @@ export default function CommissionTracker() {
   const [selected, setSelected] = useState(new Set()); // Set<`${reportId}:${num}`>
   const [batching, setBatching] = useState(false);
 
+  // Pay-week billing window: consultants may only bill on/before Monday of a pay week
+  const { data: billingWindow } = useQuery({
+    queryKey: ['consultant-billing-window'],
+    queryFn: async () => {
+      const res = await base44.functions.invoke('getConsultantBillingWindow', {});
+      return res.data || res;
+    },
+    staleTime: 60_000,
+  });
+  const billingClosed = billingWindow?.allowed === false;
+  const billingReason = billingWindow?.reason || '';
+
   const { data: slabs = [] } = useQuery({
     queryKey: ['commission-slabs'],
     queryFn: () => base44.entities.CommissionSlab.list('sort_order'),
@@ -218,6 +230,13 @@ export default function CommissionTracker() {
         )}
       </div>
 
+      {billingClosed && (
+        <div className="flex items-start gap-2 p-3 rounded-lg border border-amber-200 bg-amber-50 text-amber-800">
+          <Lock className="w-4 h-4 mt-0.5 shrink-0" />
+          <p className="text-xs font-medium">{billingReason}</p>
+        </div>
+      )}
+
       {/* Stats Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <StatCard
@@ -278,7 +297,7 @@ export default function CommissionTracker() {
               <Button
                 size="sm"
                 className="gap-1.5"
-                disabled={selectedItems.length === 0 || batching}
+                disabled={selectedItems.length === 0 || batching || billingClosed}
                 onClick={handleBatchBill}
               >
                 {batching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
@@ -298,6 +317,7 @@ export default function CommissionTracker() {
                 onOpen={() => navigate(`/quote/${q.id}`)}
                 selected={selected}
                 onToggleSelect={toggleSelect}
+                billingClosed={billingClosed}
               />
             ))}
           </div>
@@ -313,7 +333,7 @@ export default function CommissionTracker() {
   );
 }
 
-function JobBillingCard({ quote, report, billing, onBill, onOpen, selected, onToggleSelect }) {
+function JobBillingCard({ quote, report, billing, onBill, onOpen, selected, onToggleSelect, billingClosed }) {
   const totalBilled = PAYMENTS.reduce((s, p) => {
     return s + (report?.[`commission_billed_${p.num}`] ? (report?.[`commission_paid_${p.num}`] || 0) : 0);
   }, 0);
@@ -390,6 +410,11 @@ function JobBillingCard({ quote, report, billing, onBill, onOpen, selected, onTo
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-muted text-muted-foreground border">
                     <Lock className="w-3.5 h-3.5" />
                     Awaiting verification
+                  </span>
+                ) : billingClosed ? (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                    <Lock className="w-3.5 h-3.5" />
+                    Billing closed
                   </span>
                 ) : (
                   <Button
