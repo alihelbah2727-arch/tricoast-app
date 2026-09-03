@@ -393,14 +393,13 @@ export default function QuotePreview() {
       .filter(s => {
         if (!s.line_item_name || s.line_item_name === 'Plumbing Minimum Labour Fee' || s.is_optional) return false;
         if (!s.category && !s.service_type && !s.is_custom) return false;
-        if (isDependentService(s)) return false;
         return true;
-      })
-      .sort((a, b) => {
+        })
+        .sort((a, b) => {
         const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
         const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
         return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
-      });
+        });
 
     const grouped = {};
     sortedServices.forEach(s => {
@@ -688,7 +687,6 @@ export default function QuotePreview() {
     .filter(s => {
       if (!s.line_item_name || s.line_item_name === 'Plumbing Minimum Labour Fee' || s.is_optional) return false;
       if (!s.category && !s.service_type && !s.is_custom) return false;
-      if (isDependentService(s)) return false;
       return true;
       })
       .sort((a, b) => {
