@@ -76,7 +76,7 @@ export default async function(req) {
     const officeEmails = allUsers
       .filter(u => (u.role === 'finance' || u.role === 'admin') && u.email)
       .map(u => u.email);
-    const emailRecipients = officeEmails.length > 0 ? officeEmails : ['finance@tricoastrenos.com'];
+    const emailRecipients = officeEmails.length > 0 ? officeEmails : ['techadmin@tricoastrenos.com'];
 
     const today = new Date().toLocaleDateString('en-CA');
     const subject = `Commission Invoice — ${consultantName} — ${today} — ${lineItems.length} item(s)`;

@@ -82,7 +82,7 @@ export default async function(req) {
     </div>`;
 
     // Send email to each office recipient
-    const emailRecipients = officeEmails.length > 0 ? officeEmails : ['finance@tricoastrenos.com'];
+    const emailRecipients = officeEmails.length > 0 ? officeEmails : ['techadmin@tricoastrenos.com'];
     const sendPromises = emailRecipients.map(to =>
       base44.asServiceRole.integrations.Core.SendEmail({
         from_name: `${consultantName} (Tri Coast OS)`,
