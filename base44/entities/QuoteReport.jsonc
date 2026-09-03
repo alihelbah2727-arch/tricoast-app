@@ -99,6 +99,10 @@
       "format": "date-time",
       "description": "When the consultant billed the office for payment 1 commission"
     },
+    "commission_invoice_url_1": {
+      "type": "string",
+      "description": "URL of the consultant-uploaded invoice file for payment 1 commission (empty when the invoice was system-generated)"
+    },
     "payment_2_amount": {
       "type": "number",
       "default": 0
@@ -145,6 +149,10 @@
       "format": "date-time",
       "description": "When the consultant billed the office for payment 2 commission"
     },
+    "commission_invoice_url_2": {
+      "type": "string",
+      "description": "URL of the consultant-uploaded invoice file for payment 2 commission (empty when the invoice was system-generated)"
+    },
     "payment_3_amount": {
       "type": "number",
       "default": 0
@@ -190,6 +198,10 @@
       "type": "string",
       "format": "date-time",
       "description": "When the consultant billed the office for payment 3 commission"
+    },
+    "commission_invoice_url_3": {
+      "type": "string",
+      "description": "URL of the consultant-uploaded invoice file for payment 3 commission (empty when the invoice was system-generated)"
     },
     "addon_payment_date": {
       "type": "string",

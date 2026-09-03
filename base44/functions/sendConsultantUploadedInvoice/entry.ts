@@ -107,12 +107,14 @@ export default async function(req) {
 
     await Promise.all(sendPromises);
 
-    // Mark as billed
+    // Mark as billed and store the uploaded invoice URL so finance can review it
     const updateField = `commission_billed_${num}`;
     const dateField = `commission_billed_${num}_date`;
+    const invoiceUrlField = `commission_invoice_url_${num}`;
     await base44.asServiceRole.entities.QuoteReport.update(report_id, {
       [updateField]: true,
       [dateField]: new Date().toISOString(),
+      [invoiceUrlField]: invoice_file_url,
     });
 
     // Log the email
