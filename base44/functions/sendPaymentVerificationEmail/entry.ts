@@ -167,6 +167,19 @@ Deno.serve(async (req) => {
         const pdfArrayBuffer = await pdfBlob.arrayBuffer();
         const pdfBase64 = btoa(String.fromCharCode(...new Uint8Array(pdfArrayBuffer)));
 
+        // Fetch the Customer Start Guide PDF to attach alongside the verification letter
+        const startGuideUrl = 'https://media.base44.com/files/public/69ebcaa8425be0da00726f40/aecc24ddc_TriCoastCustomerStartGuide.pdf';
+        let startGuideBase64 = '';
+        try {
+            const sgRes = await fetch(startGuideUrl);
+            if (sgRes.ok) {
+                const sgBuffer = await sgRes.arrayBuffer();
+                startGuideBase64 = btoa(String.fromCharCode(...new Uint8Array(sgBuffer)));
+            }
+        } catch (e) {
+            console.error('Failed to fetch customer start guide PDF:', e);
+        }
+
         // Send email via Resend with PDF attachment
         const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
         if (!RESEND_API_KEY) {
@@ -206,10 +219,16 @@ Deno.serve(async (req) => {
                         Web: www.tricoastrenos.com
                     </p>
                 </div>`,
-                attachments: [{
-                    filename: `Payment_Verification_${quote.quote_number || quote.id}.pdf`,
-                    content: pdfBase64,
-                }],
+                attachments: [
+                    {
+                        filename: `Payment_Verification_${quote.quote_number || quote.id}.pdf`,
+                        content: pdfBase64,
+                    },
+                    ...(startGuideBase64 ? [{
+                        filename: 'TriCoast_Customer_Start_Guide.pdf',
+                        content: startGuideBase64,
+                    }] : []),
+                ],
             }),
         });
 
