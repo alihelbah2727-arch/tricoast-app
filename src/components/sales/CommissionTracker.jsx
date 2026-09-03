@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { DollarSign, TrendingUp, FileText, Award, ChevronRight, Send, CheckCircle2, Lock, Loader2, FileSpreadsheet } from 'lucide-react';
+import { DollarSign, TrendingUp, FileText, Award, ChevronRight, Send, CheckCircle2, Lock, Loader2, FileSpreadsheet, Upload } from 'lucide-react';
 import { getCommission, formatCurrency } from '@/lib/quoteUtils';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -40,8 +40,11 @@ export default function CommissionTracker() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [billing, setBilling] = useState(null); // `${quoteId}:${num}`
+  const [uploading, setUploading] = useState(null); // `${quoteId}:${num}`
   const [selected, setSelected] = useState(new Set()); // Set<`${reportId}:${num}`>
   const [batching, setBatching] = useState(false);
+  const fileInputRef = React.useRef(null);
+  const pendingUpload = React.useRef(null); // { report, num }
 
   // Pay-week billing window: consultants may only bill on/before Monday of a pay week
   const { data: billingWindow } = useQuery({
@@ -151,6 +154,41 @@ export default function CommissionTracker() {
     }
   };
 
+  const handleUploadClick = (report, num) => {
+    if (!report) return;
+    pendingUpload.current = { report, num };
+    fileInputRef.current?.click();
+  };
+
+  const handleFileSelected = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // reset so same file can be picked again
+    const ctx = pendingUpload.current;
+    pendingUpload.current = null;
+    if (!file || !ctx) return;
+    const { report, num } = ctx;
+    const key = `${report.quote_id}:${num}`;
+    setUploading(key);
+    try {
+      const upRes = await base44.integrations.Core.UploadFile({ file });
+      const file_url = upRes?.file_url || upRes?.data?.file_url;
+      if (!file_url) throw new Error('File upload failed');
+      const res = await base44.functions.invoke('sendConsultantUploadedInvoice', {
+        report_id: report.id,
+        payment_num: num,
+        invoice_file_url: file_url,
+      });
+      const data = res.data || res;
+      if (data.error) throw new Error(data.error);
+      toast({ title: `Invoice uploaded for P${num}`, description: 'Your invoice was sent to the office.' });
+      queryClient.invalidateQueries({ queryKey: ['my-commission-reports'] });
+    } catch (err) {
+      toast({ variant: 'destructive', title: 'Upload failed', description: err.message });
+    } finally {
+      setUploading(null);
+    }
+  };
+
   // All billable items across every job: verified, not yet billed
   const billableItems = useMemo(() => {
     const items = [];
@@ -215,6 +253,13 @@ export default function CommissionTracker() {
 
   return (
     <Card className="p-5 space-y-5">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
+        className="hidden"
+        onChange={handleFileSelected}
+      />
       <div className="flex items-center gap-2">
         <div className="p-2 rounded-lg bg-emerald-100">
           <Award className="w-4 h-4 text-emerald-700" />
@@ -313,7 +358,9 @@ export default function CommissionTracker() {
                 quote={q}
                 report={q.report}
                 billing={billing}
+                uploading={uploading}
                 onBill={handleBill}
+                onUpload={handleUploadClick}
                 onOpen={() => navigate(`/quote/${q.id}`)}
                 selected={selected}
                 onToggleSelect={toggleSelect}
@@ -333,7 +380,7 @@ export default function CommissionTracker() {
   );
 }
 
-function JobBillingCard({ quote, report, billing, onBill, onOpen, selected, onToggleSelect, billingClosed }) {
+function JobBillingCard({ quote, report, billing, uploading, onBill, onUpload, onOpen, selected, onToggleSelect, billingClosed }) {
   const totalBilled = PAYMENTS.reduce((s, p) => {
     return s + (report?.[`commission_billed_${p.num}`] ? (report?.[`commission_paid_${p.num}`] || 0) : 0);
   }, 0);
@@ -371,6 +418,7 @@ function JobBillingCard({ quote, report, billing, onBill, onOpen, selected, onTo
           const billedDate = report?.[`commission_billed_${p.num}_date`];
           const key = `${quote.id}:${p.num}`;
           const isBilling = billing === key;
+          const isUploading = uploading === key;
 
           const itemKey = report ? `${report.id}:${p.num}` : '';
           const isSelectable = verified && !billed && report;
@@ -417,16 +465,29 @@ function JobBillingCard({ quote, report, billing, onBill, onOpen, selected, onTo
                     Billing closed
                   </span>
                 ) : (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="h-8 text-xs gap-1.5 text-primary border-primary/40 hover:bg-primary/10"
-                    disabled={isBilling}
-                    onClick={() => onBill(report, p.num)}
-                  >
-                    {isBilling ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-                    Bill Office
-                  </Button>
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-8 text-xs gap-1.5 text-primary border-primary/40 hover:bg-primary/10"
+                      disabled={isBilling || isUploading}
+                      onClick={() => onBill(report, p.num)}
+                    >
+                      {isBilling ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                      Bill Office
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-8 px-2 text-xs gap-1.5"
+                      disabled={isBilling || isUploading}
+                      onClick={() => onUpload(report, p.num)}
+                      title="Upload your own invoice"
+                    >
+                      {isUploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                      Upload
+                    </Button>
+                  </div>
                 )}
               </div>
             </div>
