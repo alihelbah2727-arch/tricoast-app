@@ -18,6 +18,7 @@ import DashboardPipelineView from '@/components/dashboard/DashboardPipelineView'
 import DashboardCalendarView from '@/components/dashboard/DashboardCalendarView';
 import FinanceAtAGlance from '@/components/dashboard/FinanceAtAGlance';
 import DashboardAIBriefing from '@/components/dashboard/DashboardAIBriefing';
+import SubcontractorDashboard from '@/components/dashboard/SubcontractorDashboard';
 
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format, subDays } from 'date-fns';
@@ -103,6 +104,7 @@ export default function Dashboard() {
   const isDataAdmin = user?.role === 'data_admin';
   const isSalesRep = user?.role === 'user';
   const isPoOrderer = user?.role === 'po_orderer';
+  const isSubcontractor = user?.role === 'subcontractor';
   const thirtyDaysAgo = format(subDays(new Date(), 30), 'yyyy-MM-dd');
 
   const { start: filterStart, end: filterEnd } = getDateBounds(dateRange, startDate, endDate);
