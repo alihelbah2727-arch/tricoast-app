@@ -14,6 +14,7 @@ import { format } from 'date-fns';
 import { toast } from 'sonner';
 import OutlookConnectionCard from '@/components/profile/OutlookConnectionCard';
 import AccountDeletionSection from '@/components/profile/AccountDeletionSection';
+import SignatureEditor from '@/components/settings/SignatureEditor';
 
 const TYPE_LABELS = { quote: 'Quote', contract: 'Contract', general: 'General' };
 const TYPE_COLORS = { quote: 'bg-blue-50 text-blue-700', contract: 'bg-purple-50 text-purple-700', general: 'bg-slate-50 text-slate-700' };
@@ -341,6 +342,18 @@ export default function Profile() {
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               {saving ? 'Saving...' : 'Save Profile'}
             </Button>
+          </Card>
+
+          <Card className="p-6">
+            <div className="flex items-center gap-2 mb-1">
+              <FileText className="w-4 h-4 text-primary" />
+              <h2 className="font-semibold">Branded Email Signature</h2>
+            </div>
+            <p className="text-sm text-muted-foreground mb-5">
+              Build your branded TriCoast email signature below — it is saved to your profile and automatically
+              embedded in your outgoing quote, contract, material list, PO and scope emails.
+            </p>
+            <SignatureEditor embedded />
           </Card>
 
           <OutlookConnectionCard />
