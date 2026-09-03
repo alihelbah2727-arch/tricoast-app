@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { DollarSign, TrendingUp, FileText, Award, ChevronRight, Send, CheckCircle2, Lock, Loader2 } from 'lucide-react';
+import { DollarSign, TrendingUp, FileText, Award, ChevronRight, Send, CheckCircle2, Lock, Loader2, FileSpreadsheet } from 'lucide-react';
 import { getCommission, formatCurrency } from '@/lib/quoteUtils';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -40,6 +40,8 @@ export default function CommissionTracker() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [billing, setBilling] = useState(null); // `${quoteId}:${num}`
+  const [selected, setSelected] = useState(new Set()); // Set<`${reportId}:${num}`>
+  const [batching, setBatching] = useState(false);
 
   const { data: slabs = [] } = useQuery({
     queryKey: ['commission-slabs'],
@@ -137,6 +139,66 @@ export default function CommissionTracker() {
     }
   };
 
+  // All billable items across every job: verified, not yet billed
+  const billableItems = useMemo(() => {
+    const items = [];
+    stats.jobs.forEach(q => {
+      const report = q.report;
+      if (!report) return;
+      PAYMENTS.forEach(p => {
+        const verified = report[`payment_${p.num}_verified`];
+        const billed = report[`commission_billed_${p.num}`];
+        if (verified && !billed) {
+          items.push({
+            key: `${report.id}:${p.num}`,
+            reportId: report.id,
+            paymentNum: p.num,
+            commission: report[`commission_paid_${p.num}`] || 0,
+            quoteNumber: q.quote_number,
+            customerName: q.customer_name,
+          });
+        }
+      });
+    });
+    return items;
+  }, [stats.jobs]);
+
+  const selectedItems = useMemo(() => billableItems.filter(i => selected.has(i.key)), [billableItems, selected]);
+  const selectedTotal = useMemo(() => selectedItems.reduce((s, i) => s + i.commission, 0), [selectedItems]);
+
+  const toggleSelect = (key) => {
+    setSelected(prev => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key); else next.add(key);
+      return next;
+    });
+  };
+
+  const selectAll = () => setSelected(new Set(billableItems.map(i => i.key)));
+  const clearAll = () => setSelected(new Set());
+
+  const handleBatchBill = async () => {
+    if (selectedItems.length === 0) return;
+    setBatching(true);
+    try {
+      const res = await base44.functions.invoke('sendConsultantBatchInvoice', {
+        items: selectedItems.map(i => ({ report_id: i.reportId, payment_num: i.paymentNum })),
+      });
+      const data = res.data || res;
+      if (data.error) throw new Error(data.error);
+      toast({
+        title: `Batch invoice sent — ${data.item_count} item(s)`,
+        description: `Total ${formatCurrency(data.grand_total)} — the office has been notified.`,
+      });
+      setSelected(new Set());
+      queryClient.invalidateQueries({ queryKey: ['my-commission-reports'] });
+    } catch (e) {
+      toast({ variant: 'destructive', title: 'Could not send batch invoice', description: e.message });
+    } finally {
+      setBatching(false);
+    }
+  };
+
   if (isLoading) return null;
 
   return (
@@ -191,12 +253,52 @@ export default function CommissionTracker() {
       {/* Sold Jobs with per-payment billing */}
       {stats.jobs.length > 0 && (
         <div>
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
-            Sold Jobs & Billing
-          </p>
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+              Sold Jobs & Billing
+            </p>
+            {billableItems.length > 0 && (
+              <div className="flex items-center gap-2 text-xs">
+                <button onClick={selectAll} className="text-primary hover:underline font-medium">Select All</button>
+                <span className="text-muted-foreground">·</span>
+                <button onClick={clearAll} className="text-muted-foreground hover:underline">Clear</button>
+              </div>
+            )}
+          </div>
+
+          {billableItems.length > 0 && (
+            <div className="flex items-center justify-between gap-3 mb-3 p-3 rounded-lg border border-primary/30 bg-primary/5">
+              <div className="flex items-center gap-2 text-sm">
+                <FileSpreadsheet className="w-4 h-4 text-primary" />
+                <span className="font-medium">{selectedItems.length} selected</span>
+                {selectedItems.length > 0 && (
+                  <span className="text-muted-foreground">· Total {formatCurrency(selectedTotal)}</span>
+                )}
+              </div>
+              <Button
+                size="sm"
+                className="gap-1.5"
+                disabled={selectedItems.length === 0 || batching}
+                onClick={handleBatchBill}
+              >
+                {batching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                Submit Batch Invoice
+              </Button>
+            </div>
+          )}
+
           <div className="space-y-3">
             {stats.jobs.map(q => (
-              <JobBillingCard key={q.id} quote={q} report={q.report} billing={billing} onBill={handleBill} onOpen={() => navigate(`/quote/${q.id}`)} />
+              <JobBillingCard
+                key={q.id}
+                quote={q}
+                report={q.report}
+                billing={billing}
+                onBill={handleBill}
+                onOpen={() => navigate(`/quote/${q.id}`)}
+                selected={selected}
+                onToggleSelect={toggleSelect}
+              />
             ))}
           </div>
         </div>
@@ -211,7 +313,7 @@ export default function CommissionTracker() {
   );
 }
 
-function JobBillingCard({ quote, report, billing, onBill, onOpen }) {
+function JobBillingCard({ quote, report, billing, onBill, onOpen, selected, onToggleSelect }) {
   const totalBilled = PAYMENTS.reduce((s, p) => {
     return s + (report?.[`commission_billed_${p.num}`] ? (report?.[`commission_paid_${p.num}`] || 0) : 0);
   }, 0);
@@ -250,19 +352,33 @@ function JobBillingCard({ quote, report, billing, onBill, onOpen }) {
           const key = `${quote.id}:${p.num}`;
           const isBilling = billing === key;
 
+          const itemKey = report ? `${report.id}:${p.num}` : '';
+          const isSelectable = verified && !billed && report;
+          const isSelected = selected?.has(itemKey);
+
           return (
             <div key={p.num} className="flex items-center justify-between px-4 py-2.5 gap-3">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="text-sm font-medium">{p.label}</p>
-                  <span className="text-xs text-muted-foreground">{p.pct}</span>
+              <div className="flex items-center gap-3 min-w-0">
+                {isSelectable && (
+                  <input
+                    type="checkbox"
+                    checked={!!isSelected}
+                    onChange={() => onToggleSelect?.(itemKey)}
+                    className="w-4 h-4 rounded border-input accent-primary shrink-0 cursor-pointer"
+                  />
+                )}
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-medium">{p.label}</p>
+                    <span className="text-xs text-muted-foreground">{p.pct}</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Commission: <span className="font-medium text-foreground">{formatCurrency(commission)}</span>
+                    {verified && report?.[`payment_${p.num}_date`] && (
+                      <span className="ml-2">· Verified {format(new Date(report[`payment_${p.num}_date`]), 'MMM d, yyyy')}</span>
+                    )}
+                  </p>
                 </div>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  Commission: <span className="font-medium text-foreground">{formatCurrency(commission)}</span>
-                  {verified && report?.[`payment_${p.num}_date`] && (
-                    <span className="ml-2">· Verified {format(new Date(report[`payment_${p.num}_date`]), 'MMM d, yyyy')}</span>
-                  )}
-                </p>
               </div>
               <div className="shrink-0">
                 {billed ? (
