@@ -262,7 +262,6 @@ export default function QuotesDashboard() {
   });
   const selectAllQuotes = () => setSelectedQuoteIds(new Set(filtered.map(q => q.id)));
   const clearQuoteSelection = () => setSelectedQuoteIds(new Set());
-  const allQuotesSelected = filtered.length > 0 && filtered.every(q => selectedQuoteIds.has(q.id));
 
   const toggleActiveMutation = useMutation({
     mutationFn: ({ quoteId, is_active }) => base44.entities.Quote.update(quoteId, { is_active }),
@@ -385,6 +384,8 @@ export default function QuotesDashboard() {
     });
     return Object.entries(map).sort((a, b) => a[0].localeCompare(b[0]));
   }, [filtered, groupByCustomer]);
+
+  const allQuotesSelected = filtered.length > 0 && filtered.every(q => selectedQuoteIds.has(q.id));
 
   const toggleCustomer = (name) => setExpandedCustomers(prev => ({ ...prev, [name]: !prev[name] }));
 
