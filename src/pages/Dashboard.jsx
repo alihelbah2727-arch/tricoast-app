@@ -481,6 +481,10 @@ export default function Dashboard() {
     return projectedRevenue;
   }, [isSalesRep, repSoldQuotes, pipelineQuotes, pipelineValue, projectedRevenue]);
 
+  // Subcontractors get a focused dashboard with only their jobs & schedule.
+  // Placed after all hooks so the rules-of-hooks are not violated.
+  if (isSubcontractor) return <SubcontractorDashboard />;
+
   return (
     <div className="space-y-8">
       <DashboardHero

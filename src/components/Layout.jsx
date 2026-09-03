@@ -151,7 +151,7 @@ export default function Layout() {
     if (item.adminOrEstimator && isUser && !isSalesManager && !isScheduling) return false;
     if (isPOOrderer && item.path && !['/', '/messages', '/purchasing', '/material-orders', '/materials-status', '/subcontractors', '/vendors', '/rough-materials-advisor', '/profile', '/support'].includes(item.path)) return false;
     if (isScheduling && item.path && !['/', '/messages', '/operations', '/scheduling', '/approvals', '/contractor-report', '/sales-reps', '/material-orders', '/customers', '/materials-status', '/profile', '/support', '/email-logs', '/quotes'].includes(item.path)) return false;
-    if (isContractor && item.path && !['/contractor-dashboard', '/messages', '/profile', '/support'].includes(item.path)) return false;
+    if (isContractor && item.path && !['/', '/contractor-dashboard', '/messages', '/profile', '/support'].includes(item.path)) return false;
     if (isSubcontractor && item.path && !['/', '/contractor-dashboard', '/messages', '/profile', '/support'].includes(item.path)) return false;
     if (isFinance && item.path && !['/', '/messages', '/finance', '/contractor-report', '/subcontractors', '/vendors', '/operations', '/profile', '/reporting', '/support', '/payment-summary', '/payment-alerts', '/payment-holds', '/signed-contracts', '/overdue-payments', '/subcontractor-payments', '/invoice-reconciliation', '/receipts', '/po-tracking', '/email-logs', '/system-docs', '/hr'].includes(item.path)) return false;
     if (isDataAdmin && item.path && !['/subcontractors', '/vendors', '/leads', '/customers', '/hr', '/profile', '/operations', '/support', '/rough-materials-advisor', '/quote-engagement', '/scheduling', '/lead-automation', '/messages', '/'].includes(item.path)) return false;
