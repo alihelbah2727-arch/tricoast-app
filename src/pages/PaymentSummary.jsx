@@ -132,14 +132,30 @@ export default function PaymentSummary() {
     return map;
   }, [quotes]);
 
-  // Some quotes have duplicate QuoteReport records. Pick the one with the
-  // latest updated_date so verified/dated payments win over stale duplicates.
+  // Some quotes have duplicate QuoteReport records. When duplicates exist,
+  // prefer the report that actually has verification data (dates, verified
+  // flags) over a newer-but-empty one — a stale duplicate created by
+  // auto-population can have a later updated_date but no manual data.
   const reportMap = useMemo(() => {
+    const hasData = (r) =>
+      r.payment_1_verified || r.payment_2_verified || r.payment_3_verified ||
+      r.payment_1_date || r.payment_2_date || r.payment_3_date ||
+      r.addon_payment_verified;
     const map = {};
     reports.forEach(r => {
       const existing = map[r.quote_id];
-      if (!existing || new Date(r.updated_date || 0) > new Date(existing.updated_date || 0)) {
+      if (!existing) {
         map[r.quote_id] = r;
+      } else {
+        const rHas = hasData(r);
+        const eHas = hasData(existing);
+        if (rHas && !eHas) {
+          map[r.quote_id] = r;
+        } else if (!rHas && eHas) {
+          // keep existing — it has data, the new one doesn't
+        } else if (new Date(r.updated_date || 0) > new Date(existing.updated_date || 0)) {
+          map[r.quote_id] = r;
+        }
       }
     });
     return map;
