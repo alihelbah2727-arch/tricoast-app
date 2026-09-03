@@ -34,7 +34,6 @@ import DailyActivityOverview from '@/components/scheduling/DailyActivityOverview
 import DailyBriefingOverview from '@/components/scheduling/DailyBriefingOverview';
 import MaterialsStatusPanel from '@/components/scheduling/MaterialsStatusPanel';
 import ArrivedMaterialsReport from '@/pages/ArrivedMaterialsReport';
-import ProjectManagerView from '@/components/scheduling/ProjectManagerView';
 import ProjectTimeline from '@/components/scheduling/ProjectTimeline';
 import SchedulingChecklist from '@/components/scheduling/SchedulingChecklist';
 import SchedulingFilterBar from '@/components/scheduling/SchedulingFilterBar';
@@ -644,7 +643,6 @@ export default function SchedulingDashboard() {
     { id: 'scheduling', label: 'Scheduling', icon: CalendarClock },
     { id: 'checklist', label: 'Checklist', icon: CheckCircle2 },
     { id: 'timeline', label: 'Timeline', icon: CalendarDays },
-    { id: 'pm', label: 'Project Manager', icon: HardHat },
     { id: 'materials', label: 'Materials Pulse', icon: Package },
     { id: 'subcontractors', label: 'Subcontractors', icon: HardHat },
   ];
@@ -655,7 +653,7 @@ export default function SchedulingDashboard() {
     [isProjectManager]
   );
   useEffect(() => {
-    if (isProjectManager && hubTab === 'scheduling') setHubTab('pm');
+    if (isProjectManager && hubTab === 'scheduling') setHubTab('checklist');
   }, [isProjectManager, hubTab]);
 
   return (
@@ -844,15 +842,6 @@ export default function SchedulingDashboard() {
         <ProjectTimeline
           quotes={statusQuotes}
           payment1ByQuote={payment1ByQuote}
-        />
-      )}
-
-      {/* ── Project Manager Tab ── */}
-      {hubTab === 'pm' && (
-        <ProjectManagerView
-          quotes={quotes}
-          quoteReports={quoteReports}
-          materialLineItems={materialLineItems}
         />
       )}
 
