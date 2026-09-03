@@ -65,12 +65,15 @@ export default function SubcontractorComplianceTracker({ subcontractors = [], on
     queryFn: () => base44.entities.Installer.list(null, 2000),
   });
 
+  // Only active, non-archived subcontractors should appear in compliance
+  const activeSubs = useMemo(() => subcontractors.filter(s => !s.archived && s.is_active !== false), [subcontractors]);
+
   // Build flat compliance rows from all sources
   const rows = useMemo(() => {
     const result = [];
 
     // 1. Subcontractor built-in fields (WSIB, Liability Insurance)
-    subcontractors.forEach(s => {
+    activeSubs.forEach(s => {
       const subRegion = s.region || '';
       if (region !== 'All Regions' && subRegion !== region) return;
 
@@ -117,7 +120,8 @@ export default function SubcontractorComplianceTracker({ subcontractors = [], on
     // 2. VendorCredentials
     credentials.forEach(c => {
       // Find the owning subcontractor to get region
-      const ownerSub = subcontractors.find(s => s.id === c.owner_id);
+      const ownerSub = activeSubs.find(s => s.id === c.owner_id);
+      if (!ownerSub) return; // skip credentials tied to inactive/archived subs
       const subRegion = ownerSub?.region || '';
       if (region !== 'All Regions' && subRegion !== region) return;
 
@@ -140,7 +144,8 @@ export default function SubcontractorComplianceTracker({ subcontractors = [], on
     // 3. Installer entity records
     installers.forEach(inst => {
       // Match to subcontractor by vendor_id for region
-      const parentSub = subcontractors.find(s => s.id === inst.vendor_id);
+      const parentSub = activeSubs.find(s => s.id === inst.vendor_id);
+      if (!parentSub) return; // skip installers tied to inactive/archived subs
       const instRegion = inst.region || parentSub?.region || '';
       if (region !== 'All Regions' && instRegion !== region) return;
 
@@ -197,11 +202,11 @@ export default function SubcontractorComplianceTracker({ subcontractors = [], on
     });
 
     return result;
-  }, [subcontractors, credentials, installers, region]);
+  }, [activeSubs, credentials, installers, region]);
 
   // Per-subcontractor gap metrics
   const gapMetrics = useMemo(() => {
-    const scopedSubs = subcontractors.filter(s =>
+    const scopedSubs = activeSubs.filter(s =>
       region === 'All Regions' || (s.region || '') === region
     );
     const total = scopedSubs.length;
@@ -221,7 +226,7 @@ export default function SubcontractorComplianceTracker({ subcontractors = [], on
     });
     return { total, complete, incomplete: total - complete, expiredInsurance, missingWsib, missingHst, missingLicense,
       completeNames, incompleteNames, expiredInsuranceNames, missingWsibNames, missingHstNames, missingLicenseNames };
-  }, [subcontractors, region]);
+  }, [activeSubs, region]);
 
   const gapNameSet = useMemo(() => {
     if (!gapFilter) return null;
