@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Loader2 } from 'lucide-react';
 import ProjectManagerView from '@/components/scheduling/ProjectManagerView';
+import PMCharts from '@/components/dashboard/PMCharts';
 
 export default function ProjectManagerDashboard() {
   const { data: quotes = [], isLoading: quotesLoading } = useQuery({
@@ -44,11 +45,14 @@ export default function ProjectManagerDashboard() {
           <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
         </div>
       ) : (
-        <ProjectManagerView
-          quotes={quotes}
-          quoteReports={quoteReports}
-          materialLineItems={materialLineItems}
-        />
+        <div className="space-y-6">
+          <PMCharts quotes={quotes} quoteReports={quoteReports} />
+          <ProjectManagerView
+            quotes={quotes}
+            quoteReports={quoteReports}
+            materialLineItems={materialLineItems}
+          />
+        </div>
       )}
     </div>
   );
