@@ -5,6 +5,9 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '@/components/ui/select';
 import { useToast } from '@/components/ui/use-toast';
 import { formatCurrency } from '@/lib/quoteUtils';
 import {
@@ -98,6 +101,7 @@ export default function ConsultantInvoicesPanel() {
   const qc = useQueryClient();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all'); // all | uploaded | system | unpaid
+  const [consultant, setConsultant] = useState('all'); // 'all' or sales_rep_email
   const [payingId, setPayingId] = useState(null);
 
   const { data: reports = [], isLoading } = useQuery({
@@ -155,11 +159,22 @@ export default function ConsultantInvoicesPanel() {
     return rows;
   }, [reports, quoteMap]);
 
+  const consultants = useMemo(() => {
+    const map = new Map();
+    invoices.forEach(i => {
+      const email = i.quote?.sales_rep_email || '';
+      const name = i.quote?.sales_rep_name || 'Unknown';
+      if (email && !map.has(email)) map.set(email, name);
+    });
+    return Array.from(map.entries()).map(([email, name]) => ({ email, name })).sort((a, b) => a.name.localeCompare(b.name));
+  }, [invoices]);
+
   const filtered = useMemo(() => {
     let list = invoices;
     if (filter === 'uploaded') list = list.filter(i => i.invoiceUrl);
     else if (filter === 'system') list = list.filter(i => !i.invoiceUrl);
     else if (filter === 'unpaid') list = list.filter(i => !i.consultantPaid);
+    if (consultant !== 'all') list = list.filter(i => (i.quote?.sales_rep_email || '') === consultant);
     if (search) {
       const s = search.toLowerCase();
       list = list.filter(i =>
@@ -233,9 +248,22 @@ export default function ConsultantInvoicesPanel() {
             </button>
           ))}
         </div>
-        <div className="relative w-full sm:w-64">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input placeholder="Search invoices..." value={search} onChange={e => setSearch(e.target.value)} className="pl-8 h-9 text-sm" />
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <Select value={consultant} onValueChange={setConsultant}>
+            <SelectTrigger className="h-9 text-sm w-full sm:w-56">
+              <SelectValue placeholder="All consultants" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All consultants</SelectItem>
+              {consultants.map(c => (
+                <SelectItem key={c.email} value={c.email}>{c.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <div className="relative flex-1 sm:w-64">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input placeholder="Search invoices..." value={search} onChange={e => setSearch(e.target.value)} className="pl-8 h-9 text-sm" />
+          </div>
         </div>
       </div>
 
