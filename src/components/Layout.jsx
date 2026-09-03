@@ -32,6 +32,7 @@ const NAV_GROUPS = [
       { path: '/lead-automation', label: 'Lead Automation', icon: Workflow, adminOrDataAdmin: true },
       { path: '/scheduling', label: 'Scheduling Hub', icon: CalendarClock },
       { path: '/purchasing', label: 'Purchasing Hub', icon: PackageSearch },
+      { path: '/project-manager', label: 'Project Manager', icon: UserCog },
     ],
   },
   { type: 'link', path: '/approvals', label: 'Approvals', icon: ShieldCheck, adminOrEstimator: true },

@@ -59,6 +59,7 @@ const SalesManagerDashboard = lazy(() => import('@/pages/SalesManagerDashboard')
 const FinanceDashboard = lazy(() => import('@/pages/FinanceDashboard'));
 const SubcontractorPayments = lazy(() => import('@/pages/SubcontractorPayments'));
 const OperationsDashboard = lazy(() => import('@/pages/OperationsDashboard'));
+const ProjectManagerDashboard = lazy(() => import('@/pages/ProjectManagerDashboard'));
 const EmailLogs = lazy(() => import('@/pages/EmailLogs'));
 const Escalations = lazy(() => import('@/pages/Escalations'));
 const Warranties = lazy(() => import('@/pages/Warranties'));
@@ -155,6 +156,7 @@ const AuthenticatedApp = () => {
         <Route path="/finance" element={<FinanceHub />} />
         <Route path="/subcontractor-payments" element={<SubcontractorPayments />} />
         <Route path="/operations" element={<OperationsDashboard />} />
+        <Route path="/project-manager" element={<ProjectManagerDashboard />} />
         <Route path="/email-logs" element={<EmailLogs />} />
         <Route path="/escalations" element={<Escalations />} />
         <Route path="/warranties" element={<Warranties />} />
