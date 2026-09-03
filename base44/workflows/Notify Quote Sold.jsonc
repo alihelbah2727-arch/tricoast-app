@@ -30,5 +30,8 @@
         }
       }
     ]
+  },
+  "x-base44-migrated-from-automation": {
+    "legacy_payload_function": "notifyQuoteSold"
   }
 }
