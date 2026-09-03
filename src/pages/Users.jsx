@@ -126,10 +126,10 @@ export default function UsersPage() {
       const platformRole = inviteRole === 'admin' ? 'admin' : 'user';
       await base44.users.inviteUser(inviteEmail, platformRole);
 
-      // Retry loop to find the newly created user record (may take a moment to appear)
+      // Retry loop to find the newly created user record (can take up to ~20s to appear)
       let invitedUser = null;
-      for (let i = 0; i < 5; i++) {
-        await new Promise(r => setTimeout(r, 800));
+      for (let i = 0; i < 20; i++) {
+        await new Promise(r => setTimeout(r, 1000));
         const found = await base44.entities.User.filter({ email: inviteEmail });
         if (found.length > 0) { invitedUser = found[0]; break; }
       }
@@ -144,7 +144,9 @@ export default function UsersPage() {
       setInviteRegion('');
       setInviteRole('user');
       setInviteDialog(false);
-      toast.success(`Invite sent to ${inviteEmail}`);
+      toast.success(invitedUser
+        ? `Invite sent to ${inviteEmail} — now in Pending Sign-in`
+        : `Invite sent to ${inviteEmail} — will appear in Pending Sign-in shortly`);
     } catch (error) {
       toast.error('Failed to send invite');
       console.error(error);
