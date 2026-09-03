@@ -22,12 +22,18 @@ Deno.serve(async (req) => {
         const allUsers = await base44.entities.User.list();
         const schedulingUsers = allUsers.filter(u => u.role === 'scheduling').map(u => u.email).filter(Boolean);
 
-        // Determine coordinator (Lori & Olivia) based on quote district via assigned_districts
-        const quoteDistrict = quote.district;
+        // Determine coordinator based on the quote's district, matched against each
+        // scheduling user's assigned_districts. When the quote's district field is empty,
+        // fall back to the district stored on the StoreCatalog record for this store.
+        let quoteDistrict = (quote.district || '').trim();
+        if (!quoteDistrict && quote.store_number) {
+            const storeRec = await base44.entities.StoreCatalog.filter({ store_number: quote.store_number });
+            quoteDistrict = (storeRec[0]?.district || '').trim();
+        }
         const coordinators = allUsers.filter(u => u.role === 'scheduling');
+        const norm = (v) => String(v || '').trim().toLowerCase();
         const coordinator =
-            coordinators.find(u => (u.assigned_districts || []).includes(quoteDistrict)) ||
-            coordinators.find(u => (u.full_name || '').toLowerCase().includes('lori')) ||
+            coordinators.find(u => (u.assigned_districts || []).some(d => norm(d) === norm(quoteDistrict))) ||
             coordinators[0];
 
         // Clean first name (handles "olivia", "lori.iannizzi", etc.)
