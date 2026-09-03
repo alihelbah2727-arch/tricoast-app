@@ -405,6 +405,7 @@ export default function SchedulingDashboard() {
   const { user } = useAuth();
   const canEditScopes = user?.role === 'admin' || user?.role === 'scheduling' || user?.role === 'data_admin';
   const isScheduling = user?.role === 'scheduling' || user?.role === 'data_admin';
+  const isProjectManager = user?.role === 'project_manager';
   const assignedDistricts = user?.assigned_districts || [];
   const { openComments } = useCommentSidebar();
 
@@ -648,6 +649,15 @@ export default function SchedulingDashboard() {
     { id: 'subcontractors', label: 'Subcontractors', icon: HardHat },
   ];
 
+  // Project Managers get a dedicated dashboard — they don't need the Scheduling tab.
+  const visibleTabs = useMemo(
+    () => HUB_TABS.filter(tab => !(tab.id === 'scheduling' && isProjectManager)),
+    [isProjectManager]
+  );
+  useEffect(() => {
+    if (isProjectManager && hubTab === 'scheduling') setHubTab('pm');
+  }, [isProjectManager, hubTab]);
+
   return (
     <div>
       {/* Hub Header */}
@@ -665,7 +675,7 @@ export default function SchedulingDashboard() {
 
       {/* Hub Tab Navigation */}
       <div className="flex gap-1 mb-8 border-b">
-        {HUB_TABS.map(tab => {
+        {visibleTabs.map(tab => {
           const Icon = tab.icon;
           return (
             <button
