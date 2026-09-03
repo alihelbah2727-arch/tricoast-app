@@ -14,7 +14,7 @@ const ROLE_LABELS = {
   admin: 'Admin',
 };
 
-export default function UserReportingCards({ users, activeRoleFilter, onRoleFilter }) {
+export default function UserReportingCards({ users, activeRoleFilter, onRoleFilter, onPendingClick }) {
   const stats = useMemo(() => {
     const total = users.length;
     const active = users.filter(u => u.first_sign_in_date).length;
@@ -59,7 +59,7 @@ export default function UserReportingCards({ users, activeRoleFilter, onRoleFilt
         </p>
       </Card>
 
-      <Card className="p-4">
+      <Card className={`p-4 ${onPendingClick ? 'cursor-pointer hover:shadow-md hover:border-amber-300 transition-all' : ''}`} onClick={onPendingClick}>
         <div className="flex items-center gap-3 mb-3">
           <div className="p-2 rounded-lg bg-amber-100">
             <UserX className="w-4 h-4 text-amber-600" />
@@ -67,7 +67,7 @@ export default function UserReportingCards({ users, activeRoleFilter, onRoleFilt
           <span className="text-sm font-medium text-muted-foreground">Pending Sign-in</span>
         </div>
         <p className="text-3xl font-bold text-amber-600">{stats.pending}</p>
-        <p className="text-xs text-muted-foreground mt-1">Invite sent, not yet logged in</p>
+        <p className="text-xs text-muted-foreground mt-1">Invite sent, not yet logged in{onPendingClick ? ' · click to view' : ''}</p>
       </Card>
 
       <Card className="p-4">

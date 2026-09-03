@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
@@ -7,9 +7,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Search, Users, Plus, Trash2, ExternalLink, X, LockOpen, MapPin, KeyRound } from 'lucide-react';
+import { Search, Users, Plus, Trash2, ExternalLink, X, LockOpen, MapPin, KeyRound, Mail, ArrowRight, UserCheck } from 'lucide-react';
 import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
 import UserReportingCards from '@/components/users/UserReportingCards';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Switch } from '@/components/ui/switch';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -30,6 +31,7 @@ export default function UsersPage() {
   const [inviting, setInviting] = useState(false);
   const [sendingReset, setSendingReset] = useState(null);
   const [confirmDeleteUser, setConfirmDeleteUser] = useState(null); // user object
+  const [pendingOpen, setPendingOpen] = useState(false);
 
   const handleSendPasswordReset = async (userEmail) => {
     setSendingReset(userEmail);
@@ -104,6 +106,13 @@ export default function UsersPage() {
     const matchRole = filterRole === 'All' || user.role === (ROLE_KEYS[filterRole] || filterRole);
     return matchSearch && matchRegion && matchRole;
   });
+
+  // Users invited but not yet signed in — drives the Pending Sign-in drilldown
+  const pendingUsers = useMemo(
+    () => users.filter(u => !u.first_sign_in_date)
+      .sort((a, b) => new Date(b.created_date || 0) - new Date(a.created_date || 0)),
+    [users]
+  );
 
   const handleInvite = async () => {
     if (!inviteEmail || !inviteRegion) {
@@ -230,7 +239,7 @@ export default function UsersPage() {
         </div>
       </div>
 
-      <UserReportingCards users={users} activeRoleFilter={filterRole} onRoleFilter={setFilterRole} />
+      <UserReportingCards users={users} activeRoleFilter={filterRole} onRoleFilter={setFilterRole} onPendingClick={() => setPendingOpen(true)} />
 
       <Card className="p-4 mb-6">
         <div className="flex flex-col sm:flex-row gap-3">
@@ -609,6 +618,65 @@ export default function UsersPage() {
         onCancel={() => setConfirmDeleteUser(null)}
         itemName={confirmDeleteUser?.full_name || confirmDeleteUser?.email}
       />
+
+      {/* Pending Sign-in drilldown — users invited but not yet logged in */}
+      <Sheet open={pendingOpen} onOpenChange={setPendingOpen}>
+        <SheetContent side="right" className="w-full sm:max-w-2xl overflow-y-auto">
+          <SheetHeader className="mb-4">
+            <SheetTitle>Pending Sign-in ({pendingUsers.length})</SheetTitle>
+          </SheetHeader>
+          <p className="text-sm text-muted-foreground mb-4">
+            Users who have been sent an invite but haven't completed their first sign-in yet.
+          </p>
+          {pendingUsers.length === 0 ? (
+            <div className="text-center py-12 text-muted-foreground text-sm">
+              <UserCheck className="w-10 h-10 opacity-20 mx-auto mb-3" />
+              No pending invitations — everyone has signed in.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {pendingUsers.map(u => (
+                <div
+                  key={u.id || u.email}
+                  className="flex items-center justify-between gap-3 p-3 rounded-lg border hover:bg-muted/40 transition-colors"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold truncate">{formatName(u.display_name || u.full_name || '') || '—'}</p>
+                    <p className="text-xs text-muted-foreground truncate flex items-center gap-1">
+                      <Mail className="w-3 h-3" /> {u.email}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      {ROLE_LABELS[u.role] || u.role || '—'}
+                      {u.region ? ` · ${u.region}` : ''}
+                      {u.created_date ? ` · invited ${format(new Date(u.created_date), 'MMM d, yyyy')}` : ''}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 gap-1.5 text-xs"
+                      disabled={sendingReset === u.email}
+                      onClick={() => handleSendPasswordReset(u.email)}
+                    >
+                      <KeyRound className="w-3.5 h-3.5" /> Resend
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      title="View profile"
+                      onClick={() => { navigate(`/sales-rep/${encodeURIComponent(u.email)}`); setPendingOpen(false); }}
+                    >
+                      <ArrowRight className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </SheetContent>
+      </Sheet>
 
       <Dialog open={inviteDialog} onOpenChange={setInviteDialog}>
         <DialogContent>
