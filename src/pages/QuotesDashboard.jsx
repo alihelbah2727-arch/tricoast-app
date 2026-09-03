@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, FileText, GitMerge, EyeOff, Eye, PenLine, Activity, Hammer, Wand2, MoreVertical, LayoutTemplate, ChevronDown, ChevronRight, Layers, Loader2, MinusCircle } from 'lucide-react';
+import { Plus, Search, FileText, GitMerge, EyeOff, Eye, PenLine, Activity, Hammer, Wand2, MoreVertical, LayoutTemplate, ChevronDown, ChevronRight, Layers, Loader2, MinusCircle, Trash2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
@@ -47,6 +47,8 @@ export default function QuotesDashboard() {
   const [dateTo, setDateTo] = useState('');
   const [creditBackDialog, setCreditBackDialog] = useState(null); // { newQuoteId, parentServices }
   const [selectedCreditIds, setSelectedCreditIds] = useState(new Set());
+  const [selectedQuoteIds, setSelectedQuoteIds] = useState(new Set());
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const navigate = useNavigate();
 
   // Effective charged amount for a material line item — materials store their
@@ -241,6 +243,26 @@ export default function QuotesDashboard() {
     mutationFn: (quoteId) => base44.entities.Quote.delete(quoteId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['quotes'] }),
   });
+
+  const bulkDeleteMutation = useMutation({
+    mutationFn: (ids) => base44.entities.Quote.deleteMany({ id: { $in: ids } }),
+    onSuccess: (_data, ids) => {
+      toast.success(`${ids.length} quote${ids.length !== 1 ? 's' : ''} deleted`);
+      setSelectedQuoteIds(new Set());
+      setBulkDeleteOpen(false);
+      queryClient.invalidateQueries({ queryKey: ['quotes'] });
+    },
+    onError: (e) => toast.error(e?.message || 'Could not delete quotes'),
+  });
+
+  const toggleQuoteSelect = (id) => setSelectedQuoteIds(prev => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
+  const selectAllQuotes = () => setSelectedQuoteIds(new Set(filtered.map(q => q.id)));
+  const clearQuoteSelection = () => setSelectedQuoteIds(new Set());
+  const allQuotesSelected = filtered.length > 0 && filtered.every(q => selectedQuoteIds.has(q.id));
 
   const toggleActiveMutation = useMutation({
     mutationFn: ({ quoteId, is_active }) => base44.entities.Quote.update(quoteId, { is_active }),
@@ -488,6 +510,18 @@ export default function QuotesDashboard() {
         </p>
       )}
 
+      {/* Bulk selection action bar (admin only) */}
+      {isAdmin && selectedQuoteIds.size > 0 && (
+        <div className="flex items-center gap-3 mb-3 p-3 rounded-lg border border-destructive/30 bg-destructive/5">
+          <Trash2 className="w-4 h-4 text-destructive shrink-0" />
+          <span className="text-sm font-medium">{selectedQuoteIds.size} quote{selectedQuoteIds.size !== 1 ? 's' : ''} selected</span>
+          <button onClick={clearQuoteSelection} className="text-xs text-muted-foreground hover:underline">Clear</button>
+          <Button variant="destructive" size="sm" className="ml-auto gap-1.5" onClick={() => setBulkDeleteOpen(true)}>
+            <Trash2 className="w-3.5 h-3.5" /> Delete Selected
+          </Button>
+        </div>
+      )}
+
       {/* Table */}
       {isLoading ? (
         <div className="flex justify-center py-20"><div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" /></div>
@@ -533,6 +567,15 @@ export default function QuotesDashboard() {
             <table className="w-full table-fixed min-w-[800px]">
               <thead>
                 <tr className="border-b bg-muted/50">
+                  {isAdmin && (
+                    <th className="text-left text-xs font-semibold text-muted-foreground px-1 py-3 w-8">
+                      <Checkbox
+                        checked={allQuotesSelected}
+                        onCheckedChange={() => allQuotesSelected ? clearQuoteSelection() : selectAllQuotes()}
+                        className="cursor-pointer"
+                      />
+                    </th>
+                  )}
                   <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-12"></th>
                   {!isPurchaser && !isDataAdmin && <th className="text-left text-xs font-semibold text-muted-foreground px-1 py-3 w-10">Act.</th>}
                   <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[110px]">Quote #</th>
@@ -568,14 +611,14 @@ export default function QuotesDashboard() {
                         </tr>
                         {/* Child quote rows */}
                         {isExpanded && customerQuotes.map(q => (
-                          <QuoteRow key={q.id} q={q} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} toggleActiveMutation={toggleActiveMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} setInactiveWarningQuote={setInactiveWarningQuote} reportMap={reportMap} indented />
+                          <QuoteRow key={q.id} q={q} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} toggleActiveMutation={toggleActiveMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} setInactiveWarningQuote={setInactiveWarningQuote} reportMap={reportMap} indented selectable={isAdmin} selected={selectedQuoteIds.has(q.id)} onToggleSelect={toggleQuoteSelect} />
                         ))}
                       </React.Fragment>
                     );
                   })
                 ) : (
                   (showAllQuotes ? filtered : filtered.slice(0, 15)).map(q => (
-                    <QuoteRow key={q.id} q={q} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} toggleActiveMutation={toggleActiveMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} setInactiveWarningQuote={setInactiveWarningQuote} reportMap={reportMap} />
+                    <QuoteRow key={q.id} q={q} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} toggleActiveMutation={toggleActiveMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} setInactiveWarningQuote={setInactiveWarningQuote} reportMap={reportMap} selectable={isAdmin} selected={selectedQuoteIds.has(q.id)} onToggleSelect={toggleQuoteSelect} />
                   ))
                 )}
               </tbody>
@@ -610,6 +653,26 @@ export default function QuotesDashboard() {
           <AlertDialogCancel onClick={() => setInactiveWarningQuote(null)}>Cancel</AlertDialogCancel>
           <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => { toggleActiveMutation.mutate({ quoteId: inactiveWarningQuote.id, is_active: false }); setInactiveWarningQuote(null); }}>
             Mark Inactive
+          </AlertDialogAction>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Bulk Delete Confirmation */}
+      <AlertDialog open={bulkDeleteOpen} onOpenChange={setBulkDeleteOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete {selectedQuoteIds.size} quote{selectedQuoteIds.size !== 1 ? 's' : ''}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete {selectedQuoteIds.size} quote{selectedQuoteIds.size !== 1 ? 's' : ''}. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogCancel disabled={bulkDeleteMutation.isPending}>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            disabled={bulkDeleteMutation.isPending}
+            onClick={() => bulkDeleteMutation.mutate(Array.from(selectedQuoteIds))}
+          >
+            {bulkDeleteMutation.isPending ? 'Deleting…' : 'Delete'}
           </AlertDialogAction>
         </AlertDialogContent>
       </AlertDialog>

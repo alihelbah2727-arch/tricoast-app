@@ -1,6 +1,7 @@
 import React from 'react';
 import { FileText, Copy, Package, MoreHorizontal, Trash2, Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -34,12 +35,24 @@ export default function QuoteRow({
   setInactiveWarningQuote,
   reportMap,
   indented = false,
+  selectable = false,
+  selected = false,
+  onToggleSelect,
 }) {
   return (
     <tr
-      className={`border-b last:border-0 hover:bg-muted/30 transition-colors ${isPurchaser || isDataAdmin ? 'cursor-default' : 'cursor-pointer'} ${q.is_active === false ? 'opacity-60 bg-muted/20' : ''} ${indented ? 'bg-white' : ''}`}
+      className={`border-b last:border-0 hover:bg-muted/30 transition-colors ${isPurchaser || isDataAdmin ? 'cursor-default' : 'cursor-pointer'} ${q.is_active === false ? 'opacity-60 bg-muted/20' : ''} ${indented ? 'bg-white' : ''} ${selected ? 'bg-primary/5' : ''}`}
       onClick={() => !isPurchaser && !isDataAdmin && navigate(`/quote/${q.id}`)}
     >
+      {selectable && (
+        <td className="px-1 py-3 text-center" onClick={e => e.stopPropagation()}>
+          <Checkbox
+            checked={selected}
+            onCheckedChange={() => onToggleSelect?.(q.id)}
+            className="cursor-pointer"
+          />
+        </td>
+      )}
       <td className="px-1 py-3 text-center">
         {indented && <span className="inline-block w-3 border-l-2 border-muted h-4 ml-1" />}
         <div className="flex flex-col items-center gap-0.5">
