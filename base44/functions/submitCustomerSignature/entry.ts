@@ -9,14 +9,31 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'quote_id and customer_signature are required' }, { status: 400 });
     }
 
-    // Verify the quote exists and the customer email matches the request token (or allow unauthenticated
-    // for public signing links, but validate the quote is in an expected pre-sold state).
-    const existingQuote = await base44.asServiceRole.entities.Quote.get(quote_id);
+    // Verify the quote exists
+    let existingQuote = await base44.asServiceRole.entities.Quote.get(quote_id);
     if (!existingQuote) {
       return Response.json({ error: 'Quote not found' }, { status: 404 });
     }
+
+    // If this quote was merged into a parent, redirect the signature to the parent quote
+    // so customers who click an old contract link still sign the active quote.
+    let targetQuoteId = quote_id;
+    if (existingQuote.status === 'Merged') {
+      const parents = await base44.asServiceRole.entities.Quote.filter({
+        merged_from_quote_ids: quote_id,
+        status: { $ne: 'Cancelled' },
+      });
+      const parentQuote = parents[0];
+      if (parentQuote) {
+        existingQuote = parentQuote;
+        targetQuoteId = parentQuote.id;
+      } else {
+        return Response.json({ error: 'Quote is not in a signable state' }, { status: 403 });
+      }
+    }
+
     // Only allow signing quotes that are not already Sold, Cancelled, or Merged
-    const unsignableStatuses = ['Sold', 'Sold Paid in Full', 'Cancelled', 'Merged'];
+    const unsignableStatuses = ['Sold', 'Sold Paid in Full', 'Cancelled'];
     if (unsignableStatuses.includes(existingQuote.status)) {
       return Response.json({ error: 'Quote is not in a signable state' }, { status: 403 });
     }
@@ -25,14 +42,14 @@ Deno.serve(async (req) => {
     if (customer_printed_name) updateData.customer_printed_name = customer_printed_name;
 
     // 1. Update the Quote
-    const quote = await base44.asServiceRole.entities.Quote.update(quote_id, updateData);
+    const quote = await base44.asServiceRole.entities.Quote.update(targetQuoteId, updateData);
 
     // 2. Write a backup log entry — preserved even if the quote is later overwritten
     try {
-      const quoteData = await base44.asServiceRole.entities.Quote.get(quote_id);
+      const quoteData = await base44.asServiceRole.entities.Quote.get(targetQuoteId);
       const ip = req.headers.get('x-forwarded-for') || req.headers.get('cf-connecting-ip') || 'unknown';
       await base44.asServiceRole.entities.CustomerSignatureLog.create({
-        quote_id,
+        quote_id: targetQuoteId,
         quote_number: quoteData?.quote_number || '',
         customer_name: quoteData?.customer_name || '',
         customer_printed_name: customer_printed_name || '',

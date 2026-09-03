@@ -69,23 +69,38 @@ Deno.serve(async (req) => {
     let consultantName = displayName;
     let consultantPhone = '';
     let customerPhone = '';
+    let effectiveQuoteId = quote_id;
     if (quote_id) {
       try {
         const quotes = await base44.asServiceRole.entities.Quote.filter({ id: quote_id });
         const q = quotes[0];
         if (q) {
-          if (q.sales_rep_name) consultantName = q.sales_rep_name;
-          consultantPhone = q.sales_rep_phone || '';
-          customerPhone = q.customer_phone || '';
+          // If this quote was merged, redirect the contract send to the parent quote
+          if (q.status === 'Merged') {
+            const parents = await base44.asServiceRole.entities.Quote.filter({
+              merged_from_quote_ids: quote_id,
+              status: { $ne: 'Cancelled' },
+            });
+            if (parents[0]) {
+              effectiveQuoteId = parents[0].id;
+              if (parents[0].sales_rep_name) consultantName = parents[0].sales_rep_name;
+              consultantPhone = parents[0].sales_rep_phone || '';
+              customerPhone = parents[0].customer_phone || '';
+            }
+          } else {
+            if (q.sales_rep_name) consultantName = q.sales_rep_name;
+            consultantPhone = q.sales_rep_phone || '';
+            customerPhone = q.customer_phone || '';
+          }
         }
       } catch (_) {}
     }
     const signatureHtml = await getUserSignatureHtml(base44, user.email, verbiage);
-    const sentHtml = await sendViaResend({ recipients, subject: emailSubject, verbiage, fromName: displayName, replyTo: buildReplyTo('quote', quote_id, user.email) || user.email, consultantName, consultantPhone, cc: buildSenderCc(user.email, recipients, cc), signatureHtml });
+    const sentHtml = await sendViaResend({ recipients, subject: emailSubject, verbiage, fromName: displayName, replyTo: buildReplyTo('quote', effectiveQuoteId, user.email) || user.email, consultantName, consultantPhone, cc: buildSenderCc(user.email, recipients, cc), signatureHtml });
 
     await base44.asServiceRole.entities.EmailLog.create({
       type: 'contract',
-      quote_id: quote_id || '',
+      quote_id: effectiveQuoteId || '',
       quote_number: quoteNumber || '',
       customer_name: customer_name || '',
       recipients: recipients.join(', '),
@@ -104,10 +119,10 @@ Deno.serve(async (req) => {
 
     // Reset engagement tracking so only views from this latest send are counted,
     // and stamp last_sent_at so the Sent tab sorts by most-recent send date
-    if (quote_id) {
+    if (effectiveQuoteId) {
       try {
-        await base44.asServiceRole.entities.QuoteView.deleteMany({ quote_id });
-        await base44.asServiceRole.entities.Quote.update(quote_id, { last_sent_at: new Date().toISOString() });
+        await base44.asServiceRole.entities.QuoteView.deleteMany({ quote_id: effectiveQuoteId });
+        await base44.asServiceRole.entities.Quote.update(effectiveQuoteId, { last_sent_at: new Date().toISOString() });
       } catch (_) {}
     }
 
@@ -134,11 +149,11 @@ Deno.serve(async (req) => {
         }
       }
       // Log each SMS attempt to the quote activity feed so delivery status shows in the Job Activity Feed.
-      if (quote_id) {
+      if (effectiveQuoteId) {
         for (const r of smsResults) {
           try {
             await base44.asServiceRole.entities.QuoteActivityLog.create({
-              quote_id,
+              quote_id: effectiveQuoteId,
               quote_number: quoteNumber || '',
               actor_email: user.email,
               actor_name: displayName,
