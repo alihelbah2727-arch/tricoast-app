@@ -167,14 +167,24 @@ Deno.serve(async (req) => {
         const pdfArrayBuffer = await pdfBlob.arrayBuffer();
         const pdfBase64 = btoa(String.fromCharCode(...new Uint8Array(pdfArrayBuffer)));
 
-        // Fetch the Customer Start Guide PDF to attach alongside the verification letter
+        // Fetch the Customer Start Guide PDF to attach alongside the verification letter.
+        // Encoded in chunks to avoid the call-stack limit of String.fromCharCode(...spread)
+        // which silently drops attachments larger than ~100KB.
         const startGuideUrl = 'https://media.base44.com/files/public/69ebcaa8425be0da00726f40/aecc24ddc_TriCoastCustomerStartGuide.pdf';
         let startGuideBase64 = '';
         try {
             const sgRes = await fetch(startGuideUrl);
             if (sgRes.ok) {
                 const sgBuffer = await sgRes.arrayBuffer();
-                startGuideBase64 = btoa(String.fromCharCode(...new Uint8Array(sgBuffer)));
+                const bytes = new Uint8Array(sgBuffer);
+                let binary = '';
+                const chunkSize = 0x8000;
+                for (let i = 0; i < bytes.length; i += chunkSize) {
+                    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+                }
+                startGuideBase64 = btoa(binary);
+            } else {
+                console.error('Customer start guide fetch returned non-OK status:', sgRes.status);
             }
         } catch (e) {
             console.error('Failed to fetch customer start guide PDF:', e);
