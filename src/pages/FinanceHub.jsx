@@ -19,6 +19,7 @@ import CreditsAppliedReport, { useCreditsApplied } from '@/components/finance/Cr
 import CreditsAppliedSection from '@/components/finance/CreditsAppliedSection';
 import ErpPosTab from '@/components/finance/ErpPosTab';
 import ConsultantInvoicesPanel from '@/components/finance/ConsultantInvoicesPanel';
+import SubcontractorInvoicesPanel from '@/components/finance/SubcontractorInvoicesPanel';
 
 const FINANCE_HUB_TABS = [
   { id: 'overview', label: 'Overview', icon: BarChart2 },
@@ -515,6 +516,8 @@ function SubcontractorsTab() {
         <QuickActionCard card={QUICK_ACTIONS[3]} />
         <QuickActionCard card={{ label: 'Subcontractor Report', description: 'View subcontractor performance and scopes', icon: Search, path: '/contractor-report', color: 'text-indigo-600', bg: 'bg-indigo-50' }} />
       </div>
+
+      <SubcontractorInvoicesPanel />
     </div>
   );
 }
