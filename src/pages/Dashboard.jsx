@@ -893,6 +893,9 @@ export default function Dashboard() {
           {isSalesRep && user?.email && (
             <QuickLinkCard label="My Profile" description="Your sales performance" icon={Users} to={`/sales-rep/${encodeURIComponent(user.email)}`} color="bg-purple-100 text-purple-700" />
           )}
+          {isSalesRep && (
+            <QuickLinkCard label="My Commissions" description="Track & bill your commissions" icon={BadgeCheck} to="/" color="bg-emerald-100 text-emerald-700" />
+          )}
         </div>
       </section>
 
