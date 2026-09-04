@@ -30,6 +30,7 @@ export default function RoughMaterialsAdvisor() {
   const isDataAdmin = user?.role === 'data_admin';
   const isSalesManager = user?.role === 'sales_manager';
   const isPOOrderer = user?.role === 'po_orderer';
+  const isFinance = user?.role === 'finance';
   const isSalesRep = user?.role === 'user';
 
   const { data: quotes = [] } = useQuery({
@@ -37,7 +38,7 @@ export default function RoughMaterialsAdvisor() {
     queryFn: () => {
       if (!user) return [];
       const soldStatuses = { status: { $in: ['Sold', 'Sold Paid in Full'] } };
-      if (isAdmin || isDataAdmin || isSalesManager || isPOOrderer) return base44.entities.Quote.filter(soldStatuses, '-created_date', 500);
+      if (isAdmin || isDataAdmin || isSalesManager || isPOOrderer || isFinance) return base44.entities.Quote.filter(soldStatuses, '-created_date', 500);
       return base44.entities.Quote.filter({ ...soldStatuses, sales_rep_email: user.email }, '-created_date', 200);
     },
     enabled: !!user,

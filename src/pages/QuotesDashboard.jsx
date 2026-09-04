@@ -470,7 +470,7 @@ export default function QuotesDashboard() {
               <DropdownMenuItem onClick={() => navigate('/quote-engagement')}>
                 <Activity className="w-4 h-4 mr-2" /> Quote Engagement
               </DropdownMenuItem>
-              {(isAdmin || isPurchaser || isDataAdmin) && (
+              {(isAdmin || isPurchaser || isDataAdmin || isFinance) && (
                 <DropdownMenuItem onClick={() => navigate('/rough-materials-advisor')}>
                   <Hammer className="w-4 h-4 mr-2" /> Rough Materials Advisor
                 </DropdownMenuItem>

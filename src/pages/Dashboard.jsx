@@ -881,7 +881,7 @@ export default function Dashboard() {
           {isSalesManager && (
             <QuickLinkCard label="Manager Analytics" description="Sales trends, margins & store KPIs" icon={BarChart2} to="/sales-manager" color="bg-purple-100 text-purple-700" />
           )}
-          {(isAdmin || isSalesManager || isEstimator || isDataAdmin) && (
+          {(isAdmin || isSalesManager || isEstimator || isDataAdmin || isFinance) && (
             <QuickLinkCard label="Materials Advisor" description="AI rough materials assistant" icon={Hammer} to="/rough-materials-advisor" color="bg-amber-100 text-amber-700" />
           )}
           {isSalesRep && (
