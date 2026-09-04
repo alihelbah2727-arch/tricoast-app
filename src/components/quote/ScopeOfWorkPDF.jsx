@@ -80,91 +80,45 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
     // Categories where descriptions are suppressed for dependency-linked items
     const SUPPRESS_DESC_CATEGORIES = ['Flooring', 'Wall Install'];
 
-    const isMergedQuote = (quote.merged_from_quote_ids || []).length > 0 || validServices.some(s => s.source_renovation_type) || validMaterials.some(m => m.source_renovation_type);
-
-    const renderScopeGroup = (key, items) => {
-      const suppressDesc = SUPPRESS_DESC_CATEGORIES.includes(key);
-      const bullets = items.map(s => {
-        const d = suppressDesc ? '' : getDesc(s);
-        const desc = d ? d : '';
-        const qty = s.quantity > 1 ? ` (×${s.quantity})` : '';
-        return `<li>${desc || s.line_item_name}${qty}</li>`;
+    const scopeGroupsHtml = [...new Set([...CONSTRUCTION_ORDER, ...Object.keys(groupedServices)])]
+      .filter(key => groupedServices[key])
+      .map(key => {
+        const items = groupedServices[key];
+        const suppressDesc = SUPPRESS_DESC_CATEGORIES.includes(key);
+        const bullets = items.map(s => {
+          const d = suppressDesc ? '' : getDesc(s);
+          const desc = d ? d : '';
+          const qty = s.quantity > 1 ? ` (×${s.quantity})` : '';
+          return `<li>${desc || s.line_item_name}${qty}</li>`;
+        }).join('');
+        return `
+          <div class="scope-group">
+            <div class="scope-heading">${key}</div>
+            <ul class="scope-list">${bullets}</ul>
+          </div>`;
       }).join('');
-      return `
-        <div class="scope-group">
-          <div class="scope-heading">${key}</div>
-          <ul class="scope-list">${bullets}</ul>
-        </div>`;
-    };
 
-    let scopeGroupsHtml;
-    if (isMergedQuote) {
-      const groupedByReno = {};
-      const renoOrder = [];
-      validServices.forEach(s => {
-        const key = s.source_renovation_type || quote.renovation_type || 'Other';
-        if (!groupedByReno[key]) { groupedByReno[key] = []; renoOrder.push(key); }
-        groupedByReno[key].push(s);
-      });
-      scopeGroupsHtml = renoOrder.map(renoType => {
-        const renoServices = groupedByReno[renoType];
-        const renoGrouped = {};
-        renoServices.forEach(s => {
-          const key = s.service_type || s.category || 'Services';
-          if (!renoGrouped[key]) renoGrouped[key] = [];
-          renoGrouped[key].push(s);
-        });
-        const innerHtml = [...new Set([...CONSTRUCTION_ORDER, ...Object.keys(renoGrouped)])]
-          .filter(key => renoGrouped[key])
-          .map(key => renderScopeGroup(key, renoGrouped[key]))
-          .join('');
-        return `<div class="reno-header">${renoType}</div>${innerHtml}`;
-      }).join('');
-    } else {
-      scopeGroupsHtml = [...new Set([...CONSTRUCTION_ORDER, ...Object.keys(groupedServices)])]
-        .filter(key => groupedServices[key])
-        .map(key => renderScopeGroup(key, groupedServices[key]))
-        .join('');
-    }
-
-    const renderMaterialCard = (m) => {
-      const priceLabel = m.unit_price > 0 ? 'Unit Price' : 'Allowance';
-      const priceVal = m.unit_price > 0
-        ? `${Number(m.unit_price).toFixed(2)}`
-        : `${Number(m.material_allowance).toFixed(2)}`;
-      return `
-      <div class="material-card">
-        <div class="material-card-left">
-          <div class="material-name">${m.material}</div>
-          ${m.description ? `<div class="material-desc">${m.description}</div>` : ''}
-        </div>
-        <div class="material-card-right">
-          <div class="material-price">${priceVal}</div>
-          <div class="material-price-label">${priceLabel}</div>
-        </div>
-      </div>`;
-    };
-
-    let materialsHtml;
-    if (validMaterials.length === 0) {
-      materialsHtml = '';
-    } else if (isMergedQuote) {
-      const matRenoGroups = {};
-      const matRenoOrder = [];
-      validMaterials.forEach(m => {
-        const key = m.source_renovation_type || quote.renovation_type || 'Other';
-        if (!matRenoGroups[key]) { matRenoGroups[key] = []; matRenoOrder.push(key); }
-        matRenoGroups[key].push(m);
-      });
-      materialsHtml = matRenoOrder.map(renoType =>
-        `<div class="reno-header">${renoType}</div>
-         <div class="materials-grid">${matRenoGroups[renoType].map(renderMaterialCard).join('')}</div>`
-      ).join('');
-    } else {
-      materialsHtml = `
-        <div class="section-title">Material Allowances</div>
-        <div class="materials-grid">${validMaterials.map(renderMaterialCard).join('')}</div>`;
-    }
+    const materialsHtml = validMaterials.length > 0 ? `
+      <div class="section-title">Material Allowances</div>
+      <div class="materials-grid">
+        ${validMaterials.map((m) => {
+          const priceLabel = m.unit_price > 0 ? 'Unit Price' : 'Allowance';
+          const priceVal = m.unit_price > 0
+            ? `${Number(m.unit_price).toFixed(2)}`
+            : `${Number(m.material_allowance).toFixed(2)}`;
+          return `
+          <div class="material-card">
+            <div class="material-card-left">
+              <div class="material-name">${m.material}</div>
+              ${m.description ? `<div class="material-desc">${m.description}</div>` : ''}
+            </div>
+            <div class="material-card-right">
+              <div class="material-price">${priceVal}</div>
+              <div class="material-price-label">${priceLabel}</div>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>` : '';
 
     const printWindow = window.open('', '_blank');
     printWindow.document.write(`
@@ -264,17 +218,6 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
               margin-bottom: 14px;
               padding-bottom: 6px;
               border-bottom: 1px solid #e5e7eb;
-            }
-
-            /* Renovation type header (merged quotes) */
-            .reno-header {
-              font-size: 13px;
-              font-weight: 800;
-              color: white;
-              background: #F47920;
-              padding: 6px 14px;
-              border-radius: 6px;
-              margin: 18px 0 10px 0;
             }
 
             /* Scope groups */

@@ -116,38 +116,11 @@ export default function PublicQuoteView() {
 
   const validServices = services.filter(s => s.line_item_name && !s.is_optional);
   const validMaterials = materials.filter(m => m.material);
-  const isMergedQuote = (quote.merged_from_quote_ids || []).length > 0 || validServices.some(s => s.source_renovation_type) || validMaterials.some(m => m.source_renovation_type);
-
-  // Sort services by construction order
-  const sortedValidServices = [...validServices].sort((a, b) => {
-    const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
-    const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
-    return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
-  });
-
   const grouped = {};
-  sortedValidServices.forEach(s => {
-    const key = s.service_type || s.category || 'Services';
+  validServices.forEach(s => {
+    const key = s.service_type || s.category;
     if (!grouped[key]) grouped[key] = [];
     grouped[key].push(s);
-  });
-
-  // Merged quote: group services by source renovation type, then by trade within each group
-  const renoGroups = {};
-  const renoOrder = [];
-  sortedValidServices.forEach(s => {
-    const key = s.source_renovation_type || quote.renovation_type || 'Other';
-    if (!renoGroups[key]) { renoGroups[key] = []; renoOrder.push(key); }
-    renoGroups[key].push(s);
-  });
-
-  // Merged quote: group materials by source renovation type
-  const matRenoGroups = {};
-  const matRenoOrder = [];
-  validMaterials.forEach(m => {
-    const key = m.source_renovation_type || quote.renovation_type || 'Other';
-    if (!matRenoGroups[key]) { matRenoGroups[key] = []; matRenoOrder.push(key); }
-    matRenoGroups[key].push(m);
   });
 
   const freshSubtotal = quote.subtotal || 0;
@@ -203,122 +176,51 @@ export default function PublicQuoteView() {
           {/* Scope of Work */}
           {validServices.length > 0 && (
             <div style={{ marginBottom: '24px' }}>
-              {isMergedQuote ? (
-                renoOrder.map(renoType => {
-                  const renoServices = renoGroups[renoType];
-                  const renoGrouped = {};
-                  renoServices.forEach(s => {
-                    const key = s.service_type || s.category || 'Services';
-                    if (!renoGrouped[key]) renoGrouped[key] = [];
-                    renoGrouped[key].push(s);
-                  });
-                  return (
-                    <div key={renoType} style={{ marginBottom: '20px' }}>
-                      <div style={{ background: '#F26522', color: 'white', padding: '6px 14px', borderRadius: '6px', fontSize: '13px', fontWeight: '800', marginBottom: '10px' }}>
-                        {renoType}
-                      </div>
-                      {[...new Set([...CONSTRUCTION_ORDER, ...Object.keys(renoGrouped)])].filter(k => renoGrouped[k]).map(scope => (
-                        <div key={scope} style={{ marginBottom: '12px' }}>
-                          <div style={{ background: '#1B2A4A', color: 'white', padding: '6px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase' }}>
-                            {scope}
-                          </div>
-                          <div style={{ border: '1px solid #e5e7eb', borderTop: 'none', borderRadius: '0 0 4px 4px', overflow: 'hidden' }}>
-                            {renoGrouped[scope].map((s, i) => (
-                              <div key={i} style={{ padding: '8px 12px', borderBottom: i < renoGrouped[scope].length - 1 ? '1px solid #f0f0f0' : 'none', background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
-                                {formatDescription(getDesc(s))}
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  );
-                })
-              ) : (
-                [...new Set([...CONSTRUCTION_ORDER, ...Object.keys(grouped)])].filter(k => grouped[k]).map(scope => (
-                  <div key={scope} style={{ marginBottom: '16px' }}>
-                    <div style={{ background: '#1B2A4A', color: 'white', padding: '6px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase' }}>
-                      {scope}
-                    </div>
-                    <div style={{ border: '1px solid #e5e7eb', borderTop: 'none', borderRadius: '0 0 4px 4px', overflow: 'hidden' }}>
-                      {grouped[scope].map((s, i) => (
-                        <div key={i} style={{ padding: '8px 12px', borderBottom: i < grouped[scope].length - 1 ? '1px solid #f0f0f0' : 'none', background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
-                          {formatDescription(getDesc(s))}
-                        </div>
-                      ))}
-                    </div>
+              {[...new Set([...CONSTRUCTION_ORDER, ...Object.keys(grouped)])].filter(k => grouped[k]).map(scope => (
+                <div key={scope} style={{ marginBottom: '16px' }}>
+                  <div style={{ background: '#1B2A4A', color: 'white', padding: '6px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase' }}>
+                    {scope}
                   </div>
-                ))
-              )}
+                  <div style={{ border: '1px solid #e5e7eb', borderTop: 'none', borderRadius: '0 0 4px 4px', overflow: 'hidden' }}>
+                    {grouped[scope].map((s, i) => (
+                      <div key={i} style={{ padding: '8px 12px', borderBottom: i < grouped[scope].length - 1 ? '1px solid #f0f0f0' : 'none', background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
+                        {formatDescription(getDesc(s))}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
             </div>
           )}
 
           {/* Material Allowances */}
           {validMaterials.length > 0 && (
             <div style={{ marginBottom: '24px' }}>
-              {isMergedQuote ? (
-                matRenoOrder.map(renoType => {
-                  const chunkMats = matRenoGroups[renoType];
-                  if (!chunkMats || chunkMats.length === 0) return null;
-                  return (
-                    <div key={renoType} style={{ marginBottom: '16px' }}>
-                      <div style={{ background: '#F26522', color: 'white', padding: '5px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '800' }}>{renoType}</div>
-                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
-                        <thead>
-                          <tr>
-                            {['Material', 'Description', 'Qty', 'Price / Allowance', 'Total'].map(h => (
-                              <th key={h} style={{ background: '#1B2A4A', color: 'white', padding: '7px 10px', textAlign: h === 'Qty' || h === 'Price / Allowance' || h === 'Total' ? 'right' : 'left' }}>{h}</th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {chunkMats.map((m, i) => {
-                            const unitPrice = (m.unit_price || 0) > 0 ? m.unit_price : (m.material_allowance || 0);
-                            const total = unitPrice * (m.quantity || 1);
-                            return (
-                              <tr key={i} style={{ background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
-                                <td style={{ padding: '7px 10px', borderBottom: '1px solid #eee' }}>{m.material}</td>
-                                <td style={{ padding: '7px 10px', borderBottom: '1px solid #eee', color: '#666' }}>{m.description}</td>
-                                <td style={{ padding: '7px 10px', borderBottom: '1px solid #eee', textAlign: 'right' }}>{m.quantity}</td>
-                                <td style={{ padding: '7px 10px', borderBottom: '1px solid #eee', textAlign: 'right' }}>{unitPrice > 0 ? formatCurrency(unitPrice) : '—'}</td>
-                                <td style={{ padding: '7px 10px', borderBottom: '1px solid #eee', textAlign: 'right', fontWeight: '600' }}>{formatCurrency(total)}</td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  );
-                })
-              ) : (
-                <>
-                  <div style={{ fontWeight: '700', fontSize: '13px', color: '#1B2A4A', marginBottom: '8px' }}>Material Allowances</div>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
-                    <thead>
-                      <tr>
-                        {['Material', 'Description', 'Qty', 'Price / Allowance', 'Total'].map(h => (
-                          <th key={h} style={{ background: '#1B2A4A', color: 'white', padding: '7px 10px', textAlign: h === 'Qty' || h === 'Price / Allowance' || h === 'Total' ? 'right' : 'left' }}>{h}</th>
-                        ))}
+              <div style={{ fontWeight: '700', fontSize: '13px', color: '#1B2A4A', marginBottom: '8px' }}>Material Allowances</div>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+                <thead>
+                  <tr>
+                    {['Material', 'Description', 'Qty', 'Price / Allowance', 'Total'].map(h => (
+                      <th key={h} style={{ background: '#1B2A4A', color: 'white', padding: '7px 10px', textAlign: h === 'Qty' || h === 'Price / Allowance' || h === 'Total' ? 'right' : 'left' }}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {validMaterials.map((m, i) => {
+                    const unitPrice = (m.unit_price || 0) > 0 ? m.unit_price : (m.material_allowance || 0);
+                    const total = unitPrice * (m.quantity || 1);
+                    return (
+                      <tr key={i} style={{ background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
+                        <td style={{ padding: '7px 10px', borderBottom: '1px solid #eee' }}>{m.material}</td>
+                        <td style={{ padding: '7px 10px', borderBottom: '1px solid #eee', color: '#666' }}>{m.description}</td>
+                        <td style={{ padding: '7px 10px', borderBottom: '1px solid #eee', textAlign: 'right' }}>{m.quantity}</td>
+                        <td style={{ padding: '7px 10px', borderBottom: '1px solid #eee', textAlign: 'right' }}>{unitPrice > 0 ? formatCurrency(unitPrice) : '—'}</td>
+                        <td style={{ padding: '7px 10px', borderBottom: '1px solid #eee', textAlign: 'right', fontWeight: '600' }}>{formatCurrency(total)}</td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {validMaterials.map((m, i) => {
-                        const unitPrice = (m.unit_price || 0) > 0 ? m.unit_price : (m.material_allowance || 0);
-                        const total = unitPrice * (m.quantity || 1);
-                        return (
-                          <tr key={i} style={{ background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
-                            <td style={{ padding: '7px 10px', borderBottom: '1px solid #eee' }}>{m.material}</td>
-                            <td style={{ padding: '7px 10px', borderBottom: '1px solid #eee', color: '#666' }}>{m.description}</td>
-                            <td style={{ padding: '7px 10px', borderBottom: '1px solid #eee', textAlign: 'right' }}>{m.quantity}</td>
-                            <td style={{ padding: '7px 10px', borderBottom: '1px solid #eee', textAlign: 'right' }}>{unitPrice > 0 ? formatCurrency(unitPrice) : '—'}</td>
-                            <td style={{ padding: '7px 10px', borderBottom: '1px solid #eee', textAlign: 'right', fontWeight: '600' }}>{formatCurrency(total)}</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </>
-              )}
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           )}
 
