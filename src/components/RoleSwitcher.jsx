@@ -68,7 +68,7 @@ export default function RoleSwitcher() {
         title={`Active role: ${ROLE_LABELS[user.role] || user.role} · click to switch`}
       >
         <UserCircle className="w-4 h-4" />
-        <span className="hidden xl:inline">{ROLE_LABELS[user.role] || user.role}</span>
+        <span className="hidden sm:inline">{ROLE_LABELS[user.role] || user.role}</span>
         <ChevronDown className={`w-3 h-3 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
