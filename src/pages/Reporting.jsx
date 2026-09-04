@@ -120,7 +120,7 @@ export default function Reporting() {
 
   const { data: allMaterialLines = [] } = useQuery({
     queryKey: ['allMaterialLinesReporting', filterDateFrom, filterDateTo],
-    queryFn: () => base44.entities.MaterialLineItem.list('-created_date', 2000),
+    queryFn: () => base44.entities.MaterialLineItem.list('-created_date', 10000),
     enabled: isAuthorized,
     staleTime: 120000,
   });
