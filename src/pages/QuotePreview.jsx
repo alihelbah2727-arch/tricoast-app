@@ -383,7 +383,12 @@ export default function QuotePreview() {
       );
     }
 
-    return <div className="text-[11px] text-gray-600 leading-relaxed whitespace-pre-wrap">{desc}</div>;
+    return (
+      <div className="text-[11px] text-gray-600 leading-relaxed flex gap-1.5">
+        <span className="text-primary font-bold mt-0.5 shrink-0">•</span>
+        <span className="whitespace-pre-wrap">{desc}</span>
+      </div>
+    );
   };
 
   const buildScopeHTML = (sourceQuotesOverride, opts = {}) => {
