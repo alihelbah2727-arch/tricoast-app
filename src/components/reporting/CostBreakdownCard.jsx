@@ -41,13 +41,16 @@ export default function CostBreakdownCard({ soldQuotes, allServiceLines, combine
   }, [allServiceLines, soldQuoteIdSet, renoTypeMap]);
 
   const totalServiceCosts = categoryBreakdown.reduce((s, item) => s + item.value, 0);
-  const totalMaterials = combinedRows.reduce((s, r) => s + r.material, 0);
+  const totalFinishedMaterials = combinedRows.reduce((s, r) => s + (r.materialCostPreMarkup || 0), 0);
+  const totalRoughMaterials = combinedRows.reduce((s, r) => s + (r.rough_material_cost || 0), 0);
+  const totalMaterials = totalFinishedMaterials + totalRoughMaterials;
   const totalHdFee = combinedRows.reduce((s, r) => s + r.hdFee, 0);
   const grandTotal = totalServiceCosts + totalMaterials + totalHdFee;
 
   const allItems = [
     ...categoryBreakdown,
-    { label: 'Materials', value: totalMaterials, isMeta: true },
+    { label: 'Finished Materials', value: totalFinishedMaterials, isMeta: true },
+    { label: 'Rough Materials', value: totalRoughMaterials, isMeta: true },
     { label: 'HD Fee (12.5%)', value: totalHdFee, isMeta: true },
   ];
 
@@ -58,7 +61,7 @@ export default function CostBreakdownCard({ soldQuotes, allServiceLines, combine
         {allItems.map((item, idx) => {
           const pct = grandTotal > 0 ? ((item.value / grandTotal) * 100).toFixed(1) : '0';
           const color = item.isMeta
-            ? (item.label === 'Materials' ? 'bg-slate-400' : 'bg-red-400')
+            ? (item.label.includes('Materials') ? 'bg-slate-400' : 'bg-red-400')
             : SCOPE_COLORS[idx % SCOPE_COLORS.length];
           return (
             <div key={item.label}>
