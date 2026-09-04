@@ -5,11 +5,12 @@ import { base44 } from '@/api/base44Client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Hammer, Loader2, Plus, Trash2, Save, ExternalLink, CheckCircle2 } from 'lucide-react';
+import { Hammer, Loader2, Plus, Trash2, Save, ExternalLink, CheckCircle2, Mail } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
+import SendRoughMaterialsEmailDialog from '@/components/roughmaterials/SendRoughMaterialsEmailDialog';
 
 export default function RoughMaterialsEditModal({ quote, open, onClose }) {
   const queryClient = useQueryClient();
@@ -20,6 +21,7 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
   const [localItems, setLocalItems] = useState(null); // null = use query data
   const [approving, setApproving] = useState(false);
   const [approved, setApproved] = useState(false);
+  const [emailDialogOpen, setEmailDialogOpen] = useState(false);
 
   const { data: roughLists = [], isLoading: loadingLists } = useQuery({
     queryKey: ['roughMaterialLists', quote?.quote_number],
@@ -286,7 +288,7 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
         </div>
 
         <div className="border-t pt-3 flex items-center justify-between">
-          <div>
+          <div className="flex items-center gap-2">
             {latestList && (
               approved || latestList.status === 'approved' ? (
                 <span className="flex items-center gap-1.5 text-sm font-medium text-emerald-700">
@@ -303,9 +305,28 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
                 </Button>
               )
             )}
+            {latestList && items.length > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-1.5 text-xs"
+                onClick={() => setEmailDialogOpen(true)}
+              >
+                <Mail className="w-3.5 h-3.5" /> Send
+              </Button>
+            )}
           </div>
           <Button variant="outline" onClick={onClose}>Done</Button>
         </div>
+
+        {latestList && (
+          <SendRoughMaterialsEmailDialog
+            open={emailDialogOpen}
+            onOpenChange={setEmailDialogOpen}
+            list={latestList}
+            items={items}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );
