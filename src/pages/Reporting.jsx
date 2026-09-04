@@ -132,6 +132,16 @@ export default function Reporting() {
     staleTime: 120000,
   });
 
+  // PM-approved rough-materials lists. Only lists with status === 'approved'
+  // contribute their cost to reporting (draft advisor output is excluded until
+  // the PM signs off), per the business rule for rough-materials cost reporting.
+  const { data: approvedRoughLists = [] } = useQuery({
+    queryKey: ['approvedRoughListsReporting'],
+    queryFn: () => base44.entities.RoughMaterialList.filter({ status: 'approved' }, '-created_date', 2000),
+    enabled: isAuthorized,
+    staleTime: 120000,
+  });
+
   const { data: commissionDeductions = [] } = useQuery({
     queryKey: ['commissionDeductions'],
     queryFn: () => base44.entities.CommissionDeduction.list('-deduction_date', 1000),
@@ -170,6 +180,32 @@ export default function Reporting() {
     });
     return groups;
   }, [allMaterialLines]);
+
+  const approvedRoughListIds = useMemo(() => approvedRoughLists.map(l => l.id), [approvedRoughLists]);
+
+  const { data: roughItems = [] } = useQuery({
+    queryKey: ['roughItemsReporting', approvedRoughListIds],
+    queryFn: () => base44.entities.RoughMaterialItem.filter({ list_id: { $in: approvedRoughListIds } }, '-created_date', 5000),
+    enabled: isAuthorized && approvedRoughListIds.length > 0,
+    staleTime: 120000,
+  });
+
+  // quote_id → total approved rough-materials cost (unit_price × store_qty).
+  // Only PM-approved lists contribute, so unapproved advisor output never
+  // inflates reported material cost before sign-off.
+  const approvedRoughCostMap = useMemo(() => {
+    const listById = {};
+    approvedRoughLists.forEach(l => { listById[l.id] = l; });
+    const map = {};
+    roughItems.forEach(it => {
+      const list = listById[it.list_id];
+      if (!list || !list.quote_id) return;
+      const price = Number(it.unit_price) || 0;
+      const qty = Number(it.store_qty) || 0;
+      map[list.quote_id] = (map[list.quote_id] || 0) + price * qty;
+    });
+    return map;
+  }, [approvedRoughLists, roughItems]);
 
   // Some quotes have duplicate QuoteReport records. Pick the one with the
   // latest updated_date so verified/dated payments win over stale duplicates.
@@ -272,7 +308,7 @@ export default function Reporting() {
       const plumbing = sc.Plumbing || 0;
       const electrical = sc.Electrical || 0;
       const hvac = sc.HVAC || 0;
-      const material = q.material_total || 0;
+      const material = (q.material_total || 0) + (approvedRoughCostMap[q.id] || 0);
       const totalCosts = labour + plumbing + electrical + hvac + material;
       const hdFee = (q.subtotal || 0) * 0.12;
       const additionalHdFee = (q.subtotal || 0) * 0.0125;
@@ -286,7 +322,7 @@ export default function Reporting() {
 
     const sentCount = regionFilteredQuotes.filter(q => q.status === 'Sent' || q.status === 'Sold' || q.status === 'Sold Paid in Full').length;
     return { totalRevenue, totalCommission, commissionAfter3rdPayment, totalProfit, avgProfitPct, soldCount: soldQuotes.length, sentCount };
-  }, [soldQuotes, scopeCostMap, regionFilteredQuotes]);
+  }, [soldQuotes, scopeCostMap, regionFilteredQuotes, approvedRoughCostMap]);
 
   const statusBreakdown = useMemo(() => {
     const counts = {};
@@ -345,7 +381,8 @@ export default function Reporting() {
     }
     
     const scopeTotal = sc.total || (labour + plumbing + electrical + hvac);
-    const material = q.material_total || 0;
+    const roughMaterial = approvedRoughCostMap[q.id] || 0;
+    const material = (q.material_total || 0) + roughMaterial;
     const materialsMarkup = q.materials_markup_pct || 55;
     const materialCostPreMarkup = material > 0 ? material / (1 + materialsMarkup / 100) : 0;
     const totalCosts = scopeTotal + material;
@@ -354,8 +391,8 @@ export default function Reporting() {
     const profit = (q.subtotal || 0) - totalCosts - hdFee - additionalHdFee;
     const profitPct = (q.subtotal || 0) > 0 ? ((profit / (q.subtotal || 0)) * 100).toFixed(1) : '0.0';
     const addOnTotal = addOnTotalMap[q.id] || 0;
-    return { ...q, labour, plumbing, electrical, hvac, scopeTotal, material, materialCostPreMarkup, materialsMarkup, totalCosts, hdFee, additionalHdFee, profit, profitPct, addOnTotal, po_store_number: poStore.po_store_number || '', po_store_name: poStore.po_store_name || '' };
-  }, [scopeCostMap, poStoreMap]);
+    return { ...q, labour, plumbing, electrical, hvac, scopeTotal, material, rough_material_cost: roughMaterial, materialCostPreMarkup, materialsMarkup, totalCosts, hdFee, additionalHdFee, profit, profitPct, addOnTotal, po_store_number: poStore.po_store_number || '', po_store_name: poStore.po_store_name || '' };
+  }, [scopeCostMap, poStoreMap, approvedRoughCostMap]);
 
   const combinedRows = useMemo(() => soldQuotes.map(buildRow), [soldQuotes, buildRow]);
   const allCombinedRows = useMemo(() => regionFilteredQuotes.map(buildRow), [regionFilteredQuotes, buildRow]);
