@@ -1146,7 +1146,7 @@ export default function QuotePreview() {
           <CollapsibleContent>
             {validServices.length > 0 && (
               <div style={{ marginBottom: '24px' }}>
-                {(quote.merged_from_quote_ids || []).length > 0 ? (
+                {((quote.merged_from_quote_ids || []).length > 0 || validServices.some(s => s.source_renovation_type)) ? (
                   // Merged quote: group services by their source renovation type
                   (() => {
                     const validSources = sourceQuotes.filter(Boolean);
@@ -1232,7 +1232,7 @@ export default function QuotePreview() {
             <CollapsibleContent>
               <div style={{ marginBottom: '24px' }}>
                 {(() => {
-                  const isMergedQuote = (quote.merged_from_quote_ids || []).length > 0;
+                  const isMergedQuote = (quote.merged_from_quote_ids || []).length > 0 || validMaterials.some(m => m.source_renovation_type);
                   const validSources = sourceQuotes.filter(Boolean);
                   if (!isMergedQuote) {
                     // Single quote — flat table

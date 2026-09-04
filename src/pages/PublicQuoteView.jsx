@@ -116,7 +116,7 @@ export default function PublicQuoteView() {
 
   const validServices = services.filter(s => s.line_item_name && !s.is_optional);
   const validMaterials = materials.filter(m => m.material);
-  const isMergedQuote = (quote.merged_from_quote_ids || []).length > 0;
+  const isMergedQuote = (quote.merged_from_quote_ids || []).length > 0 || validServices.some(s => s.source_renovation_type) || validMaterials.some(m => m.source_renovation_type);
 
   // Sort services by construction order
   const sortedValidServices = [...validServices].sort((a, b) => {

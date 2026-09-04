@@ -80,7 +80,7 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
     // Categories where descriptions are suppressed for dependency-linked items
     const SUPPRESS_DESC_CATEGORIES = ['Flooring', 'Wall Install'];
 
-    const isMergedQuote = (quote.merged_from_quote_ids || []).length > 0;
+    const isMergedQuote = (quote.merged_from_quote_ids || []).length > 0 || validServices.some(s => s.source_renovation_type) || validMaterials.some(m => m.source_renovation_type);
 
     const renderScopeGroup = (key, items) => {
       const suppressDesc = SUPPRESS_DESC_CATEGORIES.includes(key);
