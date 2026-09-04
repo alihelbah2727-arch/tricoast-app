@@ -22,6 +22,8 @@ export default function RoughMaterialsAdvisor() {
   const [quoteSearch, setQuoteSearch] = useState('');
   const bottomRef = useRef(null);
   const autoStarted = useRef(false);
+  const genStartRef = useRef(null);
+  const recordedRef = useRef(false);
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
@@ -53,6 +55,8 @@ export default function RoughMaterialsAdvisor() {
       const quoteNum = params.get('quote');
       if (quoteNum && !autoStarted.current) {
         autoStarted.current = true;
+        genStartRef.current = Date.now();
+        recordedRef.current = false;
         const conv = await base44.agents.createConversation({
           agent_name: AGENT_NAME,
           metadata: { name: `${quoteNum} Rough Materials` },
@@ -84,6 +88,29 @@ export default function RoughMaterialsAdvisor() {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
+  // When a newly generated list (created after the current run started) appears,
+  // record how long the advisor took. Uses a service-role function so sales reps
+  // (who can't update RoughMaterialList directly) still get duration tracked.
+  useEffect(() => {
+    if (!user || !genStartRef.current || recordedRef.current) return;
+    const start = genStartRef.current;
+    const since = start - 5000;
+    const mine = savedReports.filter(
+      (r) => r.created_by_id === user.id && new Date(r.created_date).getTime() >= since
+    );
+    if (mine.length) {
+      const newest = mine[0];
+      const endMs = new Date(newest.created_date).getTime();
+      const duration = Math.max(1, Math.round((endMs - start) / 1000));
+      recordedRef.current = true;
+      genStartRef.current = null;
+      base44.functions
+        .invoke('recordRoughMaterialGenerationTime', { list_id: newest.id, duration_seconds: duration })
+        .catch(() => {});
+      queryClient.invalidateQueries({ queryKey: ['roughMaterialList', newest.id] });
+    }
+  }, [savedReports, user]);
+
   const loadConversations = async () => {
     const list = await base44.agents.listConversations({ agent_name: AGENT_NAME });
     setConversations(list || []);
@@ -110,6 +137,8 @@ export default function RoughMaterialsAdvisor() {
     if (!quote) return;
     
     setSelectedQuote(quoteId);
+    genStartRef.current = Date.now();
+    recordedRef.current = false;
     const conv = await base44.agents.createConversation({
       agent_name: AGENT_NAME,
       metadata: { name: `${quote.quote_number} - ${quote.customer_name}` },

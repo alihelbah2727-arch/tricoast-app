@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { AlertTriangle, CheckCircle2, DollarSign, Package, ClipboardCheck } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Clock, DollarSign, Package, ClipboardCheck } from 'lucide-react';
 
 const STATUS_STYLES = {
   draft: { label: 'Draft', cls: 'bg-slate-100 text-slate-600' },
@@ -48,6 +48,9 @@ export default function RoughMaterialSummary({ list, items }) {
 
   const status = STATUS_STYLES[list?.status] || STATUS_STYLES.final;
   const allPriced = pricedCount === items.length && items.length > 0;
+  const durSec = Number(list?.generation_duration_seconds) || 0;
+  const hasDur = durSec > 0;
+  const fmtDur = (s) => { const m = Math.floor(s / 60); const sec = s % 60; return m > 0 ? `${m}m ${sec}s` : `${sec}s`; };
 
   return (
     <div className="px-6 py-3 border-b bg-amber-50/40">
@@ -61,7 +64,7 @@ export default function RoughMaterialSummary({ list, items }) {
         </span>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+      <div className={`grid grid-cols-2 ${hasDur ? 'md:grid-cols-5' : 'md:grid-cols-4'} gap-2.5`}>
         <StatTile icon={DollarSign} label="Est. Material Cost" value={estCost ? `$${estCost.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—'} />
         <StatTile icon={Package} label="Total Items" value={items.length} />
         <StatTile
@@ -76,6 +79,9 @@ export default function RoughMaterialSummary({ list, items }) {
           value={`${pricedCount}/${items.length}`}
           tone={allPriced ? 'good' : 'warn'}
         />
+        {hasDur && (
+          <StatTile icon={Clock} label="Generated In" value={fmtDur(durSec)} />
+        )}
       </div>
 
       {flagged.length > 0 && (

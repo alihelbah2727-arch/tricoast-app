@@ -46,6 +46,11 @@
       "type": "number",
       "default": 0,
       "description": "Number of material items in this list"
+    },
+    "generation_duration_seconds": {
+      "type": "number",
+      "default": 0,
+      "description": "How many seconds the Rough Materials Advisor took to generate this list (from the initial user request to when saveRoughMaterials ran). Set automatically by recordRoughMaterialGenerationTime."
     }
   },
   "required": [
