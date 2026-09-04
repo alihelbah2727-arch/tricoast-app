@@ -20,16 +20,24 @@ const ROLE_LABELS = {
   contract_admin: 'Contract Admin',
 };
 
-// Renders only when the user has at least one *additional* role assigned by
-// their admin. Clicking a target calls switchActiveRole then hard-reloads so
-// every in-page query re-runs under the new role's RLS context.
+// Every role defined on the User entity — surfaced to admins who have no
+// explicit available_roles so they can still drop into a role's RLS context.
+const ALL_ROLES = Object.keys(ROLE_LABELS);
+
+// Renders when the user has at least one *additional* role to switch to.
+// Admins with no explicit available_roles get the full role list (they can
+// access everything anyway). Clicking a target calls switchActiveRole then
+// hard-reloads so every in-page query re-runs under the new role's RLS context.
 export default function RoleSwitcher() {
   const { user, checkUserAuth } = useAuth();
   const [open, setOpen] = useState(false);
   const [switching, setSwitching] = useState(false);
   const ref = useRef(null);
 
-  const extraRoles = Array.isArray(user?.available_roles) ? user.available_roles.filter(r => r && r !== user.role) : [];
+  const assignedRoles = Array.isArray(user?.available_roles) && user.available_roles.length > 0
+    ? user.available_roles
+    : (user?.role === 'admin' ? ALL_ROLES : []);
+  const extraRoles = assignedRoles.filter(r => r && r !== user.role);
 
   useEffect(() => {
     if (!open) return;
