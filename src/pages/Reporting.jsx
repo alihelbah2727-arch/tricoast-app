@@ -132,6 +132,13 @@ export default function Reporting() {
     staleTime: 120000,
   });
 
+  const { data: commissionDeductions = [] } = useQuery({
+    queryKey: ['commissionDeductions'],
+    queryFn: () => base44.entities.CommissionDeduction.list('-deduction_date', 1000),
+    enabled: isAuthorized,
+    staleTime: 120000,
+  });
+
   // All sold quotes across all time — used for the Material Cost Balance widget (not date-filtered)
   const { data: allSoldQuotesUnfiltered = [] } = useQuery({
     queryKey: ['allSoldQuotesUnfiltered'],
@@ -537,7 +544,7 @@ export default function Reporting() {
           <FinancePanel soldQuotes={soldQuotes} reportMap={reportMap} combinedRows={combinedRows} allServiceLines={allServiceLines} />
         </>
       )}
-      {activeTab === 'commissions' && <CommissionsPanel soldQuotes={allSoldQuotesUnfiltered.length > 0 ? allSoldQuotesUnfiltered : soldQuotes} reportMap={reportMap} />}
+      {activeTab === 'commissions' && <CommissionsPanel soldQuotes={allSoldQuotesUnfiltered.length > 0 ? allSoldQuotesUnfiltered : soldQuotes} reportMap={reportMap} deductions={commissionDeductions} />}
       {activeTab === 'leads' && <LeadsReportingPanel />}
       {activeTab === 'disposal' && <DisposalFeeReport soldQuotes={soldQuotes} reportMap={reportMap} />}
 

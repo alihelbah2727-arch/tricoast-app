@@ -15,7 +15,7 @@ const COLORS = [
   '#ef4444', '#06b6d4', '#84cc16', '#ec4899', '#6366f1',
 ];
 
-export default function CommissionsPanel({ soldQuotes, reportMap = {} }) {
+export default function CommissionsPanel({ soldQuotes, reportMap = {}, deductions = [] }) {
   const [activeView, setActiveView] = useState('summary');
   const [selectedYear, setSelectedYear] = useState(() => String(new Date().getFullYear()));
   const [selectedRep, setSelectedRep] = useState(null);
@@ -24,6 +24,13 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {} }) {
   // Commissions are earned when a deal is SOLD — attribute by sold_date,
   // falling back to quote_date only when sold_date isn't set.
   const periodDate = (q) => q.sold_date || q.quote_date || '';
+
+  // Sum deductions per quote so net commission = commission_amount - deductions.
+  const deductionByQuote = useMemo(() => {
+    const m = {};
+    deductions.forEach(d => { if (d.quote_id) m[d.quote_id] = (m[d.quote_id] || 0) + (d.amount || 0); });
+    return m;
+  }, [deductions]);
 
   const filteredCommissions = useMemo(() => {
     const filtered = soldQuotes.filter(q => q.commission_amount > 0);
@@ -75,26 +82,32 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {} }) {
       const pd = periodDate(q);
       if (!pd || pd.slice(0, 4) !== selectedYear) return;
       const rep = q.sales_rep_name || 'Unknown';
-      if (!map[rep]) map[rep] = { rep, total: 0, count: 0 };
+      const ded = deductionByQuote[q.id] || 0;
+      if (!map[rep]) map[rep] = { rep, total: 0, count: 0, deductions: 0, net: 0 };
       map[rep].total += q.commission_amount || 0;
+      map[rep].deductions += ded;
       map[rep].count += 1;
     });
+    Object.values(map).forEach(r => { r.net = r.total - r.deductions; });
     return Object.values(map).sort((a, b) => b.total - a.total);
   }, [soldQuotes, selectedYear]);
 
   const exportRepSummary = () => {
-    const headers = ['Sales Rep', 'Deals Sold', 'Total Commission'];
-    const rows = repTotals.map(r => [r.rep, r.count, r.total]);
-    rows.push(['Total', repTotals.reduce((s, r) => s + r.count, 0), repTotals.reduce((s, r) => s + r.total, 0)]);
+    const headers = ['Sales Rep', 'Deals Sold', 'Total Commission', 'Deductions', 'Net Commission'];
+    const rows = repTotals.map(r => [r.rep, r.count, r.total, r.deductions, r.net]);
+    rows.push(['Total', repTotals.reduce((s, r) => s + r.count, 0), repTotals.reduce((s, r) => s + r.total, 0), repTotals.reduce((s, r) => s + r.deductions, 0), repTotals.reduce((s, r) => s + r.net, 0)]);
     exportToExcel(`commission-summary-${selectedYear}`, [{ name: 'Commission Summary', headers, rows }]);
   };
 
   const exportFilteredCommissions = () => {
-    const headers = ['Quote #', 'Customer', 'Date', 'Renovation Type', 'Total', 'Commission'];
-    const rows = filteredCommissions.map(q => [
-      q.quote_number, q.customer_name, periodDate(q) || '', q.renovation_type || '',
-      q.total, q.commission_amount,
-    ]);
+    const headers = ['Quote #', 'Customer', 'Date', 'Renovation Type', 'Total', 'Commission', 'Deductions', 'Net'];
+    const rows = filteredCommissions.map(q => {
+      const ded = deductionByQuote[q.id] || 0;
+      return [
+        q.quote_number, q.customer_name, periodDate(q) || '', q.renovation_type || '',
+        q.total, q.commission_amount, ded, (q.commission_amount || 0) - ded,
+      ];
+    });
     exportToExcel('commissions-detail', [{ name: 'Commissions', headers, rows }]);
   };
 
@@ -134,7 +147,7 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {} }) {
       </div>
 
       {activeView === 'detail' && (
-        <CommissionDetailPanel soldQuotes={soldQuotes} reportMap={reportMap} />
+        <CommissionDetailPanel soldQuotes={soldQuotes} reportMap={reportMap} deductions={deductions} />
       )}
 
       {activeView === 'summary' && <>
@@ -194,6 +207,8 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {} }) {
                     <th className="text-left py-2 px-3 text-muted-foreground font-medium">Renovation Type</th>
                     <th className="text-right py-2 px-3 text-muted-foreground font-medium">Total</th>
                     <th className="text-right py-2 px-3 text-muted-foreground font-medium">Commission</th>
+                    <th className="text-right py-2 px-3 text-muted-foreground font-medium">Deductions</th>
+                    <th className="text-right py-2 px-3 text-muted-foreground font-medium">Net</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -205,6 +220,8 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {} }) {
                       <td className="py-2 px-3 text-muted-foreground">{q.renovation_type || '—'}</td>
                       <td className="py-2 px-3 text-right font-semibold">{formatCurrency(q.total)}</td>
                       <td className="py-2 px-3 text-right font-semibold text-primary">{formatCurrency(q.commission_amount)}</td>
+                      <td className="py-2 px-3 text-right font-semibold text-red-600">{formatCurrency(deductionByQuote[q.id] || 0)}</td>
+                      <td className="py-2 px-3 text-right font-semibold">{formatCurrency((q.commission_amount || 0) - (deductionByQuote[q.id] || 0))}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -213,7 +230,7 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {} }) {
           </div>
           <div className="mt-4 pt-4 border-t flex justify-between items-center gap-3">
             <p className="text-sm text-muted-foreground">{filteredCommissions.length} commission{filteredCommissions.length !== 1 ? 's' : ''}</p>
-            <p className="text-sm font-semibold">Total: {formatCurrency(filteredCommissions.reduce((sum, q) => sum + (q.commission_amount || 0), 0))}</p>
+            <p className="text-sm font-semibold">Net Commission: {formatCurrency(filteredCommissions.reduce((sum, q) => sum + (q.commission_amount || 0) - (deductionByQuote[q.id] || 0), 0))}</p>
             <div className="flex items-center gap-2">
               <ExcelExportButton onClick={exportFilteredCommissions} count={filteredCommissions.length} className="h-8 text-xs" />
               <Button onClick={() => { setSelectedRep(null); setSelectedMonth(null); }}>Close</Button>
@@ -237,7 +254,9 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {} }) {
                 <tr className="border-b">
                   <th className="text-left py-2 pr-4 text-muted-foreground font-medium">Sales Rep</th>
                   <th className="text-right py-2 pr-4 text-muted-foreground font-medium">Deals Sold</th>
-                  <th className="text-right py-2 text-muted-foreground font-medium">Total Commission</th>
+                  <th className="text-right py-2 pr-4 text-muted-foreground font-medium">Total Commission</th>
+                  <th className="text-right py-2 pr-4 text-muted-foreground font-medium">Deductions</th>
+                  <th className="text-right py-2 text-muted-foreground font-medium">Net Commission</th>
                 </tr>
               </thead>
               <tbody>
@@ -249,13 +268,17 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {} }) {
                   >
                     <td className="py-2 pr-4 font-medium">{r.rep}</td>
                     <td className="py-2 pr-4 text-right text-muted-foreground">{r.count}</td>
-                    <td className="py-2 text-right font-semibold text-primary">{formatCurrency(r.total)}</td>
+                    <td className="py-2 pr-4 text-right font-semibold text-primary">{formatCurrency(r.total)}</td>
+                    <td className="py-2 pr-4 text-right font-semibold text-red-600">{formatCurrency(r.deductions)}</td>
+                    <td className="py-2 text-right font-semibold">{formatCurrency(r.net)}</td>
                   </tr>
                 ))}
                 <tr className="border-t-2 font-bold">
                   <td className="py-2 pr-4">Total</td>
                   <td className="py-2 pr-4 text-right">{repTotals.reduce((s, r) => s + r.count, 0)}</td>
-                  <td className="py-2 text-right text-primary">{formatCurrency(repTotals.reduce((s, r) => s + r.total, 0))}</td>
+                  <td className="py-2 pr-4 text-right text-primary">{formatCurrency(repTotals.reduce((s, r) => s + r.total, 0))}</td>
+                  <td className="py-2 pr-4 text-right text-red-600">{formatCurrency(repTotals.reduce((s, r) => s + r.deductions, 0))}</td>
+                  <td className="py-2 text-right">{formatCurrency(repTotals.reduce((s, r) => s + r.net, 0))}</td>
                 </tr>
               </tbody>
             </table>

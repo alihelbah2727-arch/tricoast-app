@@ -31,13 +31,19 @@ function MilestoneStatus({ verified, date, amount }) {
   );
 }
 
-export default function CommissionDetailPanel({ soldQuotes, reportMap = {} }) {
+export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, deductions = [] }) {
   const [search, setSearch] = useState('');
   const [filterRep, setFilterRep] = useState('all');
   const [filterReno, setFilterReno] = useState('all');
   const [filterDateFrom, setFilterDateFrom] = useState('');
   const [filterDateTo, setFilterDateTo] = useState('');
   const [expandedRep, setExpandedRep] = useState(null);
+
+  const deductionByQuote = useMemo(() => {
+    const m = {};
+    deductions.forEach(d => { if (d.quote_id) m[d.quote_id] = (m[d.quote_id] || 0) + (d.amount || 0); });
+    return m;
+  }, [deductions]);
 
   const allReps = useMemo(() =>
     [...new Set(soldQuotes.map(q => q.sales_rep_name).filter(Boolean))].sort(),
@@ -62,10 +68,11 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {} }) {
     const map = {};
     preFiltered.forEach(q => {
       const rep = q.sales_rep_name || 'Unknown';
-      if (!map[rep]) map[rep] = { rep, quotes: [], totalCommission: 0, verifiedCommission: 0, pendingCommission: 0 };
+      if (!map[rep]) map[rep] = { rep, quotes: [], totalCommission: 0, verifiedCommission: 0, pendingCommission: 0, deductions: 0, netCommission: 0 };
 
       const report = reportMap[q.id] || {};
       const commissionTotal = q.commission_amount || 0;
+      const ded = deductionByQuote[q.id] || 0;
 
       // Split commission across milestones proportionally based on payment amounts
       const payments = [
@@ -107,12 +114,16 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {} }) {
         milestones,
         verifiedCommission,
         totalCommissionPaid,
+        deductions: ded,
+        netCommission: commissionTotal - ded,
       });
 
       map[rep].totalCommission += commissionTotal;
       map[rep].verifiedCommission += verifiedCommission;
       map[rep].pendingCommission += (commissionTotal - verifiedCommission);
       map[rep].totalCommissionPaid = (map[rep].totalCommissionPaid || 0) + totalCommissionPaid;
+      map[rep].deductions += ded;
+      map[rep].netCommission += (commissionTotal - ded);
     });
 
     return Object.values(map).sort((a, b) => b.totalCommission - a.totalCommission);
@@ -139,13 +150,15 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {} }) {
       verified: allQuotes.reduce((s, q) => s + q.verifiedCommission, 0),
       pending: allQuotes.reduce((s, q) => s + (q.commissionTotal - q.verifiedCommission), 0),
       paid: allQuotes.reduce((s, q) => s + q.totalCommissionPaid, 0),
+      deductions: allQuotes.reduce((s, q) => s + q.deductions, 0),
+      net: allQuotes.reduce((s, q) => s + q.netCommission, 0),
     };
   }, [filtered]);
 
   return (
     <div className="space-y-5">
       {/* Summary KPI strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
         <Card className="p-4 text-center">
           <div className="text-xs text-muted-foreground mb-1">Total Commission Earned</div>
           <div className="text-xl font-bold text-primary">{formatCurrency(grandTotals.total)}</div>
@@ -161,6 +174,14 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {} }) {
         <Card className="p-4 text-center">
           <div className="text-xs text-muted-foreground mb-1">Balance Owing</div>
           <div className="text-xl font-bold text-amber-600">{formatCurrency(grandTotals.verified - grandTotals.paid)}</div>
+        </Card>
+        <Card className="p-4 text-center">
+          <div className="text-xs text-muted-foreground mb-1">Deductions / Chargebacks</div>
+          <div className="text-xl font-bold text-red-600">{formatCurrency(grandTotals.deductions)}</div>
+        </Card>
+        <Card className="p-4 text-center">
+          <div className="text-xs text-muted-foreground mb-1">Net Commission</div>
+          <div className="text-xl font-bold text-primary">{formatCurrency(grandTotals.net)}</div>
         </Card>
       </div>
 
@@ -241,6 +262,14 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {} }) {
                       <div className="text-xs text-muted-foreground mb-0.5">Pending</div>
                       <div className="font-bold text-sm text-amber-600">{formatCurrency(r.pendingCommission)}</div>
                     </div>
+                    <div className="text-right hidden lg:block">
+                      <div className="text-xs text-muted-foreground mb-0.5">Deductions</div>
+                      <div className="font-bold text-sm text-red-600">{formatCurrency(r.deductions)}</div>
+                    </div>
+                    <div className="text-right hidden lg:block">
+                      <div className="text-xs text-muted-foreground mb-0.5">Net</div>
+                      <div className="font-bold text-sm text-primary">{formatCurrency(r.netCommission)}</div>
+                    </div>
                     {/* Progress bar */}
                     <div className="hidden lg:flex items-center gap-2 w-28">
                       <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
@@ -268,6 +297,8 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {} }) {
                             <th className="text-left px-4 py-2.5 font-semibold text-muted-foreground hidden lg:table-cell">Date</th>
                             <th className="text-right px-4 py-2.5 font-semibold text-muted-foreground">Project Total</th>
                             <th className="text-right px-4 py-2.5 font-semibold text-muted-foreground">Commission</th>
+                            <th className="text-right px-4 py-2.5 font-semibold text-red-600">Deductions</th>
+                            <th className="text-right px-4 py-2.5 font-semibold text-muted-foreground">Net</th>
                             {MILESTONE_CONFIG.map(m => (
                               <th key={m.key} className="text-center px-3 py-2.5 font-semibold text-muted-foreground">{m.label}</th>
                             ))}
@@ -285,6 +316,8 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {} }) {
                               <td className="px-4 py-3 text-muted-foreground hidden lg:table-cell">{q.quoteDate || '—'}</td>
                               <td className="px-4 py-3 text-right">{formatCurrency(q.total)}</td>
                               <td className="px-4 py-3 text-right font-semibold text-primary">{formatCurrency(q.commissionTotal)}</td>
+                              <td className="px-4 py-3 text-right font-semibold text-red-600">{q.deductions > 0 ? formatCurrency(q.deductions) : '—'}</td>
+                              <td className="px-4 py-3 text-right font-semibold">{formatCurrency(q.netCommission)}</td>
                               {q.milestones.map(m => (
                                 <td key={m.key} className="px-3 py-3 text-center">
                                   <div className="flex flex-col items-center gap-1">
@@ -321,6 +354,8 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {} }) {
                           <tr className="border-t-2 bg-muted/20">
                             <td colSpan={5} className="px-4 py-2.5 font-bold text-xs">Rep Total</td>
                             <td className="px-4 py-2.5 text-right font-bold text-primary text-xs">{formatCurrency(r.totalCommission)}</td>
+                            <td className="px-4 py-2.5 text-right font-bold text-red-600 text-xs">{formatCurrency(r.deductions)}</td>
+                            <td className="px-4 py-2.5 text-right font-bold text-xs">{formatCurrency(r.netCommission)}</td>
                             <td colSpan={3} />
                             <td className="px-4 py-2.5 text-right font-bold text-emerald-600 text-xs">{formatCurrency(r.verifiedCommission)}</td>
                             <td className="px-4 py-2.5 text-right font-bold text-blue-600 text-xs">{formatCurrency(r.totalCommissionPaid || 0)}</td>

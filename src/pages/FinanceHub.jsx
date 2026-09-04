@@ -20,6 +20,7 @@ import CreditsAppliedSection from '@/components/finance/CreditsAppliedSection';
 import ErpPosTab from '@/components/finance/ErpPosTab';
 import ConsultantInvoicesPanel from '@/components/finance/ConsultantInvoicesPanel';
 import SubcontractorInvoicesPanel from '@/components/finance/SubcontractorInvoicesPanel';
+import CommissionDeductionsPanel from '@/components/finance/CommissionDeductionsPanel';
 
 const FINANCE_HUB_TABS = [
   { id: 'overview', label: 'Overview', icon: BarChart2 },
@@ -32,6 +33,7 @@ const FINANCE_HUB_TABS = [
   { id: 'credits', label: 'Credits', icon: MinusCircle },
   { id: 'erppos', label: 'ERP & POS', icon: TrendingUp },
   { id: 'quotes', label: 'Quotes', icon: FileText },
+  { id: 'deductions', label: 'Deductions', icon: MinusCircle },
 ];
 
 const QUICK_ACTIONS = [
@@ -648,6 +650,7 @@ export default function FinanceHub() {
     payroll: Payroll,
     credits: CreditsAppliedSection,
     erppos: ErpPosTab,
+    deductions: CommissionDeductionsPanel,
   }[activeTab];
 
   return (
