@@ -11,6 +11,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
 import SendRoughMaterialsEmailDialog from '@/components/roughmaterials/SendRoughMaterialsEmailDialog';
+import InlineRoughMaterialGenerator from '@/components/roughmaterials/InlineRoughMaterialGenerator';
 
 export default function RoughMaterialsEditModal({ quote, open, onClose }) {
   const queryClient = useQueryClient();
@@ -152,20 +153,10 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
               <div className="w-7 h-7 border-2 border-muted border-t-primary rounded-full animate-spin" />
             </div>
           ) : !latestList ? (
-            <div className="text-center py-12 space-y-3">
-              <div className="w-12 h-12 rounded-xl bg-amber-100 flex items-center justify-center mx-auto">
-                <Hammer className="w-6 h-6 text-amber-600" />
-              </div>
-              <p className="text-sm font-medium text-muted-foreground">No rough materials generated yet for this job.</p>
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-2 border-amber-300 text-amber-700 hover:bg-amber-50"
-                onClick={() => { onClose(); navigate(`/rough-materials-advisor?quote=${encodeURIComponent(quote.quote_number)}`); }}
-              >
-                <Hammer className="w-4 h-4" /> Generate Rough Materials
-              </Button>
-            </div>
+            <InlineRoughMaterialGenerator
+              quote={quote}
+              onGenerated={() => queryClient.invalidateQueries({ queryKey: ['roughMaterialLists', quote?.quote_number] })}
+            />
           ) : (
             <div>
               <div className="flex items-center justify-between mb-3">
