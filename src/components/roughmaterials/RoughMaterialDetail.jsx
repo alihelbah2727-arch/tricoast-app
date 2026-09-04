@@ -2,7 +2,9 @@ import React, { useState, useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Download, Calendar, FileText, Printer, Mail, Plus, Trash2 } from 'lucide-react';
+import { useToast } from '@/components/ui/use-toast';
+import { useAuth } from '@/lib/AuthContext';
+import { ArrowLeft, Download, Calendar, FileText, Printer, Mail, Plus, Trash2, Sparkles } from 'lucide-react';
 import SendRoughMaterialsEmailDialog from './SendRoughMaterialsEmailDialog';
 import RoughMaterialSummary from './RoughMaterialSummary';
 
@@ -56,7 +58,11 @@ function EditableCell({ value, field, onSave, align = 'left' }) {
 
 export default function RoughMaterialDetail({ listId, onBack }) {
   const [emailDialogOpen, setEmailDialogOpen] = useState(false);
+  const [capturing, setCapturing] = useState(false);
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const canApprove = ['admin', 'po_orderer', 'project_manager'].includes(user?.role);
 
   const { data: list, isLoading: loadingList } = useQuery({
     queryKey: ['roughMaterialList', listId],
@@ -91,6 +97,38 @@ export default function RoughMaterialDetail({ listId, onBack }) {
   const deleteRow = async (itemId) => {
     await base44.entities.RoughMaterialItem.delete(itemId);
     queryClient.invalidateQueries({ queryKey: ['roughMaterialItems', listId] });
+  };
+
+  // Approve the list (if not already) and diff the PM's edits against the advisor's
+  // original output, writing the corrections to the advisor's learning notes.
+  const approveAndCapture = async () => {
+    setCapturing(true);
+    try {
+      if (list.status !== 'approved') {
+        await base44.entities.RoughMaterialList.update(list.id, {
+          status: 'approved',
+          approved_by: user?.full_name || user?.email || '',
+          approved_at: new Date().toISOString(),
+        });
+        queryClient.invalidateQueries({ queryKey: ['roughMaterialList', listId] });
+      }
+      const res = await base44.functions.invoke('captureRoughMaterialLearnings', { list_id: list.id });
+      if (res?.note) {
+        toast({
+          title: 'Learnings captured',
+          description: `${res.changes} correction(s) saved to the advisor's memory.`,
+        });
+      } else {
+        toast({
+          title: 'No changes to learn from',
+          description: res?.reason || 'The edited list matches the advisor’s original output.',
+        });
+      }
+    } catch (e) {
+      toast({ variant: 'destructive', title: 'Failed to capture learnings', description: e.message });
+    } finally {
+      setCapturing(false);
+    }
   };
 
   const handlePrint = () => {
@@ -209,6 +247,18 @@ export default function RoughMaterialDetail({ listId, onBack }) {
           </div>
         </div>
         <div className="flex gap-2">
+          {canApprove && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5 text-xs shrink-0"
+              onClick={approveAndCapture}
+              disabled={capturing}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              {list?.status === 'approved' ? 'Capture Learnings' : 'Approve & Learn'}
+            </Button>
+          )}
           <Button variant="outline" size="sm" className="gap-1.5 text-xs shrink-0" onClick={handlePrint}>
             <Printer className="w-3.5 h-3.5" /> Print
           </Button>

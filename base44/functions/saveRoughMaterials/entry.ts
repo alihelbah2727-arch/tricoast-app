@@ -69,6 +69,19 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'materials array is required and must not be empty' }, { status: 400 });
     }
 
+    // Snapshot the advisor's original output (post-backfill, pre-PM-edit) so the
+    // feedback loop can later diff the PM's edited version against it.
+    const originalSnapshot = JSON.stringify(materials.map((m) => ({
+      description: m.description || '',
+      sku: m.sku || '',
+      store_qty: typeof m.store_qty === 'number' ? m.store_qty : 0,
+      shop_qty: typeof m.shop_qty === 'number' ? m.shop_qty : 0,
+      colour: m.colour || '',
+      unit: m.unit || '',
+      unit_price: typeof m.unit_price === 'number' ? m.unit_price : 0,
+      notes: m.notes || '',
+    })));
+
     // 1. Create the rough material list header (for Advisor display)
     const list = await base44.asServiceRole.entities.RoughMaterialList.create({
       quote_id: quote_id || '',
@@ -78,6 +91,7 @@ Deno.serve(async (req) => {
       date_created: date_created || new Date().toISOString().split('T')[0],
       status: 'final',
       item_count: materials.length,
+      original_snapshot: originalSnapshot,
     });
 
     console.log(`Created RoughMaterialList ${list.id} for ${customer_name}`);

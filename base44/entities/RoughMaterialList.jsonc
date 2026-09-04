@@ -51,6 +51,15 @@
       "type": "number",
       "default": 0,
       "description": "How many seconds the Rough Materials Advisor took to generate this list (from the initial user request to when saveRoughMaterials ran). Set automatically by recordRoughMaterialGenerationTime."
+    },
+    "original_snapshot": {
+      "type": "string",
+      "description": "JSON string snapshot of the advisor's original material items at save time (post price-backfill, pre-PM-edit). Used by captureRoughMaterialLearnings to diff the PM's edited version against the advisor's original output and write an AgentLearningNote."
+    },
+    "learnings_captured_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When captureRoughMaterialLearnings last ran successfully for this list"
     }
   },
   "required": [
