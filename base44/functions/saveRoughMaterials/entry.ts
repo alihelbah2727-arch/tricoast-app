@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { lookupPrice, coercePrice } from '../../shared/homeDepotPriceLookup.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -10,6 +11,56 @@ Deno.serve(async (req) => {
 
     const body = await req.json();
     const { customer_name, quote_id, quote_number, created_by, date_created, materials } = body;
+
+    // Coerce unit_price from numeric strings (LLMs often pass "35.44" instead of a number).
+    for (const m of materials) {
+      if (m.unit_price == null || typeof m.unit_price !== 'number') {
+        const coerced = coercePrice(m.unit_price);
+        m.unit_price = coerced != null ? coerced : 0;
+      }
+    }
+
+    // Server-side backfill: for any item missing a valid unit_price, look up the
+    // price from homedepot.ca so the field is never left empty. Try the SKU first,
+    // then fall back to the description. Concurrency-limited to avoid rate limits.
+    const needLookup = materials.filter(m => (!m.unit_price || m.unit_price <= 0) && (m.sku || m.description));
+    if (needLookup.length) {
+      console.log(`Backfilling unit prices for ${needLookup.length} items via homedepot.ca lookup.`);
+      const lookupOne = async (m) => {
+        const q = m.sku || m.description;
+        let r = await lookupPrice(base44, q, { timeoutMs: 40000 });
+        if ((!r.unit_price || r.unit_price <= 0) && m.description && m.description !== q) {
+          r = await lookupPrice(base44, m.description, { timeoutMs: 40000 });
+        }
+        return { m, r };
+      };
+      const queue = [...needLookup];
+      const CONCURRENCY = 5;
+      const workers = Array.from({ length: Math.min(CONCURRENCY, queue.length) }, async () => {
+        const out = [];
+        while (queue.length) {
+          const item = queue.shift();
+          if (!item) break;
+          out.push(await lookupOne(item));
+        }
+        return out;
+      });
+      const settled = (await Promise.all(workers)).flat();
+      let filled = 0;
+      for (const { m, r } of settled) {
+        if (r && typeof r.unit_price === 'number' && r.unit_price > 0) {
+          m.unit_price = r.unit_price;
+          if (r.product_name && !m.sku) m.sku = r.sku || m.sku;
+          filled++;
+        } else {
+          if (!m.notes) m.notes = '';
+          if (!/PRICE NOT FOUND — SKU REQUIRED/i.test(m.notes)) {
+            m.notes = (m.notes ? m.notes + ' | ' : '') + 'PRICE NOT FOUND — SKU REQUIRED';
+          }
+        }
+      }
+      console.log(`Backfilled ${filled}/${needLookup.length} unit prices.`);
+    }
 
     if (!customer_name) {
       return Response.json({ error: 'customer_name is required' }, { status: 400 });
