@@ -3,7 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Send, Plus, Hammer, FileText, Search } from 'lucide-react';
+import { Send, Plus, Hammer, FileText, Search, ChevronDown, ChevronRight } from 'lucide-react';
 import MessageBubble from '@/components/agent/MessageBubble';
 import RoughMaterialDetail from '@/components/roughmaterials/RoughMaterialDetail';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -21,6 +21,7 @@ export default function RoughMaterialsAdvisor() {
   const [selectedQuote, setSelectedQuote] = useState('');
   const [quoteSearch, setQuoteSearch] = useState('');
   const [reportSearch, setReportSearch] = useState('');
+  const [sessionsCollapsed, setSessionsCollapsed] = useState(true);
   const bottomRef = useRef(null);
   const autoStarted = useRef(false);
   const genStartRef = useRef(null);
@@ -198,20 +199,33 @@ export default function RoughMaterialsAdvisor() {
           </Button>
         </div>
         <div className="flex-1 overflow-y-auto">
-          <div className="divide-y">
-            {conversations.map(c => (
+          {conversations.length > 0 && (
+            <div className="px-3 pt-3 pb-1">
               <button
-                key={c.id}
-                onClick={() => selectConversation(c)}
-                className={`w-full text-left px-3 py-2.5 text-xs hover:bg-muted transition-colors ${!viewingReport && activeConversation?.id === c.id ? 'bg-muted font-semibold' : ''}`}
+                onClick={() => setSessionsCollapsed(v => !v)}
+                className="flex items-center gap-1 w-full text-left text-[10px] font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
               >
-                <p className="truncate font-medium">{c.metadata?.name || 'Session'}</p>
-                <p className="text-muted-foreground text-[10px] mt-0.5">
-                  {new Date(c.created_date).toLocaleDateString()}
-                </p>
+                {sessionsCollapsed ? <ChevronRight className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                Sessions ({conversations.length})
               </button>
-            ))}
-          </div>
+            </div>
+          )}
+          {!sessionsCollapsed && (
+            <div className="divide-y">
+              {conversations.map(c => (
+                <button
+                  key={c.id}
+                  onClick={() => selectConversation(c)}
+                  className={`w-full text-left px-3 py-2.5 text-xs hover:bg-muted transition-colors ${!viewingReport && activeConversation?.id === c.id ? 'bg-muted font-semibold' : ''}`}
+                >
+                  <p className="truncate font-medium">{c.metadata?.name || 'Session'}</p>
+                  <p className="text-muted-foreground text-[10px] mt-0.5">
+                    {new Date(c.created_date).toLocaleDateString()}
+                  </p>
+                </button>
+              ))}
+            </div>
+          )}
 
           {savedReports.length > 0 && (
             <>
