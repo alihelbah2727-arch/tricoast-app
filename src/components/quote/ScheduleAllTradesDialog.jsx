@@ -196,6 +196,8 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       const firstDate = tradeDates[selectedTrades[0]];
       if (dateType === 'tentative' && quote?.customer_email) {
         const startDateStr = format(new Date(firstDate + 'T12:00:00'), 'MMMM d, yyyy');
+        // "We will contact you" date is the Thursday of the week prior to the tentative start
+        const contactDateStr = format(subDays(new Date(firstDate + 'T12:00:00'), 7), 'MMMM d, yyyy');
         try {
           await base44.integrations.Core.SendEmail({
             to: quote.customer_email,
@@ -203,7 +205,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
             body: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#222;line-height:1.6;">
 <p>Hello ${quote.customer_name},</p>
 <p>We have you as a tentative start for the week of <strong>${startDateStr}</strong>.</p>
-<p>TriCoast Renovations will confirm your start date the week before your tentative start date. We will be contacting you Thursday <strong>${startDateStr}</strong>, to confirm exactly which day the week we will be starting.</p>
+<p>TriCoast Renovations will confirm your start date the week before your tentative start date. We will be contacting you Thursday <strong>${contactDateStr}</strong>, to confirm exactly which day the week we will be starting.</p>
 <p>Your salesperson will email you the below renovation package with all details and selected materials for your project — please review and share your feedback and/or approval in a timely manner.</p>
 <p><strong>Package includes:</strong></p>
 <ol style="padding-left:20px;"><li>Final Project Scope</li><li>Material List</li><li>Drawings</li></ol>
