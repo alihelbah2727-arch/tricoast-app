@@ -9,6 +9,7 @@ import { getCommission, formatCurrency } from '@/lib/quoteUtils';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { useToast } from '@/components/ui/use-toast';
+import AgreementInKindDialog from '@/components/sales/AgreementInKindDialog';
 
 const CURRENT_YEAR = new Date().getFullYear();
 const CURRENT_MONTH = new Date().getMonth();
@@ -43,8 +44,22 @@ export default function CommissionTracker() {
   const [uploading, setUploading] = useState(null); // `${quoteId}:${num}`
   const [selected, setSelected] = useState(new Set()); // Set<`${reportId}:${num}`>
   const [batching, setBatching] = useState(false);
+  const [agreementOpen, setAgreementOpen] = useState(false);
+  const pendingActionRef = React.useRef(null); // function to run after Agreement in Kind is accepted
   const fileInputRef = React.useRef(null);
   const pendingUpload = React.useRef(null); // { report, num }
+
+  // Gates any commission submission behind the "Agreement in Kind" consent prompt.
+  const requireAgreement = (action) => {
+    pendingActionRef.current = action;
+    setAgreementOpen(true);
+  };
+  const handleAgreementAccept = () => {
+    setAgreementOpen(false);
+    const action = pendingActionRef.current;
+    pendingActionRef.current = null;
+    if (typeof action === 'function') action();
+  };
 
   // Pay-week billing window: consultants may only bill on/before Monday of a pay week
   const { data: billingWindow } = useQuery({
@@ -343,7 +358,7 @@ export default function CommissionTracker() {
                 size="sm"
                 className="gap-1.5"
                 disabled={selectedItems.length === 0 || batching || billingClosed}
-                onClick={handleBatchBill}
+                onClick={() => requireAgreement(handleBatchBill)}
               >
                 {batching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
                 Submit Batch Invoice
@@ -359,8 +374,8 @@ export default function CommissionTracker() {
                 report={q.report}
                 billing={billing}
                 uploading={uploading}
-                onBill={handleBill}
-                onUpload={handleUploadClick}
+                onBill={(report, num) => requireAgreement(() => handleBill(report, num))}
+                onUpload={(report, num) => requireAgreement(() => handleUploadClick(report, num))}
                 onOpen={() => navigate(`/quote/${q.id}`)}
                 selected={selected}
                 onToggleSelect={toggleSelect}
@@ -376,6 +391,13 @@ export default function CommissionTracker() {
           No sold quotes yet — your commissions will appear here once you close a deal!
         </div>
       )}
+
+      <AgreementInKindDialog
+        open={agreementOpen}
+        onOpenChange={setAgreementOpen}
+        onAgree={handleAgreementAccept}
+        defaultName={user?.full_name || user?.email || ''}
+      />
     </Card>
   );
 }
