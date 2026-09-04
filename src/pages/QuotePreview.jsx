@@ -416,23 +416,25 @@ export default function QuotePreview() {
     const validMats = materials.filter(m => m.material);
 
     // If merged quote, group first by source_renovation_type, then by service type
-    const isMergedQuote = mergedSources.length > 0;
+    const isMergedQuote = (quote.merged_from_quote_ids || []).length > 0;
     let serviceGroupsHtml = '';
     if (isMergedQuote) {
-      // Collect unique renovation types in order
       const validSources = mergedSources.filter(Boolean);
-      const typeCount = validSources.reduce((acc, sq) => { acc[sq.renovation_type] = (acc[sq.renovation_type] || 0) + 1; return acc; }, {});
-      const typeIndex = {};
-      serviceGroupsHtml = validSources.map(sq => {
-        const renoType = sq.renovation_type || quote.renovation_type || '';
-        typeIndex[renoType] = (typeIndex[renoType] || 0) + 1;
-        const isDuplicate = typeCount[renoType] > 1;
-        const autoLabel = isDuplicate ? `${renoType} #${typeIndex[renoType]}` : renoType;
-        const headerLabel = getMergedLabel(sq.id, autoLabel);
-        const allForType = sortedServices.filter(s => (s.source_renovation_type || quote.renovation_type || '') === renoType);
-        const chunkSize = Math.ceil(allForType.length / typeCount[renoType]);
-        const chunkIndex = typeIndex[renoType] - 1;
-        const renoServices = allForType.slice(chunkIndex * chunkSize, (chunkIndex + 1) * chunkSize);
+      const renoLabelMap = {};
+      validSources.forEach(sq => {
+        const rt = sq.renovation_type || quote.renovation_type || '';
+        if (rt && !(rt in renoLabelMap)) renoLabelMap[rt] = getMergedLabel(sq.id, rt);
+      });
+      const groupedByReno = {};
+      const renoOrder = [];
+      sortedServices.forEach(s => {
+        const key = s.source_renovation_type || quote.renovation_type || 'Other';
+        if (!groupedByReno[key]) { groupedByReno[key] = []; renoOrder.push(key); }
+        groupedByReno[key].push(s);
+      });
+      serviceGroupsHtml = renoOrder.map(renoType => {
+        const headerLabel = renoLabelMap[renoType] || renoType;
+        const renoServices = groupedByReno[renoType];
         const renoGrouped = {};
         renoServices.forEach(s => {
           const key = s.service_type || s.category;
@@ -460,7 +462,7 @@ export default function QuotePreview() {
 
     const allowancesHtml = (() => {
       if (validMats.length === 0) return '';
-      if (mergedSources.length === 0) {
+      if ((quote.merged_from_quote_ids || []).length === 0) {
         // Single quote — flat list
         const items = validMats.map(m => {
           const effectivePrice = (m.unit_price || 0) !== 0 ? m.unit_price : (m.material_allowance || 0);
@@ -470,19 +472,22 @@ export default function QuotePreview() {
         }).join('');
         return `<div style="font-weight:700; margin:12px 0 6px 0;">Allowances</div><ul style="margin:0 0 10px 18px; padding:0;">${items}</ul>`;
       }
-      // Merged quote — one section per source quote
-      const matTypeCount = mergedSources.reduce((acc, sq) => { acc[sq.renovation_type] = (acc[sq.renovation_type] || 0) + 1; return acc; }, {});
-      const matTypeIndex = {};
-      return mergedSources.map(sq => {
-        const renoType = sq.renovation_type || quote.renovation_type || '';
-        matTypeIndex[renoType] = (matTypeIndex[renoType] || 0) + 1;
-        const isDup = matTypeCount[renoType] > 1;
-        const autoLabel = isDup ? `${renoType} #${matTypeIndex[renoType]}` : renoType;
-        const headerLabel = getMergedLabel(sq.id, autoLabel);
-        const allForType = validMats.filter(m => (m.source_renovation_type || quote.renovation_type || '') === renoType);
-        const chunkSize = Math.ceil(allForType.length / matTypeCount[renoType]);
-        const chunkIndex = matTypeIndex[renoType] - 1;
-        const chunk = allForType.slice(chunkIndex * chunkSize, (chunkIndex + 1) * chunkSize);
+      // Merged quote — group materials by their source renovation type
+      const renoLabelMap = {};
+      mergedSources.forEach(sq => {
+        const rt = sq.renovation_type || quote.renovation_type || '';
+        if (rt && !(rt in renoLabelMap)) renoLabelMap[rt] = getMergedLabel(sq.id, rt);
+      });
+      const groupedByReno = {};
+      const renoOrder = [];
+      validMats.forEach(m => {
+        const key = m.source_renovation_type || quote.renovation_type || 'Other';
+        if (!groupedByReno[key]) { groupedByReno[key] = []; renoOrder.push(key); }
+        groupedByReno[key].push(m);
+      });
+      return renoOrder.map(renoType => {
+        const headerLabel = renoLabelMap[renoType] || renoType;
+        const chunk = groupedByReno[renoType];
         if (chunk.length === 0) return '';
         const items = chunk.map(m => {
           const effectivePrice = (m.unit_price || 0) !== 0 ? m.unit_price : (m.material_allowance || 0);
@@ -1141,26 +1146,25 @@ export default function QuotePreview() {
           <CollapsibleContent>
             {validServices.length > 0 && (
               <div style={{ marginBottom: '24px' }}>
-                {sourceQuotes.filter(Boolean).length > 0 ? (
-                  // Merged quote: one section per source quote, labeled with #1/#2 if same reno type
+                {(quote.merged_from_quote_ids || []).length > 0 ? (
+                  // Merged quote: group services by their source renovation type
                   (() => {
                     const validSources = sourceQuotes.filter(Boolean);
-                    // Count how many times each renovation_type appears across source quotes
-                    const typeCount = validSources.reduce((acc, sq) => { acc[sq.renovation_type] = (acc[sq.renovation_type] || 0) + 1; return acc; }, {});
-                    const typeIndex = {};
-                    return validSources.map((sq) => {
-                      const renoType = sq.renovation_type || quote.renovation_type || '';
-                      typeIndex[renoType] = (typeIndex[renoType] || 0) + 1;
-                      const isDuplicate = typeCount[renoType] > 1;
-                      const autoLabel = isDuplicate ? `${renoType} #${typeIndex[renoType]}` : renoType;
-                      const headerLabel = getMergedLabel(sq.id, autoLabel);
-                      // Get services belonging to this source quote's renovation type, partitioned by index
-                      // We collect all services with this reno type and split them into chunks per source quote
-                      const allForType = validServices.filter(s => (s.source_renovation_type || quote.renovation_type || '') === renoType);
-                      // Split evenly across all source quotes with this reno type
-                      const chunkSize = Math.ceil(allForType.length / typeCount[renoType]);
-                      const chunkIndex = typeIndex[renoType] - 1;
-                      const renoServices = allForType.slice(chunkIndex * chunkSize, (chunkIndex + 1) * chunkSize);
+                    const renoLabelMap = {};
+                    validSources.forEach(sq => {
+                      const rt = sq.renovation_type || quote.renovation_type || '';
+                      if (rt && !(rt in renoLabelMap)) renoLabelMap[rt] = getMergedLabel(sq.id, rt);
+                    });
+                    const groupedByReno = {};
+                    const renoOrder = [];
+                    validServices.forEach(s => {
+                      const key = s.source_renovation_type || quote.renovation_type || 'Other';
+                      if (!groupedByReno[key]) { groupedByReno[key] = []; renoOrder.push(key); }
+                      groupedByReno[key].push(s);
+                    });
+                    return renoOrder.map((renoType) => {
+                      const headerLabel = renoLabelMap[renoType] || renoType;
+                      const renoServices = groupedByReno[renoType];
                       const renoGrouped = {};
                       renoServices.forEach(s => {
                         const key = s.service_type || s.category;
@@ -1168,7 +1172,7 @@ export default function QuotePreview() {
                         renoGrouped[key].push(s);
                       });
                       return (
-                        <div key={sq.id} style={{ marginBottom: '20px' }}>
+                        <div key={renoType} style={{ marginBottom: '20px' }}>
                           <div style={{ background: '#F26522', color: 'white', padding: '6px 14px', borderRadius: '6px', fontSize: '13px', fontWeight: '800', marginBottom: '10px' }}>
                             {headerLabel}
                           </div>
@@ -1228,8 +1232,9 @@ export default function QuotePreview() {
             <CollapsibleContent>
               <div style={{ marginBottom: '24px' }}>
                 {(() => {
+                  const isMergedQuote = (quote.merged_from_quote_ids || []).length > 0;
                   const validSources = sourceQuotes.filter(Boolean);
-                  if (validSources.length === 0) {
+                  if (!isMergedQuote) {
                     // Single quote — flat table
                     return (
                       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -1252,22 +1257,25 @@ export default function QuotePreview() {
                       </table>
                     );
                   }
-                  // Merged quote — one section per source quote
-                  const typeCount = validSources.reduce((acc, sq) => { acc[sq.renovation_type] = (acc[sq.renovation_type] || 0) + 1; return acc; }, {});
-                  const typeIndex = {};
-                  return validSources.map((sq) => {
-                    const renoType = sq.renovation_type || quote.renovation_type || '';
-                    typeIndex[renoType] = (typeIndex[renoType] || 0) + 1;
-                    const isDuplicate = typeCount[renoType] > 1;
-                    const autoLabel = isDuplicate ? `${renoType} #${typeIndex[renoType]}` : renoType;
-                    const headerLabel = getMergedLabel(sq.id, autoLabel);
-                    const allForType = validMaterials.filter(m => (m.source_renovation_type || quote.renovation_type || '') === renoType);
-                    const chunkSize = Math.ceil(allForType.length / typeCount[renoType]);
-                    const chunkIndex = typeIndex[renoType] - 1;
-                    const chunkMats = allForType.slice(chunkIndex * chunkSize, (chunkIndex + 1) * chunkSize);
+                  // Merged quote — group materials by their source renovation type
+                  const renoLabelMap = {};
+                  validSources.forEach(sq => {
+                    const rt = sq.renovation_type || quote.renovation_type || '';
+                    if (rt && !(rt in renoLabelMap)) renoLabelMap[rt] = getMergedLabel(sq.id, rt);
+                  });
+                  const groupedByReno = {};
+                  const renoOrder = [];
+                  validMaterials.forEach(m => {
+                    const key = m.source_renovation_type || quote.renovation_type || 'Other';
+                    if (!groupedByReno[key]) { groupedByReno[key] = []; renoOrder.push(key); }
+                    groupedByReno[key].push(m);
+                  });
+                  return renoOrder.map((renoType) => {
+                    const headerLabel = renoLabelMap[renoType] || renoType;
+                    const chunkMats = groupedByReno[renoType];
                     if (chunkMats.length === 0) return null;
                     return (
-                      <div key={sq.id} style={{ marginBottom: '16px' }}>
+                      <div key={renoType} style={{ marginBottom: '16px' }}>
                         <div style={{ background: '#F26522', color: 'white', padding: '5px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '800' }}>{headerLabel}</div>
                         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                           <thead><tr>
