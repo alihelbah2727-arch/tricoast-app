@@ -5,7 +5,7 @@ import { base44 } from '@/api/base44Client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Hammer, Loader2, Plus, Trash2, Save, ExternalLink, CheckCircle2, Mail } from 'lucide-react';
+import { Hammer, Loader2, Plus, Trash2, Save, ExternalLink, CheckCircle2, Mail, Sparkles } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -39,6 +39,12 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
       return items;
     },
     enabled: !!latestList?.id,
+  });
+
+  const { data: validation } = useQuery({
+    queryKey: ['roughMaterialValidation', latestList?.id],
+    queryFn: () => base44.functions.invoke('validateRoughMaterials', { list_id: latestList.id }),
+    enabled: !!latestList?.id && (fetchedItems.length > 0),
   });
 
   const items = localItems ?? fetchedItems;
@@ -86,16 +92,31 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
     if (!latestList?.id) return;
     setApproving(true);
     try {
-      await base44.entities.RoughMaterialList.update(latestList.id, {
-        status: 'approved',
-        approved_by: user?.full_name || user?.email || 'PM',
-        approved_at: new Date().toISOString(),
-      });
+      const lowCount = validation?.lowConfidenceCount || 0;
+      const failedRules = (validation?.rules || []).filter(r => r.status === 'fail').length;
+      if ((lowCount > 0 || failedRules > 0) && latestList.status !== 'approved') {
+        const ok = window.confirm(
+          `This list has ${lowCount} low-confidence item(s) and ${failedRules} failing validation rule(s). Approve anyway?`
+        );
+        if (!ok) { setApproving(false); return; }
+      }
+      if (latestList.status !== 'approved') {
+        await base44.entities.RoughMaterialList.update(latestList.id, {
+          status: 'approved',
+          approved_by: user?.full_name || user?.email || 'PM',
+          approved_at: new Date().toISOString(),
+        });
+        queryClient.invalidateQueries({ queryKey: ['roughMaterialLists', quote?.quote_number] });
+      }
+      const res = await base44.functions.invoke('captureRoughMaterialLearnings', { list_id: latestList.id });
+      if (res?.note) {
+        toast.success(`Learnings captured — ${res.changes} correction(s) saved to the advisor's memory`);
+      } else {
+        toast.success('Approved — no changes to learn from', res?.reason || 'The edited list matches the advisor\u2019s original output.');
+      }
       setApproved(true);
-      toast.success('Rough materials approved');
-      queryClient.invalidateQueries({ queryKey: ['roughMaterialLists', quote?.quote_number] });
-    } catch {
-      toast.error('Failed to approve');
+    } catch (e) {
+      toast.error('Failed to approve', e?.message || 'Something went wrong');
     }
     setApproving(false);
   };
@@ -300,8 +321,8 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
                   disabled={approving}
                   className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
                 >
-                  {approving ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                  Approve Rough Materials
+                  {approving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                  {latestList.status === 'approved' ? 'Capture Learnings' : 'Approve & Learn'}
                 </Button>
               )
             )}
