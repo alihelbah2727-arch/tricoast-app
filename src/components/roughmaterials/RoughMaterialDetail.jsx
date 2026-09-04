@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Download, Calendar, FileText, Printer, Mail, Plus, Trash2 } from 'lucide-react';
 import SendRoughMaterialsEmailDialog from './SendRoughMaterialsEmailDialog';
+import RoughMaterialSummary from './RoughMaterialSummary';
 
 const EDITABLE_FIELDS = ['description', 'sku', 'store_qty', 'shop_qty', 'colour', 'unit', 'unit_price', 'notes'];
 const NUMBER_FIELDS = ['store_qty', 'shop_qty', 'unit_price'];
@@ -256,6 +257,8 @@ export default function RoughMaterialDetail({ listId, onBack }) {
           </div>
         </div>
       </div>
+
+      <RoughMaterialSummary list={list} items={items} />
 
       <div className="flex-1 overflow-auto p-4">
         <p className="text-xs text-muted-foreground mb-2">Click any cell to edit. Changes save automatically.</p>
