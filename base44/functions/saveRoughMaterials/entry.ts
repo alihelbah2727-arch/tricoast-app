@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 
 Deno.serve(async (req) => {
+  const toNum = (v) => { const n = typeof v === 'number' ? v : parseFloat(v); return Number.isFinite(n) ? n : 0; };
   try {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me();
@@ -36,11 +37,11 @@ Deno.serve(async (req) => {
       list_id: list.id,
       description: m.description || '',
       sku: m.sku || '',
-      store_qty: typeof m.store_qty === 'number' ? m.store_qty : 0,
-      shop_qty: typeof m.shop_qty === 'number' ? m.shop_qty : 0,
+      store_qty: toNum(m.store_qty),
+      shop_qty: toNum(m.shop_qty),
       colour: m.colour || '',
       unit: m.unit || '',
-      unit_price: typeof m.unit_price === 'number' ? m.unit_price : 0,
+      unit_price: toNum(m.unit_price),
       notes: m.notes || '',
       sort_order: idx,
     }));
@@ -94,10 +95,10 @@ Deno.serve(async (req) => {
         description: m.notes || '',
         sku: m.sku || '',
         colour: m.colour || '',
-        quantity: (typeof m.store_qty === 'number' ? m.store_qty : 0) + (typeof m.shop_qty === 'number' ? m.shop_qty : 0) || 1,
-        unit_price: typeof m.unit_price === 'number' ? m.unit_price : 0,
-        material_allowance: typeof m.unit_price === 'number' ? m.unit_price : 0,
-        total_allowance: (typeof m.unit_price === 'number' ? m.unit_price : 0) * ((typeof m.store_qty === 'number' ? m.store_qty : 0) + (typeof m.shop_qty === 'number' ? m.shop_qty : 0) || 1),
+        quantity: (toNum(m.store_qty) + toNum(m.shop_qty)) || 1,
+        unit_price: toNum(m.unit_price),
+        material_allowance: toNum(m.unit_price),
+        total_allowance: toNum(m.unit_price) * ((toNum(m.store_qty) + toNum(m.shop_qty)) || 1),
         source: 'Stock',
       }));
 
