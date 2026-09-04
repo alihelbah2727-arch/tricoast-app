@@ -3,7 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Send, Plus, Hammer, FileText } from 'lucide-react';
+import { Send, Plus, Hammer, FileText, Search } from 'lucide-react';
 import MessageBubble from '@/components/agent/MessageBubble';
 import RoughMaterialDetail from '@/components/roughmaterials/RoughMaterialDetail';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -20,6 +20,7 @@ export default function RoughMaterialsAdvisor() {
   const [viewingReport, setViewingReport] = useState(null);
   const [selectedQuote, setSelectedQuote] = useState('');
   const [quoteSearch, setQuoteSearch] = useState('');
+  const [reportSearch, setReportSearch] = useState('');
   const bottomRef = useRef(null);
   const autoStarted = useRef(false);
   const genStartRef = useRef(null);
@@ -217,8 +218,29 @@ export default function RoughMaterialsAdvisor() {
               <div className="px-3 pt-4 pb-1">
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Saved Reports</p>
               </div>
+              <div className="px-3 pb-2">
+                <div className="relative">
+                  <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
+                  <input
+                    className="w-full pl-7 pr-2 py-1.5 border border-input rounded-md text-xs bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                    placeholder="Search reports..."
+                    value={reportSearch}
+                    onChange={e => setReportSearch(e.target.value)}
+                  />
+                </div>
+              </div>
               <div className="divide-y">
-                {savedReports.map(r => (
+                {savedReports
+                  .filter(r => {
+                    const s = reportSearch.toLowerCase().trim();
+                    if (!s) return true;
+                    return (
+                      r.customer_name?.toLowerCase().includes(s) ||
+                      r.quote_number?.toLowerCase().includes(s) ||
+                      r.delta_summary?.toLowerCase().includes(s)
+                    );
+                  })
+                  .map(r => (
                   <button
                     key={r.id}
                     onClick={() => { setViewingReport(r.id); setActiveConversation(null); }}
