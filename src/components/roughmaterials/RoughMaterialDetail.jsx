@@ -17,15 +17,19 @@ const CONF_STYLES = {
   low: { cls: 'bg-red-100 text-red-700', dot: 'bg-red-500', label: 'Low' },
 };
 
+function deriveConfidence(item) {
+  const price = Number(item.unit_price) || 0;
+  const sku = String(item.sku || '').trim();
+  const qty = (Number(item.store_qty) || 0) + (Number(item.shop_qty) || 0);
+  const notes = String(item.notes || '').toUpperCase();
+  const guessed = /GUESS|INFERRED|PHOTO|ASSUMED|ESTIMAT|UNVERIFIED|SKU REQUIRED|PRICE NOT FOUND/.test(notes);
+  if (guessed || !sku) return 'low';
+  if (price <= 0 || qty <= 0) return 'medium';
+  return 'high';
+}
+
 function ConfidenceBadge({ item }) {
-  let conf = item.confidence;
-  if (!['high', 'medium', 'low'].includes(conf)) {
-    const price = Number(item.unit_price) || 0;
-    const sku = String(item.sku || '').trim();
-    const notes = String(item.notes || '').toUpperCase();
-    const guessed = /GUESS|INFERRED|PHOTO|ASSUMED|SKU REQUIRED|PRICE NOT FOUND/.test(notes);
-    conf = (price <= 0 || guessed) ? 'low' : (!sku ? 'medium' : 'high');
-  }
+  const conf = deriveConfidence(item);
   const s = CONF_STYLES[conf] || CONF_STYLES.medium;
   return (
     <span

@@ -11,12 +11,14 @@ const RULE_ICON = { pass: CheckCircle2, warn: AlertCircle, fail: XCircle };
 const RULE_TONE = { pass: 'text-emerald-600', warn: 'text-amber-600', fail: 'text-red-600' };
 
 function deriveConf(m) {
-  if (m.confidence === 'high' || m.confidence === 'medium' || m.confidence === 'low') return m.confidence;
   const price = Number(m.unit_price) || 0;
   const sku = String(m.sku || '').trim();
+  const qty = (Number(m.store_qty) || 0) + (Number(m.shop_qty) || 0);
   const notes = String(m.notes || '').toUpperCase();
-  const guessed = /GUESS|INFERRED|PHOTO|ASSUMED|SKU REQUIRED|PRICE NOT FOUND/.test(notes);
-  return (price <= 0 || guessed) ? 'low' : (!sku ? 'medium' : 'high');
+  const guessed = /GUESS|INFERRED|PHOTO|ASSUMED|ESTIMAT|UNVERIFIED|SKU REQUIRED|PRICE NOT FOUND/.test(notes);
+  if (guessed || !sku) return 'low';
+  if (price <= 0 || qty <= 0) return 'medium';
+  return 'high';
 }
 
 function StatTile({ icon: Icon, label, value, tone = 'default' }) {

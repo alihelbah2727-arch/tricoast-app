@@ -13,25 +13,27 @@ export function deriveConfidence(m: any): { confidence: Confidence; reason: stri
   const qty = (Number(m?.store_qty) || 0) + (Number(m?.shop_qty) || 0);
   const guessed = /GUESS|INFERRED|PHOTO|ASSUMED|ESTIMAT|UNVERIFIED|SKU REQUIRED|PRICE NOT FOUND/.test(notes);
 
-  const reasons: string[] = [];
-  if (price <= 0) reasons.push("missing price");
-  if (!sku) reasons.push("missing SKU");
-  if (guessed) reasons.push("inferred/guessed (see notes)");
-  if (qty <= 0) reasons.push("quantity not set");
-
-  if (price <= 0 || guessed) {
-    return { confidence: "low", reason: reasons.join(" · ") || "low confidence" };
+  // Low confidence: the product itself is not reliably identified (guessed /
+  // inferred / missing SKU). A correct SKU means the product is known, so a
+  // missing price or quantity alone never drops an item below "medium".
+  if (guessed || !sku) {
+    const r: string[] = [];
+    if (!sku) r.push("missing SKU");
+    if (guessed) r.push("inferred/guessed (see notes)");
+    return { confidence: "low", reason: r.join(" · ") || "product not reliably identified" };
   }
-  if (reasons.length > 0) {
-    return { confidence: "medium", reason: reasons.join(" · ") };
-  }
+  // SKU present → at least medium. High requires a price AND a quantity.
+  const r: string[] = [];
+  if (price <= 0) r.push("missing price");
+  if (qty <= 0) r.push("quantity not set");
+  if (r.length > 0) return { confidence: "medium", reason: r.join(" · ") };
   return { confidence: "high", reason: "" };
 }
 
-// Resolve the effective confidence for a row, honoring an explicit value.
+// Resolve the effective confidence for a row. Always re-derives from the row's
+// data so display, validation, and routing stay consistent regardless of any
+// stale `confidence` value snapshotted at save time.
 export function itemConfidence(m: any): Confidence {
-  const c = m?.confidence;
-  if (c === "high" || c === "medium" || c === "low") return c;
   return deriveConfidence(m).confidence;
 }
 
