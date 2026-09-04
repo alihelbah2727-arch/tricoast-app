@@ -60,8 +60,8 @@ export default function ReportingTable({ rows, reportMap = {}, onMarkPaidInFull,
               <TH right>Electrical Cost</TH>
               <TH right>HVAC Cost</TH>
               <TH right>Disposal Fee</TH>
-              <TH right>Material Cost (Pre-Markup)</TH>
-              <TH right>Material Cost (w/ Markup)</TH>
+              <TH right>Material Cost (Finished)</TH>
+              <TH right>Material Cost (Total)</TH>
               <TH right>Final Profit</TH>
               <TH>Profit %</TH>
               <TH right>1st Payment</TH>

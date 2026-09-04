@@ -207,6 +207,24 @@ export default function Reporting() {
     return map;
   }, [approvedRoughLists, roughItems]);
 
+  // quote_id → actual finished-material cost (unit_price × quantity) from the
+  // quote's MaterialLineItems. Rough materials are excluded here (they carry
+  // material_type 'Rough' and have no quote_id — they're linked via
+  // material_order_id) so there's no double-count with approvedRoughCostMap.
+  const finishedMaterialCostMap = useMemo(() => {
+    const map = {};
+    Object.entries(groupedMaterials).forEach(([qid, items]) => {
+      if (!qid || qid === 'undefined') return;
+      map[qid] = items.reduce((sum, m) => {
+        if (m.material_type === 'Rough') return sum;
+        const price = Number(m.unit_price) || 0;
+        const qty = Number(m.quantity) || 1;
+        return sum + price * qty;
+      }, 0);
+    });
+    return map;
+  }, [groupedMaterials]);
+
   // Some quotes have duplicate QuoteReport records. Pick the one with the
   // latest updated_date so verified/dated payments win over stale duplicates.
   const reportMap = useMemo(() => {
@@ -308,7 +326,7 @@ export default function Reporting() {
       const plumbing = sc.Plumbing || 0;
       const electrical = sc.Electrical || 0;
       const hvac = sc.HVAC || 0;
-      const material = (q.material_total || 0) + (approvedRoughCostMap[q.id] || 0);
+      const material = (finishedMaterialCostMap[q.id] || 0) + (approvedRoughCostMap[q.id] || 0);
       const totalCosts = labour + plumbing + electrical + hvac + material;
       const hdFee = (q.subtotal || 0) * 0.12;
       const additionalHdFee = (q.subtotal || 0) * 0.0125;
@@ -322,7 +340,7 @@ export default function Reporting() {
 
     const sentCount = regionFilteredQuotes.filter(q => q.status === 'Sent' || q.status === 'Sold' || q.status === 'Sold Paid in Full').length;
     return { totalRevenue, totalCommission, commissionAfter3rdPayment, totalProfit, avgProfitPct, soldCount: soldQuotes.length, sentCount };
-  }, [soldQuotes, scopeCostMap, regionFilteredQuotes, approvedRoughCostMap]);
+  }, [soldQuotes, scopeCostMap, regionFilteredQuotes, approvedRoughCostMap, finishedMaterialCostMap]);
 
   const statusBreakdown = useMemo(() => {
     const counts = {};
@@ -381,10 +399,11 @@ export default function Reporting() {
     }
     
     const scopeTotal = sc.total || (labour + plumbing + electrical + hvac);
+    const finishedMaterialCost = finishedMaterialCostMap[q.id] || 0;
     const roughMaterial = approvedRoughCostMap[q.id] || 0;
-    const material = (q.material_total || 0) + roughMaterial;
+    const material = finishedMaterialCost + roughMaterial;
     const materialsMarkup = q.materials_markup_pct || 55;
-    const materialCostPreMarkup = material > 0 ? material / (1 + materialsMarkup / 100) : 0;
+    const materialCostPreMarkup = finishedMaterialCost;
     const totalCosts = scopeTotal + material;
     const hdFee = (q.subtotal || 0) * 0.12;
     const additionalHdFee = (q.subtotal || 0) * 0.0125;
@@ -392,7 +411,7 @@ export default function Reporting() {
     const profitPct = (q.subtotal || 0) > 0 ? ((profit / (q.subtotal || 0)) * 100).toFixed(1) : '0.0';
     const addOnTotal = addOnTotalMap[q.id] || 0;
     return { ...q, labour, plumbing, electrical, hvac, scopeTotal, material, rough_material_cost: roughMaterial, materialCostPreMarkup, materialsMarkup, totalCosts, hdFee, additionalHdFee, profit, profitPct, addOnTotal, po_store_number: poStore.po_store_number || '', po_store_name: poStore.po_store_name || '' };
-  }, [scopeCostMap, poStoreMap, approvedRoughCostMap]);
+  }, [scopeCostMap, poStoreMap, approvedRoughCostMap, finishedMaterialCostMap]);
 
   const combinedRows = useMemo(() => soldQuotes.map(buildRow), [soldQuotes, buildRow]);
   const allCombinedRows = useMemo(() => regionFilteredQuotes.map(buildRow), [regionFilteredQuotes, buildRow]);
