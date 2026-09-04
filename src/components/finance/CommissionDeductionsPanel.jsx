@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Combobox } from '@/components/ui/combobox';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { Plus, Trash2, Loader2 } from 'lucide-react';
 
@@ -122,16 +123,18 @@ export default function CommissionDeductionsPanel() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="space-y-1.5 lg:col-span-2">
             <Label>Quote / Customer</Label>
-            <Select value={quoteId} onValueChange={setQuoteId}>
-              <SelectTrigger className="h-9"><SelectValue placeholder="Select a sold quote…" /></SelectTrigger>
-              <SelectContent>
-                {soldQuotes.map(q => (
-                  <SelectItem key={q.id} value={q.id}>
-                    {q.quote_number || '—'} · {q.customer_name} ({q.sales_rep_name || '—'})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Combobox
+              value={quoteId}
+              onValueChange={setQuoteId}
+              placeholder="Select a sold quote…"
+              searchPlaceholder="Search quote # or customer…"
+              emptyText="No matching quotes."
+              className="h-9"
+              options={soldQuotes.map(q => ({
+                value: q.id,
+                label: `${q.quote_number || '—'} · ${q.customer_name} (${q.sales_rep_name || '—'})`,
+              }))}
+            />
           </div>
           <div className="space-y-1.5">
             <Label>Amount ($)</Label>
