@@ -121,6 +121,15 @@
       "default": false,
       "description": "Manual highlight flag for PO line items"
     },
+    "needs_review": {
+      "type": "boolean",
+      "default": false,
+      "description": "Set by the Rough Materials Advisor for low-confidence rough items (guessed SKU, missing price, inferred dimension). Flagged items land in the PO but are routed to a purchasing review queue rather than being silently ordered."
+    },
+    "review_reason": {
+      "type": "string",
+      "description": "Why this line needs review (mirrors the RoughMaterialItem.confidence_reason for low-confidence items)."
+    },
     "po_sent_date": {
       "type": "string",
       "format": "date-time",

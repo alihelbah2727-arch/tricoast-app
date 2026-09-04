@@ -40,8 +40,38 @@ async function fetchHtml(url) {
   return res.text();
 }
 
-export async function lookupPrice(base44, query, { timeoutMs = 45000 } = {}) {
+const PRICE_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+function normalizeCacheKey(query) {
+  return String(query || '').trim().toUpperCase();
+}
+
+export async function lookupPrice(base44, query, { timeoutMs = 45000, useCache = true } = {}) {
   if (!query) return { sku: '', product_name: null, price: null, unit_price: null, product_url: null, not_found: true };
+
+  const key = normalizeCacheKey(query);
+
+  // Cache read — skip the slow live lookup when we have a fresh cached price.
+  if (useCache) {
+    try {
+      const cached = await base44.asServiceRole.entities.MaterialPriceCache.filter({ sku: key });
+      const entry = cached && cached[0];
+      if (entry && Number(entry.unit_price) > 0 && entry.fetched_at) {
+        const age = Date.now() - new Date(entry.fetched_at).getTime();
+        if (age < PRICE_CACHE_TTL_MS) {
+          return {
+            sku: key,
+            product_name: entry.product_name || null,
+            price: `$${Number(entry.unit_price).toFixed(2)}`,
+            unit_price: Number(entry.unit_price),
+            product_url: entry.product_url || null,
+            not_found: false,
+            cached: true,
+          };
+        }
+      }
+    } catch { /* cache miss is non-fatal */ }
+  }
 
   const runWithTimeout = async () => {
     // 1. Try a direct scrape (fast, usually blocked).
@@ -131,8 +161,29 @@ export async function lookupPrice(base44, query, { timeoutMs = 45000 } = {}) {
   };
 
   // Guard against a single lookup hanging forever.
-  return await Promise.race([
+  const result = await Promise.race([
     runWithTimeout(),
     new Promise((resolve) => setTimeout(() => resolve({ sku: query, product_name: null, price: null, unit_price: null, product_url: null, not_found: true }), timeoutMs)),
   ]);
+
+  // Cache write — store successful lookups so re-runs and similar jobs skip the slow part.
+  if (useCache && result && Number(result.unit_price) > 0) {
+    try {
+      const existing = await base44.asServiceRole.entities.MaterialPriceCache.filter({ sku: key });
+      const payload = {
+        sku: key,
+        product_name: result.product_name || '',
+        unit_price: Number(result.unit_price),
+        product_url: result.product_url || '',
+        fetched_at: new Date().toISOString(),
+      };
+      if (existing && existing[0]) {
+        await base44.asServiceRole.entities.MaterialPriceCache.update(existing[0].id, payload);
+      } else {
+        await base44.asServiceRole.entities.MaterialPriceCache.create(payload);
+      }
+    } catch { /* cache write is best-effort */ }
+  }
+
+  return result;
 }

@@ -11,6 +11,33 @@ import RoughMaterialSummary from './RoughMaterialSummary';
 const EDITABLE_FIELDS = ['description', 'sku', 'store_qty', 'shop_qty', 'colour', 'unit', 'unit_price', 'notes'];
 const NUMBER_FIELDS = ['store_qty', 'shop_qty', 'unit_price'];
 
+const CONF_STYLES = {
+  high: { cls: 'bg-emerald-100 text-emerald-700', dot: 'bg-emerald-500', label: 'High' },
+  medium: { cls: 'bg-amber-100 text-amber-700', dot: 'bg-amber-500', label: 'Med' },
+  low: { cls: 'bg-red-100 text-red-700', dot: 'bg-red-500', label: 'Low' },
+};
+
+function ConfidenceBadge({ item }) {
+  let conf = item.confidence;
+  if (!['high', 'medium', 'low'].includes(conf)) {
+    const price = Number(item.unit_price) || 0;
+    const sku = String(item.sku || '').trim();
+    const notes = String(item.notes || '').toUpperCase();
+    const guessed = /GUESS|INFERRED|PHOTO|ASSUMED|SKU REQUIRED|PRICE NOT FOUND/.test(notes);
+    conf = (price <= 0 || guessed) ? 'low' : (!sku ? 'medium' : 'high');
+  }
+  const s = CONF_STYLES[conf] || CONF_STYLES.medium;
+  return (
+    <span
+      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold ${s.cls}`}
+      title={item.confidence_reason || `${s.label} confidence`}
+    >
+      <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />
+      {s.label}
+    </span>
+  );
+}
+
 function EditableCell({ value, field, onSave, align = 'left' }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
@@ -77,6 +104,19 @@ export default function RoughMaterialDetail({ listId, onBack }) {
     queryFn: () => base44.entities.RoughMaterialItem.filter({ list_id: listId }, 'sort_order', 200),
   });
 
+  const { data: validation } = useQuery({
+    queryKey: ['roughMaterialValidation', listId],
+    queryFn: () => base44.functions.invoke('validateRoughMaterials', { list_id: listId }),
+    enabled: !!listId && items.length > 0,
+  });
+
+  const { data: priceChanges } = useQuery({
+    queryKey: ['roughMaterialPriceChanges', listId],
+    queryFn: () => base44.functions.invoke('checkRoughMaterialPriceChanges', { list_id: listId }),
+    enabled: !!listId && items.length > 0,
+    staleTime: 5 * 60 * 1000,
+  });
+
   const saveField = useCallback(async (itemId, field, value) => {
     await base44.entities.RoughMaterialItem.update(itemId, { [field]: value });
     queryClient.invalidateQueries({ queryKey: ['roughMaterialItems', listId] });
@@ -104,6 +144,19 @@ export default function RoughMaterialDetail({ listId, onBack }) {
   const approveAndCapture = async () => {
     setCapturing(true);
     try {
+      // PM approval gate: warn (and require confirmation) if any item is low-confidence
+      // or any validation rule is failing, so nothing silently slips into the PO.
+      const lowCount = validation?.lowConfidenceCount || 0;
+      const failedRules = (validation?.rules || []).filter(r => r.status === 'fail').length;
+      if ((lowCount > 0 || failedRules > 0) && list.status !== 'approved') {
+        const ok = window.confirm(
+          `This list has ${lowCount} low-confidence item(s) and ${failedRules} failing validation rule(s). Approve anyway?`
+        );
+        if (!ok) {
+          setCapturing(false);
+          return;
+        }
+      }
       if (list.status !== 'approved') {
         await base44.entities.RoughMaterialList.update(list.id, {
           status: 'approved',
@@ -308,7 +361,7 @@ export default function RoughMaterialDetail({ listId, onBack }) {
         </div>
       </div>
 
-      <RoughMaterialSummary list={list} items={items} />
+      <RoughMaterialSummary list={list} items={items} validation={validation} priceChanges={priceChanges} />
 
       <div className="flex-1 overflow-auto p-4">
         <p className="text-xs text-muted-foreground mb-2">Click any cell to edit. Changes save automatically.</p>
@@ -319,6 +372,7 @@ export default function RoughMaterialDetail({ listId, onBack }) {
                 <th className="text-left px-3 py-2 font-semibold w-8">#</th>
                 <th className="text-left px-3 py-2 font-semibold">Description</th>
                 <th className="text-left px-3 py-2 font-semibold">SKU</th>
+                <th className="text-left px-3 py-2 font-semibold w-16">Conf.</th>
                 <th className="text-right px-3 py-2 font-semibold w-16">Store</th>
                 <th className="text-right px-3 py-2 font-semibold w-16">Shop</th>
                 <th className="text-left px-3 py-2 font-semibold">Colour</th>
@@ -334,6 +388,9 @@ export default function RoughMaterialDetail({ listId, onBack }) {
                   <td className="px-3 py-2 text-muted-foreground text-xs">{idx + 1}</td>
                   <EditableCell value={item.description} field="description" onSave={(f, v) => saveField(item.id, f, v)} />
                   <EditableCell value={item.sku} field="sku" onSave={(f, v) => saveField(item.id, f, v)} />
+                  <td className="px-3 py-2">
+                    <ConfidenceBadge item={item} />
+                  </td>
                   <EditableCell value={item.store_qty} field="store_qty" onSave={(f, v) => saveField(item.id, f, v)} align="right" />
                   <EditableCell value={item.shop_qty} field="shop_qty" onSave={(f, v) => saveField(item.id, f, v)} align="right" />
                   <EditableCell value={item.colour} field="colour" onSave={(f, v) => saveField(item.id, f, v)} />

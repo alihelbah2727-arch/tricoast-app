@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { lookupPrice, coercePrice } from '../../shared/homeDepotPriceLookup.ts';
+import { deriveConfidence, validateRoughMaterialsList } from '../../shared/roughMaterialConfidence.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -69,18 +70,32 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'materials array is required and must not be empty' }, { status: 400 });
     }
 
+    // Renovation type drives the validation rules; fetch from the quote when available.
+    let renoType = '';
+    if (quote_id) {
+      try {
+        const q = await base44.asServiceRole.entities.Quote.get(quote_id);
+        if (q?.renovation_type) renoType = q.renovation_type;
+      } catch { /* best-effort */ }
+    }
+
     // Snapshot the advisor's original output (post-backfill, pre-PM-edit) so the
     // feedback loop can later diff the PM's edited version against it.
-    const originalSnapshot = JSON.stringify(materials.map((m) => ({
-      description: m.description || '',
-      sku: m.sku || '',
-      store_qty: typeof m.store_qty === 'number' ? m.store_qty : 0,
-      shop_qty: typeof m.shop_qty === 'number' ? m.shop_qty : 0,
-      colour: m.colour || '',
-      unit: m.unit || '',
-      unit_price: typeof m.unit_price === 'number' ? m.unit_price : 0,
-      notes: m.notes || '',
-    })));
+    const originalSnapshot = JSON.stringify(materials.map((m) => {
+      const c = deriveConfidence(m);
+      return {
+        description: m.description || '',
+        sku: m.sku || '',
+        store_qty: typeof m.store_qty === 'number' ? m.store_qty : 0,
+        shop_qty: typeof m.shop_qty === 'number' ? m.shop_qty : 0,
+        colour: m.colour || '',
+        unit: m.unit || '',
+        unit_price: typeof m.unit_price === 'number' ? m.unit_price : 0,
+        notes: m.notes || '',
+        confidence: (m.confidence === 'high' || m.confidence === 'medium' || m.confidence === 'low') ? m.confidence : c.confidence,
+        confidence_reason: m.confidence_reason || c.reason,
+      };
+    }));
 
     // 1. Create the rough material list header (for Advisor display)
     const list = await base44.asServiceRole.entities.RoughMaterialList.create({
@@ -97,24 +112,34 @@ Deno.serve(async (req) => {
     console.log(`Created RoughMaterialList ${list.id} for ${customer_name}`);
 
     // 2. Bulk create RoughMaterialItem records (for Advisor display)
-    const roughItems = materials.map((m, idx) => ({
-      list_id: list.id,
-      description: m.description || '',
-      sku: m.sku || '',
-      store_qty: typeof m.store_qty === 'number' ? m.store_qty : 0,
-      shop_qty: typeof m.shop_qty === 'number' ? m.shop_qty : 0,
-      colour: m.colour || '',
-      unit: m.unit || '',
-      unit_price: typeof m.unit_price === 'number' ? m.unit_price : 0,
-      notes: m.notes || '',
-      sort_order: idx,
-    }));
+    const roughItems = materials.map((m, idx) => {
+      const c = deriveConfidence(m);
+      const confidence = (m.confidence === 'high' || m.confidence === 'medium' || m.confidence === 'low') ? m.confidence : c.confidence;
+      return {
+        list_id: list.id,
+        description: m.description || '',
+        sku: m.sku || '',
+        store_qty: typeof m.store_qty === 'number' ? m.store_qty : 0,
+        shop_qty: typeof m.shop_qty === 'number' ? m.shop_qty : 0,
+        colour: m.colour || '',
+        unit: m.unit || '',
+        unit_price: typeof m.unit_price === 'number' ? m.unit_price : 0,
+        notes: m.notes || '',
+        confidence,
+        confidence_reason: m.confidence_reason || c.reason,
+        sort_order: idx,
+      };
+    });
 
     for (let i = 0; i < roughItems.length; i += 25) {
       await base44.asServiceRole.entities.RoughMaterialItem.bulkCreate(roughItems.slice(i, i + 25));
     }
 
     console.log(`Created ${materials.length} RoughMaterialItem records for list ${list.id}`);
+
+    // Pre-save validation report (bathroom system mix, DensShield fasteners, grout vs
+    // surface, vapour-barrier justification, pricing & SKU coverage) + confidence tally.
+    const validation = validateRoughMaterialsList(materials, renoType);
 
     // 3. If we have a quote_id, find or create the MaterialOrder for this quote,
     //    then save rough materials as MaterialLineItem records linked to it.
@@ -152,19 +177,25 @@ Deno.serve(async (req) => {
       // Save rough materials as MaterialLineItem records with material_type: 'Rough'
       // NOTE: do NOT set quote_id here — that would cause them to appear in the finished materials tab.
       // They are linked only via material_order_id (the rough materials section).
-      const lineItems = materials.map((m, idx) => ({
-        material_order_id: materialOrder.id,
-        material_type: 'Rough',
-        material: m.description || '',
-        description: m.notes || '',
-        sku: m.sku || '',
-        colour: m.colour || '',
-        quantity: (typeof m.store_qty === 'number' ? m.store_qty : 0) + (typeof m.shop_qty === 'number' ? m.shop_qty : 0) || 1,
-        unit_price: typeof m.unit_price === 'number' ? m.unit_price : 0,
-        material_allowance: typeof m.unit_price === 'number' ? m.unit_price : 0,
-        total_allowance: (typeof m.unit_price === 'number' ? m.unit_price : 0) * ((typeof m.store_qty === 'number' ? m.store_qty : 0) + (typeof m.shop_qty === 'number' ? m.shop_qty : 0) || 1),
-        source: 'Stock',
-      }));
+      const lineItems = materials.map((m, idx) => {
+        const c = deriveConfidence(m);
+        const confidence = (m.confidence === 'high' || m.confidence === 'medium' || m.confidence === 'low') ? m.confidence : c.confidence;
+        return {
+          material_order_id: materialOrder.id,
+          material_type: 'Rough',
+          material: m.description || '',
+          description: m.notes || '',
+          sku: m.sku || '',
+          colour: m.colour || '',
+          quantity: (typeof m.store_qty === 'number' ? m.store_qty : 0) + (typeof m.shop_qty === 'number' ? m.shop_qty : 0) || 1,
+          unit_price: typeof m.unit_price === 'number' ? m.unit_price : 0,
+          material_allowance: typeof m.unit_price === 'number' ? m.unit_price : 0,
+          total_allowance: (typeof m.unit_price === 'number' ? m.unit_price : 0) * ((typeof m.store_qty === 'number' ? m.store_qty : 0) + (typeof m.shop_qty === 'number' ? m.shop_qty : 0) || 1),
+          source: 'Stock',
+          needs_review: confidence === 'low',
+          review_reason: confidence === 'low' ? (m.confidence_reason || c.reason) : '',
+        };
+      });
 
       for (let i = 0; i < lineItems.length; i += 25) {
         await base44.asServiceRole.entities.MaterialLineItem.bulkCreate(lineItems.slice(i, i + 25));
@@ -178,6 +209,7 @@ Deno.serve(async (req) => {
         list_id: list.id,
         material_order_id: materialOrder.id,
         materials_written: materials.length,
+        validation,
         message: `Saved ${materials.length} rough material items for ${customer_name}`,
       });
     }
@@ -186,6 +218,7 @@ Deno.serve(async (req) => {
       success: true,
       list_id: list.id,
       materials_written: materials.length,
+      validation,
       message: `Saved ${materials.length} rough material items for ${customer_name} (no MaterialOrder linked)`,
     });
   } catch (error) {

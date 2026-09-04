@@ -1,0 +1,44 @@
+{
+  "name": "MaterialPriceCache",
+  "type": "object",
+  "description": "Cache of successful Home Depot Canada unit-price lookups keyed by SKU (normalized, uppercased, trimmed). Shared across all jobs via the service role so re-runs and similar jobs skip the slowest part of the rough-materials workflow. A 7-day TTL is enforced in the lookup helper (homeDepotPriceLookup.ts) \u2014 entries older than 7 days are refreshed live.",
+  "properties": {
+    "sku": {
+      "type": "string",
+      "description": "Normalized cache key (uppercased, trimmed SKU or query string)."
+    },
+    "product_name": {
+      "type": "string",
+      "description": "Product name snapshot from the live lookup."
+    },
+    "unit_price": {
+      "type": "number",
+      "default": 0,
+      "description": "Cached unit price in CAD."
+    },
+    "product_url": {
+      "type": "string",
+      "description": "homedepot.ca product URL snapshot."
+    },
+    "fetched_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When this price was last fetched live from homedepot.ca. Used to compute cache age against the 7-day TTL."
+    }
+  },
+  "required": [
+    "sku",
+    "unit_price",
+    "fetched_at"
+  ],
+  "rls": {
+    "create": true,
+    "read": true,
+    "update": true,
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
