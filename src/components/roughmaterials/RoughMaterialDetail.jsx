@@ -291,12 +291,20 @@ export default function RoughMaterialDetail({ listId, onBack }) {
           <ArrowLeft className="w-4 h-4" />
         </Button>
         <div className="flex-1 min-w-0">
-          <h2 className="text-sm font-bold truncate">{list.customer_name} — Rough Materials</h2>
+          <h2 className="text-sm font-bold truncate flex items-center gap-2">
+            {list.customer_name} — Rough Materials
+            {list.is_delta && (
+              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-700">DELTA</span>
+            )}
+          </h2>
           <div className="flex items-center gap-3 text-xs text-muted-foreground mt-0.5">
             {list.quote_number && (
               <span className="flex items-center gap-1"><FileText className="w-3 h-3" />{list.quote_number}</span>
             )}
             <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />{list.date_created}</span>
+            {list.is_delta && list.delta_summary && (
+              <span className="text-blue-700 font-medium truncate">{list.delta_summary}</span>
+            )}
           </div>
         </div>
         <div className="flex gap-2">

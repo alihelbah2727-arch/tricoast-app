@@ -60,6 +60,19 @@
       "type": "string",
       "format": "date-time",
       "description": "When captureRoughMaterialLearnings last ran successfully for this list"
+    },
+    "is_delta": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when this list is a scope-change DELTA produced by generateRoughMaterialDelta \u2014 it contains only the additional materials for an after-sale scope change, not a full regenerate. Delta lists are appended to the job's MaterialOrder without removing the baseline's rough line items."
+    },
+    "delta_summary": {
+      "type": "string",
+      "description": "Short human-readable summary of a delta list's additions (e.g. '+2 sand mix, +1 DensShield sheet'). Empty for full lists."
+    },
+    "delta_of_list_id": {
+      "type": "string",
+      "description": "For delta lists: the id of the baseline RoughMaterialList this delta was generated against."
     }
   },
   "required": [

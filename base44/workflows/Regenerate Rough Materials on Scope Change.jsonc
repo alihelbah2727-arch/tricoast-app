@@ -1,0 +1,40 @@
+{
+  "name": "Regenerate Rough Materials on Scope Change",
+  "description": "When the after-sale scope changes on a sold quote (scope_change_for_scheduling_at updates and the scheduling flag is set), generates a DELTA rough materials list \u2014 only the additions vs. the existing list \u2014 and notifies the PM. Faster and clearer than a full regenerate.",
+  "trigger": {
+    "config": {
+      "trigger_type": "entity",
+      "entity_name": "Quote",
+      "events": [
+        "update"
+      ]
+    },
+    "condition": "${ .trigger.changed_fields | index(\"scope_change_for_scheduling_at\") != null and .trigger.data.scope_change_for_scheduling == true }"
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "regenerate_rough_materials_on_scope_change",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "generate_delta": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "generateRoughMaterialDelta",
+            "args": {
+              "quote_id": "${ .trigger.entity_id }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Generate rough materials delta",
+            "description": "Additions for the scope change"
+          }
+        }
+      }
+    ]
+  }
+}

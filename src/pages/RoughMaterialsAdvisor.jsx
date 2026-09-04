@@ -226,6 +226,9 @@ export default function RoughMaterialsAdvisor() {
                     <div className="flex items-center gap-1.5">
                       <FileText className="w-3 h-3 text-amber-600 shrink-0" />
                       <p className="truncate font-medium">{r.customer_name}</p>
+                      {r.is_delta && (
+                        <span className="ml-auto shrink-0 px-1 py-0.5 rounded text-[9px] font-bold bg-blue-100 text-blue-700">DELTA</span>
+                      )}
                     </div>
                     <p className="text-muted-foreground text-[10px] mt-0.5">
                       {r.quote_number || 'No quote'} · {r.date_created || new Date(r.created_date).toLocaleDateString()}
