@@ -68,6 +68,7 @@ export default async function(req) {
 
     const consultantName = lineItems[0].quote.sales_rep_name || user.full_name || user.email;
     const consultantEmail = lineItems[0].quote.sales_rep_email || user.email;
+    const gstNumber = user.gst_number || '';
     const grandTotal = lineItems.reduce((s, li) => s + li.commissionAmount, 0);
     const jobCount = new Set(lineItems.map(li => li.quoteNumber)).size;
 
@@ -107,6 +108,7 @@ export default async function(req) {
           <td style="padding:8px 12px; font-weight:600;">Items</td>
           <td style="padding:8px 12px;">${lineItems.length} payment(s) · ${jobCount} job(s)</td>
         </tr>
+        ${gstNumber ? `<tr><td style="padding:8px 12px; font-weight:600;">GST / Tax Number</td><td style="padding:8px 12px;">${gstNumber}</td></tr>` : ''}
       </table>
       <table style="width:100%; border-collapse:collapse; margin:16px 0; font-size:13px; border:1px solid #e5e7eb;">
         <thead>

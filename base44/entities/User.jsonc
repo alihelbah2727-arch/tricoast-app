@@ -63,6 +63,10 @@
       "type": "string",
       "format": "date-time",
       "description": "Timestamp of the most recent 'What's New' dismissal. The navbar badge counts active WhatsNewFeature entries with published_at after this value; updated via auth.updateMe when the user dismisses the popover."
+    },
+    "gst_number": {
+      "type": "string",
+      "description": "Consultant's GST/HST tax registration number, shown on commission invoices submitted to the office. Set from the My Commission Tracker tab."
     }
   }
 }

@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { DollarSign, TrendingUp, FileText, Award, ChevronRight, Send, CheckCircle2, Lock, Loader2, FileSpreadsheet, Upload } from 'lucide-react';
+import { DollarSign, TrendingUp, FileText, Award, ChevronRight, Send, CheckCircle2, Lock, Loader2, FileSpreadsheet, Upload, Receipt } from 'lucide-react';
 import { getCommission, formatCurrency } from '@/lib/quoteUtils';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -45,6 +45,8 @@ export default function CommissionTracker() {
   const [selected, setSelected] = useState(new Set()); // Set<`${reportId}:${num}`>
   const [batching, setBatching] = useState(false);
   const [agreementOpen, setAgreementOpen] = useState(false);
+  const [gstNumber, setGstNumber] = useState(user?.gst_number || '');
+  const [savingGst, setSavingGst] = useState(false);
   const pendingActionRef = React.useRef(null); // function to run after Agreement in Kind is accepted
   const fileInputRef = React.useRef(null);
   const pendingUpload = React.useRef(null); // { report, num }
@@ -264,6 +266,18 @@ export default function CommissionTracker() {
     }
   };
 
+  const handleSaveGst = async () => {
+    setSavingGst(true);
+    try {
+      await base44.auth.updateMe({ gst_number: gstNumber.trim() });
+      toast({ title: 'GST / Tax number saved', description: 'It will appear on your commission invoices.' });
+    } catch (e) {
+      toast({ variant: 'destructive', title: 'Could not save', description: e.message });
+    } finally {
+      setSavingGst(false);
+    }
+  };
+
   if (isLoading) return null;
 
   return (
@@ -296,6 +310,33 @@ export default function CommissionTracker() {
           <p className="text-xs font-medium">{billingReason}</p>
         </div>
       )}
+
+      {/* GST / Tax number */}
+      <div className="flex items-end gap-2 p-3 rounded-lg border bg-muted/30">
+        <div className="flex-1">
+          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
+            <Receipt className="w-3.5 h-3.5" />
+            GST / Tax Number
+          </label>
+          <input
+            type="text"
+            value={gstNumber}
+            onChange={(e) => setGstNumber(e.target.value)}
+            placeholder="e.g. 123456789RT0001"
+            className="mt-1 w-full h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          />
+          <p className="text-xs text-muted-foreground mt-1">Appears on every commission invoice you submit to the office.</p>
+        </div>
+        <Button
+          size="sm"
+          variant="outline"
+          className="h-9 shrink-0"
+          disabled={savingGst || (gstNumber.trim() === (user?.gst_number || ''))}
+          onClick={handleSaveGst}
+        >
+          {savingGst ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Save'}
+        </Button>
+      </div>
 
       {/* Stats Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

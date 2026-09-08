@@ -60,6 +60,7 @@ export default async function(req) {
     const customerName = quote.customer_name || 'N/A';
     const consultantName = quote.sales_rep_name || user.full_name || user.email;
     const consultantEmail = quote.sales_rep_email || user.email;
+    const gstNumber = user.gst_number || '';
     const paymentLabels = { 1: 'Payment 1 (40% deposit)', 2: 'Payment 2 (40% at start)', 3: 'Payment 3 (20% final)' };
     const paymentLabel = paymentLabels[num];
 
@@ -79,6 +80,7 @@ export default async function(req) {
         <tr><td style="padding:8px 12px; border-bottom:1px solid #e5e7eb; font-weight:600;">Customer</td><td style="padding:8px 12px; border-bottom:1px solid #e5e7eb;">${customerName}</td></tr>
         <tr><td style="padding:8px 12px; border-bottom:1px solid #e5e7eb; font-weight:600;">Payment Milestone</td><td style="padding:8px 12px; border-bottom:1px solid #e5e7eb;">${paymentLabel}</td></tr>
         <tr><td style="padding:8px 12px; border-bottom:1px solid #e5e7eb; font-weight:600;">Payment Verified On</td><td style="padding:8px 12px; border-bottom:1px solid #e5e7eb;">${report[`payment_${num}_date`] || new Date().toLocaleDateString('en-CA')}</td></tr>
+        ${gstNumber ? `<tr><td style="padding:8px 12px; border-bottom:1px solid #e5e7eb; font-weight:600;">GST / Tax Number</td><td style="padding:8px 12px; border-bottom:1px solid #e5e7eb;">${gstNumber}</td></tr>` : ''}
         <tr><td style="padding:8px 12px; font-weight:600;">Commission Owed</td><td style="padding:8px 12px; font-weight:700; color:#16a34a;">${formatCurrency(commissionAmount)}</td></tr>
       </table>
       <p style="margin:16px 0;">
