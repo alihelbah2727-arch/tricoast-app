@@ -5,13 +5,14 @@ import { base44 } from '@/api/base44Client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Hammer, Loader2, Plus, Trash2, Save, ExternalLink, CheckCircle2, Mail, Sparkles } from 'lucide-react';
+import { Hammer, Loader2, Plus, Trash2, Save, ExternalLink, CheckCircle2, Mail, Sparkles, FileText } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
 import SendRoughMaterialsEmailDialog from '@/components/roughmaterials/SendRoughMaterialsEmailDialog';
 import InlineRoughMaterialGenerator from '@/components/roughmaterials/InlineRoughMaterialGenerator';
+import JobScopeAttachmentsViewer from '@/components/scheduling/JobScopeAttachmentsViewer';
 
 export default function RoughMaterialsEditModal({ quote, open, onClose }) {
   const queryClient = useQueryClient();
@@ -23,6 +24,7 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
   const [approving, setApproving] = useState(false);
   const [approved, setApproved] = useState(false);
   const [emailDialogOpen, setEmailDialogOpen] = useState(false);
+  const [scopeViewerOpen, setScopeViewerOpen] = useState(false);
 
   const { data: roughLists = [], isLoading: loadingLists } = useQuery({
     queryKey: ['roughMaterialLists', quote?.quote_number],
@@ -163,14 +165,24 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
                 <p className="text-xs text-muted-foreground">
                   {items.length} items · Generated {new Date(latestList.created_date).toLocaleDateString()}
                 </p>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="gap-1.5 text-xs text-amber-700 hover:bg-amber-50"
-                  onClick={() => { onClose(); navigate(`/rough-materials-advisor`); }}
-                >
-                  <ExternalLink className="w-3.5 h-3.5" /> Open in Advisor
-                </Button>
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5 text-xs"
+                    onClick={() => setScopeViewerOpen(true)}
+                  >
+                    <FileText className="w-3.5 h-3.5" /> Scope & Attachments
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="gap-1.5 text-xs text-amber-700 hover:bg-amber-50"
+                    onClick={() => { onClose(); navigate(`/rough-materials-advisor`); }}
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" /> Open in Advisor
+                  </Button>
+                </div>
               </div>
 
               <div className="overflow-x-auto">
@@ -339,6 +351,12 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
             items={items}
           />
         )}
+
+        <JobScopeAttachmentsViewer
+          quote={quote}
+          open={scopeViewerOpen}
+          onOpenChange={setScopeViewerOpen}
+        />
       </DialogContent>
     </Dialog>
   );
