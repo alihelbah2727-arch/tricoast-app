@@ -103,7 +103,7 @@ export default function TaxRateSettings() {
     toast.info('Reset to default rates');
   };
 
-  if (user?.role !== 'admin' && user?.role !== 'finance') {
+  if (user?.role !== 'admin' && user?.role !== 'finance' && user?.role !== 'contract_admin') {
     return (
       <div className="flex items-center justify-center py-20">
         <Card className="p-8 max-w-md">
