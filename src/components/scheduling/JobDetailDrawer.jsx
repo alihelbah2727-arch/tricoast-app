@@ -6,6 +6,7 @@ import { format, formatDistanceToNow } from 'date-fns';
 import { X, User, FileText, DollarSign, CheckCircle2, Clock, Package, CalendarDays, Activity, HardHat, AlertTriangle, ChevronDown, ChevronRight, ShieldCheck, AlertCircle, MessageSquare, Send, Loader2, Image, ExternalLink, PenLine, UserCog, Save, PhoneCall, CalendarClock, Mail, ArrowRight, ClipboardList, KeyRound } from 'lucide-react';
 import JobMessagingThread from '@/components/scheduling/JobMessagingThread';
 import JobSchedulePanel from '@/components/scheduling/JobSchedulePanel';
+import JobInvoicesPanel from '@/components/scheduling/JobInvoicesPanel';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { formatCurrency, computeTradeCosts } from '@/lib/quoteUtils';
@@ -796,6 +797,11 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
                 ))}
               </div>
             )}
+          </Section>
+
+          {/* Invoices */}
+          <Section title="Invoices" icon={DollarSign} defaultOpen={false}>
+            <JobInvoicesPanel quote={quote} report={report} />
           </Section>
 
           {/* Warranties */}
