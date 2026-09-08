@@ -11,6 +11,7 @@ import {
   User, CheckCircle2, XCircle, Pencil, Send, Loader2, Zap, X, Star, Hammer
 } from 'lucide-react';
 import RoughMaterialsEditModal from '@/components/scheduling/RoughMaterialsEditModal';
+import JobDetailDrawer from '@/components/scheduling/JobDetailDrawer';
 import StatusPill from '@/components/StatusPill';
 import { format, differenceInDays } from 'date-fns';
 
@@ -314,6 +315,7 @@ function JobCard({ quote: initialQuote, materialLineItems, quoteReports }) {
   const [showNote, setShowNote] = useState(false);
   const [quote, setQuote] = useState(initialQuote);
   const [showRoughMaterials, setShowRoughMaterials] = useState(false);
+  const [showDetail, setShowDetail] = useState(false);
   const [vocLoading, setVocLoading] = useState(false);
 
   const handleVocAction = async (response) => {
@@ -405,6 +407,14 @@ function JobCard({ quote: initialQuote, materialLineItems, quoteReports }) {
               onClick={() => setShowRoughMaterials(true)}
             >
               <Hammer className="w-3 h-3" />Rough Materials
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              className="h-7 text-xs gap-1"
+              onClick={() => setShowDetail(true)}
+            >
+              <FileText className="w-3 h-3" />Details
             </Button>
             <Link to={`/quote/${quote.id}`}>
               <Button size="sm" variant="outline" className="h-7 text-xs gap-1"><ExternalLink className="w-3 h-3" />Open</Button>
