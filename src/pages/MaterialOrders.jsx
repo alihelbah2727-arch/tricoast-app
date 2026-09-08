@@ -270,7 +270,7 @@ function QuoteDiscussionSection({ quoteId, comments = [], currentUser }) {
   );
 }
 
-function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, isPurchasing, onQuoteStatusChange, materialOrders, allPoMaterials, vendorMap, quoteReport, currentUser, onSaveComments, quoteComments = [], onCommentOpen }) {
+function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, isPurchasing, onQuoteStatusChange, materialOrders, allPoMaterials, vendorMap, vendors = [], stores = [], quoteReport, currentUser, onSaveComments, quoteComments = [], onCommentOpen }) {
   const validationIssues = useMemo(() => getQuoteValidationIssues(quote, materials), [quote, materials]);
   const linkedPO = useMemo(() => materialOrders.find(po => po.order_number === quote.quote_number), [materialOrders, quote.quote_number]);
   const sentVendorName = useMemo(() => {
@@ -573,7 +573,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
             <p className="text-xs font-semibold text-amber-800 uppercase tracking-wide mb-2 flex items-center gap-1.5">
               <HardHat className="w-3.5 h-3.5" /> Rough Materials
             </p>
-            <RoughMaterialsTab quoteNumber={quote.quote_number} quoteId={quote.id} customerName={quote.customer_name} />
+            <RoughMaterialsTab quoteNumber={quote.quote_number} quoteId={quote.id} customerName={quote.customer_name} vendors={vendors} stores={stores} />
           </div>
           <QuoteDiscussionSection
             quoteId={quote.id}
@@ -1495,6 +1495,8 @@ export default function MaterialOrders() {
                 materialOrders={materialOrders}
                 allPoMaterials={materials}
                 vendorMap={vendorMap}
+                vendors={vendors}
+                stores={storeCatalog}
                 quoteReport={payment1ByQuote[quote.id]}
                 currentUser={user}
                 onSaveComments={saveComments}

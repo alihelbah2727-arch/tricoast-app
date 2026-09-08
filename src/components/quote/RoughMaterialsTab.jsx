@@ -5,16 +5,19 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Hammer, ExternalLink, ArrowLeftRight, Save, Loader2, Send } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { format } from 'date-fns';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { toast } from 'sonner';
-import SendRoughMaterialsDialog from '@/components/roughmaterials/SendRoughMaterialsDialog';
+import SendPODialog from '@/components/materialorders/SendPODialog';
+import { getPOBrand, getPOBrandHeaderHtml } from '@/lib/poBrands';
 
-export default function RoughMaterialsTab({ quoteNumber, quoteId, customerName }) {
+export default function RoughMaterialsTab({ quoteNumber, quoteId, customerName, vendors = [], stores = [] }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [edits, setEdits] = useState({}); // { [itemId]: { store_qty, shop_qty } }
   const [saving, setSaving] = useState(false);
   const [sendDialog, setSendDialog] = useState(null); // 'store' | 'shop' | null
+  const [sendingRoughPO, setSendingRoughPO] = useState(false);
 
   const { data: roughLists = [], isLoading } = useQuery({
     queryKey: ['roughMaterialLists', quoteNumber],
@@ -68,6 +71,54 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId, customerName }
       toast.error('Failed to save quantities');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const buildRoughPOHtml = (type, storeInfo = null, vendor = null) => {
+    const items = roughItems.map(item => ({
+      ...item,
+      store_qty: edits[item.id]?.store_qty ?? item.store_qty ?? 0,
+      shop_qty: edits[item.id]?.shop_qty ?? item.shop_qty ?? 0,
+    }));
+    const filtered = items.filter(i => (type === 'store' ? i.store_qty : i.shop_qty) > 0);
+    const typeLabel = type === 'store' ? 'Store Order' : 'Shop Inventory';
+    const totalAmount = filtered.reduce((sum, item) => {
+      const qty = type === 'store' ? item.store_qty : item.shop_qty;
+      return sum + qty * (item.unit_price || 0);
+    }, 0);
+    const rows = filtered.map((item, i) => {
+      const qty = type === 'store' ? item.store_qty : item.shop_qty;
+      return `<tr style="background:${i%2===0?'white':'#f8f9fa'}"><td style="padding:8px 12px;font-size:12px;border-bottom:1px solid #eee;font-weight:500">${item.description || '—'}</td><td style="padding:8px 12px;font-size:11px;border-bottom:1px solid #eee;font-family:monospace;color:#555">${item.sku || '—'}</td><td style="padding:8px 12px;font-size:12px;text-align:center;border-bottom:1px solid #eee">${qty}</td><td style="padding:8px 12px;font-size:11px;border-bottom:1px solid #eee;color:#555">${item.unit || '—'}</td><td style="padding:8px 12px;font-size:11px;border-bottom:1px solid #eee;color:#555">${item.colour || '—'}</td><td style="padding:8px 12px;font-size:11px;color:#666;border-bottom:1px solid #eee">${item.notes || ''}</td><td style="padding:8px 12px;font-size:12px;text-align:right;border-bottom:1px solid #eee">${item.unit_price ? `$${Number(item.unit_price).toFixed(2)}` : '—'}</td><td style="padding:8px 12px;font-size:12px;text-align:right;border-bottom:1px solid #eee;font-weight:600">${item.unit_price ? `$${(qty * item.unit_price).toFixed(2)}` : '—'}</td></tr>`;
+    }).join('');
+    const storeLine = storeInfo ? `Store #: ${storeInfo.store_number} — ${storeInfo.store_name}${storeInfo.district ? ` (${storeInfo.district})` : ''}` : '';
+    const vendorLines = vendor ? `<p style="font-size:11px;color:#444;margin:4px 0 0"><strong>Vendor:</strong> ${vendor.name}</p>${vendor.address?`<p style="font-size:11px;color:#666;margin:1px 0">${vendor.address}</p>`:''}${vendor.contact_person?`<p style="font-size:11px;color:#666;margin:1px 0">Attn: ${vendor.contact_person}</p>`:''}${vendor.phone?`<p style="font-size:11px;color:#666;margin:1px 0">Tel: ${vendor.phone}</p>`:''}${vendor.email?`<p style="font-size:11px;color:#666;margin:1px 0">${vendor.email}</p>`:''}` : (storeLine ? `<p style="font-size:11px;color:#888;margin:4px 0 0">${storeLine}</p>` : '');
+    return `<div style="font-family:'Inter',-apple-system,sans-serif;color:#1a1a2e;font-size:12px;margin-bottom:48px"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;border-bottom:3px solid #F26522;padding-bottom:16px"><div>${getPOBrandHeaderHtml('TriCoast', { poTypeLabel: 'Rough Materials PO' })}</div><div style="text-align:right"><p style="font-size:12px;font-weight:600;margin:0">${quoteNumber || '—'}</p><p style="font-size:11px;color:#666;margin:2px 0">${customerName || '—'}</p><p style="font-size:11px;font-weight:600;color:#F26522;margin:2px 0">${typeLabel}</p><p style="font-size:11px;color:#888;margin:2px 0">${format(new Date(),'MMM d, yyyy')}</p>${vendorLines}</div></div><table style="width:100%;border-collapse:collapse;margin-bottom:16px"><thead><tr><th style="background:#1B2A4A;color:white;text-align:left;padding:8px 12px;font-size:11px">Description</th><th style="background:#1B2A4A;color:white;text-align:left;padding:8px 12px;font-size:11px">SKU</th><th style="background:#1B2A4A;color:white;text-align:center;padding:8px 12px;font-size:11px">Qty</th><th style="background:#1B2A4A;color:white;text-align:left;padding:8px 12px;font-size:11px">Unit</th><th style="background:#1B2A4A;color:white;text-align:left;padding:8px 12px;font-size:11px">Colour</th><th style="background:#1B2A4A;color:white;text-align:left;padding:8px 12px;font-size:11px">Notes</th><th style="background:#1B2A4A;color:white;text-align:right;padding:8px 12px;font-size:11px">Unit Price</th><th style="background:#1B2A4A;color:white;text-align:right;padding:8px 12px;font-size:11px">Total</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="7" style="padding:10px 12px;font-weight:700;background:#1B2A4A;color:white;font-size:12px">Total</td><td style="padding:10px 12px;text-align:right;font-weight:700;background:#1B2A4A;color:white;font-size:12px">$${totalAmount.toFixed(2)}</td></tr></tfoot></table></div>`;
+  };
+
+  const handleSendRoughPO = async (toEmail, ccEmails, message, selectedStore, selectedVendor) => {
+    if (!toEmail?.trim()) { toast.error('Please enter recipient email'); return; }
+    setSendingRoughPO(true);
+    try {
+      const typeLabel = sendDialog === 'store' ? 'Store Order' : 'Shop Inventory';
+      const poHtml = buildRoughPOHtml(sendDialog, selectedStore, selectedVendor);
+      const recipients = [toEmail, ...ccEmails.filter(e => e?.trim())];
+      const messageBlock = message ? `<p style="background:#f8f9fa;border-left:3px solid #F26522;padding:10px 14px;margin:16px 0;font-style:italic;color:#444">${message}</p>` : '';
+      const body = `<p>Please find the Rough Materials Purchase Order (${typeLabel}) for <strong>${customerName || 'the customer'}</strong> (Quote: ${quoteNumber || '—'}).</p>${messageBlock}<p>Best regards,<br/>Tri Coast Renovations</p>`;
+      await base44.functions.invoke('sendPOEmail', {
+        to: recipients,
+        subject: `Rough Materials PO (${typeLabel}) — ${quoteNumber || ''} (${customerName || ''})`,
+        body,
+        po_html: poHtml,
+        po_filename: `RoughMaterials-${typeLabel.replace(/\s/g, '')}-${quoteNumber || 'order'}.pdf`,
+        quote_number: quoteNumber,
+        customer_name: customerName,
+      });
+      toast.success(`Rough Materials PO sent to ${recipients.join(', ')}`);
+      setSendDialog(null);
+    } catch {
+      toast.error('Failed to send Rough Materials PO');
+    } finally {
+      setSendingRoughPO(false);
     }
   };
 
@@ -221,20 +272,29 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId, customerName }
         </div>
       )}
 
-      {sendDialog && (
-        <SendRoughMaterialsDialog
-          open={!!sendDialog}
-          onClose={() => setSendDialog(null)}
-          type={sendDialog}
-          items={roughItems.map(item => ({
+      <SendPODialog
+        open={!!sendDialog}
+        onClose={() => setSendDialog(null)}
+        onSend={handleSendRoughPO}
+        sending={sendingRoughPO}
+        poNumber={`${quoteNumber || ''} — Rough Materials`}
+        vendors={vendors.filter(v => v.email)}
+        stores={stores}
+        poDetails={(() => {
+          const items = roughItems.map(item => ({
             ...item,
             store_qty: edits[item.id]?.store_qty ?? item.store_qty ?? 0,
             shop_qty: edits[item.id]?.shop_qty ?? item.shop_qty ?? 0,
-          }))}
-          quoteNumber={quoteNumber}
-          customerName={customerName}
-        />
-      )}
+          }));
+          const filtered = items.filter(i => (sendDialog === 'store' ? i.store_qty : i.shop_qty) > 0);
+          const total = filtered.reduce((sum, item) => {
+            const qty = sendDialog === 'store' ? item.store_qty : item.shop_qty;
+            return sum + qty * (item.unit_price || 0);
+          }, 0);
+          return { quoteNumber: `${quoteNumber || ''} — Rough Materials (${sendDialog === 'store' ? 'Store' : 'Shop'})`, customerName, total, itemCount: filtered.length };
+        })()}
+        onBuildPreview={(selectedStore, selectedVendor) => buildRoughPOHtml(sendDialog, selectedStore, selectedVendor)}
+      />
     </div>
   );
 }
