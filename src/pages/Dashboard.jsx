@@ -99,8 +99,8 @@ export default function Dashboard() {
   const [endDate, setEndDate] = useState('');
   const isAdmin = user?.role === 'admin';
   const isFinance = user?.role === 'finance';
-    const isContractAdmin = user?.role === 'contract_admin';
-    const isFinanceLike = isFinance || isContractAdmin;
+  const isContractAdmin = user?.role === 'contract_admin';
+  const isFinanceLike = isFinance || isContractAdmin;
   const isSalesManager = user?.role === 'sales_manager';
   const isEstimator = user?.role === 'scheduling';
   const isDataAdmin = user?.role === 'data_admin';
