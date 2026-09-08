@@ -292,7 +292,7 @@ export default function PaymentSummary() {
   const handleUpdateCommissionPercent = async (row, percent) => {
     setSavingPercentId(row.id);
     try {
-      const newAmount = Math.round((row.total || 0) * percent) / 100;
+      const newAmount = Math.round((row.subtotal || row.total || 0) * percent) / 100;
       await base44.entities.Quote.update(row.id, {
         commission_percent: percent,
         commission_amount: newAmount,
@@ -369,7 +369,7 @@ export default function PaymentSummary() {
       const effectiveCommissionPercent = hasCommissionOverride
         ? storedCommissionPercent
         : (storedCommissionPercent > 0 ? storedCommissionPercent : 9);
-      const effectiveCommissionAmount = Math.round((q.total || 0) * effectiveCommissionPercent) / 100;
+      const effectiveCommissionAmount = Math.round((q.subtotal || q.total || 0) * effectiveCommissionPercent) / 100;
       const paymentSum = p1 + p2 + p3;
       const deriveCommissionPaid = (n, stored, verified) => {
         if (stored > 0) return stored;
@@ -389,6 +389,7 @@ export default function PaymentSummary() {
         confirmedStartBooked: q.called_confirmed_start || false,
         status: q.status,
         total: q.total || 0,
+        subtotal: q.subtotal || 0,
         consultantPaid: q.consultant_paid || false,
         consultantPaidDate: q.consultant_paid_date || null,
         consultantPaidBy: q.consultant_paid_by || null,

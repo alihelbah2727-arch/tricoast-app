@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
   // Only auto-apply the 9% base when finance has not set a value yet.
   let commissionPercent = Number(quote.commission_percent) || 0;
   let commissionTotal = Number(quote.commission_amount) || 0;
-  const quoteTotal = Number(quote.total) || 0;
+  const quoteTotal = Number(quote.subtotal) || Number(quote.total) || 0;
   const quoteUpdates = {};
 
   if ((!commissionPercent || commissionPercent === 0) && !quote.commission_override_by_finance) {

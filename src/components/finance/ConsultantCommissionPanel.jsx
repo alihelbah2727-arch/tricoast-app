@@ -7,7 +7,7 @@ import { Wallet, CheckCircle2, XCircle, BadgeCheck, Ban } from 'lucide-react';
  * Finance-only right action column for a Payment Summary row.
  * - Mark Paid in Full + Cancel Job (existing behaviour).
  * - Inline commission % input (commission_percent on Quote) that recomputes
- *   commission_amount = round(total * percent / 100) on save.
+ *   commission_amount = round(subtotal * percent / 100) on save (pre-tax).
  * - Running subtotal of per-installment consultant payouts vs commission amount.
  * - Keeps the existing whole-job Mark Consultant Paid toggle intact.
  */
