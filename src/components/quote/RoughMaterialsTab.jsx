@@ -10,7 +10,6 @@ import { format } from 'date-fns';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { toast } from 'sonner';
 import SendPODialog from '@/components/materialorders/SendPODialog';
-import SendRoughMaterialRow from '@/components/quote/SendRoughMaterialRow';
 import { getPOBrand, getPOBrandHeaderHtml } from '@/lib/poBrands';
 
 export default function RoughMaterialsTab({ quoteNumber, quoteId, customerName, vendors = [], stores = [] }) {
@@ -20,9 +19,6 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId, customerName, 
   const [saving, setSaving] = useState(false);
   const [sendDialog, setSendDialog] = useState(null); // 'store' | 'shop' | null
   const [sendingRoughPO, setSendingRoughPO] = useState(false);
-  const [selectedItemIds, setSelectedItemIds] = useState(new Set());
-  const [highlightedIds, setHighlightedIds] = useState(new Set());
-  const [sendOverrides, setSendOverrides] = useState({});
 
   const { data: roughLists = [], isLoading } = useQuery({
     queryKey: ['roughMaterialLists', quoteNumber],
@@ -59,69 +55,14 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId, customerName, 
 
   const hasChanges = Object.keys(edits).length > 0;
 
-  // Sync highlighted state from rough items
-  useEffect(() => {
-    if (roughItems.length > 0) {
-      setHighlightedIds(new Set(roughItems.filter(i => i.is_highlighted).map(i => i.id)));
-    }
-  }, [roughItems]);
-
-  // Initialize transient per-PO overrides from rough items
-  useEffect(() => {
-    setSendOverrides(prev => {
-      const next = {};
-      for (const item of roughItems) {
-        next[item.id] = prev[item.id] || {
-          description: item.description || '',
-          sku: item.sku || '',
-          store_qty: item.store_qty ?? 0,
-          shop_qty: item.shop_qty ?? 0,
-          unit_price: item.unit_price ?? 0,
-          colour: item.colour || '',
-          unit: item.unit || '',
-          notes: item.notes || '',
-        };
-      }
-      return next;
-    });
-  }, [roughItems]);
-
-  const setOverrideField = (id, field, value) => {
-    setSendOverrides(prev => ({ ...prev, [id]: { ...(prev[id] || {}), [field]: value } }));
-  };
-
-  const toggleHighlight = async (itemId) => {
-    const isHighlighted = highlightedIds.has(itemId);
-    try {
-      await base44.entities.RoughMaterialItem.update(itemId, { is_highlighted: !isHighlighted });
-      setHighlightedIds(prev => {
-        const updated = new Set(prev);
-        isHighlighted ? updated.delete(itemId) : updated.add(itemId);
-        return updated;
-      });
-    } catch {
-      toast.error('Failed to update highlight');
-    }
-  };
-
-  // Build the outgoing PO item list: selected items (with overrides) or all items with qty > 0
+  // Build the outgoing PO item list: all items with qty > 0
   const buildItemsToSend = (type) => {
-    const baseItems = selectedItemIds.size > 0
-      ? roughItems.filter(i => selectedItemIds.has(i.id))
-      : roughItems;
-    return baseItems.map(item => {
-      const o = sendOverrides[item.id] || {};
+    return roughItems.map(item => {
       const editsForItem = edits[item.id] || {};
       return {
         ...item,
-        description: o.description ?? item.description,
-        sku: o.sku ?? item.sku,
-        colour: o.colour ?? item.colour,
-        unit: o.unit ?? item.unit,
-        notes: o.notes ?? item.notes,
-        unit_price: parseFloat(o.unit_price) ?? item.unit_price ?? 0,
-        store_qty: parseInt(o.store_qty ?? editsForItem.store_qty ?? item.store_qty ?? 0) || 0,
-        shop_qty: parseInt(o.shop_qty ?? editsForItem.shop_qty ?? item.shop_qty ?? 0) || 0,
+        store_qty: parseInt(editsForItem.store_qty ?? item.store_qty ?? 0) || 0,
+        shop_qty: parseInt(editsForItem.shop_qty ?? item.shop_qty ?? 0) || 0,
       };
     }).filter(i => (type === 'store' ? i.store_qty : i.shop_qty) > 0);
   };
@@ -337,38 +278,6 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId, customerName, 
             <p className="text-center text-sm text-muted-foreground py-6">No items in this rough materials list.</p>
           )}
         </div>
-      )}
-
-      {roughItems.length > 0 && (
-        <Card className="p-4 mt-4">
-          <div className="flex items-center justify-between mb-3">
-            <h4 className="text-sm font-semibold">Select Materials to Send</h4>
-            {selectedItemIds.size > 0 && (
-              <p className="text-xs text-muted-foreground">{selectedItemIds.size} selected</p>
-            )}
-          </div>
-          <div className="space-y-2">
-            {roughItems.map(item => (
-              <SendRoughMaterialRow
-                key={item.id}
-                item={item}
-                selected={selectedItemIds.has(item.id)}
-                highlighted={highlightedIds.has(item.id)}
-                overrides={sendOverrides}
-                onToggle={() => {
-                  setSelectedItemIds(prev => {
-                    const next = new Set(prev);
-                    if (next.has(item.id)) next.delete(item.id);
-                    else next.add(item.id);
-                    return next;
-                  });
-                }}
-                onToggleHighlight={() => toggleHighlight(item.id)}
-                onOverrideChange={(field, value) => setOverrideField(item.id, field, value)}
-              />
-            ))}
-          </div>
-        </Card>
       )}
 
       <SendPODialog
