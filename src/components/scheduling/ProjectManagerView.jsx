@@ -465,6 +465,13 @@ function JobCard({ quote: initialQuote, materialLineItems, quoteReports }) {
         />
       )}
 
+      {showDetail && (
+        <JobDetailDrawer
+          quote={quote}
+          onClose={() => setShowDetail(false)}
+        />
+      )}
+
       {/* Expanded Detail */}
       {expanded && (
         <div className="border-t px-4 py-3 bg-muted/20 space-y-3">
