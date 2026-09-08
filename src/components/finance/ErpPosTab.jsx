@@ -153,13 +153,30 @@ export default function ErpPosTab() {
     return { totalLeads, totalQuotes, soldQuotes: soldQuotes.length, totalRevenue, avgDealSize, convertedLeads, conversionRate, pipelineCoverage, agingQuotes, avgCycleTimeDays };
   }, [filteredLeads, filteredQuotes, soldQuotes]);
 
+  const reportByQuote = useMemo(() => {
+    const m = {};
+    reports.forEach(r => { if (r.quote_id) m[r.quote_id] = r; });
+    return m;
+  }, [reports]);
+
+  // POS = 1st & 2nd payments collected; ERP = final/3rd payment received.
   const posErp = useMemo(() => {
-    const sold = filteredQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').length;
-    const notSold = filteredQuotes.length - sold;
-    const paidFull = filteredQuotes.filter(q => q.status === 'Sold Paid in Full').length;
-    const pending = sold - paidFull;
-    return { sold, notSold, paidFull, pending };
-  }, [filteredQuotes]);
+    const soldQ = filteredQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
+    const notSold = filteredQuotes.length - soldQ.length;
+    let posComplete = 0, posPartial = 0, posNone = 0, erpPaidFull = 0, erpPending = 0;
+    soldQ.forEach(q => {
+      const r = reportByQuote[q.id];
+      const p1 = !!r?.payment_1_verified;
+      const p2 = !!r?.payment_2_verified;
+      const p3 = !!r?.payment_3_verified || q.status === 'Sold Paid in Full';
+      if (p1 && p2) posComplete++;
+      else if (p1 || p2) posPartial++;
+      else posNone++;
+      if (p3) erpPaidFull++;
+      else erpPending++;
+    });
+    return { sold: soldQ.length, notSold, posComplete, posPartial, posNone, erpPaidFull, erpPending };
+  }, [filteredQuotes, reportByQuote]);
 
   const storeStats = useMemo(() => {
     const map = {};
@@ -294,9 +311,9 @@ export default function ErpPosTab() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <Card className="p-5">
           <h3 className="font-semibold text-sm mb-4 flex items-center gap-2"><TrendingUp className="w-4 h-4 text-blue-600" /> POS Sales Status</h3>
-          <p className="text-xs text-muted-foreground -mt-2 mb-3">Quote-based: did the sale happen?</p>
+          <p className="text-xs text-muted-foreground -mt-2 mb-3">Payments 1 & 2 collected (POS stage)</p>
           <div className="space-y-3">
-            {[['Sold', posErp.sold, 'bg-emerald-500'], ['Not Sold', posErp.notSold, 'bg-slate-300']].map(([label, count, bar]) => (
+            {[['POS Complete (P1+P2)', posErp.posComplete, 'bg-emerald-500'], ['Partial (P1 or P2)', posErp.posPartial, 'bg-amber-400'], ['No Payments', posErp.posNone, 'bg-slate-300']].map(([label, count, bar]) => (
               <div key={label}>
                 <div className="flex justify-between text-xs mb-1"><span className="text-muted-foreground">{label}</span><span className="font-semibold">{count} ({pct(count)}%)</span></div>
                 <div className="h-2 bg-muted rounded-full overflow-hidden"><div className={`h-full rounded-full ${bar}`} style={{ width: `${pct(count)}%` }} /></div>
@@ -306,9 +323,9 @@ export default function ErpPosTab() {
         </Card>
         <Card className="p-5">
           <h3 className="font-semibold text-sm mb-4 flex items-center gap-2"><DollarSign className="w-4 h-4 text-emerald-600" /> ERP Payment Status</h3>
-          <p className="text-xs text-muted-foreground -mt-2 mb-3">Quote-based: has it been collected?</p>
+          <p className="text-xs text-muted-foreground -mt-2 mb-3">Final/3rd payment received → ERP</p>
           <div className="space-y-3">
-            {[['Paid in Full', posErp.paidFull, 'bg-emerald-500'], ['Payment Pending', posErp.pending, 'bg-amber-400'], ['Not Sold', posErp.notSold, 'bg-slate-300']].map(([label, count, bar]) => (
+            {[['ERP — Paid in Full', posErp.erpPaidFull, 'bg-emerald-500'], ['Awaiting Final Payment', posErp.erpPending, 'bg-amber-400'], ['Not Sold', posErp.notSold, 'bg-slate-300']].map(([label, count, bar]) => (
               <div key={label}>
                 <div className="flex justify-between text-xs mb-1"><span className="text-muted-foreground">{label}</span><span className="font-semibold">{count} ({pct(count)}%)</span></div>
                 <div className="h-2 bg-muted rounded-full overflow-hidden"><div className={`h-full rounded-full ${bar}`} style={{ width: `${pct(count)}%` }} /></div>
