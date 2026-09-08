@@ -399,6 +399,28 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
             </Section>
           ) : null}
 
+          {/* Assigned Contractors */}
+          {contractorList.length > 0 && (
+            <Section title={`Assigned Contractors (${contractorList.length})`} icon={HardHat} defaultOpen={true}>
+              <div className="space-y-2">
+                {contractorList.map((c, idx) => (
+                  <div key={idx} className="flex items-start gap-2 text-xs py-1.5 border-b last:border-0">
+                    <div className="w-7 h-7 rounded-full bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
+                      <User className="w-3.5 h-3.5" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-medium text-teal-700">{c.name}</p>
+                      {c.trade && <p className="text-muted-foreground">{c.trade}</p>}
+                      {c.items.length > 0 && (
+                        <p className="text-muted-foreground/70 mt-0.5">{c.items.length} line item{c.items.length > 1 ? 's' : ''}</p>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Section>
+          )}
+
           {/* Financials — hidden from data_admin and consultants */}
           {user?.role !== 'data_admin' && user?.role !== 'user' && (
           <Section title="Financials" icon={DollarSign} defaultOpen={false}>
