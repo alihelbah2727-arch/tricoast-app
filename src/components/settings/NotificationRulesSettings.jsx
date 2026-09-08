@@ -33,6 +33,7 @@ import { cn } from '@/lib/utils';
 const ALL_ROLES = [
   { value: 'admin', label: 'Admin' },
   { value: 'finance', label: 'Finance' },
+  { value: 'contract_admin', label: 'Contract Admin' },
   { value: 'scheduling', label: 'Scheduling' },
   { value: 'sales_manager', label: 'Sales Manager' },
   { value: 'user', label: 'Sales Rep' },
@@ -125,7 +126,7 @@ const DEFAULT_RULES = [
     notification_key: 'quote_sold',
     label: 'Quote Sold',
     description: 'Sent when a quote status changes to Sold.',
-    enabled_roles: ['scheduling', 'finance', 'sales_manager'],
+    enabled_roles: ['scheduling', 'finance', 'contract_admin', 'sales_manager'],
     enabled: true,
   },
   {
@@ -160,7 +161,7 @@ const DEFAULT_RULES = [
     notification_key: 'payment_milestone',
     label: 'Payment Milestone',
     description: 'Sent when a payment milestone is recorded.',
-    enabled_roles: ['finance', 'admin'],
+    enabled_roles: ['finance', 'contract_admin', 'admin'],
     enabled: true,
   },
   {
@@ -174,7 +175,7 @@ const DEFAULT_RULES = [
     notification_key: 'documentation_flagged',
     label: 'Documentation Flagged',
     description: 'Sent when a quote\'s documentation is flagged for review.',
-    enabled_roles: ['admin', 'finance'],
+    enabled_roles: ['admin', 'finance', 'contract_admin'],
     enabled: true,
   },
   {
@@ -195,7 +196,7 @@ const DEFAULT_RULES = [
     notification_key: 'trade_scheduled',
     label: 'Trade Scheduled',
     description: 'Sent when a trade start date is set for a sold job.',
-    enabled_roles: ['admin', 'scheduling', 'finance'],
+    enabled_roles: ['admin', 'scheduling', 'finance', 'contract_admin'],
     enabled: true,
   },
   {
@@ -335,7 +336,7 @@ const DEFAULT_RULES = [
     notification_key: 'job_start_date',
     label: 'Job Start Date Set',
     description: 'Sent when a start date is set on a sold job.',
-    enabled_roles: ['po_orderer'],
+    enabled_roles: ['po_orderer', 'finance', 'contract_admin'],
     enabled: true,
   },
   {

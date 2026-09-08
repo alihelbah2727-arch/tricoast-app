@@ -38,7 +38,7 @@ export default async function(req) {
     // notifyTradeScheduled "Labour" flow from the scope-panel scheduling dialog)
     // so they can verify the 2nd payment. This covers the scheduling-grid column
     // path, which previously only alerted purchasing.
-    const financeUsers = await base44.asServiceRole.entities.User.filter({ role: { $in: ['admin', 'finance'] } });
+    const financeUsers = await base44.asServiceRole.entities.User.filter({ role: { $in: ['admin', 'finance', 'contract_admin'] } });
     const financeRecipients = financeUsers.filter(
       (u, i, arr) => arr.findIndex(x => x.email === u.email) === i
     );

@@ -21,7 +21,7 @@ Deno.serve(async (req) => {
 
     // Get all admin users
     const allUsers = await base44.asServiceRole.entities.User.list();
-    const adminUsers = allUsers.filter(u => u.role === 'sales_manager' || u.role === 'finance');
+    const adminUsers = allUsers.filter(u => u.role === 'sales_manager' || u.role === 'finance' || u.role === 'contract_admin');
     const eligibleAdminUsers = await filterRecipientsByNotificationRule(base44, 'documentation_flagged', adminUsers);
 
     const quoteLabel = `${quote.quote_number} – ${quote.customer_name}`;

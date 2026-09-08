@@ -84,7 +84,7 @@ Deno.serve(async (req) => {
     const rule = rules[0];
     // Default roles if no rule saved yet
     const enabledRoles = (rule && rule.enabled !== false)
-      ? (rule.enabled_roles || ['scheduling', 'finance', 'sales_manager', 'admin'])
+      ? (rule.enabled_roles || ['scheduling', 'finance', 'contract_admin', 'sales_manager', 'admin'])
       : [];
 
     const allUsers = await base44.asServiceRole.entities.User.list();
@@ -100,6 +100,7 @@ Deno.serve(async (req) => {
     }
     const schedulingUsers = allUsers.filter(u => u.role === 'scheduling' && enabledRoles.includes('scheduling'));
     const financeUsers = allUsers.filter(u => u.role === 'finance' && enabledRoles.includes('finance'));
+    const contractAdminUsers = allUsers.filter(u => u.role === 'contract_admin' && enabledRoles.includes('contract_admin'));
     const salesManagerUsers = allUsers.filter((u: any) => {
       if (u.role !== 'sales_manager' || !enabledRoles.includes('sales_manager')) return false;
       if (!targetRegion) return true;
@@ -113,6 +114,7 @@ Deno.serve(async (req) => {
 
     const schedulingEmails = schedulingUsers.map(u => u.email).filter(Boolean);
     const financeEmails = financeUsers.map(u => u.email).filter(Boolean);
+    const contractAdminEmails = contractAdminUsers.map(u => u.email).filter(Boolean);
     const salesManagerEmails = salesManagerUsers.map(u => u.email).filter(Boolean);
     const adminEmails = adminUsers.map(u => u.email).filter(Boolean);
 
@@ -295,11 +297,11 @@ Deno.serve(async (req) => {
       }
     }
 
-    // 3. Email to Finance Team
-    if (financeEmails.length > 0) {
+    // 3. Email to Finance Team (and contract admins)
+    if (financeEmails.length > 0 || contractAdminEmails.length > 0) {
       try {
         await sendResendEmail(
-          financeEmails,
+          [...financeEmails, ...contractAdminEmails],
           `SOLD QUOTE FOR PROCESSING: ${quoteNumber} - ${customerName}`,
           `<html>
             <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
