@@ -17,7 +17,7 @@ export default function PaymentAlerts() {
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  const isAllowed = user?.role === 'admin' || user?.role === 'scheduling' || user?.role === 'po_orderer' || user?.role === 'finance';
+  const isAllowed = user?.role === 'admin' || user?.role === 'scheduling' || user?.role === 'po_orderer' || user?.role === 'finance' || user?.role === 'contract_admin';
 
   const { data: notifications = [], isLoading } = useQuery({
     queryKey: ['paymentAlerts'],

@@ -99,6 +99,8 @@ export default function Dashboard() {
   const [endDate, setEndDate] = useState('');
   const isAdmin = user?.role === 'admin';
   const isFinance = user?.role === 'finance';
+    const isContractAdmin = user?.role === 'contract_admin';
+    const isFinanceLike = isFinance || isContractAdmin;
   const isSalesManager = user?.role === 'sales_manager';
   const isEstimator = user?.role === 'scheduling';
   const isDataAdmin = user?.role === 'data_admin';
@@ -113,7 +115,7 @@ export default function Dashboard() {
   const { data: soldQuotes = [] } = useQuery({
     queryKey: ['kpi-sold-quotes'],
     queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] }, is_active: true }, '-quote_date', 500),
-    enabled: !!user && (isAdmin || isSalesManager || isFinance || isDataAdmin || isEstimator),
+    enabled: !!user && (isAdmin || isSalesManager || isFinanceLike || isDataAdmin || isEstimator),
     staleTime: 120000,
   });
 
@@ -152,14 +154,14 @@ export default function Dashboard() {
   const { data: recentSold = [] } = useQuery({
     queryKey: ['kpi-recent-sold', thirtyDaysAgo],
     queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] }, is_active: true, quote_date: { $gte: thirtyDaysAgo } }, '-quote_date', 200),
-    enabled: !!user && (isAdmin || isSalesManager || isFinance || isDataAdmin || isEstimator),
+    enabled: !!user && (isAdmin || isSalesManager || isFinanceLike || isDataAdmin || isEstimator),
     staleTime: 120000,
   });
 
   const { data: pendingQuotes = [] } = useQuery({
     queryKey: ['kpi-pending-quotes'],
     queryFn: () => base44.entities.Quote.filter({ status: { $in: ['New', 'Pending', 'Sent'] }, is_active: true }, '-created_date', 200),
-    enabled: !!user && (isAdmin || isSalesManager || isFinance || isDataAdmin),
+    enabled: !!user && (isAdmin || isSalesManager || isFinanceLike || isDataAdmin),
     staleTime: 120000,
   });
 
@@ -176,7 +178,7 @@ export default function Dashboard() {
   const { data: materialOrders = [] } = useQuery({
     queryKey: ['material-orders-home-kpi'],
     queryFn: () => base44.entities.MaterialOrder.list('-created_date', 500),
-    enabled: !!user && (isAdmin || isFinance || isDataAdmin || isSalesManager || isEstimator || isPoOrderer),
+    enabled: !!user && (isAdmin || isFinanceLike || isDataAdmin || isSalesManager || isEstimator || isPoOrderer),
     staleTime: 120000,
   });
 
@@ -207,14 +209,14 @@ export default function Dashboard() {
   const { data: quoteReports = [] } = useQuery({
     queryKey: ['kpi-quote-reports'],
     queryFn: () => base44.entities.QuoteReport.list('-created_date', 1000),
-    enabled: !!user && (isAdmin || isSalesManager || isEstimator || isFinance || isDataAdmin || isSalesRep),
+    enabled: !!user && (isAdmin || isSalesManager || isEstimator || isFinanceLike || isDataAdmin || isSalesRep),
     staleTime: 120000,
   });
 
   const { data: onlineMaterialItems = [] } = useQuery({
     queryKey: ['kpi-online-material-items'],
     queryFn: () => base44.entities.MaterialLineItem.filter({ source: 'Online', eta: { $exists: true } }, '-created_date', 2000),
-    enabled: !!user && (isAdmin || isSalesManager || isEstimator || isFinance || isDataAdmin),
+    enabled: !!user && (isAdmin || isSalesManager || isEstimator || isFinanceLike || isDataAdmin),
     staleTime: 120000,
   });
 
@@ -407,7 +409,7 @@ export default function Dashboard() {
     const today = new Date().toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric' });
     const lines = [`Date: ${today}`, `Role: ${roleLabel}`, ''];
 
-    if (isFinance) {
+    if (isFinanceLike) {
       const reports = Array.isArray(quoteReports) ? quoteReports : [];
       let outstanding = 0, collected = 0;
       reports.forEach(r => {
@@ -459,7 +461,7 @@ export default function Dashboard() {
       if (isAdmin) lines.push(`- Contractor compliance: ${complianceRate !== null ? complianceRate+'%' : 'N/A'}`);
     }
     return lines.join('\n');
-  }, [user, isFinance, isPoOrderer, isSalesRep, isAdmin, isSalesManager, isDataAdmin, soldQuotes, quoteReports, materialOrders,
+  }, [user, isFinanceLike, isPoOrderer, isSalesRep, isAdmin, isSalesManager, isDataAdmin, soldQuotes, quoteReports, materialOrders,
     incompletePOs, pendingPOApprovals, orderedPOs, poTotalValue, purchaseOrdersInDate, repFilteredSold, repSoldRevenue,
     repCommission, repActiveLeads, repLeads, repPendingApprovals, repViewsCount, repAvgCycleTimeDays, pipelineValue,
     managerRegions, managerRegionsString, filteredSold, totalRevenue, openPipeline, openPipelineValue, projectedRevenue, kpis, conversionRate,
@@ -489,7 +491,7 @@ export default function Dashboard() {
     <div className="space-y-8">
       <DashboardHero
         user={user}
-        showFilter={isAdmin || isSalesManager || isFinance || isDataAdmin || isSalesRep || isPoOrderer}
+        showFilter={isAdmin || isSalesManager || isFinanceLike || isDataAdmin || isSalesRep || isPoOrderer}
         dateRange={dateRange}
         setDateRange={setDateRange}
         startDate={startDate}
@@ -611,7 +613,7 @@ export default function Dashboard() {
       )}
 
       {/* Finance KPIs */}
-      {isFinance && !isAdmin && (
+      {isFinanceLike && !isAdmin && (
         <FinanceAtAGlance
           soldQuotes={soldQuotes}
           quoteReports={quoteReports}
@@ -809,7 +811,7 @@ export default function Dashboard() {
   <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">Quick Access</h2>
 </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {(isAdmin || isSalesManager || isFinance || isEstimator || isDataAdmin || isPoOrderer) && (
+          {(isAdmin || isSalesManager || isFinanceLike || isEstimator || isDataAdmin || isPoOrderer) && (
             <QuickLinkCard label="All Quotes" description="Full quotes table & search" icon={FileText} to="/quotes" color="bg-blue-100 text-blue-700" />
           )}
           {(isAdmin || isSalesManager || isDataAdmin) && (
@@ -821,22 +823,22 @@ export default function Dashboard() {
           {(isAdmin || isEstimator) && (
             <QuickLinkCard label="Scheduling Hub" description="Scheduling & job management" icon={CalendarClock} to="/scheduling" color="bg-amber-100 text-amber-700" />
           )}
-          {(isAdmin || isFinance) && (
+          {(isAdmin || isFinanceLike) && (
             <QuickLinkCard label="Finance Hub" description="Payments, commissions, reporting" icon={DollarSign} to="/finance" color="bg-purple-100 text-purple-700" />
           )}
-          {isFinance && (
+          {isFinanceLike && (
             <QuickLinkCard label="Payment Summary" description="Track all payment milestones" icon={DollarSign} to="/payment-summary" color="bg-emerald-100 text-emerald-700" />
           )}
-          {isFinance && (
+          {isFinanceLike && (
             <QuickLinkCard label="Subcontractor Payments" description="Manage contractor payouts" icon={HardHat} to="/subcontractor-payments" color="bg-amber-100 text-amber-700" />
           )}
-          {isFinance && (
+          {isFinanceLike && (
             <QuickLinkCard label="Invoice Reconciliation" description="Match POs to invoices" icon={FileText} to="/invoice-reconciliation" color="bg-blue-100 text-blue-700" />
           )}
-          {isFinance && (
+          {isFinanceLike && (
             <QuickLinkCard label="Payment Holds" description="Non-compliant contractors" icon={ShieldAlert} to="/payment-holds" color="bg-rose-100 text-rose-700" />
           )}
-          {isFinance && (
+          {isFinanceLike && (
             <QuickLinkCard label="Signed Contracts" description="View all signed contracts" icon={FileSignature} to="/signed-contracts" color="bg-teal-100 text-teal-600" />
           )}
           {isAdmin && (
@@ -881,7 +883,7 @@ export default function Dashboard() {
           {isSalesManager && (
             <QuickLinkCard label="Manager Analytics" description="Sales trends, margins & store KPIs" icon={BarChart2} to="/sales-manager" color="bg-purple-100 text-purple-700" />
           )}
-          {(isAdmin || isSalesManager || isEstimator || isDataAdmin || isFinance) && (
+          {(isAdmin || isSalesManager || isEstimator || isDataAdmin || isFinanceLike) && (
             <QuickLinkCard label="Materials Advisor" description="AI rough materials assistant" icon={Hammer} to="/rough-materials-advisor" color="bg-amber-100 text-amber-700" />
           )}
           {isSalesRep && (
@@ -906,7 +908,7 @@ export default function Dashboard() {
       </section>
 
       {/* Sold Jobs Progress — admin/manager roles see all; sales rep sees only their own */}
-      {(isAdmin || isSalesManager || isEstimator || isFinance || isDataAdmin) && soldQuotes.length > 0 && (
+      {(isAdmin || isSalesManager || isEstimator || isFinanceLike || isDataAdmin) && soldQuotes.length > 0 && (
         <SoldJobsProgress soldQuotes={regionFilter(soldQuotes)} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} materialsArrivedByQuote={materialsArrivedByQuote} />
       )}
       {/* Job Progress — consultants see only their own sold jobs */}

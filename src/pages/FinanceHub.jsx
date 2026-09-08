@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '@/lib/AuthContext';
 import FinanceSmartSummary from '@/components/finance/FinanceSmartSummary';
 import FinancePulseMetrics from '@/components/finance/FinancePulseMetrics';
 import FinanceActionsActivity from '@/components/finance/FinanceActionsActivity';
@@ -563,6 +564,8 @@ function ComplianceTab({ nonCompliantCount }) {
 
 function ReportsTab() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isContractAdmin = user?.role === 'contract_admin';
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -570,9 +573,11 @@ function ReportsTab() {
           <h2 className="text-lg font-semibold">Financial Reports</h2>
           <p className="text-sm text-muted-foreground">Analytics and breakdowns</p>
         </div>
-        <Button onClick={() => navigate('/reporting')} variant="outline" size="sm">
-          Open Reports <BarChart2 className="w-3.5 h-3.5 ml-1" />
-        </Button>
+        {!isContractAdmin && (
+          <Button onClick={() => navigate('/reporting')} variant="outline" size="sm">
+            Open Reports <BarChart2 className="w-3.5 h-3.5 ml-1" />
+          </Button>
+        )}
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <QuickActionCard card={QUICK_ACTIONS[5]} />

@@ -42,7 +42,7 @@ export default function FinancialOperations() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const isAdmin = user?.role === 'admin' || user?.role === 'finance';
+  const isAdmin = user?.role === 'admin' || user?.role === 'finance' || user?.role === 'contract_admin';
 
   const [activeTab, setActiveTab] = useState('payments');
 

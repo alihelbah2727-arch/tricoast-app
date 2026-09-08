@@ -18,7 +18,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 export default function SignedContracts({ initialTab = 'signed' }) {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const isAdmin = user?.role === 'admin' || user?.role === 'finance';
+  const isAdmin = user?.role === 'admin' || user?.role === 'finance' || user?.role === 'contract_admin';
   const isSalesRep = user?.role === 'user';
 
   const [activeTab, setActiveTab] = useState(initialTab);

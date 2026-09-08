@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { DollarSign, PackageSearch, FileText, ShieldCheck, BadgeCheck, BarChart2, Clock, AlertTriangle, Percent, Wallet } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
+import { useAuth } from '@/lib/AuthContext';
 
 function StatCard({ label, value, sub, icon: Icon, color, to, onClick }) {
   const strVal = String(value);
@@ -30,6 +31,8 @@ function StatCard({ label, value, sub, icon: Icon, color, to, onClick }) {
 }
 
 export default function FinanceAtAGlance({ soldQuotes, quoteReports, materialOrders, recentSold }) {
+  const { user } = useAuth();
+  const isContractAdmin = user?.role === 'contract_admin';
   const metrics = useMemo(() => {
     // Total sold revenue
     const totalRevenue = soldQuotes.reduce((s, q) => s + (q.total || 0), 0);
@@ -153,7 +156,7 @@ export default function FinanceAtAGlance({ soldQuotes, quoteReports, materialOrd
           sub={`${metrics.soldCount} sold jobs`}
           icon={Percent}
           color="bg-indigo-100 text-indigo-700"
-          to="/reporting"
+          to={isContractAdmin ? undefined : '/reporting'}
         />
         <StatCard
           label="Total PO Value"

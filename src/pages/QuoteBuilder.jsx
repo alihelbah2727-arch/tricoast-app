@@ -82,7 +82,7 @@ export default function QuoteBuilder() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
-  const isAdmin = user?.role === 'admin' || user?.role === 'finance';
+  const isAdmin = user?.role === 'admin' || user?.role === 'finance' || user?.role === 'contract_admin';
   const isEstimator = user?.role === 'scheduling';
   const isSalesRep = user?.role === 'user';
   const isPOOrderer = user?.role === 'po_orderer';
@@ -1338,7 +1338,7 @@ export default function QuoteBuilder() {
                     </DropdownMenuItem>
                   </>
                 )}
-                {(user?.role === 'admin' || user?.role === 'finance') && quote.status !== 'Cancelled' && (
+                {(user?.role === 'admin' || user?.role === 'finance' || user?.role === 'contract_admin') && quote.status !== 'Cancelled' && (
                   <>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={() => setShowCancelDialog(true)} className="gap-2 text-red-600 focus:text-red-600">

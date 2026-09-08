@@ -32,7 +32,7 @@ export default function RoughMaterialsAdvisor() {
   const isDataAdmin = user?.role === 'data_admin';
   const isSalesManager = user?.role === 'sales_manager';
   const isPOOrderer = user?.role === 'po_orderer';
-  const isFinance = user?.role === 'finance';
+  const isFinance = user?.role === 'finance' || user?.role === 'contract_admin';
   const isSalesRep = user?.role === 'user';
 
   const { data: quotes = [] } = useQuery({

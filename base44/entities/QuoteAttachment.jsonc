@@ -101,7 +101,8 @@
                 "scheduling",
                 "project_manager",
                 "po_orderer",
-                "finance"
+                "finance",
+                "contract_admin"
               ]
             }
           }

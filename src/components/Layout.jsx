@@ -75,6 +75,7 @@ export default function Layout() {
   const [isFinance, setIsFinance] = useState(false);
   const [isProjectManager, setIsProjectManager] = useState(false);
   const [isDataAdmin, setIsDataAdmin] = useState(false);
+  const [isContractAdmin, setIsContractAdmin] = useState(false);
   const [userEmail, setUserEmail] = useState('');
   const dropdownRefs = useRef({});
   const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
@@ -111,6 +112,7 @@ export default function Layout() {
       setIsFinance(u?.role === 'finance');
       setIsProjectManager(u?.role === 'project_manager');
       setIsDataAdmin(u?.role === 'data_admin');
+      setIsContractAdmin(u?.role === 'contract_admin');
       setUserEmail(u?.email || '');
       if (u && !u.first_sign_in_date) {
         base44.functions.invoke('recordFirstSignIn', {}).catch(() => {});
@@ -128,7 +130,7 @@ export default function Layout() {
     return () => document.removeEventListener('click', handler);
   }, []);
 
-  const isUser = !isAdmin && !isScheduling && !isPOOrderer && !isContractor && !isSubcontractor && !isFinance && !isProjectManager && !isDataAdmin;
+  const isUser = !isAdmin && !isScheduling && !isPOOrderer && !isContractor && !isSubcontractor && !isFinance && !isProjectManager && !isDataAdmin && !isContractAdmin;
   const isConsultant = isUser && !isSalesManager;
 
   const filterItem = (item) => {
@@ -143,10 +145,10 @@ export default function Layout() {
     if (item.hideFromAdmin && isAdmin) return false;
     if (item.hideFromContractor && (isContractor || isSubcontractor)) return false;
     if (item.adminOrDataAdmin && !isAdmin && !isDataAdmin) return false;
-    if (item.adminOrDataAdminOrFinance && !isAdmin && !isDataAdmin && !isFinance) return false;
+    if (item.adminOrDataAdminOrFinance && !isAdmin && !isDataAdmin && !isFinance && !isContractAdmin) return false;
     if (item.contractorOnly && !isContractor && !isSubcontractor) return false;
     if (item.schedulingOrAdmin && !isScheduling && !isAdmin) return false;
-    if (item.schedulingOrPOOrAdmin && !isScheduling && !isPOOrderer && !isAdmin && !isFinance && !isDataAdmin) return false;
+    if (item.schedulingOrPOOrAdmin && !isScheduling && !isPOOrderer && !isAdmin && !isFinance && !isDataAdmin && !isContractAdmin) return false;
     if (item.adminOrSalesManager && !isAdmin && !isSalesManager) return false;
     if (item.hideFromSalesRep && isUser) return false;
     if (item.hideFromNonSalesAndAdmin && !isUser && !isAdmin && !isSalesManager) return false;
@@ -156,6 +158,7 @@ export default function Layout() {
     if (isContractor && item.path && !['/', '/contractor-dashboard', '/messages', '/profile', '/support'].includes(item.path)) return false;
     if (isSubcontractor && item.path && !['/', '/contractor-dashboard', '/messages', '/profile', '/support'].includes(item.path)) return false;
     if (isFinance && item.path && !['/', '/messages', '/finance', '/contractor-report', '/subcontractors', '/vendors', '/operations', '/profile', '/reporting', '/support', '/payment-summary', '/payment-alerts', '/payment-holds', '/signed-contracts', '/overdue-payments', '/subcontractor-payments', '/invoice-reconciliation', '/receipts', '/po-tracking', '/email-logs', '/system-docs', '/hr'].includes(item.path)) return false;
+    if (isContractAdmin && item.path && !['/', '/messages', '/finance', '/contractor-report', '/subcontractors', '/vendors', '/operations', '/profile', '/support', '/payment-summary', '/payment-alerts', '/payment-holds', '/signed-contracts', '/overdue-payments', '/subcontractor-payments', '/invoice-reconciliation', '/receipts', '/po-tracking', '/email-logs', '/system-docs', '/hr'].includes(item.path)) return false;
     if (isDataAdmin && item.path && !['/subcontractors', '/vendors', '/leads', '/customers', '/hr', '/profile', '/operations', '/support', '/rough-materials-advisor', '/quote-engagement', '/scheduling', '/lead-automation', '/messages', '/'].includes(item.path)) return false;
     if (isSalesManager && item.path && !['/sales', '/leads', '/customers', '/quotes', '/quote-engagement', '/sales-reps', '/sales-manager', '/approvals', '/profile', '/support', '/email-logs', '/messages', '/master-calendar', '/'].includes(item.path)) return false;
     if (isUser && !isSalesManager && !isContractor && !isSubcontractor && item.path && !['/', '/sales', '/leads', '/customers', '/quotes', '/messages', '/profile', '/support', '/email-logs'].includes(item.path)) return false;
@@ -167,7 +170,7 @@ export default function Layout() {
       if (group.adminOnly && !isAdmin) return false;
       if (group.adminOrDataAdmin && !isAdmin && !isDataAdmin) return false;
       if (group.adminOrDataAdminOrFinance && !isAdmin && !isDataAdmin && !isFinance) return false;
-      if (group.adminOrFinance && !isAdmin && !isFinance) return false;
+      if (group.adminOrFinance && !isAdmin && !isFinance && !isContractAdmin) return false;
       if (group.adminOrSalesManager && !isAdmin && !isSalesManager) return false;
       if (group.hideFromSalesRep && isUser) return false;
       if (group.type === 'dropdown') return group.items.filter(filterItem).length > 0;

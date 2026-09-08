@@ -26,7 +26,7 @@ export default function POPendingApprovals({ filter = 'All' }) {
   const resolveName = useResolveUserName();
   const [reviewPO, setReviewPO] = useState(null);
   const [actionState, setActionState] = useState({}); // { [poId]: { saving, showNotes, notes } }
-  const isAdminOrFinance = user?.role === 'admin' || user?.role === 'finance';
+  const isAdminOrFinance = user?.role === 'admin' || user?.role === 'finance' || user?.role === 'contract_admin';
 
   const { data: pendingPOs = [], isLoading } = useQuery({
     queryKey: ['po-pending-approvals', filter],

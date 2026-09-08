@@ -8,7 +8,7 @@ export default function LeadsByRenoTypeChart() {
   const [currentUser, setCurrentUser] = useState(null);
   useEffect(() => { base44.auth.me().then(setCurrentUser); }, []);
 
-  const isAdmin = currentUser?.role === 'admin' || currentUser?.role === 'sales_manager' || currentUser?.role === 'finance';
+  const isAdmin = currentUser?.role === 'admin' || currentUser?.role === 'sales_manager' || currentUser?.role === 'finance' || currentUser?.role === 'contract_admin';
 
   const { data: leads = [], isLoading } = useQuery({
     queryKey: ['leads-chart', currentUser?.email],

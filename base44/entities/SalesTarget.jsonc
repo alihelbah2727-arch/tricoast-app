@@ -47,7 +47,8 @@
               "$in": [
                 "admin",
                 "sales_manager",
-                "finance"
+                "finance",
+                "contract_admin"
               ]
             }
           }

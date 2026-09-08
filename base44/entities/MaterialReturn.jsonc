@@ -100,7 +100,12 @@
         },
         {
           "user_condition": {
-            "role": "finance"
+            "role": {
+              "$in": [
+                "finance",
+                "contract_admin"
+              ]
+            }
           }
         }
       ]
@@ -119,7 +124,12 @@
         },
         {
           "user_condition": {
-            "role": "finance"
+            "role": {
+              "$in": [
+                "finance",
+                "contract_admin"
+              ]
+            }
           }
         },
         {
@@ -138,7 +148,12 @@
         },
         {
           "user_condition": {
-            "role": "finance"
+            "role": {
+              "$in": [
+                "finance",
+                "contract_admin"
+              ]
+            }
           }
         }
       ]

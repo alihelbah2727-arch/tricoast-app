@@ -65,7 +65,7 @@ export default function QuotesDashboard() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
-  const isFinance = user?.role === 'finance';
+  const isFinance = user?.role === 'finance' || user?.role === 'contract_admin';
   const isSalesManager = user?.role === 'sales_manager';
   const isEstimator = user?.role === 'scheduling';
   const isSalesRep = user?.role === 'user';

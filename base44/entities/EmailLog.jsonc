@@ -68,7 +68,7 @@
     },
     "pdf_url": {
       "type": "string",
-      "description": "URL of the PDF that was actually attached/sent to the customer \u2014 snapshot at time of sending"
+      "description": "URL of the PDF that was actually attached/sent to the customer — snapshot at time of sending"
     },
     "reply_from": {
       "type": "string",
@@ -129,7 +129,12 @@
         },
         {
           "user_condition": {
-            "role": "finance"
+            "role": {
+              "$in": [
+                "finance",
+                "contract_admin"
+              ]
+            }
           }
         },
         {

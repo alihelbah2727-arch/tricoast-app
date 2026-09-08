@@ -170,7 +170,8 @@
               "$in": [
                 "admin",
                 "sales_manager",
-                "finance"
+                "finance",
+                "contract_admin"
               ]
             }
           }
@@ -182,7 +183,8 @@
         "role": {
           "$in": [
             "admin",
-            "finance"
+            "finance",
+            "contract_admin"
           ]
         }
       }

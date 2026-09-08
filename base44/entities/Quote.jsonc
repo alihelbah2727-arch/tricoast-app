@@ -28,7 +28,12 @@
         },
         {
           "user_condition": {
-            "role": "finance"
+            "role": {
+              "$in": [
+                "finance",
+                "contract_admin"
+              ]
+            }
           }
         },
         {
@@ -83,7 +88,12 @@
         },
         {
           "user_condition": {
-            "role": "finance"
+            "role": {
+              "$in": [
+                "finance",
+                "contract_admin"
+              ]
+            }
           }
         },
         {
@@ -253,7 +263,7 @@
     "last_sent_at": {
       "type": "string",
       "format": "date-time",
-      "description": "Timestamp of the most recent quote or contract send \u2014 drives Sent-tab sorting"
+      "description": "Timestamp of the most recent quote or contract send — drives Sent-tab sorting"
     },
     "customer_delivery_date": {
       "type": "string",
@@ -546,7 +556,7 @@
     "contractor_acceptance_verified": {
       "type": "boolean",
       "default": false,
-      "description": "Scheduling team has confirmed that contractor acceptance has been verified \u2014 required before scheduling when within 2 weeks of job start"
+      "description": "Scheduling team has confirmed that contractor acceptance has been verified — required before scheduling when within 2 weeks of job start"
     },
     "contractor_acceptance_verified_at": {
       "type": "string",

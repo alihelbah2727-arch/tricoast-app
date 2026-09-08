@@ -389,12 +389,12 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
         const label = responsible ? `${responsible} — needs trade scheduling` : 'Needs trade scheduling';
         items.push({ id: `sched-${q.id}`, type: 'info', quote: q, message: label, icon: CalendarDays, actionType: 'go_scheduling', actionLabel: 'Schedule', actionIcon: CalendarDays });
       }
-      if (q.status === 'Sold' && (role === 'admin' || role === 'finance')) {
+      if (q.status === 'Sold' && (role === 'admin' || role === 'finance' || role === 'contract_admin')) {
         const responsible = nameList(['finance']);
         const label = responsible ? `${responsible} — verify payment 1` : 'Finance — verify payment 1';
         items.push({ id: `pay-${q.id}`, type: 'warning', quote: q, message: label, icon: DollarSign, actionType: 'go_payment_summary', actionLabel: 'Payment Summary', actionIcon: ExternalLink });
       }
-      if (q.documentation_status === 'flagged' && (role === 'admin' || role === 'finance')) {
+      if (q.documentation_status === 'flagged' && (role === 'admin' || role === 'finance' || role === 'contract_admin')) {
         const responsible = nameList(['finance']);
         const label = responsible ? `${responsible} — documentation flagged, commission blocked` : 'Documentation flagged — commission blocked';
         items.push({ id: `doc-${q.id}`, type: 'alert', quote: q, message: label, icon: AlertTriangle, actionType: 'go_reporting', actionLabel: 'View Report', actionIcon: ExternalLink });

@@ -39,7 +39,7 @@ export default function DashboardDailyBriefing() {
   const isAdmin = user?.role === 'admin';
   const isDataAdmin = user?.role === 'data_admin';
   const isSalesManager = user?.role === 'sales_manager';
-  const isFinance = user?.role === 'finance';
+  const isFinance = user?.role === 'finance' || user?.role === 'contract_admin';
   const isSalesRep = user?.role === 'user';
 
   const { data: quotes = [] } = useQuery({

@@ -7,7 +7,7 @@ import { useAuth } from '@/lib/AuthContext';
 export default function ReportingPanel({ report, setReport, readOnly = false }) {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
-  const isFinance = user?.role === 'finance';
+  const isFinance = user?.role === 'finance' || user?.role === 'contract_admin';
   const canEditCommission = isAdmin || isFinance;
   const set = (field, value) => { if (!readOnly) setReport(prev => ({ ...prev, [field]: value })); };
 

@@ -75,7 +75,7 @@
         "rejected"
       ],
       "default": "not_required",
-      "description": "Approval workflow status \u2014 required for POs >= $5,000"
+      "description": "Approval workflow status — required for POs >= $5,000"
     },
     "approval_requested_by": {
       "type": "string",
@@ -363,7 +363,12 @@
         },
         {
           "user_condition": {
-            "role": "finance"
+            "role": {
+              "$in": [
+                "finance",
+                "contract_admin"
+              ]
+            }
           }
         }
       ]
@@ -393,7 +398,12 @@
         },
         {
           "user_condition": {
-            "role": "finance"
+            "role": {
+              "$in": [
+                "finance",
+                "contract_admin"
+              ]
+            }
           }
         }
       ]

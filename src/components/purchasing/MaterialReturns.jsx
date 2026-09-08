@@ -178,7 +178,7 @@ export default function MaterialReturns() {
   const queryClient = useQueryClient();
   const [showDialog, setShowDialog] = useState(false);
   const [filterStatus, setFilterStatus] = useState('All');
-  const isFinance = user?.role === 'finance' || user?.role === 'admin';
+  const isFinance = user?.role === 'finance' || user?.role === 'admin' || user?.role === 'contract_admin';
 
   const { data: returns = [], isLoading } = useQuery({
     queryKey: ['materialReturns'],

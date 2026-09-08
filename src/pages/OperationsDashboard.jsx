@@ -43,7 +43,7 @@ export default function OperationsDashboard() {
   const isAdmin = user?.role === 'admin';
   const isScheduling = user?.role === 'scheduling';
   const isPOOrderer = user?.role === 'po_orderer';
-  const isFinance = user?.role === 'finance';
+  const isFinance = user?.role === 'finance' || user?.role === 'contract_admin';
   const isDataAdmin = user?.role === 'data_admin';
 
   const showScheduling = isAdmin || isScheduling || isFinance || isDataAdmin;

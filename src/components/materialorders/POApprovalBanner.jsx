@@ -19,7 +19,7 @@ export default function POApprovalBanner({ po, totalAmount, onUpdate, alwaysRequ
   const [saving, setSaving] = useState(false);
   const [showNotes, setShowNotes] = useState(false);
 
-  const isAdminOrFinance = user?.role === 'admin' || user?.role === 'finance';
+  const isAdminOrFinance = user?.role === 'admin' || user?.role === 'finance' || user?.role === 'contract_admin';
   const approvalStatus = po?.approval_status || 'not_required';
   const effectiveTotal = totalAmount ?? po?.total_amount ?? 0;
   const needsApproval = alwaysRequire || effectiveTotal >= APPROVAL_THRESHOLD;
