@@ -64,15 +64,33 @@
           "created_by_id": "{{user.id}}"
         },
         {
+
           "user_condition": {
-            "role": {
-              "$in": [
-                "admin",
-                "finance",
-                "contract_admin"
-              ]
-            }
+
+            "role": "admin"
+
           }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "finance"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "contract_admin"
+
+          }
+
         }
       ]
     },
@@ -82,15 +100,33 @@
           "created_by_id": "{{user.id}}"
         },
         {
+
           "user_condition": {
-            "role": {
-              "$in": [
-                "admin",
-                "finance",
-                "contract_admin"
-              ]
-            }
+
+            "role": "admin"
+
           }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "finance"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "contract_admin"
+
+          }
+
         }
       ]
     },

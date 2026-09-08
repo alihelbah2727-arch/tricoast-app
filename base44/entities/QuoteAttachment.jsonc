@@ -93,19 +93,73 @@
           }
         },
         {
+
           "user_condition": {
-            "role": {
-              "$in": [
-                "admin",
-                "sales_manager",
-                "scheduling",
-                "project_manager",
-                "po_orderer",
-                "finance",
-                "contract_admin"
-              ]
-            }
+
+            "role": "admin"
+
           }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "sales_manager"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "scheduling"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "project_manager"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "po_orderer"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "finance"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "contract_admin"
+
+          }
+
         }
       ]
     },
@@ -120,14 +174,23 @@
           }
         },
         {
+
           "user_condition": {
-            "role": {
-              "$in": [
-                "admin",
-                "sales_manager"
-              ]
-            }
+
+            "role": "admin"
+
           }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "sales_manager"
+
+          }
+
         }
       ]
     },
@@ -142,14 +205,23 @@
           }
         },
         {
+
           "user_condition": {
-            "role": {
-              "$in": [
-                "admin",
-                "sales_manager"
-              ]
-            }
+
+            "role": "admin"
+
           }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "sales_manager"
+
+          }
+
         }
       ]
     }

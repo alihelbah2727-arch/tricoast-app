@@ -90,15 +90,33 @@
           "data.customer_name": "{{user.full_name}}"
         },
         {
+
           "user_condition": {
-            "role": {
-              "$in": [
-                "admin",
-                "sales_manager",
-                "data_admin"
-              ]
-            }
+
+            "role": "admin"
+
           }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "sales_manager"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "data_admin"
+
+          }
+
         }
       ]
     },

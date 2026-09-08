@@ -60,19 +60,73 @@
           "data.actor_email": "{{user.email}}"
         },
         {
+
           "user_condition": {
-            "role": {
-              "$in": [
-                "admin",
-                "sales_manager",
-                "scheduling",
-                "finance",
-                "data_admin",
-                "project_manager",
-                "contract_admin"
-              ]
-            }
+
+            "role": "admin"
+
           }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "sales_manager"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "scheduling"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "finance"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "data_admin"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "project_manager"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "contract_admin"
+
+          }
+
         }
       ]
     },

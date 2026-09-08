@@ -51,27 +51,35 @@
   "rls": {
     "create": {},
     "read": {
-      "user_condition": {
-        "role": {
-          "$in": [
-            "admin",
-            "finance",
-            "contract_admin"
-          ]
-        }
-      }
-    },
+   "user_condition": {
+     "role": "admin"
+   }
+ },
+ {
+   "user_condition": {
+     "role": "finance"
+   }
+ },
+ {
+   "user_condition": {
+     "role": "contract_admin"
+   }
+ },
     "update": {
-      "user_condition": {
-        "role": {
-          "$in": [
-            "admin",
-            "finance",
-            "contract_admin"
-          ]
-        }
-      }
-    },
+   "user_condition": {
+     "role": "admin"
+   }
+ },
+ {
+   "user_condition": {
+     "role": "finance"
+   }
+ },
+ {
+   "user_condition": {
+     "role": "contract_admin"
+   }
+ },
     "delete": {
       "user_condition": {
         "role": "admin"

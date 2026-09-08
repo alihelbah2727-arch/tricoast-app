@@ -113,14 +113,23 @@
           "data.created_by_email": "{{user.email}}"
         },
         {
+
           "user_condition": {
-            "role": {
-              "$in": [
-                "admin",
-                "sales_manager"
-              ]
-            }
+
+            "role": "admin"
+
           }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "sales_manager"
+
+          }
+
         }
       ]
     },

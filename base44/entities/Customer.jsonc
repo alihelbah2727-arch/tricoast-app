@@ -70,14 +70,23 @@
           }
         },
         {
+
           "user_condition": {
-            "role": {
-              "$in": [
-                "finance",
-                "contract_admin"
-              ]
-            }
+
+            "role": "finance"
+
           }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "contract_admin"
+
+          }
+
         },
         {
           "user_condition": {
@@ -110,14 +119,23 @@
           }
         },
         {
+
           "user_condition": {
-            "role": {
-              "$in": [
-                "finance",
-                "contract_admin"
-              ]
-            }
+
+            "role": "finance"
+
           }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "contract_admin"
+
+          }
+
         }
       ]
     },

@@ -43,17 +43,25 @@
   ],
   "rls": {
     "create": {
-      "user_condition": {
-        "role": {
-          "$in": [
-            "admin",
-            "sales_manager",
-            "project_manager",
-            "scheduling"
-          ]
-        }
-      }
-    },
+   "user_condition": {
+     "role": "admin"
+   }
+ },
+ {
+   "user_condition": {
+     "role": "sales_manager"
+   }
+ },
+ {
+   "user_condition": {
+     "role": "project_manager"
+   }
+ },
+ {
+   "user_condition": {
+     "role": "scheduling"
+   }
+ },
     "read": {
       "$or": [
         {

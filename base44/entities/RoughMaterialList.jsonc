@@ -82,16 +82,20 @@
     "create": true,
     "read": true,
     "update": {
-      "user_condition": {
-        "role": {
-          "$in": [
-            "admin",
-            "po_orderer",
-            "project_manager"
-          ]
-        }
-      }
-    },
+   "user_condition": {
+     "role": "admin"
+   }
+ },
+ {
+   "user_condition": {
+     "role": "po_orderer"
+   }
+ },
+ {
+   "user_condition": {
+     "role": "project_manager"
+   }
+ },
     "delete": {
       "user_condition": {
         "role": "admin"
