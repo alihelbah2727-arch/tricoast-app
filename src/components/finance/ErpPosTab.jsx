@@ -142,15 +142,11 @@ export default function ErpPosTab() {
       .filter(q => !['Sold', 'Sold Paid in Full', 'Merged'].includes(q.status))
       .reduce((s, q) => s + (q.total || 0), 0);
     const pipelineCoverage = totalRevenue > 0 ? (activeQuoteValue / totalRevenue).toFixed(1) : '—';
-    const agingQuotes = filteredQuotes.filter(q => {
-      if (['Sold', 'Sold Paid in Full', 'Merged'].includes(q.status)) return false;
-      return (Date.now() - new Date(q.updated_date || q.created_date || 0)) > 14 * 24 * 60 * 60 * 1000;
-    }).length;
     const cycleValid = soldQuotes.filter(q => q.site_visit_date && q.customer_signature_date);
     const avgCycleTimeDays = cycleValid.length > 0
       ? Math.round(cycleValid.reduce((s, q) => s + Math.max(0, (new Date(q.customer_signature_date) - new Date(q.site_visit_date)) / 86400000), 0) / cycleValid.length)
       : null;
-    return { totalLeads, totalQuotes, soldQuotes: soldQuotes.length, totalRevenue, avgDealSize, convertedLeads, conversionRate, pipelineCoverage, agingQuotes, avgCycleTimeDays };
+    return { totalLeads, totalQuotes, soldQuotes: soldQuotes.length, totalRevenue, avgDealSize, convertedLeads, conversionRate, pipelineCoverage, avgCycleTimeDays };
   }, [filteredLeads, filteredQuotes, soldQuotes]);
 
   const reportByQuote = useMemo(() => {
@@ -282,7 +278,7 @@ export default function ErpPosTab() {
       </Card>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-8 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
         <KPICard icon={Users} label="Total Leads" value={totals.totalLeads} sub={`${filteredLeads.filter(l => l.status === 'Sold').length} sold`} color="text-blue-600" bgColor="bg-blue-50" />
         <KPICard icon={FileSignature} label="Total Quotes" value={totals.totalQuotes} sub={`${totals.soldQuotes} closed`} color="text-indigo-600" bgColor="bg-indigo-50" />
         <KPICard icon={DollarSign} label="Revenue" value={formatCurrency(totals.totalRevenue)} sub="from sold quotes" color="text-emerald-600" bgColor="bg-emerald-50" />
@@ -296,14 +292,6 @@ export default function ErpPosTab() {
           sub="site visit → signed"
           color={totals.avgCycleTimeDays !== null && totals.avgCycleTimeDays > 14 ? 'text-orange-600' : 'text-indigo-600'}
           bgColor={totals.avgCycleTimeDays !== null && totals.avgCycleTimeDays > 14 ? 'bg-orange-50' : 'bg-indigo-50'}
-        />
-        <KPICard
-          icon={Calendar}
-          label="Aging Quotes"
-          value={totals.agingQuotes}
-          sub="idle 14+ days"
-          color={totals.agingQuotes > 0 ? 'text-orange-600' : 'text-emerald-600'}
-          bgColor={totals.agingQuotes > 0 ? 'bg-orange-50' : 'bg-emerald-50'}
         />
       </div>
 
