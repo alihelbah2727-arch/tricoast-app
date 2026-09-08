@@ -492,7 +492,7 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
   return (
     <section>
       <div className="flex items-center justify-between mb-3">
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Job Progress</h2>
+        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Job Search</h2>
         <button
           onClick={() => navigate('/scheduling')}
           className="text-xs text-primary hover:underline flex items-center gap-1"
