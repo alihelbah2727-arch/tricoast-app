@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Hammer, ExternalLink, ArrowLeftRight, Save, Loader2, Send } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -18,6 +19,7 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId, customerName, 
   const [saving, setSaving] = useState(false);
   const [sendDialog, setSendDialog] = useState(null); // 'store' | 'shop' | null
   const [sendingRoughPO, setSendingRoughPO] = useState(false);
+  const [selectedItemIds, setSelectedItemIds] = useState(new Set());
 
   const { data: roughLists = [], isLoading } = useQuery({
     queryKey: ['roughMaterialLists', quoteNumber],
@@ -80,14 +82,14 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId, customerName, 
       store_qty: edits[item.id]?.store_qty ?? item.store_qty ?? 0,
       shop_qty: edits[item.id]?.shop_qty ?? item.shop_qty ?? 0,
     }));
-    const filtered = items.filter(i => (type === 'store' ? i.store_qty : i.shop_qty) > 0);
-    const typeLabel = type === 'store' ? 'Store Order' : 'Shop Inventory';
-    const totalAmount = filtered.reduce((sum, item) => {
-      const qty = type === 'store' ? item.store_qty : item.shop_qty;
-      return sum + qty * (item.unit_price || 0);
-    }, 0);
+    const filtered = type === 'selected'
+      ? items.filter(i => selectedItemIds.has(i.id))
+      : items.filter(i => (type === 'store' ? i.store_qty : i.shop_qty) > 0);
+    const typeLabel = type === 'selected' ? 'Selected Items' : type === 'store' ? 'Store Order' : 'Shop Inventory';
+    const itemQty = (item) => type === 'selected' ? item.store_qty + item.shop_qty : type === 'store' ? item.store_qty : item.shop_qty;
+    const totalAmount = filtered.reduce((sum, item) => sum + itemQty(item) * (item.unit_price || 0), 0);
     const rows = filtered.map((item, i) => {
-      const qty = type === 'store' ? item.store_qty : item.shop_qty;
+      const qty = itemQty(item);
       return `<tr style="background:${i%2===0?'white':'#f8f9fa'}"><td style="padding:8px 12px;font-size:12px;border-bottom:1px solid #eee;font-weight:500">${item.description || '—'}</td><td style="padding:8px 12px;font-size:11px;border-bottom:1px solid #eee;font-family:monospace;color:#555">${item.sku || '—'}</td><td style="padding:8px 12px;font-size:12px;text-align:center;border-bottom:1px solid #eee">${qty}</td><td style="padding:8px 12px;font-size:11px;border-bottom:1px solid #eee;color:#555">${item.unit || '—'}</td><td style="padding:8px 12px;font-size:11px;border-bottom:1px solid #eee;color:#555">${item.colour || '—'}</td><td style="padding:8px 12px;font-size:11px;color:#666;border-bottom:1px solid #eee">${item.notes || ''}</td><td style="padding:8px 12px;font-size:12px;text-align:right;border-bottom:1px solid #eee">${item.unit_price ? `$${Number(item.unit_price).toFixed(2)}` : '—'}</td><td style="padding:8px 12px;font-size:12px;text-align:right;border-bottom:1px solid #eee;font-weight:600">${item.unit_price ? `$${(qty * item.unit_price).toFixed(2)}` : '—'}</td></tr>`;
     }).join('');
     const storeLine = storeInfo ? `Store #: ${storeInfo.store_number} — ${storeInfo.store_name}${storeInfo.district ? ` (${storeInfo.district})` : ''}` : '';
@@ -99,7 +101,7 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId, customerName, 
     if (!toEmail?.trim()) { toast.error('Please enter recipient email'); return; }
     setSendingRoughPO(true);
     try {
-      const typeLabel = sendDialog === 'store' ? 'Store Order' : 'Shop Inventory';
+      const typeLabel = sendDialog === 'selected' ? 'Selected Items' : sendDialog === 'store' ? 'Store Order' : 'Shop Inventory';
       const poHtml = buildRoughPOHtml(sendDialog, selectedStore, selectedVendor);
       const recipients = [toEmail, ...ccEmails.filter(e => e?.trim())];
       const messageBlock = message ? `<p style="background:#f8f9fa;border-left:3px solid #F26522;padding:10px 14px;margin:16px 0;font-style:italic;color:#444">${message}</p>` : '';
@@ -185,6 +187,16 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId, customerName, 
           >
             <Send className="w-3.5 h-3.5" /> Send Shop
           </Button>
+          {selectedItemIds.size > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5 text-xs h-7 border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+              onClick={() => setSendDialog('selected')}
+            >
+              <Send className="w-3.5 h-3.5" /> Send Selected ({selectedItemIds.size})
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="sm"
@@ -203,6 +215,16 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId, customerName, 
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b">
+                <th className="text-center py-2 px-2 w-8">
+                  {roughItems.length > 0 && (
+                    <Checkbox
+                      checked={selectedItemIds.size === roughItems.length}
+                      onCheckedChange={() => {
+                        setSelectedItemIds(prev => prev.size === roughItems.length ? new Set() : new Set(roughItems.map(i => i.id).filter(Boolean)));
+                      }}
+                    />
+                  )}
+                </th>
                 <th className="text-left py-2 px-2 text-xs text-muted-foreground font-medium">Description</th>
                 <th className="text-left py-2 px-2 text-xs text-muted-foreground font-medium">SKU</th>
                 <th className="text-center py-2 px-2 text-xs text-muted-foreground font-medium">Store Qty</th>
@@ -220,7 +242,15 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId, customerName, 
                 const qty = storeQty + shopQty;
                 const isDirty = !!edits[item.id];
                 return (
-                  <tr key={item.id || i} className={`border-b border-border/50 ${isDirty ? 'bg-amber-50/60' : i % 2 === 0 ? '' : 'bg-muted/20'}`}>
+                  <tr key={item.id || i} className={`border-b border-border/50 ${isDirty ? 'bg-amber-50/60' : i % 2 === 0 ? '' : 'bg-muted/20'} ${selectedItemIds.has(item.id) ? 'bg-primary/5' : ''}`}>
+                    <td className="py-2 px-2 text-center">
+                      <Checkbox
+                        checked={selectedItemIds.has(item.id)}
+                        onCheckedChange={() => {
+                          setSelectedItemIds(prev => { const next = new Set(prev); next.has(item.id) ? next.delete(item.id) : next.add(item.id); return next; });
+                        }}
+                      />
+                    </td>
                     <td className="py-2 px-2 font-medium">{item.description || '—'}</td>
                     <td className="py-2 px-2 text-muted-foreground font-mono text-xs">{item.sku || '—'}</td>
                     <td className="py-1.5 px-2 text-center">
@@ -260,7 +290,7 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId, customerName, 
             {totalAmount > 0 && (
               <tfoot>
                 <tr className="border-t border-border">
-                  <td colSpan={7} className="py-2 px-2 text-sm font-semibold text-right">Total</td>
+                  <td colSpan={8} className="py-2 px-2 text-sm font-semibold text-right">Total</td>
                   <td className="py-2 px-2 text-right font-bold">{formatCurrency(totalAmount)}</td>
                 </tr>
               </tfoot>
@@ -286,12 +316,15 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId, customerName, 
             store_qty: edits[item.id]?.store_qty ?? item.store_qty ?? 0,
             shop_qty: edits[item.id]?.shop_qty ?? item.shop_qty ?? 0,
           }));
-          const filtered = items.filter(i => (sendDialog === 'store' ? i.store_qty : i.shop_qty) > 0);
+          const filtered = sendDialog === 'selected'
+            ? items.filter(i => selectedItemIds.has(i.id))
+            : items.filter(i => (sendDialog === 'store' ? i.store_qty : i.shop_qty) > 0);
           const total = filtered.reduce((sum, item) => {
-            const qty = sendDialog === 'store' ? item.store_qty : item.shop_qty;
+            const qty = sendDialog === 'selected' ? item.store_qty + item.shop_qty : sendDialog === 'store' ? item.store_qty : item.shop_qty;
             return sum + qty * (item.unit_price || 0);
           }, 0);
-          return { quoteNumber: `${quoteNumber || ''} — Rough Materials (${sendDialog === 'store' ? 'Store' : 'Shop'})`, customerName, total, itemCount: filtered.length };
+          const label = sendDialog === 'selected' ? 'Selected' : sendDialog === 'store' ? 'Store' : 'Shop';
+          return { quoteNumber: `${quoteNumber || ''} — Rough Materials (${label})`, customerName, total, itemCount: filtered.length };
         })()}
         onBuildPreview={(selectedStore, selectedVendor) => buildRoughPOHtml(sendDialog, selectedStore, selectedVendor)}
       />
