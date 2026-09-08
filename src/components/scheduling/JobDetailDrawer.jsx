@@ -799,10 +799,12 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
             )}
           </Section>
 
-          {/* Invoices */}
-          <Section title="Invoices" icon={DollarSign} defaultOpen={false}>
-            <JobInvoicesPanel quote={quote} report={report} />
-          </Section>
+          {/* Invoices — finance & admin only */}
+          {['admin', 'finance'].includes(user?.role) && (
+            <Section title="Invoices" icon={DollarSign} defaultOpen={false}>
+              <JobInvoicesPanel quote={quote} report={report} />
+            </Section>
+          )}
 
           {/* Warranties */}
           <Section title={`Warranties (${warranties.length})`} icon={ShieldCheck} defaultOpen={true}>
