@@ -605,12 +605,11 @@ export default function Reporting() {
       {activeTab === 'disposal' && <DisposalFeeReport soldQuotes={soldQuotes} reportMap={reportMap} />}
 
       {activeTab === 'sales' && <>
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <ReportingKPICard title="Total Revenue (Sold)" value={formatCurrency(kpis.totalRevenue)} icon={DollarSign} color="text-emerald-600" />
           <ReportingKPICard title="Total Profit" value={formatCurrency(kpis.totalProfit)} icon={TrendingUp} color="text-blue-600" sub={`${kpis.avgProfitPct}% avg margin`} />
           <ReportingKPICard title="Commission Paid" value={formatCurrency(kpis.totalCommission)} icon={Users} color="text-purple-600" />
           <ReportingKPICard title="Commission (3rd Pmt Verified)" value={formatCurrency(kpis.commissionAfter3rdPayment)} icon={CheckCircle2} color="text-emerald-600" sub="When payment 3 verified" />
-          <ReportingKPICard title="Quotes" value={`${kpis.soldCount} sold / ${kpis.sentCount} sent`} icon={FileText} color="text-primary" sub={kpis.sentCount > 0 ? `${((kpis.soldCount / kpis.sentCount) * 100).toFixed(0)}% close rate` : undefined} />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
