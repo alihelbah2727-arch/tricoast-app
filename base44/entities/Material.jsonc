@@ -48,15 +48,15 @@
     "create": true,
     "read": true,
     "update": {
-   "user_condition": {
-     "role": "admin"
-   }
- },
- {
-   "user_condition": {
-     "role": "po_orderer"
-   }
- },
+      "user_condition": {
+        "role": {
+          "$in": [
+            "admin",
+            "po_orderer"
+          ]
+        }
+      }
+    },
     "delete": {
       "user_condition": {
         "role": "admin"

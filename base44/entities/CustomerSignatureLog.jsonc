@@ -42,25 +42,17 @@
   "rls": {
     "create": true,
     "read": {
-   "user_condition": {
-     "role": "admin"
-   }
- },
- {
-   "user_condition": {
-     "role": "sales_manager"
-   }
- },
- {
-   "user_condition": {
-     "role": "finance"
-   }
- },
- {
-   "user_condition": {
-     "role": "contract_admin"
-   }
- },
+      "user_condition": {
+        "role": {
+          "$in": [
+            "admin",
+            "sales_manager",
+            "finance",
+            "contract_admin"
+          ]
+        }
+      }
+    },
     "update": false,
     "delete": {
       "user_condition": {

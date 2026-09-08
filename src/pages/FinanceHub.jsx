@@ -601,9 +601,16 @@ function ReportsTab() {
   );
 }
 
+const CONTRACT_ADMIN_ALLOWED_TABS = ['overview', 'payments', 'contracts', 'compliance', 'credits', 'quotes'];
+
 export default function FinanceHub() {
   const [activeTab, setActiveTab] = useState('overview');
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isContractAdmin = user?.role === 'contract_admin';
+  const visibleTabs = isContractAdmin
+    ? FINANCE_HUB_TABS.filter(t => CONTRACT_ADMIN_ALLOWED_TABS.includes(t.id))
+    : FINANCE_HUB_TABS;
 
   const { data: unsignedSoldCount = 0 } = useQuery({
     queryKey: ['unsigned-sold-contracts'],
@@ -656,7 +663,7 @@ export default function FinanceHub() {
     credits: CreditsAppliedSection,
     erppos: ErpPosTab,
     deductions: CommissionDeductionsPanel,
-  }[activeTab];
+  }[isContractAdmin && !CONTRACT_ADMIN_ALLOWED_TABS.includes(activeTab) ? 'overview' : activeTab];
 
   return (
     <div className="space-y-6">
@@ -666,7 +673,7 @@ export default function FinanceHub() {
       </div>
 
       <div className="flex gap-1 bg-muted p-1 rounded-xl overflow-x-auto">
-        {FINANCE_HUB_TABS.map(({ id, label, icon: Icon }) => {
+        {visibleTabs.map(({ id, label, icon: Icon }) => {
           let badge;
           let creditBadge = 0;
           if (id === 'contracts' && unsignedSoldCount > 0) badge = unsignedSoldCount;

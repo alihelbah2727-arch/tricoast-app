@@ -90,15 +90,15 @@
   "rls": {
     "create": true,
     "read": {
-   "user_condition": {
-     "role": "admin"
-   }
- },
- {
-   "user_condition": {
-     "role": "data_admin"
-   }
- },
+      "user_condition": {
+        "role": {
+          "$in": [
+            "admin",
+            "data_admin"
+          ]
+        }
+      }
+    },
     "update": false,
     "delete": {
       "user_condition": {

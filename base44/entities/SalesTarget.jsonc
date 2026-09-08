@@ -27,71 +27,44 @@
   ],
   "rls": {
     "create": {
-   "user_condition": {
-     "role": "admin"
-   }
- },
- {
-   "user_condition": {
-     "role": "sales_manager"
-   }
- },
+      "user_condition": {
+        "role": {
+          "$in": [
+            "admin",
+            "sales_manager"
+          ]
+        }
+      }
+    },
     "read": {
       "$or": [
         {
           "data.rep_email": "{{user.email}}"
         },
         {
-
           "user_condition": {
-
-            "role": "admin"
-
+            "role": {
+              "$in": [
+                "admin",
+                "sales_manager",
+                "finance",
+                "contract_admin"
+              ]
+            }
           }
-
-        },
-
-        {
-
-          "user_condition": {
-
-            "role": "sales_manager"
-
-          }
-
-        },
-
-        {
-
-          "user_condition": {
-
-            "role": "finance"
-
-          }
-
-        },
-
-        {
-
-          "user_condition": {
-
-            "role": "contract_admin"
-
-          }
-
         }
       ]
     },
     "update": {
-   "user_condition": {
-     "role": "admin"
-   }
- },
- {
-   "user_condition": {
-     "role": "sales_manager"
-   }
- },
+      "user_condition": {
+        "role": {
+          "$in": [
+            "admin",
+            "sales_manager"
+          ]
+        }
+      }
+    },
     "delete": {
       "user_condition": {
         "role": "admin"

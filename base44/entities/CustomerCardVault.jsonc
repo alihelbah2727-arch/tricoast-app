@@ -16,7 +16,7 @@
     },
     "stripe_payment_method_id": {
       "type": "string",
-      "description": "Stripe PaymentMethod ID (pm_xxx) — tokenized, not a real card number"
+      "description": "Stripe PaymentMethod ID (pm_xxx) \u2014 tokenized, not a real card number"
     },
     "card_last4": {
       "type": "string",
@@ -51,35 +51,27 @@
   "rls": {
     "create": {},
     "read": {
-   "user_condition": {
-     "role": "admin"
-   }
- },
- {
-   "user_condition": {
-     "role": "finance"
-   }
- },
- {
-   "user_condition": {
-     "role": "contract_admin"
-   }
- },
+      "user_condition": {
+        "role": {
+          "$in": [
+            "admin",
+            "finance",
+            "contract_admin"
+          ]
+        }
+      }
+    },
     "update": {
-   "user_condition": {
-     "role": "admin"
-   }
- },
- {
-   "user_condition": {
-     "role": "finance"
-   }
- },
- {
-   "user_condition": {
-     "role": "contract_admin"
-   }
- },
+      "user_condition": {
+        "role": {
+          "$in": [
+            "admin",
+            "finance",
+            "contract_admin"
+          ]
+        }
+      }
+    },
     "delete": {
       "user_condition": {
         "role": "admin"
