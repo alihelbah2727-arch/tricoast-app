@@ -592,7 +592,19 @@ export default function ProjectManagerView({ quotes, quoteReports, materialLineI
         q.customer_address?.toLowerCase().includes(s)
       );
     }
-    return jobs;
+    // Sort by earliest tentative (trade) start date — jobs without dates sorted to the bottom
+    const earliestStart = (q) => {
+      const dates = Object.values(q.trade_start_dates || {}).map(extractDate).filter(Boolean).map(d => safeDate(d)).filter(Boolean);
+      return dates.length ? dates.sort((a, b) => a - b)[0].getTime() : null;
+    };
+    return [...jobs].sort((a, b) => {
+      const aStart = earliestStart(a);
+      const bStart = earliestStart(b);
+      if (aStart === null && bStart === null) return 0;
+      if (aStart === null) return 1;
+      if (bStart === null) return -1;
+      return aStart - bStart;
+    });
   }, [sourceJobs, search, activeBucket]);
 
   const roughNotApprovedCount = useMemo(() => buckets.find(b => b.key === 'rough_not_approved')?.ids.size ?? 0, [buckets]);
