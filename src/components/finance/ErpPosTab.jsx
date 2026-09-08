@@ -36,7 +36,7 @@ const selectClass = "h-8 rounded-md border border-input bg-background px-2 text-
 export default function ErpPosTab() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const isAdmin = ['admin', 'finance', 'sales_manager'].includes(user?.role);
+  const isAdmin = ['admin', 'finance', 'contract_admin', 'sales_manager'].includes(user?.role);
 
   // ERP filters — applied to both leads and quotes
   const [dateFrom, setDateFrom] = useState('');
