@@ -372,6 +372,21 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
                 )}
               </div>
             </div>
+            {contractorList.length > 0 && (
+              <div className="flex justify-between gap-3 py-1.5 border-b">
+                <span className="text-xs text-muted-foreground shrink-0 flex items-center gap-1"><HardHat className="w-3 h-3" />Contractor{contractorList.length > 1 ? 's' : ''}</span>
+                <div className="text-right space-y-0.5">
+                  {contractorList.map((c, idx) => (
+                    <div key={idx} className="flex items-center gap-1.5 justify-end">
+                      <span className="text-xs font-medium text-teal-700 bg-teal-50 px-2 py-0.5 rounded-full flex items-center gap-1">
+                        <User className="w-3 h-3" />{c.name}
+                      </span>
+                      {c.trade && <span className="text-xs text-muted-foreground">{c.trade}</span>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
             <InfoRow
               label="Store"
               value={(() => {
@@ -398,28 +413,6 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
               <InfoRow label="Parking Instructions" value={lead.parking_instructions} />
             </Section>
           ) : null}
-
-          {/* Assigned Contractors */}
-          {contractorList.length > 0 && (
-            <Section title={`Assigned Contractors (${contractorList.length})`} icon={HardHat} defaultOpen={true}>
-              <div className="space-y-2">
-                {contractorList.map((c, idx) => (
-                  <div key={idx} className="flex items-start gap-2 text-xs py-1.5 border-b last:border-0">
-                    <div className="w-7 h-7 rounded-full bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
-                      <User className="w-3.5 h-3.5" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="font-medium text-teal-700">{c.name}</p>
-                      {c.trade && <p className="text-muted-foreground">{c.trade}</p>}
-                      {c.items.length > 0 && (
-                        <p className="text-muted-foreground/70 mt-0.5">{c.items.length} line item{c.items.length > 1 ? 's' : ''}</p>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </Section>
-          )}
 
           {/* Financials — hidden from data_admin and consultants */}
           {user?.role !== 'data_admin' && user?.role !== 'user' && (
