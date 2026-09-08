@@ -5,15 +5,10 @@ import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
   PieChart, Pie, Cell, Legend,
 } from 'recharts';
-import { Hammer, TrendingUp, DollarSign, Wallet } from 'lucide-react';
+import { Hammer, TrendingUp } from 'lucide-react';
 
 const RENO_COLORS = ['#0d9488', '#2563eb', '#9333ea', '#ea580c', '#16a34a', '#db2777', '#0891b2', '#ca8a04'];
 const STATUS_COLORS = { Active: '#0d9488', 'Not Started': '#f59e0b', Complete: '#16a34a' };
-
-const fmtMoney = (n) => {
-  const v = Math.round(Number(n) || 0);
-  return '$' + v.toLocaleString('en-CA');
-};
 
 export default function PMCharts({ quotes, quoteReports }) {
   const { user } = useAuth();
@@ -60,23 +55,6 @@ export default function PMCharts({ quotes, quoteReports }) {
       { name: 'Not Started', value: notStarted },
       { name: 'Complete', value: complete },
     ].filter(s => s.value > 0);
-  }, [jobs, quoteReports]);
-
-  // ── Budget progress: total budget vs collected ──
-  const budget = useMemo(() => {
-    let totalBudget = 0, collected = 0;
-    jobs.forEach(q => {
-      totalBudget += Number(q.total) || 0;
-      const r = reportFor(q);
-      if (r) {
-        if (r.payment_1_verified) collected += Number(r.payment_1_amount) || 0;
-        if (r.payment_2_verified) collected += Number(r.payment_2_amount) || 0;
-        if (r.payment_3_verified) collected += Number(r.payment_3_amount) || 0;
-      }
-    });
-    const outstanding = Math.max(0, totalBudget - collected);
-    const pct = totalBudget > 0 ? Math.round((collected / totalBudget) * 100) : 0;
-    return { totalBudget, collected, outstanding, pct };
   }, [jobs, quoteReports]);
 
   if (jobs.length === 0) return null;
@@ -126,47 +104,6 @@ export default function PMCharts({ quotes, quoteReports }) {
         )}
       </Card>
 
-      {/* Budget progress */}
-      <Card className="p-5 lg:col-span-3">
-        <div className="flex items-center gap-2 mb-4">
-          <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600"><DollarSign className="w-4 h-4" /></div>
-          <h3 className="text-sm font-semibold">Budget Progress</h3>
-          <span className="ml-auto text-xs text-muted-foreground">
-            {budget.pct}% collected
-          </span>
-        </div>
-
-        <div className="w-full h-3 rounded-full bg-muted overflow-hidden mb-4">
-          <div
-            className="h-full bg-emerald-500 transition-all"
-            style={{ width: `${budget.pct}%` }}
-          />
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-blue-50 text-blue-600"><Wallet className="w-4 h-4" /></div>
-            <div>
-              <p className="text-xs text-muted-foreground">Total Budget</p>
-              <p className="text-lg font-bold">{fmtMoney(budget.totalBudget)}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-emerald-50 text-emerald-600"><DollarSign className="w-4 h-4" /></div>
-            <div>
-              <p className="text-xs text-muted-foreground">Collected</p>
-              <p className="text-lg font-bold text-emerald-600">{fmtMoney(budget.collected)}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-amber-50 text-amber-600"><TrendingUp className="w-4 h-4" /></div>
-            <div>
-              <p className="text-xs text-muted-foreground">Outstanding</p>
-              <p className="text-lg font-bold text-amber-600">{fmtMoney(budget.outstanding)}</p>
-            </div>
-          </div>
-        </div>
-      </Card>
     </div>
   );
 }
