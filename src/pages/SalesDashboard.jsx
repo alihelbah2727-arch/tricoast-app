@@ -1,3 +1,4 @@
+// SalesDashboard — tabs for quotes, leads, contracts, engagement, commission, and performance
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
