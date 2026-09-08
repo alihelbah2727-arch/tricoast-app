@@ -509,7 +509,7 @@ export default function PaymentSummary() {
     return Object.values(map).sort((a, b) => (b.collected + b.outstanding) - (a.collected + a.outstanding)).slice(0, 10);
   }, [filtered]);
 
-  if (user?.role !== 'admin' && user?.role !== 'finance') {
+  if (user?.role !== 'admin' && user?.role !== 'finance' && user?.role !== 'contract_admin') {
     return (
       <div className="flex flex-col items-center justify-center py-32 gap-4">
         <AlertTriangle className="w-12 h-12 text-muted-foreground" />
