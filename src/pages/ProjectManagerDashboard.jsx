@@ -29,7 +29,13 @@ export default function ProjectManagerDashboard() {
     staleTime: 120000,
   });
 
-  const loading = quotesLoading || reportsLoading || materialsLoading;
+  const { data: roughMaterialLists = [], isLoading: roughListsLoading } = useQuery({
+    queryKey: ['pm-dashboard-rough-lists'],
+    queryFn: () => base44.entities.RoughMaterialList.list(null, 3000),
+    staleTime: 120000,
+  });
+
+  const loading = quotesLoading || reportsLoading || materialsLoading || roughListsLoading;
 
   return (
     <div className="space-y-6">
@@ -51,6 +57,7 @@ export default function ProjectManagerDashboard() {
             quotes={quotes}
             quoteReports={quoteReports}
             materialLineItems={materialLineItems}
+            roughMaterialLists={roughMaterialLists}
           />
         </div>
       )}

@@ -38,34 +38,16 @@ const safeDate = (raw) => {
 
 // ── bucket definitions (used by banner + filter logic) ────────────────────────
 
-const buildBuckets = (jobs, materialLineItems, quoteReports) => {
-  const missing_contract = jobs.filter(q => !q.customer_signature && !q.signed_contract_url);
-  const unscheduled_trades = jobs.filter(q => !q.trade_start_dates || Object.keys(q.trade_start_dates).length === 0);
-  const missing_materials = jobs.filter(q =>
-    materialLineItems.filter(m => m.quote_id === q.id && m.source === 'Online' && !m.eta).length > 0
-  );
-  const p2_pending = jobs.filter(q => {
-    const r = quoteReports.find(r => r.quote_id === q.id);
-    return r?.payment_1_verified && !r?.payment_2_verified;
+const buildBuckets = (jobs, roughMaterialLists) => {
+  const rough_not_approved = jobs.filter(q => {
+    const lists = roughMaterialLists.filter(r => r.quote_number === q.quote_number);
+    return lists.length === 0 || !lists.some(r => r.status === 'approved');
   });
-  const doc_flagged = jobs.filter(q => q.documentation_status === 'flagged');
-  const eta_conflicts = jobs.filter(q => {
-    const tradeDates = Object.values(q.trade_start_dates || {}).map(extractDate).filter(Boolean);
-    if (!tradeDates.length) return false;
-    const earliestTrade = tradeDates.map(d => safeDate(d)).filter(Boolean).sort((a, b) => a - b)[0];
-    if (!earliestTrade) return false;
-    return materialLineItems
-      .filter(m => m.quote_id === q.id && m.source === 'Online' && m.eta)
-      .some(m => { const d = safeDate(m.eta); return d && d > earliestTrade; });
-  });
+  const voc_not_sent = jobs.filter(q => (q.voc_review_status || 'none') === 'none');
 
   return [
-    { key: 'missing_contract', label: 'Missing Signed Contract', ids: new Set(missing_contract.map(q => q.id)), color: 'text-red-600 bg-red-50 border-red-200 hover:bg-red-100', activeColor: 'text-red-700 bg-red-200 border-red-400', icon: XCircle },
-    { key: 'unscheduled', label: 'No Trades Scheduled', ids: new Set(unscheduled_trades.map(q => q.id)), color: 'text-orange-600 bg-orange-50 border-orange-200 hover:bg-orange-100', activeColor: 'text-orange-700 bg-orange-200 border-orange-400', icon: CalendarDays },
-    { key: 'eta_conflict', label: 'Material Arrives After Trade Start', ids: new Set(eta_conflicts.map(q => q.id)), color: 'text-rose-600 bg-rose-50 border-rose-200 hover:bg-rose-100', activeColor: 'text-rose-700 bg-rose-200 border-rose-400', icon: Zap },
-    { key: 'missing_mat_eta', label: 'Missing Material ETA', ids: new Set(missing_materials.map(q => q.id)), color: 'text-amber-600 bg-amber-50 border-amber-200 hover:bg-amber-100', activeColor: 'text-amber-700 bg-amber-200 border-amber-400', icon: Package },
-    { key: 'p2_pending', label: 'P2 Payment Pending', ids: new Set(p2_pending.map(q => q.id)), color: 'text-purple-600 bg-purple-50 border-purple-200 hover:bg-purple-100', activeColor: 'text-purple-700 bg-purple-200 border-purple-400', icon: Clock },
-    { key: 'doc_flagged', label: 'Documentation Flagged', ids: new Set(doc_flagged.map(q => q.id)), color: 'text-slate-600 bg-slate-50 border-slate-200 hover:bg-slate-100', activeColor: 'text-slate-700 bg-slate-200 border-slate-400', icon: AlertTriangle },
+    { key: 'rough_not_approved', label: 'Rough Materials Not Approved', ids: new Set(rough_not_approved.map(q => q.id)), color: 'text-amber-600 bg-amber-50 border-amber-200 hover:bg-amber-100', activeColor: 'text-amber-700 bg-amber-200 border-amber-400', icon: Hammer },
+    { key: 'voc_not_sent', label: 'VOC Not Sent', ids: new Set(voc_not_sent.map(q => q.id)), color: 'text-purple-600 bg-purple-50 border-purple-200 hover:bg-purple-100', activeColor: 'text-purple-700 bg-purple-200 border-purple-400', icon: Star },
   ];
 };
 
@@ -562,7 +544,7 @@ function JobCard({ quote: initialQuote, materialLineItems, quoteReports }) {
 
 // ── Main View ─────────────────────────────────────────────────────────────────
 
-export default function ProjectManagerView({ quotes, quoteReports, materialLineItems }) {
+export default function ProjectManagerView({ quotes, quoteReports, materialLineItems, roughMaterialLists }) {
   const { user } = useAuth();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('my_jobs');
@@ -592,7 +574,7 @@ export default function ProjectManagerView({ quotes, quoteReports, materialLineI
 
   const sourceJobs = filter === 'my_jobs' ? myActiveJobs : filter === 'my_jobs_all' ? myJobs : allSoldJobs;
 
-  const buckets = useMemo(() => buildBuckets(myJobs, materialLineItems, quoteReports), [myJobs, materialLineItems, quoteReports]);
+  const buckets = useMemo(() => buildBuckets(myJobs, roughMaterialLists), [myJobs, roughMaterialLists]);
 
   const activeBucket = activeAction ? buckets.find(b => b.key === activeAction) : null;
 
@@ -613,8 +595,8 @@ export default function ProjectManagerView({ quotes, quoteReports, materialLineI
     return jobs;
   }, [sourceJobs, search, activeBucket]);
 
-  const etaConflicts = useMemo(() => buckets.find(b => b.key === 'eta_conflict')?.ids.size ?? 0, [buckets]);
-  const p2PendingCount = useMemo(() => buckets.find(b => b.key === 'p2_pending')?.ids.size ?? 0, [buckets]);
+  const roughNotApprovedCount = useMemo(() => buckets.find(b => b.key === 'rough_not_approved')?.ids.size ?? 0, [buckets]);
+  const vocNotSentCount = useMemo(() => buckets.find(b => b.key === 'voc_not_sent')?.ids.size ?? 0, [buckets]);
 
   return (
     <div className="space-y-5">
@@ -637,9 +619,9 @@ export default function ProjectManagerView({ quotes, quoteReports, materialLineI
 
       {/* Stats */}
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard icon={HardHat} label="My P2-Verified Jobs" value={myActiveJobs.length} color="bg-teal-50 text-teal-600" />
-        <StatCard icon={Zap} label="ETA Conflicts" value={etaConflicts} color="bg-rose-50 text-rose-600" />
-        <StatCard icon={Clock} label="P2 Payment Pending" value={p2PendingCount} color="bg-purple-50 text-purple-600" />
+        <StatCard icon={HardHat} label="Ongoing Jobs" value={myActiveJobs.length} color="bg-teal-50 text-teal-600" />
+        <StatCard icon={Hammer} label="Rough Materials Not Approved" value={roughNotApprovedCount} color="bg-amber-50 text-amber-600" />
+        <StatCard icon={Star} label="VOC Not Sent" value={vocNotSentCount} color="bg-purple-50 text-purple-600" />
       </div>
 
       {/* Outstanding Actions — clickable to drilldown */}
