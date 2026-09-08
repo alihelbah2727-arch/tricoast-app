@@ -50,6 +50,12 @@ export default function JobScopeAttachmentsViewer({ quote, open, onOpenChange })
     enabled: !!quote?.id && open,
   });
 
+  const { data: materialLines = [], isLoading: loadingMat } = useQuery({
+    queryKey: ['pm-material-lines', quote?.id],
+    queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: quote.id }),
+    enabled: !!quote?.id && open,
+  });
+
   const grouped = useMemo(() => {
     const groups = {};
     TRADES.forEach(t => { groups[t] = []; });
@@ -87,7 +93,7 @@ export default function JobScopeAttachmentsViewer({ quote, open, onOpenChange })
     return Object.fromEntries(Object.entries(groups).filter(([, items]) => items.length > 0));
   }, [serviceLines, scopeLines]);
 
-  const loading = loadingAtt || loadingSvc || loadingScope;
+  const loading = loadingAtt || loadingSvc || loadingScope || loadingMat;
   const totalScopeItems = Object.values(grouped).reduce((n, arr) => n + arr.length, 0);
 
   return (
@@ -107,8 +113,9 @@ export default function JobScopeAttachmentsViewer({ quote, open, onOpenChange })
           </div>
         ) : (
           <Tabs value={tab} onValueChange={setTab} className="flex-1 flex flex-col min-h-0">
-            <TabsList className="grid w-full grid-cols-2 max-w-xs">
+            <TabsList className="grid w-full grid-cols-3 max-w-md">
               <TabsTrigger value="scope" className="text-xs">Scope of Work</TabsTrigger>
+              <TabsTrigger value="materials" className="text-xs">Finished Materials ({materialLines.length})</TabsTrigger>
               <TabsTrigger value="attachments" className="text-xs">Attachments ({attachments.length})</TabsTrigger>
             </TabsList>
 
@@ -157,6 +164,54 @@ export default function JobScopeAttachmentsViewer({ quote, open, onOpenChange })
                       <p className="text-sm text-blue-900 whitespace-pre-wrap">{quote.after_sold_notes}</p>
                     </div>
                   )}
+                </div>
+              )}
+            </TabsContent>
+
+            <TabsContent value="materials" className="flex-1 overflow-y-auto mt-3 pr-1">
+              {materialLines.length === 0 ? (
+                <div className="text-center py-8">
+                  <Package className="w-8 h-8 text-muted-foreground/40 mx-auto mb-2" />
+                  <p className="text-sm text-muted-foreground">No finished materials found for this job.</p>
+                </div>
+              ) : (
+                <div className="rounded-lg border border-border overflow-hidden">
+                  <table className="w-full text-sm">
+                    <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
+                      <tr>
+                        <th className="text-left px-3 py-2 font-semibold">Material</th>
+                        <th className="text-left px-3 py-2 font-semibold">Vendor</th>
+                        <th className="text-right px-3 py-2 font-semibold">Qty</th>
+                        <th className="text-right px-3 py-2 font-semibold">Unit $</th>
+                        <th className="text-right px-3 py-2 font-semibold">Total</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/50">
+                      {materialLines.map(m => (
+                        <tr key={m.id} className="bg-card">
+                          <td className="px-3 py-2">
+                            <p className="font-medium">{m.material || m.description || 'Untitled'}</p>
+                            {m.sku && <p className="text-xs text-muted-foreground">SKU: {m.sku}</p>}
+                            {m.description && m.description !== m.material && (
+                              <p className="text-xs text-muted-foreground mt-0.5">{m.description}</p>
+                            )}
+                          </td>
+                          <td className="px-3 py-2 text-muted-foreground">{m.vendor_name || '—'}</td>
+                          <td className="px-3 py-2 text-right text-muted-foreground">{m.quantity || 0} {m.qty_unit || ''}</td>
+                          <td className="px-3 py-2 text-right">{formatCurrency(m.unit_price || 0)}</td>
+                          <td className="px-3 py-2 text-right font-semibold">{formatCurrency((m.quantity || 0) * (m.unit_price || 0))}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot className="bg-muted/30 border-t-2 border-border">
+                      <tr>
+                        <td colSpan={4} className="px-3 py-2 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">Total</td>
+                        <td className="px-3 py-2 text-right font-bold">
+                          {formatCurrency(materialLines.reduce((sum, m) => sum + (m.quantity || 0) * (m.unit_price || 0), 0))}
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </table>
                 </div>
               )}
             </TabsContent>
