@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -8,8 +8,13 @@ import { Button } from '@/components/ui/button';
 import { formatCurrency } from '@/lib/quoteUtils';
 import {
   Users, DollarSign, Calendar, Clock, FileSignature,
-  TrendingUp, Percent, BarChart2, ArrowRight, Filter
+  TrendingUp, Percent, BarChart2, ArrowRight, Filter, X
 } from 'lucide-react';
+
+const RENOVATION_TYPES = [
+  '3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build',
+  'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install',
+];
 
 function KPICard({ icon: Icon, label, value, sub, color, bgColor }) {
   return (
@@ -26,10 +31,19 @@ function KPICard({ icon: Icon, label, value, sub, color, bgColor }) {
   );
 }
 
+const selectClass = "h-8 rounded-md border border-input bg-background px-2 text-xs focus:outline-none focus:ring-1 focus:ring-ring";
+
 export default function ErpPosTab() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const isAdmin = ['admin', 'finance', 'sales_manager'].includes(user?.role);
+
+  // ERP filters — applied to both leads and quotes
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [storeFilter, setStoreFilter] = useState('');
+  const [districtFilter, setDistrictFilter] = useState('');
+  const [renoFilter, setRenoFilter] = useState('');
 
   const { data: leads = [] } = useQuery({
     queryKey: ['erppos-leads'],
@@ -43,59 +57,113 @@ export default function ErpPosTab() {
     enabled: isAdmin,
   });
 
-  const { data: allSoldQuotes = [] } = useQuery({
-    queryKey: ['erppos-sold-quotes'],
-    queryFn: async () => {
-      const [sold, soldPif] = await Promise.all([
-        base44.entities.Quote.filter({ status: 'Sold' }, '-updated_date', 2000),
-        base44.entities.Quote.filter({ status: 'Sold Paid in Full' }, '-updated_date', 2000),
-      ]);
-      return [...sold, ...soldPif];
-    },
-    enabled: isAdmin,
-  });
-
   const { data: reports = [] } = useQuery({
     queryKey: ['erppos-reports'],
     queryFn: () => base44.entities.QuoteReport.list('-created_date', 500),
     enabled: isAdmin,
   });
 
+  // ── Option lists derived from the full quote pool ──
+  const storeOptions = useMemo(() => {
+    const map = {};
+    quotes.forEach(q => {
+      const key = q.store_number || '';
+      if (!key) return;
+      if (!map[key]) map[key] = q.store_name || key;
+    });
+    return Object.entries(map).sort((a, b) => a[1].localeCompare(b[1]));
+  }, [quotes]);
+
+  const districtOptions = useMemo(() => {
+    const set = new Set();
+    quotes.forEach(q => { if (q.district) set.add(q.district); });
+    leads.forEach(l => { if (l.district) set.add(l.district); });
+    return Array.from(set).sort();
+  }, [quotes, leads]);
+
+  // ── Date helper — effective date of a record ──
+  const quoteDate = (q) => q.quote_date || q.sold_date || q.created_date;
+  const leadDate = (l) => l.date_lead_captured || l.created_date;
+
+  const inDateRange = (d) => {
+    if (!d) return false;
+    const t = new Date(d).getTime();
+    if (dateFrom && t < new Date(dateFrom).getTime()) return false;
+    if (dateTo) {
+      const end = new Date(dateTo).getTime();
+      // include the full "to" day
+      if (t > end + 24 * 60 * 60 * 1000 - 1) return false;
+    }
+    return true;
+  };
+
+  const hasFilters = dateFrom || dateTo || storeFilter || districtFilter || renoFilter;
+
+  const filteredQuotes = useMemo(() => {
+    if (!hasFilters) return quotes;
+    return quotes.filter(q => {
+      if (storeFilter && (q.store_number || '') !== storeFilter) return false;
+      if (districtFilter && q.district !== districtFilter) return false;
+      if (renoFilter && q.renovation_type !== renoFilter) return false;
+      if ((dateFrom || dateTo) && !inDateRange(quoteDate(q))) return false;
+      return true;
+    });
+  }, [quotes, hasFilters, storeFilter, districtFilter, renoFilter, dateFrom, dateTo]);
+
+  const filteredLeads = useMemo(() => {
+    if (!hasFilters) return leads;
+    return leads.filter(l => {
+      if (storeFilter && (l.store_number || '') !== storeFilter) return false;
+      if (districtFilter && l.district !== districtFilter) return false;
+      if (renoFilter && l.renovation_type !== renoFilter) return false;
+      if ((dateFrom || dateTo) && !inDateRange(leadDate(l))) return false;
+      return true;
+    });
+  }, [leads, hasFilters, storeFilter, districtFilter, renoFilter, dateFrom, dateTo]);
+
+  const soldQuotes = useMemo(
+    () => filteredQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full'),
+    [filteredQuotes]
+  );
+
+  const clearFilters = () => {
+    setDateFrom(''); setDateTo(''); setStoreFilter(''); setDistrictFilter(''); setRenoFilter('');
+  };
+
   const totals = useMemo(() => {
-    const totalLeads = leads.length;
-    const totalQuotes = quotes.length;
-    const soldQuotes = allSoldQuotes.length;
-    const totalRevenue = allSoldQuotes.reduce((s, q) => s + (q.total || 0), 0);
-    const avgDealSize = soldQuotes > 0 ? totalRevenue / soldQuotes : 0;
-    const soldLeadIds = new Set(allSoldQuotes.map(q => q.lead_id).filter(Boolean));
-    const convertedLeads = leads.filter(l => soldLeadIds.has(l.id)).length;
+    const totalLeads = filteredLeads.length;
+    const totalQuotes = filteredQuotes.length;
+    const totalRevenue = soldQuotes.reduce((s, q) => s + (q.total || 0), 0);
+    const avgDealSize = soldQuotes.length > 0 ? totalRevenue / soldQuotes.length : 0;
+    const soldLeadIds = new Set(soldQuotes.map(q => q.lead_id).filter(Boolean));
+    const convertedLeads = filteredLeads.filter(l => soldLeadIds.has(l.id)).length;
     const conversionRate = totalLeads > 0 ? Math.round((convertedLeads / totalLeads) * 100) : 0;
-    const activeQuoteValue = quotes
+    const activeQuoteValue = filteredQuotes
       .filter(q => !['Sold', 'Sold Paid in Full', 'Merged'].includes(q.status))
       .reduce((s, q) => s + (q.total || 0), 0);
     const pipelineCoverage = totalRevenue > 0 ? (activeQuoteValue / totalRevenue).toFixed(1) : '—';
-    const agingQuotes = quotes.filter(q => {
+    const agingQuotes = filteredQuotes.filter(q => {
       if (['Sold', 'Sold Paid in Full', 'Merged'].includes(q.status)) return false;
       return (Date.now() - new Date(q.updated_date || q.created_date || 0)) > 14 * 24 * 60 * 60 * 1000;
     }).length;
-    const cycleValid = allSoldQuotes.filter(q => q.site_visit_date && q.customer_signature_date);
+    const cycleValid = soldQuotes.filter(q => q.site_visit_date && q.customer_signature_date);
     const avgCycleTimeDays = cycleValid.length > 0
       ? Math.round(cycleValid.reduce((s, q) => s + Math.max(0, (new Date(q.customer_signature_date) - new Date(q.site_visit_date)) / 86400000), 0) / cycleValid.length)
       : null;
-    return { totalLeads, totalQuotes, soldQuotes, totalRevenue, avgDealSize, convertedLeads, conversionRate, pipelineCoverage, agingQuotes, avgCycleTimeDays };
-  }, [leads, quotes, allSoldQuotes]);
+    return { totalLeads, totalQuotes, soldQuotes: soldQuotes.length, totalRevenue, avgDealSize, convertedLeads, conversionRate, pipelineCoverage, agingQuotes, avgCycleTimeDays };
+  }, [filteredLeads, filteredQuotes, soldQuotes]);
 
   const posErp = useMemo(() => {
-    const sold = quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').length;
-    const notSold = quotes.length - sold;
-    const paidFull = quotes.filter(q => q.status === 'Sold Paid in Full').length;
+    const sold = filteredQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').length;
+    const notSold = filteredQuotes.length - sold;
+    const paidFull = filteredQuotes.filter(q => q.status === 'Sold Paid in Full').length;
     const pending = sold - paidFull;
     return { sold, notSold, paidFull, pending };
-  }, [quotes]);
+  }, [filteredQuotes]);
 
   const storeStats = useMemo(() => {
     const map = {};
-    quotes.forEach(q => {
+    filteredQuotes.forEach(q => {
       const store = q.store_number || 'Unknown';
       if (!map[store]) map[store] = { name: q.store_name || store, quotes: 0, sold: 0, revenue: 0 };
       map[store].quotes++;
@@ -105,39 +173,35 @@ export default function ErpPosTab() {
       }
     });
     return Object.values(map).sort((a, b) => b.revenue - a.revenue);
-  }, [quotes]);
+  }, [filteredQuotes]);
 
-  const soldForMargin = useMemo(
-    () => quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full'),
-    [quotes]
-  );
+  const soldForMargin = soldQuotes;
 
   const leadFunnel = useMemo(() => {
     const quotesByLead = {};
-    quotes.forEach(q => {
+    filteredQuotes.forEach(q => {
       if (!q.lead_id) return;
       if (!quotesByLead[q.lead_id]) quotesByLead[q.lead_id] = [];
       quotesByLead[q.lead_id].push(q);
     });
     let open = 0, quotedNotSold = 0, lost = 0;
-    leads.forEach(l => {
+    filteredLeads.forEach(l => {
       const ls = l.status;
       if (ls === 'Lost' || ls === 'No Opportunity') { lost++; return; }
-      if (ls === 'Sold') return; // sold leads are counted in the POS/ERP cards
+      if (ls === 'Sold') return;
       const lqs = quotesByLead[l.id] || [];
       if (lqs.length === 0) { open++; return; }
       const hasSold = lqs.some(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
       if (!hasSold) quotedNotSold++;
-      // if a quote is sold, the lead "Sold" path above usually catches it; keep silent otherwise
     });
-    return { open, quotedNotSold, lost, total: leads.length };
-  }, [leads, quotes]);
+    return { open, quotedNotSold, lost, total: filteredLeads.length };
+  }, [filteredLeads, filteredQuotes]);
 
   if (!isAdmin) {
     return <div className="p-6 text-center text-muted-foreground">Access restricted to Finance and Admin roles.</div>;
   }
 
-  const pct = (count) => quotes.length > 0 ? Math.round(count / quotes.length * 100) : 0;
+  const pct = (count) => filteredQuotes.length > 0 ? Math.round(count / filteredQuotes.length * 100) : 0;
   const leadPct = (count) => leadFunnel.total > 0 ? Math.round(count / leadFunnel.total * 100) : 0;
 
   return (
@@ -152,9 +216,57 @@ export default function ErpPosTab() {
         </Button>
       </div>
 
+      {/* Filters */}
+      <Card className="p-3">
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground pr-1">
+            <Filter className="w-3.5 h-3.5" /> Filters
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[10px] uppercase tracking-wide text-muted-foreground">From</label>
+            <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className={selectClass} />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[10px] uppercase tracking-wide text-muted-foreground">To</label>
+            <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className={selectClass} />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[10px] uppercase tracking-wide text-muted-foreground">Store</label>
+            <select value={storeFilter} onChange={e => setStoreFilter(e.target.value)} className={selectClass}>
+              <option value="">All stores</option>
+              {storeOptions.map(([num, name]) => <option key={num} value={num}>{name}</option>)}
+            </select>
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[10px] uppercase tracking-wide text-muted-foreground">District</label>
+            <select value={districtFilter} onChange={e => setDistrictFilter(e.target.value)} className={selectClass}>
+              <option value="">All districts</option>
+              {districtOptions.map(d => <option key={d} value={d}>{d}</option>)}
+            </select>
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[10px] uppercase tracking-wide text-muted-foreground">Renovation Type</label>
+            <select value={renoFilter} onChange={e => setRenoFilter(e.target.value)} className={selectClass}>
+              <option value="">All types</option>
+              {RENOVATION_TYPES.map(r => <option key={r} value={r}>{r}</option>)}
+            </select>
+          </div>
+          {hasFilters && (
+            <Button variant="ghost" size="sm" className="gap-1 text-xs h-8" onClick={clearFilters}>
+              <X className="w-3.5 h-3.5" /> Clear
+            </Button>
+          )}
+          {hasFilters && (
+            <span className="text-xs text-muted-foreground ml-auto">
+              {filteredQuotes.length} quotes · {filteredLeads.length} leads
+            </span>
+          )}
+        </div>
+      </Card>
+
       {/* KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-8 gap-3">
-        <KPICard icon={Users} label="Total Leads" value={totals.totalLeads} sub={`${leads.filter(l => l.status === 'Sold').length} sold`} color="text-blue-600" bgColor="bg-blue-50" />
+        <KPICard icon={Users} label="Total Leads" value={totals.totalLeads} sub={`${filteredLeads.filter(l => l.status === 'Sold').length} sold`} color="text-blue-600" bgColor="bg-blue-50" />
         <KPICard icon={FileSignature} label="Total Quotes" value={totals.totalQuotes} sub={`${totals.soldQuotes} closed`} color="text-indigo-600" bgColor="bg-indigo-50" />
         <KPICard icon={DollarSign} label="Revenue" value={formatCurrency(totals.totalRevenue)} sub="from sold quotes" color="text-emerald-600" bgColor="bg-emerald-50" />
         <KPICard icon={Percent} label="Conversion" value={`${totals.conversionRate}%`} sub={`${totals.convertedLeads} of ${totals.totalLeads} leads`} color="text-blue-600" bgColor="bg-blue-50" />
@@ -277,7 +389,7 @@ export default function ErpPosTab() {
                 );
               })}
               {soldForMargin.length === 0 && (
-                <tr><td colSpan={7} className="px-5 py-10 text-center text-sm text-muted-foreground">No sold quotes available</td></tr>
+                <tr><td colSpan={7} className="px-5 py-10 text-center text-sm text-muted-foreground">No sold quotes match the current filters</td></tr>
               )}
               {soldForMargin.length > 50 && (
                 <tr><td colSpan={7} className="px-5 py-3 text-center text-xs text-muted-foreground">+ {soldForMargin.length - 50} more</td></tr>
@@ -295,7 +407,7 @@ export default function ErpPosTab() {
         </div>
         <div className="overflow-x-auto">
           {storeStats.length === 0 ? (
-            <p className="px-5 py-10 text-sm text-muted-foreground text-center">No store data available</p>
+            <p className="px-5 py-10 text-sm text-muted-foreground text-center">No store data available for the current filters</p>
           ) : (
             <table className="w-full text-sm">
               <thead className="bg-muted/40">
