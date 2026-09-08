@@ -60,6 +60,11 @@
       "default": 0,
       "description": "Display order"
     },
+    "is_highlighted": {
+      "type": "boolean",
+      "default": false,
+      "description": "Manual highlight flag for PO line items"
+    },
     "received_status": {
       "type": "string",
       "enum": [
