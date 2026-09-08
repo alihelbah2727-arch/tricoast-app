@@ -652,19 +652,19 @@ export default function ProjectManagerView({ quotes, quoteReports, materialLineI
             onClick={() => { setFilter('my_jobs'); setActiveAction(null); }}
             className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all ${filter === 'my_jobs' ? 'bg-teal-500 text-white border-teal-500' : 'bg-card border-border text-muted-foreground hover:border-teal-400'}`}
           >
-            My Jobs — P2 Verified ({myActiveJobs.length})
+            Ongoing Jobs ({myActiveJobs.length})
           </button>
           <button
             onClick={() => { setFilter('my_jobs_all'); setActiveAction(null); }}
             className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all ${filter === 'my_jobs_all' ? 'bg-teal-600 text-white border-teal-600' : 'bg-card border-border text-muted-foreground hover:border-teal-400'}`}
           >
-            My Jobs — All ({myJobs.length})
+            Assigned - Not started ({myJobs.length})
           </button>
           <button
             onClick={() => { setFilter('all_sold'); setActiveAction(null); }}
             className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all ${filter === 'all_sold' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
           >
-            All Sold Jobs ({allSoldJobs.length})
+            All Projects ({allSoldJobs.length})
           </button>
         </div>
         <div className="relative w-64">
@@ -681,7 +681,7 @@ export default function ProjectManagerView({ quotes, quoteReports, materialLineI
           <p className="text-sm text-muted-foreground mt-1">
             {activeAction
               ? <span>No jobs match this filter. <button onClick={() => setActiveAction(null)} className="underline text-primary">Clear filter</button></span>
-              : filter === 'my_jobs' ? 'No P2-verified jobs assigned to you. Switch to "My Jobs — All" to see all your assigned projects.' : filter === 'my_jobs_all' ? 'No jobs assigned to you as PM.' : 'No sold jobs match your search.'}
+              : filter === 'my_jobs' ? 'No P2-verified jobs assigned to you. Switch to "Assigned - Not started" to see all your assigned projects.' : filter === 'my_jobs_all' ? 'No jobs assigned to you as PM.' : 'No sold jobs match your search.'}
           </p>
         </Card>
       ) : (
