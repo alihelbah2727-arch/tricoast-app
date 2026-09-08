@@ -389,8 +389,10 @@ export default function Layout() {
                 onClick={() => {
                   if (location.pathname.startsWith('/quote/')) {
                     navigate('/quotes');
-                  } else {
+                  } else if (window.history.length > 1) {
                     navigate(-1);
+                  } else {
+                    navigate('/');
                   }
                 }}
                 className="print-hide flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors"
