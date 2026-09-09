@@ -1,13 +1,15 @@
-import React, { useState, useCallback, useRef, useEffect } from 'react';
+import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Plus, Search, Pencil, Trash2, Phone, Mail, MapPin, FolderOpen, X, FileText, ClipboardList, PowerOff, Archive, ArchiveRestore } from 'lucide-react';
+import { Plus, Search, Pencil, Trash2, Phone, Mail, MapPin, FolderOpen, X, FileText, ClipboardList, PowerOff, Archive, ArchiveRestore, Plane } from 'lucide-react';
 import EmployeeFormDialog from './EmployeeFormDialog';
 import EmployeeProjectsPanel from './EmployeeProjectsPanel';
 import EmployeeDocumentsPanel from './EmployeeDocumentsPanel';
+import TimeOffPanel from './TimeOffPanel';
 import OnboardingTrackerPanel, { OnboardingProgressMini } from './OnboardingTrackerPanel';
+import { isActiveLeave, formatDateRange, LEAVE_TYPE_COLORS } from '@/lib/timeOffUtils';
 
 const STATUS_COLORS = {
   'Active': 'bg-emerald-50 text-emerald-700',
@@ -60,6 +62,7 @@ export default function EmployeeDirectory({ regionFilter = 'All Regions', depart
   const [projectsEmployee, setProjectsEmployee] = useState(null);
   const [docsEmployee, setDocsEmployee] = useState(null);
   const [onboardingEmployee, setOnboardingEmployee] = useState(null);
+  const [timeOffEmployee, setTimeOffEmployee] = useState(null);
   const queryClient = useQueryClient();
   const dialogRef = useRef({});
 
@@ -76,6 +79,19 @@ export default function EmployeeDirectory({ regionFilter = 'All Regions', depart
     queryKey: ['employees', regionFilter, departmentFilter],
     queryFn: () => base44.entities.Employee.list(),
   });
+
+  const { data: timeOffRecords = [] } = useQuery({
+    queryKey: ['timeOff-all'],
+    queryFn: () => base44.entities.TimeOffRecord.list(),
+  });
+
+  const activeLeaveByEmail = useMemo(() => {
+    const map = {};
+    timeOffRecords.forEach(r => {
+      if (isActiveLeave(r) && r.employee_id) map[r.employee_id] = r;
+    });
+    return map;
+  }, [timeOffRecords]);
 
   const filtered = employees.filter(e => {
     const matchSearch = !search || e.full_name?.toLowerCase().includes(search.toLowerCase()) || e.email?.toLowerCase().includes(search.toLowerCase()) || e.job_title?.toLowerCase().includes(search.toLowerCase());
@@ -206,6 +222,12 @@ export default function EmployeeDirectory({ regionFilter = 'All Regions', depart
                 {emp.status && <span className={`text-xs font-medium rounded-full px-2 py-0.5 ${STATUS_COLORS[emp.status] || 'bg-muted text-muted-foreground'}`}>{emp.status}</span>}
                 {emp.department && <span className={`text-xs font-medium rounded-full px-2 py-0.5 ${DEPT_COLORS[emp.department] || 'bg-muted text-muted-foreground'}`}>{emp.department}</span>}
                 {emp.employment_type && <span className="text-xs font-medium rounded-full px-2 py-0.5 bg-slate-100 text-slate-600">{emp.employment_type}</span>}
+                {activeLeaveByEmail[emp.id] && (
+                  <span className={`text-xs font-medium rounded-full px-2 py-0.5 border flex items-center gap-1 ${LEAVE_TYPE_COLORS[activeLeaveByEmail[emp.id].leave_type] || LEAVE_TYPE_COLORS['Other']}`}>
+                    <Plane className="w-2.5 h-2.5" />
+                    {activeLeaveByEmail[emp.id].leave_type}
+                  </span>
+                )}
               </div>
 
               <div className="space-y-1 text-xs text-muted-foreground">
@@ -244,16 +266,25 @@ export default function EmployeeDirectory({ regionFilter = 'All Regions', depart
                 <Button
                   variant="ghost"
                   size="sm"
+                  className="flex-1 h-7 text-xs gap-1.5 text-muted-foreground hover:text-amber-600 justify-start"
+                  onClick={() => setTimeOffEmployee(emp)}
+                >
+                  <Plane className="w-3.5 h-3.5" />
+                  Time Off
+                  {activeLeaveByEmail[emp.id] && (
+                    <span className="ml-auto bg-amber-100 text-amber-700 rounded-full px-1.5 py-0.5 text-xs font-semibold">
+                      On
+                    </span>
+                  )}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
                   className="flex-1 h-7 text-xs gap-1.5 text-muted-foreground hover:text-blue-600 justify-start"
                   onClick={() => setDocsEmployee(emp)}
                 >
                   <FileText className="w-3.5 h-3.5" />
-                  Documents
-                  {(emp.documents?.length > 0) && (
-                    <span className="ml-auto bg-blue-100 text-blue-700 rounded-full px-1.5 py-0.5 text-xs font-semibold">
-                      {emp.documents.length}
-                    </span>
-                  )}
+                  Docs
                 </Button>
                 <Button
                   variant="ghost"
@@ -262,7 +293,7 @@ export default function EmployeeDirectory({ regionFilter = 'All Regions', depart
                   onClick={() => setOnboardingEmployee(emp)}
                 >
                   <ClipboardList className="w-3.5 h-3.5" />
-                  Onboarding
+                  Onboard
                 </Button>
               </div>
             </div>
@@ -352,6 +383,36 @@ export default function EmployeeDirectory({ regionFilter = 'All Regions', depart
                   // Re-sync local state so count badge updates without closing
                   base44.entities.Employee.filter({ id: projectsEmployee.id }).then(res => {
                     if (res?.[0]) setProjectsEmployee(res[0]);
+                  }).catch(() => {});
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Time-Off Side Panel */}
+      {timeOffEmployee && (
+        <div className="fixed inset-0 z-50 flex justify-end">
+          <div className="absolute inset-0 bg-black/40" onClick={() => setTimeOffEmployee(null)} />
+          <div className="relative z-10 w-full max-w-lg bg-background shadow-2xl flex flex-col h-full">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-border">
+              <div>
+                <p className="font-semibold text-foreground">{timeOffEmployee.full_name}</p>
+                <p className="text-xs text-muted-foreground">{timeOffEmployee.job_title || 'Employee'} · Time Off / Leave</p>
+              </div>
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setTimeOffEmployee(null)}>
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5">
+              <TimeOffPanel
+                employee={timeOffEmployee}
+                onUpdated={() => {
+                  queryClient.invalidateQueries({ queryKey: ['employees'] });
+                  queryClient.invalidateQueries({ queryKey: ['timeOff-all'] });
+                  base44.entities.Employee.filter({ id: timeOffEmployee.id }).then(res => {
+                    if (res?.[0]) setTimeOffEmployee(res[0]);
                   }).catch(() => {});
                 }}
               />

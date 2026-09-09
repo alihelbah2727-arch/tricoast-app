@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/card';
 import { Users, HardHat, Shield, FileText, Scale, ArrowRight, BarChart2, ClipboardList, FolderOpen, PenLine, Briefcase, Store, UserPlus } from 'lucide-react';
 import HRStatsPanel from '@/components/hr/HRStatsPanel';
 import OnboardingStatusWidget from '@/components/hr/OnboardingStatusWidget';
+import WhoIsOutWidget from '@/components/hr/WhoIsOutWidget';
 import SignatureEditor from '@/components/settings/SignatureEditor';
 
 const HR_CARDS = [
@@ -101,6 +102,8 @@ export default function HRPortal() {
       </div>
 
       <HRStatsPanel />
+
+      <WhoIsOutWidget />
 
       <OnboardingStatusWidget />
 
