@@ -41,8 +41,8 @@ function ProjectRow({ quote, totalAllowance, totalRetail, balance, materials, fm
         </td>
       </tr>
       {expanded && materials.map((m, i) => {
-        const lineAllowance = (m.material_allowance || 0) * (m.quantity || 1);
-        const lineRetail = (m.retail || 0) * (m.quantity || 1);
+        const lineAllowance = m.total_allowance || ((m.material_allowance || 0) * (m.quantity || 1));
+        const lineRetail = m.retail || 0;
         const lineBalance = lineRetail - lineAllowance;
         const linePositive = lineBalance > 0;
         const lineZero = lineBalance === 0;
@@ -76,8 +76,8 @@ export default function MaterialCostBalanceWidget({ quotes, groupedMaterials }) 
       .filter(q => groupedMaterials[q.id]?.length > 0)
       .map(q => {
         const mats = groupedMaterials[q.id] || [];
-        const totalAllowance = mats.reduce((sum, m) => sum + ((m.material_allowance || 0) * (m.quantity || 1)), 0);
-        const totalRetail = mats.reduce((sum, m) => sum + ((m.retail || 0) * (m.quantity || 1)), 0);
+        const totalAllowance = mats.reduce((sum, m) => sum + (m.total_allowance || ((m.material_allowance || 0) * (m.quantity || 1))), 0);
+        const totalRetail = mats.reduce((sum, m) => sum + (m.retail || 0), 0);
         const balance = totalRetail - totalAllowance;
         return { quote: q, totalAllowance, totalRetail, balance, materials: mats };
       })
