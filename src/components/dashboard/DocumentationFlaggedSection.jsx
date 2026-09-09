@@ -76,7 +76,7 @@ export default function DocumentationFlaggedSection() {
                     Reason:
                   </span>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    {q.documentation_notes?.trim() || 'No reason provided — review the quote documentation.'}
+                    {q.documentation_notes?.trim() || 'Missing a drawing or photo attachment. Commission will not be paid until resolved.'}
                   </p>
                 </div>
               </div>
