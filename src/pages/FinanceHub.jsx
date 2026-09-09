@@ -34,7 +34,6 @@ const FINANCE_HUB_TABS = [
   { id: 'compliance', label: 'Compliance', icon: ShieldAlert },
   { id: 'material_flags', label: 'Material Flags', icon: AlertTriangle },
   { id: 'reports', label: 'Reports', icon: TrendingUp },
-  { id: 'erppos', label: 'ERP & POS', icon: TrendingUp },
   { id: 'payroll', label: 'Payroll', icon: Users },
   { id: 'quotes', label: 'Quotes', icon: FileText },
 ];
@@ -599,6 +598,10 @@ function ReportsTab() {
         </Card>
       </div>
       <POAuditReport />
+
+      <div className="pt-2">
+        <ErpPosTab />
+      </div>
     </div>
   );
 }
@@ -663,7 +666,6 @@ export default function FinanceHub() {
     reports: ReportsTab,
     payroll: Payroll,
     credits: CreditsAppliedSection,
-    erppos: ErpPosTab,
     deductions: CommissionDeductionsPanel,
     material_flags: HighMaterialCostPanel,
   }[isContractAdmin && !CONTRACT_ADMIN_ALLOWED_TABS.includes(activeTab) ? 'overview' : activeTab];
