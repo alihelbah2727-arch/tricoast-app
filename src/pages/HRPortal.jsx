@@ -16,13 +16,6 @@ const HR_CARDS = [
     color: 'bg-blue-100 text-blue-700',
   },
   {
-    title: 'External Installers',
-    description: 'Browse contractor and installer profiles across all regions.',
-    icon: HardHat,
-    path: '/hr/installers',
-    color: 'bg-indigo-100 text-indigo-700',
-  },
-  {
     title: 'Subcontractors',
     description: 'Manage subcontractor profiles, trades, compliance, and contacts.',
     icon: Building2,
