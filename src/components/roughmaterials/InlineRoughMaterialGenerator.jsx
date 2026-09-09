@@ -21,6 +21,7 @@ export default function InlineRoughMaterialGenerator({ quote, onGenerated }) {
   const [messages, setMessages] = useState([]);
   const [error, setError] = useState('');
   const [elapsed, setElapsed] = useState(0);
+  const [convId, setConvId] = useState(null);
   const convRef = useRef(null);
   const genStartRef = useRef(null);
   const pollRef = useRef(null);
@@ -46,13 +47,13 @@ export default function InlineRoughMaterialGenerator({ quote, onGenerated }) {
 
   // Subscribe to the conversation while generating to surface the live stream.
   useEffect(() => {
-    if (!generating || !convRef.current?.id) return;
-    const unsub = base44.agents.subscribeToConversation(convRef.current.id, (data) => {
+    if (!generating || !convId) return;
+    const unsub = base44.agents.subscribeToConversation(convId, (data) => {
       setMessages(data.messages || []);
       queryClient.invalidateQueries({ queryKey: ['roughMaterialLists', quote?.quote_number] });
     });
     return unsub;
-  }, [generating, quote?.quote_number]);
+  }, [generating, convId, quote?.quote_number]);
 
   const stopTimers = () => {
     if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
@@ -65,6 +66,7 @@ export default function InlineRoughMaterialGenerator({ quote, onGenerated }) {
     setError('');
     setMessages([]);
     setElapsed(0);
+    setConvId(null);
     genStartRef.current = Date.now();
     try {
       const conv = await base44.agents.createConversation({
@@ -72,6 +74,7 @@ export default function InlineRoughMaterialGenerator({ quote, onGenerated }) {
         metadata: { name: `${quote.quote_number} Rough Materials` },
       });
       convRef.current = conv;
+      setConvId(conv.id);
       await base44.agents.addMessage(conv, {
         role: 'user',
         content: `Generate rough materials for quote ${quote.quote_number}, renovation type: ${quote.renovation_type || 'N/A'}`,
