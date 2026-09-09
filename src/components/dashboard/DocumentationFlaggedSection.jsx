@@ -10,8 +10,11 @@ export default function DocumentationFlaggedSection() {
 
   const { data: flaggedQuotes = [], isLoading } = useQuery({
     queryKey: ['dashboard-documentation-flagged'],
-    queryFn: () =>
-      base44.entities.Quote.filter({ documentation_status: 'flagged', is_active: true }, '-updated_date', 100),
+    queryFn: async () => {
+      const all = await base44.entities.Quote.filter({ documentation_status: 'flagged', is_active: true }, '-updated_date', 200);
+      // Exclude material/product cost alerts — those belong in the Material Flags tab, not Doc Flags.
+      return all.filter(q => !(q.documentation_notes || '').startsWith('Auto-flagged: Material/product cost'));
+    },
     staleTime: 120000,
   });
 
