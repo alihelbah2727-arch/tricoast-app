@@ -112,7 +112,7 @@ export default function MaterialCostBalanceWidget({ quotes, groupedMaterials }) 
       <div className="flex flex-wrap items-center justify-between gap-3 cursor-pointer" onClick={() => setOpen(v => !v)}>
         <div className="flex items-center gap-2">
           {open ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
-          <h2 className="text-sm font-semibold text-foreground">Material Cost Balance (Retail vs Allowance)</h2>
+          <h2 className="text-sm font-semibold text-foreground">Material Cost Balance (Total Allowance vs Retail)</h2>
         </div>
         <div className="flex gap-4 text-xs">
           <div className="text-center">
