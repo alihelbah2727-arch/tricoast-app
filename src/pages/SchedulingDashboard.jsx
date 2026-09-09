@@ -37,7 +37,6 @@ import ArrivedMaterialsReport from '@/pages/ArrivedMaterialsReport';
 import ProjectTimeline from '@/components/scheduling/ProjectTimeline';
 import SchedulingChecklist from '@/components/scheduling/SchedulingChecklist';
 import SchedulingFilterBar from '@/components/scheduling/SchedulingFilterBar';
-import SubcontractorsTab from '@/components/scheduling/SubcontractorsTab';
 
 const CATEGORY_CONFIG = {
   Plumbing:   { icon: Droplets, color: 'bg-blue-50 text-blue-700 border-blue-200' },
@@ -644,7 +643,6 @@ export default function SchedulingDashboard() {
     { id: 'checklist', label: 'Checklist', icon: CheckCircle2 },
     { id: 'timeline', label: 'Timeline', icon: CalendarDays },
     { id: 'materials', label: 'Materials Pulse', icon: Package },
-    { id: 'subcontractors', label: 'Subcontractors', icon: HardHat },
   ];
 
   // Project Managers get a dedicated dashboard — they don't need the Scheduling tab.
@@ -854,9 +852,6 @@ export default function SchedulingDashboard() {
           materialOrders={materialOrders}
         />
       )}
-
-      {/* ── Subcontractors Tab ── */}
-      {hubTab === 'subcontractors' && <SubcontractorsTab />}
 
       {detailQuote && <JobDetailDrawer quote={(quotes.find(q => q.id === detailQuote.id) || detailQuote)} autoOpenSchedule={detailAutoSchedule} onClose={() => { setDetailAutoSchedule(false); setDetailQuote(null); }} />}
 

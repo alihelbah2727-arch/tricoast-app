@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
-import { Users, HardHat, Shield, FileText, Scale, ArrowRight, BarChart2, ClipboardList, FolderOpen, PenLine, Briefcase, Store, UserPlus } from 'lucide-react';
+import { Users, HardHat, Shield, FileText, Scale, ArrowRight, BarChart2, ClipboardList, FolderOpen, PenLine, Briefcase, Store, UserPlus, Building2 } from 'lucide-react';
 import HRStatsPanel from '@/components/hr/HRStatsPanel';
 import OnboardingStatusWidget from '@/components/hr/OnboardingStatusWidget';
 import WhoIsOutWidget from '@/components/hr/WhoIsOutWidget';
@@ -21,6 +21,13 @@ const HR_CARDS = [
     icon: HardHat,
     path: '/hr/installers',
     color: 'bg-indigo-100 text-indigo-700',
+  },
+  {
+    title: 'Subcontractors',
+    description: 'Manage subcontractor profiles, trades, compliance, and contacts.',
+    icon: Building2,
+    path: '/subcontractors',
+    color: 'bg-cyan-100 text-cyan-700',
   },
   {
     title: 'Compliance Center',
