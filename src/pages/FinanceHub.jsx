@@ -27,6 +27,7 @@ import HighMaterialCostPanel from '@/components/finance/HighMaterialCostPanel';
 const FINANCE_HUB_TABS = [
   { id: 'overview', label: 'Overview', icon: BarChart2 },
   { id: 'payments', label: 'Payments', icon: DollarSign },
+  { id: 'deductions', label: 'Deductions', icon: MinusCircle },
   { id: 'contracts', label: 'Contracts', icon: FileSignature },
   { id: 'subcontractors', label: 'Subcontractors', icon: HardHat },
   { id: 'compliance', label: 'Compliance', icon: ShieldAlert },
@@ -36,7 +37,6 @@ const FINANCE_HUB_TABS = [
   { id: 'credits', label: 'Credits', icon: MinusCircle },
   { id: 'erppos', label: 'ERP & POS', icon: TrendingUp },
   { id: 'quotes', label: 'Quotes', icon: FileText },
-  { id: 'deductions', label: 'Deductions', icon: MinusCircle },
 ];
 
 const QUICK_ACTIONS = [
