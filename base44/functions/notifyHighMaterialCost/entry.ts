@@ -33,7 +33,6 @@ Deno.serve(async (req) => {
       return Response.json({ skipped: `Quote status is '${data.status}' — only alerting on sold jobs` });
     }
 
-    const materialTotal = data.material_total || 0;
     const materialsMarkup = data.materials_markup || 0;
     // Use subtotal before markup so the 30% threshold applies to raw material cost only
     const subtotalBeforeMarkup = (data.subtotal || 0) - materialsMarkup;
@@ -43,20 +42,37 @@ Deno.serve(async (req) => {
       return Response.json({ skipped: 'Subtotal (before markup) is zero' });
     }
 
-    const ratio = materialTotal / subtotalBeforeMarkup;
+    // Net material cost = raw material cost (allowance/unit_price × qty) before the
+    // 55% retail markup. Quote.material_total is the marked-up retail value, so we
+    // recompute net cost from the MaterialLineItem records to flag on true cost.
+    const lineItems = await base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id: data.id });
+    let rawMaterialTotal = 0;
+    let creditMaterialTotal = 0;
+    for (const m of lineItems) {
+      const qty = m.quantity || 1;
+      if ((m.unit_price || 0) < 0) {
+        creditMaterialTotal += (m.unit_price || 0) * qty;
+      } else {
+        const unitVal = (m.unit_price || 0) > 0 ? (m.unit_price || 0) : (m.material_allowance || 0);
+        rawMaterialTotal += unitVal * qty;
+      }
+    }
+    const netMaterialCost = rawMaterialTotal + creditMaterialTotal;
+    const ratio = netMaterialCost / subtotalBeforeMarkup;
 
     // Only flag if ratio exceeds threshold
     if (ratio <= MATERIAL_COST_THRESHOLD) {
-      return Response.json({ skipped: `Material ratio ${(ratio * 100).toFixed(1)}% is within threshold` });
+      return Response.json({ skipped: `Net material ratio ${(ratio * 100).toFixed(1)}% is within threshold` });
     }
 
-    // Avoid re-flagging floods on rapid autosaves: only re-notify when the ratio
-    // is meaningfully different (>=2pp) from the prior update. Decoupled from
-    // documentation_status so high-material-cost alerts no longer touch the docs flag.
-    const oldSubtotalBeforeMarkup = Math.max(((old_data?.subtotal || 0) - (old_data?.materials_markup || 0)), 1);
-    const oldRatio = (old_data?.material_total || 0) / oldSubtotalBeforeMarkup;
-    if (oldRatio >= MATERIAL_COST_THRESHOLD && Math.abs(ratio - oldRatio) < 0.02) {
-      return Response.json({ skipped: 'Material ratio change is negligible (<2pp); no re-notify' });
+    // Avoid re-flagging floods on rapid autosaves: skip when the quote's financials
+    // (subtotal + retail material_total) are unchanged from the prior update, since
+    // unchanged financials mean the net cost didn't move either.
+    if (
+      (old_data?.subtotal || 0) === (data.subtotal || 0) &&
+      (old_data?.material_total || 0) === (data.material_total || 0)
+    ) {
+      return Response.json({ skipped: 'Quote financials unchanged; no re-notify' });
     }
 
     const quoteNumber = data.quote_number || 'N/A';
@@ -64,7 +80,7 @@ Deno.serve(async (req) => {
     const salesRepName = data.sales_rep_name || 'N/A';
     const renovationType = data.renovation_type || 'N/A';
     const pct = (ratio * 100).toFixed(1);
-    const materialFmt = `$${materialTotal.toFixed(2)}`;
+    const materialFmt = `$${netMaterialCost.toFixed(2)}`;
     const subtotalFmt = `$${subtotalBeforeMarkup.toFixed(2)}`;
     const totalFmt = `$${(data.total || 0).toFixed(2)}`;
 
@@ -81,7 +97,7 @@ Deno.serve(async (req) => {
         quote_id: data.id,
         quote_number: quoteNumber,
         type: 'po_message',
-        message: `⚠️ High material cost alert: Quote ${quoteNumber} (${customerName}) — materials are ${pct}% of subtotal (${materialFmt} / ${subtotalFmt}). Finance review required.`,
+        message: `⚠️ High material cost alert: Quote ${quoteNumber} (${customerName}) — net material cost is ${pct}% of subtotal (${materialFmt} / ${subtotalFmt}). Finance review required.`,
         read: false,
       })
     ));
@@ -100,7 +116,7 @@ Deno.serve(async (req) => {
             </div>
             <div style="background: #f8f9fa; padding: 28px; border: 1px solid #e9ecef; border-top: none;">
               <div style="background: #fff5f5; border: 1px solid #fca5a5; border-radius: 6px; padding: 16px; margin-bottom: 20px;">
-                <strong style="color: #dc2626;">Material/product cost for Quote ${quoteNumber} has exceeded 30% of the job subtotal.</strong><br/>
+                <strong style="color: #dc2626;">Net material cost for Quote ${quoteNumber} has exceeded 30% of the job subtotal.</strong><br/>
                 <span style="color: #666; font-size: 14px; margin-top: 4px; display: block;">This quote has been automatically flagged and requires your review.</span>
               </div>
 
@@ -128,11 +144,11 @@ Deno.serve(async (req) => {
                     <td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${subtotalFmt}</td>
                   </tr>
                   <tr>
-                    <td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Material / Product Cost:</strong></td>
+                    <td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Net Material Cost:</strong></td>
                     <td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee; color: #dc2626; font-weight: bold;">${materialFmt}</td>
                   </tr>
                   <tr>
-                    <td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Material % of Subtotal (excl. markup):</strong></td>
+                    <td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Net Material % of Subtotal (excl. markup):</strong></td>
                     <td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee; color: #dc2626; font-weight: bold; font-size: 18px;">${pct}%</td>
                   </tr>
                   <tr>
@@ -166,11 +182,11 @@ Deno.serve(async (req) => {
       await sendResendEmail(
         ccEmails,
         `[CC] ⚠️ High Material Cost Alert: Quote ${quoteNumber} — ${customerName}`,
-        `<p>High material cost alert for Quote ${quoteNumber} (${customerName}): materials are ${pct}% of subtotal (${materialFmt} / ${subtotalFmt}). Finance review required.</p><p style="color:#888;font-size:12px;">This is a CC copy of an automated Tri Coast notification.</p>`
+        `<p>High material cost alert for Quote ${quoteNumber} (${customerName}): net material cost is ${pct}% of subtotal (${materialFmt} / ${subtotalFmt}). Finance review required.</p><p style="color:#888;font-size:12px;">This is a CC copy of an automated Tri Coast notification.</p>`
       );
     }
 
-    console.log(`High material cost alert sent for Quote ${quoteNumber}: ${pct}% (${materialFmt} / ${subtotalFmt})`);
+    console.log(`High material cost alert sent for Quote ${quoteNumber}: net ${pct}% (${materialFmt} / ${subtotalFmt})`);
     return Response.json({
       success: true,
       quote_number: quoteNumber,
