@@ -323,7 +323,8 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
   // getScopeDesc is imported from @/lib/getScopeDesc
 
   const getTradePrice = (s, trade) => {
-    return s.scope_labour_prices?.[trade] || 0;
+    const scoped = s.scope_labour_prices?.[trade];
+    return scoped && scoped > 0 ? scoped : (s.unit_price || 0);
   };
 
   // Multiply scope price by quantity, applying 25% mgmt fee per item where flagged
@@ -787,7 +788,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                       {showFinancials && showLineAmounts && <div className="col-span-1 text-right truncate">Total</div>}
                     </div>
                     {(edits.length > 0 ? edits : items).map((item, idx) => {
-                      const unitPrice = item.scope_labour_prices?.[trade] || 0;
+                      const unitPrice = getTradePrice(item, trade);
                       const qty = item.quantity || 1;
                       const itemMgmtFee = item.include_management_fee ?? false;
                       const displayUnitPrice = itemMgmtFee ? unitPrice * 1.25 : unitPrice;
@@ -912,12 +913,12 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
 
                   {showFinancials && showTotals && (() => {
                     const baseTotal = edits.reduce((sum, item) => {
-                      const p = item.scope_labour_prices?.[trade] || 0;
+                      const p = getTradePrice(item, trade);
                       const qty = item.quantity || 1;
                       return sum + p * qty;
                     }, 0);
                     const mgmtTotal = edits.reduce((sum, item) => {
-                      const p = item.scope_labour_prices?.[trade] || 0;
+                      const p = getTradePrice(item, trade);
                       const qty = item.quantity || 1;
                       return sum + (item.include_management_fee ? p * qty * 0.25 : 0);
                     }, 0);
