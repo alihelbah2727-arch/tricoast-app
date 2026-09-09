@@ -1400,12 +1400,12 @@ if (hasMergedSources) {
     const services = svcGroup ? svcGroup.items : [];
     const materials = matGroup ? matGroup.items : [];
     const lines = [];
-    group.services.forEach(s => {
+    services.forEach(s => {
       const d = getDesc(s);
       const itemLines = d.split('\n').map(l => l.replace(/^[-•]\s*/, '').trim()).filter(Boolean);
       lines.push(`• ${s.line_item_name}${itemLines.length ? ': ' + itemLines.join('; ') : ''}`);
     });
-    group.materials.forEach(m => {
+    materials.forEach(m => {
       const qty = m.quantity || 1;
       lines.push(`• ${qty}x ${m.material}${m.sku ? ` (${m.sku})` : ''}${m.description ? ' — ' + m.description : ''}`);
     });
