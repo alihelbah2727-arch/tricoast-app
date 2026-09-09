@@ -127,6 +127,22 @@ export default function QuotePreview() {
     enabled: mergedFromIds.length > 0,
   });
 
+  // Combined renovation-type label for the Scope of Work title — lists all merged source
+  // types (with #N suffixes for duplicates) joined by " + "; falls back to the single type.
+  const mergedRenoLabel = (() => {
+    if (!quote) return '';
+    const valid = sourceQuotes.filter(Boolean);
+    if (valid.length === 0) return quote.renovation_type || '';
+    const counts = {};
+    valid.forEach(sq => { const rt = sq.renovation_type || quote.renovation_type || 'Other'; counts[rt] = (counts[rt] || 0) + 1; });
+    const idx = {};
+    return valid.map(sq => {
+      const rt = sq.renovation_type || quote.renovation_type || 'Other';
+      if (counts[rt] > 1) { idx[rt] = (idx[rt] || 0) + 1; return `${rt} #${idx[rt]}`; }
+      return rt;
+    }).join(' + ');
+  })();
+
   const [mgmtFeeEnabled, setMgmtFeeEnabled] = useState(null);
   const [savingFee, setSavingFee] = useState(false);
   const [sending, setSending] = useState(false);
@@ -596,7 +612,7 @@ export default function QuotePreview() {
   </div>
 
   <!-- Scope Title -->
-  <div style="text-align:center; font-weight:700; font-size:13px; margin:14px 0; padding:8px 0; border-top:1px solid #d9d9d9; border-bottom:1px solid #d9d9d9; color:#1B2A4A;">SCOPE OF WORK – ${quote.renovation_type || ''} – ${quoteDate}</div>
+  <div style="text-align:center; font-weight:700; font-size:13px; margin:14px 0; padding:8px 0; border-top:1px solid #d9d9d9; border-bottom:1px solid #d9d9d9; color:#1B2A4A;">SCOPE OF WORK – ${mergedRenoLabel} – ${quoteDate}</div>
 
   ${serviceGroupsHtml}
   ${allowancesHtml}
@@ -1140,7 +1156,7 @@ export default function QuotePreview() {
         <Collapsible open={openSections.scope} onOpenChange={(val) => setOpenSections(p => ({ ...p, scope: val }))}>
           <CollapsibleTrigger asChild>
             <button className="w-full flex items-center justify-between py-3 px-4 bg-muted/50 rounded-lg hover:bg-muted transition-colors mb-4">
-              <span style={{ fontSize: '14px', fontWeight: '700', color: '#1B2A4A' }}>Scope of Work: {quote.renovation_type} Renovation</span>
+              <span style={{ fontSize: '14px', fontWeight: '700', color: '#1B2A4A' }}>Scope of Work: {mergedRenoLabel}</span>
               <ChevronDown className="w-4 h-4 transition-transform" style={{ transform: openSections.scope ? 'rotate(0deg)' : 'rotate(-90deg)' }} />
             </button>
           </CollapsibleTrigger>

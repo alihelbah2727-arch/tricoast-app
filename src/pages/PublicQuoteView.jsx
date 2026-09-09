@@ -84,7 +84,7 @@ export default function PublicQuoteView() {
           setQuote(data.quote || null);
           setServices(data.services || []);
           setMaterials(data.materials || []);
-          setSourceQuotes(data.source_quotes || []);
+          setSourceQuotes(data.sourceQuotes || []);
           if (!data.quote) setError('Quote not found. Please check your link or contact your consultant.');
         }
       } catch (err) {
