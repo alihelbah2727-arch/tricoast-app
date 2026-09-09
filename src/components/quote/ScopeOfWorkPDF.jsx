@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { FileText } from 'lucide-react';
 import { CONSTRUCTION_ORDER, formatCurrency } from '@/lib/quoteUtils';
+import { buildMergedGroups } from '@/lib/mergedQuoteGroups';
 import { format } from 'date-fns';
 
 const getTaxLabel = (region) => {
@@ -11,7 +12,7 @@ const getTaxLabel = (region) => {
   return 'HST';
 };
 
-export default function ScopeOfWorkPDF({ quote, services, materials }) {
+export default function ScopeOfWorkPDF({ quote, services, materials, sourceQuotes = [] }) {
   const [notesPlacement, setNotesPlacement] = useState('Bottom');
 
   const generatePDF = () => {
@@ -80,7 +81,7 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
     // Categories where descriptions are suppressed for dependency-linked items
     const SUPPRESS_DESC_CATEGORIES = ['Flooring', 'Wall Install'];
 
-    const isMergedScope = validServices.some(s => s.source_renovation_type) || (quote.merged_from_quote_ids || []).length > 0;
+    const isMergedScope = validServices.some(s => s.source_quote_id || s.source_renovation_type) || (quote.merged_from_quote_ids || []).length > 0;
     const renderScopeGroup = (key, items) => {
       const suppressDesc = SUPPRESS_DESC_CATEGORIES.includes(key);
       const bullets = items.map(s => {
@@ -98,23 +99,20 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
 
     let scopeGroupsHtml;
     if (isMergedScope) {
-      const groupedByReno = {};
-      const renoOrder = [];
-      validServices.forEach(s => {
-        const key = s.source_renovation_type || quote.renovation_type || 'Other';
-        if (!groupedByReno[key]) { groupedByReno[key] = {}; renoOrder.push(key); }
-        const trade = s.service_type || s.category;
-        if (!groupedByReno[key][trade]) groupedByReno[key][trade] = [];
-        groupedByReno[key][trade].push(s);
-      });
-      scopeGroupsHtml = renoOrder.map(renoType => {
-        const renoGrouped = groupedByReno[renoType];
-        const innerHtml = [...new Set([...CONSTRUCTION_ORDER, ...Object.keys(renoGrouped)])]
-          .filter(key => renoGrouped[key])
-          .map(key => renderScopeGroup(key, renoGrouped[key]))
-          .join('');
-        return `<div class="reno-header">${renoType}</div>${innerHtml}`;
-      }).join('');
+      scopeGroupsHtml = buildMergedGroups(validServices, sourceQuotes, quote)
+        .map(({ label, items: renoServices }) => {
+          const renoGrouped = {};
+          renoServices.forEach(s => {
+            const trade = s.service_type || s.category;
+            if (!renoGrouped[trade]) renoGrouped[trade] = [];
+            renoGrouped[trade].push(s);
+          });
+          const innerHtml = [...new Set([...CONSTRUCTION_ORDER, ...Object.keys(renoGrouped)])]
+            .filter(key => renoGrouped[key])
+            .map(key => renderScopeGroup(key, renoGrouped[key]))
+            .join('');
+          return `<div class="reno-header">${label}</div>${innerHtml}`;
+        }).join('');
     } else {
       scopeGroupsHtml = [...new Set([...CONSTRUCTION_ORDER, ...Object.keys(groupedServices)])]
         .filter(key => groupedServices[key])

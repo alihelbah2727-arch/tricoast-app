@@ -11,6 +11,7 @@ import { ArrowLeft, Printer, Send, FileSignature, Loader2, Download, ChevronDown
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { formatCurrency, CONSTRUCTION_ORDER, calculateQuoteTotals } from '@/lib/quoteUtils';
 import { buildContractHTML } from '@/lib/contractUtils';
+import { buildMergedGroups } from '@/lib/mergedQuoteGroups';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import { useToast } from '@/components/ui/use-toast';
 import { format } from 'date-fns';
@@ -946,7 +947,7 @@ export default function QuotePreview() {
       <div className="flex items-center justify-between mb-6">
         <div className="flex gap-2 flex-wrap items-center">
           <ContractPDF quote={quoteWithPhone} services={services} materials={materials} report={report} sourceQuotes={sourceQuotes.filter(Boolean)} onPreview={(html) => handleOpenContractPreview(html)} />
-          <ScopeOfWorkPDF quote={quote} services={services} materials={materials} />
+          <ScopeOfWorkPDF quote={quote} services={services} materials={materials} sourceQuotes={sourceQuotes} />
           <Button variant="outline" onClick={() => setShowQuoteLinkDialog(true)} disabled={hasPendingCustomItems || sendBlocked} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : sendBlockedTitle}>
             <Download className="w-4 h-4" /> Send Quote Link
           </Button>
@@ -1147,34 +1148,20 @@ export default function QuotePreview() {
             {validServices.length > 0 && (
               <div style={{ marginBottom: '24px' }}>
                 {(quote.merged_from_quote_ids || []).length > 0 ? (
-                  // Merged quote: group services by their source renovation type
+                  // Merged quote: group services by their source quote
                   (() => {
-                    const validSources = sourceQuotes.filter(Boolean);
-                    const renoLabelMap = {};
-                    validSources.forEach(sq => {
-                      const rt = sq.renovation_type || quote.renovation_type || '';
-                      if (rt && !(rt in renoLabelMap)) renoLabelMap[rt] = getMergedLabel(sq.id, rt);
-                    });
-                    const groupedByReno = {};
-                    const renoOrder = [];
-                    validServices.forEach(s => {
-                      const key = s.source_renovation_type || quote.renovation_type || 'Other';
-                      if (!groupedByReno[key]) { groupedByReno[key] = []; renoOrder.push(key); }
-                      groupedByReno[key].push(s);
-                    });
-                    return renoOrder.map((renoType) => {
-                      const headerLabel = renoLabelMap[renoType] || renoType;
-                      const renoServices = groupedByReno[renoType];
+                    const groups = buildMergedGroups(validServices, sourceQuotes, quote);
+                    return groups.map(({ key, label, items: renoServices }) => {
                       const renoGrouped = {};
                       renoServices.forEach(s => {
-                        const key = s.service_type || s.category;
-                        if (!renoGrouped[key]) renoGrouped[key] = [];
-                        renoGrouped[key].push(s);
+                        const k = s.service_type || s.category;
+                        if (!renoGrouped[k]) renoGrouped[k] = [];
+                        renoGrouped[k].push(s);
                       });
                       return (
-                        <div key={renoType} style={{ marginBottom: '20px' }}>
+                        <div key={key} style={{ marginBottom: '20px' }}>
                           <div style={{ background: '#F26522', color: 'white', padding: '6px 14px', borderRadius: '6px', fontSize: '13px', fontWeight: '800', marginBottom: '10px' }}>
-                            {headerLabel}
+                            {label}
                           </div>
                           {[...new Set([...CONSTRUCTION_ORDER, ...Object.keys(renoGrouped)])].filter(key => renoGrouped[key]).map(scope => (
                             <div key={scope} style={{ marginBottom: '12px' }}>
@@ -1257,26 +1244,13 @@ export default function QuotePreview() {
                       </table>
                     );
                   }
-                  // Merged quote — group materials by their source renovation type
-                  const renoLabelMap = {};
-                  validSources.forEach(sq => {
-                    const rt = sq.renovation_type || quote.renovation_type || '';
-                    if (rt && !(rt in renoLabelMap)) renoLabelMap[rt] = getMergedLabel(sq.id, rt);
-                  });
-                  const groupedByReno = {};
-                  const renoOrder = [];
-                  validMaterials.forEach(m => {
-                    const key = m.source_renovation_type || quote.renovation_type || 'Other';
-                    if (!groupedByReno[key]) { groupedByReno[key] = []; renoOrder.push(key); }
-                    groupedByReno[key].push(m);
-                  });
-                  return renoOrder.map((renoType) => {
-                    const headerLabel = renoLabelMap[renoType] || renoType;
-                    const chunkMats = groupedByReno[renoType];
+                  // Merged quote — group materials by their source quote
+                  const matGroups = buildMergedGroups(validMaterials, validSources, quote);
+                  return matGroups.map(({ key, label, items: chunkMats }) => {
                     if (chunkMats.length === 0) return null;
                     return (
-                      <div key={renoType} style={{ marginBottom: '16px' }}>
-                        <div style={{ background: '#F26522', color: 'white', padding: '5px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '800' }}>{headerLabel}</div>
+                      <div key={key} style={{ marginBottom: '16px' }}>
+                        <div style={{ background: '#F26522', color: 'white', padding: '5px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '800' }}>{label}</div>
                         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                           <thead><tr>
                             <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Material</th>

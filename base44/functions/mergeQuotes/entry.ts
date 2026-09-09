@@ -181,7 +181,7 @@ Deno.serve(async (req) => {
           }
         }
 
-        serviceItemsToCreate.push({ ...sData, quote_id: mergedQuote.id, source_renovation_type: sourceRenovationType });
+        serviceItemsToCreate.push({ ...sData, quote_id: mergedQuote.id, source_renovation_type: sourceRenovationType, source_quote_id: quoteIds[qi] });
       }
     }
 
@@ -191,7 +191,7 @@ Deno.serve(async (req) => {
       const sourceRenovationType = quotes[qi].renovation_type || '';
       for (const m of allMaterials[qi]) {
         const { id, created_date, updated_date, created_by, ...mData } = m;
-        materialItemsToCreate.push({ ...mData, quote_id: mergedQuote.id, source_renovation_type: sourceRenovationType });
+        materialItemsToCreate.push({ ...mData, quote_id: mergedQuote.id, source_renovation_type: sourceRenovationType, source_quote_id: quoteIds[qi] });
       }
     }
 

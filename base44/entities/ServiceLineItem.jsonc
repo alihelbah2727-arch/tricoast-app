@@ -10,6 +10,10 @@
       "type": "string",
       "description": "Renovation type of the source quote (used for merged quotes)"
     },
+    "source_quote_id": {
+      "type": "string",
+      "description": "ID of the source quote this line item was copied from (used for merged quotes). Lets merged-quote output group line items by their source quote so quotes sharing the same renovation type still get separate headers."
+    },
     "category": {
       "type": "string",
       "description": "Service category (e.g. Plumbing, Electrical, HVAC, Labour, or catalog section name)"
