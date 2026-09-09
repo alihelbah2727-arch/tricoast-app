@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Building2, HardHat, Briefcase, Users, ClipboardList, CheckCircle2, Clock, AlertCircle } from 'lucide-react';
+import { Building2, HardHat, Briefcase, Users, ClipboardList, CheckCircle2, Clock, AlertCircle, Store } from 'lucide-react';
 import EmployeeDirectory from '@/components/hr/EmployeeDirectory';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
@@ -107,6 +107,7 @@ export default function StaffDirectory() {
               { value: 'all', label: 'All Staff' },
               { value: 'office', label: 'Office', icon: Briefcase },
               { value: 'field', label: 'Field', icon: HardHat },
+              { value: 'consultants', label: 'Consultants', icon: Store },
             ].map(({ value, label, icon: Icon }) => (
               <button
                 key={value}
@@ -126,7 +127,7 @@ export default function StaffDirectory() {
 
       <EmployeeDirectory
         regionFilter={selectedRegion}
-        departmentFilter={staffTypeFilter === 'office' ? '' : undefined}
+        departmentFilter={staffTypeFilter === 'office' ? '' : staffTypeFilter === 'consultants' ? 'consultants' : undefined}
         onboardingPreset={onboardingPreset}
         onPresetConsumed={() => setOnboardingPreset(null)}
       />

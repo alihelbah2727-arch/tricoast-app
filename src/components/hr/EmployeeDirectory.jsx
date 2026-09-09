@@ -103,7 +103,8 @@ export default function EmployeeDirectory({ regionFilter = 'All Regions', depart
     const isField = isFieldDept || isFieldTitle;
     const matchDeptType = departmentFilter === undefined ? true : 
       departmentFilter === 'office' ? !isField : 
-      departmentFilter === 'field' ? isField : true;
+      departmentFilter === 'field' ? isField : 
+      departmentFilter === 'consultants' ? e.department === 'Sales' : true;
     const matchTab = activeTab === 'archived' ? e.is_archived === true :
       activeTab === 'inactive' ? (!e.is_archived && e.status === 'Terminated') :
       (!e.is_archived && e.status !== 'Terminated');
