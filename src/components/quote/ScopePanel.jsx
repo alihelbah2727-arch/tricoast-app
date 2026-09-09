@@ -849,7 +849,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                             )}
                             {showFinancials && showLineAmounts && (
                               <div className="col-span-1 text-right text-xs font-medium text-foreground truncate min-w-0">
-                                {displayTotal > 0 ? formatCurrency(displayTotal) : '—'}
+                                {formatCurrency(displayTotal)}
                               </div>
                             )}
                           </div>
