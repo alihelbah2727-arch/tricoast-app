@@ -262,6 +262,17 @@ export default function QuoteBuilder() {
     placeholderData: (prev) => prev,
   });
 
+  // Unfiltered quote list for the merge dialog — must include all active non-merged quotes regardless of current UI filters
+  const { data: allMergeableQuotes = [] } = useQuery({
+    queryKey: ['quotes-for-merge', user?.email],
+    queryFn: () => {
+      const q = { is_active: true };
+      if (isSalesRep) q.sales_rep_email = user.email;
+      return base44.entities.Quote.filter(q, '-created_date', 1000);
+    },
+    enabled: !!user && showMergeDialog,
+  });
+
   const { data: existingServices = [] } = useQuery({
     queryKey: ['serviceLines', id],
     queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: id }),
@@ -2124,7 +2135,7 @@ export default function QuoteBuilder() {
       <MergeQuotesDialog
         open={showMergeDialog}
         onOpenChange={setShowMergeDialog}
-        quotes={existingQuote || []}
+        quotes={allMergeableQuotes}
       />
 
       {/* Sticky save bar — visible on mobile/tablet where right column is hidden */}
