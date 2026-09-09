@@ -140,18 +140,12 @@ export default function ScopeOfWorkPDF({ quote, services, materials, sourceQuote
 
     let materialsHtml = '';
     if (validMaterials.length > 0) {
-      const isMergedMats = validMaterials.some(m => m.source_renovation_type) || (quote.merged_from_quote_ids || []).length > 0;
+      const isMergedMats = validMaterials.some(m => m.source_quote_id || m.source_renovation_type) || (quote.merged_from_quote_ids || []).length > 0;
       if (isMergedMats) {
-        const groupedByReno = {};
-        const renoOrder = [];
-        validMaterials.forEach(m => {
-          const key = m.source_renovation_type || quote.renovation_type || 'Other';
-          if (!groupedByReno[key]) { groupedByReno[key] = []; renoOrder.push(key); }
-          groupedByReno[key].push(m);
-        });
-        materialsHtml = renoOrder.map(renoType =>
-          `<div class="reno-header">${renoType}</div><div class="materials-grid">${groupedByReno[renoType].map(renderMaterialCard).join('')}</div>`
-        ).join('');
+        materialsHtml = buildMergedGroups(validMaterials, sourceQuotes, quote)
+          .map(({ label, items: mats }) =>
+            `<div class="reno-header">${label}</div><div class="materials-grid">${mats.map(renderMaterialCard).join('')}</div>`
+          ).join('');
       } else {
         materialsHtml = `<div class="section-title">Material Allowances</div><div class="materials-grid">${validMaterials.map(renderMaterialCard).join('')}</div>`;
       }

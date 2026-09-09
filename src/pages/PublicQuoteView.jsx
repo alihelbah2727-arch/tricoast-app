@@ -4,6 +4,7 @@ import { formatCurrency, CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { Loader2 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import { buildMergedGroups } from '@/lib/mergedQuoteGroups';
 
 const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
 
@@ -37,6 +38,7 @@ export default function PublicQuoteView() {
   const [quote, setQuote] = useState(null);
   const [services, setServices] = useState([]);
   const [materials, setMaterials] = useState([]);
+  const [sourceQuotes, setSourceQuotes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -82,6 +84,7 @@ export default function PublicQuoteView() {
           setQuote(data.quote || null);
           setServices(data.services || []);
           setMaterials(data.materials || []);
+          setSourceQuotes(data.source_quotes || []);
           if (!data.quote) setError('Quote not found. Please check your link or contact your consultant.');
         }
       } catch (err) {
@@ -179,19 +182,12 @@ export default function PublicQuoteView() {
             <div style={{ marginBottom: '24px' }}>
               {isMerged ? (
                 (() => {
-                  const groupedByReno = {};
-                  const renoOrder = [];
-                  [...validServices].sort((a, b) => {
+                  const sortedServices = [...validServices].sort((a, b) => {
                     const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
                     const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
                     return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
-                  }).forEach(s => {
-                    const key = s.source_renovation_type || quote.renovation_type || 'Other';
-                    if (!groupedByReno[key]) { groupedByReno[key] = []; renoOrder.push(key); }
-                    groupedByReno[key].push(s);
                   });
-                  return renoOrder.map((renoType) => {
-                    const renoServices = groupedByReno[renoType];
+                  return buildMergedGroups(sortedServices, sourceQuotes, quote).map(({ key: groupKey, label: renoType, items: renoServices }) => {
                     const renoGrouped = {};
                     renoServices.forEach(s => {
                       const key = s.service_type || s.category;
@@ -199,7 +195,7 @@ export default function PublicQuoteView() {
                       renoGrouped[key].push(s);
                     });
                     return (
-                      <div key={renoType} style={{ marginBottom: '20px' }}>
+                      <div key={groupKey} style={{ marginBottom: '20px' }}>
                         <div style={{ background: '#F26522', color: 'white', padding: '6px 14px', borderRadius: '6px', fontSize: '13px', fontWeight: '800', marginBottom: '10px' }}>
                           {renoType}
                         </div>
@@ -245,15 +241,8 @@ export default function PublicQuoteView() {
             <div style={{ marginBottom: '24px' }}>
               {isMerged ? (
                 (() => {
-                  const groupedByReno = {};
-                  const renoOrder = [];
-                  validMaterials.forEach(m => {
-                    const key = m.source_renovation_type || quote.renovation_type || 'Other';
-                    if (!groupedByReno[key]) { groupedByReno[key] = []; renoOrder.push(key); }
-                    groupedByReno[key].push(m);
-                  });
-                  return renoOrder.map((renoType) => (
-                    <div key={renoType} style={{ marginBottom: '16px' }}>
+                  return buildMergedGroups(validMaterials, sourceQuotes, quote).map(({ key: groupKey, label: renoType, items: renoMats }) => (
+                    <div key={groupKey} style={{ marginBottom: '16px' }}>
                       <div style={{ background: '#F26522', color: 'white', padding: '5px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '800' }}>{renoType}</div>
                       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
                         <thead>
@@ -264,7 +253,7 @@ export default function PublicQuoteView() {
                           </tr>
                         </thead>
                         <tbody>
-                          {groupedByReno[renoType].map((m, i) => {
+                          {renoMats.map((m, i) => {
                             const unitPrice = (m.unit_price || 0) > 0 ? m.unit_price : (m.material_allowance || 0);
                             const total = unitPrice * (m.quantity || 1);
                             return (

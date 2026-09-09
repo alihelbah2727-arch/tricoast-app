@@ -10,7 +10,7 @@ export default function ContractPDF({ quote, services, materials, sourceQuotes =
 
   const handleClick = () => {
     const htmlContent = quote.is_private
-      ? buildPrivateContractHTML(quote, services, materials, null)
+      ? buildPrivateContractHTML(quote, services, materials, null, sourceQuotes)
       : isAddOn
         ? buildAddOnContractHTML(quote, services, materials, null)
         : isBC(quote.region)

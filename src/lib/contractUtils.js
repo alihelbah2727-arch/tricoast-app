@@ -1,4 +1,5 @@
 import { formatCurrency, CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
+import { buildMergedGroups } from '@/lib/mergedQuoteGroups';
 
 const getTaxLabel = (region) => isBC(region) ? 'GST' : (isAlberta(region) ? 'GST' : 'HST');
 const isAlberta = (region) => region === 'Calgary' || region === 'Edmonton';
@@ -319,15 +320,13 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
   
   let serviceDescHtml = '';
   if (isMerged) {
-    // For merged quotes, group by renovation type first, then sort each group by construction order
-    const renoGroups = {};
-    validServices.forEach(s => {
-      const key = s.source_renovation_type || quote.renovation_type || 'Services';
-      if (!renoGroups[key]) renoGroups[key] = [];
-      renoGroups[key].push(s);
+    // For merged quotes, group by source quote (duplicate reno types get "#N" labels), then sort each group by construction order
+    const sortedForGroups = [...validServices].sort((a, b) => {
+      const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
+      const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
+      return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
     });
-    serviceDescHtml = Object.entries(renoGroups).map(([renoType, items]) => {
-      // Sort items within each reno type group by construction order, then by service_type sub-group
+    serviceDescHtml = buildMergedGroups(sortedForGroups, sourceQuotes, quote).map(({ label: renoType, items }) => {
       const sortedItems = [...items].sort((a, b) => {
         const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
         const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
@@ -371,14 +370,8 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
   }
 
   let materialRowsHtml = '';
-  if (isMerged && validMaterials.some(m => m.source_renovation_type)) {
-    const matRenoGroups = {};
-    validMaterials.forEach(m => {
-      const key = m.source_renovation_type || quote.renovation_type || 'Materials';
-      if (!matRenoGroups[key]) matRenoGroups[key] = [];
-      matRenoGroups[key].push(m);
-    });
-    materialRowsHtml = Object.entries(matRenoGroups).map(([renoType, items]) =>
+  if (isMerged && validMaterials.some(m => m.source_quote_id || m.source_renovation_type)) {
+    materialRowsHtml = buildMergedGroups(validMaterials, sourceQuotes, quote).map(({ label: renoType, items }) =>
       `<tr><td colspan="4" style="background:#f0f0f0; font-weight:bold; border-left:3px solid #F26522; padding-left:6px;">${renoType}</td></tr>` +
       items.map(m => {
         const qty = m.quantity || 1;
@@ -656,13 +649,12 @@ export const buildAlbertaContractHTML = (quote, services, materials, signatureDa
   const isMergedAlberta = sourceQuotes && sourceQuotes.length > 0;
   let serviceDescHtml;
   if (isMergedAlberta) {
-    const renoGroups = {};
-    validServices.forEach(s => {
-      const key = s.source_renovation_type || quote.renovation_type || 'Services';
-      if (!renoGroups[key]) renoGroups[key] = [];
-      renoGroups[key].push(s);
+    const sortedForGroups = [...validServices].sort((a, b) => {
+      const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
+      const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
+      return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
     });
-    serviceDescHtml = Object.entries(renoGroups).map(([renoType, items]) => {
+    serviceDescHtml = buildMergedGroups(sortedForGroups, sourceQuotes, quote).map(({ label: renoType, items }) => {
       const sortedItems = [...items].sort((a, b) => {
         const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
         const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
@@ -695,14 +687,8 @@ export const buildAlbertaContractHTML = (quote, services, materials, signatureDa
 
   // Material rows for page 3 (merged quotes group by renovation type)
   let materialRowsHtml;
-  if (isMergedAlberta && validMaterials.some(m => m.source_renovation_type)) {
-    const matRenoGroups = {};
-    validMaterials.forEach(m => {
-      const key = m.source_renovation_type || quote.renovation_type || 'Materials';
-      if (!matRenoGroups[key]) matRenoGroups[key] = [];
-      matRenoGroups[key].push(m);
-    });
-    materialRowsHtml = Object.entries(matRenoGroups).map(([renoType, items]) =>
+  if (isMergedAlberta && validMaterials.some(m => m.source_quote_id || m.source_renovation_type)) {
+    materialRowsHtml = buildMergedGroups(validMaterials, sourceQuotes, quote).map(({ label: renoType, items }) =>
       `<tr><td colspan="5" style="background:#f0f0f0;font-weight:bold;border-left:3px solid #F26522;padding-left:6px;">${renoType}</td></tr>` +
       items.map((m, i) => {
         const qty = m.quantity || 1;
@@ -1093,13 +1079,7 @@ export const buildBCContractHTML = (quote, services, materials, signatureData = 
   const isMergedBC = sourceQuotes && sourceQuotes.length > 0;
   let scopeRowsHtml;
   if (isMergedBC) {
-    const renoGroups = {};
-    validServices.forEach(s => {
-      const key = s.source_renovation_type || quote.renovation_type || 'Services';
-      if (!renoGroups[key]) renoGroups[key] = [];
-      renoGroups[key].push(s);
-    });
-    scopeRowsHtml = Object.entries(renoGroups).map(([renoType, items]) =>
+    scopeRowsHtml = buildMergedGroups(validServices, sourceQuotes, quote).map(({ label: renoType, items }) =>
       `<tr><td style="background:#f0f0f0;font-weight:800;font-size:11px;border-left:3px solid #F26522;padding-left:6px;">${renoType.toUpperCase()}</td></tr>` +
       items.map(s => {
         const d = getDesc(s);
@@ -1117,14 +1097,8 @@ export const buildBCContractHTML = (quote, services, materials, signatureData = 
 
   // List of purchased products (materials) — merged quotes group by renovation type
   let materialRowsHtml;
-  if (isMergedBC && validMaterials.some(m => m.source_renovation_type)) {
-    const matRenoGroups = {};
-    validMaterials.forEach(m => {
-      const key = m.source_renovation_type || quote.renovation_type || 'Materials';
-      if (!matRenoGroups[key]) matRenoGroups[key] = [];
-      matRenoGroups[key].push(m);
-    });
-    materialRowsHtml = Object.entries(matRenoGroups).map(([renoType, items]) =>
+  if (isMergedBC && validMaterials.some(m => m.source_quote_id || m.source_renovation_type)) {
+    materialRowsHtml = buildMergedGroups(validMaterials, sourceQuotes, quote).map(({ label: renoType, items }) =>
       `<tr><td colspan="3" style="background:#f0f0f0;font-weight:800;font-size:11px;border-left:3px solid #F26522;padding-left:6px;">${renoType.toUpperCase()}</td></tr>` +
       items.map((m, i) => {
         const qty = m.quantity || 1;
@@ -1364,7 +1338,7 @@ ${signatureData ? `
 
 // TriCoast's own private Renovation Contract (vs. the Home Depot Proposal & Agreement above).
 // Used whenever a Lead is flagged as Private — the Quote carries the flag down to contract rendering.
-export const buildPrivateContractHTML = (quote, services, materials, signatureData = null) => {
+export const buildPrivateContractHTML = (quote, services, materials, signatureData = null, sourceQuotes = []) => {
 const validServices = services.filter(s => s.line_item_name && !s.is_optional);
 const validMaterials = materials.filter(m => m.material);
 const subtotal = quote.subtotal || 0;
@@ -1413,21 +1387,18 @@ if (addressParts.length >= 4) {
 
 // Description of Work — services + materials (merged quotes group by renovation type)
 const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
-const hasMergedSources = validServices.some(s => s.source_renovation_type) || validMaterials.some(m => m.source_renovation_type);
+const hasMergedSources = (sourceQuotes && sourceQuotes.length > 0) || validServices.some(s => s.source_quote_id || s.source_renovation_type) || validMaterials.some(m => m.source_quote_id || m.source_renovation_type);
 let descriptionOfWork;
 if (hasMergedSources) {
-  const renoGroups = {};
-  validServices.forEach(s => {
-    const key = s.source_renovation_type || quote.renovation_type || 'Services';
-    if (!renoGroups[key]) renoGroups[key] = { services: [], materials: [] };
-    renoGroups[key].services.push(s);
-  });
-  validMaterials.forEach(m => {
-    const key = m.source_renovation_type || quote.renovation_type || 'Materials';
-    if (!renoGroups[key]) renoGroups[key] = { services: [], materials: [] };
-    renoGroups[key].materials.push(m);
-  });
-  descriptionOfWork = Object.entries(renoGroups).map(([renoType, group]) => {
+  const serviceGroups = buildMergedGroups(validServices, sourceQuotes, quote);
+  const materialGroups = buildMergedGroups(validMaterials, sourceQuotes, quote);
+  const groupKeys = [...new Set([...serviceGroups.map(g => g.key), ...materialGroups.map(g => g.key)])];
+  descriptionOfWork = groupKeys.map((gk) => {
+    const svcGroup = serviceGroups.find(g => g.key === gk);
+    const matGroup = materialGroups.find(g => g.key === gk);
+    const renoType = (svcGroup || matGroup).label;
+    const services = svcGroup ? svcGroup.items : [];
+    const materials = matGroup ? matGroup.items : [];
     const lines = [];
     group.services.forEach(s => {
       const d = getDesc(s);
