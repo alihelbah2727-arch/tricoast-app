@@ -39,6 +39,22 @@ export default function ScopeOfWorkPDF({ quote, services, materials, sourceQuote
       ? format(new Date(quote.quote_date), 'dd-MMM-yyyy').toUpperCase()
       : '';
 
+    // Combined renovation-type label for the Scope of Work title — lists all merged
+    // source types (with #N suffixes for duplicates) joined by " + "; falls back to single.
+    const validSources = (sourceQuotes || []).filter(Boolean);
+    const mergedRenoLabel = validSources.length > 0
+      ? (() => {
+          const counts = {};
+          validSources.forEach(sq => { const rt = sq.renovation_type || quote.renovation_type || 'Other'; counts[rt] = (counts[rt] || 0) + 1; });
+          const idx = {};
+          return validSources.map(sq => {
+            const rt = sq.renovation_type || quote.renovation_type || 'Other';
+            if (counts[rt] > 1) { idx[rt] = (idx[rt] || 0) + 1; return `${rt} #${idx[rt]}`; }
+            return rt;
+          }).join(' + ');
+        })()
+      : (quote.renovation_type || '');
+
     const subtotal = quote.subtotal || 0;
     const taxAmount = quote.tax_amount || 0;
     const total = quote.total || 0;
@@ -451,7 +467,7 @@ export default function ScopeOfWorkPDF({ quote, services, materials, sourceQuote
 
             <!-- Scope Title -->
             <div class="scope-title">
-              SCOPE OF WORK – ${quote.renovation_type || ''} – ${formattedDate}
+              SCOPE OF WORK – ${mergedRenoLabel} – ${formattedDate}
             </div>
 
             <!-- Service Groups -->
