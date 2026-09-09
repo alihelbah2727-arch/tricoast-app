@@ -180,6 +180,11 @@
           "user_condition": {
             "role": "data_admin"
           }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
         }
       ]
     },
@@ -210,6 +215,11 @@
           "user_condition": {
             "role": "data_admin"
           }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
         }
       ]
     },
@@ -234,6 +244,11 @@
         {
           "user_condition": {
             "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
           }
         }
       ]
