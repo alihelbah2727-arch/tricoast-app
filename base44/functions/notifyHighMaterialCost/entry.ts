@@ -1,9 +1,9 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
 import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
+import { computeNetMaterialCost, MATERIAL_COST_THRESHOLD, subtotalBeforeMarkup } from '../../shared/materialCostCalc.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
-const MATERIAL_COST_THRESHOLD = 0.30; // 30%
 
 async function sendResendEmail(to: string[], subject: string, html: string) {
   if (!RESEND_API_KEY || to.length === 0) return;
@@ -33,12 +33,11 @@ Deno.serve(async (req) => {
       return Response.json({ skipped: `Quote status is '${data.status}' — only alerting on sold jobs` });
     }
 
-    const materialsMarkup = data.materials_markup || 0;
     // Use subtotal before markup so the 30% threshold applies to raw material cost only
-    const subtotalBeforeMarkup = (data.subtotal || 0) - materialsMarkup;
+    const denom = subtotalBeforeMarkup(data);
 
     // Skip if subtotal is zero (avoid division by zero / unset quotes)
-    if (subtotalBeforeMarkup <= 0) {
+    if (denom <= 0) {
       return Response.json({ skipped: 'Subtotal (before markup) is zero' });
     }
 
@@ -46,19 +45,8 @@ Deno.serve(async (req) => {
     // 55% retail markup. Quote.material_total is the marked-up retail value, so we
     // recompute net cost from the MaterialLineItem records to flag on true cost.
     const lineItems = await base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id: data.id });
-    let rawMaterialTotal = 0;
-    let creditMaterialTotal = 0;
-    for (const m of lineItems) {
-      const qty = m.quantity || 1;
-      if ((m.unit_price || 0) < 0) {
-        creditMaterialTotal += (m.unit_price || 0) * qty;
-      } else {
-        const unitVal = (m.unit_price || 0) > 0 ? (m.unit_price || 0) : (m.material_allowance || 0);
-        rawMaterialTotal += unitVal * qty;
-      }
-    }
-    const netMaterialCost = rawMaterialTotal + creditMaterialTotal;
-    const ratio = netMaterialCost / subtotalBeforeMarkup;
+    const { netMaterialCost } = computeNetMaterialCost(lineItems);
+    const ratio = netMaterialCost / denom;
 
     // Only flag if ratio exceeds threshold
     if (ratio <= MATERIAL_COST_THRESHOLD) {
@@ -81,7 +69,7 @@ Deno.serve(async (req) => {
     const renovationType = data.renovation_type || 'N/A';
     const pct = (ratio * 100).toFixed(1);
     const materialFmt = `$${netMaterialCost.toFixed(2)}`;
-    const subtotalFmt = `$${subtotalBeforeMarkup.toFixed(2)}`;
+    const subtotalFmt = `$${denom.toFixed(2)}`;
     const totalFmt = `$${(data.total || 0).toFixed(2)}`;
 
     // Get Finance and Admin users

@@ -22,6 +22,7 @@ import ErpPosTab from '@/components/finance/ErpPosTab';
 import ConsultantInvoicesPanel from '@/components/finance/ConsultantInvoicesPanel';
 import SubcontractorInvoicesPanel from '@/components/finance/SubcontractorInvoicesPanel';
 import CommissionDeductionsPanel from '@/components/finance/CommissionDeductionsPanel';
+import HighMaterialCostPanel from '@/components/finance/HighMaterialCostPanel';
 
 const FINANCE_HUB_TABS = [
   { id: 'overview', label: 'Overview', icon: BarChart2 },
@@ -29,6 +30,7 @@ const FINANCE_HUB_TABS = [
   { id: 'contracts', label: 'Contracts', icon: FileSignature },
   { id: 'subcontractors', label: 'Subcontractors', icon: HardHat },
   { id: 'compliance', label: 'Compliance', icon: ShieldAlert },
+  { id: 'material_flags', label: 'Material Flags', icon: AlertTriangle },
   { id: 'reports', label: 'Reports', icon: TrendingUp },
   { id: 'payroll', label: 'Payroll', icon: Users },
   { id: 'credits', label: 'Credits', icon: MinusCircle },
@@ -663,6 +665,7 @@ export default function FinanceHub() {
     credits: CreditsAppliedSection,
     erppos: ErpPosTab,
     deductions: CommissionDeductionsPanel,
+    material_flags: HighMaterialCostPanel,
   }[isContractAdmin && !CONTRACT_ADMIN_ALLOWED_TABS.includes(activeTab) ? 'overview' : activeTab];
 
   return (
