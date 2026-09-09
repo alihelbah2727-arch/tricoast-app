@@ -20,6 +20,7 @@ import FinanceAtAGlance from '@/components/dashboard/FinanceAtAGlance';
 import DashboardAIBriefing from '@/components/dashboard/DashboardAIBriefing';
 import SubcontractorDashboard from '@/components/dashboard/SubcontractorDashboard';
 import PMDashboard from '@/components/dashboard/PMDashboard';
+import DocumentationFlaggedSection from '@/components/dashboard/DocumentationFlaggedSection';
 
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format, subDays } from 'date-fns';
@@ -780,6 +781,9 @@ export default function Dashboard() {
           </div>
         </section>
       )}
+
+      {/* Documentation Flagged — quotes needing documentation review */}
+      <DocumentationFlaggedSection />
 
       {/* AI Briefing — between At a Glance and Visual Insights */}
       {briefingContext && (
