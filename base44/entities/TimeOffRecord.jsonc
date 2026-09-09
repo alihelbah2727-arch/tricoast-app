@@ -95,6 +95,11 @@
           "user_condition": {
             "role": "data_admin"
           }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
         }
       ]
     },
@@ -121,6 +126,11 @@
           }
         },
         {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
           "data.employee_email": "{{user.email}}"
         }
       ]
@@ -141,6 +151,11 @@
           "user_condition": {
             "role": "data_admin"
           }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
         }
       ]
     },
@@ -154,6 +169,11 @@
         {
           "user_condition": {
             "role": "hr"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
           }
         }
       ]
