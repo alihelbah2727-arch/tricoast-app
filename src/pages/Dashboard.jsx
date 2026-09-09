@@ -19,6 +19,7 @@ import DashboardCalendarView from '@/components/dashboard/DashboardCalendarView'
 import FinanceAtAGlance from '@/components/dashboard/FinanceAtAGlance';
 import DashboardAIBriefing from '@/components/dashboard/DashboardAIBriefing';
 import SubcontractorDashboard from '@/components/dashboard/SubcontractorDashboard';
+import PMDashboard from '@/components/dashboard/PMDashboard';
 
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format, subDays } from 'date-fns';
@@ -107,6 +108,7 @@ export default function Dashboard() {
   const isSalesRep = user?.role === 'user';
   const isPoOrderer = user?.role === 'po_orderer';
   const isSubcontractor = user?.role === 'subcontractor';
+  const isProjectManager = user?.role === 'project_manager';
   const thirtyDaysAgo = format(subDays(new Date(), 30), 'yyyy-MM-dd');
 
   const { start: filterStart, end: filterEnd } = getDateBounds(dateRange, startDate, endDate);
@@ -486,6 +488,7 @@ export default function Dashboard() {
   // Subcontractors get a focused dashboard with only their jobs & schedule.
   // Placed after all hooks so the rules-of-hooks are not violated.
   if (isSubcontractor) return <SubcontractorDashboard />;
+  if (isProjectManager) return <PMDashboard user={user} />;
 
   return (
     <div className="space-y-8">

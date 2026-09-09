@@ -32,7 +32,7 @@ const NAV_GROUPS = [
       { path: '/lead-automation', label: 'Lead Automation', icon: Workflow, adminOrDataAdmin: true },
       { path: '/scheduling', label: 'Scheduling Hub', icon: CalendarClock },
       { path: '/purchasing', label: 'Purchasing Hub', icon: PackageSearch },
-      { path: '/project-manager', label: 'Project Manager', icon: UserCog },
+      { path: '/project-manager', label: 'Project Manager & Ops Dashboard', icon: UserCog },
     ],
   },
   { type: 'link', path: '/approvals', label: 'Approvals', icon: ShieldCheck, adminOrEstimator: true },
@@ -161,6 +161,7 @@ export default function Layout() {
     if (isContractAdmin && item.path && !['/', '/messages', '/finance', '/contractor-report', '/subcontractors', '/vendors', '/operations', '/profile', '/support', '/payment-summary', '/payment-alerts', '/payment-holds', '/signed-contracts', '/overdue-payments', '/subcontractor-payments', '/invoice-reconciliation', '/receipts', '/po-tracking', '/email-logs', '/system-docs', '/hr'].includes(item.path)) return false;
     if (isDataAdmin && item.path && !['/subcontractors', '/vendors', '/leads', '/customers', '/hr', '/profile', '/operations', '/support', '/rough-materials-advisor', '/quote-engagement', '/scheduling', '/lead-automation', '/messages', '/'].includes(item.path)) return false;
     if (isSalesManager && item.path && !['/sales', '/leads', '/customers', '/quotes', '/quote-engagement', '/sales-reps', '/sales-manager', '/approvals', '/profile', '/support', '/email-logs', '/messages', '/master-calendar', '/'].includes(item.path)) return false;
+    if (isProjectManager && item.path && !['/', '/messages', '/master-calendar', '/project-manager', '/profile', '/support'].includes(item.path)) return false;
     if (isUser && !isSalesManager && !isContractor && !isSubcontractor && item.path && !['/', '/sales', '/leads', '/customers', '/quotes', '/messages', '/profile', '/support', '/email-logs'].includes(item.path)) return false;
     return true;
   };
