@@ -67,6 +67,8 @@ function AddLeaveForm({ employee, onSaved }) {
       queryClient.invalidateQueries({ queryKey: ['timeOff', employee.id] });
       queryClient.invalidateQueries({ queryKey: ['employees'] });
       queryClient.invalidateQueries({ queryKey: ['timeOff-all'] });
+      // Sync to RepCapacityConfig so lead auto-assignment skips this rep
+      base44.functions.invoke('syncTimeOffToRepCapacity', { employee_email: employee.email }).catch(() => {});
       toast.success(`${employee.full_name} placed on ${form.leave_type}.`);
       onSaved?.();
       setForm({ leave_type: 'Vacation', start_date: '', end_date: '', reason: '', coverage_notes: '' });
@@ -157,6 +159,8 @@ export default function TimeOffPanel({ employee, onUpdated }) {
       queryClient.invalidateQueries({ queryKey: ['timeOff', employee.id] });
       queryClient.invalidateQueries({ queryKey: ['employees'] });
       queryClient.invalidateQueries({ queryKey: ['timeOff-all'] });
+      // Re-sync RepCapacityConfig — may clear on_leave if no other active leaves remain
+      base44.functions.invoke('syncTimeOffToRepCapacity', { employee_email: employee.email }).catch(() => {});
       toast.success('Leave cancelled.');
       onUpdated?.();
     } catch {
