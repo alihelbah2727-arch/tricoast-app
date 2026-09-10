@@ -757,7 +757,8 @@ export default function SalesManagerDashboard() {
           <LeadsAnalytics leads={filteredLeads} salesReps={salesReps} isAdmin={isAdmin} showRepPerformance={isAdmin} />
 
           <SectionHeader icon={TrendingUp}>Revenue & Sales</SectionHeader>
-          {/* Sales Trend */}
+          {/* Sales Trend + Lead Source side-by-side */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
           <MonthlySalesTrendChart filteredSoldQuotes={filteredAllSold} />
 
           {/* HD vs Organic Leads */}
@@ -821,6 +822,7 @@ export default function SalesManagerDashboard() {
               </Card>
             );
           })()}
+          </div>
 
           {/* POS vs ERP vs Lead Funnel */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
