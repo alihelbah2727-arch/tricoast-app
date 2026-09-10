@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Package, ClipboardList, PackageSearch, CheckCircle2, Building2, ReceiptText, Plus, FileText, RotateCcw, History, CalendarClock, GitMerge } from 'lucide-react';
+import { Package, ClipboardList, PackageSearch, CheckCircle2, Building2, ReceiptText, Plus, FileText, RotateCcw, History, CalendarClock, GitMerge, Hammer } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
@@ -19,9 +19,11 @@ import PurchasingChecklist from '@/components/purchasing/PurchasingChecklist';
 import MaterialReturns from '@/components/purchasing/MaterialReturns';
 import LatestMaterialEdits from '@/components/purchasing/LatestMaterialEdits';
 import JobsWithStartDates from '@/components/purchasing/JobsWithStartDates';
+import PurchasingRoughMaterials from '@/components/purchasing/PurchasingRoughMaterials';
 
 const TABS = [
   { id: 'orders',    label: 'Material Orders',       icon: Package,          desc: 'POs & allowances' },
+  { id: 'rough',     label: 'Rough Materials',       icon: Hammer,           desc: 'Generate & manage rough materials' },
   { id: 'edits',     label: 'Material Edits',         icon: History,          desc: 'Recent material changes on sold jobs' },
   { id: 'sold',      label: 'Sold Quotes',            icon: FileText,         desc: 'Sold quote details' },
   { id: 'po',        label: 'PO Tracking',            icon: ClipboardList,    desc: 'Order status' },
@@ -100,6 +102,7 @@ export default function PurchasingDashboard() {
       {/* Tab Content */}
       <div>
         {activeTab === 'orders'  && <MaterialOrders />}
+        {activeTab === 'rough'   && <PurchasingRoughMaterials />}
         {activeTab === 'edits'   && <LatestMaterialEdits />}
         {activeTab === 'sold'    && <SoldQuotesList />}
         {activeTab === 'po'      && <POTracking />}
