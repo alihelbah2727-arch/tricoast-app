@@ -92,6 +92,39 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
     }
   }, [open, quote?.trade_contractors]);
 
+  // Re-hydrate the previously-booked schedule (trades, dates, times, durations,
+  // date type) from the quote's saved trade_start_dates so reopening the dialog
+  // keeps the data the user already booked instead of resetting it.
+  useEffect(() => {
+    if (!open || !quote?.trade_start_dates) return;
+    const saved = quote.trade_start_dates;
+    const tradeKeys = Object.keys(saved).filter(k => {
+      const v = saved[k];
+      return v && (typeof v === 'object' ? !!v.date : !!v);
+    });
+    if (tradeKeys.length === 0) return;
+
+    const newDates = {};
+    const newTimes = {};
+    const newDurations = {};
+    let firstType = dateType;
+    tradeKeys.forEach(k => {
+      const v = saved[k];
+      const isObj = typeof v === 'object';
+      newDates[k] = isObj ? v.date : v;
+      if (isObj && v.time) newTimes[k] = v.time;
+      if (isObj && v.duration_days) newDurations[k] = v.duration_days;
+      if (isObj && v.type && (v.type === 'tentative' || v.type === 'confirmed')) {
+        firstType = v.type;
+      }
+    });
+    setSelectedTrades(tradeKeys);
+    setTradeDates(newDates);
+    setTradeTimes(newTimes);
+    setTradeDurations(newDurations);
+    setDateType(firstType);
+  }, [open, quote?.trade_start_dates]);
+
   // When applyAllDate changes, push it to all currently selected trades
   const handleApplyAllDate = (date) => {
     setApplyAllDate(date);
