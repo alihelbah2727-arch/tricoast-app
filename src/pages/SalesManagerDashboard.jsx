@@ -15,7 +15,7 @@ import DateRangeFilter, { getDateBounds } from '@/components/shared/DateRangeFil
 import { formatCurrency } from '@/lib/quoteUtils';
 import {
   TrendingUp, Users, DollarSign, Target, Calendar, Filter,
-  ArrowRight, Clock, FileSignature, FileClock, FileText, Package, Truck,
+  ArrowRight, Clock, FileSignature, FileClock, Package, Truck,
   CheckCircle2, ChevronDown, X, BarChart2, Percent, Send, GitCompare, Swords
 } from 'lucide-react';
 import RepTargetTracker from '@/components/sales/RepTargetTracker';
@@ -26,7 +26,6 @@ import MaterialsStatus from '@/pages/MaterialsStatus';
 import SignedContracts from '@/pages/SignedContracts';
 import ComparisonView from '@/components/sales/ComparisonView';
 import QuoteComparisonAnalytics from '@/components/reporting/CompetingQuoteAnalyticsPanel.jsx';
-import DocumentationFlaggedSection from '@/components/dashboard/DocumentationFlaggedSection';
 
 const BAR_COLORS = ['#ea580c', '#1e3a5f', '#0d9488', '#7c3aed', '#db2777', '#ca8a04', '#16a34a'];
 
@@ -469,7 +468,6 @@ export default function SalesManagerDashboard() {
               { value: 'materials', label: 'Materials', icon: Package, badge: materialOrders.filter(o => o.status !== 'Complete').length, badgeColor: 'bg-amber-500' },
               { value: 'commissions', label: 'Commissions', icon: DollarSign },
               { value: 'compare', label: 'Compare Periods', icon: GitCompare },
-              { value: 'doc_flags', label: 'Doc Flags', icon: FileText, badge: quotes.filter(q => q.documentation_status === 'flagged').length, badgeColor: 'bg-red-500' },
               { value: 'competitor', label: 'Competitor Quotes', icon: Swords },
             ].map(tab => (
               <TabsTrigger
@@ -1037,11 +1035,6 @@ export default function SalesManagerDashboard() {
         {/* Competitor Quotes Tab */}
         <TabsContent value="competitor" className="mt-0">
           <QuoteComparisonAnalytics />
-        </TabsContent>
-
-        {/* Documentation Flags Tab */}
-        <TabsContent value="doc_flags" className="mt-0">
-          <DocumentationFlaggedSection />
         </TabsContent>
       </Tabs>
     </div>
