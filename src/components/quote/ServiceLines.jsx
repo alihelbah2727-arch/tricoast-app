@@ -129,6 +129,37 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   }, [catalog]);
   const safeCatalog = catalog.length > 0 ? catalog : persistedCatalog;
 
+  // Retroactively apply the rep's price adjustment to existing catalog (non-custom)
+  // line items. Recomputes from the catalog base price so it's idempotent — changing
+  // the adjustment updates all existing items without double-applying, and manual
+  // edits are preserved by re-deriving from the catalog base each time.
+  useEffect(() => {
+    if (readOnly || safeCatalog.length === 0) return;
+    if (salesRepPriceAdjustment == null) return;
+    setServiceItems(prev => {
+      let changed = false;
+      const updated = prev.map(item => {
+        if (item.is_custom) return item; // custom items keep their manually-set price
+        if (item.approval_status === 'Approved') return item; // don't clobber approved prices
+        const catalogItem = safeCatalog.find(c =>
+          (c.service_number && item.service_number && c.service_number === item.service_number) ||
+          (c.line_item && c.line_item === item.line_item_name)
+        );
+        if (!catalogItem) return item;
+        const basePrice = catalogItem.unit_price ?? 0;
+        const computedPrice = basePrice * (1 + salesRepPriceAdjustment / 100);
+        if (Math.abs((item.unit_price || 0) - computedPrice) < 0.01) return item;
+        changed = true;
+        return {
+          ...item,
+          unit_price: computedPrice,
+          total_price: (item.quantity || 0) * computedPrice,
+        };
+      });
+      return changed ? updated : prev;
+    });
+  }, [salesRepPriceAdjustment, safeCatalog, readOnly, setServiceItems]);
+
   const { data: dependencies = [] } = useQuery({
     queryKey: ['serviceDependencies'],
     queryFn: () => base44.entities.ServiceDependency.filter({ is_active: true }),
