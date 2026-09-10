@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line, CartesianGrid, Legend } from 'recharts';
 import { TrendingUp, Users, Target, AlertCircle, Clock, Filter } from 'lucide-react';
 import { format, subMonths, startOfMonth, endOfMonth, isWithinInterval, parseISO, differenceInCalendarDays } from 'date-fns';
-import { getPricingRegion } from '@/lib/regionUtils';
+import { getDisplayRegion } from '@/lib/regionUtils';
 
 const COLORS = ['#ea6c2e', '#1e3a5f', '#10b981', '#8b5cf6', '#f59e0b', '#ef4444', '#06b6d4', '#84cc16'];
 
@@ -215,10 +215,9 @@ export default function LeadsAnalytics({ leads, salesReps, isAdmin, showRepPerfo
 
   // Region breakdown — consolidate sub-regions (Calgary, Edmonton → Alberta, etc.)
   const regionData = useMemo(() => {
-    const titleCase = (s) => s.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
     const counts = {};
     leads.forEach(l => {
-      const region = titleCase(getPricingRegion(l.region));
+      const region = getDisplayRegion(l.region);
       if (region) counts[region] = (counts[region] || 0) + 1;
     });
     return Object.entries(counts)

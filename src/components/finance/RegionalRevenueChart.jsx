@@ -4,8 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, Legend } from 'recharts';
 import { MapPin } from 'lucide-react';
-
-const ALBERTA_REGIONS = ['Calgary', 'Edmonton', 'Alberta'];
+import { getDisplayRegion } from '@/lib/regionUtils';
 
 const REGION_COLORS = {
   'Alberta': '#F26522',
@@ -48,9 +47,7 @@ export default function RegionalRevenueChart() {
     const regionMap = {};
     quotes.forEach(q => {
       if (q.is_active === false) return;
-      const rawRegion = q.region || 'Other';
-      // Normalize Alberta sub-regions
-      const region = ALBERTA_REGIONS.includes(rawRegion) ? 'Alberta' : rawRegion || 'Other';
+      const region = getDisplayRegion(q.region) || 'Other';
       if (!regionMap[region]) regionMap[region] = 0;
       regionMap[region] += q.total || 0;
     });

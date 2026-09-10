@@ -31,6 +31,17 @@ export function getPricingRegion(region) {
 }
 
 /**
+ * Returns a display-ready parent region for a given raw region string.
+ * Consolidates sub-regions (Calgary/Edmonton → Alberta, GTA → Ontario, etc.)
+ * and title-cases the result for chart/table labels.
+ */
+export function getDisplayRegion(region) {
+  if (!region) return '';
+  const pricing = getPricingRegion(region);
+  return pricing.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+}
+
+/**
  * Returns true if a catalog item's region matches the quote's region.
  * Priority: exact sub-region match > parent region match > "all" wildcard.
  * This allows sub-regions to have their own specific pricing in the catalog,

@@ -3,6 +3,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { TrendingDown, TrendingUp, AlertOctagon, MapPin, Store } from 'lucide-react';
+import { getDisplayRegion } from '@/lib/regionUtils';
 
 const SOLD_SET = new Set(['Sold', 'Sold Paid in Full']);
 const LOST_SET = new Set(['Lost', 'No Opportunity', 'Cancelled']);
@@ -63,11 +64,11 @@ export default function RegionDashboard({ leads = [], quotes = [], salesReps = [
       .reduce((s, q) => s + (q.total || 0), 0);
 
   const regionStats = useMemo(() => {
-    const regions = Array.from(new Set(leadsScoped.map(l => l.region).filter(Boolean))).sort();
+    const regions = Array.from(new Set(leadsScoped.map(l => getDisplayRegion(l.region)).filter(Boolean))).sort();
     return regions.map(region => {
-      const rLeads = leadsScoped.filter(l => l.region === region);
+      const rLeads = leadsScoped.filter(l => getDisplayRegion(l.region) === region);
       const base = buildStats(rLeads);
-      const rQuotes = quotes.filter(q => quoteTerritory(q).region === region);
+      const rQuotes = quotes.filter(q => getDisplayRegion(quoteTerritory(q).region) === region);
       return { ...base, region, soldValue: quoteValue(rQuotes, 'sold'), openValue: quoteValue(rQuotes, 'open') };
     });
   }, [leadsScoped, quotes, leadGeo]);

@@ -5,6 +5,7 @@ import { Card } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { Users, TrendingUp, MapPin } from 'lucide-react';
+import { getDisplayRegion } from '@/lib/regionUtils';
 
 const STATUS_COLORS = {
   New: 'bg-blue-50 text-blue-700',
@@ -36,7 +37,7 @@ export default function LeadPerformance() {
   const salesReps = useMemo(() => users.filter(u => ['user', 'sales_manager'].includes(u.role)), [users]);
 
   const regions = useMemo(() => {
-    const r = [...new Set(leads.map(l => l.region).filter(Boolean))].sort();
+    const r = [...new Set(leads.map(l => getDisplayRegion(l.region)).filter(Boolean))].sort();
     return r;
   }, [leads]);
 
@@ -81,7 +82,7 @@ export default function LeadPerformance() {
   // Region breakdown table
   const regionStats = useMemo(() => {
     return regions.map(region => {
-      const regionLeads = leads.filter(l => l.region === region);
+      const regionLeads = leads.filter(l => getDisplayRegion(l.region) === region);
       const reps = salesReps
         .map(rep => ({
           name: rep.full_name || rep.email,
