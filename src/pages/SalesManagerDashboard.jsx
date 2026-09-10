@@ -71,6 +71,16 @@ function KPICard({ icon: Icon, label, value, sub, color, bgColor, trend }) {
   );
 }
 
+function SectionHeader({ icon: Icon, children }) {
+  return (
+    <div className="flex items-center gap-2 pt-1">
+      {Icon && <Icon className="w-4 h-4 text-primary" />}
+      <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">{children}</h2>
+      <div className="flex-1 h-px bg-border ml-2" />
+    </div>
+  );
+}
+
 export default function SalesManagerDashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -742,9 +752,11 @@ export default function SalesManagerDashboard() {
 
         {/* Analytics Tab */}
         <TabsContent value="analytics" className="space-y-5 mt-0">
+          <SectionHeader icon={Users}>Lead Analytics</SectionHeader>
           {/* Lead-level analytics (same view as the Leads page Analytics) */}
           <LeadsAnalytics leads={filteredLeads} salesReps={salesReps} isAdmin={isAdmin} showRepPerformance={isAdmin} />
 
+          <SectionHeader icon={TrendingUp}>Revenue & Sales</SectionHeader>
           {/* Sales Trend */}
           <MonthlySalesTrendChart filteredSoldQuotes={filteredAllSold} />
 
@@ -871,6 +883,7 @@ export default function SalesManagerDashboard() {
             })()}
           </div>
 
+          <SectionHeader icon={DollarSign}>Profitability & Stores</SectionHeader>
           {/* Margin + Store tables side-by-side (capped scroll heights) */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <Card className="overflow-hidden">
