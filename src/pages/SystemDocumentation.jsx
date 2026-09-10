@@ -62,7 +62,7 @@ const Alert = ({ type, children }) => {
 };
 
 const TOC_ITEMS = [
-  { id: 'changelog', label: '🆕 v7.0 Change Log' },
+  { id: 'changelog', label: '🆕 v8.0 Change Log' },
   { id: 'exec-summary', label: 'Executive Summary' },
   { id: 'roles-overview', label: 'Roles & Permissions Matrix' },
   { id: 'automations-inventory', label: 'Automation Inventory (Live)' },
@@ -138,7 +138,7 @@ export default function SystemDocumentation() {
         <div className="p-4 border-b border-slate-700">
           <p className="text-xs font-bold uppercase text-orange-400 tracking-widest">Documentation</p>
           <p className="text-sm font-semibold mt-1">Tri Coast OS</p>
-          <p className="text-xs text-slate-400 mt-0.5">Version 7.0 · July 21, 2026</p>
+          <p className="text-xs text-slate-400 mt-0.5">Version 8.0 · September 10, 2026</p>
         </div>
         <nav className="p-2">
           {visibleTOC.map(item => (
@@ -163,7 +163,7 @@ export default function SystemDocumentation() {
         {/* ─── PRINT-ONLY TABLE OF CONTENTS ─── */}
         <div className="hidden print:block mb-8 pb-6 border-b-2 border-slate-800">
           <h2 className="text-lg font-bold text-slate-900 mb-1">Tri Coast OS — Standard Operating Procedures</h2>
-          <p className="text-xs text-slate-500 mb-4">Internal Operations Manual · Version 7.0 · July 21, 2026</p>
+          <p className="text-xs text-slate-500 mb-4">Internal Operations Manual · Version 8.0 · September 10, 2026</p>
           <h3 className="text-sm font-bold text-slate-800 uppercase tracking-widest mb-3 border-b border-slate-300 pb-1">Table of Contents</h3>
           <div className="columns-2 gap-8 text-xs text-slate-700">
             {visibleTOC.map((item, i) => (
@@ -182,7 +182,7 @@ export default function SystemDocumentation() {
               <div className="w-10 h-10 rounded-lg bg-orange-500 flex items-center justify-center text-white font-bold text-lg">TC</div>
               <div>
                 <h1 className="text-2xl font-bold text-slate-900">Tri Coast OS — System Documentation</h1>
-                <p className="text-sm text-slate-500">Internal Operations Manual · Version 7.0 · Updated July 21, 2026</p>
+                <p className="text-sm text-slate-500">Internal Operations Manual · Version 8.0 · Updated September 10, 2026</p>
               </div>
             </div>
             <Button variant="outline" onClick={() => window.print()} className="print-hide gap-2 shrink-0">
@@ -221,7 +221,7 @@ export default function SystemDocumentation() {
 
         {/* ─── CHANGE LOG ─── */}
         {isAdmin && (
-          <Section title="🆕 Version 7.0 — Change Log & Audit Summary" id="changelog">
+          <Section title="🆕 Version 8.0 — Change Log & Audit Summary" id="changelog">
             <SOPv6Changelog />
           </Section>
         )}
@@ -263,9 +263,14 @@ export default function SystemDocumentation() {
                 ['finance', 'Finance', 'Dashboard, Finance, Sales Manager, Contractor Report, Reporting, My Profile, SOPs', 'Admin, Users, Leads, Quote Builder, Material Orders', 'Financial oversight. Verifies payments, tracks commissions.'],
                 ['contractor', 'Contractor', 'Contractor Dashboard (My Work), My Profile, SOPs', 'All other pages', 'Most restricted. External subcontractors only.'],
                 ['project_manager', 'Project Manager', 'Dashboard, Operations, Scheduling, Materials Status, Customers (read), My Profile, SOPs', 'Finance, Admin, Quote Builder, Leads, Reporting', 'On-site oversight role. Manages PM checklist, coordinates with scheduling and contractors. VOC review requests routed through this role.'],
-                ['data_admin', 'Data Admin', 'Dashboard, Leads, Customers, Vendors, Contractors, My Profile, SOPs', 'Finance, Admin, Quote Builder, Scheduling, Reporting, Material Orders', 'Read-only data management role. Can view leads/customers/vendor data but not financial or operational records.'],
-              ]}
+                ['data_admin', 'Data Admin', 'Dashboard, Leads, Customers, Vendors, HR Portal, Lead Automation, Messages, My Profile, SOPs', 'Finance, Admin, Quote Builder, Scheduling, Reporting, Material Orders', 'Read-only data management role. Can view leads/customers/vendor data but not financial or operational records.'],
+                ['contract_admin', 'Contract Admin', 'Dashboard, Finance Hub (limited tabs: Overview, Payments Summary, Contracts, Compliance, Credits, Quotes), Operations, Subcontractors, Vendors, Signed Contracts, Reporting, Messages, My Profile, SOPs', 'Admin settings, Users, Leads, Quote Builder, Scheduling, Sales pages', 'Contract administration role. Reviews signed contracts, can manually mark unsigned sold jobs as signed (audit logged), manages credits and compliance. Shares Finance nav access with restricted tab set.'],
+                ['senior_project_manager', 'Senior Project Manager', 'Dashboard, Project Manager, Master Calendar, Messages, My Profile, SOPs', 'All other pages', 'Senior on-site oversight. Same nav access as Project Manager. Assigned via senior_project_manager_name/email on Quote. VOC review requests may route through this role.'],
+                ]}
             />
+            <Alert type="info">
+              <strong>🆕 Messages (v8.0):</strong> A unified <code>/messages</code> page is now available to <strong>all roles</strong>. It consolidates @mentions, discussion comments, and inbound customer replies (captured via Resend Inbound) into a single threaded inbox. The sidebar shows an unread badge driven by Notification records of type <code>mention</code> / <code>comment</code>.
+            </Alert>
             <Alert type="warning">
               <strong>⚠️ Permission Gap:</strong> The Layout.jsx nav filter for <code>isFinance</code> allows Finance to access <code>/finance</code>, <code>/sales-manager</code>, <code>/contractor-report</code>, <code>/reporting</code>. However, Finance cannot access <code>/material-orders</code>, <code>/scheduling</code>, <code>/approvals</code>, or <code>/leads</code> — this is by design.
             </Alert>
@@ -303,6 +308,13 @@ export default function SystemDocumentation() {
                   ['Notify New Lead / Sold Quote', 'Lead (create) / Quote (update)', 'Lead created OR Quote status = Sold/Sold Paid in Full', 'notifyNewLeadOrSoldQuote', 'Active', '⚠️ Partially working. Email to tricoastos@tricoastrenos.com works. Teams notification uses invalid endpoint (/chats/{user.id}/messages — not a valid personal chat API). Teams alerts silently fail.'],
                   ['Notify PO Orderers on Material Changes', 'MaterialLineItem', 'create or update on material line items of Sold quotes', 'notifyPOOrderers', 'Active', 'Working. Only notifies po_orderer users (not admin). Sends in-app + email. Minor edge case: if no PO orderers, function may error.'],
                   ['Notify Scheduling If Materials Complete', 'MaterialLineItem', 'create or update — checks all materials have name + SKU + unit_price > 0', 'notifySchedulingIfMaterialsComplete', 'Active', 'Working. Auto-upgrades quote to "Ready for Scheduling" + sets scheduling_notified=true. Uses Resend for email. Notifies scheduling, po_orderer, admin.'],
+                  ['Flag Scheduling on After-Sold Notes Change 🆕', 'Quote', 'after_sold_notes updated → sets scope_change_for_scheduling=true', 'flagSchedulingScopeChange', 'Active', 'v8.0. Snapshots the note + author + timestamp so scheduling knows the scope changed post-sale.'],
+                  ['Regenerate Rough Materials on Scope Change 🆕', 'Quote', 'scope_change_for_scheduling becomes true', 'generateRoughMaterialDelta', 'Active', 'v8.0. Produces a delta RoughMaterialList (only added materials) appended to the job\'s MaterialOrder.'],
+                  ['Generate Rough Materials on P1 Verified 🆕', 'QuoteReport', 'payment_1_verified → true', 'generateRoughMaterialsOnP1', 'Active', 'v8.0. Auto-generates the baseline rough material list once the deposit is verified — no manual PM trigger needed.'],
+                  ['Notify PM — Rough Materials Ready 🆕', 'RoughMaterialList', 'RoughMaterialList approved/finalized', 'notifyPmRoughMaterialsReady', 'Active', 'v8.0. Decoupled from the advisor — fires when the list is ready for PM review.'],
+                  ['Sync Customer Name to Quotes 🆕', 'Customer', 'Customer name updated', 'syncCustomerNameToQuotes', 'Active', 'v8.0. Keeps quote.customer_name in sync when a Customer record is edited.'],
+                  ['Service Line Item Change Audit 🆕', 'ServiceLineItem', 'create or update', 'onServiceLineItemChange + logQuoteActivity', 'Active', 'v8.0. Logs every scope change to QuoteActivityLog and ScopeAuditLog.'],
+                  ['Notify Site Visit Date to Consultant 🆕', 'Lead', 'site_visit_date set → createQuoteFromLead', 'notifySiteVisit', 'Active', 'v8.0. Confirms the site visit date with the assigned consultant.'],
                 ]}
               />
             </SubSection>
@@ -320,6 +332,17 @@ export default function SystemDocumentation() {
                   ['Payment Milestone Alerts', 'Needs Review — no scheduled automation found in list', 'notifyPaymentMilestones', 'Admin + Finance (Outlook)', '—', 'Outlook Graph API', '⚠️ NEEDS REVIEW: Function exists and uses Outlook connector. No scheduled automation found. May be manually triggered or triggered via another path.'],
                   ['Material ETA Notifications', 'Needs Review — no scheduled automation found in list', 'notifyMaterialETA', 'All po_orderer users', '—', 'In-app only', '⚠️ NEEDS REVIEW: Function exists. No scheduled automation found. In-app only (no email). Checks Online materials with ETA overdue or within 48h.'],
                   ['Weekly Missing Materials Report', 'Every Monday', 'weeklyMissingMaterialsReport', 'Admin + Finance', 'Active', 'Resend', 'Working. Lists Sold quotes missing material name, SKU, or unit price.'],
+                  ['Daily Material ETA Notifications 🆕', 'Daily', 'notifyMaterialETA', 'po_orderer + scheduling', 'Active', 'In-app + Email (Resend)', 'v8.0. Alerts on Online materials with ETA overdue or within 48h.'],
+                  ['Notify Scheduling — ETA Date Changed 🆕', 'On change', 'notifyETAChange', 'scheduling', 'Active', 'In-app + Email', 'v8.0. Fires when an existing ETA date is changed on a MaterialLineItem.'],
+                  ['Daily Operations Summary Email 🆕', 'Daily', 'dailySummaryEmail', 'Admin', 'Active', 'Resend', 'v8.0. Pending approvals + overdue payment milestones. Admin only.'],
+                  ['Weekly Delivery & Start Date Reminder 🆕', 'Weekly', 'weeklyDeliveryStartReminder', 'po_orderer', 'Active', 'In-app + Email', 'v8.0. Reminds purchasing of upcoming customer delivery / job start dates.'],
+                  ['Revert Leave Coverage (Daily) 🆕', 'Daily', 'revertLeaveCoverage', 'Affected reps', 'Active', 'In-app', 'v8.0. Auto-restores rep capacity after a TimeOffRecord ends.'],
+                  ['Duplicate Leads Alert (Daily) 🆕', 'Daily', 'notifyDataAdminDuplicates', 'data_admin + admin', 'Active', 'In-app + Email', 'v8.0. Flags near-identical leads for review.'],
+                  ['Lead Assignment Nudge (Daily) 🆕', 'Daily', 'notifyLeadNudge', 'Unassigned lead owners', 'Active', 'In-app + Email', 'v8.0. Nudges when leads sit unassigned.'],
+                  ['Daily Credential Expiry Check 🆕', 'Daily', 'checkCredentialExpiry', 'Admin + HR', 'Active', 'In-app + Email', 'v8.0. Flags WSIB / liability / license / HD badge expiries within 30 days.'],
+                  ['Daily Home Depot Badge Expiry Alerts 🆕', 'Daily', 'notifyBadgeExpiry', 'Admin + HR', 'Active', 'In-app + Email', 'v8.0. Per-installer HD badge expiry warnings.'],
+                  ['Weekly Unaccepted Job Alert 🆕', 'Weekly', 'notifyUnacceptedJobs', 'Scheduling + Admin', 'Active', 'In-app + Email', 'v8.0. Lists sold jobs where the contractor has not accepted the assignment.'],
+                  ['QuickBooks Invoice Sync 🆕', 'Scheduled polling', '(QuickBooks shared connector)', 'Finance', 'Active', 'QuickBooks API', 'v8.0. Syncs sold quotes to QuickBooks invoices on a recurring poll. Connector-backed.'],
                 ]}
               />
             </SubSection>
@@ -369,6 +392,20 @@ export default function SystemDocumentation() {
                 ['Finance', 'Trade scheduled — verify 2nd payment', 'In-app only', 'Admin sets trade start date', '❌ Bug: financeUsers filter only grabs admin role'],
                 ['Finance', 'Weekly missing materials report', 'Email (Resend)', 'Every Monday', '✅'],
                 ['Contractor', 'New job assignment (trade assigned + start date set)', 'Email (Resend)', 'Scheduling sets a trade start date with contractor assigned', '✅ notifyContractorJobAssigned'],
+                ['Project Manager', 'Assigned to a sold quote', 'In-app + Email', 'Scheduling assigns PM via TradeScheduleDialog', '🆕 ✅ notifyProjectManagerAssigned'],
+                ['Project Manager', 'Rough materials list ready for review', 'In-app + Email', 'Rough Materials Advisor completes generation', '🆕 ✅ notifyPmRoughMaterialsReady'],
+                ['Scheduling / PM', 'Scope change flagged (after-sold notes updated)', 'In-app', 'Quote after_sold_notes updated → scope_change_for_scheduling = true', '🆕 ✅ flagSchedulingScopeChange'],
+                ['Scheduling', 'Material ETA date changed', 'In-app + Email', 'MaterialLineItem eta changed from existing value', '🆕 ✅ notifyETAChange'],
+                ['Scheduling', 'Daily material ETA notifications (overdue / within 48h)', 'In-app + Email (Resend)', 'Daily scheduled', '🆕 ✅ notifyMaterialETA'],
+                ['Scheduling', 'Upcoming task due-date reminder', 'In-app + Email', 'Daily — ScheduleTask end_date approaching', '🆕 ✅ notifyUpcomingTaskDue'],
+                ['Scheduling', 'Unsent trade scopes alert', 'In-app + Email', 'Weekly — Sold quotes with un-sent scope PDFs', '🆕 ✅ alertUnsentTradeScopes'],
+                ['Consultant', 'Inbound customer reply (email thread)', 'In-app (Messages)', 'Customer replies to a quote/scope/PO email (Resend Inbound)', '🆕 ✅ inboundEmail → Notification'],
+                ['Consultant', 'Site visit date confirmed / auto-quote created', 'In-app + Email', 'Lead site_visit_date set → createQuoteFromLead', '🆕 ✅ notifySiteVisit'],
+                ['Consultant', 'Quote follow-up reminder (Sent 3+ days)', 'In-app + Email', 'Scheduled', '🆕 ✅ sendQuoteFollowUp'],
+                ['Consultant', 'Customer delivery date set (unlocks job start)', 'In-app + Email', 'QuoteReport customer_delivery_date set', '🆕 ✅ notifyCustomerDeliveryDate'],
+                ['Finance / Admin / Contract Admin', 'Manual sign override audit log', 'In-app', 'Unsigned sold job marked signed in Signed Contracts page', '🆕 ✅ SignedContractUploadLog'],
+                ['Finance', 'QuickBooks invoice sync status', 'In-app', 'Scheduled polling — sold quotes → QuickBooks invoices', '🆕 ✅ (QuickBooks shared connector)'],
+                ['All Roles', 'Software update / What\'s New announcement', 'In-app (popover)', 'Admin publishes a WhatsNewFeature (role-filtered)', '🆕 ✅ sendSoftwareUpdate'],
                 ['Customer (external)', 'Signed contract copy (.html)', 'Email (Outlook)', 'Customer e-signs contract', '✅ (HTML not PDF)'],
               ]}
             />
@@ -879,6 +916,14 @@ COMMON MISTAKES TO AVOID:
                       <span className="text-slate-600">Pipeline Overview</span>
                       <span className="font-semibold text-slate-800">All Reps</span>
                     </div>
+                    <div className="flex justify-between items-center p-2 bg-slate-50 rounded">
+                      <span className="text-slate-600">Region & Store Heat-Map</span>
+                      <span className="font-semibold text-slate-800">Regions tab 🆕</span>
+                    </div>
+                    <div className="flex justify-between items-center p-2 bg-slate-50 rounded">
+                      <span className="text-slate-600">QuickBooks Sync Status</span>
+                      <span className="font-semibold text-slate-800">Reports tab 🆕</span>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
@@ -899,6 +944,14 @@ COMMON MISTAKES TO AVOID:
               templateName="sales-manager-daily-checklist"
             />
 
+            <SOPAlert type="info" title="Manager Overview (v8.0)">
+              <ul className="list-disc list-inside space-y-1 text-sm">
+                <li>The Manager Overview now uses a modern segmented pill-style tab bar with four analytics sub-views: <strong>Leads, Revenue, Profitability, Regions</strong> — minimizing vertical scrolling.</li>
+                <li>Consultant performance is sorted by <strong>number of sales</strong> and aggregated by <strong>email</strong> so deals with missing rep names are not dropped into an "Unknown" bucket.</li>
+                <li>Average Cycle Time KPI now measures <strong>Lead Created → Sold Paid in Full</strong> (latest payment date) with a 90-day threshold.</li>
+                <li>QuickBooks invoice-sync status is surfaced in the Reports tab.</li>
+              </ul>
+            </SOPAlert>
             <SOPAlert type="warning" title="Key Reminders">
               <ul className="list-disc list-inside space-y-1 text-sm">
                 <li>You have VIEW-ONLY access — cannot edit leads, quotes, or settings</li>
@@ -1498,8 +1551,8 @@ Quote status → "Ready for Scheduling"
 
         {/* Footer */}
         <div className="border-t border-slate-200 pt-6 mt-8 text-xs text-slate-400 text-center">
-          <p>Tri Coast OS — Internal Operations Documentation · Version 7.0 · Updated July 21, 2026</p>
-          <p className="mt-1">10+ roles · 19+ automations · 86+ backend functions · 30+ database entities · 3 OAuth connectors · 2 email providers</p>
+          <p>Tri Coast OS — Internal Operations Documentation · Version 8.0 · Updated September 10, 2026</p>
+          <p className="mt-1">12 roles · 35+ live automations/workflows · 150+ backend functions · 45+ database entities · 3 OAuth connectors · 2 email providers · 4 AI agents</p>
         </div>
 
       </main>

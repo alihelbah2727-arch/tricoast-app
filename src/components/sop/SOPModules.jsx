@@ -441,16 +441,21 @@ export function SOPModuleFinanceHub() {
         <strong>Pages:</strong> <InlineLink to="/finance" label="Finance Hub" /> · <InlineLink to="/payroll" label="Payroll" /> · <InlineLink to="/invoice-reconciliation" label="Invoice Reconciliation" /> · <InlineLink to="/payment-alerts" label="Payment Alerts" /> · <InlineLink to="/payment-holds" label="Payment Holds" />
       </SOPAlert>
 
-      <SubSection title="Finance Hub (v6.0 Consolidated)">
-        <p className="text-sm text-slate-600 mb-2">The Finance Hub consolidates all financial operations into a single page with sub-tabs:</p>
+      <SubSection title="Finance Hub (v8.0 Updated)">
+        <p className="text-sm text-slate-600 mb-2">The Finance Hub consolidates all financial operations into a single page with a header icon card, a clean tab bar that wraps into multiple rows, and these tabs (role-restricted — <strong>contract_admin</strong> sees only Overview, Payments Summary, Contracts, Compliance, Credits, Quotes):</p>
         <ul className="text-sm text-slate-700 space-y-1 list-disc list-inside bg-slate-50 p-3 rounded border">
-          <li><strong>Payment Summary:</strong> All sold quotes with payment milestone status. Filter by paid/unpaid.</li>
+          <li><strong>Overview:</strong> Quick-access links to pages without a dedicated tab, plus finance pulse metrics.</li>
+          <li><strong>Payments Summary:</strong> All sold quotes with payment milestone status. Filter by paid/unpaid.</li>
           <li><strong>Overdue Payments:</strong> Quotes with payment milestones overdue by 7+ days.</li>
           <li><strong>Payment Alerts:</strong> Automated alerts for upcoming payment deadlines.</li>
           <li><strong>Payment Holds:</strong> Quotes manually placed on hold pending payment resolution.</li>
-          <li><strong>Financial Operations:</strong> Day-to-day financial actions — verify payments, adjust records.</li>
-          <li><strong>Contractor Payments:</strong> Subcontractor payment tracking and payout management.</li>
+          <li><strong>Contracts (Signed Contracts):</strong> Monitor signed/unsigned contracts. Finance, Admin, and Contract Admin can <strong>manually mark unsigned sold jobs as signed</strong> (audit logged via SignedContractUploadLog).</li>
+          <li><strong>Compliance:</strong> Subcontractor compliance tracker (WSIB, liability insurance, license, HD badges).</li>
+          <li><strong>Credits:</strong> Credits-applied reporting and commission deductions.</li>
+          <li><strong>Quotes:</strong> Sold quotes with commission and margin detail (rep aggregated by email).</li>
+          <li><strong>Subcontractor Payments:</strong> Subcontractor payment tracking and payout management.</li>
           <li><strong>Invoice Reconciliation:</strong> Match invoices to quotes and verify accuracy.</li>
+          <li><strong>Reports (ERP & POS Analytics):</strong> Embedded tile with ERP vs POS payment status, store performance, and QuickBooks invoice-sync status.</li>
         </ul>
       </SubSection>
 

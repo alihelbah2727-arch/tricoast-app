@@ -41,8 +41,30 @@ export default function SOPv6Changelog() {
   return (
     <div>
       <Alert type="new">
-        <strong>AUDIT DATE:</strong> July 21, 2026 (v7.0). Captures all changes since v6.0: Lead auto-progression on interaction, quote footer text updates, filter result counts on Quotes and Leads tables, and clarified lead/customer creation automation.
+        <strong>AUDIT DATE:</strong> September 10, 2026 (v8.0). Captures all changes since v7.0: contract_admin & senior_project_manager roles, unified Messages inbox, Finance Hub tab restructure with manual contract-sign override and QuickBooks sync, Manager Overview tabbed analytics (Leads/Revenue/Profitability/Regions), decoupled contractor assignment, scope-change flagging, automated rough-materials generation on P1 verification and scope change, HR time-off/leave coverage, and ~35 live automations/workflows.
       </Alert>
+
+      <SubSection title="What's New in v8.0 (September 10, 2026)">
+        <Table
+          headers={['Area', 'Change', 'Impact', 'Status']}
+          rows={[
+            ['🆕 New Roles: contract_admin & senior_project_manager', 'contract_admin shares Finance nav access with a restricted tab set (Overview, Payments Summary, Contracts, Compliance, Credits, Quotes) and can manually mark unsigned sold jobs as signed with an audit log. senior_project_manager mirrors project_manager nav and is assigned via senior_project_manager_name/email on Quote.', 'Contract administration and senior on-site oversight are now first-class roles.', '✅ Live'],
+            ['🆕 Unified Messages Inbox (/messages)', 'Consolidates @mentions, discussion comments, and inbound customer replies (Resend Inbound) into one threaded inbox available to all roles. Sidebar badge driven by Notification records (mention/comment).', 'Single place to triage all internal + customer conversation, replacing the old mentions route.', '✅ Live'],
+            ['🆕 Finance Hub Restructure', 'Header icon card, multi-row wrapping tab bar, Credits & Compliance tabs, ERP & POS Analytics embedded as a Reports tile, Overview Quick Access replaced with links, and manual unsigned-contract sign override (audit logged via SignedContractUploadLog) for Finance/Admin/Contract Admin.', 'Cleaner finance workflow; contract compliance gaps closed without waiting for uploads.', '✅ Live'],
+            ['🆕 QuickBooks Invoice Sync', 'Shared QuickBooks connector polls sold quotes on a schedule and syncs them to QuickBooks invoices. Status surfaced in Manager Overview Reports tab.', 'Removes manual double-entry of sold jobs into QuickBooks.', '✅ Live'],
+            ['🆕 Manager Overview Tabbed Analytics', 'SalesManagerDashboard analytics reorganized into four segmented pill tabs: Leads, Revenue, Profitability, Regions. Consultant performance sorted by # sales and aggregated by email (no more "Unknown" bucket). Avg Cycle Time KPI now Lead Created → Sold Paid in Full (90-day threshold). Unsigned tab removed.', 'Less scrolling, consistent deal counts across Finance Hub and Analytics.', '✅ Live'],
+            ['🆕 Decoupled Contractor Assignment', 'Contractor assignment moved out of JobDetailDrawer and is now managed via scope line items (ScopeLineItem.assigned_contractor_name). Trade contractors set per scope, with per-trade scope-send version history.', 'Single source of truth for who covers each trade scope; cleaner scheduling.', '✅ Live'],
+            ['🆕 Scope-Change Flagging for Scheduling', 'Editing after_sold_notes sets scope_change_for_scheduling=true (with snapshot, author, timestamp) and triggers generateRoughMaterialDelta to append only the added materials as a delta list.', 'Scheduling is automatically alerted to post-sale scope changes; rough materials stay current.', '✅ Live'],
+            ['🆕 Automated Rough Materials Generation', 'Baseline rough material list auto-generates when payment_1_verified becomes true (generateRoughMaterialsOnP1). Rough Materials Advisor runs end-to-end without pausing for confirmation. Home Depot price cache (MaterialPriceCache, 7-day TTL) speeds re-runs. Low-confidence items routed to a purchasing review queue.', 'Eliminates manual PM trigger for rough materials; faster, more reliable POs.', '✅ Live'],
+            ['🆕 HR Time-Off & Leave Coverage', 'TimeOffRecord entity + Who\'s Out widget. assignLeaveCoverage reassigns leads during leave; revertLeaveCoverage (daily) restores capacity after leave ends; syncTimeOffToRepCapacity updates RepCapacityConfig.', 'Pipeline coverage maintained automatically when reps are on leave.', '✅ Live'],
+            ['🆕 Customer Delivery Date → Job Start', 'QuoteReport.customer_delivery_date (customer-requested completion) is independent of PO material delivery_date and unlocks the Job Start Date for scheduling.', 'Decouples customer target date from material logistics.', '✅ Live'],
+            ['🆕 Daily Material ETA & ETA-Change Notifications', 'notifyMaterialETA (daily) and notifyETAChange (on change) alert scheduling/purchasing when Online material ETAs are overdue, within 48h, or revised.', 'Fewer material-delay surprises before job start.', '✅ Live'],
+            ['🆕 What\'s New Announcements (role-filtered)', 'WhatsNewFeature entries with visible_roles multi-picker; navbar popover shows entries published after the user\'s last_seen_whats_new_at.', 'Targeted feature rollouts per role.', '✅ Live'],
+            ['🆕 Master Calendar with Map View', 'Master Calendar plots all jobs geographically using cached geocodes (GeocodeCache).', 'Visual territory planning across all active jobs.', '✅ Live'],
+            ['🆕 Tax Rate Settings & Passcode Gate', 'Admin-managed tax rates per region; RolePIN / PasscodeGate security for sensitive actions with PIN lockout tracking.', 'Region-accurate taxes; elevated-action security.', '✅ Live'],
+          ]}
+        />
+      </SubSection>
 
       <SubSection title="What's New in v7.0 (July 21, 2026)">
         <Table
@@ -114,6 +136,7 @@ export default function SOPv6Changelog() {
             ['v5.0', 'Jun 19, 2026', 'Consultant Ops & Support', 'Role rename to Consultant, stale quotes, support tickets, rough materials advisor, SharePoint material orders, commission payout, private leads'],
             ['v6.0', 'Jul 20, 2026', 'VOC, Payroll & Scheduling Ops', 'VOC review workflow, Payroll module, HD Intake dashboard, Quotes Dashboard, Add-On/Credit Back, PM role, scheduling call actions, agent learning, save guard, 85+ functions'],
             ['v7.0', 'Jul 21, 2026', 'Automation & UX Polish', 'Lead auto-progression on interaction, quote footer branding update, filter result counts on Quotes & Leads tables, autoProgressLead backend function added'],
+            ['v8.0', 'Sep 10, 2026', 'Roles, Messages & Operational Automation', 'contract_admin & senior_project_manager roles, unified Messages inbox, Finance Hub restructure + manual contract sign override + QuickBooks sync, Manager Overview tabbed analytics (Leads/Revenue/Profitability/Regions), decoupled contractor assignment, scope-change flagging + delta rough materials, automated rough materials on P1, HR time-off/leave coverage, daily ETA & ETA-change alerts, What\'s New role-filtered announcements, Master Calendar map view, 35+ live automations, 150+ backend functions'],
           ]}
         />
       </SubSection>
@@ -121,9 +144,9 @@ export default function SOPv6Changelog() {
       <SubSection title="Version Summary">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
           {[
-            { label: 'Roles', value: '10+' },
-            { label: 'Live Automations', value: '18+' },
-            { label: 'Backend Functions', value: '86+' },
+            { label: 'Roles', value: '12' },
+            { label: 'Live Automations', value: '35+' },
+            { label: 'Backend Functions', value: '150+' },
             { label: 'Known Issues', value: '5' },
           ].map(stat => (
             <div key={stat.label} className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-center">
@@ -133,7 +156,7 @@ export default function SOPv6Changelog() {
           ))}
         </div>
         <Alert type="success">
-          <strong>v7.0 Audit (July 21, 2026):</strong> Lead auto-progression on interaction (autoProgressLead function + workflow), quote footer branding updated (removed tax disclaimer, updated contractor designation), and filter result counts added to Quotes Dashboard and Leads table. 86+ backend functions confirmed.
+          <strong>v8.0 Audit (September 10, 2026):</strong> Two new roles (contract_admin, senior_project_manager), unified Messages inbox, Finance Hub tab restructure with manual contract-sign override and QuickBooks invoice sync, Manager Overview tabbed analytics (Leads/Revenue/Profitability/Regions), decoupled contractor assignment via scope line items, scope-change flagging with delta rough-materials regeneration, automated rough materials on P1 verification, HR time-off/leave coverage, daily material ETA & ETA-change alerts, role-filtered What's New announcements, Master Calendar map view, and tax rate / passcode security. 35+ live automations, 150+ backend functions confirmed.
         </Alert>
       </SubSection>
 
