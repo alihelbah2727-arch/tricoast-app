@@ -16,7 +16,7 @@ import { formatCurrency } from '@/lib/quoteUtils';
 import {
   TrendingUp, Users, DollarSign, Target, Calendar, Filter,
   ArrowRight, Clock, FileSignature, FileClock, Package, Truck,
-  CheckCircle2, ChevronDown, X, BarChart2, Percent, Send, GitCompare, Swords
+  CheckCircle2, ChevronDown, X, BarChart2, Percent, Send, GitCompare, Swords, MapPin
 } from 'lucide-react';
 import RepTargetTracker from '@/components/sales/RepTargetTracker';
 import CommissionBreakdown from '@/components/sales/CommissionBreakdown';
@@ -27,6 +27,7 @@ import SignedContracts from '@/pages/SignedContracts';
 import ComparisonView from '@/components/sales/ComparisonView';
 import QuoteComparisonAnalytics from '@/components/reporting/CompetingQuoteAnalyticsPanel.jsx';
 import LeadsAnalytics from '@/components/leads/LeadsAnalytics';
+import RegionDashboard from '@/components/leads/RegionDashboard';
 
 const BAR_COLORS = ['#ea580c', '#1e3a5f', '#0d9488', '#7c3aed', '#db2777', '#ca8a04', '#16a34a'];
 
@@ -753,10 +754,11 @@ export default function SalesManagerDashboard() {
         {/* Analytics Tab — sub-tabbed to reduce scrolling */}
         <TabsContent value="analytics" className="mt-0">
           <Tabs defaultValue="leads" className="w-full">
-            <TabsList className="grid w-full grid-cols-3 mb-4 max-w-md">
+            <TabsList className="grid w-full grid-cols-4 mb-4 max-w-lg">
               <TabsTrigger value="leads" className="gap-1.5 text-xs"><Users className="w-3.5 h-3.5" /> Leads</TabsTrigger>
               <TabsTrigger value="revenue" className="gap-1.5 text-xs"><TrendingUp className="w-3.5 h-3.5" /> Revenue</TabsTrigger>
               <TabsTrigger value="profit" className="gap-1.5 text-xs"><DollarSign className="w-3.5 h-3.5" /> Profitability</TabsTrigger>
+              <TabsTrigger value="regions" className="gap-1.5 text-xs"><MapPin className="w-3.5 h-3.5" /> Regions</TabsTrigger>
             </TabsList>
             <TabsContent value="leads" className="space-y-5 mt-0">
           {/* Lead-level analytics (same view as the Leads page Analytics) */}
@@ -996,6 +998,10 @@ export default function SalesManagerDashboard() {
             </div>
           </Card>
           </div>
+            </TabsContent>
+            <TabsContent value="regions" className="space-y-5 mt-0">
+          {/* Region & store analytics (same view as the Leads page Regions tab) */}
+          <RegionDashboard leads={filteredLeads} quotes={quotes} salesReps={salesReps} />
             </TabsContent>
           </Tabs>
         </TabsContent>
