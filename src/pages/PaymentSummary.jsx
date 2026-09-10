@@ -132,40 +132,66 @@ export default function PaymentSummary() {
     return map;
   }, [quotes]);
 
-  // Some quotes have duplicate QuoteReport records. When duplicates exist,
-  // prefer the report that actually has verification data (dates, verified
-  // flags) over a newer-but-empty one — a stale duplicate created by
-  // auto-population can have a later updated_date but no manual data.
+  // Some quotes have duplicate QuoteReport records (a known issue from past
+  // re-triggers). Instead of picking a single report — which splits verify
+  // state across duplicates and makes the Verify button need two clicks to
+  // land on the "active" report — MERGE every duplicate field-by-field so the
+  // UI shows the union of all data, and route writes to the report with the
+  // most data (a stable canonical target).
   const reportMap = useMemo(() => {
-    const hasData = (r) =>
-      r.payment_1_verified || r.payment_2_verified || r.payment_3_verified ||
-      r.payment_1_date || r.payment_2_date || r.payment_3_date ||
-      r.addon_payment_verified;
+    const scoreData = (r) =>
+      (r.payment_1_verified ? 10 : 0) + (r.payment_2_verified ? 10 : 0) + (r.payment_3_verified ? 10 : 0) +
+      (r.payment_1_date ? 5 : 0) + (r.payment_2_date ? 5 : 0) + (r.payment_3_date ? 5 : 0) +
+      (r.addon_payment_verified ? 10 : 0) +
+      (r.payment_1_amount ? 1 : 0) + (r.payment_2_amount ? 1 : 0) + (r.payment_3_amount ? 1 : 0);
     const map = {};
     reports.forEach(r => {
       const existing = map[r.quote_id];
       if (!existing) {
-        map[r.quote_id] = r;
-      } else {
-        const rHas = hasData(r);
-        const eHas = hasData(existing);
-        if (rHas && !eHas) {
-          map[r.quote_id] = r;
-        } else if (!rHas && eHas) {
-          // keep existing — it has data, the new one doesn't
-        } else if (new Date(r.updated_date || 0) > new Date(existing.updated_date || 0)) {
-          map[r.quote_id] = r;
-        }
+        map[r.quote_id] = { ...r, _bestId: r.id, _bestScore: scoreData(r) };
+        return;
       }
+      // Merge field-by-field, preferring the value that is actually set.
+      const merged = { ...existing };
+      const takeIf = (field, isSet) => {
+        if (isSet(r[field]) && !isSet(existing[field])) merged[field] = r[field];
+      };
+      ['payment_1_verified','payment_2_verified','payment_3_verified','addon_payment_verified','payment_1_email_sent'].forEach(f => takeIf(f, v => v === true));
+      ['payment_1_date','payment_2_date','payment_3_date','addon_payment_date','payment_1_reprocess_date','payment_2_reprocess_date','payment_3_reprocess_date'].forEach(f => takeIf(f, v => !!v));
+      ['payment_1_amount','payment_2_amount','payment_3_amount','commission_paid_1','commission_paid_2','commission_paid_3'].forEach(f => takeIf(f, v => (v || 0) > 0));
+      ['payment_1_status','payment_2_status','payment_3_status','payment_1_declined_notes','payment_2_declined_notes','payment_3_declined_notes'].forEach(f => takeIf(f, v => !!v));
+      if (r.payment_1_email_sent_at && !existing.payment_1_email_sent_at) merged.payment_1_email_sent_at = r.payment_1_email_sent_at;
+      const rScore = scoreData(r);
+      if (rScore > existing._bestScore) {
+        merged._bestId = r.id;
+        merged._bestScore = rScore;
+      }
+      map[r.quote_id] = merged;
+    });
+    // Finalize: write target = the report with the most data; drop helper keys.
+    Object.values(map).forEach(m => {
+      m.id = m._bestId;
+      delete m._bestId;
+      delete m._bestScore;
     });
     return map;
   }, [reports]);
 
   const handleToggleVerified = async (reportId, field, currentValue, quoteId) => {
-    if (!reportId) return;
     const newValue = !currentValue;
-    await base44.entities.QuoteReport.update(reportId, { [field]: newValue });
+    // Create a report on the first verify if one doesn't exist yet, so the
+    // click always lands instead of silently no-op'ing.
+    if (!reportId) {
+      await base44.entities.QuoteReport.create({ quote_id: quoteId, [field]: newValue });
+    } else {
+      await base44.entities.QuoteReport.update(reportId, { [field]: newValue });
+    }
+    // Invalidate reports + sold/paid quotes so verify state, commission splits
+    // (written by the populateCommissionOnVerification workflow), and any
+    // commission_amount on the Quote all refresh together.
     queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
+    queryClient.invalidateQueries({ queryKey: ['payment-summary-sold'] });
+    queryClient.invalidateQueries({ queryKey: ['payment-summary-paid'] });
     // P1's payment email and rough-materials generation are handled by the
     // entity-trigger workflows ("Send Payment Verification Email" and
     // "Generate Rough Materials on P1 Verified"), so we don't invoke them
