@@ -26,6 +26,7 @@ import MaterialsStatus from '@/pages/MaterialsStatus';
 import SignedContracts from '@/pages/SignedContracts';
 import ComparisonView from '@/components/sales/ComparisonView';
 import QuoteComparisonAnalytics from '@/components/reporting/CompetingQuoteAnalyticsPanel.jsx';
+import LeadsAnalytics from '@/components/leads/LeadsAnalytics';
 
 const BAR_COLORS = ['#ea580c', '#1e3a5f', '#0d9488', '#7c3aed', '#db2777', '#ca8a04', '#16a34a'];
 
@@ -741,6 +742,9 @@ export default function SalesManagerDashboard() {
 
         {/* Analytics Tab */}
         <TabsContent value="analytics" className="space-y-5 mt-0">
+          {/* Lead-level analytics (same view as the Leads page Analytics) */}
+          <LeadsAnalytics leads={filteredLeads} salesReps={salesReps} isAdmin={isAdmin} showRepPerformance={isAdmin} />
+
           {/* Sales Trend */}
           <MonthlySalesTrendChart filteredSoldQuotes={filteredAllSold} />
 
