@@ -18,7 +18,6 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 import CredentialFormDialog from '@/components/vendors/CredentialFormDialog';
 import CredentialBadge from '@/components/vendors/CredentialBadge';
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 
 const TRADES = ['Plumbing', 'Electrical', 'HVAC', 'General', 'Tile', 'Carpentry', 'Multiple'];
 
@@ -625,19 +624,8 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
                     <Eye className="w-3.5 h-3.5" />
                     {docCount > 0 ? `${docCount} Doc${docCount > 1 ? 's' : ''}` : 'Docs'}
                   </button>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <button className="text-muted-foreground hover:text-foreground p-1.5"><Pencil className="w-3.5 h-3.5" /></button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-40">
-                      <DropdownMenuItem onClick={() => startEdit(idx)} className="gap-2">
-                        <Pencil className="w-3.5 h-3.5" /> Edit
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleRemove(idx)} className="gap-2 text-destructive focus:text-destructive">
-                        <Trash2 className="w-3.5 h-3.5" /> Delete
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <button onClick={() => startEdit(idx)} className="text-muted-foreground hover:text-foreground p-1.5"><Pencil className="w-3.5 h-3.5" /></button>
+                  <button onClick={() => handleRemove(idx)} className="text-muted-foreground hover:text-destructive p-1.5"><Trash2 className="w-3.5 h-3.5" /></button>
                 </div>
               </div>
             );
