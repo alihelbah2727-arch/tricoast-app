@@ -18,17 +18,21 @@ const STATUS_COLORS = {
   'No Opportunity': '#64748b',
 };
 
-export default function LeadsAnalytics({ leads, salesReps, isAdmin, showRepPerformance = true }) {
-  // Fetch ALL sold quotes directly to avoid pagination gaps in the parent's allQuotes list
-  const { data: soldQuotes = [] } = useQuery({
+export default function LeadsAnalytics({ leads, salesReps, isAdmin, showRepPerformance = true, soldQuotes: propSoldQuotes }) {
+  // Fetch ALL sold quotes directly to avoid pagination gaps in the parent's allQuotes list.
+  // When the parent passes pre-filtered sold quotes (e.g. Manager Overview), skip the fetch
+  // and use those so the rep table respects the dashboard's rep/region/date filters.
+  const { data: fetchedSoldQuotes = [] } = useQuery({
     queryKey: ['sold-quotes-analytics'],
     queryFn: async () => {
       const page1 = await base44.entities.Quote.filter({ status: 'Sold' }, '-created_date', 1000);
       const page2 = await base44.entities.Quote.filter({ status: 'Sold' }, '-created_date', 1000, 1000);
       return [...page1, ...page2];
     },
-    enabled: isAdmin,
+    enabled: isAdmin && !propSoldQuotes,
   });
+
+  const soldQuotes = propSoldQuotes || fetchedSoldQuotes;
 
   const stats = useMemo(() => {
     const total = leads.length;

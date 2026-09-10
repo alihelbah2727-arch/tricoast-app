@@ -764,7 +764,7 @@ export default function SalesManagerDashboard() {
             </TabsList>
             <TabsContent value="leads" className="space-y-5 mt-0">
           {/* Lead-level analytics (same view as the Leads page Analytics) */}
-          <LeadsAnalytics leads={filteredLeads} salesReps={salesReps} isAdmin={isAdmin} showRepPerformance={isAdmin} />
+          <LeadsAnalytics leads={filteredLeads} salesReps={salesReps} isAdmin={isAdmin} showRepPerformance={isAdmin} soldQuotes={filteredAllSold} />
 
             </TabsContent>
             <TabsContent value="revenue" className="space-y-5 mt-0">
