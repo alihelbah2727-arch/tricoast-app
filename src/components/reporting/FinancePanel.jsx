@@ -29,10 +29,18 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
   const [ptReno, setPtReno] = useState('all');
   const [ptRep, setPtRep] = useState('all');
 
+  // Restrict service lines to the filtered sold-quotes set so the
+  // subcontractor / installer analytics respect the global region + date filter.
+  const soldQuoteIds = useMemo(() => new Set(soldQuotes.map(q => q.id)), [soldQuotes]);
+  const filteredServiceLines = useMemo(
+    () => allServiceLines.filter(s => s.quote_id && soldQuoteIds.has(s.quote_id)),
+    [allServiceLines, soldQuoteIds]
+  );
+
   // Subcontractor cost breakdown
   const subcontractorCosts = useMemo(() => {
     const map = {};
-    allServiceLines.forEach(s => {
+    filteredServiceLines.forEach(s => {
       if (!s.assigned_contractor_name || !s.quote_id) return;
       const contractor = s.assigned_contractor_name;
       if (!map[contractor]) {
@@ -46,7 +54,7 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
       map[contractor].jobCount += 1;
     });
     return Object.values(map).sort((a, b) => b.totalCost - a.totalCost);
-  }, [allServiceLines]);
+  }, [filteredServiceLines]);
 
   const totalSubcontractorCosts = subcontractorCosts.reduce((sum, c) => sum + c.totalCost, 0);
 
@@ -55,7 +63,7 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
     const tradeBreakdown = {};
     const installerByTrade = {};
     
-    allServiceLines.forEach(item => {
+    filteredServiceLines.forEach(item => {
       if (!item.assigned_contractor_name || !item.quote_id) return;
       const trade = item.assigned_contractor_trade || 'Labour';
       const contractor = item.assigned_contractor_name;
@@ -77,7 +85,7 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
       byTrade: Object.values(tradeBreakdown),
       totalInstallers: new Set(Object.values(installerByTrade).flatMap(s => Array.from(s))).size,
     };
-  }, [allServiceLines]);
+  }, [filteredServiceLines]);
 
   const filteredQuotes = useMemo(() => {
     if (!selectedRenoType) return [];

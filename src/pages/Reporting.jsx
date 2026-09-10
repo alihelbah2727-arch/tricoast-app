@@ -596,7 +596,7 @@ export default function Reporting() {
 
       {activeTab === 'finance' && (
         <>
-          <MaterialCostBalanceWidget quotes={allSoldQuotesUnfiltered} groupedMaterials={groupedMaterials} />
+          <MaterialCostBalanceWidget quotes={soldQuotes} groupedMaterials={groupedMaterials} />
           <FinancePanel soldQuotes={soldQuotes} reportMap={reportMap} combinedRows={combinedRows} allServiceLines={allServiceLines} />
         </>
       )}
