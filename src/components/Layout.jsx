@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useNavigationGuard } from '@/lib/NavigationGuardContext';
-import {   LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, CalendarDays, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, Webhook, UserX, Sun, Moon,   Workflow, MessageSquare, Target } from 'lucide-react';
+import {   LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, CalendarDays, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, Webhook, UserX, Sun, Moon,   Workflow, MessageSquare } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import NotificationBell from '@/components/NotificationBell';
@@ -24,7 +24,6 @@ const NAV_GROUPS = [
   { type: 'link', path: '/messages', label: 'Messages', icon: MessageSquare },
   { type: 'link', path: '/master-calendar', label: 'Calendar', icon: CalendarDays, masterCalendar: true },
   { type: 'link', path: '/sales', label: 'Sales', icon: UserCheck },
-  { type: 'link', path: '/sales-manager', label: 'Manager Overview', icon: Target, adminOrSalesManager: true },
   {
     type: 'dropdown', label: 'Operations', icon: PackageSearch,
     schedulingOrPOOrAdmin: true, hideFromSalesRep: true,
