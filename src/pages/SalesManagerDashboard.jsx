@@ -1099,7 +1099,14 @@ export default function SalesManagerDashboard() {
 
         {/* Compare Periods Tab */}
         <TabsContent value="compare" className="mt-0">
-          <ComparisonView />
+          <ComparisonView
+            selectedRep={selectedRep}
+            selectedRegion={selectedRegion}
+            selectedDistrict={selectedDistrict}
+            selectedStore={selectedStore}
+            isSalesManagerWithRegions={isSalesManagerWithRegions}
+            managedRegions={user?.managed_regions || []}
+          />
         </TabsContent>
 
         {/* Competitor Quotes Tab */}

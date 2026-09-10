@@ -38,7 +38,7 @@ function computeMetrics(quotes, leads, bounds) {
   const { start, end } = bounds;
 
   const inRange = (q) => {
-    const d = new Date(q.customer_signature_date || q.sold_date || q.updated_date || q.created_date || 0);
+    const d = new Date(q.customer_signature_date || q.sold_date || q.updated_date || 0);
     return d >= start && d <= end;
   };
 
@@ -176,7 +176,7 @@ function PeriodSelector({ label, type, setType, year, setYear, quarter, setQuart
 
 // ── Main component ────────────────────────────────────────────────────────────
 
-export default function ComparisonView() {
+export default function ComparisonView({ selectedRep, selectedRegion, selectedDistrict, selectedStore, isSalesManagerWithRegions, managedRegions }) {
   const { user } = useAuth();
 
   // Period A (left — default: current quarter)
@@ -202,8 +202,26 @@ export default function ComparisonView() {
   const boundsA = useMemo(() => getPeriodBounds(typeA, yearA, quarterA), [typeA, yearA, quarterA]);
   const boundsB = useMemo(() => getPeriodBounds(typeB, yearB, quarterB), [typeB, yearB, quarterB]);
 
-  const mA = useMemo(() => computeMetrics(quotes, leads, boundsA), [quotes, leads, boundsA]);
-  const mB = useMemo(() => computeMetrics(quotes, leads, boundsB), [quotes, leads, boundsB]);
+  // Apply the parent dashboard's rep/region/district/store filters so the
+  // comparison reflects the same scope as the rest of the Manager Overview.
+  const inManagerRegion = (region) => !isSalesManagerWithRegions || (managedRegions || []).includes(region);
+
+  const filteredQuotes = useMemo(() => quotes.filter(q =>
+    (!selectedRep || q.sales_rep_email === selectedRep) &&
+    (selectedRegion ? q.region === selectedRegion : inManagerRegion(q.region)) &&
+    (!selectedDistrict || q.district === selectedDistrict) &&
+    (!selectedStore || q.store_number === selectedStore)
+  ), [quotes, selectedRep, selectedRegion, selectedDistrict, selectedStore, isSalesManagerWithRegions, managedRegions]);
+
+  const filteredLeads = useMemo(() => leads.filter(l =>
+    (!selectedRep || l.assigned_to_email === selectedRep) &&
+    (selectedRegion ? l.region === selectedRegion : inManagerRegion(l.region)) &&
+    (!selectedDistrict || l.district === selectedDistrict) &&
+    (!selectedStore || l.store_number === selectedStore)
+  ), [leads, selectedRep, selectedRegion, selectedDistrict, selectedStore, isSalesManagerWithRegions, managedRegions]);
+
+  const mA = useMemo(() => computeMetrics(filteredQuotes, filteredLeads, boundsA), [filteredQuotes, filteredLeads, boundsA]);
+  const mB = useMemo(() => computeMetrics(filteredQuotes, filteredLeads, boundsB), [filteredQuotes, filteredLeads, boundsB]);
 
   const labelA = periodLabel(typeA, yearA, quarterA);
   const labelB = periodLabel(typeB, yearB, quarterB);
