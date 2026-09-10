@@ -38,7 +38,7 @@ function KPICard({ icon: Icon, label, value, sub, color, bgColor, trend }) {
           <Icon className={`w-3.5 h-3.5 ${color}`} />
         </div>
       </div>
-      <p className={`text-base font-bold leading-tight truncate ${color}`} title={value}>{value}</p>
+      <p className={`text-base font-bold leading-tight break-words ${color}`} title={value}>{value}</p>
       {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
     </Card>
   );
