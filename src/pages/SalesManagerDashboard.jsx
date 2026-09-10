@@ -57,9 +57,12 @@ const cycleDaysForQuote = (q, leads, reports) => {
   return Math.max(0, (end - start) / (1000 * 60 * 60 * 24));
 };
 
-function KPICard({ icon: Icon, label, value, sub, color, bgColor, trend }) {
+function KPICard({ icon: Icon, label, value, sub, color, bgColor, trend, onClick }) {
   return (
-    <Card className="p-5 flex flex-col gap-2 hover:shadow-md transition-shadow border-l-4 border-l-transparent hover:border-l-primary/30">
+    <Card
+      onClick={onClick}
+      className={`p-5 flex flex-col gap-2 hover:shadow-md transition-shadow border-l-4 border-l-transparent hover:border-l-primary/30 ${onClick ? 'cursor-pointer hover:border-l-primary/50 hover:bg-primary/5' : ''}`}
+    >
       <div className="flex items-center justify-between">
         <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{label}</span>
         <div className={`p-1.5 rounded-lg ${bgColor}`}>
@@ -99,6 +102,7 @@ export default function SalesManagerDashboard() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [storeSearch, setStoreSearch] = useState('');
   const [storeDropdownOpen, setStoreDropdownOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState('reps');
 
   const { data: leads = [] } = useQuery({
     queryKey: ['sales-mgr-leads'],
@@ -482,11 +486,11 @@ export default function SalesManagerDashboard() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
-        <KPICard icon={Users} label="Total Leads" value={totalLeads} sub={`${pipelineStats.sold} sold`} color="text-blue-600" bgColor="bg-blue-50" />
-        <KPICard icon={FileSignature} label="Total Quotes" value={totalQuotes} sub={`${soldQuotes} closed`} color="text-indigo-600" bgColor="bg-indigo-50" />
-        <KPICard icon={DollarSign} label="Revenue" value={formatCurrency(totalRevenue)} sub="from sold quotes" color="text-emerald-600" bgColor="bg-emerald-50" />
-        <KPICard icon={Percent} label="Conversion" value={`${conversionRate}%`} sub={`${convertedLeads} of ${totalLeads} leads`} color="text-blue-600" bgColor="bg-blue-50" />
-        <KPICard icon={TrendingUp} label="Avg Deal" value={formatCurrency(avgDealSize)} sub="per sold quote" color="text-purple-600" bgColor="bg-purple-50" />
+        <KPICard icon={Users} label="Total Leads" value={totalLeads} sub={`${pipelineStats.sold} sold`} color="text-blue-600" bgColor="bg-blue-50" onClick={() => setActiveTab('pipeline')} />
+        <KPICard icon={FileSignature} label="Total Quotes" value={totalQuotes} sub={`${soldQuotes} closed`} color="text-indigo-600" bgColor="bg-indigo-50" onClick={() => setActiveTab('quotes')} />
+        <KPICard icon={DollarSign} label="Revenue" value={formatCurrency(totalRevenue)} sub="from sold quotes" color="text-emerald-600" bgColor="bg-emerald-50" onClick={() => setActiveTab('commissions')} />
+        <KPICard icon={Percent} label="Conversion" value={`${conversionRate}%`} sub={`${convertedLeads} of ${totalLeads} leads`} color="text-blue-600" bgColor="bg-blue-50" onClick={() => setActiveTab('analytics')} />
+        <KPICard icon={TrendingUp} label="Avg Deal" value={formatCurrency(avgDealSize)} sub="per sold quote" color="text-purple-600" bgColor="bg-purple-50" onClick={() => setActiveTab('quotes')} />
         <KPICard
           icon={Clock}
           label="Avg Cycle Time"
@@ -494,6 +498,7 @@ export default function SalesManagerDashboard() {
           sub="lead → paid in full"
           color={avgCycleTimeDays !== null && avgCycleTimeDays > 90 ? 'text-orange-600' : 'text-indigo-600'}
           bgColor={avgCycleTimeDays !== null && avgCycleTimeDays > 90 ? 'bg-orange-50' : 'bg-indigo-50'}
+          onClick={() => setActiveTab('analytics')}
         />
         <KPICard
           icon={Calendar}
@@ -502,11 +507,12 @@ export default function SalesManagerDashboard() {
           sub="idle 14+ days"
           color={agingQuotes.length > 0 ? 'text-orange-600' : 'text-emerald-600'}
           bgColor={agingQuotes.length > 0 ? 'bg-orange-50' : 'bg-emerald-50'}
+          onClick={() => setActiveTab('quotes')}
         />
       </div>
 
       {/* Tabs */}
-      <Tabs defaultValue="reps" className="space-y-4">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
         <div className="rounded-2xl border bg-card/80 backdrop-blur shadow-sm p-1.5">
           <TabsList className="h-auto bg-transparent p-0 gap-1.5 flex flex-wrap w-full">
             {[
