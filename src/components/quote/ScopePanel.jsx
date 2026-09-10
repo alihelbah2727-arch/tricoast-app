@@ -324,7 +324,11 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
 
   const getTradePrice = (s, trade) => {
     const scoped = s.scope_labour_prices?.[trade];
-    return scoped && scoped > 0 ? scoped : (s.unit_price || 0);
+    if (scoped && scoped > 0) return scoped;
+    // Custom line items must never reflect their quote-builder unit_price in the
+    // scope document — only the trade scope price applies.
+    if (s.is_custom) return 0;
+    return s.unit_price || 0;
   };
 
   // Multiply scope price by quantity, applying 25% mgmt fee per item where flagged

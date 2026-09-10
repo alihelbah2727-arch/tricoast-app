@@ -9,11 +9,14 @@ const TRADE_COLORS = {
 };
 
 function getTradePrice(s, trade) {
-  // Match the ScopePanel's pricing fallback: use the trade-specific scope
-  // price when set, otherwise fall back to unit_price so items that haven't
-  // been scope-split still show a line amount in the sent scope document.
+  // Use the trade-specific scope price when set.
   const scoped = Number(s.scope_labour_prices?.[trade] || 0);
-  return scoped > 0 ? scoped : Number(s.unit_price || 0);
+  if (scoped > 0) return scoped;
+  // Custom line items must never reflect their quote-builder unit_price in the
+  // scope document — only the trade scope price applies. Non-custom catalog
+  // items still fall back to unit_price so un-split items show a line amount.
+  if (s.is_custom) return 0;
+  return Number(s.unit_price || 0);
 }
 
 /**
