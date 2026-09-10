@@ -25,6 +25,26 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {}, deduction
   // falling back to quote_date only when sold_date isn't set.
   const periodDate = (q) => q.sold_date || q.quote_date || '';
 
+  // Map each rep's email → their display name (first non-empty name seen).
+  // Deals sometimes have sales_rep_name blank while sales_rep_email is set;
+  // keying reps by email and showing the name avoids lumping those deals into
+  // an "Unknown" bucket, which undercounted the per-rep "Deals Sold" column.
+  const nameByEmail = useMemo(() => {
+    const m = {};
+    soldQuotes.forEach(q => {
+      const email = q.sales_rep_email;
+      if (!email) return;
+      if (!m[email] && q.sales_rep_name) m[email] = q.sales_rep_name;
+    });
+    return m;
+  }, [soldQuotes]);
+
+  const repDisplayName = (q) => {
+    const email = q.sales_rep_email;
+    if (email) return nameByEmail[email] || email;
+    return q.sales_rep_name || 'Unknown';
+  };
+
   // Sum deductions per quote so net commission = commission_amount - deductions.
   const deductionByQuote = useMemo(() => {
     const m = {};
@@ -35,7 +55,7 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {}, deduction
   const filteredCommissions = useMemo(() => {
     const filtered = soldQuotes.filter(q => q.commission_amount > 0);
     if (selectedRep) {
-      return filtered.filter(q => q.sales_rep_name === selectedRep);
+      return filtered.filter(q => repDisplayName(q) === selectedRep);
     }
     if (selectedMonth) {
       const monthKey = `${selectedYear}-${String(selectedMonth).padStart(2, '0')}`;
@@ -58,7 +78,7 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {}, deduction
       const pd = periodDate(q);
       if (!pd || pd.slice(0, 4) !== selectedYear) return;
       const month = pd.slice(0, 7); // 'YYYY-MM'
-      const rep = q.sales_rep_name || 'Unknown';
+      const rep = repDisplayName(q);
       const commission = q.commission_amount || 0;
       repSet.add(rep);
       if (!monthMap[month]) monthMap[month] = {};
@@ -81,12 +101,12 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {}, deduction
     soldQuotes.forEach(q => {
       const pd = periodDate(q);
       if (!pd || pd.slice(0, 4) !== selectedYear) return;
-      const rep = q.sales_rep_name || 'Unknown';
+      const key = q.sales_rep_email || q.sales_rep_name || 'Unknown';
       const ded = deductionByQuote[q.id] || 0;
-      if (!map[rep]) map[rep] = { rep, total: 0, count: 0, deductions: 0, net: 0 };
-      map[rep].total += q.commission_amount || 0;
-      map[rep].deductions += ded;
-      map[rep].count += 1;
+      if (!map[key]) map[key] = { rep: repDisplayName(q), total: 0, count: 0, deductions: 0, net: 0 };
+      map[key].total += q.commission_amount || 0;
+      map[key].deductions += ded;
+      map[key].count += 1;
     });
     Object.values(map).forEach(r => { r.net = r.total - r.deductions; });
     return Object.values(map).sort((a, b) => b.total - a.total);
