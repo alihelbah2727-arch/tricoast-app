@@ -10,8 +10,9 @@
  * — so the same signature is never appended twice.
  *
  * When `publicQuoteUrl` is provided, a QR code linking to the public estimate
- * is generated inline (base64 PNG) and appended below the signature so the
- * customer can scan it to open the online quote view.
+ * is generated, uploaded as a real PNG image URL (so it renders in every email
+ * client, including Outlook which strips base64 data-URI images), and appended
+ * below the signature so the customer can scan it to open the online quote view.
  */
 import { toDataURL as qrToDataURL } from 'npm:qrcode@1.5.3';
 
@@ -21,19 +22,29 @@ export function buildPublicQuoteUrl(quoteId: string): string {
   return `${PUBLIC_APP_BASE}/public-quote/${quoteId}`;
 }
 
-async function generateQrDataUrl(url: string): Promise<string> {
-  return await qrToDataURL(url, {
+async function generateQrImageUrl(
+  base44: { asServiceRole: { entities: any; integrations: { Core: { UploadPublicFile: (args: { file: Blob }) => Promise<{ file_url: string }> } } } },
+  targetUrl: string
+): Promise<string> {
+  const dataUrl = await qrToDataURL(targetUrl, {
     width: 184,
     margin: 1,
     color: { dark: '#1a1a1a', light: '#ffffff' },
   });
+  const base64 = String(dataUrl).split(',')[1] || '';
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  const file = new File([bytes], 'qr.png', { type: 'image/png' });
+  const { file_url } = await base44.asServiceRole.integrations.Core.UploadPublicFile({ file });
+  return file_url;
 }
 
-function buildQrBlock(qrDataUrl: string): string {
+function buildQrBlock(qrImageUrl: string): string {
   return `<div style="margin-top:14px;">
   <table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
     <tr>
-      <td style="padding-right:12px;"><img src="${qrDataUrl}" alt="Scan to view your estimate" width="92" height="92" style="display:block;width:92px;height:92px;" /></td>
+      <td style="padding-right:12px;"><img src="${qrImageUrl}" alt="Scan to view your estimate" width="92" height="92" style="display:block;width:92px;height:92px;" /></td>
       <td style="vertical-align:middle; font-family:Arial, Helvetica, sans-serif; font-size:11px; color:#444444; line-height:1.4;">
         <strong style="color:#1a1a1a;">Scan to view your estimate</strong><br/>
         Point your phone camera here to open your project quote online.
@@ -44,7 +55,7 @@ function buildQrBlock(qrDataUrl: string): string {
 }
 
 export async function getUserSignatureHtml(
-  base44: { asServiceRole: { entities: any } },
+  base44: { asServiceRole: { entities: any; integrations: { Core: { UploadPublicFile: (args: { file: Blob }) => Promise<{ file_url: string }> } } } },
   email?: string | null,
   bodyForCheck?: string,
   publicQuoteUrl?: string
@@ -89,12 +100,14 @@ export async function getUserSignatureHtml(
     }
   }
 
-  // Generate a QR code linking to the public estimate when requested
+  // Generate a QR code linking to the public estimate when requested.
+  // The QR is uploaded as a real PNG URL so it renders in every email client
+  // (Outlook desktop strips base64 data-URI images).
   let qrBlock = '';
   if (publicQuoteUrl) {
     try {
-      const qrDataUrl = await generateQrDataUrl(publicQuoteUrl);
-      qrBlock = buildQrBlock(qrDataUrl);
+      const qrImageUrl = await generateQrImageUrl(base44, publicQuoteUrl);
+      qrBlock = buildQrBlock(qrImageUrl);
     } catch { /* ignore QR failure */ }
   }
 
