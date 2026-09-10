@@ -417,13 +417,29 @@ export default function LeadsAnalytics({ leads, salesReps, isAdmin, showRepPerfo
             <CardTitle className="text-sm font-semibold">Leads by Status</CardTitle>
           </CardHeader>
           <CardContent>
-            <ResponsiveContainer width="100%" height={200}>
+            <ResponsiveContainer width="100%" height={220}>
               <PieChart>
-                <Pie data={statusData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={75} label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`} labelLine={false}>
+                <Pie
+                  data={statusData}
+                  dataKey="value"
+                  nameKey="name"
+                  cx="40%"
+                  cy="50%"
+                  outerRadius={75}
+                  innerRadius={40}
+                  label={false}
+                >
                   {statusData.map((entry, i) => (
                     <Cell key={i} fill={STATUS_COLORS[entry.name] || COLORS[i % COLORS.length]} />
                   ))}
                 </Pie>
+                <Legend
+                  layout="vertical"
+                  align="right"
+                  verticalAlign="middle"
+                  iconType="circle"
+                  wrapperStyle={{ fontSize: 12, lineHeight: '18px' }}
+                />
                 <Tooltip />
               </PieChart>
             </ResponsiveContainer>
