@@ -344,12 +344,6 @@ export default function SalesManagerDashboard() {
     return { open, quotedNotSold, lost, total };
   }, [filteredLeads, filteredQuotes]);
 
-  const unsignedContractQuotes = useMemo(() => quotes
-    .filter(q => ['Sold', 'Sold Paid in Full'].includes(q.status))
-    .filter(q => inManagerRegion(q.region))
-    .filter(q => !q.customer_signature || !q.rep_signature)
-    .sort((a, b) => new Date(b.updated_date) - new Date(a.updated_date)), [quotes, isSalesManagerWithRegions, user]);
-
   // Contracts sent = rep has signed but customer hasn't yet (awaiting customer signature)
   const sentContractQuotes = useMemo(() => quotes
     .filter(q => ['Sold', 'Sold Paid in Full'].includes(q.status))
@@ -522,7 +516,6 @@ export default function SalesManagerDashboard() {
               { value: 'analytics', label: 'Analytics', icon: BarChart2 },
               { value: 'contracts', label: 'Contracts', icon: FileSignature, badge: quotes.filter(q => q.customer_signature && inManagerRegion(q.region)).length, badgeColor: 'bg-emerald-500' },
               { value: 'sent', label: 'Sent', icon: Send, badge: sentContractQuotes.length, badgeColor: 'bg-blue-500' },
-              { value: 'unsigned', label: 'Unsigned', icon: FileClock, badge: unsignedContractQuotes.length, badgeColor: 'bg-red-500' },
               { value: 'materials', label: 'Materials', icon: Package, badge: materialOrders.filter(o => o.status !== 'Complete').length, badgeColor: 'bg-amber-500' },
               { value: 'commissions', label: 'Commissions', icon: DollarSign },
               { value: 'compare', label: 'Compare Periods', icon: GitCompare },
@@ -1093,10 +1086,6 @@ export default function SalesManagerDashboard() {
           })()}
         </TabsContent>
 
-        {/* Unsigned Tab */}
-        <TabsContent value="unsigned" className="mt-0">
-          <SignedContracts initialTab="unsigned" />
-        </TabsContent>
 
         {/* Materials Tab */}
         <TabsContent value="materials" className="mt-0">
