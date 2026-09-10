@@ -9,7 +9,11 @@ const TRADE_COLORS = {
 };
 
 function getTradePrice(s, trade) {
-  return Number(s.scope_labour_prices?.[trade] || 0);
+  // Match the ScopePanel's pricing fallback: use the trade-specific scope
+  // price when set, otherwise fall back to unit_price so items that haven't
+  // been scope-split still show a line amount in the sent scope document.
+  const scoped = Number(s.scope_labour_prices?.[trade] || 0);
+  return scoped > 0 ? scoped : Number(s.unit_price || 0);
 }
 
 /**
