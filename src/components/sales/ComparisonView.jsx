@@ -9,7 +9,7 @@ import { TrendingUp, TrendingDown, Minus, BarChart2, Users, DollarSign, Target, 
 // ── Period helpers ────────────────────────────────────────────────────────────
 
 const currentYear = new Date().getFullYear();
-const currentQ = Math.ceil((new Date().getMonth() + 1) / 4);
+const currentQ = Math.floor(new Date().getMonth() / 3) + 1;
 
 const YEAR_OPTIONS = Array.from({ length: 5 }, (_, i) => currentYear - i);
 const QUARTER_OPTIONS = [1, 2, 3, 4];
