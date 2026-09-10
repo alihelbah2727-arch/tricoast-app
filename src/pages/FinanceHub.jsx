@@ -3,7 +3,8 @@ import { useNavigate, Link } from 'react-router-dom';
 import { 
   DollarSign, BarChart2, FileText, ShieldAlert, HardHat, Search,
   CheckCircle2, AlertTriangle, FileSignature, BookOpen, TrendingUp,
-  CreditCard, Calendar, Clock, ExternalLink, Send, Zap, Users, MinusCircle
+  CreditCard, Calendar, Clock, ExternalLink, Send, Zap, Users, MinusCircle,
+  Package, ShoppingCart, Percent, Bell
 } from 'lucide-react';
 import Payroll from '@/pages/Payroll';
 import { Card } from '@/components/ui/card';
@@ -94,6 +95,66 @@ const QUICK_ACTIONS = [
     path: '/quotes',
     color: 'text-indigo-600',
     bg: 'bg-indigo-50',
+  },
+];
+
+// Quick-access tiles for finance pages that do NOT have a dedicated Finance Hub tab.
+const QUICK_ACCESS_LINKS = [
+  {
+    label: 'Invoice Reconciliation',
+    description: 'Match POs to invoices',
+    icon: FileText,
+    path: '/invoice-reconciliation',
+    color: 'text-blue-600',
+    bg: 'bg-blue-50',
+  },
+  {
+    label: 'Overdue Payments',
+    description: 'Jobs past 30 days',
+    icon: Clock,
+    path: '/overdue-payments',
+    color: 'text-amber-600',
+    bg: 'bg-amber-50',
+  },
+  {
+    label: 'Payment Alerts',
+    description: 'Outstanding payment alerts',
+    icon: Bell,
+    path: '/payment-alerts',
+    color: 'text-rose-600',
+    bg: 'bg-rose-50',
+  },
+  {
+    label: 'Financial Operations',
+    description: 'Core finance operations',
+    icon: DollarSign,
+    path: '/financial-operations',
+    color: 'text-emerald-600',
+    bg: 'bg-emerald-50',
+  },
+  {
+    label: 'PO Tracking',
+    description: 'Track purchase orders',
+    icon: Package,
+    path: '/po-tracking',
+    color: 'text-indigo-600',
+    bg: 'bg-indigo-50',
+  },
+  {
+    label: 'Purchasing',
+    description: 'Purchasing dashboard',
+    icon: ShoppingCart,
+    path: '/purchasing',
+    color: 'text-purple-600',
+    bg: 'bg-purple-50',
+  },
+  {
+    label: 'Tax Rate Settings',
+    description: 'Configure tax rates',
+    icon: Percent,
+    path: '/tax-rates',
+    color: 'text-teal-600',
+    bg: 'bg-teal-50',
   },
 ];
 
@@ -202,13 +263,9 @@ function OverviewTab({ unsignedCount, nonCompliantCount, overdueCount }) {
       <div>
         <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Quick Access</h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
-          {QUICK_ACTIONS.map((card, idx) => {
-            let badge;
-            if (card.label === 'Signed Contracts' && unsignedCount > 0) badge = `${unsignedCount} unsigned`;
-            else if (card.label === 'Payment Holds' && nonCompliantCount > 0) badge = `${nonCompliantCount} flagged`;
-            else if (card.label === 'Payment Summary' && overdueCount > 0) badge = `${overdueCount} overdue`;
-            return <QuickActionCard key={idx} card={card} badge={badge} compact />;
-          })}
+          {QUICK_ACCESS_LINKS.map((card, idx) => (
+            <QuickActionCard key={idx} card={card} compact />
+          ))}
         </div>
       </div>
 
