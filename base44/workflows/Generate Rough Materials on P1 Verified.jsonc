@@ -1,16 +1,4 @@
 {
-  "name": "Generate Rough Materials on P1 Verified",
-  "description": "When Payment 1 is verified on a QuoteReport, automatically triggers the Rough Materials Advisor to generate a materials list and emails the assigned Project Manager for review.",
-  "trigger": {
-    "condition": "${ (.trigger.data.payment_1_verified == true) }",
-    "config": {
-      "trigger_type": "entity",
-      "events": [
-        "update"
-      ],
-      "entity_name": "QuoteReport"
-    }
-  },
   "definition": {
     "document": {
       "dsl": "1.0.0",
@@ -24,12 +12,33 @@
           "call": "invoke_backend_function",
           "with": {
             "function_name": "generateRoughMaterialsOnP1",
-            "args": {}
+            "args": {
+              "data": "${ .trigger.data }",
+              "old_data": "${ .trigger.old_data }",
+              "event": {
+                "changed_fields": "${ .trigger.changed_fields }",
+                "entity_id": "${ .trigger.data.id }",
+                "type": "${ .trigger.event_type }",
+                "entity_name": "${ .trigger.entity_name }"
+              }
+            }
           },
           "then": "end"
         }
       }
     ]
+  },
+  "name": "Generate Rough Materials on P1 Verified",
+  "description": "When Payment 1 is verified on a QuoteReport, automatically triggers the Rough Materials Advisor to generate a materials list and emails the assigned Project Manager for review.",
+  "trigger": {
+    "condition": "${ (.trigger.data.payment_1_verified == true) }",
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "update"
+      ],
+      "entity_name": "QuoteReport"
+    }
   },
   "x-base44-migrated-from-automation": {
     "legacy_payload_function": "generateRoughMaterialsOnP1"
