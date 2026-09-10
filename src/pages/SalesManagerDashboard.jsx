@@ -240,22 +240,28 @@ export default function SalesManagerDashboard() {
 
   const repPerformanceData = useMemo(() => {
     return salesReps.map(rep => {
-      // Attribute leads and quotes by the SAME rep identity (email primary, name fallback)
-      // so the Leads and Quotes columns stay consistent. The created_by_id fallback is
-      // dropped because it often credits whoever created the record (admin / automation)
-      // rather than the assigned rep.
+      // Leads assigned to this rep in the date range — match by email, then fall back
+      // to created_by_id / assigned_to_name so leads without an assigned email still count.
       const repLeads = filteredLeads.filter(l =>
-        (rep.email && l.assigned_to_email === rep.email) ||
-        (rep.full_name && !rep.email && l.assigned_to_name === rep.full_name)
+        l.assigned_to_email === rep.email ||
+        (rep.id && l.created_by_id === rep.id) ||
+        (rep.full_name && l.assigned_to_name === rep.full_name)
       );
+      // All quotes created for this rep in the date range (excluding Merged/Cancelled).
+      // Match fallbacks (created_by_id / sales_rep_name) to keep sold ÷ quotes consistent.
       const repQuotes = filteredQuotes.filter(q =>
         !['Merged', 'Cancelled'].includes(q.status) &&
-        ((rep.email && q.sales_rep_email === rep.email) ||
-          (rep.full_name && !rep.email && q.sales_rep_name === rep.full_name))
+        (q.sales_rep_email === rep.email ||
+          (rep.id && q.created_by_id === rep.id) ||
+          (rep.full_name && q.sales_rep_name === rep.full_name))
       );
+      // Sold quotes in the date range for this rep — match by email, then fall back to
+      // created_by_id / sales_rep_name so quotes that didn't persist sales_rep_email
+      // still get attributed (mirrors the Quotes attribution patterns elsewhere).
       const repSold = filteredAllSold.filter(q =>
-        (rep.email && q.sales_rep_email === rep.email) ||
-        (rep.full_name && !rep.email && q.sales_rep_name === rep.full_name)
+        q.sales_rep_email === rep.email ||
+        (rep.id && q.created_by_id === rep.id) ||
+        (rep.full_name && q.sales_rep_name === rep.full_name)
       );
       const repRevenue = repSold.reduce((s, q) => s + (q.total || 0), 0);
       const avgDeal = repSold.length > 0 ? repRevenue / repSold.length : 0;
