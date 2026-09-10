@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -7,13 +7,14 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Search, FileSignature, Download, User, CheckCircle2, Clock, ExternalLink, DollarSign, History, FileText, X, AlertTriangle, TrendingUp, Calendar } from 'lucide-react';
+import { Search, FileSignature, Download, User, CheckCircle2, Clock, ExternalLink, DollarSign, History, FileText, X, AlertTriangle, TrendingUp, Calendar, ShieldCheck } from 'lucide-react';
 import { format } from 'date-fns';
 import { buildContractHTML } from '@/lib/contractUtils';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { useToast } from '@/components/ui/use-toast';
 
 export default function SignedContracts({ initialTab = 'signed' }) {
   const { user } = useAuth();
@@ -37,6 +38,11 @@ export default function SignedContracts({ initialTab = 'signed' }) {
   const [unsignedDateTo, setUnsignedDateTo] = useState('');
   const [contractTypeFilter, setContractTypeFilter] = useState('all');
   const [unsignedContractTypeFilter, setUnsignedContractTypeFilter] = useState('all');
+  const [overrideQuote, setOverrideQuote] = useState(null);
+  const [overrideReason, setOverrideReason] = useState('');
+  const [overriding, setOverriding] = useState(false);
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['signed-contracts-quotes', user?.email],
@@ -133,6 +139,47 @@ export default function SignedContracts({ initialTab = 'signed' }) {
     const quoteLogs = allLogs.filter(log => log.quote_id === quote.id);
     setUploadLogs(quoteLogs.sort((a, b) => new Date(b.uploaded_date) - new Date(a.uploaded_date)));
     setViewingLog(quote);
+  };
+
+  // Finance/admin override: mark an unsigned contract as fully signed without
+  // requiring a captured e-signature or uploaded PDF. Sets both signatures,
+  // dates, the uploaded-by audit fields, and writes a SignedContractUploadLog
+  // entry so the override is traceable in the upload history.
+  const handleOverrideMarkSigned = async () => {
+    if (!overrideQuote) return;
+    setOverriding(true);
+    try {
+      const today = new Date().toISOString().split('T')[0];
+      const now = new Date().toISOString();
+      await base44.entities.Quote.update(overrideQuote.id, {
+        customer_signature: 'ADMIN_OVERRIDE',
+        rep_signature: 'ADMIN_OVERRIDE',
+        customer_signature_date: today,
+        rep_signature_date: today,
+        customer_printed_name: overrideQuote.customer_name || '',
+        signed_contract_uploaded_by: user?.email || '',
+        signed_contract_uploaded_date: today,
+      });
+      await base44.entities.SignedContractUploadLog.create({
+        quote_id: overrideQuote.id,
+        quote_number: overrideQuote.quote_number || '',
+        uploaded_by_email: user?.email || '',
+        uploaded_by_name: user?.full_name || user?.email || '',
+        uploaded_date: now,
+        file_url: 'ADMIN_OVERRIDE',
+        file_name: 'Admin Override (no file)',
+        notes: `Admin override — marked contract as signed${overrideReason ? `: ${overrideReason}` : ''}`,
+      });
+      await queryClient.invalidateQueries({ queryKey: ['signed-contracts-quotes'] });
+      await queryClient.invalidateQueries({ queryKey: ['signed-contract-logs'] });
+      toast({ title: 'Contract marked as signed', description: overrideQuote.quote_number || overrideQuote.customer_name });
+      setOverrideQuote(null);
+      setOverrideReason('');
+    } catch (e) {
+      toast({ title: 'Failed to mark as signed', description: e.message, variant: 'destructive' });
+    } finally {
+      setOverriding(false);
+    }
   };
 
   const bothSigned = (q) => (q.customer_signature || q.signed_contract_url) && (q.rep_signature || q.signed_contract_url);
@@ -417,10 +464,17 @@ export default function SignedContracts({ initialTab = 'signed' }) {
                              </div>
                            </td>
                            <td className="px-4 py-3 text-right">
-                            <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5" onClick={() => navigate(`/quote/${q.id}`)}>
-                              <ExternalLink className="w-3.5 h-3.5" /> Open Quote
-                            </Button>
-                          </td>
+                             <div className="flex items-center justify-end gap-1">
+                               {isAdmin && (
+                                 <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5 border-indigo-200 text-indigo-700 hover:bg-indigo-50" onClick={() => setOverrideQuote(q)}>
+                                   <ShieldCheck className="w-3.5 h-3.5" /> Mark Signed
+                                 </Button>
+                               )}
+                               <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5" onClick={() => navigate(`/quote/${q.id}`)}>
+                                 <ExternalLink className="w-3.5 h-3.5" /> Open Quote
+                               </Button>
+                             </div>
+                           </td>
                         </tr>
                       );
                     })}
@@ -609,7 +663,11 @@ export default function SignedContracts({ initialTab = 'signed' }) {
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
-                          {q.signed_contract_url ? (
+                          {q.customer_signature === 'ADMIN_OVERRIDE' ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
+                              <ShieldCheck className="w-3 h-3" /> Admin Override
+                            </span>
+                          ) : q.signed_contract_url ? (
                             <a href={q.signed_contract_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-xs text-emerald-700 font-medium bg-emerald-50 border border-emerald-200 rounded px-2 py-1 hover:bg-emerald-100">
                               <ExternalLink className="w-3 h-3" /> Manual Upload
                             </a>
@@ -714,6 +772,42 @@ export default function SignedContracts({ initialTab = 'signed' }) {
               </div>
             )}
           </ScrollArea>
+        </DialogContent>
+      </Dialog>
+
+      {/* Admin Override — Mark as Signed */}
+      <Dialog open={!!overrideQuote} onOpenChange={(open) => { if (!open && !overriding) { setOverrideQuote(null); setOverrideReason(''); } }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-indigo-600" />
+              Mark Contract as Signed
+            </DialogTitle>
+            <DialogClose />
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Override the signature requirement and mark <span className="font-medium text-foreground">{overrideQuote?.customer_name}</span> ({overrideQuote?.quote_number}) as fully signed. This sets both customer and rep signatures and records an audit entry.
+            </p>
+            <div>
+              <label className="text-sm font-medium">Reason / notes (optional)</label>
+              <textarea
+                className="mt-1 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                rows={3}
+                value={overrideReason}
+                onChange={(e) => setOverrideReason(e.target.value)}
+                placeholder="e.g. Signed copy received offline"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" size="sm" disabled={overriding} onClick={() => { setOverrideQuote(null); setOverrideReason(''); }}>
+                Cancel
+              </Button>
+              <Button size="sm" disabled={overriding} onClick={handleOverrideMarkSigned} className="bg-indigo-600 hover:bg-indigo-700 text-white">
+                {overriding ? 'Saving…' : 'Mark as Signed'}
+              </Button>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
     </div>
