@@ -263,7 +263,8 @@ export default function LeadsAnalytics({ leads, salesReps, isAdmin, showRepPerfo
         </Card>
       </div>
 
-      {/* Monthly Trend */}
+      {/* Monthly Trend + Conversion Funnel (side-by-side) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-semibold">Monthly Lead Volume (Last 6 Months)</CardTitle>
@@ -319,6 +320,7 @@ export default function LeadsAnalytics({ leads, salesReps, isAdmin, showRepPerfo
           </div>
         </CardContent>
       </Card>
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Lead Velocity Tracking */}
@@ -436,6 +438,8 @@ export default function LeadsAnalytics({ leads, salesReps, isAdmin, showRepPerfo
         </Card>
       </div>
 
+      {/* Region + Rep Performance (side-by-side) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       {/* Region Breakdown */}
       {regionData.length > 0 && (
         <Card>
@@ -496,6 +500,7 @@ export default function LeadsAnalytics({ leads, salesReps, isAdmin, showRepPerfo
           </CardContent>
         </Card>
       )}
+      </div>
     </div>
   );
 }
