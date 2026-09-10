@@ -746,12 +746,19 @@ export default function FinanceHub() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">Finance Hub</h1>
-        <p className="text-sm text-muted-foreground mt-1">Centralized financial operations, payments, and compliance</p>
+      <div className="rounded-2xl border bg-card p-6 shadow-sm">
+        <div className="flex items-center gap-4">
+          <div className="flex items-center justify-center w-12 h-12 rounded-xl bg-primary/10 ring-1 ring-primary/20 shrink-0">
+            <DollarSign className="w-6 h-6 text-primary" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold text-foreground tracking-tight">Finance Hub</h1>
+            <p className="text-sm text-muted-foreground mt-0.5">Centralized financial operations, payments, and compliance</p>
+          </div>
+        </div>
       </div>
 
-      <div className="flex flex-wrap gap-1 bg-muted p-1 rounded-xl">
+      <div className="flex flex-wrap gap-1.5 p-1.5 rounded-2xl border bg-card/80 backdrop-blur shadow-sm">
         {visibleTabs.map(({ id, label, icon: Icon }) => {
           let badge;
           let creditBadge = 0;
@@ -760,26 +767,27 @@ export default function FinanceHub() {
           else if (id === 'compliance' && nonCompliantCount > 0) badge = nonCompliantCount;
           else if (id === 'payments' && overdueCount > 0) badge = overdueCount;
           else if (id === 'credits' && creditsAppliedCount > 0) badge = creditsAppliedCount;
+          const isActive = activeTab === id;
 
           return (
             <button
               key={id}
               onClick={() => id === 'contracts' ? navigate('/signed-contracts') : id === 'quotes' ? navigate('/quotes') : setActiveTab(id)}
-              className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
-                activeTab === id 
-                  ? 'bg-background shadow text-foreground' 
-                  : 'text-muted-foreground hover:text-foreground'
+              className={`group flex items-center gap-2 px-3.5 py-2 text-sm font-medium rounded-xl transition-all whitespace-nowrap ${
+                isActive
+                  ? 'bg-primary/10 text-primary ring-1 ring-primary/20'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
               }`}
             >
-              <Icon className="w-4 h-4" />
+              <Icon className={`w-4 h-4 transition-colors ${isActive ? 'text-primary' : 'text-muted-foreground group-hover:text-foreground'}`} />
               {label}
               {badge && (
-                <span className="ml-1 inline-flex items-center justify-center min-w-[18px] h-[18px] rounded-full bg-primary text-primary-foreground text-xs font-bold px-1">
+                <span className="ml-0.5 inline-flex items-center justify-center min-w-[18px] h-[18px] rounded-full bg-primary text-primary-foreground text-xs font-bold px-1">
                   {badge}
                 </span>
               )}
               {creditBadge > 0 && (
-                <span className="ml-1 inline-flex items-center justify-center min-w-[18px] h-[18px] rounded-full bg-indigo-600 text-white text-xs font-bold px-1" title="Add-on contracts with credits applied">
+                <span className="ml-0.5 inline-flex items-center justify-center min-w-[18px] h-[18px] rounded-full bg-indigo-600 text-white text-xs font-bold px-1" title="Add-on contracts with credits applied">
                   {creditBadge}
                 </span>
               )}
