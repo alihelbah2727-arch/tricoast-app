@@ -677,7 +677,7 @@ export default function FinanceHub() {
         <p className="text-sm text-muted-foreground mt-1">Centralized financial operations, payments, and compliance</p>
       </div>
 
-      <div className="flex gap-1 bg-muted p-1 rounded-xl overflow-x-auto">
+      <div className="flex flex-wrap gap-1 bg-muted p-1 rounded-xl">
         {visibleTabs.map(({ id, label, icon: Icon }) => {
           let badge;
           let creditBadge = 0;
