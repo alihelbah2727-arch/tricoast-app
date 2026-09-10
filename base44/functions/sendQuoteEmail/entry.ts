@@ -2,7 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { buildReplyTo } from '../../shared/replyToAddress.ts';
 import { buildSenderCc } from '../../shared/ccHelpers.ts';
 import { sendSenderSentCopy } from '../../shared/senderCopy.ts';
-import { getUserSignatureHtml } from '../../shared/userSignature.ts';
+import { getUserSignatureHtml, buildPublicQuoteUrl } from '../../shared/userSignature.ts';
 import { getTriCoastLogoImg } from '../../shared/triCoastLogo.ts';
 import { sendSms, buildQuoteSmsBody } from '../../shared/sendSms.ts';
 
@@ -103,7 +103,8 @@ Deno.serve(async (req) => {
         }
       } catch (_) {}
     }
-    const signatureHtml = await getUserSignatureHtml(base44, user.email, body);
+    const publicQuoteUrl = quote_id ? buildPublicQuoteUrl(quote_id) : '';
+    const signatureHtml = await getUserSignatureHtml(base44, user.email, body, publicQuoteUrl);
     const sentHtml = await sendViaResend({ recipients, subject, body, attachment_url, attachment_name, fromName: displayName, replyTo: buildReplyTo('quote', quote_id, user.email) || user.email, consultantName, consultantPhone, cc: buildSenderCc(user.email, recipients, cc), signatureHtml });
 
     await base44.asServiceRole.entities.EmailLog.create({
