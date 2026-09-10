@@ -31,7 +31,7 @@ const BAR_COLORS = ['#ea580c', '#1e3a5f', '#0d9488', '#7c3aed', '#db2777', '#ca8
 
 function KPICard({ icon: Icon, label, value, sub, color, bgColor, trend }) {
   return (
-    <Card className="p-5 flex flex-col gap-2">
+    <Card className="p-5 flex flex-col gap-2 hover:shadow-md transition-shadow border-l-4 border-l-transparent hover:border-l-primary/30">
       <div className="flex items-center justify-between">
         <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{label}</span>
         <div className={`p-1.5 rounded-lg ${bgColor}`}>
@@ -324,9 +324,25 @@ export default function SalesManagerDashboard() {
 
   return (
     <div className="space-y-5">
+      {/* Header */}
+      <div className="rounded-2xl border bg-card p-6 shadow-sm">
+        <div className="flex items-center gap-4">
+          <div className="flex items-center justify-center w-12 h-12 rounded-xl bg-primary/10 ring-1 ring-primary/20 shrink-0">
+            <Target className="w-6 h-6 text-primary" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <h1 className="text-2xl font-bold text-foreground tracking-tight">Manager Overview</h1>
+            <p className="text-sm text-muted-foreground mt-0.5">Team performance, pipeline, and conversion analytics</p>
+          </div>
+          <Button variant="outline" onClick={() => navigate('/sales')} className="gap-2 shrink-0">
+            <ArrowRight className="w-4 h-4 rotate-180" />
+            Sales
+          </Button>
+        </div>
+      </div>
 
       {/* Filter Bar */}
-      <div className="bg-muted/40 border rounded-xl p-3">
+      <div className="rounded-xl border bg-card/80 backdrop-blur p-3 shadow-sm">
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground mr-1">
             <Filter className="w-3.5 h-3.5" /> Filters
@@ -455,8 +471,8 @@ export default function SalesManagerDashboard() {
 
       {/* Tabs */}
       <Tabs defaultValue="reps" className="space-y-4">
-        <div className="border-b">
-          <TabsList className="h-auto bg-transparent p-0 gap-0 flex flex-wrap">
+        <div className="rounded-2xl border bg-card/80 backdrop-blur shadow-sm p-1.5">
+          <TabsList className="h-auto bg-transparent p-0 gap-1.5 flex flex-wrap w-full">
             {[
               { value: 'reps', label: 'Consultants', icon: Users },
               { value: 'quotes', label: 'Quotes', icon: FileSignature },
@@ -473,7 +489,7 @@ export default function SalesManagerDashboard() {
               <TabsTrigger
                 key={tab.value}
                 value={tab.value}
-                className="relative flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none text-muted-foreground hover:text-foreground transition-colors"
+                className="relative flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-xl border-transparent data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:ring-1 data-[state=active]:ring-primary/20 data-[state=active]:shadow-none text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all"
               >
                 <tab.icon className="w-3.5 h-3.5" />
                 {tab.label}
