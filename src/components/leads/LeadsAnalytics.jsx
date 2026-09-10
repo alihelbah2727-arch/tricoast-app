@@ -34,8 +34,10 @@ export default function LeadsAnalytics({ leads, salesReps, isAdmin, showRepPerfo
     const total = leads.length;
     const sold = leads.filter(l => l.status === 'Sold').length;
     const lost = leads.filter(l => l.status === 'Lost').length;
+    const noOpportunity = leads.filter(l => l.status === 'No Opportunity').length;
     const active = leads.filter(l => ['New', 'In Progress', 'Pending', 'On Hold'].includes(l.status)).length;
-    const conversionRate = total > 0 ? ((sold / total) * 100).toFixed(1) : 0;
+    const validLeads = total - noOpportunity;
+    const conversionRate = validLeads > 0 ? ((sold / validLeads) * 100).toFixed(1) : 0;
 
     return { total, sold, lost, active, conversionRate };
   }, [leads]);
@@ -94,9 +96,10 @@ export default function LeadsAnalytics({ leads, salesReps, isAdmin, showRepPerfo
     leads.forEach(l => {
       const email = (l.assigned_to_email || '').toLowerCase();
       if (!email) return;
-      if (!repMap[email]) repMap[email] = { name: l.assigned_to_name || email, email, total: 0, sold: 0, lost: 0 };
+      if (!repMap[email]) repMap[email] = { name: l.assigned_to_name || email, email, total: 0, sold: 0, lost: 0, noOpportunity: 0 };
       repMap[email].total++;
       if (l.status === 'Lost') repMap[email].lost++;
+      if (l.status === 'No Opportunity') repMap[email].noOpportunity++;
     });
     // Count sold from ALL sold quotes, keyed by email for accuracy
     soldQuotes.forEach(q => {
@@ -109,7 +112,10 @@ export default function LeadsAnalytics({ leads, salesReps, isAdmin, showRepPerfo
       repMap[email].sold++;
     });
     return Object.values(repMap)
-      .map(r => ({ ...r, rate: r.total > 0 ? ((r.sold / r.total) * 100).toFixed(0) : 0 }))
+      .map(r => {
+        const valid = r.total - (r.noOpportunity || 0);
+        return { ...r, rate: valid > 0 ? ((r.sold / valid) * 100).toFixed(0) : 0 };
+      })
       .sort((a, b) => b.sold - a.sold);
   }, [leads, soldQuotes, isAdmin]);
 

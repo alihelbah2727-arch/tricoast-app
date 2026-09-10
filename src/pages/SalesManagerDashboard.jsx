@@ -220,7 +220,9 @@ export default function SalesManagerDashboard() {
   const avgDealSize = soldQuotes > 0 ? totalRevenue / soldQuotes : 0;
   const soldLeadIds = useMemo(() => new Set(filteredAllSold.map(q => q.lead_id).filter(Boolean)), [filteredAllSold]);
   const convertedLeads = filteredLeads.filter(l => soldLeadIds.has(l.id)).length;
-  const conversionRate = totalLeads > 0 ? Math.round((convertedLeads / totalLeads) * 100) : 0;
+  const noOpportunityCount = filteredLeads.filter(l => l.status === 'No Opportunity').length;
+  const validLeads = totalLeads - noOpportunityCount;
+  const conversionRate = validLeads > 0 ? Math.round((convertedLeads / validLeads) * 100) : 0;
   const activeQuoteValue = filteredQuotes.filter(q => !['Sold', 'Sold Paid in Full', 'Merged'].includes(q.status)).reduce((s, q) => s + (q.total || 0), 0);
   const pipelineCoverage = totalRevenue > 0 ? (activeQuoteValue / totalRevenue).toFixed(1) : '—';
 
@@ -278,8 +280,9 @@ export default function SalesManagerDashboard() {
       // Lead conversion = leads that have a linked sold quote
       const repSoldLeadIds = new Set(repSold.map(q => q.lead_id).filter(Boolean));
       const repConvertedLeads = repLeads.filter(l => repSoldLeadIds.has(l.id)).length;
-      const leadConversion = repLeads.length > 0
-        ? Math.round((repConvertedLeads / repLeads.length) * 100)
+      const repValidLeads = repLeads.length - repLeads.filter(l => l.status === 'No Opportunity').length;
+      const leadConversion = repValidLeads > 0
+        ? Math.round((repConvertedLeads / repValidLeads) * 100)
         : 0;
 
       const repCommissionTotal = repSold.reduce((s, q) => {
@@ -776,8 +779,10 @@ export default function SalesManagerDashboard() {
             const total = filteredLeads.length;
             const hdSold = hdLeads.filter(l => l.status === 'Sold').length;
             const organicSold = organicLeads.filter(l => l.status === 'Sold').length;
-            const hdConv = hdLeads.length > 0 ? Math.round(hdSold / hdLeads.length * 100) : 0;
-            const organicConv = organicLeads.length > 0 ? Math.round(organicSold / organicLeads.length * 100) : 0;
+            const hdValid = hdLeads.length - hdLeads.filter(l => l.status === 'No Opportunity').length;
+            const organicValid = organicLeads.length - organicLeads.filter(l => l.status === 'No Opportunity').length;
+            const hdConv = hdValid > 0 ? Math.round(hdSold / hdValid * 100) : 0;
+            const organicConv = organicValid > 0 ? Math.round(organicSold / organicValid * 100) : 0;
             return (
               <Card className="p-5">
                 <h3 className="font-semibold text-sm mb-4 flex items-center gap-2">

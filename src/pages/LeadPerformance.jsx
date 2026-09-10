@@ -58,9 +58,10 @@ export default function LeadPerformance() {
         total: repLeads.length,
         byStatus,
         byRegion,
-        conversionRate: repLeads.length > 0
-          ? Math.round((repLeads.filter(l => l.status === 'Sold').length / repLeads.length) * 100)
-          : 0,
+        conversionRate: (() => {
+          const validLeads = repLeads.length - (byStatus['No Opportunity'] || 0);
+          return validLeads > 0 ? Math.round((byStatus['Sold'] / validLeads) * 100) : 0;
+        })(),
       };
     }).sort((a, b) => b.total - a.total);
   }, [salesReps, filteredLeads, regions]);
@@ -94,6 +95,8 @@ export default function LeadPerformance() {
 
   const totalLeads = filteredLeads.length;
   const totalSold = filteredLeads.filter(l => l.status === 'Sold').length;
+  const noOpportunityCount = filteredLeads.filter(l => l.status === 'No Opportunity').length;
+  const validLeads = totalLeads - noOpportunityCount;
   const unassigned = filteredLeads.filter(l => !l.assigned_to_email).length;
 
   const isLoading = leadsLoading || usersLoading;
@@ -141,7 +144,7 @@ export default function LeadPerformance() {
             </Card>
             <Card className="p-4">
               <p className="text-xs text-muted-foreground mb-1">Conversion Rate</p>
-              <p className="text-3xl font-bold">{totalLeads > 0 ? Math.round((totalSold / totalLeads) * 100) : 0}%</p>
+              <p className="text-3xl font-bold">{validLeads > 0 ? Math.round((totalSold / validLeads) * 100) : 0}%</p>
             </Card>
             <Card className="p-4">
               <p className="text-xs text-muted-foreground mb-1">Unassigned</p>

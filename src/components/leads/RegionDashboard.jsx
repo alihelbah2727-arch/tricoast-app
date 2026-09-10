@@ -52,7 +52,9 @@ export default function RegionDashboard({ leads = [], quotes = [], salesReps = [
     const open = bucketLeads.filter(l => OPEN_SET.has(l.status)).length;
     const decided = sold + lost;
     const winRate = decided > 0 ? sold / decided : null;
-    const conv = total > 0 ? sold / total : 0;
+    const noOpp = bucketLeads.filter(l => l.status === 'No Opportunity').length;
+    const validLeads = total - noOpp;
+    const conv = validLeads > 0 ? sold / validLeads : 0;
     return { total, sold, lost, open, decided, winRate, conv };
   };
 
