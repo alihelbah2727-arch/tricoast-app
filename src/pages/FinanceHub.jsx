@@ -567,6 +567,7 @@ function ReportsTab() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const isContractAdmin = user?.role === 'contract_admin';
+  const [showErpPos, setShowErpPos] = useState(false);
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -580,7 +581,7 @@ function ReportsTab() {
           </Button>
         )}
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         <QuickActionCard card={QUICK_ACTIONS[5]} />
         <Card
           onClick={() => navigate('/receipts')}
@@ -596,12 +597,28 @@ function ReportsTab() {
           </h3>
           <p className="text-xs text-muted-foreground mt-1">Browse and manage receipts</p>
         </Card>
+        <Card
+          onClick={() => setShowErpPos(s => !s)}
+          className="p-5 cursor-pointer hover:shadow-lg transition-all group border hover:border-primary/20"
+        >
+          <div className="flex items-start justify-between mb-3">
+            <div className="w-11 h-11 rounded-xl bg-cyan-50 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <Zap className="w-5 h-5 text-cyan-600" />
+            </div>
+          </div>
+          <h3 className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors">
+            ERP & POS Analytics
+          </h3>
+          <p className="text-xs text-muted-foreground mt-1">{showErpPos ? 'Hide analytics panel' : 'View ERP & POS analytics'}</p>
+        </Card>
       </div>
       <POAuditReport />
 
-      <div className="pt-2">
-        <ErpPosTab />
-      </div>
+      {showErpPos && (
+        <div className="pt-2">
+          <ErpPosTab />
+        </div>
+      )}
     </div>
   );
 }
