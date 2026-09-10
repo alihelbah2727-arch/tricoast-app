@@ -84,6 +84,14 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
     if (open) setPmEmail(quote?.project_manager_email || '');
   }, [open, quote?.project_manager_email]);
 
+  // Seed the per-trade contractor dropdowns with the quote's existing
+  // trade_contractors assignments so previously-saved subcontractors reappear.
+  useEffect(() => {
+    if (open && quote?.trade_contractors) {
+      setContractorAssignments({ ...(quote.trade_contractors || {}) });
+    }
+  }, [open, quote?.trade_contractors]);
+
   // When applyAllDate changes, push it to all currently selected trades
   const handleApplyAllDate = (date) => {
     setApplyAllDate(date);
@@ -167,6 +175,22 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       if (chosenPM) {
         updatePayload.project_manager_name = chosenPM.full_name || chosenPM.email;
         updatePayload.project_manager_email = chosenPM.email;
+      }
+
+      // Persist subcontractor assignments to the quote-level trade_contractors map
+      // so the scheduling actions menu (contractor acceptance, ISM, etc.) reflects
+      // contractors assigned here, not just the service-line-item assignments.
+      const newTradeContractors = { ...(quote?.trade_contractors || {}) };
+      selectedTrades.forEach(t => {
+        const name = contractorAssignments[t];
+        if (name) {
+          newTradeContractors[t] = name;
+        } else {
+          delete newTradeContractors[t];
+        }
+      });
+      if (Object.keys(contractorAssignments).length > 0) {
+        updatePayload.trade_contractors = newTradeContractors;
       }
 
       await base44.entities.Quote.update(quote.id, updatePayload);
