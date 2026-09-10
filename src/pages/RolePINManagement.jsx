@@ -123,13 +123,12 @@ export default function RolePINManagement() {
 
   const unlockUserMutation = useMutation({
     mutationFn: async (lockout) => {
-      // Clear the PINLockout record
+      // Deactivate the PINLockout record (locked_until is required on the entity, so we can't null it)
       await base44.entities.PINLockout.update(lockout.id, {
         failed_attempts: 0,
-        locked_until: null,
         is_active: false,
       });
-      // Also clear the locked_until on the RolePIN so PasscodeGate lets the user in
+      // Clear the locked_until on the RolePIN so PasscodeGate lets the user in
       const rolePin = existingPins.find(p => p.role === lockout.user_role);
       if (rolePin) {
         await base44.entities.RolePIN.update(rolePin.id, {
@@ -142,6 +141,9 @@ export default function RolePINManagement() {
       queryClient.invalidateQueries({ queryKey: ['pinLockouts'] });
       queryClient.invalidateQueries({ queryKey: ['rolePins'] });
       toast.success('User unlocked successfully');
+    },
+    onError: (err) => {
+      toast.error(`Failed to unlock user: ${err.message}`);
     },
   });
 
