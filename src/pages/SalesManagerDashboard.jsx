@@ -750,13 +750,20 @@ export default function SalesManagerDashboard() {
           </div>
         </TabsContent>
 
-        {/* Analytics Tab */}
-        <TabsContent value="analytics" className="space-y-5 mt-0">
-          <SectionHeader icon={Users}>Lead Analytics</SectionHeader>
+        {/* Analytics Tab — sub-tabbed to reduce scrolling */}
+        <TabsContent value="analytics" className="mt-0">
+          <Tabs defaultValue="leads" className="w-full">
+            <TabsList className="grid w-full grid-cols-3 mb-4 max-w-md">
+              <TabsTrigger value="leads" className="gap-1.5 text-xs"><Users className="w-3.5 h-3.5" /> Leads</TabsTrigger>
+              <TabsTrigger value="revenue" className="gap-1.5 text-xs"><TrendingUp className="w-3.5 h-3.5" /> Revenue</TabsTrigger>
+              <TabsTrigger value="profit" className="gap-1.5 text-xs"><DollarSign className="w-3.5 h-3.5" /> Profitability</TabsTrigger>
+            </TabsList>
+            <TabsContent value="leads" className="space-y-5 mt-0">
           {/* Lead-level analytics (same view as the Leads page Analytics) */}
           <LeadsAnalytics leads={filteredLeads} salesReps={salesReps} isAdmin={isAdmin} showRepPerformance={isAdmin} />
 
-          <SectionHeader icon={TrendingUp}>Revenue & Sales</SectionHeader>
+            </TabsContent>
+            <TabsContent value="revenue" className="space-y-5 mt-0">
           {/* Sales Trend + Lead Source side-by-side */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
           <MonthlySalesTrendChart filteredSoldQuotes={filteredAllSold} />
@@ -885,7 +892,8 @@ export default function SalesManagerDashboard() {
             })()}
           </div>
 
-          <SectionHeader icon={DollarSign}>Profitability & Stores</SectionHeader>
+            </TabsContent>
+            <TabsContent value="profit" className="space-y-5 mt-0">
           {/* Margin + Store tables side-by-side (capped scroll heights) */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <Card className="overflow-hidden">
@@ -988,6 +996,8 @@ export default function SalesManagerDashboard() {
             </div>
           </Card>
           </div>
+            </TabsContent>
+          </Tabs>
         </TabsContent>
 
         {/* Contracts Tab */}
