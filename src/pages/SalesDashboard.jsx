@@ -5,7 +5,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import {
   UserCheck, FileText, FileSignature, Star,
-  TrendingUp, BookOpen, Library, Plus
+  TrendingUp, Target, BookOpen, Library, Plus
 } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -58,6 +58,12 @@ export default function SalesDashboard() {
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">{format(new Date(), 'EEEE, MMMM d, yyyy')}</p>
         </div>
+        {(isAdmin || isSalesManager) && (
+          <Button variant="outline" onClick={() => navigate('/sales-manager')} className="gap-2">
+            <Target className="w-4 h-4" />
+            Manager Overview
+          </Button>
+        )}
       </div>
 
       <DashboardDailyBriefing />
