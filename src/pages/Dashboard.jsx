@@ -87,6 +87,28 @@ function QuickLinkCard({ label, description, icon: Icon, to, color }) {
   );
 }
 
+// New Avg Cycle Time helpers — Lead Created → Sold Paid in Full (latest payment date)
+const getQuoteCompletionDate = (q, reports) => {
+  const report = reports.find(r => r.quote_id === q.id);
+  if (report) {
+    const ts = [report.payment_3_date, report.payment_2_date, report.payment_1_date, report.addon_payment_date]
+      .filter(Boolean).map(d => new Date(d).getTime());
+    if (ts.length) return new Date(Math.max(...ts));
+  }
+  return q.updated_date ? new Date(q.updated_date) : null;
+};
+const getLeadCreatedDate = (q, leads) => {
+  const lead = leads.find(l => l.id === q.lead_id);
+  const val = lead?.created_date || q.created_date;
+  return val ? new Date(val) : null;
+};
+const cycleDaysForQuote = (q, leads, reports) => {
+  const start = getLeadCreatedDate(q, leads);
+  const end = getQuoteCompletionDate(q, reports);
+  if (!start || !end) return null;
+  return Math.max(0, (end - start) / (1000 * 60 * 60 * 24));
+};
+
 export default function Dashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -306,14 +328,13 @@ export default function Dashboard() {
 
   // Consultant avg cycle time (site visit → signed) on their own sold jobs
   const repAvgCycleTimeDays = useMemo(() => {
-    const valid = repFilteredSold.filter(q => q.site_visit_date && q.customer_signature_date);
-    if (!valid.length) return null;
-    const avg = valid.reduce((s, q) => {
-      const diff = (new Date(q.customer_signature_date) - new Date(q.site_visit_date)) / (1000 * 60 * 60 * 24);
-      return s + Math.max(0, diff);
-    }, 0) / valid.length;
-    return Math.round(avg);
-  }, [repFilteredSold]);
+    const cycles = repFilteredSold
+      .filter(q => q.status === 'Sold Paid in Full')
+      .map(q => cycleDaysForQuote(q, repLeads, quoteReports))
+      .filter(v => v !== null && isFinite(v));
+    if (!cycles.length) return null;
+    return Math.round(cycles.reduce((a, b) => a + b, 0) / cycles.length);
+  }, [repFilteredSold, repLeads, quoteReports]);
 
   // Drilldown list for the Sold Jobs sheet — reps use their own date-filtered sold quotes
   const soldDrilldownList = isSalesRep ? repFilteredSold : filteredSold;
@@ -353,15 +374,20 @@ export default function Dashboard() {
     return Math.round(avg);
   }, [filteredSold]);
 
+  const leadsForCycle = useMemo(() => {
+    if (isAdmin) return allLeadsForConversion;
+    if (isSalesRep) return repLeads;
+    return activeLeads;
+  }, [isAdmin, isSalesRep, allLeadsForConversion, repLeads, activeLeads]);
+
   const avgCycleTimeDays = useMemo(() => {
-    const valid = filteredSold.filter(q => q.site_visit_date && q.customer_signature_date);
-    if (!valid.length) return null;
-    const avg = valid.reduce((s, q) => {
-      const diff = (new Date(q.customer_signature_date) - new Date(q.site_visit_date)) / (1000 * 60 * 60 * 24);
-      return s + Math.max(0, diff);
-    }, 0) / valid.length;
-    return Math.round(avg);
-  }, [filteredSold]);
+    const cycles = filteredSold
+      .filter(q => q.status === 'Sold Paid in Full')
+      .map(q => cycleDaysForQuote(q, leadsForCycle, quoteReports))
+      .filter(v => v !== null && isFinite(v));
+    if (!cycles.length) return null;
+    return Math.round(cycles.reduce((a, b) => a + b, 0) / cycles.length);
+  }, [filteredSold, leadsForCycle, quoteReports]);
 
   const complianceRate = useMemo(() => {
     if (!subcontractors.length) return null;
@@ -446,7 +472,7 @@ export default function Dashboard() {
       lines.push(`- Active leads: ${repActiveLeads.length} (${repLeads.length} total assigned)`);
       lines.push(`- Pending approvals (your quotes): ${repPendingApprovals.length}`);
       lines.push(`- Customer quote engagement views: ${repViewsCount}`);
-      lines.push(`- Avg cycle time (site visit → signed): ${repAvgCycleTimeDays !== null ? repAvgCycleTimeDays+'d' : 'N/A'}`);
+      lines.push(`- Avg cycle time (lead → paid in full): ${repAvgCycleTimeDays !== null ? repAvgCycleTimeDays+'d' : 'N/A'}`);
       lines.push(`- Open pipeline value: ${formatCurrency(pipelineValue)}`);
     } else if (isAdmin || isSalesManager || isDataAdmin) {
       lines.push('EXECUTIVE DASHBOARD');
@@ -457,7 +483,7 @@ export default function Dashboard() {
       lines.push(`- Pending quotes (open): ${kpis.pendingQuotes.length}`);
       if (isAdmin) lines.push(`- Lead conversion: ${conversionRate}%`);
       if (isAdmin) lines.push(`- Avg margin on sold: ${avgMarginPct}%`);
-      lines.push(`- Avg cycle time: ${avgCycleTimeDays !== null ? avgCycleTimeDays+'d' : 'N/A'}`);
+      lines.push(`- Avg cycle time (lead → paid in full): ${avgCycleTimeDays !== null ? avgCycleTimeDays+'d' : 'N/A'}`);
       lines.push(`- Pending approvals: ${approvals.length}`);
       lines.push(`- Incomplete material orders: ${materialOrders.filter(m=>m.status==='Incomplete').length}`);
       if (isAdmin) lines.push(`- Contractor compliance: ${complianceRate !== null ? complianceRate+'%' : 'N/A'}`);
@@ -540,9 +566,9 @@ export default function Dashboard() {
             <StatCard
               label="Avg Cycle Time"
               value={avgCycleTimeDays !== null ? `${avgCycleTimeDays}d` : 'N/A'}
-              sub="Site visit → signed"
+              sub="Lead → Paid in Full"
               icon={Timer}
-              color={avgCycleTimeDays !== null && avgCycleTimeDays > 14 ? 'bg-amber-100 text-amber-700' : 'bg-indigo-100 text-indigo-700'}
+              color={avgCycleTimeDays !== null && avgCycleTimeDays > 90 ? 'bg-amber-100 text-amber-700' : 'bg-indigo-100 text-indigo-700'}
               to="/sales"
             />
             <StatCard
@@ -772,9 +798,9 @@ export default function Dashboard() {
             <StatCard
               label="Avg Cycle Time"
               value={repAvgCycleTimeDays !== null ? `${repAvgCycleTimeDays}d` : 'N/A'}
-              sub="Site visit → signed"
+              sub="Lead → Paid in Full"
               icon={Timer}
-              color={repAvgCycleTimeDays !== null && repAvgCycleTimeDays > 14 ? 'bg-amber-100 text-amber-700' : 'bg-indigo-100 text-indigo-700'}
+              color={repAvgCycleTimeDays !== null && repAvgCycleTimeDays > 90 ? 'bg-amber-100 text-amber-700' : 'bg-indigo-100 text-indigo-700'}
               to="/sales"
             />
           </div>
