@@ -14,10 +14,16 @@ const isHDLead = (lead) => {
 
 const COLORS = ['#F26522', '#1B2A4A', '#10b981', '#8b5cf6', '#f59e0b', '#3b82f6', '#ef4444', '#6b7280'];
 
-export default function LeadsReportingPanel() {
+export default function LeadsReportingPanel({ filterRegion = 'all', filterDateFrom = '', filterDateTo = '' }) {
   const { data: leads = [], isLoading } = useQuery({
-    queryKey: ['leads-reporting'],
-    queryFn: () => base44.entities.Lead.list('-created_date', 1000),
+    queryKey: ['leads-reporting', filterRegion, filterDateFrom, filterDateTo],
+    queryFn: () => {
+      const q = {};
+      if (filterDateFrom) q.created_date = { $gte: filterDateFrom };
+      if (filterDateTo) q.created_date = { ...(q.created_date || {}), $lte: filterDateTo };
+      if (filterRegion !== 'all') q.region = filterRegion;
+      return base44.entities.Lead.filter(q, '-created_date', 1000);
+    },
   });
 
   const { hdLeads, organicLeads, bySource, closingRatios } = useMemo(() => {

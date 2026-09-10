@@ -601,7 +601,7 @@ export default function Reporting() {
         </>
       )}
       {activeTab === 'commissions' && <CommissionsPanel soldQuotes={soldQuotes} reportMap={reportMap} deductions={commissionDeductions} />}
-      {activeTab === 'leads' && <LeadsReportingPanel />}
+      {activeTab === 'leads' && <LeadsReportingPanel filterRegion={filterRegion} filterDateFrom={filterDateFrom} filterDateTo={filterDateTo} />}
       {activeTab === 'disposal' && <DisposalFeeReport soldQuotes={soldQuotes} reportMap={reportMap} />}
 
       {activeTab === 'sales' && <>
