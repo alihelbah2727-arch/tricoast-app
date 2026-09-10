@@ -600,7 +600,7 @@ export default function Reporting() {
           <FinancePanel soldQuotes={soldQuotes} reportMap={reportMap} combinedRows={combinedRows} allServiceLines={allServiceLines} />
         </>
       )}
-      {activeTab === 'commissions' && <CommissionsPanel soldQuotes={allSoldQuotesUnfiltered.length > 0 ? allSoldQuotesUnfiltered : soldQuotes} reportMap={reportMap} deductions={commissionDeductions} />}
+      {activeTab === 'commissions' && <CommissionsPanel soldQuotes={soldQuotes} reportMap={reportMap} deductions={commissionDeductions} />}
       {activeTab === 'leads' && <LeadsReportingPanel />}
       {activeTab === 'disposal' && <DisposalFeeReport soldQuotes={soldQuotes} reportMap={reportMap} />}
 
