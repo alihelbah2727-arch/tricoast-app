@@ -677,11 +677,16 @@ Email: admin@tricoastrenos.com<br/>
       label: quote.project_manager_name ? `PM: ${quote.project_manager_name}` : 'Assign Project Manager',
       icon: HardHat,
       done: !!quote.project_manager_name,
-      lockedBy: !tentativeDone
-        ? 'Complete "Contact Customer — Tentative Start Date" first'
-        : !allScopesSent
-          ? 'Send scope for all trades first'
-          : null,
+      // A PM already assigned (e.g. via the Schedule Job Start dialog) keeps this
+      // action unlocked so it can be viewed or changed without meeting the
+      // tentative/scope-sent prerequisites.
+      lockedBy: quote.project_manager_name
+        ? null
+        : !tentativeDone
+          ? 'Complete "Contact Customer — Tentative Start Date" first'
+          : !allScopesSent
+            ? 'Send scope for all trades first'
+            : null,
       send: () => setPmDialogOpen(true),
     },
     {
