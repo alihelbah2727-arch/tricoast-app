@@ -5,7 +5,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import {
   UserCheck, FileText, FileSignature, Star,
-  TrendingUp, Target, BookOpen, Library, Plus
+  TrendingUp, BookOpen, Library, Plus
 } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -14,7 +14,6 @@ import QuotesDashboard from './QuotesDashboard';
 import SignedContracts from './SignedContracts';
 import QuoteEngagementDashboard from './QuoteEngagementDashboard';
 import LeadPerformance from './LeadPerformance';
-import SalesManagerDashboard from './SalesManagerDashboard';
 import WinLossChart from '@/components/sales/WinLossChart';
 import CommissionTracker from '@/components/sales/CommissionTracker';
 import DashboardDailyBriefing from '@/components/dashboard/DashboardDailyBriefing';
@@ -27,7 +26,6 @@ const ALL_TABS = [
   { id: 'commission',   label: 'My Commission',     icon: TrendingUp,     roles: ['user'] },
   { id: 'winloss',      label: 'Win / Loss',        icon: TrendingUp,     roles: ['admin', 'data_admin', 'sales_manager'] },
   { id: 'performance',  label: 'Lead Performance',  icon: TrendingUp,     roles: ['admin', 'data_admin', 'sales_manager'] },
-  { id: 'manager',      label: 'Manager Overview',  icon: Target,         roles: ['admin', 'sales_manager'] },
 ];
 
 export default function SalesDashboard() {
@@ -48,7 +46,7 @@ export default function SalesDashboard() {
     return false;
   });
 
-  const [activeTab, setActiveTab] = useState(isSalesManager ? 'manager' : (visibleTabs[0]?.id || 'leads'));
+  const [activeTab, setActiveTab] = useState(visibleTabs[0]?.id || 'leads');
 
   return (
     <div className="space-y-0 -mt-1">
@@ -95,7 +93,6 @@ export default function SalesDashboard() {
         {activeTab === 'commission'  && <CommissionTracker />}
         {activeTab === 'winloss'     && <WinLossChart />}
         {activeTab === 'performance' && <LeadPerformance />}
-        {activeTab === 'manager'     && <SalesManagerDashboard />}
       </div>
     </div>
   );
