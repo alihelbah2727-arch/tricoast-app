@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 const CHECKLIST_STEPS = [
   { key: 'p1_verified',         label: 'P1 Payment Verified',              description: 'Finance has verified the first payment' },
   { key: 'contract_signed',     label: 'Contract Signed by Customer',      description: 'Customer has signed the contract' },
+  { key: 'pm_assigned',         label: 'Project Manager Assigned',         description: 'PM assigned to oversee the job' },
   { key: 'called_tentative',    label: 'Tentative Start Call Made',        description: 'Customer contacted with tentative start date' },
   { key: 'scope_sent',          label: 'Scope Sent to Trades',             description: 'Scope of work distributed to all assigned trades' },
   { key: 'materials_ordered',   label: 'Materials Ordered',                description: 'PO sent or online order placed' },
@@ -40,6 +41,7 @@ function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems }) 
     return {
       p1_verified:       !!report?.payment_1_verified,
       contract_signed:   !!quote.customer_signature_date,
+      pm_assigned:       !!quote.project_manager_name,
       called_tentative:  !!quote.called_tentative_start,
       scope_sent:        !!hasScopeSent,
       materials_ordered: anyOrdered,
@@ -190,6 +192,7 @@ export default function SchedulingChecklist() {
     const checks = [
       !!report?.payment_1_verified,
       !!q.customer_signature_date,
+      !!q.project_manager_name,
       !!q.called_tentative_start,
       hasScopeSent,
       anyOrdered,

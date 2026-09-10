@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -66,6 +66,23 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
     queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: quote.id }),
     enabled: !!quote?.id && open,
   });
+
+  // Project Managers — used by the "Assign Project Manager" field so a PM can
+  // be assigned right from the Schedule Job Start panel, which marks off the
+  // "Project Manager Assigned" scheduling action item.
+  const { data: projectManagers = [] } = useQuery({
+    queryKey: ['project-managers-schedule-dialog'],
+    queryFn: () => base44.entities.User.filter({ role: 'project_manager' }),
+    enabled: open,
+    staleTime: 120000,
+  });
+  const [pmEmail, setPmEmail] = useState(quote?.project_manager_email || '');
+
+  // Sync the PM field with the quote whenever the dialog opens (the component
+  // stays mounted across opens, so re-seed the value for the current quote).
+  useEffect(() => {
+    if (open) setPmEmail(quote?.project_manager_email || '');
+  }, [open, quote?.project_manager_email]);
 
   // When applyAllDate changes, push it to all currently selected trades
   const handleApplyAllDate = (date) => {
@@ -144,8 +161,17 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
         updatePayload.job_start_date = tradeDates['Labour'];
       }
 
+      // Assign Project Manager if one was chosen in this panel — marks off the
+      // "Project Manager Assigned" scheduling action item automatically.
+      const chosenPM = projectManagers.find(u => u.email === pmEmail);
+      if (chosenPM) {
+        updatePayload.project_manager_name = chosenPM.full_name || chosenPM.email;
+        updatePayload.project_manager_email = chosenPM.email;
+      }
+
       await base44.entities.Quote.update(quote.id, updatePayload);
       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+      queryClient.invalidateQueries({ queryKey: ['checklist-quotes'] });
 
       // Assign contractors to service line items for each selected trade
       const contractorUpdates = [];
@@ -187,6 +213,9 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       let successMsg = `${tradeLabel} ${label} start dates saved`;
       if (assignedCount > 0) {
         successMsg += ` • ${assignedCount} contractor${assignedCount !== 1 ? 's' : ''} assigned`;
+      }
+      if (chosenPM) {
+        successMsg += ` • PM ${chosenPM.full_name || chosenPM.email} assigned`;
       }
       toast.success(successMsg);
       onSaved?.(newDates);
@@ -327,6 +356,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       setScopeVersions({});
       setIncludeGeneralLabour({});
       setHideLineAmounts({});
+      setPmEmail('');
     }
     onOpenChange(val);
   };
@@ -485,6 +515,41 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
         </DialogHeader>
 
         <div className="space-y-3 py-1 max-h-[68vh] overflow-y-auto pr-1 -mr-1">
+
+          {/* Assign Project Manager — marks off the "Project Manager Assigned" scheduling action item */}
+          <div className="rounded-xl border border-teal-200 bg-teal-50/40 p-3.5">
+            <div className="flex items-center gap-1.5 text-sm font-semibold text-teal-800 mb-2">
+              <UserCheck className="w-4 h-4" />
+              Assign Project Manager
+            </div>
+            <Select
+              value={pmEmail || 'none'}
+              onValueChange={(val) => setPmEmail(val === 'none' ? '' : val)}
+            >
+              <SelectTrigger className="h-9 text-sm bg-white">
+                <SelectValue placeholder={quote?.project_manager_name ? `${quote.project_manager_name} (assigned)` : 'Select a project manager'} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">— Unassigned —</SelectItem>
+                {projectManagers.map(u => (
+                  <SelectItem key={u.id} value={u.email}>{u.full_name || u.email}</SelectItem>
+                ))}
+                {projectManagers.length === 0 && (
+                  <SelectItem disabled value="unavailable">No project managers available</SelectItem>
+                )}
+              </SelectContent>
+            </Select>
+            {quote?.project_manager_name && !pmEmail && (
+              <p className="text-[11px] text-muted-foreground mt-1.5">
+                Currently assigned: <strong>{quote.project_manager_name}</strong> — leave as "Unassigned" to keep, or pick a new PM to reassign.
+              </p>
+            )}
+            {pmEmail && (
+              <p className="text-[11px] text-teal-700 mt-1.5">
+                Will assign <strong>{projectManagers.find(u => u.email === pmEmail)?.full_name || pmEmail}</strong> on save.
+              </p>
+            )}
+          </div>
 
           {/* Panel 1 — Trades + date mode */}
           <div className="rounded-xl border border-slate-200 bg-white p-3.5">
