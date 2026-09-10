@@ -117,17 +117,41 @@ export default function SignatureEditor({ embedded = false }) {
   const previewRef = useRef(null);
 
   useEffect(() => {
+    let cancelled = false;
     fetch(SOURCE_HTML_URL)
       .then((r) => r.text())
-      .then((html) => {
+      .then(async (html) => {
         const extract = (key) => {
           const re = new RegExp(`${key}:\\s*"(data:image\\/png;base64,[^"]+)"`);
           const m = html.match(re);
           return m ? m[1] : '';
         };
-        setLogos({ tri: extract('tri'), hd: extract('hd'), cera: extract('cera') });
+        const triB64 = extract('tri');
+        const hdB64 = extract('hd');
+        const ceraB64 = extract('cera');
+
+        // Upload each logo as a public file so the image URLs render in all email
+        // clients. Base64 data-URI images are stripped by Outlook (and many web
+        // clients), which is why logos show as broken images in sent emails.
+        const uploadDataUrl = async (dataUrl, name) => {
+          if (!dataUrl) return '';
+          try {
+            const res = await fetch(dataUrl);
+            const blob = await res.blob();
+            const file = new File([blob], name, { type: blob.type || 'image/png' });
+            const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
+            return file_url || '';
+          } catch { return ''; }
+        };
+        const [tri, hd, cera] = await Promise.all([
+          uploadDataUrl(triB64, 'tricoast-logo.png'),
+          uploadDataUrl(hdB64, 'home-depot-logo.png'),
+          uploadDataUrl(ceraB64, 'cera-stone-logo.png'),
+        ]);
+        if (!cancelled) setLogos({ tri, hd, cera });
       })
       .catch(() => setLogoError(true));
+    return () => { cancelled = true; };
   }, []);
 
   // Load the current user's saved signature (if any), or prefill name/email.
