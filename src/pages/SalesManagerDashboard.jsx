@@ -29,6 +29,32 @@ import QuoteComparisonAnalytics from '@/components/reporting/CompetingQuoteAnaly
 
 const BAR_COLORS = ['#ea580c', '#1e3a5f', '#0d9488', '#7c3aed', '#db2777', '#ca8a04', '#16a34a'];
 
+// Cycle time = lead created → job completion (Sold Paid in Full).
+// Completion date = latest payment date on the quote report, falling back to the
+// quote's updated_date as a proxy for when it was marked Sold Paid in Full.
+const getQuoteCompletionDate = (q, reports) => {
+  const report = reports.find(r => r.quote_id === q.id);
+  if (report) {
+    const ts = [report.payment_3_date, report.payment_2_date, report.payment_1_date, report.addon_payment_date]
+      .filter(Boolean).map(d => new Date(d).getTime());
+    if (ts.length) return new Date(Math.max(...ts));
+  }
+  return q.updated_date ? new Date(q.updated_date) : null;
+};
+
+const getLeadCreatedDate = (q, leads) => {
+  const lead = leads.find(l => l.id === q.lead_id);
+  const val = lead?.created_date || q.created_date;
+  return val ? new Date(val) : null;
+};
+
+const cycleDaysForQuote = (q, leads, reports) => {
+  const start = getLeadCreatedDate(q, leads);
+  const end = getQuoteCompletionDate(q, reports);
+  if (!start || !end) return null;
+  return Math.max(0, (end - start) / (1000 * 60 * 60 * 24));
+};
+
 function KPICard({ icon: Icon, label, value, sub, color, bgColor, trend }) {
   return (
     <Card className="p-5 flex flex-col gap-2 hover:shadow-md transition-shadow border-l-4 border-l-transparent hover:border-l-primary/30">
@@ -184,11 +210,13 @@ export default function SalesManagerDashboard() {
 
   // Overall avg cycle time (site visit → signed) across all filtered sold quotes
   const avgCycleTimeDays = useMemo(() => {
-    const valid = filteredAllSold.filter(q => q.site_visit_date && q.customer_signature_date);
-    if (!valid.length) return null;
-    const avg = valid.reduce((s, q) => s + Math.max(0, (new Date(q.customer_signature_date) - new Date(q.site_visit_date)) / (1000 * 60 * 60 * 24)), 0) / valid.length;
-    return Math.round(avg);
-  }, [filteredAllSold]);
+    const cycles = filteredAllSold
+      .filter(q => q.status === 'Sold Paid in Full')
+      .map(q => cycleDaysForQuote(q, leads, reports))
+      .filter(v => v !== null && isFinite(v));
+    if (!cycles.length) return null;
+    return Math.round(cycles.reduce((a, b) => a + b, 0) / cycles.length);
+  }, [filteredAllSold, leads, reports]);
 
   const agingQuotes = useMemo(() => {
     const now = new Date();
@@ -243,10 +271,13 @@ export default function SalesManagerDashboard() {
         return s + (r ? (r.commission_paid_1 || 0) + (r.commission_paid_2 || 0) + (r.commission_paid_3 || 0) : 0);
       }, 0);
 
-      // Avg cycle time (site visit → signed) across this rep's sold quotes
-      const cycValid = repSold.filter(q => q.site_visit_date && q.customer_signature_date);
+      // Avg cycle time (lead created → Sold Paid in Full) across this rep's completed quotes
+      const cycValid = repSold
+        .filter(q => q.status === 'Sold Paid in Full')
+        .map(q => ({ q, d: cycleDaysForQuote(q, leads, reports) }))
+        .filter(({ d }) => d !== null && isFinite(d));
       const repAvgCycle = cycValid.length > 0
-        ? Math.round(cycValid.reduce((s, q) => s + Math.max(0, (new Date(q.customer_signature_date) - new Date(q.site_visit_date)) / (1000 * 60 * 60 * 24)), 0) / cycValid.length)
+        ? Math.round(cycValid.reduce((s, { d }) => s + d, 0) / cycValid.length)
         : null;
 
       return {
@@ -454,9 +485,9 @@ export default function SalesManagerDashboard() {
           icon={Clock}
           label="Avg Cycle Time"
           value={avgCycleTimeDays !== null ? `${avgCycleTimeDays}d` : 'N/A'}
-          sub="site visit → signed"
-          color={avgCycleTimeDays !== null && avgCycleTimeDays > 14 ? 'text-orange-600' : 'text-indigo-600'}
-          bgColor={avgCycleTimeDays !== null && avgCycleTimeDays > 14 ? 'bg-orange-50' : 'bg-indigo-50'}
+          sub="lead → paid in full"
+          color={avgCycleTimeDays !== null && avgCycleTimeDays > 90 ? 'text-orange-600' : 'text-indigo-600'}
+          bgColor={avgCycleTimeDays !== null && avgCycleTimeDays > 90 ? 'bg-orange-50' : 'bg-indigo-50'}
         />
         <KPICard
           icon={Calendar}
@@ -586,7 +617,7 @@ export default function SalesManagerDashboard() {
                     <th className="text-right px-4 py-3 font-medium text-xs text-muted-foreground">Sold</th>
                     <th className="text-right px-4 py-3 font-medium text-xs text-muted-foreground" title="Sold ÷ Quotes (quote-to-close rate)">Close Rate</th>
                     <th className="text-right px-4 py-3 font-medium text-xs text-muted-foreground">Avg Deal</th>
-                    <th className="text-right px-4 py-3 font-medium text-xs text-muted-foreground" title="Site visit → signed (days)">Avg Cycle</th>
+                    <th className="text-right px-4 py-3 font-medium text-xs text-muted-foreground" title="Lead created → Sold Paid in Full (days)">Avg Cycle</th>
                     <th className="text-right px-4 py-3 font-medium text-xs text-muted-foreground">Revenue</th>
                     <th className="text-right px-4 py-3 font-medium text-xs text-muted-foreground">Commission</th>
                     <th className="px-4 py-3" />
@@ -612,9 +643,9 @@ export default function SalesManagerDashboard() {
                         </span>
                       </td>
                       <td className="text-right px-4 py-3 text-sm text-muted-foreground">{formatCurrency(rep.avgDeal)}</td>
-                      <td className="text-right px-4 py-3 text-sm" title={rep.cycCount > 0 ? `${rep.cycCount} sold with both dates` : ''}>
+                      <td className="text-right px-4 py-3 text-sm" title={rep.cycCount > 0 ? `${rep.cycCount} completed (PIF)` : ''}>
                         {rep.avgCycleTime !== null ? (
-                          <span className={rep.avgCycleTime > 14 ? 'text-amber-600 font-semibold' : 'text-slate-700'}>{rep.avgCycleTime}d</span>
+                          <span className={rep.avgCycleTime > 90 ? 'text-amber-600 font-semibold' : 'text-slate-700'}>{rep.avgCycleTime}d</span>
                         ) : '—'}
                       </td>
                       <td className="text-right px-4 py-3 text-sm font-semibold">{formatCurrency(rep.revenue)}</td>
