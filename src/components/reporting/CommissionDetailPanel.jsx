@@ -45,9 +45,27 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
     return m;
   }, [deductions]);
 
+  // Build rep list keyed by email (display the name) so deals with a blank
+  // sales_rep_name but a set sales_rep_email aren't hidden in an "Unknown" bucket.
+  const nameByEmail = useMemo(() => {
+    const m = {};
+    soldQuotes.forEach(q => {
+      const email = q.sales_rep_email;
+      if (!email) return;
+      if (!m[email] && q.sales_rep_name) m[email] = q.sales_rep_name;
+    });
+    return m;
+  }, [soldQuotes]);
+
+  const repDisplayName = (q) => {
+    const email = q.sales_rep_email;
+    if (email) return nameByEmail[email] || email;
+    return q.sales_rep_name || 'Unknown';
+  };
+
   const allReps = useMemo(() =>
-    [...new Set(soldQuotes.map(q => q.sales_rep_name).filter(Boolean))].sort(),
-    [soldQuotes]
+    [...new Set(soldQuotes.map(repDisplayName))].filter(n => n && n !== 'Unknown').sort(),
+    [soldQuotes, nameByEmail]
   );
 
   const allRenoTypes = useMemo(() =>
@@ -67,8 +85,9 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
   const repData = useMemo(() => {
     const map = {};
     preFiltered.forEach(q => {
-      const rep = q.sales_rep_name || 'Unknown';
-      if (!map[rep]) map[rep] = { rep, quotes: [], totalCommission: 0, verifiedCommission: 0, pendingCommission: 0, deductions: 0, netCommission: 0 };
+      const key = q.sales_rep_email || q.sales_rep_name || 'Unknown';
+      const rep = repDisplayName(q);
+      if (!map[key]) map[key] = { rep, quotes: [], totalCommission: 0, verifiedCommission: 0, pendingCommission: 0, deductions: 0, netCommission: 0 };
 
       const report = reportMap[q.id] || {};
       const commissionTotal = q.commission_amount || 0;
@@ -103,7 +122,7 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
 
       const totalCommissionPaid = milestones.reduce((s, m) => s + m.commissionPaid, 0);
 
-      map[rep].quotes.push({
+      map[key].quotes.push({
         id: q.id,
         quoteNumber: q.quote_number,
         customerName: q.customer_name,
@@ -118,12 +137,12 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
         netCommission: commissionTotal - ded,
       });
 
-      map[rep].totalCommission += commissionTotal;
-      map[rep].verifiedCommission += verifiedCommission;
-      map[rep].pendingCommission += (commissionTotal - verifiedCommission);
-      map[rep].totalCommissionPaid = (map[rep].totalCommissionPaid || 0) + totalCommissionPaid;
-      map[rep].deductions += ded;
-      map[rep].netCommission += (commissionTotal - ded);
+      map[key].totalCommission += commissionTotal;
+      map[key].verifiedCommission += verifiedCommission;
+      map[key].pendingCommission += (commissionTotal - verifiedCommission);
+      map[key].totalCommissionPaid = (map[key].totalCommissionPaid || 0) + totalCommissionPaid;
+      map[key].deductions += ded;
+      map[key].netCommission += (commissionTotal - ded);
     });
 
     return Object.values(map).sort((a, b) => b.totalCommission - a.totalCommission);
