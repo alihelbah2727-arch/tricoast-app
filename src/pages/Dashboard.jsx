@@ -365,6 +365,26 @@ export default function Dashboard() {
     return Math.round((converted / validLeads) * 100);
   }, [allLeadsForConversion]);
 
+  // Lead-centric stats for the data_admin role (RLS-scoped to the leads they can see).
+  const dataAdminLeadStats = useMemo(() => {
+    const leads = Array.isArray(allLeadsForConversion) ? allLeadsForConversion : [];
+    const total = leads.length;
+    const countBy = (s) => leads.filter(l => l.status === s).length;
+    const noOpportunity = countBy('No Opportunity');
+    const validLeads = total - noOpportunity;
+    const sold = countBy('Sold');
+    return {
+      total,
+      newCount: countBy('New'),
+      inProgress: countBy('In Progress'),
+      sold,
+      lost: countBy('Lost'),
+      noOpportunity,
+      validLeads,
+      conversion: validLeads > 0 ? Math.round((sold / validLeads) * 100) : 0,
+    };
+  }, [allLeadsForConversion]);
+
   const avgMarginPct = useMemo(() => {
     const withMargin = filteredSold.filter(q => q.total > 0 && q.service_total > 0);
     if (!withMargin.length) return 0;
@@ -477,23 +497,12 @@ export default function Dashboard() {
       lines.push(`- Avg cycle time (lead → paid in full): ${repAvgCycleTimeDays !== null ? repAvgCycleTimeDays+'d' : 'N/A'}`);
       lines.push(`- Open pipeline value: ${formatCurrency(pipelineValue)}`);
     } else if (isDataAdmin) {
-      // Data admin briefing is lead-centric and based only on the leads visible
-      // to this user through Row-Level Security (allLeadsForConversion runs as them).
-      const leads = Array.isArray(allLeadsForConversion) ? allLeadsForConversion : [];
-      const total = leads.length;
-      const countBy = (s) => leads.filter(l => l.status === s).length;
-      const newCount = countBy('New');
-      const inProgress = countBy('In Progress');
-      const sold = countBy('Sold');
-      const lost = countBy('Lost');
-      const noOpportunity = countBy('No Opportunity');
-      const validLeads = total - noOpportunity;
-      const leadConversion = validLeads > 0 ? Math.round((sold / validLeads) * 100) : 0;
+      // Lead-centric, based only on leads visible to this user via Row-Level Security.
       lines.push('DATA ADMIN — LEAD PIPELINE');
-      lines.push(`- Total visible leads: ${total}`);
-      lines.push(`- New: ${newCount} · In Progress: ${inProgress} · Sold: ${sold} · Lost: ${lost} · No Opportunity: ${noOpportunity}`);
-      lines.push(`- Active pipeline (open) leads: ${newCount + inProgress}`);
-      lines.push(`- Lead conversion: ${leadConversion}% (${sold} sold / ${validLeads} valid leads)`);
+      lines.push(`- Total visible leads: ${dataAdminLeadStats.total}`);
+      lines.push(`- New: ${dataAdminLeadStats.newCount} · In Progress: ${dataAdminLeadStats.inProgress} · Sold: ${dataAdminLeadStats.sold} · Lost: ${dataAdminLeadStats.lost} · No Opportunity: ${dataAdminLeadStats.noOpportunity}`);
+      lines.push(`- Active pipeline (open) leads: ${dataAdminLeadStats.newCount + dataAdminLeadStats.inProgress}`);
+      lines.push(`- Lead conversion: ${dataAdminLeadStats.conversion}% (${dataAdminLeadStats.sold} sold / ${dataAdminLeadStats.validLeads} valid leads)`);
     } else if (isAdmin || isSalesManager) {
       lines.push('EXECUTIVE DASHBOARD');
       if (isSalesManager && managerRegions.length) lines.push(`- Region(s): ${managerRegionsString}`);
@@ -513,7 +522,7 @@ export default function Dashboard() {
     incompletePOs, pendingPOApprovals, orderedPOs, poTotalValue, purchaseOrdersInDate, repFilteredSold, repSoldRevenue,
     repCommission, repActiveLeads, repLeads, repPendingApprovals, repViewsCount, repAvgCycleTimeDays, pipelineValue,
     managerRegions, managerRegionsString, filteredSold, totalRevenue, openPipeline, openPipelineValue, projectedRevenue, kpis, conversionRate,
-    avgMarginPct, avgCycleTimeDays, approvals, complianceRate, allLeadsForConversion]);
+    avgMarginPct, avgCycleTimeDays, approvals, complianceRate, allLeadsForConversion, dataAdminLeadStats]);
 
   // Header View toggle + notification chip data
   const pendingApprovalsCount = (isAdmin || isSalesManager) ? approvals.length : isSalesRep ? repPendingApprovals.length : 0;
@@ -603,24 +612,22 @@ export default function Dashboard() {
         </section>
       )}
 
-      {/* KPI Cards — Admin / Sales Manager / Data Admin */}
-      {(isAdmin || isSalesManager || isDataAdmin) && (
+      {/* KPI Cards — Admin / Sales Manager */}
+      {(isAdmin || isSalesManager) && (
         <section>
           <div className="flex items-center gap-2 mb-4">
   <span className="h-4 w-1 rounded-full bg-gradient-to-b from-orange-400 to-emerald-400" />
   <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">At a Glance</h2>
 </div>
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-            {!isDataAdmin && (
-              <StatCard
-                label="Revenue"
-                value={formatCurrency(totalRevenue)}
-                sub={`${kpis.soldQuotes.length} sold jobs`}
-                icon={DollarSign}
-                color="bg-emerald-100 text-emerald-700"
-                to="/sales"
-              />
-            )}
+            <StatCard
+              label="Revenue"
+              value={formatCurrency(totalRevenue)}
+              sub={`${kpis.soldQuotes.length} sold jobs`}
+              icon={DollarSign}
+              color="bg-emerald-100 text-emerald-700"
+              to="/sales"
+            />
             <StatCard
               label="Leads"
               value={kpis.activeLeads.length}
@@ -637,26 +644,66 @@ export default function Dashboard() {
               color="bg-amber-100 text-amber-700"
               onClick={() => setSoldDrilldownOpen(true)}
             />
-            {(isAdmin || isSalesManager) && (
-              <StatCard
-                label="Pending Approvals"
-                value={approvals.length}
-                sub={approvals.length > 0 ? 'Needs attention' : 'All clear'}
-                icon={ShieldCheck}
-                color={approvals.length > 0 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}
-                onClick={() => setApprovalsDrilldownOpen(true)}
-              />
-            )}
-            {(isAdmin || isSalesManager || isDataAdmin) && (
-              <StatCard
-                label="Projected Revenue"
-                value={formatCurrency(projectedRevenue)}
-                sub={`${openPipeline.length} open in pipeline`}
-                icon={Activity}
-                color="bg-violet-100 text-violet-700"
-                to="/sales-manager"
-              />
-            )}
+            <StatCard
+              label="Pending Approvals"
+              value={approvals.length}
+              sub={approvals.length > 0 ? 'Needs attention' : 'All clear'}
+              icon={ShieldCheck}
+              color={approvals.length > 0 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}
+              onClick={() => setApprovalsDrilldownOpen(true)}
+            />
+            <StatCard
+              label="Projected Revenue"
+              value={formatCurrency(projectedRevenue)}
+              sub={`${openPipeline.length} open in pipeline`}
+              icon={Activity}
+              color="bg-violet-100 text-violet-700"
+              to="/sales-manager"
+            />
+          </div>
+        </section>
+      )}
+
+      {/* Data Admin KPIs — lead-centric, scoped to leads visible via RLS */}
+      {isDataAdmin && (
+        <section>
+          <div className="flex items-center gap-2 mb-4">
+            <span className="h-4 w-1 rounded-full bg-gradient-to-b from-orange-400 to-emerald-400" />
+            <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">Lead Pipeline</h2>
+          </div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <StatCard
+              label="Total Leads"
+              value={dataAdminLeadStats.total}
+              sub={`${dataAdminLeadStats.noOpportunity} no opportunity`}
+              icon={TrendingUp}
+              color="bg-blue-100 text-blue-700"
+              to="/leads"
+            />
+            <StatCard
+              label="New Leads"
+              value={dataAdminLeadStats.newCount}
+              sub={`${dataAdminLeadStats.inProgress} in progress`}
+              icon={UserCheck}
+              color="bg-amber-100 text-amber-700"
+              to="/leads"
+            />
+            <StatCard
+              label="Sold Leads"
+              value={dataAdminLeadStats.sold}
+              sub={`${dataAdminLeadStats.lost} lost`}
+              icon={CheckCircle2}
+              color="bg-emerald-100 text-emerald-700"
+              to="/leads"
+            />
+            <StatCard
+              label="Lead Conversion"
+              value={`${dataAdminLeadStats.conversion}%`}
+              sub={`${dataAdminLeadStats.sold} of ${dataAdminLeadStats.validLeads} valid leads`}
+              icon={Target}
+              color="bg-violet-100 text-violet-700"
+              to="/leads"
+            />
           </div>
         </section>
       )}
