@@ -396,7 +396,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                   )}
                 </div>
                 <Input className="h-7 text-xs px-2" value={item.sku} onChange={e => updateRow(idx, 'sku', e.target.value)} placeholder="SKU" readOnly={readOnly} disabled={readOnly} />
-                <Input type="number" min="1" className="h-7 text-xs text-center px-1" value={item.quantity} onChange={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} />
+                <Input type="number" min="1" className="h-7 text-xs text-center px-1" value={item.quantity} onChange={e => updateRow(idx, 'quantity', e.target.value === '' ? '' : (parseInt(e.target.value) || 1))} onBlur={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} />
                 <Select value={item.qty_unit || 'Each'} onValueChange={v => updateRow(idx, 'qty_unit', v)} disabled={readOnly}>
                   <SelectTrigger className="h-7 text-xs px-1 py-0 gap-1 border-0 bg-transparent focus:ring-0"><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -450,7 +450,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                   </div>
                   <div>
                     <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Qty</label>
-                    <Input type="number" min="1" className="h-11 text-xs text-center px-1" value={item.quantity} onChange={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} />
+                    <Input type="number" min="1" className="h-11 text-xs text-center px-1" value={item.quantity} onChange={e => updateRow(idx, 'quantity', e.target.value === '' ? '' : (parseInt(e.target.value) || 1))} onBlur={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} />
                     <Select value={item.qty_unit || 'Each'} onValueChange={v => updateRow(idx, 'qty_unit', v)} disabled={readOnly}>
                       <SelectTrigger className="h-11 text-xs px-2 mt-1 w-full"><SelectValue /></SelectTrigger>
                       <SelectContent>

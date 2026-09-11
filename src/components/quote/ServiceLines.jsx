@@ -1128,7 +1128,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                   </LineItemWordingHover>
                 </div>
                 <div className="w-12 shrink-0">
-                  <Input type="number" min="1" className="h-7 text-xs text-center px-1" value={item.quantity} onChange={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} />
+                  <Input type="number" min="1" className="h-7 text-xs text-center px-1" value={item.quantity} onChange={e => updateRow(idx, 'quantity', e.target.value === '' ? '' : (parseInt(e.target.value) || 1))} onBlur={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} />
                 </div>
                 {!hidePrices && (
                   <div className="w-20 shrink-0 text-right">
@@ -1171,7 +1171,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                     <div className={`grid gap-2 ${!hidePrices ? 'grid-cols-3' : 'grid-cols-1'}`}>
                       <div>
                         <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Qty</label>
-                        <Input type="number" min="1" className="h-11 text-xs text-center px-1" value={item.quantity} onChange={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} />
+                        <Input type="number" min="1" className="h-11 text-xs text-center px-1" value={item.quantity} onChange={e => updateRow(idx, 'quantity', e.target.value === '' ? '' : (parseInt(e.target.value) || 1))} onBlur={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} />
                       </div>
                       {!hidePrices && (
                         <div>
@@ -1403,7 +1403,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                             : <LineItemSearch item={item} idx={idx} />}
                         </LineItemWordingHover>
                       </div>
-                      <div className="w-12 shrink-0"><Input type="number" min="1" className="h-7 text-xs text-center px-1" value={item.quantity} onChange={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} /></div>
+                      <div className="w-12 shrink-0"><Input type="number" min="1" className="h-7 text-xs text-center px-1" value={item.quantity} onChange={e => updateRow(idx, 'quantity', e.target.value === '' ? '' : (parseInt(e.target.value) || 1))} onBlur={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} /></div>
                       {!hidePrices && <div className="w-20 shrink-0 text-right">{item.is_custom && !readOnly ? <Input type="number" min="0" step="0.01" className="h-7 text-xs text-right px-1" value={item.unit_price || 0} onChange={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)} /> : <span className="text-xs font-medium">${(item.unit_price || 0).toFixed(2)}</span>}</div>}
                       {!hidePrices && <div className="w-20 shrink-0 text-right"><span className="text-xs font-semibold">${(item.total_price || 0).toFixed(2)}</span></div>}
                       <button type="button" className={`w-7 h-7 flex items-center justify-center rounded transition-colors shrink-0 border ${isExpanded ? 'bg-primary text-primary-foreground hover:bg-primary/90 border-primary' : 'bg-muted/60 border-border text-muted-foreground hover:bg-muted hover:border-primary/40 hover:text-foreground'}`}
@@ -1433,7 +1433,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                           <div className={`grid gap-2 ${!hidePrices ? 'grid-cols-3' : 'grid-cols-1'}`}>
                             <div>
                               <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Qty</label>
-                              <Input type="number" min="1" className="h-11 text-xs text-center px-1" value={item.quantity} onChange={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} />
+                              <Input type="number" min="1" className="h-11 text-xs text-center px-1" value={item.quantity} onChange={e => updateRow(idx, 'quantity', e.target.value === '' ? '' : (parseInt(e.target.value) || 1))} onBlur={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} />
                             </div>
                             {!hidePrices && <div><label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Unit $</label>{item.is_custom && !readOnly ? <Input type="number" min="0" step="0.01" className="h-11 text-xs px-1" value={item.unit_price || 0} onChange={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)} /> : <div className="h-11 flex items-center text-xs font-medium">${(item.unit_price || 0).toFixed(2)}</div>}</div>}
                             {!hidePrices && <div><label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Total</label><div className="h-11 flex items-center text-xs font-semibold">${(item.total_price || 0).toFixed(2)}</div></div>}

@@ -832,8 +832,9 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                               <Input
                                 type="number"
                                 min="1"
-                                value={qty}
-                                onChange={e => updateItem(trade, idx, 'quantity', parseInt(e.target.value) || 1)}
+                                value={item.quantity === '' ? '' : qty}
+                                onChange={e => updateItem(trade, idx, 'quantity', e.target.value === '' ? '' : (parseInt(e.target.value) || 1))}
+                                onBlur={e => updateItem(trade, idx, 'quantity', parseInt(e.target.value) || 1)}
                                 className="h-7 text-xs text-center w-full px-1"
                               />
                             </div>
