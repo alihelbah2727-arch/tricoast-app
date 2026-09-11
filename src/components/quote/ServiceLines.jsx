@@ -941,6 +941,16 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
 
   return (
     <div>
+      {salesRepPriceAdjustment ? (
+        <div className="mb-3 flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-1.5 text-sm">
+          <span className="inline-flex items-center rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
+            Price Adj.
+          </span>
+          <span className="font-medium text-foreground">
+            {salesRepPriceAdjustment > 0 ? '+' : ''}{salesRepPriceAdjustment}% applied to catalog line items for this rep
+          </span>
+        </div>
+      ) : null}
       {/* Bulk edit toolbar */}
       {!isSalesRep && !isPOOrderer && !readOnly && (
         <div className="flex items-center gap-2 mb-3 flex-wrap">
