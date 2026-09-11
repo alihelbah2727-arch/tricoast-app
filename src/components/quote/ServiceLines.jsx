@@ -10,7 +10,7 @@ import { Plus, Trash2, Search, CheckSquare, X, BookOpen, ChevronDown, ChevronRig
 import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import ApprovalPill from '@/components/ApprovalPill';
-import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
+import { CONSTRUCTION_ORDER, effectiveRenoType } from '@/lib/quoteUtils';
 import { regionMatches } from '@/lib/regionUtils';
 import { toast } from 'sonner';
 import LineItemWordingHover from '@/components/quote/LineItemWordingHover';
@@ -20,6 +20,9 @@ const ALL_CATEGORIES = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Custom'];
 
 
 export default function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep, isPOOrderer, hidePrices, salesRepPriceAdjustment = 0, readOnly = false, canBypassApproval = false, showPriceAdjBadge = false }) {
+  // "Home Renos" resolves to the Full Kitchen Renovation catalog (no Services rows
+  // are tagged "Home Renos" — they're tagged kitchen). Keep every other type as-is.
+  const effectiveReno = effectiveRenoType(renovationType);
   const [selectedIdxs, setSelectedIdxs] = useState(new Set());
   const [bulkMode, setBulkMode] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(null); // idx to delete
@@ -73,7 +76,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   };
 
   const { data: catalog = [] } = useQuery({
-    queryKey: ['servicesEntity', renovationType],
+    queryKey: ['servicesEntity', effectiveReno],
     queryFn: async () => {
       // base44's list() caps a single response at 5000 rows. Catalogs larger
       // than that (e.g. the 2200+ Tile Install line items) get truncated, which
@@ -90,8 +93,8 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
       // GTA / Ottawa quotes.
       const [listAll, renoFiltered] = await Promise.all([
         base44.entities.Services.list(null, 10000),
-        renovationType
-          ? base44.entities.Services.filter({ renovation_type: renovationType })
+        effectiveReno
+          ? base44.entities.Services.filter({ renovation_type: effectiveReno })
           : Promise.resolve([]),
       ]);
       const merged = new Map();
@@ -249,7 +252,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   // Get unique service_type values from safeCatalog (persisted) to prevent dropdown clearing during re-fetches
   const filteredServiceTypes = safeCatalog
     .filter(c => {
-      const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !renovationType || c.renovation_type === renovationType;
+      const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !effectiveReno || c.renovation_type === effectiveReno;
       const matchRegion = regionMatches(c.region, region);
       return matchRenovation && matchRegion && c.service_type;
     })
@@ -320,7 +323,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
       const catalogItem = safeCatalog.find(c => {
         const matchItem = c.line_item === value || c.name === value;
         const matchServiceType = !updated[idx].service_type || c.service_type === updated[idx].service_type;
-        const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !renovationType || c.renovation_type === renovationType;
+        const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !effectiveReno || c.renovation_type === effectiveReno;
         const matchRegion = regionMatches(c.region, region);
         return matchItem && matchServiceType && matchRenovation && matchRegion;
       });
@@ -511,7 +514,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   const getFilteredCatalog = (serviceType) => {
     return safeCatalog.filter(c => {
       const matchServiceType = c.service_type === serviceType;
-      const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !renovationType || c.renovation_type === renovationType;
+      const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !effectiveReno || c.renovation_type === effectiveReno;
       const matchRegion = regionMatches(c.region, region);
       return matchServiceType && matchRenovation && matchRegion;
     });
@@ -900,7 +903,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
 
   // Gallery catalog items filtered by service type / reno / region
   const galleryCatalog = safeCatalog.filter(c => {
-    const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !renovationType || c.renovation_type === renovationType;
+    const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !effectiveReno || c.renovation_type === effectiveReno;
     const matchRegion = regionMatches(c.region, region);
     const matchType = !optionalServiceType || c.service_type === optionalServiceType;
     const matchSearch = !optionalSearch || (c.line_item || '').toLowerCase().includes(optionalSearch.toLowerCase());
