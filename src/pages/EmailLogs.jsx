@@ -8,7 +8,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useAuth } from '@/lib/AuthContext';
+import QuoteEngagementDashboard from '@/pages/QuoteEngagementDashboard';
 
 const TYPE_LABELS = { quote: 'Quote', contract: 'Contract', general: 'General', payment_verification: 'Payment Verification', scope: 'Scope of Work', onboarding: 'Onboarding', purchase_order: 'Purchase Order', inbound: 'Inbound Reply', sms: 'SMS' };
 const TYPE_COLORS = {
@@ -23,7 +25,7 @@ const TYPE_COLORS = {
   sms: 'bg-pink-50 text-pink-700',
 };
 
-export default function EmailLogs() {
+function EmailLogTab() {
   const [expandedId, setExpandedId] = useState(null);
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
@@ -540,5 +542,22 @@ export default function EmailLogs() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+export default function EmailLogs() {
+  return (
+    <Tabs defaultValue="logs" className="space-y-6">
+      <TabsList>
+        <TabsTrigger value="logs" className="gap-2"><Mail className="w-4 h-4" /> Email Delivery Log</TabsTrigger>
+        <TabsTrigger value="engagement" className="gap-2"><Eye className="w-4 h-4" /> Quote Engagement</TabsTrigger>
+      </TabsList>
+      <TabsContent value="logs" className="space-y-6 focus-visible:outline-none">
+        <EmailLogTab />
+      </TabsContent>
+      <TabsContent value="engagement" className="focus-visible:outline-none">
+        <QuoteEngagementDashboard />
+      </TabsContent>
+    </Tabs>
   );
 }
