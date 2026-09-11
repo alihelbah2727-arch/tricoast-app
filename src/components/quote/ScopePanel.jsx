@@ -352,9 +352,10 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
       const base = getTradePrice(s, trade) * (s.quantity || 1);
       return sum + base + (s.include_management_fee ? base * 0.25 : 0);
     }, 0);
-    if (!condoEnabled) return subtotal;
-    // Condo surcharge is 10% of the General Labour card's subtotal (not this
-    // trade's subtotal), per business rule. A manual $ amount overrides it.
+    if (!condoEnabled || trade !== 'Labour') return subtotal;
+    // Condo surcharge is 10% of the General Labour card's subtotal and only
+    // applies on top of the Labour card — not the other trade cards. A manual
+    // $ amount overrides the 10% calculation.
     const condoAmt = condoChargeInput > 0 ? condoChargeInput : getLabourSubtotal() * 0.10;
     return subtotal + condoAmt;
   };
@@ -946,7 +947,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                     }, 0);
                     const labourSubtotal = getLabourSubtotal();
                     const hstRate = quote.tax_rate || 13;
-                    const condoCharge = condoEnabled
+                    const condoCharge = (condoEnabled && trade === 'Labour')
                       ? (condoChargeInput > 0 ? condoChargeInput : labourSubtotal * 0.10)
                       : 0;
                     const hstAmount = (baseTotal + mgmtTotal + condoCharge) * (hstRate / 100);
@@ -967,6 +968,8 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                           <span>HST ({hstRate}%)</span>
                           <span>{formatCurrency(hstAmount)}</span>
                         </div>
+                        {trade === 'Labour' && (
+                        <>
                         <div className="flex items-center justify-between text-xs text-muted-foreground">
                           <label className="flex items-center gap-1.5 cursor-pointer">
                             <Checkbox
@@ -1000,6 +1003,8 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                             <span>Condo Surcharge{condoChargeInput > 0 ? ` ($${condoChargeInput.toFixed(2)})` : ' (10%)'}</span>
                             <span>{formatCurrency(condoCharge)}</span>
                           </div>
+                        )}
+                        </>
                         )}
                         <div className="flex justify-between text-xs font-semibold text-foreground border-t pt-1">
                            <span>Scope Total</span>
