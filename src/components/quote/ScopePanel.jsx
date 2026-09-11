@@ -352,9 +352,9 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
       const base = getTradePrice(s, trade) * (s.quantity || 1);
       return sum + base + (s.include_management_fee ? base * 0.25 : 0);
     }, 0);
-    if (!condoEnabled) return subtotal;
-    // Condo surcharge is 10% of the General Labour card's subtotal (not this
-    // trade's subtotal), per business rule. A manual $ amount overrides it.
+    // The condo surcharge lives only on the General Labour card, per business
+    // rule — never on the other trade cards.
+    if (!condoEnabled || trade !== 'Labour') return subtotal;
     const condoAmt = condoChargeInput > 0 ? condoChargeInput : getLabourSubtotal() * 0.10;
     return subtotal + condoAmt;
   };
@@ -946,7 +946,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                     }, 0);
                     const labourSubtotal = getLabourSubtotal();
                     const hstRate = quote.tax_rate || 13;
-                    const condoCharge = condoEnabled
+                    const condoCharge = (condoEnabled && trade === 'Labour')
                       ? (condoChargeInput > 0 ? condoChargeInput : labourSubtotal * 0.10)
                       : 0;
                     const hstAmount = (baseTotal + mgmtTotal + condoCharge) * (hstRate / 100);
@@ -967,39 +967,43 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                           <span>HST ({hstRate}%)</span>
                           <span>{formatCurrency(hstAmount)}</span>
                         </div>
-                        <div className="flex items-center justify-between text-xs text-muted-foreground">
-                          <label className="flex items-center gap-1.5 cursor-pointer">
-                            <Checkbox
-                              checked={condoEnabled}
-                              onCheckedChange={async (checked) => {
-                                setCondoEnabled(!!checked);
-                                if (onQuoteUpdate) await onQuoteUpdate({ scope_condo_charge_enabled: !!checked });
-                              }}
-                            />
-                            Condo Surcharge
-                          </label>
-                          {condoEnabled && (
-                            <div className="flex items-center gap-1">
-                              <span>$</span>
-                              <Input
-                                type="number"
-                                min="0"
-                                step="0.01"
-                                value={condoChargeInput}
-                                className="h-6 text-xs w-20 px-2"
-                                onChange={e => setCondoChargeInput(parseFloat(e.target.value) || 0)}
-                                onBlur={async () => {
-                                  if (onQuoteUpdate) await onQuoteUpdate({ condo_charge: condoChargeInput });
-                                }}
-                              />
+                        {trade === 'Labour' && (
+                          <>
+                            <div className="flex items-center justify-between text-xs text-muted-foreground">
+                              <label className="flex items-center gap-1.5 cursor-pointer">
+                                <Checkbox
+                                  checked={condoEnabled}
+                                  onCheckedChange={async (checked) => {
+                                    setCondoEnabled(!!checked);
+                                    if (onQuoteUpdate) await onQuoteUpdate({ scope_condo_charge_enabled: !!checked });
+                                  }}
+                                />
+                                Condo Surcharge
+                              </label>
+                              {condoEnabled && (
+                                <div className="flex items-center gap-1">
+                                  <span>$</span>
+                                  <Input
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    value={condoChargeInput}
+                                    className="h-6 text-xs w-20 px-2"
+                                    onChange={e => setCondoChargeInput(parseFloat(e.target.value) || 0)}
+                                    onBlur={async () => {
+                                      if (onQuoteUpdate) await onQuoteUpdate({ condo_charge: condoChargeInput });
+                                    }}
+                                  />
+                                </div>
+                              )}
                             </div>
-                          )}
-                        </div>
-                        {condoCharge > 0 && (
-                          <div className="flex justify-between text-xs text-muted-foreground">
-                            <span>Condo Surcharge{condoChargeInput > 0 ? ` ($${condoChargeInput.toFixed(2)})` : ' (10%)'}</span>
-                            <span>{formatCurrency(condoCharge)}</span>
-                          </div>
+                            {condoCharge > 0 && (
+                              <div className="flex justify-between text-xs text-muted-foreground">
+                                <span>Condo Surcharge{condoChargeInput > 0 ? ` ($${condoChargeInput.toFixed(2)})` : ' (10%)'}</span>
+                                <span>{formatCurrency(condoCharge)}</span>
+                              </div>
+                            )}
+                          </>
                         )}
                         <div className="flex justify-between text-xs font-semibold text-foreground border-t pt-1">
                            <span>Scope Total</span>
