@@ -91,7 +91,12 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
   const [scheduleAllOpen, setScheduleAllOpen] = useState(autoOpenSchedule);
   const [localStartDates, setLocalStartDates] = useState(quote?.trade_start_dates || {});
   const [condoChargeInput, setCondoChargeInput] = useState(quote?.condo_charge || 0);
-  const [condoEnabled, setCondoEnabled] = useState(!!quote?.condo_charge_enabled);
+  // Scheduling-only condo surcharge toggle, decoupled from the Quote Builder's
+  // sales-side condo_charge_enabled. Until scheduling sets it, fall back to the
+  // sales-side value so existing jobs keep their previous behaviour.
+  const [condoEnabled, setCondoEnabled] = useState(
+    quote?.scope_condo_charge_enabled ?? !!quote?.condo_charge_enabled
+  );
   const [localMgmtFeeEnabled, setLocalMgmtFeeEnabled] = useState(!!quote?.management_fee_enabled);
 
   const getScheduleLabel = (trade) => {
@@ -955,7 +960,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                               checked={condoEnabled}
                               onCheckedChange={async (checked) => {
                                 setCondoEnabled(!!checked);
-                                if (onQuoteUpdate) await onQuoteUpdate({ condo_charge_enabled: !!checked });
+                                if (onQuoteUpdate) await onQuoteUpdate({ scope_condo_charge_enabled: !!checked });
                               }}
                             />
                             Condo Surcharge

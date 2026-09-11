@@ -424,6 +424,11 @@
       "type": "number",
       "default": 0
     },
+    "scope_condo_charge_enabled": {
+      "type": "boolean",
+      "default": false,
+      "description": "Scheduling-only condo surcharge toggle used by the Scope Panel. Decoupled from the sales-side condo_charge_enabled toggle in the Quote Builder, so scheduling can apply (or remove) a condo surcharge on a trade scope without flipping the Quote Builder's condo toggle. Until scheduling sets it, the Scope Panel falls back to condo_charge_enabled for backward compatibility."
+    },
     "permit_enabled": {
       "type": "boolean",
       "default": false
