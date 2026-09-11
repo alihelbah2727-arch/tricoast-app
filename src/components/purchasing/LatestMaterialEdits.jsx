@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { format, formatDistanceToNow, parseISO } from 'date-fns';
+import MaterialEditsBriefing from '@/components/purchasing/MaterialEditsBriefing';
 
 const STATUS_STYLES = {
   'Sold': 'bg-emerald-100 text-emerald-700',
@@ -391,6 +392,8 @@ export default function LatestMaterialEdits() {
           ))}
         </div>
       </Card>
+
+      <MaterialEditsBriefing jobGroups={visibleGroups} totals={totals} />
 
       {visibleGroups.length === 0 ? (
         <Card className="p-10 text-center">
