@@ -891,12 +891,23 @@ export default function QuoteBuilder() {
     queryFn: () => base44.entities.CommissionSlab.list('sort_order', 100),
   });
 
+  // Rep config (price adjustment %, approval flags, commission rate) is fetched via
+  // the service-role `getRepConfig` backend function. The browser's user-context
+  // User.filter can be RLS-blocked for non-admins and strips undeclared custom
+  // fields, which left salesRepPriceAdjustment always 0 in the Quote Builder.
   const { data: salesRepUser = null } = useQuery({
-    queryKey: ['user', quote.sales_rep_email],
+    queryKey: ['repConfig', quote.sales_rep_email],
     queryFn: async () => {
       if (!quote.sales_rep_email) return null;
-      const users = await base44.entities.User.filter({ email: quote.sales_rep_email });
-      return users.length > 0 ? users[0] : null;
+      const res = await base44.functions.invoke('getRepConfig', { email: quote.sales_rep_email });
+      const cfg = res?.data;
+      if (!cfg?.found) return null;
+      return {
+        service_price_adjustment_pct: cfg.service_price_adjustment_pct ?? 0,
+        requires_quote_approval: !!cfg.requires_quote_approval,
+        can_bypass_custom_approval: !!cfg.can_bypass_custom_approval,
+        commission_rate: cfg.commission_rate ?? null,
+      };
     },
     enabled: !!quote.sales_rep_email,
   });
