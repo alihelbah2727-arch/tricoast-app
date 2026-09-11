@@ -164,17 +164,27 @@ export default function MaterialOrderEdit() {
       const prevCount = existingMaterials.length;
       const newCount = materials.length;
       const originalsById = Object.fromEntries((existingMaterials || []).map(m => [m.id, m]));
+      const keptIds = new Set(materials.filter(m => m.id).map(m => m.id));
 
-      for (const existing of existingMaterials) {
-        await base44.entities.MaterialLineItem.delete(existing.id);
-      }
-
+      // Update kept materials in place (preserving their ids) so field-level
+      // changes — incl. SKU / unit_price — fire `update` events and surface as
+      // edits in the Material Edits tab, instead of churning delete+create
+      // pairs. Individual update() calls (not bulkUpdate) so the per-record
+      // entity trigger that logs the change fires for each line.
       for (const m of materials) {
         const { _key, id: mid, created_date, updated_date, created_by, ...mData } = m;
-        await base44.entities.MaterialLineItem.create({
-          ...mData,
-          material_order_id: id,
-        });
+        if (mid) {
+          await base44.entities.MaterialLineItem.update(mid, { ...mData, material_order_id: id });
+        } else {
+          await base44.entities.MaterialLineItem.create({ ...mData, material_order_id: id });
+        }
+      }
+
+      // Delete only the materials that were actually removed from the list.
+      for (const existing of existingMaterials) {
+        if (!keptIds.has(existing.id)) {
+          await base44.entities.MaterialLineItem.delete(existing.id);
+        }
       }
 
       // Write audit entries
