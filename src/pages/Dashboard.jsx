@@ -355,12 +355,14 @@ export default function Dashboard() {
   });
 
   const conversionRate = useMemo(() => {
-    const total = allLeadsForConversion.length;
-    if (!total) return 0;
+    // Valid leads = total leads minus "No Opportunity" (excluded from the sales pool)
+    const noOpportunity = allLeadsForConversion.filter(l => l.status === 'No Opportunity').length;
+    const validLeads = allLeadsForConversion.length - noOpportunity;
+    if (!validLeads) return 0;
     // Count leads that are linked to a sold quote (via lead_id on soldQuotes)
     const soldLeadIds = new Set(soldQuotes.map(q => q.lead_id).filter(Boolean));
     const converted = allLeadsForConversion.filter(l => soldLeadIds.has(l.id)).length;
-    return Math.round((converted / total) * 100);
+    return Math.round((converted / validLeads) * 100);
   }, [allLeadsForConversion, soldQuotes]);
 
   const avgMarginPct = useMemo(() => {
@@ -550,7 +552,7 @@ export default function Dashboard() {
             <StatCard
               label="Lead Conversion"
               value={`${conversionRate}%`}
-              sub={`${soldQuotes.filter(q => q.lead_id).map(q => q.lead_id).filter((v, i, a) => a.indexOf(v) === i).length} of ${allLeadsForConversion.length} leads`}
+              sub={`${soldQuotes.filter(q => q.lead_id).map(q => q.lead_id).filter((v, i, a) => a.indexOf(v) === i).length} of ${allLeadsForConversion.filter(l => l.status !== 'No Opportunity').length} valid leads`}
               icon={Target}
               color="bg-emerald-100 text-emerald-700"
               to="/leads"
