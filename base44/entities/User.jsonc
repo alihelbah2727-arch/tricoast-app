@@ -67,6 +67,21 @@
     "gst_number": {
       "type": "string",
       "description": "Consultant's GST/HST tax registration number, shown on commission invoices submitted to the office. Set from the My Commission Tracker tab."
+    },
+    "service_price_adjustment_pct": {
+      "type": "number",
+      "default": 0,
+      "description": "Percentage price adjustment applied to catalog line items for this rep (e.g. 10 = +10%). Set by admins on the Users page; applied in the Quote Builder when the quote's sales_rep_email matches this user."
+    },
+    "requires_quote_approval": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, quotes created by this rep must be submitted for manager approval before they can be sent to the customer."
+    },
+    "can_bypass_custom_approval": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, custom line items added by this rep are auto-approved (do not require manager approval)."
     }
   }
 }
