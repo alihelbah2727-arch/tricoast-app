@@ -80,10 +80,13 @@ export default function Reporting() {
     queryKey: ['allQuotes', filterDateFrom, filterDateTo, filterRegion],
     queryFn: async () => {
       // Fetch sold quotes and non-sold quotes separately to avoid the 1000-record cap
-      // cutting off sold quotes when there are many non-sold quotes in the date range
+      // cutting off sold quotes when there are many non-sold quotes in the date range.
+      // Sold quotes are fetched with a high limit so region totals and the All-Regions
+      // total match (a 500 cap silently dropped older sold jobs when the full sold
+      // volume exceeded 500, making per-region sums differ from the All-Regions figure).
       const soldQuery = { ...quoteQuery, status: { $in: ['Sold', 'Sold Paid in Full'] } };
       const [soldQuotesData, otherQuotesData] = await Promise.all([
-        base44.entities.Quote.filter(soldQuery, '-quote_date', 500),
+        base44.entities.Quote.filter(soldQuery, '-quote_date', 5000),
         base44.entities.Quote.filter(quoteQuery, '-quote_date', 500),
       ]);
       // Merge, deduplicating by id (sold quotes take priority)
