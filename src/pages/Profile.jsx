@@ -88,7 +88,7 @@ export default function Profile() {
     if (!file.type.startsWith('image/')) { toast.error('Please select an image file'); return; }
     setUploadingSig(true);
     try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
       setForm(p => ({ ...p, signature_image_url: file_url }));
       toast.success('Signature image uploaded — Save Profile to apply');
     } catch (err) {
