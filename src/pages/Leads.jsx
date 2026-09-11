@@ -673,20 +673,26 @@ export default function Leads() {
       .filter(Boolean)
   );
 
-  const filtered = deduplicatedLeads.primaryLeads.filter(l => {
-    if (funnelLeadIds && !funnelLeadIds.has(l.id)) return false;
-    const parentMatchesSearch = matchesSearch(l);
-    const childMatches = matchingChildIds.has(l.id);
-    return (parentMatchesSearch || childMatches) && matchesOtherFilters(l);
-  });
-
-  // When searching, show all children of visible parents (and filter children too if search active)
-  const filteredChildren = search
-    ? deduplicatedLeads.allChildren.filter(c => {
-        const parentVisible = filtered.some(p => p.id === c.parent_lead_id);
-        return parentVisible && (matchesSearch(c) || matchingChildIds.has(c.parent_lead_id));
+  // When a search term is active, flatten the customer-identity dedup so every
+  // lead matching the term (e.g. a specific lead #) shows as its own top-level
+  // row. Without this, a lead collapsed as a virtual child of another customer's
+  // primary lead would never surface in the table (and could be hidden by row
+  // pagination on the parent), even though global search finds it.
+  const searchActive = !!search.trim();
+  const filtered = searchActive
+    ? leads.filter(l => {
+        if (funnelLeadIds && !funnelLeadIds.has(l.id)) return false;
+        return matchesSearch(l) && matchesOtherFilters(l);
       })
-    : deduplicatedLeads.allChildren;
+    : deduplicatedLeads.primaryLeads.filter(l => {
+        if (funnelLeadIds && !funnelLeadIds.has(l.id)) return false;
+        const parentMatchesSearch = matchesSearch(l);
+        const childMatches = matchingChildIds.has(l.id);
+        return (parentMatchesSearch || childMatches) && matchesOtherFilters(l);
+      });
+
+  // When searching, matching children are already surfaced as top-level rows above.
+  const filteredChildren = searchActive ? [] : deduplicatedLeads.allChildren;
 
   // Stats for admin
   const repStats = (isAdmin || isDataAdmin) ? salesReps.map(rep => ({
