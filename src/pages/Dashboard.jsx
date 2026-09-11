@@ -359,11 +359,11 @@ export default function Dashboard() {
     const noOpportunity = allLeadsForConversion.filter(l => l.status === 'No Opportunity').length;
     const validLeads = allLeadsForConversion.length - noOpportunity;
     if (!validLeads) return 0;
-    // Count leads that are linked to a sold quote (via lead_id on soldQuotes)
-    const soldLeadIds = new Set(soldQuotes.map(q => q.lead_id).filter(Boolean));
-    const converted = allLeadsForConversion.filter(l => soldLeadIds.has(l.id)).length;
+    // Sold leads now synced via the "Sync Lead Status on Quote Sold" workflow + backfill,
+    // so count leads whose status is Sold directly (the source of truth).
+    const converted = allLeadsForConversion.filter(l => l.status === 'Sold').length;
     return Math.round((converted / validLeads) * 100);
-  }, [allLeadsForConversion, soldQuotes]);
+  }, [allLeadsForConversion]);
 
   const avgMarginPct = useMemo(() => {
     const withMargin = filteredSold.filter(q => q.total > 0 && q.service_total > 0);
@@ -552,7 +552,7 @@ export default function Dashboard() {
             <StatCard
               label="Lead Conversion"
               value={`${conversionRate}%`}
-              sub={`${soldQuotes.filter(q => q.lead_id).map(q => q.lead_id).filter((v, i, a) => a.indexOf(v) === i).length} of ${allLeadsForConversion.filter(l => l.status !== 'No Opportunity').length} valid leads`}
+              sub={`${allLeadsForConversion.filter(l => l.status === 'Sold').length} sold of ${allLeadsForConversion.filter(l => l.status !== 'No Opportunity').length} valid leads`}
               icon={Target}
               color="bg-emerald-100 text-emerald-700"
               to="/leads"

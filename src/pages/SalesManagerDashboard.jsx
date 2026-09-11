@@ -218,10 +218,10 @@ export default function SalesManagerDashboard() {
   const soldQuotes = filteredAllSold.length;
   const totalRevenue = filteredAllSold.reduce((s, q) => s + (q.total || 0), 0);
   const avgDealSize = soldQuotes > 0 ? totalRevenue / soldQuotes : 0;
-  const soldLeadIds = useMemo(() => new Set(filteredAllSold.map(q => q.lead_id).filter(Boolean)), [filteredAllSold]);
-  const convertedLeads = filteredLeads.filter(l => soldLeadIds.has(l.id)).length;
   const noOpportunityCount = filteredLeads.filter(l => l.status === 'No Opportunity').length;
   const validLeads = totalLeads - noOpportunityCount;
+  // Sold leads now synced via the "Sync Lead Status on Quote Sold" workflow + backfill — count by status directly.
+  const convertedLeads = filteredLeads.filter(l => l.status === 'Sold').length;
   const conversionRate = validLeads > 0 ? Math.round((convertedLeads / validLeads) * 100) : 0;
   const activeQuoteValue = filteredQuotes.filter(q => !['Sold', 'Sold Paid in Full', 'Merged'].includes(q.status)).reduce((s, q) => s + (q.total || 0), 0);
   const pipelineCoverage = totalRevenue > 0 ? (activeQuoteValue / totalRevenue).toFixed(1) : '—';
@@ -278,8 +278,7 @@ export default function SalesManagerDashboard() {
         : 0;
 
       // Lead conversion = leads that have a linked sold quote
-      const repSoldLeadIds = new Set(repSold.map(q => q.lead_id).filter(Boolean));
-      const repConvertedLeads = repLeads.filter(l => repSoldLeadIds.has(l.id)).length;
+      const repConvertedLeads = repLeads.filter(l => l.status === 'Sold').length;
       const repValidLeads = repLeads.length - repLeads.filter(l => l.status === 'No Opportunity').length;
       const leadConversion = repValidLeads > 0
         ? Math.round((repConvertedLeads / repValidLeads) * 100)
