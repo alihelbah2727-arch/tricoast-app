@@ -28,6 +28,7 @@ import ComparisonView from '@/components/sales/ComparisonView';
 import QuoteComparisonAnalytics from '@/components/reporting/CompetingQuoteAnalyticsPanel.jsx';
 import LeadsAnalytics from '@/components/leads/LeadsAnalytics';
 import RegionDashboard from '@/components/leads/RegionDashboard';
+import DashboardAIBriefing from '@/components/dashboard/DashboardAIBriefing';
 
 const BAR_COLORS = ['#ea580c', '#1e3a5f', '#0d9488', '#7c3aed', '#db2777', '#ca8a04', '#16a34a'];
 
@@ -357,6 +358,35 @@ export default function SalesManagerDashboard() {
     .filter(q => q.rep_signature && !q.customer_signature && !q.signed_contract_url)
     .sort((a, b) => new Date(b.updated_date) - new Date(a.updated_date)), [quotes, isSalesManagerWithRegions, user]);
 
+  // AI briefing context — summarizes the manager's filtered KPIs for the LLM.
+  const briefingContext = useMemo(() => {
+    const topRep = repPerformanceData[0];
+    const worstRep = [...repPerformanceData].sort((a, b) => a.conversion - b.conversion)[0];
+    const lines = [
+      `Role: Sales Manager`,
+      `Date range: ${dateRangeLabel}`,
+      selectedRep ? `Filtered consultant: ${selectedRep}` : 'Consultant filter: All',
+      selectedRegion ? `Filtered region: ${selectedRegion}` : 'Region filter: All',
+      `---`,
+      `Total leads: ${totalLeads} (valid: ${validLeads}, sold: ${convertedLeads}, lost: ${pipelineStats.lost}, new: ${pipelineStats.new}, in progress: ${pipelineStats.inProgress})`,
+      `Conversion rate: ${conversionRate}%`,
+      `Total quotes: ${totalQuotes}, sold: ${soldQuotes}, aging (14+ days idle): ${agingQuotes.length}`,
+      `Revenue (sold): ${formatCurrency(totalRevenue)}, avg deal size: ${formatCurrency(avgDealSize)}`,
+      `Active quote pipeline value: ${formatCurrency(activeQuoteValue)}, pipeline coverage: ${pipelineCoverage}x`,
+      `Avg cycle time (lead → paid in full): ${avgCycleTimeDays !== null ? avgCycleTimeDays + ' days' : 'N/A'}`,
+      `Contracts awaiting customer signature: ${sentContractQuotes.length}`,
+      `Open leads (unquoted): ${leadFunnel.open}, quoted-not-sold: ${leadFunnel.quotedNotSold}, lost: ${leadFunnel.lost}`,
+    ];
+    if (repPerformanceData.length > 0) {
+      lines.push(`Top consultant: ${topRep.fullName} — ${topRep.sold} sold, ${formatCurrency(topRep.revenue)} revenue, ${topRep.conversion}% close rate`);
+      lines.push(`Most leads (volume): ${[...repPerformanceData].sort((a,b)=>b.leads-a.leads)[0]?.fullName} with ${[...repPerformanceData].sort((a,b)=>b.leads-a.leads)[0]?.leads} leads`);
+      if (worstRep && worstRep.conversion < 20) lines.push(`Lowest close rate: ${worstRep.fullName} at ${worstRep.conversion}% — may need coaching`);
+    } else {
+      lines.push('No consultant performance data for this period.');
+    }
+    return lines.join('\n');
+  }, [repPerformanceData, totalLeads, validLeads, convertedLeads, pipelineStats, conversionRate, totalQuotes, soldQuotes, agingQuotes.length, totalRevenue, avgDealSize, activeQuoteValue, pipelineCoverage, avgCycleTimeDays, sentContractQuotes.length, leadFunnel, dateRangeLabel, selectedRep, selectedRegion]);
+
   const activeFiltersCount = [selectedRep, selectedRegion, selectedDistrict, dateRange !== 'month' ? dateRange : null].filter(Boolean).length;
 
   const dateRangeLabel = { '7d': 'Last 7 Days', mtd: 'MTD', qtd: 'QTD', ytd: 'YTD', month: 'This Month', quarter: 'This Quarter', year: 'This Year', all: 'All Time', custom: 'Custom' }[dateRange] || dateRange;
@@ -512,6 +542,9 @@ export default function SalesManagerDashboard() {
           onClick={() => setActiveTab('quotes')}
         />
       </div>
+
+      {/* AI Briefing */}
+      <DashboardAIBriefing role="Sales Manager" contextString={briefingContext} />
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
