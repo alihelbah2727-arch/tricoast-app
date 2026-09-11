@@ -11,6 +11,7 @@ import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import Layout from '@/components/Layout';
 import PullToRefresh from '@/components/PullToRefresh';
+import ChunkErrorBoundary from '@/components/ChunkErrorBoundary';
 
 // Lazily-loaded pages — reduces initial bundle size for native mobile deployment.
 const Login = lazy(() => import('@/pages/Login'));
@@ -209,6 +210,7 @@ function App() {
   return (
     <QueryClientProvider client={queryClientInstance}>
       <Router>
+        <ChunkErrorBoundary>
         <Suspense fallback={<PageLoader />}>
           <Routes>
             <Route path="/sign-contract/:id" element={<SignContract />} />
@@ -232,6 +234,7 @@ function App() {
             } />
           </Routes>
         </Suspense>
+        </ChunkErrorBoundary>
         <Toaster />
       </Router>
     </QueryClientProvider>

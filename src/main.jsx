@@ -40,7 +40,7 @@ setTimeout(() => { sessionStorage.removeItem(CHUNK_RELOAD_KEY); }, 4000);
 // Force a clean reload when the Vite dep-cache version changes to avoid
 // stale-chunk "Cannot read properties of null (reading 'useEffect')" errors
 // (browser holding mixed old/new optimized dependency chunks → duplicate React).
-const CACHE_VERSION = '15';
+const CACHE_VERSION = '16';
 const storedVersion = sessionStorage.getItem('vite_cache_version');
 
 async function clearStaleBrowserCaches() {
