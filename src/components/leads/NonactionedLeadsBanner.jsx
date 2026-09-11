@@ -59,7 +59,7 @@ export default function NonactionedLeadsBanner({ leads = [], leadActivities = []
   const oldestDays = Math.max(1, Math.round((Date.now() - nonactioned[0].lastActivity) / (24 * 60 * 60 * 1000)));
 
   return (
-    <Card className="p-0 mb-6 border-amber-200 bg-amber-50 overflow-hidden">
+    <Card className="p-0 border-amber-200 bg-amber-50 overflow-hidden">
       <div className="flex items-center justify-between gap-3 p-4">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center shrink-0">

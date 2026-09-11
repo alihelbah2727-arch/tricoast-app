@@ -248,7 +248,7 @@ export default function UpcomingActivities({ currentUser, leads, isAdmin, onLead
 
   if (isLoading) return null;
   // Still show the summary card if there are leads, even if no action items yet
-  if (actionItems.length === 0 && scheduledUpcoming.length === 0 && overdueActivities.length === 0 && leads.length === 0) return null;
+  if (actionItems.length === 0 && scheduledUpcoming.length === 0 && overdueActivities.length === 0) return null;
 
   const hiddenCount = Object.keys(snoozed).length + Object.keys(dismissed).length;
 
@@ -378,7 +378,7 @@ export default function UpcomingActivities({ currentUser, leads, isAdmin, onLead
   );
 
   return (
-    <div className="space-y-4 mb-6">
+    <div className="space-y-4">
       {/* Action Items & Activities Card — only if there's content */}
       {(actionItems.length > 0 || scheduledUpcoming.length > 0 || overdueActivities.length > 0) && (
         <Card className="p-5">

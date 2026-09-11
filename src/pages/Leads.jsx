@@ -814,23 +814,24 @@ export default function Leads() {
       )}
 
       {activeView === 'leads' && <>
-      {/* Upcoming Activities with Smart Summary */}
-      {!isDataAdmin && (
-        <UpcomingActivities 
-          currentUser={currentUser} 
-          leads={filtered} 
-          isAdmin={isAdmin} 
-          onLeadClick={lead => setSelectedLeadId(lead?.id || null)}
-          showSummary
-        />
-      )}
-
-      {/* Nonactioned leads — no activity in 48h+ */}
-      <NonactionedLeadsBanner
-        leads={filtered}
-        leadActivities={allLeadActivities}
-        onLeadClick={lead => setSelectedLeadId(lead?.id || null)}
-      />
+      {/* Action items & stale-lead alerts — side by side so they don't stack and split the table */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 mb-6 items-start">
+        {!isDataAdmin && (
+          <UpcomingActivities
+            currentUser={currentUser}
+            leads={filtered}
+            isAdmin={isAdmin}
+            onLeadClick={lead => setSelectedLeadId(lead?.id || null)}
+          />
+        )}
+        <div className={isDataAdmin ? 'xl:col-span-2' : ''}>
+          <NonactionedLeadsBanner
+            leads={filtered}
+            leadActivities={allLeadActivities}
+            onLeadClick={lead => setSelectedLeadId(lead?.id || null)}
+          />
+        </div>
+      </div>
 
       {/* Leads Table */}
       {isLoading ? (
