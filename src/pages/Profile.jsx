@@ -149,8 +149,10 @@ export default function Profile() {
   });
 
   const totalLeads = allLeads.length;
+  const noOpportunity = allLeads.filter(l => l.status === 'No Opportunity').length;
+  const validLeads = totalLeads - noOpportunity;
   const convertedLeads = allLeads.filter(l => l.status === 'Sold').length;
-  const conversionRate = totalLeads > 0 ? ((convertedLeads / totalLeads) * 100).toFixed(1) : 0;
+  const conversionRate = validLeads > 0 ? ((convertedLeads / validLeads) * 100).toFixed(1) : 0;
   const totalSales = allQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').reduce((sum, q) => sum + (q.total || 0), 0);
   const activeQuotes = allQuotes.filter(q => ['New', 'Pending', 'Sent'].includes(q.status)).length;
 

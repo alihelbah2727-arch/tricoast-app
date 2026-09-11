@@ -132,12 +132,14 @@ export default function ErpPosTab() {
 
   const totals = useMemo(() => {
     const totalLeads = filteredLeads.length;
+    const noOpportunity = filteredLeads.filter(l => l.status === 'No Opportunity').length;
+    const validLeads = totalLeads - noOpportunity;
     const totalQuotes = filteredQuotes.length;
     const totalRevenue = soldQuotes.reduce((s, q) => s + (q.total || 0), 0);
     const avgDealSize = soldQuotes.length > 0 ? totalRevenue / soldQuotes.length : 0;
     const soldLeadIds = new Set(soldQuotes.map(q => q.lead_id).filter(Boolean));
     const convertedLeads = filteredLeads.filter(l => soldLeadIds.has(l.id)).length;
-    const conversionRate = totalLeads > 0 ? Math.round((convertedLeads / totalLeads) * 100) : 0;
+    const conversionRate = validLeads > 0 ? Math.round((convertedLeads / validLeads) * 100) : 0;
     const activeQuoteValue = filteredQuotes
       .filter(q => !['Sold', 'Sold Paid in Full', 'Merged'].includes(q.status))
       .reduce((s, q) => s + (q.total || 0), 0);
@@ -146,7 +148,7 @@ export default function ErpPosTab() {
     const avgCycleTimeDays = cycleValid.length > 0
       ? Math.round(cycleValid.reduce((s, q) => s + Math.max(0, (new Date(q.customer_signature_date) - new Date(q.site_visit_date)) / 86400000), 0) / cycleValid.length)
       : null;
-    return { totalLeads, totalQuotes, soldQuotes: soldQuotes.length, totalRevenue, avgDealSize, convertedLeads, conversionRate, pipelineCoverage, avgCycleTimeDays };
+    return { totalLeads, validLeads, totalQuotes, soldQuotes: soldQuotes.length, totalRevenue, avgDealSize, convertedLeads, conversionRate, pipelineCoverage, avgCycleTimeDays };
   }, [filteredLeads, filteredQuotes, soldQuotes]);
 
   const reportByQuote = useMemo(() => {
@@ -282,7 +284,7 @@ export default function ErpPosTab() {
         <KPICard icon={Users} label="Total Leads" value={totals.totalLeads} sub={`${filteredLeads.filter(l => l.status === 'Sold').length} sold`} color="text-blue-600" bgColor="bg-blue-50" />
         <KPICard icon={FileSignature} label="Total Quotes" value={totals.totalQuotes} sub={`${totals.soldQuotes} closed`} color="text-indigo-600" bgColor="bg-indigo-50" />
         <KPICard icon={DollarSign} label="Revenue" value={formatCurrency(totals.totalRevenue)} sub="from sold quotes" color="text-emerald-600" bgColor="bg-emerald-50" />
-        <KPICard icon={Percent} label="Conversion" value={`${totals.conversionRate}%`} sub={`${totals.convertedLeads} of ${totals.totalLeads} leads`} color="text-blue-600" bgColor="bg-blue-50" />
+        <KPICard icon={Percent} label="Conversion" value={`${totals.conversionRate}%`} sub={`${totals.convertedLeads} of ${totals.validLeads} valid leads`} color="text-blue-600" bgColor="bg-blue-50" />
         <KPICard icon={TrendingUp} label="Avg Deal" value={formatCurrency(totals.avgDealSize)} sub="per sold quote" color="text-purple-600" bgColor="bg-purple-50" />
         <KPICard icon={BarChart2} label="Pipeline" value={`${totals.pipelineCoverage}x`} sub="open vs closed" color="text-amber-600" bgColor="bg-amber-50" />
         <KPICard

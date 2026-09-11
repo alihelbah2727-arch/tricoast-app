@@ -492,7 +492,7 @@ export default function SalesManagerDashboard() {
         <KPICard icon={Users} label="Total Leads" value={totalLeads} sub={`${pipelineStats.sold} sold`} color="text-blue-600" bgColor="bg-blue-50" onClick={() => setActiveTab('pipeline')} />
         <KPICard icon={FileSignature} label="Total Quotes" value={totalQuotes} sub={`${soldQuotes} closed`} color="text-indigo-600" bgColor="bg-indigo-50" onClick={() => setActiveTab('quotes')} />
         <KPICard icon={DollarSign} label="Revenue" value={formatCurrency(totalRevenue)} sub="from sold quotes" color="text-emerald-600" bgColor="bg-emerald-50" onClick={() => setActiveTab('commissions')} />
-        <KPICard icon={Percent} label="Conversion" value={`${conversionRate}%`} sub={`${convertedLeads} of ${totalLeads} leads`} color="text-blue-600" bgColor="bg-blue-50" onClick={() => setActiveTab('analytics')} />
+        <KPICard icon={Percent} label="Conversion" value={`${conversionRate}%`} sub={`${convertedLeads} of ${validLeads} valid leads`} color="text-blue-600" bgColor="bg-blue-50" onClick={() => setActiveTab('analytics')} />
         <KPICard icon={TrendingUp} label="Avg Deal" value={formatCurrency(avgDealSize)} sub="per sold quote" color="text-purple-600" bgColor="bg-purple-50" onClick={() => setActiveTab('quotes')} />
         <KPICard
           icon={Clock}
