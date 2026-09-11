@@ -159,6 +159,54 @@ function StatPill({ icon: Icon, label, value, tone }) {
   );
 }
 
+function JobGroupChangeSummary({ edits }) {
+  if (!edits || edits.length === 0) return null;
+  const added = [];
+  const removed = [];
+  const edited = [];
+  edits.forEach(({ log }) => {
+    const name = log.material_name || 'Material';
+    if (log.action === 'created') added.push(name);
+    else if (log.action === 'deleted') removed.push(name);
+    else if (log.action === 'updated') {
+      const changes = parseChanges(log);
+      if (changes.length) edited.push({ material: name, changes });
+    }
+  });
+  if (!added.length && !removed.length && !edited.length) return null;
+  const fmt = (v) => (v === null || v === undefined || v === '') ? '—' : String(v);
+  return (
+    <div className="rounded-lg border bg-card p-3 space-y-1.5 text-xs">
+      <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">Change Summary</p>
+      {added.length > 0 && (
+        <p className="text-emerald-700"><span className="font-medium">Added:</span> {added.join(', ')}</p>
+      )}
+      {removed.length > 0 && (
+        <p className="text-red-700"><span className="font-medium">Removed:</span> {removed.join(', ')}</p>
+      )}
+      {edited.length > 0 && (
+        <ul className="space-y-1">
+          {edited.map((e, i) => (
+            <li key={i} className="text-foreground">
+              <span className="font-medium">{e.material}</span>
+              <span className="text-muted-foreground"> — </span>
+              {e.changes.map((c, ci) => (
+                <span key={ci}>
+                  {ci > 0 && <span className="text-muted-foreground">, </span>}
+                  <span className="text-muted-foreground">{FIELD_LABELS[c.field] || c.field}:</span>{' '}
+                  <span className="line-through text-muted-foreground">{fmt(c.old)}</span>
+                  <span className="text-muted-foreground"> → </span>
+                  <span className="font-medium">{fmt(c.new)}</span>
+                </span>
+              ))}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function JobGroup({ group, actionFilter, quoteByQuoteId }) {
   const [open, setOpen] = useState(group.isLatest);
   const { quote, edits, latest } = group;
@@ -202,6 +250,7 @@ function JobGroup({ group, actionFilter, quoteByQuoteId }) {
               <Link to={`/quote/${quote.id}`}>Open quote</Link>
             </Button>
           </div>
+          <JobGroupChangeSummary edits={shown} />
           {shown.map(({ log }) => (
             <EditRow key={log.id} log={log} quoteByQuoteId={quoteByQuoteId} />
           ))}
