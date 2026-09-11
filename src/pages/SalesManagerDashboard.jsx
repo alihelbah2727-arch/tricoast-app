@@ -683,7 +683,7 @@ export default function SalesManagerDashboard() {
             {[
               { label: 'New Leads', value: pipelineStats.new, pct: totalLeads > 0 ? Math.round(pipelineStats.new / totalLeads * 100) : 0, color: 'text-blue-600', border: 'border-l-blue-500', bg: 'bg-blue-50' },
               { label: 'In Progress', value: pipelineStats.inProgress, pct: totalLeads > 0 ? Math.round(pipelineStats.inProgress / totalLeads * 100) : 0, color: 'text-amber-600', border: 'border-l-amber-500', bg: 'bg-amber-50' },
-              { label: 'Sold', value: pipelineStats.sold, pct: totalLeads > 0 ? Math.round(pipelineStats.sold / totalLeads * 100) : 0, color: 'text-emerald-600', border: 'border-l-emerald-500', bg: 'bg-emerald-50' },
+              { label: 'Sold', value: convertedLeads, pct: totalLeads > 0 ? Math.round(convertedLeads / totalLeads * 100) : 0, color: 'text-emerald-600', border: 'border-l-emerald-500', bg: 'bg-emerald-50' },
               { label: 'Lost', value: pipelineStats.lost, pct: totalLeads > 0 ? Math.round(pipelineStats.lost / totalLeads * 100) : 0, color: 'text-red-500', border: 'border-l-red-500', bg: 'bg-red-50' },
             ].map(s => (
               <Card key={s.label} className={`p-4 border-l-4 ${s.border}`}>
