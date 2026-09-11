@@ -131,32 +131,38 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
 
   // Retroactively apply the rep's price adjustment to existing catalog (non-custom)
   // line items. Recomputes from the catalog base price so it's idempotent — changing
-  // the adjustment updates all existing items without double-applying, and manual
-  // edits are preserved by re-deriving from the catalog base each time.
+  // the adjustment updates all existing items without double-applying. `serviceItems.length`
+  // is a dependency so the effect re-runs once service lines finish loading from the server
+  // (the catalog and rep adjustment may already be resolved by then).
+  const lastAppliedAdj = useRef(null);
   useEffect(() => {
     if (readOnly || safeCatalog.length === 0 || !salesRepPriceAdjustment) return;
-    setServiceItems(prev => {
-      let changed = false;
-      const updated = prev.map(item => {
-        if (item.is_custom) return item; // custom items keep their manually-set price
-        if (item.approval_status === 'Approved') return item; // don't clobber approved prices
-        const catalogItem = safeCatalog.find(c =>
-          (c.service_number && item.service_number && String(c.service_number) === String(item.service_number)) ||
-          (c.line_item && c.line_item === item.line_item_name)
-        );
-        if (!catalogItem) return item;
-        const basePrice = catalogItem.unit_price ?? 0;
-        const computedPrice = basePrice * (1 + salesRepPriceAdjustment / 100);
-        if (Math.abs((item.unit_price || 0) - computedPrice) < 0.01) return item;
-        changed = true;
-        return {
-          ...item,
-          unit_price: computedPrice,
-          total_price: (item.quantity || 0) * computedPrice,
-        };
-      });
-      return changed ? updated : prev;
+    if (serviceItems.length === 0) return;
+    let adjustedCount = 0;
+    const updated = serviceItems.map(item => {
+      if (item.is_custom) return item; // custom items keep their manually-set price
+      if (item.approval_status === 'Approved') return item; // don't clobber approved prices
+      const catalogItem = safeCatalog.find(c =>
+        (c.service_number && item.service_number && String(c.service_number) === String(item.service_number)) ||
+        (c.line_item && c.line_item === item.line_item_name)
+      );
+      if (!catalogItem) return item;
+      const basePrice = catalogItem.unit_price ?? 0;
+      const computedPrice = basePrice * (1 + salesRepPriceAdjustment / 100);
+      if (Math.abs((item.unit_price || 0) - computedPrice) < 0.01) return item;
+      adjustedCount++;
+      return {
+        ...item,
+        unit_price: computedPrice,
+        total_price: (item.quantity || 0) * computedPrice,
+      };
     });
+    if (adjustedCount === 0) return;
+    setServiceItems(updated);
+    if (lastAppliedAdj.current !== salesRepPriceAdjustment) {
+      lastAppliedAdj.current = salesRepPriceAdjustment;
+      toast.success(`Price adjustment applied: ${salesRepPriceAdjustment > 0 ? '+' : ''}${salesRepPriceAdjustment}% on ${adjustedCount} catalog line item${adjustedCount === 1 ? '' : 's'}`);
+    }
   }, [salesRepPriceAdjustment, safeCatalog, readOnly, setServiceItems, serviceItems.length]);
 
   const { data: dependencies = [] } = useQuery({
