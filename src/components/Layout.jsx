@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useNavigationGuard } from '@/lib/NavigationGuardContext';
@@ -58,6 +58,25 @@ const NAV_GROUPS = [
   { type: 'link', path: '/profile', label: 'My Profile', icon: UserCircle },
 ];
 
+function SalesKpiBadges({ counts }) {
+  const { aging = 0, sent = 0, materials = 0 } = counts || {};
+  const pills = [
+    { key: 'aging', count: aging, color: 'bg-orange-500', title: 'Aging quotes (idle 14+ days)' },
+    { key: 'sent', count: sent, color: 'bg-blue-500', title: 'Contracts awaiting customer signature' },
+    { key: 'materials', count: materials, color: 'bg-amber-500', title: 'Pending material orders' },
+  ].filter(p => p.count > 0);
+  if (pills.length === 0) return null;
+  return (
+    <span className="ml-auto flex items-center gap-1">
+      {pills.map(p => (
+        <span key={p.key} title={p.title} className={`inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full ${p.color} text-white text-[10px] font-bold leading-none`}>
+          {p.count > 9 ? '9+' : p.count}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 export default function Layout() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -77,6 +96,7 @@ export default function Layout() {
   const [isDataAdmin, setIsDataAdmin] = useState(false);
   const [isContractAdmin, setIsContractAdmin] = useState(false);
   const [userEmail, setUserEmail] = useState('');
+  const [managedRegions, setManagedRegions] = useState([]);
   const dropdownRefs = useRef({});
   const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
 
@@ -92,6 +112,44 @@ export default function Layout() {
     staleTime: 30000,
     refetchInterval: 60000,
   });
+
+  // Sales Manager nav-link KPI badges — mirror the Manager Overview tab counts
+  // (aging quotes, contracts awaiting signature, pending materials). Reuses the
+  // dashboard's query keys so the data is shared when a manager opens Manager
+  // Overview, avoiding a duplicate fetch. Only fetched for admin/sales_manager.
+  const canSeeSalesKpis = isAdmin || isSalesManager;
+  const { data: salesNavQuotes = [] } = useQuery({
+    queryKey: ['sales-mgr-quotes'],
+    queryFn: () => base44.entities.Quote.list('-updated_date', 2000),
+    enabled: canSeeSalesKpis,
+    staleTime: 60000,
+    refetchInterval: 120000,
+  });
+  const { data: salesNavMaterialOrders = [] } = useQuery({
+    queryKey: ['sales-mgr-material-orders'],
+    queryFn: () => base44.entities.MaterialOrder.list('-created_date', 500),
+    enabled: canSeeSalesKpis,
+    staleTime: 60000,
+    refetchInterval: 120000,
+  });
+  const isSalesManagerWithRegionsNav = isSalesManager && managedRegions.length > 0;
+  const inManagerRegionNav = (region) => !isSalesManagerWithRegionsNav || managedRegions.includes(region);
+  const salesKpiCounts = useMemo(() => {
+    if (!canSeeSalesKpis) return { aging: 0, sent: 0, materials: 0 };
+    const now = Date.now();
+    const aging = salesNavQuotes.filter(q => {
+      if (['Sold', 'Sold Paid in Full', 'Merged'].includes(q.status)) return false;
+      if (!inManagerRegionNav(q.region)) return false;
+      return (now - new Date(q.updated_date || q.created_date || 0).getTime()) > 14 * 24 * 60 * 60 * 1000;
+    }).length;
+    const sent = salesNavQuotes.filter(q =>
+      ['Sold', 'Sold Paid in Full'].includes(q.status) &&
+      inManagerRegionNav(q.region) &&
+      q.rep_signature && !q.customer_signature && !q.signed_contract_url
+    ).length;
+    const materials = salesNavMaterialOrders.filter(o => o.status !== 'Complete').length;
+    return { aging, sent, materials };
+  }, [salesNavQuotes, salesNavMaterialOrders, canSeeSalesKpis, isSalesManagerWithRegionsNav, managedRegions]);
 
   // Guarded navigation — checks if any page has registered an unsaved-changes guard
   const guardedNavigate = (path) => {
@@ -114,6 +172,7 @@ export default function Layout() {
       setIsDataAdmin(u?.role === 'data_admin');
       setIsContractAdmin(u?.role === 'contract_admin');
       setUserEmail(u?.email || '');
+      setManagedRegions(Array.isArray(u?.managed_regions) ? u.managed_regions : []);
       if (u && !u.first_sign_in_date) {
         base44.functions.invoke('recordFirstSignIn', {}).catch(() => {});
       }
@@ -235,6 +294,9 @@ export default function Layout() {
                         {messagesUnread.length}
                       </span>
                     )}
+                    {group.path === '/sales' && (isAdmin || isSalesManager) && (
+                      <SalesKpiBadges counts={salesKpiCounts} />
+                    )}
                   </NavLink>
                 );
               }
@@ -343,6 +405,9 @@ export default function Layout() {
                       <span className="ml-auto inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold leading-none">
                         {messagesUnread.length}
                       </span>
+                    )}
+                    {group.path === '/sales' && (isAdmin || isSalesManager) && (
+                      <SalesKpiBadges counts={salesKpiCounts} />
                     )}
                   </NavLink>
                 ) : (
