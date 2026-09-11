@@ -343,7 +343,7 @@ export default function Dashboard() {
   const { data: allLeadsForConversion = [] } = useQuery({
     queryKey: ['kpi-all-leads-conversion'],
     queryFn: () => base44.entities.Lead.filter({}, '-created_date', 500),
-    enabled: !!user && isAdmin,
+    enabled: !!user && (isAdmin || isDataAdmin),
     staleTime: 300000,
   });
 
@@ -476,7 +476,25 @@ export default function Dashboard() {
       lines.push(`- Customer quote engagement views: ${repViewsCount}`);
       lines.push(`- Avg cycle time (lead → paid in full): ${repAvgCycleTimeDays !== null ? repAvgCycleTimeDays+'d' : 'N/A'}`);
       lines.push(`- Open pipeline value: ${formatCurrency(pipelineValue)}`);
-    } else if (isAdmin || isSalesManager || isDataAdmin) {
+    } else if (isDataAdmin) {
+      // Data admin briefing is lead-centric and based only on the leads visible
+      // to this user through Row-Level Security (allLeadsForConversion runs as them).
+      const leads = Array.isArray(allLeadsForConversion) ? allLeadsForConversion : [];
+      const total = leads.length;
+      const countBy = (s) => leads.filter(l => l.status === s).length;
+      const newCount = countBy('New');
+      const inProgress = countBy('In Progress');
+      const sold = countBy('Sold');
+      const lost = countBy('Lost');
+      const noOpportunity = countBy('No Opportunity');
+      const validLeads = total - noOpportunity;
+      const leadConversion = validLeads > 0 ? Math.round((sold / validLeads) * 100) : 0;
+      lines.push('DATA ADMIN — LEAD PIPELINE');
+      lines.push(`- Total visible leads: ${total}`);
+      lines.push(`- New: ${newCount} · In Progress: ${inProgress} · Sold: ${sold} · Lost: ${lost} · No Opportunity: ${noOpportunity}`);
+      lines.push(`- Active pipeline (open) leads: ${newCount + inProgress}`);
+      lines.push(`- Lead conversion: ${leadConversion}% (${sold} sold / ${validLeads} valid leads)`);
+    } else if (isAdmin || isSalesManager) {
       lines.push('EXECUTIVE DASHBOARD');
       if (isSalesManager && managerRegions.length) lines.push(`- Region(s): ${managerRegionsString}`);
       lines.push(`- Sold jobs (in range): ${filteredSold.length} worth ${formatCurrency(totalRevenue)}`);
@@ -495,7 +513,7 @@ export default function Dashboard() {
     incompletePOs, pendingPOApprovals, orderedPOs, poTotalValue, purchaseOrdersInDate, repFilteredSold, repSoldRevenue,
     repCommission, repActiveLeads, repLeads, repPendingApprovals, repViewsCount, repAvgCycleTimeDays, pipelineValue,
     managerRegions, managerRegionsString, filteredSold, totalRevenue, openPipeline, openPipelineValue, projectedRevenue, kpis, conversionRate,
-    avgMarginPct, avgCycleTimeDays, approvals, complianceRate]);
+    avgMarginPct, avgCycleTimeDays, approvals, complianceRate, allLeadsForConversion]);
 
   // Header View toggle + notification chip data
   const pendingApprovalsCount = (isAdmin || isSalesManager) ? approvals.length : isSalesRep ? repPendingApprovals.length : 0;
