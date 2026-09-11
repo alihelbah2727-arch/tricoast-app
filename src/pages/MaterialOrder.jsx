@@ -72,6 +72,14 @@ export default function MaterialOrder() {
     },
   });
 
+  // Keep the materials list fresh whenever the Send PO dialog opens so the
+  // preview, item-count summary, and sent PO all reflect every current line item.
+  useEffect(() => {
+    if (showSendDialog) {
+      queryClient.invalidateQueries({ queryKey: ['materialLines', id] });
+    }
+  }, [showSendDialog, id, queryClient]);
+
   const { data: services = [] } = useQuery({
     queryKey: ['serviceLines', id],
     queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: id }),
@@ -373,10 +381,15 @@ export default function MaterialOrder() {
 
   // Builds the outgoing PO item list (selected materials, or all not-yet-sent if none selected),
   // with any transient send-panel edits applied. Edits only affect this PO — originals are never mutated.
-  const buildItemsToSend = () => {
+  // Builds the outgoing PO item list (selected materials, or all not-yet-sent if none selected),
+  // with any transient send-panel edits applied. Accepts an explicit not-yet-sent list so the
+  // send handler can pass freshly-fetched materials (avoids sending a stale list when materials
+  // were edited since the page loaded).
+  const buildItemsToSend = (notSentSource) => {
+    const notSent = notSentSource || notSentMaterials;
     const baseItems = selectedMaterialIds.size > 0
-      ? validMaterials.filter(m => selectedMaterialIds.has(m.id))
-      : notSentMaterials;
+      ? notSent.filter(m => selectedMaterialIds.has(m.id))
+      : notSent;
     return baseItems.map(m => {
       const o = sendOverrides[m.id] || {};
       return {
@@ -400,7 +413,15 @@ export default function MaterialOrder() {
     }
     setSendingPO(true);
     try {
-      const itemsToSend = buildItemsToSend();
+      // Force a fresh fetch of this quote's materials so the sent PO reflects
+      // every current line item — not a stale cache from when the page loaded.
+      const freshAll = await queryClient.fetchQuery({
+        queryKey: ['materialLines', id],
+        queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: id }),
+        staleTime: 0,
+      });
+      const freshNotSent = (freshAll || []).filter(m => m.material && !m.po_sent_date);
+      const itemsToSend = buildItemsToSend(freshNotSent);
 
       if (itemsToSend.length === 0) {
         toast.error('No materials to send');
