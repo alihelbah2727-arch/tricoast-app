@@ -25,7 +25,7 @@ export default function Profile() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [expandedId, setExpandedId] = useState(null);
   const [form, setForm] = useState({
-    full_name: '',
+    display_name: '',
     phone: '',
     email_signature: '',
     signature_image_url: '',
@@ -47,7 +47,7 @@ export default function Profile() {
       if (u) {
         setUser(u);
         setForm({
-          full_name: u.full_name || '',
+          display_name: u.display_name || u.full_name || '',
           phone: u.phone || '',
           email_signature: u.email_signature || '',
           signature_image_url: u.signature_image_url || '',
@@ -58,15 +58,28 @@ export default function Profile() {
 
   const handleSave = async () => {
     setSaving(true);
-    await base44.auth.updateMe({
-      phone: form.phone,
-      email_signature: form.email_signature,
-      signature_image_url: form.signature_image_url,
-    });
-    // full_name update goes through the same call
-    await base44.auth.updateMe({ full_name: form.full_name });
-    setSaving(false);
-    toast.success('Profile updated');
+    try {
+      await base44.auth.updateMe({
+        phone: form.phone,
+        email_signature: form.email_signature,
+        signature_image_url: form.signature_image_url,
+      });
+      // full_name is the immutable auth-identity name, so the editable Display
+      // Name is stored on display_name via a service-role backend function
+      // scoped to this user (auth.updateMe cannot change built-in fields).
+      const currentDisplayName = user.display_name || user.full_name || '';
+      if (form.display_name !== currentDisplayName) {
+        const res = await base44.functions.invoke('updateMyProfile', { display_name: form.display_name });
+        if (res.data?.user && res.data.user.display_name !== undefined) {
+          setUser(u => ({ ...u, display_name: res.data.user.display_name }));
+        }
+      }
+      toast.success('Profile updated');
+    } catch (err) {
+      toast.error(err.message || 'Failed to save profile');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleUploadSignature = async (e) => {
@@ -271,8 +284,8 @@ export default function Profile() {
         <div>
           <Label className="text-xs text-muted-foreground mb-1.5 block">Display Name</Label>
           <Input
-            value={form.full_name}
-            onChange={e => setForm(p => ({ ...p, full_name: e.target.value }))}
+            value={form.display_name}
+            onChange={e => setForm(p => ({ ...p, display_name: e.target.value }))}
             placeholder="Your full name"
           />
         </div>
