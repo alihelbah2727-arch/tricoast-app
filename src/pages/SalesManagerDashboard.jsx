@@ -387,9 +387,9 @@ export default function SalesManagerDashboard() {
     return lines.join('\n');
   }, [repPerformanceData, totalLeads, validLeads, convertedLeads, pipelineStats, conversionRate, totalQuotes, soldQuotes, agingQuotes.length, totalRevenue, avgDealSize, activeQuoteValue, pipelineCoverage, avgCycleTimeDays, sentContractQuotes.length, leadFunnel, dateRangeLabel, selectedRep, selectedRegion]);
 
-  const activeFiltersCount = [selectedRep, selectedRegion, selectedDistrict, dateRange !== 'month' ? dateRange : null].filter(Boolean).length;
-
   const dateRangeLabel = { '7d': 'Last 7 Days', mtd: 'MTD', qtd: 'QTD', ytd: 'YTD', month: 'This Month', quarter: 'This Quarter', year: 'This Year', all: 'All Time', custom: 'Custom' }[dateRange] || dateRange;
+
+  const activeFiltersCount = [selectedRep, selectedRegion, selectedDistrict, dateRange !== 'month' ? dateRange : null].filter(Boolean).length;
 
   if (!isAdmin) {
     return <div className="p-6 text-center text-muted-foreground">Access restricted to Sales Managers and Admins only.</div>;
