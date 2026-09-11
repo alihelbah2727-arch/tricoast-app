@@ -79,8 +79,10 @@ function EmailLogTab() {
       }
       if (log.type === 'contract') {
         const res = await base44.functions.invoke('getContractPdfUrl', { quote_id: quoteId });
-        const { pdf_base64 } = res.data || {};
-        if (pdf_base64) {
+        const { pdf_base64, file_url } = res.data || {};
+        if (file_url) {
+          setPreviewUrl(file_url);
+        } else if (pdf_base64) {
           const binary = atob(pdf_base64);
           const bytes = new Uint8Array(binary.length);
           for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);

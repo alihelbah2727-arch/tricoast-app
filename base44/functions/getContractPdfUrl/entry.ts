@@ -1,3 +1,4 @@
+// deno-lint-ignore-file no-undef
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 
 const DOCRAPTOR_API_KEY = Deno.env.get('DOCRAPTOR_API_KEY');
@@ -17,6 +18,14 @@ Deno.serve(async (req) => {
     const quote = quotes[0];
     if (!quote) {
       return Response.json({ error: 'Quote not found' }, { status: 404 });
+    }
+
+    // Once the contract is fully signed (both signatures) or a signed copy was
+    // uploaded, the contract is LOCKED: always serve the frozen PDF so any later
+    // Quote Builder edits can never change the original signed contract.
+    const fullySigned = (quote.customer_signature && quote.rep_signature) || !!quote.signed_contract_url;
+    if (fullySigned && quote.signed_contract_url) {
+      return Response.json({ file_url: quote.signed_contract_url });
     }
 
     const services = await base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id });
@@ -468,6 +477,28 @@ Deno.serve(async (req) => {
     }
 
     const pdfBuffer = await docraptorRes.arrayBuffer();
+
+    // Fully signed but no frozen copy yet — freeze now: upload the generated PDF
+    // and persist its URL as the canonical signed contract. Future views return
+    // this stored URL (see the early-return above) and never regenerate it.
+    if (fullySigned && !quote.signed_contract_url) {
+      try {
+        const pdfBlob = new Blob([pdfBuffer], { type: 'application/pdf' });
+        const freezeFileName = `signed-contract-${quote.quote_number || quote_id}.pdf`;
+        const pdfFile = new File([pdfBlob], freezeFileName, { type: 'application/pdf' });
+        const uploadResult = await base44.asServiceRole.integrations.Core.UploadFile({ file: pdfFile });
+        if (uploadResult?.file_url) {
+          await base44.asServiceRole.entities.Quote.update(quote.id, {
+            signed_contract_url: uploadResult.file_url,
+          });
+          return Response.json({ file_url: uploadResult.file_url });
+        }
+      } catch (freezeErr) {
+        console.error('Freeze signed contract failed:', freezeErr);
+        // Fall through to return base64 so this view still works; next view retries the freeze.
+      }
+    }
+
     const uint8 = new Uint8Array(pdfBuffer);
     let binary = '';
     const chunkSize = 8192;

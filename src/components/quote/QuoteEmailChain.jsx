@@ -228,7 +228,9 @@ export default function QuoteEmailChain({ quoteId, quoteNumber }) {
                               try {
                                 if (log.type === 'contract') {
                                   const res = await base44.functions.invoke('getContractPdfUrl', { quote_id: quoteId });
-                                  if (res.data?.pdf_base64) {
+                                  if (res.data?.file_url) {
+                                    window.open(res.data.file_url, '_blank');
+                                  } else if (res.data?.pdf_base64) {
                                     const binary = atob(res.data.pdf_base64);
                                     const bytes = new Uint8Array(binary.length);
                                     for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);

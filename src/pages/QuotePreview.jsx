@@ -230,11 +230,15 @@ export default function QuotePreview() {
   useEffect(() => {
     if (autoContract && quote && !autoContractOpened.current) {
       autoContractOpened.current = true;
-      const html = buildContractHTML(quote, services, materials, null, sourceQuotes.filter(Boolean));
-      const w = window.open('', '_blank');
-      w.document.write(html);
-      w.document.close();
-      setTimeout(() => w.print(), 250);
+      if (quote.signed_contract_url) {
+        window.open(quote.signed_contract_url, '_blank');
+      } else {
+        const html = buildContractHTML(quote, services, materials, null, sourceQuotes.filter(Boolean));
+        const w = window.open('', '_blank');
+        w.document.write(html);
+        w.document.close();
+        setTimeout(() => w.print(), 250);
+      }
     }
   }, [autoContract, quote?.id]);
 
@@ -246,6 +250,11 @@ export default function QuotePreview() {
     setShowRepSigDialog(false);
     toast({ title: 'Signature saved — opening contract send dialog' });
     setShowContractLinkDialog(true);
+    // If the customer already signed, the contract is now fully signed — freeze
+    // the signed PDF immediately so later Quote Builder edits can't change it.
+    if (quote?.customer_signature) {
+      base44.functions.invoke('getContractPdfUrl', { quote_id: id }).catch(() => {});
+    }
   };
 
   const sendContractLink = async (recipients, customMessage, _attachments = [], cc = [], sms = {}) => {
@@ -736,6 +745,10 @@ export default function QuotePreview() {
   const validMaterials = materials.filter(m => m.material);
 
   const handleOpenContractPreview = (html) => {
+    if (quote?.signed_contract_url) {
+      window.open(quote.signed_contract_url, '_blank');
+      return;
+    }
     const w = window.open('', '_blank');
     w.document.write(html);
     w.document.close();
