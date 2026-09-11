@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { Users, TrendingUp, MapPin } from 'lucide-react';
 import { getDisplayRegion } from '@/lib/regionUtils';
+import useManagerRegions from '@/lib/useManagerRegions';
 
 const STATUS_COLORS = {
   New: 'bg-blue-50 text-blue-700',
@@ -23,6 +24,7 @@ const BAR_COLORS = ['#ea580c', '#1e3a5f', '#0d9488', '#7c3aed', '#db2777', '#ca8
 
 export default function LeadPerformance() {
   const [regionFilter, setRegionFilter] = useState('All');
+  const managerRegions = useManagerRegions();
 
   const { data: leads = [], isLoading: leadsLoading } = useQuery({
     queryKey: ['leads-performance'],
@@ -36,15 +38,17 @@ export default function LeadPerformance() {
 
   const salesReps = useMemo(() => users.filter(u => ['user', 'sales_manager'].includes(u.role)), [users]);
 
+  const scopedLeads = useMemo(() => managerRegions.length ? leads.filter(l => managerRegions.includes(l.region)) : leads, [leads, managerRegions]);
+
   const regions = useMemo(() => {
-    const r = [...new Set(leads.map(l => getDisplayRegion(l.region)).filter(Boolean))].sort();
+    const r = [...new Set(scopedLeads.map(l => getDisplayRegion(l.region)).filter(Boolean))].sort();
     return r;
-  }, [leads]);
+  }, [scopedLeads]);
 
   const filteredLeads = useMemo(() => {
-    if (regionFilter === 'All') return leads;
-    return leads.filter(l => l.region === regionFilter);
-  }, [leads, regionFilter]);
+    if (regionFilter === 'All') return scopedLeads;
+    return scopedLeads.filter(l => l.region === regionFilter);
+  }, [scopedLeads, regionFilter]);
 
   // Build per-rep stats
   const repStats = useMemo(() => {
@@ -82,7 +86,7 @@ export default function LeadPerformance() {
   // Region breakdown table
   const regionStats = useMemo(() => {
     return regions.map(region => {
-      const regionLeads = leads.filter(l => getDisplayRegion(l.region) === region);
+      const regionLeads = scopedLeads.filter(l => getDisplayRegion(l.region) === region);
       const reps = salesReps
         .map(rep => ({
           name: rep.full_name || rep.email,
@@ -92,7 +96,7 @@ export default function LeadPerformance() {
         .sort((a, b) => b.count - a.count);
       return { region, total: regionLeads.length, reps };
     }).sort((a, b) => b.total - a.total);
-  }, [leads, salesReps, regions]);
+  }, [scopedLeads, salesReps, regions]);
 
   const totalLeads = filteredLeads.length;
   const totalSold = filteredLeads.filter(l => l.status === 'Sold').length;

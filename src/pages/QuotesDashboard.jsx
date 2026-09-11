@@ -20,6 +20,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import QuotesFilterBar from '@/components/quote/QuotesFilterBar';
 import { formatCurrency, generateQuoteNumber } from '@/lib/quoteUtils';
 import { toast } from 'sonner';
+import useManagerRegions from '@/lib/useManagerRegions';
 
 const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full'];
 const QUOTE_STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'];
@@ -72,6 +73,7 @@ export default function QuotesDashboard() {
   const isPurchaser = user?.role === 'po_orderer';
   const isConsultant = user?.role === 'consultant';
   const isDataAdmin = user?.role === 'data_admin';
+  const managerRegions = useManagerRegions();
   const { data: reports = [] } = useQuery({
     queryKey: ['quoteReports-dashboard'],
     queryFn: () => base44.entities.QuoteReport.list('-created_date', 300),
@@ -89,7 +91,7 @@ export default function QuotesDashboard() {
     // NOTE: `search` is intentionally NOT in the queryKey — it is applied
     // client-side in the `filtered` memo. Including it here made every
     // keystroke refetch up to 5000 records, which was the table lag.
-    queryKey: ['quotes', user?.email, statusFilter, regionFilter, salesRepFilter, siteVisitFilter, showInactive],
+    queryKey: ['quotes', user?.email, statusFilter, regionFilter, salesRepFilter, siteVisitFilter, showInactive, managerRegions],
     queryFn: () => {
       if (!user) return [];
       const filterQuery = {};
@@ -97,11 +99,11 @@ export default function QuotesDashboard() {
       if (isPurchaser || isEstimator) filterQuery.status = 'Sold';
       if (statusFilter !== 'All' && !isPurchaser && !isEstimator) filterQuery.status = statusFilter;
       if (isAdmin && regionFilter !== 'All') filterQuery.region = regionFilter;
-      if (isSalesManager && user?.managed_regions?.length > 0) {
+      if (isSalesManager && managerRegions.length > 0) {
         if (regionFilter !== 'All') {
           filterQuery.region = regionFilter;
         } else {
-          filterQuery.region = { $in: user.managed_regions };
+          filterQuery.region = { $in: managerRegions };
         }
       }
       if ((isAdmin || isSalesManager) && salesRepFilter !== 'All') {
@@ -322,8 +324,8 @@ export default function QuotesDashboard() {
   const allRegions = useMemo(() => [...new Set(quotes.map(q => q.region).filter(Boolean))].sort(), [quotes]);
   const allSalesReps = useMemo(() => {
     let allowedRegions = null;
-    if (isSalesManager && user?.managed_regions?.length > 0) {
-      allowedRegions = user.managed_regions;
+    if (isSalesManager && managerRegions.length > 0) {
+      allowedRegions = managerRegions;
     }
     const reps = allUsers
       .filter(u => {
