@@ -15,15 +15,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from '@
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from '@/components/ui/use-toast';
-import useManagerRegions from '@/lib/useManagerRegions';
 
 export default function SignedContracts({ initialTab = 'signed' }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const isAdmin = user?.role === 'admin' || user?.role === 'finance' || user?.role === 'contract_admin';
   const isSalesRep = user?.role === 'user';
-  const isSalesManager = user?.role === 'sales_manager';
-  const managerRegions = useManagerRegions();
 
   const [activeTab, setActiveTab] = useState(initialTab);
   const [search, setSearch] = useState('');
@@ -50,16 +47,18 @@ export default function SignedContracts({ initialTab = 'signed' }) {
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['signed-contracts-quotes', user?.email],
     queryFn: async () => {
-      const fetchSold = (extra = {}) => Promise.all([
-        base44.entities.Quote.filter({ status: 'Sold', ...extra }, '-updated_date', 1000),
-        base44.entities.Quote.filter({ status: 'Sold Paid in Full', ...extra }, '-updated_date', 500),
-      ]).then(([s, p]) => [...s, ...p]);
-      if (isAdmin) return fetchSold();
-      if (isSalesManager) {
-        const all = await fetchSold();
-        return managerRegions.length ? all.filter(q => managerRegions.includes(q.region)) : all;
+      if (isAdmin) {
+        const [sold, soldPif] = await Promise.all([
+          base44.entities.Quote.filter({ status: 'Sold' }, '-updated_date', 1000),
+          base44.entities.Quote.filter({ status: 'Sold Paid in Full' }, '-updated_date', 500),
+        ]);
+        return [...sold, ...soldPif];
       }
-      return fetchSold({ sales_rep_email: user?.email });
+      const [sold, soldPif] = await Promise.all([
+        base44.entities.Quote.filter({ status: 'Sold', sales_rep_email: user?.email }, '-updated_date', 1000),
+        base44.entities.Quote.filter({ status: 'Sold Paid in Full', sales_rep_email: user?.email }, '-updated_date', 500),
+      ]);
+      return [...sold, ...soldPif];
     },
     enabled: !!user,
   });

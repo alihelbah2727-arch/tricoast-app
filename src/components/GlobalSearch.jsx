@@ -4,7 +4,6 @@ import { base44 } from '@/api/base44Client';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import ScopeSlidePanel from '@/components/scheduling/ScopeSlidePanel';
-import useManagerRegions from '@/lib/useManagerRegions';
 
 export default function GlobalSearch() {
   const [isOpen, setIsOpen] = useState(false);
@@ -19,9 +18,6 @@ export default function GlobalSearch() {
   const canSeeAll = ['admin', 'scheduling', 'po_orderer', 'finance', 'data_admin', 'sales_manager'].includes(user?.role);
   const isScheduling = ['scheduling', 'admin'].includes(user?.role);
   const schedulingOnly = user?.role === 'scheduling';
-  // Sales managers: scope results to their managed regions (user.region CSV).
-  const managerRegions = useManagerRegions();
-  const inManagerRegion = (item) => managerRegions.length === 0 || managerRegions.includes(item.region);
 
   // Search customers and quotes
   const handleSearch = async (searchTerm) => {
@@ -49,7 +45,7 @@ export default function GlobalSearch() {
           c.phone?.includes(searchTerm) ||
           c.address?.toLowerCase().includes(searchLower);
         if (!canSeeAll) return match && c.assigned_to_email === user?.email;
-        return match && inManagerRegion(c);
+        return match;
       });
       
       const matchedQuotes = allQuotes.filter(q => {
@@ -59,7 +55,7 @@ export default function GlobalSearch() {
           q.customer_address?.toLowerCase().includes(searchLower) ||
           q.customer_phone?.includes(searchTerm);
         if (!canSeeAll) return match && q.sales_rep_email === user?.email;
-        return match && inManagerRegion(q);
+        return match;
       });
       
       const matchedLeads = allLeads.filter(l => {
@@ -70,7 +66,7 @@ export default function GlobalSearch() {
           l.lead_number?.includes(searchLower) ||
           l.booking_id?.includes(searchLower);
         if (!canSeeAll) return match && l.assigned_to_email === user?.email;
-        return match && inManagerRegion(l);
+        return match;
       });
       
       setExpanded({ leads: false, customers: false, quotes: false });

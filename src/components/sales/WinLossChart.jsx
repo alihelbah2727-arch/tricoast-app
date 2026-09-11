@@ -4,7 +4,6 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, PieChart, Pie, Legend } from 'recharts';
 import { TrendingUp, TrendingDown } from 'lucide-react';
-import useManagerRegions from '@/lib/useManagerRegions';
 
 const WIN_COLOR = '#10b981';
 const LOSS_COLOR = '#ef4444';
@@ -21,18 +20,15 @@ const REGIONS = ['Ontario', 'British Columbia', 'Calgary', 'Edmonton'];
 export default function WinLossChart() {
   const [view, setView] = useState('both'); // 'wins' | 'losses' | 'both'
   const [regionFilter, setRegionFilter] = useState('all');
-  const managerRegions = useManagerRegions();
 
   const { data: leads = [], isLoading } = useQuery({
     queryKey: ['leads-win-loss'],
     queryFn: () => base44.entities.Lead.filter({ status: { $in: ['Sold', 'Lost'] } }, '-created_date', 500),
   });
 
-  const filteredLeads = useMemo(() => {
-    let result = managerRegions.length ? leads.filter(l => managerRegions.includes(l.region)) : leads;
-    if (regionFilter !== 'all') result = result.filter(l => l.region === regionFilter);
-    return result;
-  }, [leads, regionFilter, managerRegions]);
+  const filteredLeads = useMemo(() => (
+    regionFilter === 'all' ? leads : leads.filter(l => l.region === regionFilter)
+  ), [leads, regionFilter]);
 
   const { wonLeads, lostLeads, winReasonData, lossReasonData, totalWon, totalLost } = useMemo(() => {
     const won = filteredLeads.filter(l => l.status === 'Sold' && l.closing_reason_category);
@@ -57,7 +53,7 @@ export default function WinLossChart() {
       totalWon: filteredLeads.filter(l => l.status === 'Sold').length,
       totalLost: filteredLeads.filter(l => l.status === 'Lost').length,
     };
-  }, [filteredLeads]);
+  }, [leads]);
 
   const winRate = totalWon + totalLost > 0
     ? Math.round((totalWon / (totalWon + totalLost)) * 100)

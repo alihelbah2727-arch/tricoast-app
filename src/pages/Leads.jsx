@@ -113,21 +113,12 @@ export default function Leads() {
 
   const isAdmin = currentUser?.role === 'admin';
   const isDataAdmin = currentUser?.role === 'data_admin';
-  const isSalesManager = currentUser?.role === 'sales_manager';
-  const managerRegions = useMemo(() => {
-    if (!isSalesManager || !currentUser?.region) return [];
-    return String(currentUser.region).split(',').map(r => r.trim()).filter(Boolean);
-  }, [isSalesManager, currentUser]);
 
   // Fetch all leads
   const { data: leads = [], isLoading } = useQuery({
-    queryKey: ['leads', currentUser?.email, managerRegions],
-    queryFn: async () => {
+    queryKey: ['leads', currentUser?.email],
+    queryFn: () => {
       if (!currentUser) return [];
-      if (isSalesManager) {
-        const all = await base44.entities.Lead.list('-created_date', 500);
-        return managerRegions.length ? all.filter(l => managerRegions.includes(l.region)) : all;
-      }
       if (isAdmin || isDataAdmin) return base44.entities.Lead.list('-created_date', 500);
       return base44.entities.Lead.filter({ assigned_to_email: currentUser.email }, '-created_date', 500);
     },

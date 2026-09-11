@@ -11,7 +11,6 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import useManagerRegions from '@/lib/useManagerRegions';
 
 const COLD_THRESHOLD_HOURS = 48;
 const HOT_LEAD_SECS = 120;
@@ -40,7 +39,6 @@ function SortIcon({ column, sortCol, sortDir }) {
 export default function QuoteEngagementDashboard() {
   const { user } = useAuth();
   const isSalesRep = user?.role === 'user';
-  const managerRegions = useManagerRegions();
 
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
@@ -77,8 +75,8 @@ export default function QuoteEngagementDashboard() {
   });
 
   const activeQuotes = useMemo(() =>
-    quotes.filter(q => !['Cancelled', 'Merged'].includes(q.status) && (managerRegions.length === 0 || managerRegions.includes(q.region))),
-    [quotes, managerRegions]
+    quotes.filter(q => !['Cancelled', 'Merged'].includes(q.status)),
+    [quotes]
   );
 
   const quoteStats = useMemo(() => {
