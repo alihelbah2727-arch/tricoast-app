@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Plus, UserCheck, LayoutList, Calendar, AlertTriangle, Upload, Hammer, FileText, Filter } from 'lucide-react';
+import { Plus, UserCheck, LayoutList, Calendar, AlertTriangle, Upload, Hammer, FileText, Filter, FileDown } from 'lucide-react';
 import LeadsTable from '@/components/leads/LeadsTable';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Link, useSearchParams } from 'react-router-dom';
 import LeadsByRepChart from '@/components/leads/LeadsByRepChart';
+import { exportLeadsToPdf } from '@/lib/exportLeadsPdf';
 import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
 import FollowUpCalendar from '@/components/leads/FollowUpCalendar';
 import BulkImportDialog from '@/components/leads/BulkImportDialog';
@@ -744,6 +745,16 @@ export default function Leads() {
               <Upload className="w-4 h-4" /> Import CSV
             </Button>
           )}
+          <Button
+            variant="outline"
+            onClick={() => exportLeadsToPdf(filtered, {
+              filterLabel: [statusFilter !== 'All' ? `Status: ${statusFilter}` : null, renoFilter !== 'all' ? `Type: ${renoFilter}` : null, repFilter !== 'all' ? `Rep: ${repFilter}` : null, regionFilter !== 'all' ? `Region: ${regionFilter}` : null].filter(Boolean).join(' · ') || 'All leads',
+            })}
+            disabled={filtered.length === 0}
+            className="gap-2"
+          >
+            <FileDown className="w-4 h-4" /> Export PDF
+          </Button>
           <Button variant="outline" onClick={() => setShowNewQuoteDialog(true)} className="gap-2">
             <FileText className="w-4 h-4" /> Create Quote
           </Button>
