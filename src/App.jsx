@@ -1,5 +1,4 @@
 import React, { lazy, Suspense } from 'react';
-import { lazyRetry } from '@/lib/lazyRetry';
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
@@ -55,7 +54,7 @@ const SalesRepProfile = lazy(() => import('@/pages/SalesRepProfile'));
 const SalesReps = lazy(() => import('@/pages/SalesReps'));
 const ContractorDashboard = lazy(() => import('@/pages/ContractorDashboard'));
 const LeadPerformance = lazy(() => import('@/pages/LeadPerformance'));
-const SalesDashboard = lazyRetry(() => import('@/pages/SalesDashboard'));
+const SalesDashboard = lazy(() => import('@/pages/SalesDashboard'));
 const SalesManagerDashboard = lazy(() => import('@/pages/SalesManagerDashboard'));
 const FinanceDashboard = lazy(() => import('@/pages/FinanceDashboard'));
 const SubcontractorPayments = lazy(() => import('@/pages/SubcontractorPayments'));
