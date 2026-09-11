@@ -358,6 +358,8 @@ export default function SalesManagerDashboard() {
     .filter(q => q.rep_signature && !q.customer_signature && !q.signed_contract_url)
     .sort((a, b) => new Date(b.updated_date) - new Date(a.updated_date)), [quotes, isSalesManagerWithRegions, user]);
 
+  const dateRangeLabel = { '7d': 'Last 7 Days', mtd: 'MTD', qtd: 'QTD', ytd: 'YTD', month: 'This Month', quarter: 'This Quarter', year: 'This Year', all: 'All Time', custom: 'Custom' }[dateRange] || dateRange;
+
   // AI briefing context — summarizes the manager's filtered KPIs for the LLM.
   const briefingContext = useMemo(() => {
     const topRep = repPerformanceData[0];
@@ -386,8 +388,6 @@ export default function SalesManagerDashboard() {
     }
     return lines.join('\n');
   }, [repPerformanceData, totalLeads, validLeads, convertedLeads, pipelineStats, conversionRate, totalQuotes, soldQuotes, agingQuotes.length, totalRevenue, avgDealSize, activeQuoteValue, pipelineCoverage, avgCycleTimeDays, sentContractQuotes.length, leadFunnel, dateRangeLabel, selectedRep, selectedRegion]);
-
-  const dateRangeLabel = { '7d': 'Last 7 Days', mtd: 'MTD', qtd: 'QTD', ytd: 'YTD', month: 'This Month', quarter: 'This Quarter', year: 'This Year', all: 'All Time', custom: 'Custom' }[dateRange] || dateRange;
 
   const activeFiltersCount = [selectedRep, selectedRegion, selectedDistrict, dateRange !== 'month' ? dateRange : null].filter(Boolean).length;
 
