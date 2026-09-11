@@ -8,7 +8,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown, AlertTriangle, Bell, MessageSquare, HardHat, Paperclip, Highlighter, FileText, ClipboardCheck } from 'lucide-react';
+import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown, AlertTriangle, Bell, MessageSquare, HardHat, Paperclip, Highlighter, FileText, ClipboardCheck, Layers } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import SendPODialog from '@/components/materialorders/SendPODialog';
 import { getPOBrand, getPOBrandHeaderHtml } from '@/lib/poBrands';
@@ -1069,6 +1069,17 @@ export default function MaterialOrders() {
     return allStandalonePOs.filter(po => filterPOStatus === 'All' || po.status === filterPOStatus);
   }, [allStandalonePOs, filterPOStatus]);
 
+  // Add-on material orders — sold quotes flagged as AFS / Credit / Add-on (A+)
+  // that have material line items. Independent of the Job-Materials filters so
+  // the Add-Ons tab always reflects every add-on job regardless of the search
+  // / status selections last applied on the Job Materials tab.
+  const addonQuotes = useMemo(() => {
+    return quotes
+      .filter(q => getAddOnType(q) && groupedMaterials[q.id]?.length > 0)
+      .filter(q => showAllSoldJobs || payment1ByQuote[q.id]?.payment_1_verified === true)
+      .sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
+  }, [quotes, groupedMaterials, showAllSoldJobs, payment1ByQuote]);
+
   const overdueIncompleteCount = useMemo(() => {
     const today = new Date(); today.setHours(0, 0, 0, 0);
     return materialOrders.filter(po => {
@@ -1319,6 +1330,17 @@ export default function MaterialOrders() {
           >
             <FileText className="w-4 h-4" /> Standalone POs
             <span className="text-xs opacity-70">({allStandalonePOs.length})</span>
+          </button>
+          <button
+            onClick={() => setSubTab('addons')}
+            className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors whitespace-nowrap ${
+              subTab === 'addons'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-muted-foreground hover:text-foreground hover:border-muted-foreground/40'
+            }`}
+          >
+            <Layers className="w-4 h-4" /> Add-Ons
+            <span className="text-xs opacity-70">({addonQuotes.length})</span>
           </button>
         </div>
       )}
@@ -1598,6 +1620,51 @@ export default function MaterialOrders() {
               );
             })}
           </div>
+        </>
+      )}
+
+      {/* Add-On Material Orders */}
+      {!isSalesRep && subTab === 'addons' && (
+        <>
+          <div className="flex items-center justify-between mt-10 mb-4">
+            <h2 className="text-lg font-semibold">Add-On Material Orders</h2>
+            <span className="text-sm text-muted-foreground">{addonQuotes.length} add-on job{addonQuotes.length !== 1 ? 's' : ''}</span>
+          </div>
+          {isLoading ? (
+            <div className="flex justify-center py-20">
+              <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
+            </div>
+          ) : addonQuotes.length === 0 ? (
+            <Card className="p-12 text-center">
+              <Layers className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
+              <p className="text-muted-foreground">No add-on material orders</p>
+            </Card>
+          ) : (
+            <div className="space-y-2">
+              {addonQuotes.map(quote => (
+                <QuoteMaterialCard
+                  key={quote.id}
+                  quote={quote}
+                  materials={groupedMaterials[quote.id] || []}
+                  selected={selectedIds.has(quote.id)}
+                  onSelect={() => toggleSelect(quote.id)}
+                  isSalesRep={isSalesRep}
+                  isPurchasing={isPurchasing}
+                  onQuoteStatusChange={updateQuoteStatus}
+                  materialOrders={materialOrders}
+                  allPoMaterials={materials}
+                  vendorMap={vendorMap}
+                  vendors={vendors}
+                  stores={storeCatalog}
+                  quoteReport={payment1ByQuote[quote.id]}
+                  currentUser={user}
+                  onSaveComments={saveComments}
+                  quoteComments={quoteCommentsByQuote[quote.id] || []}
+                  onCommentOpen={openComments}
+                />
+              ))}
+            </div>
+          )}
         </>
       )}
 
