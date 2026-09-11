@@ -36,6 +36,10 @@ export default function SalesDashboard() {
   const isAdmin = role === 'admin';
   const isSalesManager = role === 'sales_manager';
   const isDataAdmin = role === 'data_admin';
+  // Show the Manager Overview link to anyone who *can* act as a manager — even
+  // after they've switched their active role to Consultant via the RoleSwitcher.
+  const canAccessManagerOverview = isAdmin || isSalesManager ||
+    (Array.isArray(user?.available_roles) && user.available_roles.some(r => r === 'admin' || r === 'sales_manager'));
 
   const visibleTabs = ALL_TABS.filter(t => {
     if (t.roles === 'all') {
@@ -58,7 +62,7 @@ export default function SalesDashboard() {
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">{format(new Date(), 'EEEE, MMMM d, yyyy')}</p>
         </div>
-        {(isAdmin || isSalesManager) && (
+        {canAccessManagerOverview && (
           <Button variant="outline" onClick={() => navigate('/sales-manager')} className="gap-2">
             <Target className="w-4 h-4" />
             Manager Overview
