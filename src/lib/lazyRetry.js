@@ -22,6 +22,9 @@ export function lazyRetry(factory) {
           const sep = window.location.search ? '&' : '?';
           window.location.href =
             window.location.pathname + window.location.search + sep + 't=' + Date.now();
+          // Stay on the Suspense fallback while the cache-bust reload navigates,
+          // instead of re-throwing and flashing a broken error boundary.
+          return new Promise(() => {});
         }
       }
       throw err;
