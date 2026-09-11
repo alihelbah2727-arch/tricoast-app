@@ -1,9 +1,11 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { exportDomToPdf } from '@/lib/exportDomToPdf';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line, CartesianGrid, Legend } from 'recharts';
-import { TrendingUp, Users, Target, AlertCircle, Clock, Filter } from 'lucide-react';
+import { TrendingUp, Users, Target, AlertCircle, Clock, Filter, FileDown } from 'lucide-react';
 import { format, subMonths, startOfMonth, endOfMonth, isWithinInterval, parseISO, differenceInCalendarDays } from 'date-fns';
 import { getDisplayRegion } from '@/lib/regionUtils';
 
@@ -34,6 +36,20 @@ export default function LeadsAnalytics({ leads, salesReps, isAdmin, showRepPerfo
   });
 
   const soldQuotes = propSoldQuotes || fetchedSoldQuotes;
+
+  const [exporting, setExporting] = useState(false);
+  const analyticsRef = useRef(null);
+  const handleExportPdf = async () => {
+    if (!analyticsRef.current || exporting) return;
+    setExporting(true);
+    try {
+      await exportDomToPdf(analyticsRef.current, `leads-analytics-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+    } catch (err) {
+      console.error('Analytics PDF export failed:', err);
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const stats = useMemo(() => {
     const total = leads.length;
@@ -226,7 +242,13 @@ export default function LeadsAnalytics({ leads, salesReps, isAdmin, showRepPerfo
   }, [leads]);
 
   return (
-    <div className="space-y-6">
+    <div>
+      <div className="flex justify-end mb-3">
+        <Button variant="outline" size="sm" onClick={handleExportPdf} disabled={exporting} className="gap-2">
+          <FileDown className="w-4 h-4" /> {exporting ? 'Preparing…' : 'Export PDF'}
+        </Button>
+      </div>
+      <div ref={analyticsRef} className="space-y-6">
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Card>
@@ -529,6 +551,7 @@ export default function LeadsAnalytics({ leads, salesReps, isAdmin, showRepPerfo
         </Card>
       )}
       </div>
+    </div>
     </div>
   );
 }

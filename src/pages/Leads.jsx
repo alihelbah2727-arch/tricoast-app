@@ -13,7 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Link, useSearchParams } from 'react-router-dom';
 import LeadsByRepChart from '@/components/leads/LeadsByRepChart';
-import { exportLeadsToPdf } from '@/lib/exportLeadsPdf';
+import { exportLeadsToExcel } from '@/lib/exportLeadsExcel';
 import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
 import FollowUpCalendar from '@/components/leads/FollowUpCalendar';
 import BulkImportDialog from '@/components/leads/BulkImportDialog';
@@ -762,13 +762,13 @@ export default function Leads() {
           )}
           <Button
             variant="outline"
-            onClick={() => exportLeadsToPdf(filtered, {
+            onClick={() => exportLeadsToExcel(filtered, {
               filterLabel: [statusFilter !== 'All' ? `Status: ${statusFilter}` : null, renoFilter !== 'all' ? `Type: ${renoFilter}` : null, repFilter !== 'all' ? `Rep: ${repFilter}` : null, regionFilter !== 'all' ? `Region: ${regionFilter}` : null].filter(Boolean).join(' · ') || 'All leads',
             })}
             disabled={filtered.length === 0}
             className="gap-2"
           >
-            <FileDown className="w-4 h-4" /> Export PDF
+            <FileDown className="w-4 h-4" /> Export Excel
           </Button>
           <Button variant="outline" onClick={() => setShowNewQuoteDialog(true)} className="gap-2">
             <FileText className="w-4 h-4" /> Create Quote
