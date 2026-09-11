@@ -336,6 +336,16 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
     return s.unit_price || 0;
   };
 
+  // Base subtotal (no mgmt fee, no condo) of the General Labour card, mirroring
+  // the "Subtotal" line shown on that card. Used as the base for the 10% condo
+  // surcharge so the charge is consistent across all trade cards.
+  const getLabourSubtotal = () => {
+    const items = getTradeItems('Labour');
+    const edits = editItems['Labour'] || [];
+    const displayItems = expandedTrade === 'Labour' && edits.length > 0 ? edits : items;
+    return displayItems.reduce((sum, s) => sum + getTradePrice(s, 'Labour') * (s.quantity || 1), 0);
+  };
+
   // Multiply scope price by quantity, applying 25% mgmt fee per item where flagged
   const getTradeTotal = (items, trade) => {
     const subtotal = items.reduce((sum, s) => {
@@ -343,7 +353,9 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
       return sum + base + (s.include_management_fee ? base * 0.25 : 0);
     }, 0);
     if (!condoEnabled) return subtotal;
-    const condoAmt = condoChargeInput > 0 ? condoChargeInput : subtotal * 0.10;
+    // Condo surcharge is 10% of the General Labour card's subtotal (not this
+    // trade's subtotal), per business rule. A manual $ amount overrides it.
+    const condoAmt = condoChargeInput > 0 ? condoChargeInput : getLabourSubtotal() * 0.10;
     return subtotal + condoAmt;
   };
 
@@ -932,9 +944,10 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                       const qty = item.quantity || 1;
                       return sum + (item.include_management_fee ? p * qty * 0.25 : 0);
                     }, 0);
+                    const labourSubtotal = getLabourSubtotal();
                     const hstRate = quote.tax_rate || 13;
                     const condoCharge = condoEnabled
-                      ? (condoChargeInput > 0 ? condoChargeInput : (baseTotal + mgmtTotal) * 0.10)
+                      ? (condoChargeInput > 0 ? condoChargeInput : labourSubtotal * 0.10)
                       : 0;
                     const hstAmount = (baseTotal + mgmtTotal + condoCharge) * (hstRate / 100);
                     const grandTotal = baseTotal + mgmtTotal + condoCharge + hstAmount;
