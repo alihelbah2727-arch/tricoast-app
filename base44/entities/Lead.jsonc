@@ -42,11 +42,12 @@
         "Powder Room",
         "Basement Bath New Build",
         "Full Kitchen Renovation",
+        "Home Renos",
         "Miscellaneous Fees",
         "Tub to Shower Conversion",
         "Tile Install"
       ],
-      "description": "Type of renovation interested in"
+      "description": "Type of renovation interested in. 'Home Renos' is a general type that ties to Full Kitchen Renovation line items & pricing."
     },
     "project_type": {
       "type": "string",

@@ -14,7 +14,7 @@ import { Link } from 'react-router-dom';
 
 const RENOVATION_TYPES = [
   '3PC Bathroom', '4 Piece Bathroom', 'Powder Room',
-  'Basement Bath New Build', 'Full Kitchen Renovation',
+  'Basement Bath New Build', 'Full Kitchen Renovation', 'Home Renos',
   'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install',
 ];
 

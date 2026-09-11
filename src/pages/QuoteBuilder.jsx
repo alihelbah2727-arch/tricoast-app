@@ -57,7 +57,7 @@ import HighMaterialCostBanner from '@/components/quote/HighMaterialCostBanner';
 import QuoteEmailChain from '@/components/quote/QuoteEmailChain';
 
 
-const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
+const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Home Renos', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
 const STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'];
 const VALID_STATUSES = new Set(STATUSES);
 const CANADIAN_REGIONS = [

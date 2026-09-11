@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { generateSchedule, TRADE_STYLES, formatRange } from '@/lib/scheduleUtils';
+import { effectiveRenoType } from '@/lib/quoteUtils';
 import { CalendarPlus, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -23,7 +24,7 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
   });
 
   const matched = useMemo(
-    () => templates.find(t => t.renovation_type === quote?.renovation_type) || null,
+    () => templates.find(t => t.renovation_type === effectiveRenoType(quote?.renovation_type)) || null,
     [templates, quote?.renovation_type]
   );
 

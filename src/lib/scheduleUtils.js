@@ -177,6 +177,7 @@ export const RENOVATION_TYPES = [
   'Powder Room',
   'Basement Bath New Build',
   'Full Kitchen Renovation',
+  'Home Renos',
   'Miscellaneous Fees',
   'Tub to Shower Conversion',
   'Tile Install',

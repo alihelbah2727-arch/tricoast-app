@@ -15,11 +15,12 @@
         "Powder Room",
         "Basement Bath New Build",
         "Full Kitchen Renovation",
+        "Home Renos",
         "Miscellaneous Fees",
         "Tub to Shower Conversion",
         "Tile Install"
       ],
-      "description": "Renovation type this template applies to"
+      "description": "Renovation type this template applies to. 'Home Renos' quotes resolve to the Full Kitchen Renovation template at match time."
     },
     "description": {
       "type": "string"

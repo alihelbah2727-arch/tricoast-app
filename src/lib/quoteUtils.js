@@ -16,6 +16,16 @@ export const APPROVAL_CONFIG = {
 
 export const CATEGORY_ORDER = { 'Plumbing': 1, 'Electrical': 2, 'HVAC': 3, 'Custom': 4 };
 
+// "Home Renos" is a general renovation type that ties to the Full Kitchen Renovation
+// line items & pricing — it resolves to kitchen for every renovation-type-specific
+// calculation (scheduling template matching, material markup rules, rough materials).
+export const KITCHEN_RENO_ALIASES = ['Home Renos'];
+export function effectiveRenoType(renovationType) {
+  if (!renovationType) return renovationType;
+  if (KITCHEN_RENO_ALIASES.includes(renovationType)) return 'Full Kitchen Renovation';
+  return renovationType;
+}
+
 export const REGION_TAX_RATES = {
   'Calgary': 5,
   'Edmonton': 5,
