@@ -3,10 +3,44 @@ import ReactDOM from 'react-dom/client'
 import App from '@/App.jsx'
 import '@/index.css'
 
+// Self-heal "Failed to fetch dynamically imported module" — happens when the
+// Vite preview rebuilds and invalidates a lazy chunk the browser still holds a
+// reference to. Reload once with a cache-bust so the fresh module graph loads.
+const CHUNK_RELOAD_KEY = 'vite_chunk_reloaded';
+(function setupChunkErrorRecovery() {
+  const isChunkError = (msg) => typeof msg === 'string' && (
+    msg.includes('Failed to fetch dynamically imported module') ||
+    msg.includes('Importing a module script failed') ||
+    msg.includes('error loading dynamically imported module')
+  );
+  const reloadOnce = () => {
+    if (sessionStorage.getItem(CHUNK_RELOAD_KEY)) return; // already tried — don't loop
+    sessionStorage.setItem(CHUNK_RELOAD_KEY, '1');
+    const sep = window.location.search ? '&' : '?';
+    window.location.href = window.location.pathname + window.location.search + sep + 't=' + Date.now();
+  };
+  window.addEventListener('unhandledrejection', (e) => {
+    const reason = e?.reason;
+    const msg = reason?.message || reason?.stack || (typeof reason === 'string' ? reason : '');
+    if (isChunkError(msg)) {
+      e.preventDefault();
+      reloadOnce();
+    }
+  });
+  window.addEventListener('error', (e) => {
+    if (isChunkError(e?.message) || isChunkError(e?.error?.message)) {
+      reloadOnce();
+    }
+  }, true);
+})();
+
+// Clear the one-shot reload guard once the app bootstrapped successfully.
+setTimeout(() => { sessionStorage.removeItem(CHUNK_RELOAD_KEY); }, 4000);
+
 // Force a clean reload when the Vite dep-cache version changes to avoid
 // stale-chunk "Cannot read properties of null (reading 'useEffect')" errors
 // (browser holding mixed old/new optimized dependency chunks → duplicate React).
-const CACHE_VERSION = '14';
+const CACHE_VERSION = '15';
 const storedVersion = sessionStorage.getItem('vite_cache_version');
 
 async function clearStaleBrowserCaches() {
