@@ -1,9 +1,10 @@
-import { jsPDF } from 'jspdf';
 import { format } from 'date-fns';
 
 // Generates a landscape PDF table of the currently-filtered leads.
-// Self-contained (jsPDF only) — no server round-trip needed.
-export function exportLeadsToPdf(leads = [], { filterLabel = '' } = {}) {
+// jsPDF is lazy-loaded on click so the heavy lib stays out of the page's main
+// chunk (and can't break dynamic page imports on load).
+export async function exportLeadsToPdf(leads = [], { filterLabel = '' } = {}) {
+  const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
