@@ -13,6 +13,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sh
 import SoldJobsProgress from '@/components/dashboard/SoldJobsProgress';
 import DashboardHero from '@/components/dashboard/DashboardHero';
 import RevenueTrendChart from '@/components/dashboard/RevenueTrendChart';
+import LeadTrendChart from '@/components/dashboard/LeadTrendChart';
 import LeadStatusVisual from '@/components/dashboard/LeadStatusVisual';
 import DashboardPipelineView from '@/components/dashboard/DashboardPipelineView';
 import DashboardCalendarView from '@/components/dashboard/DashboardCalendarView';
@@ -891,7 +892,11 @@ export default function Dashboard() {
               <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">Visual Insights</h2>
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-              {!isEstimator && (
+              {isDataAdmin ? (
+                <div className="lg:col-span-2">
+                  <LeadTrendChart leads={insightsLeads} />
+                </div>
+              ) : !isEstimator && (
                 <div className="lg:col-span-2">
                   <RevenueTrendChart soldQuotes={insightsSold} />
                 </div>
