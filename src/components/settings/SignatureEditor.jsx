@@ -275,9 +275,12 @@ export default function SignatureEditor({ embedded = false }) {
         return;
       }
       // The rendered signature HTML (with inline base64 logos) is too large for
-      // an entity field, so upload it as a file and store the returned URL.
+      // an entity field, so upload it as a file and store the returned URL. A
+      // File (with a filename) must be used — a raw Blob can't be serialized into
+      // the multipart form and the upload rejects it as an empty `file` field.
       const blob = new Blob([signatureHTML], { type: 'text/html' });
-      const uploaded = await base44.integrations.Core.UploadFile({ file: blob });
+      const file = new File([blob], `signature-${me.email || 'user'}.html`, { type: 'text/html' });
+      const uploaded = await base44.integrations.Core.UploadPublicFile({ file });
       const signatureHtmlUrl = uploaded?.file_url || '';
       if (!signatureHtmlUrl) {
         setSavedStatus('Failed to save: could not upload signature.');
