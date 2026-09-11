@@ -5,7 +5,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import {
   UserCheck, FileText, FileSignature, Star,
-  TrendingUp, Target, BookOpen, Library, Plus
+  TrendingUp, Target
 } from 'lucide-react';
 import { format } from 'date-fns';
 
