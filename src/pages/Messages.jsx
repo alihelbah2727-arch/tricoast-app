@@ -7,6 +7,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { AtSign, ArrowLeft, CheckCheck, MessageSquareQuote, MessagesSquare, Mail, RefreshCw } from 'lucide-react';
 import { formatDistanceToNow, format } from 'date-fns';
+import MessageInlineReply from '@/components/messages/MessageInlineReply';
 
 const TABS = [
   { key: 'mentions', label: 'Mentions', icon: AtSign, type: 'mention', empty: 'No mentions yet. When someone @mentions you in a comment, it will show up here.', action: 'mentioned you', avatarClass: 'bg-violet-100 text-violet-700' },
@@ -23,20 +24,30 @@ export default function Messages() {
 
   const mentionsQuery = useQuery({
     queryKey: ['messages', 'mentions', user?.email],
-    queryFn: () => base44.entities.Notification.filter({ user_email: user.email, type: 'mention' }, '-created_date', 200),
+    queryFn: () => base44.entities.Notification.filter(
+      { user_email: user.email, type: 'mention' }, '-created_date', 200
+    ),
     enabled: !!user?.email,
   });
   const commentsQuery = useQuery({
     queryKey: ['messages', 'comments', user?.email],
-    queryFn: () => base44.entities.Notification.filter({ user_email: user.email, type: 'comment' }, '-created_date', 200),
+    queryFn: () => base44.entities.Notification.filter(
+      { user_email: user.email, type: 'comment' }, '-created_date', 200
+    ),
     enabled: !!user?.email,
   });
   const repliesQuery = useQuery({
     queryKey: ['messages', 'replies', user?.email],
-    queryFn: () => base44.entities.Notification.filter({ user_email: user.email, type: 'customer_reply' }, '-created_date', 200),
+    queryFn: () => base44.entities.Notification.filter(
+      { user_email: user.email, type: 'customer_reply' }, '-created_date', 200
+    ),
     enabled: !!user?.email,
   });
-  const queries = { mentions: mentionsQuery, comments: commentsQuery, replies: repliesQuery };
+  const queries = {
+    mentions: mentionsQuery,
+    comments: commentsQuery,
+    replies: repliesQuery,
+  };
 
   // Real-time: refresh the relevant tab when a notification event arrives.
   useEffect(() => {
@@ -155,12 +166,12 @@ export default function Messages() {
           ) : (
             <div className="divide-y">
               {list.map((m) => {
-                const Icon = currentTab.icon;
+                const canReply = tab !== 'replies' && !!m.quote_id;
                 return (
-                  <button
+                  <div
                     key={m.id}
                     onClick={() => handleOpen(m)}
-                    className={`w-full text-left p-4 hover:bg-muted/50 transition-colors flex gap-3 ${!m.read ? 'bg-primary/5' : ''}`}
+                    className={`w-full text-left p-4 hover:bg-muted/50 transition-colors flex gap-3 cursor-pointer ${!m.read ? 'bg-primary/5' : ''}`}
                   >
                     <div className="shrink-0 mt-0.5">
                       <div className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-semibold ${currentTab.avatarClass}`}>
@@ -183,8 +194,15 @@ export default function Messages() {
                       <p className="text-xs text-muted-foreground mt-1.5" title={m.created_date ? format(new Date(m.created_date), 'MMM d, yyyy • h:mm a') : ''}>
                         {m.created_date ? `${formatDistanceToNow(new Date(m.created_date), { addSuffix: true })} • ${format(new Date(m.created_date), 'MMM d, h:mm a')}` : ''}
                       </p>
+                      {canReply && (
+                        <MessageInlineReply
+                          quoteId={m.quote_id}
+                          parentAuthorEmail={m.mentioned_by_email}
+                          onSubmitted={refresh}
+                        />
+                      )}
                     </div>
-                  </button>
+                  </div>
                 );
               })}
             </div>
