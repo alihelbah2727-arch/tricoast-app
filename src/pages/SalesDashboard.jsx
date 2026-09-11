@@ -19,7 +19,7 @@ import CommissionTracker from '@/components/sales/CommissionTracker';
 import DashboardDailyBriefing from '@/components/dashboard/DashboardDailyBriefing';
 
 const ALL_TABS = [
-  { id: 'leads',        label: 'Leads & Customers', icon: UserCheck,      roles: 'all' },
+  { id: 'leads',        label: 'Leads',             icon: UserCheck,      roles: 'all' },
   { id: 'quotes',       label: 'Quotes',            icon: FileText,       roles: 'all' },
   { id: 'contracts',    label: 'Signed Contracts',  icon: FileSignature,  roles: 'all' },
   { id: 'engagement',   label: 'Quote Engagement',  icon: Star,           roles: 'all' },
