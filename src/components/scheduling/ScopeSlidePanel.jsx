@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -238,7 +238,19 @@ function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, auto
 export default function ScopeSlidePanel({ quote, materialLineItems, onSendGeneralLabour, onClose, autoOpenSchedule = false }) {
   const { user } = useAuth();
   const [quoteOpen, setQuoteOpen] = useState(false);
+  const quoteIframeRef = useRef(null);
   const isScheduling = user?.role === 'scheduling';
+
+  // Assign the iframe src AFTER it mounts. Setting src in the same render
+  // cycle as the iframe's first mount can leave it blank until the pane is
+  // toggled off and back on — assigning it post-mount reliably navigates on
+  // the first click.
+  useEffect(() => {
+    if (quoteOpen && quoteIframeRef.current && quote?.id) {
+      quoteIframeRef.current.src = `/quote-preview/${quote.id}`;
+    }
+  }, [quoteOpen, quote?.id]);
+
   if (!quote) return null;
 
   return (
@@ -262,7 +274,8 @@ export default function ScopeSlidePanel({ quote, materialLineItems, onSendGenera
             </Button>
           </div>
           <iframe
-            src={`/quote-preview/${quote.id}`}
+            ref={quoteIframeRef}
+            key={quote?.id}
             title="Quote Preview"
             className="flex-1 w-full bg-white"
           />
