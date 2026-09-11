@@ -5,9 +5,10 @@ import { useAuth } from '@/lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { AtSign, ArrowLeft, CheckCheck, MessageSquareQuote, MessagesSquare, Mail, RefreshCw } from 'lucide-react';
+import { AtSign, ArrowLeft, CheckCheck, MessageSquareQuote, MessagesSquare, Mail, RefreshCw, PenSquare } from 'lucide-react';
 import { formatDistanceToNow, format } from 'date-fns';
 import MessageInlineReply from '@/components/messages/MessageInlineReply';
+import NewMessageComposer from '@/components/messages/NewMessageComposer';
 
 const TABS = [
   { key: 'mentions', label: 'Mentions', icon: AtSign, type: 'mention', empty: 'No mentions yet. When someone @mentions you in a comment, it will show up here.', action: 'mentioned you', avatarClass: 'bg-violet-100 text-violet-700' },
@@ -21,33 +22,24 @@ export default function Messages() {
   const queryClient = useQueryClient();
   const [tab, setTab] = useState('mentions');
   const [markingAll, setMarkingAll] = useState(false);
+  const [composing, setComposing] = useState(false);
 
   const mentionsQuery = useQuery({
     queryKey: ['messages', 'mentions', user?.email],
-    queryFn: () => base44.entities.Notification.filter(
-      { user_email: user.email, type: 'mention' }, '-created_date', 200
-    ),
+    queryFn: () => base44.entities.Notification.filter({ user_email: user.email, type: 'mention' }, '-created_date', 200),
     enabled: !!user?.email,
   });
   const commentsQuery = useQuery({
     queryKey: ['messages', 'comments', user?.email],
-    queryFn: () => base44.entities.Notification.filter(
-      { user_email: user.email, type: 'comment' }, '-created_date', 200
-    ),
+    queryFn: () => base44.entities.Notification.filter({ user_email: user.email, type: 'comment' }, '-created_date', 200),
     enabled: !!user?.email,
   });
   const repliesQuery = useQuery({
     queryKey: ['messages', 'replies', user?.email],
-    queryFn: () => base44.entities.Notification.filter(
-      { user_email: user.email, type: 'customer_reply' }, '-created_date', 200
-    ),
+    queryFn: () => base44.entities.Notification.filter({ user_email: user.email, type: 'customer_reply' }, '-created_date', 200),
     enabled: !!user?.email,
   });
-  const queries = {
-    mentions: mentionsQuery,
-    comments: commentsQuery,
-    replies: repliesQuery,
-  };
+  const queries = { mentions: mentionsQuery, comments: commentsQuery, replies: repliesQuery };
 
   // Real-time: refresh the relevant tab when a notification event arrives.
   useEffect(() => {
@@ -123,6 +115,9 @@ export default function Messages() {
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="icon" onClick={refresh} title="Refresh">
             <RefreshCw className="w-4 h-4" />
+          </Button>
+          <Button size="sm" onClick={() => setComposing(true)} className="gap-1.5">
+            <PenSquare className="w-4 h-4" /> New message
           </Button>
           {unreadCount > 0 && (
             <Button variant="outline" size="sm" onClick={markAllRead} disabled={markingAll}>
@@ -209,6 +204,8 @@ export default function Messages() {
           )}
         </CardContent>
       </Card>
+
+      <NewMessageComposer open={composing} onOpenChange={setComposing} onSubmitted={refresh} />
     </div>
   );
 }
