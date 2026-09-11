@@ -329,12 +329,27 @@ export default function Leads() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: async ({ id, data, previousPhone }) => {
+    mutationFn: async ({ id, data, previousPhone, previousAssignedEmail }) => {
       await base44.entities.Lead.update(id, data);
       // Keep linked quotes' customer phone (and email) in sync when the lead's number changes,
       // so the quote builder SMS dialog shows the updated number.
       if (data.phone !== undefined && data.phone !== previousPhone) {
         try { await base44.functions.invoke('syncLeadContactToQuotes', { lead_id: id }); } catch {}
+      }
+      // When the assigned rep changes, email the new consultant a "new lead" notification.
+      const prevEmail = (previousAssignedEmail || '').trim().toLowerCase();
+      const newEmail = (data.assigned_to_email || '').trim().toLowerCase();
+      if (newEmail && newEmail !== prevEmail) {
+        try {
+          await base44.functions.invoke('notifyLeadReassigned', {
+            lead_id: id,
+            assigned_to_email: data.assigned_to_email,
+            assigned_to_name: data.assigned_to_name,
+            assigned_by_email: currentUser?.email || '',
+          });
+        } catch (notifyErr) {
+          console.warn('notifyLeadReassigned failed:', notifyErr?.message || notifyErr);
+        }
       }
     },
     // Optimistically apply the edit to the cached lead list so the UI reflects it instantly
@@ -496,7 +511,7 @@ export default function Leads() {
     const bookingIdValue = isPrivateLead && !form.booking_id ? generatePrivateLeadNumber() : form.booking_id;
     if (!form.customer_name.trim() || !bookingIdValue || !form.email.trim() || !form.address.trim() || (!isPrivateLead && !form.store_number)) return;
     if (editingLead) {
-      updateMutation.mutate({ id: editingLead.id, data: form, previousPhone: editingLead.phone });
+      updateMutation.mutate({ id: editingLead.id, data: form, previousPhone: editingLead.phone, previousAssignedEmail: editingLead.assigned_to_email });
       return;
     }
 
