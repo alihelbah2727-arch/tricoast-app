@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,24 +8,28 @@ import { Send, Loader2, X, Plus, Bold, Italic, Underline, List, Highlighter, Eye
 import { Textarea } from '@/components/ui/textarea';
 import SignatureManagerDialog from '@/components/settings/SignatureManagerDialog';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { toast } from 'sonner';
 
+// Recently-used "To" recipients. Persisted on the user's profile (server-side)
+// so they survive cookie / site-data clears; localStorage is only read once as
+// a bootstrap to migrate any pre-existing saved list onto the profile.
 const RECENT_TO_EMAILS_KEY = 'po_dialog_recent_to_emails';
 
-function getRecentEmails() {
+function readLegacyRecentEmails() {
   try { return JSON.parse(localStorage.getItem(RECENT_TO_EMAILS_KEY) || '[]'); } catch { return []; }
-}
-
-function saveRecentEmail(email) {
-  if (!email) return;
-  const existing = getRecentEmails().filter(e => e !== email);
-  localStorage.setItem(RECENT_TO_EMAILS_KEY, JSON.stringify([email, ...existing].slice(0, 10)));
 }
 
 // vendors: optional array of {id, name, trade, email} for vendor picker
 // stores: optional array of {store_number, store_name, district} for store picker
 // poDetails: optional {quoteNumber, customerName, total, itemCount} for summary block
 export default function SendPODialog({ open, onClose, onSend, sending, defaultEmail = '', poNumber = '', vendors = [], stores = [], poDetails = null, topContent = null, onBuildPreview = null, onOpenInOutlook = null, openingOutlook = false, defaultCustomerAddress }) {
+  const { user } = useAuth();
+  const [recentEmails, setRecentEmails] = useState(() => {
+    const server = Array.isArray(user?.po_recent_to_emails) ? user.po_recent_to_emails : [];
+    const legacy = readLegacyRecentEmails();
+    return Array.from(new Set([...server, ...legacy])).slice(0, 10);
+  });
   const [selectedVendorId, setSelectedVendorId] = useState('');
   const [selectedStoreNumber, setSelectedStoreNumber] = useState('');
   const [toEmails, setToEmails] = useState([]);
@@ -53,7 +57,17 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
     prevPreviewHtml.current = previewHtml;
   }, [previewHtml, message]);
 
-  const recentEmails = getRecentEmails();
+  const persistRecentEmails = useCallback((next) => {
+    setRecentEmails(next);
+    base44.auth.updateMe({ po_recent_to_emails: next }).catch(() => {});
+    try { localStorage.setItem(RECENT_TO_EMAILS_KEY, JSON.stringify(next)); } catch { /* best-effort cache */ }
+  }, []);
+
+  const recordRecentEmails = (emails) => {
+    const next = Array.from(new Set([...emails, ...recentEmails])).filter(Boolean).slice(0, 10);
+    if (next.join('|') !== recentEmails.join('|')) persistRecentEmails(next);
+  };
+
   const suggestions = recentEmails.filter(e => !toEmails.includes(e) && e.toLowerCase().includes(toInput.toLowerCase()));
 
   useEffect(() => {
@@ -117,7 +131,7 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
     e.preventDefault();
     const finalToEmails = [...toEmails];
     if (toInput.trim()) finalToEmails.push(toInput.trim());
-    finalToEmails.forEach(saveRecentEmail);
+    recordRecentEmails(finalToEmails);
     const validCcs = ccEmails.filter(cc => cc.trim());
     // Pass first as primary "to", rest in cc
     const [primary, ...extraTos] = finalToEmails;
@@ -131,7 +145,7 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
     e.preventDefault();
     const finalToEmails = [...toEmails];
     if (toInput.trim()) finalToEmails.push(toInput.trim());
-    finalToEmails.forEach(saveRecentEmail);
+    recordRecentEmails(finalToEmails);
     const validCcs = ccEmails.filter(cc => cc.trim());
     const [primary, ...extraTos] = finalToEmails;
     const selectedStore = stores.find(s => s.store_number === selectedStoreNumber) || null;

@@ -68,6 +68,14 @@
       "type": "string",
       "description": "Consultant's GST/HST tax registration number, shown on commission invoices submitted to the office. Set from the My Commission Tracker tab."
     },
+    "po_recent_to_emails": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Recently-used recipient emails in the Send PO dialog 'To' field. Persisted on the user profile (server-side) so they survive cookie / site-data clears; previously stored only in localStorage, which is wiped alongside cookies."
+    },
     "service_price_adjustment_pct": {
       "type": "number",
       "default": 0,
