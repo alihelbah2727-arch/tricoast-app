@@ -107,7 +107,7 @@ export default function SalesManagerDashboard() {
 
   const { data: leads = [] } = useQuery({
     queryKey: ['sales-mgr-leads'],
-    queryFn: () => base44.entities.Lead.list('-created_date', 500),
+    queryFn: () => base44.entities.Lead.list('-created_date', 5000),
     enabled: isAdmin,
   });
 
@@ -518,7 +518,7 @@ export default function SalesManagerDashboard() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
-        <KPICard icon={Users} label="Total Leads" value={totalLeads} sub={`${soldQuotes} sold`} color="text-blue-600" bgColor="bg-blue-50" onClick={() => setActiveTab('pipeline')} />
+        <KPICard icon={Users} label="Total Leads" value={totalLeads} sub={`${convertedLeads} sold leads`} color="text-blue-600" bgColor="bg-blue-50" onClick={() => setActiveTab('pipeline')} />
         <KPICard icon={FileSignature} label="Total Quotes" value={totalQuotes} sub={`${soldQuotes} closed`} color="text-indigo-600" bgColor="bg-indigo-50" onClick={() => setActiveTab('quotes')} />
         <KPICard icon={DollarSign} label="Revenue" value={formatCurrency(totalRevenue)} sub="from sold quotes" color="text-emerald-600" bgColor="bg-emerald-50" onClick={() => setActiveTab('commissions')} />
         <KPICard icon={Percent} label="Conversion" value={`${conversionRate}%`} sub={`${convertedLeads} of ${validLeads} valid leads`} color="text-blue-600" bgColor="bg-blue-50" onClick={() => setActiveTab('analytics')} />

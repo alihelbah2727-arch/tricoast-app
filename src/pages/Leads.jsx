@@ -119,8 +119,8 @@ export default function Leads() {
     queryKey: ['leads', currentUser?.email],
     queryFn: () => {
       if (!currentUser) return [];
-      if (isAdmin || isDataAdmin) return base44.entities.Lead.list('-created_date', 500);
-      return base44.entities.Lead.filter({ assigned_to_email: currentUser.email }, '-created_date', 500);
+      if (isAdmin || isDataAdmin) return base44.entities.Lead.list('-created_date', 5000);
+      return base44.entities.Lead.filter({ assigned_to_email: currentUser.email }, '-created_date', 5000);
     },
     enabled: !!currentUser,
   });
