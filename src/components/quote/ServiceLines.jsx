@@ -19,7 +19,7 @@ const ALL_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 const ALL_CATEGORIES = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Custom'];
 
 
-export default function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep, isPOOrderer, hidePrices, salesRepPriceAdjustment = 0, readOnly = false, canBypassApproval = false }) {
+export default function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep, isPOOrderer, hidePrices, salesRepPriceAdjustment = 0, readOnly = false, canBypassApproval = false, showPriceAdjBadge = false }) {
   const [selectedIdxs, setSelectedIdxs] = useState(new Set());
   const [bulkMode, setBulkMode] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(null); // idx to delete
@@ -946,7 +946,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
 
   return (
     <div>
-      {salesRepPriceAdjustment ? (
+      {showPriceAdjBadge && salesRepPriceAdjustment ? (
         <div className="mb-3 flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-1.5 text-sm">
           <span className="inline-flex items-center rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
             Price Adj.
