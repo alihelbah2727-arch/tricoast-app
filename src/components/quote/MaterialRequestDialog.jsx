@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
+import { Combobox } from '@/components/ui/combobox';
 import { Loader2, PackagePlus, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -97,16 +98,18 @@ export default function MaterialRequestDialog({ open, onClose, quote, jobs, onSu
           {!quote && (
             <div className="space-y-1.5">
               <Label>Job</Label>
-              <Select value={selectedQuoteId} onValueChange={setSelectedQuoteId} disabled={submitting}>
-                <SelectTrigger><SelectValue placeholder="Select a job..." /></SelectTrigger>
-                <SelectContent>
-                  {(jobs || []).map((j) => (
-                    <SelectItem key={j.id} value={j.id}>
-                      {j.customer_name} — {j.quote_number}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Combobox
+                value={selectedQuoteId}
+                onValueChange={setSelectedQuoteId}
+                placeholder="Select a job..."
+                searchPlaceholder="Search by customer or quote number..."
+                emptyText="No matching jobs."
+                disabled={submitting}
+                options={(jobs || []).map((j) => ({
+                  value: j.id,
+                  label: `${j.customer_name} — ${j.quote_number}`,
+                }))}
+              />
             </div>
           )}
 
