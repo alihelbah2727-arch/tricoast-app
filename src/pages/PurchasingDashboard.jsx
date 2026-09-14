@@ -74,7 +74,7 @@ export default function PurchasingDashboard() {
       </div>
 
       {/* Daily Briefing */}
-      <DailyBriefingSummary />
+      <DailyBriefingSummary onGoToRequests={setActiveTab} />
 
       {/* Action Items */}
       <PurchasingActionItems onTabChange={setActiveTab} />

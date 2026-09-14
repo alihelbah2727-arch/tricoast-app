@@ -2,12 +2,12 @@ import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
-import { ClipboardList, AlertTriangle, CheckCircle2, Package, TrendingUp, PencilLine, CalendarClock, Send } from 'lucide-react';
+import { ClipboardList, AlertTriangle, CheckCircle2, Package, TrendingUp, PencilLine, CalendarClock, Send, PackagePlus } from 'lucide-react';
 import { format, isToday, isPast, parseISO } from 'date-fns';
 import BriefingItemsSheet from '@/components/dashboard/BriefingItemsSheet';
 import { computeEditedSoldQuotes } from '@/lib/editedSoldQuotes';
 
-export default function DailyBriefingSummary() {
+export default function DailyBriefingSummary({ onGoToRequests }) {
   const [sheet, setSheet] = useState(null);
   
   const { data: quotes = [] } = useQuery({
@@ -28,6 +28,14 @@ export default function DailyBriefingSummary() {
   const { data: materialLogs = [] } = useQuery({
     queryKey: ['purchasing-action-material-logs'],
     queryFn: () => base44.entities.MaterialLineItemLog.list('-created_date', 2000),
+    staleTime: 0,
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
+  });
+
+  const { data: materialRequests = [] } = useQuery({
+    queryKey: ['purchasing-action-material-requests'],
+    queryFn: () => base44.entities.MaterialRequest.list('-created_date', 500),
     staleTime: 0,
     refetchOnMount: true,
     refetchOnWindowFocus: true,
@@ -99,8 +107,11 @@ export default function DailyBriefingSummary() {
       .filter(q => (q.job_start_date || '') >= todayStr)
       .sort((a, b) => (a.job_start_date || '').localeCompare(b.job_start_date || ''));
 
+    const pendingRequests = materialRequests.filter(r => r.status === 'pending');
+
     return {
       stats: {
+        pendingRequests: pendingRequests.length,
         totalOrders: soldQuotes.length,
         totalAllowance,
         overdueOnline: overdueOnline.length,
@@ -127,9 +138,10 @@ export default function DailyBriefingSummary() {
         editedSoldQuotes: editedSoldQuotes.map(e => e.quote),
         upcomingDelivery,
         upcomingStart,
+        pendingRequests,
       },
     };
-  }, [quotes, materials, materialOrders, materialLogs, today]);
+  }, [quotes, materials, materialOrders, materialLogs, materialRequests, today]);
 
   function openSheet(title, key, type) {
     setSheet({ title, items: itemLists[key] || [], type });
@@ -153,6 +165,19 @@ export default function DailyBriefingSummary() {
               <span className="text-xs font-medium text-muted-foreground">Active Orders</span>
             </div>
             <p className="text-xl font-bold text-foreground">{stats.totalOrders}</p>
+          </div>
+
+          <div
+            className={`p-3 rounded-lg bg-white border shadow-sm cursor-pointer transition-all ${stats.pendingRequests > 0 ? 'border-orange-200 hover:border-orange-400 hover:shadow-md' : 'hover:border-muted-foreground/30'}`}
+            onClick={() => onGoToRequests ? onGoToRequests('pmreq') : openSheet('Pending PM Material Requests', 'pendingRequests', 'materialRequest')}
+          >
+            <div className="flex items-center gap-2 mb-1">
+              <PackagePlus className={`w-4 h-4 ${stats.pendingRequests > 0 ? 'text-orange-600' : 'text-muted-foreground'}`} />
+              <span className="text-xs font-medium text-muted-foreground">PM Requests</span>
+            </div>
+            <p className={`text-xl font-bold ${stats.pendingRequests > 0 ? 'text-orange-700' : 'text-foreground'}`}>
+              {stats.pendingRequests} pending
+            </p>
           </div>
 
           <div className="p-3 rounded-lg bg-white border shadow-sm">
