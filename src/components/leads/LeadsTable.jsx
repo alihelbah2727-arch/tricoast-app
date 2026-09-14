@@ -46,12 +46,22 @@ function SortIcon({ column, sortCol, sortDir }) {
     : <ChevronDown className="w-3.5 h-3.5 text-primary" />;
 }
 
-function LeadRow({ lead, isChild, isAdmin, allQuotes, allReports, allMaterialOrders, onlineOrderDateByQuote, onOpen, onEdit, onDelete, onQuickEmail, onQuickLogCall, onQuickCreateQuote, onQuickMoveToSold, children, expanded, onToggleExpand }) {
+// A booking_id that is a 24-char Mongo object-ID hash is bogus (auto-generated
+// during an old lead-link reconciliation) and should not be displayed — child
+// rows fall back to their parent's real booking ID in that case.
+const isHashBookingId = (v) => !v || /^[0-9a-f]{24}$/i.test(String(v));
+
+function LeadRow({ lead, isChild, parentBookingId, isAdmin, allQuotes, allReports, allMaterialOrders, onlineOrderDateByQuote, onOpen, onEdit, onDelete, onQuickEmail, onQuickLogCall, onQuickCreateQuote, onQuickMoveToSold, children, expanded, onToggleExpand }) {
   const quotes = allQuotes.filter(q => q.lead_id === lead.id);
   const latestQuote = quotes[0];
   const report = allReports.find(r => r.quote_id === latestQuote?.id);
   const materialOrder = allMaterialOrders.find(mo => mo.quote_id === latestQuote?.id);
   const hasChildren = children && children.length > 0;
+  // Child rows carry the parent's lead ID when their own booking_id is a bogus
+  // database hash or missing — never show the raw Mongo _id on a child card.
+  const displayBookingId = isChild && isHashBookingId(lead.booking_id)
+    ? parentBookingId
+    : lead.booking_id;
 
   const missingFields = [
     !lead.phone && 'phone number',
@@ -69,7 +79,7 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, allReports, allMaterialOrd
         <td className="px-2 py-3">
           <div className="flex items-center gap-1">
             <div className="font-mono text-xs text-foreground">
-              {lead.booking_id ? `#${lead.booking_id}` : '—'}
+              {displayBookingId ? `#${displayBookingId}` : '—'}
             </div>
             <Button
               variant="ghost"
@@ -351,6 +361,7 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
                       key={child.id}
                       lead={child}
                       isChild
+                      parentBookingId={lead.booking_id}
                       isAdmin={isAdmin}
                       allQuotes={allQuotes}
                       allReports={allReports}
