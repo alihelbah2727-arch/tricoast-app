@@ -81,6 +81,8 @@ export default function Layout() {
   const [userEmail, setUserEmail] = useState('');
   const dropdownRefs = useRef({});
   const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
+  const headerRef = useRef(null);
+  const [headerHeight, setHeaderHeight] = useState(56);
 
   // Unread mentions + comments — drives the Messages nav link badge.
   const { data: messagesUnread = [] } = useQuery({
@@ -132,6 +134,18 @@ export default function Layout() {
     };
     document.addEventListener('click', handler);
     return () => document.removeEventListener('click', handler);
+  }, []);
+
+  // Measure the header height so the fixed header (which can grow when nav links wrap)
+  // never overlaps page content. ResizeObserver keeps it in sync across breakpoints.
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const update = () => setHeaderHeight(el.offsetHeight);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
   }, []);
 
   const isUser = !isAdmin && !isScheduling && !isPOOrderer && !isContractor && !isSubcontractor && !isFinance && !isProjectManager && !isDataAdmin && !isContractAdmin && !isOperationsManager;
@@ -208,9 +222,9 @@ export default function Layout() {
       <div className="min-h-screen bg-background flex flex-col">
 
         {/* Top Navigation Bar */}
-        <header className="print-hide fixed top-0 left-0 right-0 z-40 bg-secondary text-secondary-foreground shadow-md h-14 flex items-center gap-2" style={{ paddingTop: 'env(safe-area-inset-top)', paddingLeft: 'calc(env(safe-area-inset-left) + 1rem)', paddingRight: 'calc(env(safe-area-inset-right) + 1rem)', boxSizing: 'content-box' }}>
+        <header ref={headerRef} className="print-hide fixed top-0 left-0 right-0 z-40 bg-secondary text-secondary-foreground shadow-md min-h-14 flex items-center gap-2" style={{ paddingTop: 'env(safe-area-inset-top)', paddingLeft: 'calc(env(safe-area-inset-left) + 1rem)', paddingRight: 'calc(env(safe-area-inset-right) + 1rem)', boxSizing: 'content-box' }}>
           {/* Logo */}
-          <NavLink path="/" className="flex-shrink-0 mr-4 text-left">
+          <NavLink path="/" className="flex-shrink-0 mr-2 xl:mr-4 text-left">
             <h1 className="flex items-center gap-2 text-lg font-bold tracking-tight whitespace-nowrap">
               <span className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-primary/10 ring-1 ring-primary/20 shadow-sm">
                 <img src="https://static.wixstatic.com/media/46ea91_10e569c1e9634be4a5d6ed39ca7d6266~mv2.png" alt="Tri Coast" className="h-6 w-auto brightness-0 invert" />
@@ -219,8 +233,8 @@ export default function Layout() {
             </h1>
           </NavLink>
 
-          {/* Desktop Nav Items */}
-          <nav className="hidden lg:flex items-center gap-1">
+          {/* Desktop Nav Items — wraps to a second row on smaller laptops; gap shrinks on lg, restored on xl+ */}
+          <nav className="hidden lg:flex flex-1 min-w-0 items-center flex-wrap gap-0.5 xl:gap-1">
             {visibleGroups.map((group, idx) => {
               if (group.type === 'link') {
                 const active = location.pathname === group.path;
@@ -228,7 +242,7 @@ export default function Layout() {
                   <NavLink
                     key={group.path}
                     path={group.path}
-                    className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
+                    className={`flex items-center gap-2 px-2.5 xl:px-3 py-1.5 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
                       active
                         ? 'bg-primary text-primary-foreground shadow shadow-primary/25'
                         : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground'
@@ -258,7 +272,7 @@ export default function Layout() {
                       }
                       setOpenDropdown(isOpen ? null : idx);
                     }}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
+                    className={`flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
                       isActive
                         ? 'bg-primary text-primary-foreground shadow shadow-primary/25'
                         : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground'
@@ -388,7 +402,7 @@ export default function Layout() {
         {/* Main content */}
         <main
           className="flex-1"
-          style={{ paddingTop: `calc(3.5rem + env(safe-area-inset-top)${isReadOnlyActive ? ' + 2.5rem' : ''})` }}
+          style={{ paddingTop: `${headerHeight + (isReadOnlyActive ? 40 : 0)}px` }}
         >
           <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto pb-24 md:pb-6 lg:pb-8">
             {location.pathname !== '/' && !(isUser && location.pathname === '/sales') && location.pathname !== '/scheduling' && !location.pathname.startsWith('/quote/') && (
