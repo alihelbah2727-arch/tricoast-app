@@ -30,7 +30,7 @@ export async function exportNotificationMatrixPdf(rules, roles, categories) {
   const tableW = pageW - margin * 2;
   const roleColW = (tableW - nameColW) / roleCols;
   const rowH = 16;
-  const headerH = 34;
+  const headerH = 46;
 
   // Title
   pdf.setFont('helvetica', 'bold');
@@ -42,6 +42,21 @@ export async function exportNotificationMatrixPdf(rules, roles, categories) {
   pdf.setTextColor(110, 110, 110);
   pdf.text(`Generated ${new Date().toLocaleString()}`, margin, margin + 18);
 
+  // Total count badge (outlined)
+  const total = rules.length;
+  const countLabel = `${total} notification${total === 1 ? '' : 's'}`;
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(9);
+  const badgeW = pdf.getTextWidth(countLabel) + 16;
+  const badgeH = 16;
+  const badgeX = pageW - margin - badgeW;
+  const badgeY = margin + 8;
+  pdf.setDrawColor(30, 42, 74);
+  pdf.setLineWidth(1);
+  pdf.roundedRect(badgeX, badgeY, badgeW, badgeH, 3, 3, 'S');
+  pdf.setTextColor(30, 42, 74);
+  pdf.text(countLabel, badgeX + 8, badgeY + 11);
+
   const tableTop = margin + 30;
 
   // Column header (role names, rotated 45deg)
@@ -50,11 +65,12 @@ export async function exportNotificationMatrixPdf(rules, roles, categories) {
   pdf.setTextColor(255, 255, 255);
   pdf.setFont('helvetica', 'bold');
   pdf.setFontSize(8);
-  pdf.text('Notification', margin + 6, tableTop + 16);
+  pdf.text('Notification', margin + 6, tableTop + 14);
+  pdf.setFontSize(7);
   roles.forEach((r, i) => {
     const x = margin + nameColW + i * roleColW + roleColW / 2;
-    const y = tableTop + headerH - 6;
-    pdf.text(ROLE_ABBR[r.value] || r.label, x, y, { angle: 45, align: 'left' });
+    const lines = pdf.splitTextToSize(r.label, roleColW - 4);
+    pdf.text(lines, x, tableTop + 6, { align: 'center', baseline: 'top' });
   });
 
   let y = tableTop + headerH;
