@@ -66,6 +66,7 @@ const CATEGORY_BY_KEY = {
   quote_approval_request: 'Sales & Leads',
   custom_line_item_pending: 'Sales & Leads',
   custom_line_item_stale: 'Sales & Leads',
+  custom_line_item_updated: 'Sales & Leads',
   new_lead: 'Sales & Leads',
   stale_new_lead: 'Sales & Leads',
   stale_lad_reminder: 'Sales & Leads',
@@ -98,9 +99,13 @@ const CATEGORY_BY_KEY = {
 
   payment_milestone: 'Finance & Payments',
   payment_verification: 'Finance & Payments',
+  consultant_payment_verified: 'Finance & Payments',
   stale_payment_action: 'Finance & Payments',
   signed_contract: 'Finance & Payments',
 
+  pm_assigned: 'Project Management',
+  task_assigned: 'Project Management',
+  upcoming_task_due: 'Project Management',
   pm_rough_materials_ready: 'Project Management',
   scope_review_approved: 'Project Management',
   voc_review_request: 'Project Management',
@@ -141,6 +146,13 @@ const DEFAULT_RULES = [
     label: 'Custom Line Item Overdue (48h)',
     description: 'Sent when a custom line item has been pending approval for over 48 hours.',
     enabled_roles: ['admin', 'sales_manager'],
+    enabled: true,
+  },
+  {
+    notification_key: 'custom_line_item_updated',
+    label: 'Custom Line Item Approved / Rejected / Edited',
+    description: 'Sent to the rep who submitted a custom line item when an admin approves, rejects, or edits it.',
+    enabled_roles: ['user', 'sales_manager', 'admin'],
     enabled: true,
   },
   {
@@ -190,6 +202,13 @@ const DEFAULT_RULES = [
     label: 'Payment Verification (Deposit Confirmed)',
     description: 'Sent when a customer deposit (P1) is verified by finance.',
     enabled_roles: ['admin', 'finance', 'scheduling', 'po_orderer'],
+    enabled: true,
+  },
+  {
+    notification_key: 'consultant_payment_verified',
+    label: 'Consultant — Commission Payment Verified',
+    description: 'Sent to the consultant when one of their commission payments (P1/P2/P3) is verified by finance.',
+    enabled_roles: ['user', 'sales_manager', 'admin'],
     enabled: true,
   },
   {
@@ -267,6 +286,27 @@ const DEFAULT_RULES = [
     label: 'Permit Required',
     description: 'Sent when a quote includes a permit charge requiring follow-up.',
     enabled_roles: ['admin', 'scheduling'],
+    enabled: true,
+  },
+  {
+    notification_key: 'pm_assigned',
+    label: 'Project Manager — Job Assigned',
+    description: 'Sent to the assigned project manager when they are assigned to a sold renovation job.',
+    enabled_roles: ['project_manager', 'admin'],
+    enabled: true,
+  },
+  {
+    notification_key: 'task_assigned',
+    label: 'Schedule Task Assigned',
+    description: 'Sent to the assigned contractor/crew when a schedule task is assigned to them.',
+    enabled_roles: ['project_manager', 'scheduling', 'admin'],
+    enabled: true,
+  },
+  {
+    notification_key: 'upcoming_task_due',
+    label: 'Upcoming Task Due (Daily)',
+    description: 'Daily reminder sent to the assignee when a scheduled task is due within the next 2 days.',
+    enabled_roles: ['project_manager', 'scheduling', 'admin'],
     enabled: true,
   },
   {
