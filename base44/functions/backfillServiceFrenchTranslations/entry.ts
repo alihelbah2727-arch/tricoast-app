@@ -25,7 +25,10 @@ export default async function(req: Request): Promise<Response> {
     const window = Number(body.window) || 250;
 
     const svc = base44.asServiceRole;
-    const slice = await svc.entities.Services.list(null, window, skip);
+    // Sort by created_date (stable, immutable) so skip pagination reliably covers the full
+    // catalog — the default sort shifts as records are updated, causing higher skips to
+    // re-read already-translated records instead of advancing.
+    const slice = await svc.entities.Services.list('created_date', window, skip);
     const needing = slice.filter((r: any) =>
       FR_PAIRS.some(([fr, en]) => !String(r[fr] || '').trim() && String(r[en] || '').trim())
     );
