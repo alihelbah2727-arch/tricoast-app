@@ -48,7 +48,7 @@ Deno.serve(async (_req) => {
     const sent = await base44.asServiceRole.entities.Quote.filter({ status: 'Sent' }, '-last_sent_at', 500);
     const now = Date.now();
     let sentCount = 0;
-    const skipped = { noLastSent: 0, ageRange: 0, noEmail: 0, alreadySent: 0, engaged: 0, sendError: 0 };
+    const skipped = { noLastSent: 0, ageRange: 0, noEmail: 0, alreadySent: 0, engaged: 0, replied: 0, sendError: 0 };
 
     for (const q of sent) {
       if (!q.last_sent_at) { skipped.noLastSent++; continue; }
@@ -71,6 +71,16 @@ Deno.serve(async (_req) => {
         const views = await base44.asServiceRole.entities.QuoteView.filter({ quote_id: q.id }, null, 1);
         if (views && views.length > 0) { skipped.engaged++; continue; }
       } catch (_) { /* if QuoteView lookup fails, still send the follow-up */ }
+
+      // Skip if the customer has already replied (inbound email logged against this quote)
+      try {
+        const replies = await base44.asServiceRole.entities.EmailLog.filter(
+          { quote_id: q.id, type: 'inbound', direction: 'inbound' },
+          null,
+          1
+        );
+        if (replies && replies.length > 0) { skipped.replied++; continue; }
+      } catch (_) { /* if reply lookup fails, still send the follow-up */ }
 
       const repName = q.sales_rep_name || 'Tri Coast Renovations';
       const repPhone = q.sales_rep_phone || '';
