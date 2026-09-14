@@ -84,7 +84,40 @@ Deno.serve(async (req) => {
       };
     });
 
-    return Response.json({ summary, queue: queueRows });
+    // Live in-progress calls: AICallLog records in an active call state,
+    // enriched with lead/queue context and the last few transcript lines for
+    // the live-monitoring panel.
+    const ACTIVE_STATUSES = ['queued', 'ringing', 'answered'];
+    const queueById = new Map(queues.map((q) => [q.id, q]));
+    const live_calls = logs
+      .filter((l) => ACTIVE_STATUSES.includes(l.call_status))
+      .sort((a, b) => new Date(b.start_time || b.created_date).getTime() - new Date(a.start_time || a.created_date).getTime())
+      .slice(0, 12)
+      .map((l) => {
+        const q = l.queue_id ? queueById.get(l.queue_id) : null;
+        const lines = (l.transcript_text || '')
+          .split('\n')
+          .map((s) => s.trim())
+          .filter(Boolean);
+        return {
+          id: l.id,
+          vapi_call_id: l.vapi_call_id,
+          lead_id: l.lead_id,
+          queue_id: l.queue_id || q?.id || null,
+          customer_name: q?.customer_name || '',
+          phone: q?.phone || '',
+          renovation_type: q?.renovation_type || l.store_number || '',
+          consultant_name: l.consultant_name || q?.assigned_to_name || '',
+          consultant_email: l.consultant_email || q?.assigned_to_email || '',
+          start_time: l.start_time || l.created_date,
+          customer_sentiment: l.customer_sentiment || '',
+          call_status: l.call_status,
+          recording_url: l.recording_url || '',
+          transcript_lines: lines.slice(-2),
+        };
+      });
+
+    return Response.json({ summary, queue: queueRows, live_calls });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }

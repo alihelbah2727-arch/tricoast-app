@@ -4,38 +4,84 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 import {
-  PhoneCall, Loader2, Play, Pause, X, RefreshCw, Ban, User, FileText,
+  PhoneCall, Loader2, RefreshCw, Ban, FileText,
   Phone, Clock, CheckCircle2, XCircle, Calendar, Mic, TrendingUp, ListChecks,
+  Headphones, Voicemail, PhoneOff, X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 
 const STATUS_BADGE = {
-  queued: 'bg-blue-50 text-blue-700',
-  calling: 'bg-amber-50 text-amber-700',
-  completed: 'bg-emerald-50 text-emerald-700',
-  failed: 'bg-red-50 text-red-700',
-  paused: 'bg-slate-100 text-slate-700',
-  cancelled: 'bg-slate-100 text-slate-500',
-  routing_exception: 'bg-orange-50 text-orange-700',
-  do_not_call: 'bg-red-100 text-red-800',
+  queued: 'bg-[#eef0ff] text-[#4f48a9]',
+  calling: 'bg-[#fff0ed] text-[#d65340]',
+  completed: 'bg-[#e8f4ed] text-[#27724c]',
+  failed: 'bg-[#fff0ed] text-[#d65340]',
+  paused: 'bg-[#eef0ff] text-[#4f48a9]',
+  cancelled: 'bg-[#eef0ff] text-[#4f48a9]',
+  routing_exception: 'bg-[#fff0ed] text-[#d65340]',
+  do_not_call: 'bg-[#fff0ed] text-[#d65340]',
+};
+
+const HERO_IMG = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/b6ab83084_generated_054790af.jpg';
+
+const METRICS = [
+  { key: 'waiting_to_call', label: 'Waiting to Call', Icon: Clock },
+  { key: 'in_progress', label: 'In Progress', Icon: PhoneCall },
+  { key: 'calls_today', label: 'Calls Today', Icon: Phone },
+  { key: 'answered', label: 'Answered', Icon: CheckCircle2 },
+  { key: 'qualified', label: 'Qualified', Icon: TrendingUp },
+  { key: 'appointments_booked', label: 'Appointments', Icon: Calendar },
+  { key: 'callbacks_required', label: 'Callbacks', Icon: ListChecks },
+  { key: 'failed_calls', label: 'Failed', Icon: XCircle },
+  { key: 'do_not_call', label: 'Do Not Call', Icon: Ban },
+  { key: 'qualification_rate', label: 'Qual. Rate', Icon: TrendingUp, suffix: '%' },
+  { key: 'booking_rate', label: 'Booking Rate', Icon: Calendar, suffix: '%' },
+  { key: 'average_call_duration', label: 'Avg Duration', Icon: Clock, fmt: (v) => `${Math.round((v || 0) / 60)}m` },
+];
+
+const initials = (name) => (name || '?').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '?';
+
+const fmtElapsed = (secs) => {
+  const s = Math.max(0, Math.floor(secs));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+};
+
+const sentimentChip = (sentiment) => {
+  const s = (sentiment || '').toLowerCase();
+  if (['positive', 'interested'].includes(s)) return { label: 'Positive', hot: true };
+  if (s === 'neutral') return { label: 'Neutral', hot: false };
+  if (['negative', 'frustrated'].includes(s)) return { label: 'Frustrated', hot: false };
+  return { label: 'In Progress', hot: false };
 };
 
 export default function AICalling() {
   const qc = useQueryClient();
   const [filters, setFilters] = useState({});
-  const [selectedLog, setSelectedLog] = useState(null);
   const [drawer, setDrawer] = useState(null);
   const [busy, setBusy] = useState('');
+  const [now, setNow] = useState(Date.now());
 
   const { data, isLoading } = useQuery({
     queryKey: ['aiCallingDashboard', filters],
     queryFn: () => base44.functions.invoke('getAICallingDashboard', filters),
-    refetchInterval: 30000,
+    refetchInterval: (query) => {
+      const d = query?.state?.data;
+      const live = d?.live_calls || d?.data?.live_calls || [];
+      return live.length ? 5000 : 30000;
+    },
   });
-  const dashboard = data?.data || data || { summary: {}, queue: [] };
+  const dashboard = data?.data || data || { summary: {}, queue: [], live_calls: [] };
+  const live = dashboard.live_calls || [];
+
+  // Tick the live elapsed timers every second while calls are in progress.
+  useEffect(() => {
+    if (!live.length) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [live.length]);
 
   const REASON_LABELS = {
     already_calling: 'A call is already in progress for this lead',
@@ -58,91 +104,208 @@ export default function AICalling() {
     finally { setBusy(''); }
   };
 
-  const SummaryCard = ({ icon: Icon, label, value }) => (
-    <Card className="p-3.5">
-      <div className="flex items-center gap-2 text-muted-foreground"><Icon className="w-3.5 h-3.5" /><span className="text-xs">{label}</span></div>
-      <p className="text-2xl font-bold mt-1">{value}</p>
-    </Card>
-  );
-
   const s = dashboard.summary || {};
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center gap-3">
-        <div className="p-2.5 rounded-xl bg-primary/10"><PhoneCall className="w-5 h-5 text-primary" /></div>
-        <div>
-          <h1 className="text-2xl font-bold">AI Lead Calling</h1>
-          <p className="text-sm text-muted-foreground">Vapi-powered lead qualification & routing</p>
+    <div className="space-y-0">
+      {/* Hero */}
+      <section className="relative overflow-hidden rounded-[26px] p-[30px_34px_32px] bg-[#101d56] text-white shadow-[0_20px_45px_rgba(23,31,92,0.18)] animate-[rise_0.7s_cubic-bezier(0.2,0.8,0.2,1)_both]">
+        <div
+          className="absolute inset-0"
+          style={{ background: `linear-gradient(90deg,rgba(8,19,66,0.94) 0%,rgba(19,25,100,0.77) 48%,rgba(24,26,105,0.36) 100%), url('${HERO_IMG}') center/cover` }}
+        />
+        <div className="relative">
+          <div className="flex items-center gap-2.5 mb-5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#ffac8f]">
+            <span className="w-2 h-2 rounded-full bg-[#ff765f] shadow-[0_0_0_6px_rgba(255,118,95,0.16)] animate-livedot" />
+            AI Lead Calling
+          </div>
+          <h1 className="m-0 text-[30px] leading-[1.08] tracking-[-0.04em] font-extrabold">AI Lead Calling</h1>
+          <p className="mt-2.5 text-[14px] text-[#cbd3ff]">Vapi-powered lead qualification & routing</p>
         </div>
-      </div>
+      </section>
 
-      {/* Summary cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
-        <SummaryCard icon={Clock} label="Waiting to Call" value={s.waiting_to_call || 0} />
-        <SummaryCard icon={PhoneCall} label="In Progress" value={s.in_progress || 0} />
-        <SummaryCard icon={Phone} label="Calls Today" value={s.calls_today || 0} />
-        <SummaryCard icon={CheckCircle2} label="Answered" value={s.answered || 0} />
-        <SummaryCard icon={TrendingUp} label="Qualified" value={s.qualified || 0} />
-        <SummaryCard icon={Calendar} label="Appointments" value={s.appointments_booked || 0} />
-        <SummaryCard icon={ListChecks} label="Callbacks" value={s.callbacks_required || 0} />
-        <SummaryCard icon={XCircle} label="Failed" value={s.failed_calls || 0} />
-        <SummaryCard icon={Ban} label="Do Not Call" value={s.do_not_call || 0} />
-        <SummaryCard icon={TrendingUp} label="Qual. Rate" value={`${s.qualification_rate || 0}%`} />
-        <SummaryCard icon={Calendar} label="Booking Rate" value={`${s.booking_rate || 0}%`} />
-        <SummaryCard icon={Clock} label="Avg Duration" value={`${Math.round((s.average_call_duration || 0) / 60)}m`} />
-      </div>
+      {/* In Progress / live monitoring */}
+      <section className="mt-[25px]">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="m-0 text-[17px] tracking-[-0.02em] font-semibold">In Progress</h2>
+          <span className="text-[12px] text-[#687394]">{s.calls_today || 0} calls today</span>
+        </div>
+
+        {live.length === 0 ? (
+          <div className="rounded-[18px] border border-[#e0e5f4] bg-[#f8f9ff] px-5 py-10 text-center text-[13px] text-[#7a84a2]">
+            No calls in progress right now.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            {live.map((c, i) => {
+              const sent = sentimentChip(c.customer_sentiment);
+              const elapsed = c.start_time ? (now - new Date(c.start_time).getTime()) / 1000 : null;
+              return (
+                <article
+                  key={c.id}
+                  className="relative overflow-hidden min-h-[224px] p-[18px] border border-[rgba(113,130,220,0.35)] rounded-[18px] text-white shadow-[0_12px_25px_rgba(27,35,106,0.14)] animate-[rise_0.7s_cubic-bezier(0.2,0.8,0.2,1)_both]"
+                  style={{ background: 'linear-gradient(145deg,rgba(38,47,132,0.98),rgba(19,27,83,0.98))', animationDelay: `${i * 0.08}s` }}
+                >
+                  <span
+                    className="pointer-events-none absolute w-[150px] h-[150px] -right-[58px] -bottom-[72px] rounded-full border border-[rgba(130,148,255,0.32)]"
+                    style={{ boxShadow: '0 0 0 18px rgba(130,148,255,0.06),0 0 0 38px rgba(130,148,255,0.04)' }}
+                  />
+                  <div className="relative">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 text-[14px] font-bold">
+                        <span className="grid place-items-center w-[30px] h-[30px] rounded-[10px] bg-[#ff765f] text-white text-[12px]">{initials(c.customer_name)}</span>
+                        {c.customer_name || 'Unknown caller'}
+                      </div>
+                      <span className="tabular-nums text-[#ffb19c] text-[13px] font-bold">{elapsed == null ? '—' : fmtElapsed(elapsed)}</span>
+                    </div>
+
+                    <div className="flex gap-[7px] my-[15px_0_12px]">
+                      <span className={`px-2 py-[5px] rounded-full text-[10px] ${sent.hot ? 'bg-[rgba(255,118,95,0.18)] text-[#ffc0ae]' : 'bg-white/10 text-[#e1e5ff]'}`}>{sent.label}</span>
+                      <span className="px-2 py-[5px] rounded-full bg-white/10 text-[#e1e5ff] text-[10px]">In Progress</span>
+                    </div>
+
+                    <div className="min-h-[57px] px-[11px] py-[10px] border-l-2 border-[#ff765f] bg-[rgba(8,14,55,0.28)] text-[#c8d0fa] text-[11px] leading-[1.55]">
+                      {(c.transcript_lines || []).length === 0 ? (
+                        <div>Connecting…</div>
+                      ) : (
+                        c.transcript_lines.map((line, idx) => (
+                          <div key={idx} className={idx > 0 ? 'mt-[3px] text-white' : ''}>&ldquo;{line.replace(/^["']|["']$/g, '')}&rdquo;</div>
+                        ))
+                      )}
+                    </div>
+
+                    <div className="mt-3 text-[#9da9e4] text-[11px]">Consultant: {c.consultant_name || '—'}</div>
+
+                    <div className="flex gap-[7px] mt-[14px]">
+                      {c.recording_url ? (
+                        <a
+                          href={c.recording_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="border border-[#ff765f] bg-[#ff765f] px-2.5 py-[7px] rounded-[8px] text-white text-[10px] font-semibold cursor-pointer transition-all hover:bg-white hover:text-[#182263] hover:shadow-[0_5px_14px_rgba(0,0,0,0.18)] active:bg-[#ffc0ae] active:text-[#182263]"
+                        >
+                          <Headphones className="w-3 h-3 inline mr-1" />Listen-in
+                        </a>
+                      ) : (
+                        <span
+                          className="border border-white/20 bg-white/10 px-2.5 py-[7px] rounded-[8px] text-white/50 text-[10px] font-semibold cursor-not-allowed"
+                          title="Recording becomes available after the call ends"
+                        >
+                          <Headphones className="w-3 h-3 inline mr-1" />Listen-in
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        disabled={!c.queue_id || busy === 'Send to voicemail'}
+                        onClick={() => act('cancelQueuedLeadCall', { queue_id: c.queue_id, reason: 'voicemail' }, 'Send to voicemail')}
+                        className="border border-white/20 bg-white/10 px-2.5 py-[7px] rounded-[8px] text-white text-[10px] font-semibold cursor-pointer transition-all hover:bg-white hover:text-[#182263] hover:shadow-[0_5px_14px_rgba(0,0,0,0.18)] active:bg-[#ffc0ae] active:text-[#182263] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white/10 disabled:hover:text-white"
+                      >
+                        <Voicemail className="w-3 h-3 inline mr-1" />Send to voicemail
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!c.queue_id || busy === 'Hang up'}
+                        onClick={() => act('cancelQueuedLeadCall', { queue_id: c.queue_id }, 'Hang up')}
+                        className="border border-white/20 bg-white/10 px-2.5 py-[7px] rounded-[8px] text-white text-[10px] font-semibold cursor-pointer transition-all hover:bg-white hover:text-[#182263] hover:shadow-[0_5px_14px_rgba(0,0,0,0.18)] active:bg-[#ffc0ae] active:text-[#182263] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white/10 disabled:hover:text-white"
+                      >
+                        <PhoneOff className="w-3 h-3 inline mr-1" />Hang up
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Summary */}
+      <section className="mt-[25px]">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="m-0 text-[17px] tracking-[-0.02em] font-semibold">Summary</h2>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-2.5">
+          {METRICS.map((m, i) => (
+            <div
+              key={m.key}
+              className="min-h-[86px] p-[13px_14px] border border-[#e0e5f4] rounded-[14px] bg-white shadow-[0_7px_20px_rgba(46,59,123,0.07)] animate-[rise_0.6s_ease_both]"
+              style={{ animationDelay: i >= 6 ? '0.08s' : '0s' }}
+            >
+              <div className="flex items-center gap-2 text-[#727d9d] text-[11px] leading-[1.2]">
+                <m.Icon className="w-3.5 h-3.5" /> {m.label}
+              </div>
+              <div className="mt-2 text-[#17235e] text-[23px] font-extrabold tracking-[-0.04em]">
+                {m.fmt ? m.fmt(s[m.key]) : `${s[m.key] || 0}${m.suffix || ''}`}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
 
       {/* Filters */}
-      <Card className="p-3 grid grid-cols-2 md:grid-cols-4 gap-2">
-        <Input placeholder="Store #" value={filters.store_number || ''} onChange={(e) => setFilters((f) => ({ ...f, store_number: e.target.value }))} />
-        <Input placeholder="Region" value={filters.region || ''} onChange={(e) => setFilters((f) => ({ ...f, region: e.target.value }))} />
-        <Input placeholder="Consultant email" value={filters.consultant_email || ''} onChange={(e) => setFilters((f) => ({ ...f, consultant_email: e.target.value }))} />
-        <Input placeholder="Lead type" value={filters.renovation_type || ''} onChange={(e) => setFilters((f) => ({ ...f, renovation_type: e.target.value }))} />
-      </Card>
-
-      {/* Queue table */}
-      <Card className="overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-xs text-muted-foreground">
-              <tr>
-                {['Lead', 'Phone', 'Store', 'Type', 'Consultant', 'Priority', 'Scheduled', 'Attempts', 'Status', 'Last Outcome', 'Actions'].map((h) => (
-                  <th key={h} className="text-left font-medium px-3 py-2 whitespace-nowrap">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {(dashboard.queue || []).map((q) => (
-                <tr key={q.id} className="hover:bg-muted/30">
-                  <td className="px-3 py-2 font-medium">{q.customer_name}</td>
-                  <td className="px-3 py-2 text-muted-foreground">{q.phone}</td>
-                  <td className="px-3 py-2">{q.store_number || '—'}</td>
-                  <td className="px-3 py-2">{q.renovation_type || '—'}</td>
-                  <td className="px-3 py-2">{q.assigned_to_name || '—'}</td>
-                  <td className="px-3 py-2"><Badge variant="outline" className="text-xs">{q.priority}</Badge></td>
-                  <td className="px-3 py-2 text-xs">{q.scheduled_call_at ? format(new Date(q.scheduled_call_at), 'MMM d HH:mm') : '—'}</td>
-                  <td className="px-3 py-2">{q.attempts}/{q.max_attempts}</td>
-                  <td className="px-3 py-2"><Badge className={`text-xs ${STATUS_BADGE[q.status] || ''}`}>{q.status}</Badge></td>
-                  <td className="px-3 py-2 text-xs">{q.last_outcome || '—'}</td>
-                  <td className="px-3 py-2">
-                    <div className="flex gap-1">
-                      <Button size="sm" variant="ghost" className="h-7 px-2" disabled={busy === 'Call Now'} onClick={() => act('startLeadQualificationCall', { queue_id: q.id, source: 'manual_call_now' }, 'Call Now')} title="Call Now"><PhoneCall className="w-3.5 h-3.5" /></Button>
-                      <Button size="sm" variant="ghost" className="h-7 px-2" disabled={busy === 'Retry'} onClick={() => act('retryFailedLeadCall', { queue_id: q.id, force: true }, 'Retry')} title="Retry (override eligibility)"><RefreshCw className="w-3.5 h-3.5" /></Button>
-                      <Button size="sm" variant="ghost" className="h-7 px-2" disabled={busy === 'Cancel'} onClick={() => act('cancelQueuedLeadCall', { queue_id: q.id }, 'Cancel')} title="Cancel"><X className="w-3.5 h-3.5" /></Button>
-                      <Button size="sm" variant="ghost" className="h-7 px-2" disabled={busy === 'DNC'} onClick={() => act('cancelQueuedLeadCall', { queue_id: q.id, reason: 'do_not_call' }, 'DNC')} title="Mark Do Not Call"><Ban className="w-3.5 h-3.5" /></Button>
-                      {q.last_call_id && <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => setDrawer(q.last_call_id)} title="View Details"><FileText className="w-3.5 h-3.5" /></Button>}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-              {!isLoading && (dashboard.queue || []).length === 0 && (
-                <tr><td colSpan={11} className="px-3 py-8 text-center text-muted-foreground">No calls in queue</td></tr>
-              )}
-            </tbody>
-          </table>
+      <section className="mt-[25px]">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 p-[13px] border border-[#e0e5f4] rounded-[14px] bg-[#f8f9ff]">
+          <Input placeholder="Store #" value={filters.store_number || ''} onChange={(e) => setFilters((f) => ({ ...f, store_number: e.target.value }))} className="border-[#dbe1f0] rounded-[9px] focus-visible:border-[#6259d9] focus-visible:ring-[#6259d9]/20" />
+          <Input placeholder="Region" value={filters.region || ''} onChange={(e) => setFilters((f) => ({ ...f, region: e.target.value }))} className="border-[#dbe1f0] rounded-[9px] focus-visible:border-[#6259d9] focus-visible:ring-[#6259d9]/20" />
+          <Input placeholder="Consultant email" value={filters.consultant_email || ''} onChange={(e) => setFilters((f) => ({ ...f, consultant_email: e.target.value }))} className="border-[#dbe1f0] rounded-[9px] focus-visible:border-[#6259d9] focus-visible:ring-[#6259d9]/20" />
+          <Input placeholder="Lead type" value={filters.renovation_type || ''} onChange={(e) => setFilters((f) => ({ ...f, renovation_type: e.target.value }))} className="border-[#dbe1f0] rounded-[9px] focus-visible:border-[#6259d9] focus-visible:ring-[#6259d9]/20" />
         </div>
-      </Card>
+      </section>
+
+      {/* Queue */}
+      <section className="mt-[25px]">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="m-0 text-[17px] tracking-[-0.02em] font-semibold">Queue</h2>
+          <span className="text-[12px] text-[#687394]">{s.waiting_to_call || 0} waiting to call</span>
+        </div>
+        <div className="overflow-hidden border border-[#dfe4f2] rounded-[16px] bg-white shadow-[0_10px_28px_rgba(46,59,123,0.08)]">
+          <div className="overflow-x-auto">
+            <table className="w-full text-[11px] border-collapse">
+              <thead>
+                <tr className="bg-[#f2f4fb] text-[#707b9a] text-left text-[10px] font-bold whitespace-nowrap">
+                  {['Lead', 'Phone', 'Store', 'Type', 'Consultant', 'Priority', 'Scheduled', 'Attempts', 'Status', 'Last Outcome', 'Actions'].map((h) => (
+                    <th key={h} className="px-2.5 py-3 font-bold">{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#edf0f7]">
+                {(dashboard.queue || []).map((q) => (
+                  <tr key={q.id} className="transition-colors hover:bg-[#f7f8ff]">
+                    <td className="px-2.5 py-3 font-bold text-[#17235e] whitespace-nowrap">{q.customer_name}</td>
+                    <td className="px-2.5 py-3 text-[#7c86a2] whitespace-nowrap">{q.phone}</td>
+                    <td className="px-2.5 py-3 whitespace-nowrap">{q.store_number || '—'}</td>
+                    <td className="px-2.5 py-3 whitespace-nowrap">{q.renovation_type || '—'}</td>
+                    <td className="px-2.5 py-3 whitespace-nowrap">{q.assigned_to_name || '—'}</td>
+                    <td className="px-2.5 py-3 whitespace-nowrap">
+                      <span className="inline-flex px-[7px] py-1 rounded-full bg-[#eef0ff] text-[#4f48a9] text-[10px] font-bold">{q.priority}</span>
+                    </td>
+                    <td className="px-2.5 py-3 text-[11px] whitespace-nowrap">{q.scheduled_call_at ? format(new Date(q.scheduled_call_at), 'MMM d HH:mm') : '—'}</td>
+                    <td className="px-2.5 py-3 whitespace-nowrap">{q.attempts}/{q.max_attempts}</td>
+                    <td className="px-2.5 py-3 whitespace-nowrap">
+                      <span className={`inline-flex px-[7px] py-1 rounded-full text-[10px] font-bold ${STATUS_BADGE[q.status] || 'bg-[#eef0ff] text-[#4f48a9]'}`}>{q.status}</span>
+                    </td>
+                    <td className="px-2.5 py-3 text-[11px] text-[#7c86a2] whitespace-nowrap">{q.last_outcome || '—'}</td>
+                    <td className="px-2.5 py-3">
+                      <div className="flex gap-1">
+                        <button type="button" disabled={busy === 'Call Now'} onClick={() => act('startLeadQualificationCall', { queue_id: q.id, source: 'manual_call_now' }, 'Call Now')} title="Call Now" className="grid place-items-center w-[27px] h-[27px] border border-[#e0e5f3] rounded-[7px] bg-white text-[#4d5b91] cursor-pointer transition-all hover:bg-[#6259d9] hover:text-white hover:shadow-[0_4px_10px_rgba(98,89,217,0.22)] active:bg-[#ff765f] active:text-white disabled:opacity-40"><PhoneCall className="w-3.5 h-3.5" /></button>
+                        <button type="button" disabled={busy === 'Retry'} onClick={() => act('retryFailedLeadCall', { queue_id: q.id, force: true }, 'Retry')} title="Retry (override eligibility)" className="grid place-items-center w-[27px] h-[27px] border border-[#e0e5f3] rounded-[7px] bg-white text-[#4d5b91] cursor-pointer transition-all hover:bg-[#6259d9] hover:text-white hover:shadow-[0_4px_10px_rgba(98,89,217,0.22)] active:bg-[#ff765f] active:text-white disabled:opacity-40"><RefreshCw className="w-3.5 h-3.5" /></button>
+                        <button type="button" disabled={busy === 'Cancel'} onClick={() => act('cancelQueuedLeadCall', { queue_id: q.id }, 'Cancel')} title="Cancel" className="grid place-items-center w-[27px] h-[27px] border border-[#e0e5f3] rounded-[7px] bg-white text-[#4d5b91] cursor-pointer transition-all hover:bg-[#6259d9] hover:text-white hover:shadow-[0_4px_10px_rgba(98,89,217,0.22)] active:bg-[#ff765f] active:text-white disabled:opacity-40"><X className="w-3.5 h-3.5" /></button>
+                        <button type="button" disabled={busy === 'DNC'} onClick={() => act('cancelQueuedLeadCall', { queue_id: q.id, reason: 'do_not_call' }, 'DNC')} title="Mark Do Not Call" className="grid place-items-center w-[27px] h-[27px] border border-[#e0e5f3] rounded-[7px] bg-white text-[#4d5b91] cursor-pointer transition-all hover:bg-[#6259d9] hover:text-white hover:shadow-[0_4px_10px_rgba(98,89,217,0.22)] active:bg-[#ff765f] active:text-white disabled:opacity-40"><Ban className="w-3.5 h-3.5" /></button>
+                        {q.last_call_id && (
+                          <button type="button" onClick={() => setDrawer(q.last_call_id)} title="View Details" className="grid place-items-center w-[27px] h-[27px] border border-[#e0e5f3] rounded-[7px] bg-white text-[#4d5b91] cursor-pointer transition-all hover:bg-[#6259d9] hover:text-white hover:shadow-[0_4px_10px_rgba(98,89,217,0.22)] active:bg-[#ff765f] active:text-white"><FileText className="w-3.5 h-3.5" /></button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                {!isLoading && (dashboard.queue || []).length === 0 && (
+                  <tr><td colSpan={11} className="px-2.5 py-8 text-center text-[#7c86a2]">No calls in queue</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
 
       {/* Call details drawer */}
       {drawer && <CallDetailsDrawer callLogId={drawer} onClose={() => setDrawer(null)} />}
@@ -155,63 +318,78 @@ function CallDetailsDrawer({ callLogId, onClose }) {
   useEffect(() => {
     base44.functions.invoke('getAICallDetails', { call_log_id: callLogId }).then((r) => setData(r?.data || r));
   }, [callLogId]);
-  if (!data) return <div className="fixed inset-0 right-0 bg-black/30 flex items-center justify-center"><Loader2 className="w-6 h-6 animate-spin" /></div>;
+  if (!data) {
+    return (
+      <div className="fixed inset-0 z-50 flex justify-end" onClick={onClose}>
+        <div className="absolute inset-0 bg-black/40" />
+        <div className="relative w-full max-w-xl bg-background h-full flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
+          <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+        </div>
+      </div>
+    );
+  }
   const log = data.log || {};
   return (
     <div className="fixed inset-0 z-50 flex justify-end" onClick={onClose}>
       <div className="absolute inset-0 bg-black/40" />
-      <div className="relative w-full max-w-xl bg-background h-full overflow-y-auto shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className="sticky top-0 bg-background border-b px-5 py-3 flex items-center justify-between">
-          <h3 className="font-semibold">Call Details</h3>
-          <Button size="icon" variant="ghost" onClick={onClose}><X className="w-4 h-4" /></Button>
+      <div
+        className="relative w-full max-w-xl bg-[linear-gradient(135deg,#f8f7ff,#fff)] h-full overflow-y-auto shadow-2xl border-l border-[#dddff5]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="sticky top-0 bg-[linear-gradient(135deg,#f8f7ff,#fff)] border-b border-[#e5e6f2] px-5 py-3.5 flex items-center justify-between">
+          <h3 className="m-0 text-[17px] font-semibold">Call Details</h3>
+          <button type="button" onClick={onClose} className="border-0 bg-[#eef0fa] text-[#444f82] rounded-[8px] w-[30px] h-[30px] cursor-pointer transition-all hover:bg-[#6259d9] hover:text-white">
+            <X className="w-4 h-4 mx-auto" />
+          </button>
         </div>
-        <div className="p-5 space-y-4">
-          <div className="grid grid-cols-2 gap-3 text-sm">
-            <div><span className="text-muted-foreground">Customer:</span> {data.lead?.customer_name}</div>
-            <div><span className="text-muted-foreground">Outcome:</span> <Badge>{log.qualification_outcome}</Badge></div>
-            <div><span className="text-muted-foreground">Score:</span> {log.qualification_score}/100</div>
-            <div><span className="text-muted-foreground">Duration:</span> {Math.round((log.duration_seconds || 0) / 60)}m</div>
-            <div><span className="text-muted-foreground">Consultant:</span> {log.consultant_name}</div>
-            <div><span className="text-muted-foreground">Attempt:</span> {log.attempt_number}</div>
+        <div className="p-5">
+          <div className="grid grid-cols-3 gap-3 text-[12px]">
+            <div><span className="block mb-1 text-[10px] text-[#7a84a2]">Customer:</span> {data.lead?.customer_name || '—'}</div>
+            <div><span className="block mb-1 text-[10px] text-[#7a84a2]">Outcome:</span> <span className="inline-flex px-[7px] py-1 rounded-full bg-[#eef0ff] text-[#4f48a9] text-[10px] font-bold">{log.qualification_outcome || '—'}</span></div>
+            <div><span className="block mb-1 text-[10px] text-[#7a84a2]">Score:</span> {log.qualification_score || 0}/100</div>
+            <div><span className="block mb-1 text-[10px] text-[#7a84a2]">Duration:</span> {Math.round((log.duration_seconds || 0) / 60)}m</div>
+            <div><span className="block mb-1 text-[10px] text-[#7a84a2]">Consultant:</span> {log.consultant_name || '—'}</div>
+            <div><span className="block mb-1 text-[10px] text-[#7a84a2]">Attempt:</span> {log.attempt_number || '—'}</div>
           </div>
+
           {log.summary && (
-            <div>
-              <p className="text-xs font-semibold mb-1">Summary</p>
-              <p className="text-sm text-muted-foreground">{log.summary}</p>
+            <div className="mt-[18px]">
+              <h4 className="m-0 mb-[7px] text-[11px] font-semibold">Summary</h4>
+              <p className="m-0 text-[#687394] text-[12px] leading-[1.55]">{log.summary}</p>
             </div>
           )}
           {log.score_explanation && (
-            <div>
-              <p className="text-xs font-semibold mb-1">Score breakdown</p>
-              <pre className="text-xs whitespace-pre-wrap text-muted-foreground bg-muted/40 p-3 rounded-md">{log.score_explanation}</pre>
+            <div className="mt-[18px]">
+              <h4 className="m-0 mb-[7px] text-[11px] font-semibold">Score breakdown</h4>
+              <pre className="m-0 text-[#687394] text-[12px] leading-[1.55] bg-[#f0f1fa] rounded-[9px] p-[11px] whitespace-pre-wrap">{log.score_explanation}</pre>
             </div>
           )}
           {log.structured_answers && Object.keys(log.structured_answers).length > 0 && (
-            <div>
-              <p className="text-xs font-semibold mb-1">Structured answers</p>
-              <div className="space-y-1.5">
+            <div className="mt-[18px]">
+              <h4 className="m-0 mb-[7px] text-[11px] font-semibold">Structured answers</h4>
+              <div className="space-y-1.5 text-[12px] text-[#687394]">
                 {Object.entries(log.structured_answers).map(([k, v]) => (
-                  <div key={k} className="text-sm"><span className="font-medium">{k}:</span> <span className="text-muted-foreground">{String(v)}</span></div>
+                  <div key={k}><b className="text-[#17235e]">{k}:</b> {String(v)}</div>
                 ))}
               </div>
             </div>
           )}
           {data.can_view_recording && log.recording_url && (
-            <div>
-              <p className="text-xs font-semibold mb-1 flex items-center gap-1"><Mic className="w-3.5 h-3.5" /> Recording</p>
+            <div className="mt-[18px]">
+              <h4 className="m-0 mb-[7px] text-[11px] font-semibold flex items-center gap-1.5"><Mic className="w-3.5 h-3.5" /> Recording</h4>
               <audio controls src={log.recording_url} className="w-full" />
             </div>
           )}
           {data.can_view_recording && log.transcript_text && (
-            <div>
-              <p className="text-xs font-semibold mb-1">Transcript</p>
-              <pre className="text-xs whitespace-pre-wrap text-muted-foreground bg-muted/40 p-3 rounded-md max-h-72 overflow-y-auto">{log.transcript_text}</pre>
+            <div className="mt-[18px]">
+              <h4 className="m-0 mb-[7px] text-[11px] font-semibold">Transcript</h4>
+              <pre className="m-0 text-[#687394] text-[12px] leading-[1.55] bg-[#f0f1fa] rounded-[9px] p-[11px] whitespace-pre-wrap max-h-72 overflow-y-auto">{log.transcript_text}</pre>
             </div>
           )}
           {data.assignments?.length > 0 && (
-            <div>
-              <p className="text-xs font-semibold mb-1">Assignment</p>
-              <p className="text-sm">{data.assignments[0].consultant_name} — {data.assignments[0].assignment_reason}</p>
+            <div className="mt-[18px]">
+              <h4 className="m-0 mb-[7px] text-[11px] font-semibold">Assignment</h4>
+              <p className="m-0 text-[12px] text-[#303b6a]">{data.assignments[0].consultant_name} — {data.assignments[0].assignment_reason}</p>
             </div>
           )}
         </div>

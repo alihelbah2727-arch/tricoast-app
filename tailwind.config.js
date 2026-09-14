@@ -90,11 +90,33 @@ module.exports = {
   				to: {
   					height: '0'
   				}
+  			},
+  			rise: {
+  				from: {
+  					opacity: '0',
+  					transform: 'translateY(14px)'
+  				},
+  				to: {
+  					opacity: '1',
+  					transform: 'translateY(0)'
+  				}
+  			},
+  			livedot: {
+  				'0%,100%': {
+  					opacity: '1',
+  					transform: 'scale(1)'
+  				},
+  				'50%': {
+  					opacity: '0.48',
+  					transform: 'scale(0.72)'
+  				}
   			}
   		},
   		animation: {
   			'accordion-down': 'accordion-down 0.2s ease-out',
-  			'accordion-up': 'accordion-up 0.2s ease-out'
+  			'accordion-up': 'accordion-up 0.2s ease-out',
+  			rise: 'rise 0.7s cubic-bezier(0.2,0.8,0.2,1) both',
+  			livedot: 'livedot 1.7s ease-in-out infinite'
   		}
   	}
   },
