@@ -27,6 +27,7 @@ import LeadActivityLog from '@/components/leads/LeadActivityLog';
 import NoOpportunityReasonDialog from '@/components/leads/NoOpportunityReasonDialog';
 import SiteVisitTimeWindowDialog, { formatSiteVisitWindow } from '@/components/quote/SiteVisitTimeWindowDialog';
 import AICallActions from '@/components/leads/AICallActions';
+import AICallHistory from '@/components/leads/AICallHistory';
 
 const STATUS_COLORS = {
   New: 'bg-blue-50 text-blue-700',
@@ -737,6 +738,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
           {[
             { key: 'overview', label: 'Lead Overview', icon: <FileText className="w-3.5 h-3.5" /> },
             { key: 'edit', label: 'Edit Info', icon: <Pencil className="w-3.5 h-3.5" /> },
+            { key: 'ai_calls', label: 'AI Calls', icon: <PhoneCall className="w-3.5 h-3.5" /> },
             { key: 'activity', label: 'Activity Log', icon: <Clock className="w-3.5 h-3.5" /> },
             { key: 'customer', label: 'Customer', icon: <User className="w-3.5 h-3.5" /> },
             { key: 'email', label: 'Send Email', icon: <Mail className="w-3.5 h-3.5" /> },
@@ -937,6 +939,11 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                 </Button>
               </div>
             </div>
+          )}
+
+          {/* AI Call History */}
+          {activeTab === 'ai_calls' && (
+            <AICallHistory lead={lead} allLeads={allLeads} open={open} />
           )}
 
           {/* Activity Log */}
