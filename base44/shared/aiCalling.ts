@@ -67,13 +67,21 @@ export function withinCallingHours(settings: any, region?: string | null, nowIso
 }
 
 /** Returns true if the lead is eligible to be enqueued / called. */
-export function isLeadEligible(lead: any, settings: any, nowIso?: string): { eligible: boolean; reason?: string } {
+export function isLeadEligible(
+  lead: any,
+  settings: any,
+  nowIso?: string,
+  opts?: { skipCallingHours?: boolean },
+): { eligible: boolean; reason?: string } {
   if (!lead) return { eligible: false, reason: "Lead not found" };
   if (!lead.phone) return { eligible: false, reason: "No phone number" };
   if (lead.ai_do_not_call) return { eligible: false, reason: "Lead marked Do Not Call" };
   if (!ELIGIBLE_STATUSES.includes(lead.status)) return { eligible: false, reason: `Status ${lead.status} not eligible` };
   if (lead.ai_qualified_at) return { eligible: false, reason: "Lead already qualified" };
-  if (!withinCallingHours(settings, lead.region, nowIso)) return { eligible: false, reason: "Outside calling hours" };
+  // Automatic enqueues skip the calling-hours gate so leads created outside
+  // the window are deferred (queued) rather than dropped; the scheduled
+  // processor re-checks hours before placing the actual call.
+  if (!opts?.skipCallingHours && !withinCallingHours(settings, lead.region, nowIso)) return { eligible: false, reason: "Outside calling hours" };
   return { eligible: true };
 }
 

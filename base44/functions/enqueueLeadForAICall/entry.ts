@@ -31,7 +31,14 @@ Deno.serve(async (req) => {
       return Response.json({ ok: false, reason: 'do_not_call' }, { status: 200 });
     }
     // Manual admin actions (force) bypass the status/qualified/calling-hours gates.
-    const eligibility = isLeadEligible(lead, settings);
+    // Automatic enqueues skip the calling-hours gate so after-hours leads are
+    // deferred (queued) for the processor to pick up next calling window.
+    const eligibility = isLeadEligible(
+      lead,
+      settings,
+      undefined,
+      source === "automatic" ? { skipCallingHours: true } : undefined,
+    );
     if (!eligibility.eligible && !force) {
       return Response.json({ ok: false, reason: eligibility.reason }, { status: 200 });
     }
