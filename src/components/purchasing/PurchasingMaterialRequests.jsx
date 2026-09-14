@@ -50,15 +50,12 @@ export default function PurchasingMaterialRequests() {
   const updateStatus = async (req, status) => {
     setUpdatingId(req.id);
     try {
-      await base44.entities.MaterialRequest.update(req.id, {
-        status,
-        fulfilled_by_email: status === 'fulfilled' ? undefined : null,
-        fulfilled_at: status === 'fulfilled' ? new Date().toISOString() : null,
-      });
-      toast.success(status === 'fulfilled' ? 'Marked as fulfilled' : 'Request cancelled');
+      await base44.functions.invoke('updateMaterialRequestStatus', { request_id: req.id, status });
+      toast.success(status === 'fulfilled' ? 'Marked as fulfilled — PM notified' : 'Request cancelled — PM notified');
       queryClient.invalidateQueries({ queryKey: ['purchasing-material-requests'] });
     } catch (e) {
-      toast.error(e?.response?.data?.error || 'Failed to update request');
+      const msg = e?.response?.data?.error || e?.message || 'Failed to update request';
+      toast.error(msg);
     } finally {
       setUpdatingId(null);
     }
