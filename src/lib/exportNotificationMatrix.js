@@ -21,74 +21,105 @@ export async function exportNotificationMatrixPdf(rules, roles, categories) {
     hr: 'HR',
   };
 
+  // Brand palette
+  const NAVY = [30, 42, 74];
+  const ORANGE = [230, 92, 40];
+  const GREEN = [22, 138, 74];
+  const SLATE = [100, 116, 139];
+  const INK = [51, 65, 85];
+  const LINE = [226, 232, 240];
+  const BAND = [248, 244, 240];      // warm tint for category bands
+  const ZEBRA = [250, 250, 252];     // alternating row tint
+  const DISABLED_BG = [244, 244, 246];
+
   const pdf = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'letter' });
   const pageW = pdf.internal.pageSize.getWidth();
   const pageH = pdf.internal.pageSize.getHeight();
-  const margin = 32;
-  const nameColW = 168;
-  const typeColW = 60;
+  const margin = 36;
+  const nameColW = 178;
+  const typeColW = 72;
   const roleCols = roles.length;
   const tableW = pageW - margin * 2;
   const roleColW = (tableW - nameColW - typeColW) / roleCols;
-  const rowH = 16;
-  const headerH = 46;
+  const rowH = 18;
+  const headerH = 52;
 
-  const channelLabel = (ch) => {
+  const channelMeta = (ch) => {
     const has = (arr, v) => Array.isArray(arr) && arr.includes(v);
     const e = has(ch, 'email');
     const a = has(ch, 'in_app');
-    if (e && a) return 'Email + In-App';
-    if (e) return 'Email';
-    if (a) return 'In-App';
-    return '—';
+    if (e && a) return { label: 'Email + In-App', bg: [33, 91, 166], fg: [255, 255, 255] };
+    if (e) return { label: 'Email', bg: [33, 91, 166], fg: [255, 255, 255] };
+    if (a) return { label: 'In-App', bg: [124, 58, 237], fg: [255, 255, 255] };
+    return { label: '—', bg: [229, 231, 235], fg: SLATE };
   };
 
-  // Title
+  // ---- Header block -------------------------------------------------------
+  // Accent bar
+  pdf.setFillColor(...ORANGE);
+  pdf.rect(0, 0, pageW, 4, 'F');
+
   pdf.setFont('helvetica', 'bold');
-  pdf.setFontSize(14);
-  pdf.setTextColor(30, 42, 74);
-  pdf.text('Notification Rules — Role Matrix', margin, margin + 4);
+  pdf.setFontSize(15);
+  pdf.setTextColor(...NAVY);
+  pdf.text('Notification Rules — Role Matrix', margin, margin);
+
   pdf.setFont('helvetica', 'normal');
-  pdf.setFontSize(9);
-  pdf.setTextColor(110, 110, 110);
-  pdf.text(`Generated ${new Date().toLocaleString()}`, margin, margin + 18);
+  pdf.setFontSize(8.5);
+  pdf.setTextColor(...SLATE);
+  pdf.text(`Generated ${new Date().toLocaleString()}`, margin, margin + 13);
 
-  // Total count badge (outlined)
+  // Count + active badges
   const total = rules.length;
-  const countLabel = `${total} notification${total === 1 ? '' : 's'}`;
-  pdf.setFont('helvetica', 'bold');
-  pdf.setFontSize(9);
-  const badgeW = pdf.getTextWidth(countLabel) + 16;
-  const badgeH = 16;
-  const badgeX = pageW - margin - badgeW;
-  const badgeY = margin + 8;
-  pdf.setDrawColor(30, 42, 74);
-  pdf.setLineWidth(1);
-  pdf.roundedRect(badgeX, badgeY, badgeW, badgeH, 3, 3, 'S');
-  pdf.setTextColor(30, 42, 74);
-  pdf.text(countLabel, badgeX + 8, badgeY + 11);
+  const active = rules.filter(r => r.enabled).length;
+  const drawBadge = (label, x, bg, fg) => {
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(8.5);
+    const w = pdf.getTextWidth(label) + 18;
+    pdf.setFillColor(...bg);
+    pdf.roundedRect(x, margin - 10, w, 18, 9, 9, 'F');
+    pdf.setTextColor(...fg);
+    pdf.text(label, x + 9, margin + 2);
+    return x + w + 8;
+  };
+  let bx = pageW - margin;
+  bx = drawBadge(`${active} active`, bx - (pdf.getTextWidth(`${active} active`) + 18), GREEN, [255, 255, 255]) - 8;
+  drawBadge(`${total} total`, bx - (pdf.getTextWidth(`${total} total`) + 18), NAVY, [255, 255, 255]);
 
-  const tableTop = margin + 30;
+  const tableTop = margin + 26;
 
-  // Column header (role names, rotated 45deg)
-  pdf.setFillColor(30, 42, 74);
-  pdf.rect(margin, tableTop, tableW, headerH, 'F');
+  // ---- Column header (role names) ----------------------------------------
+  pdf.setFillColor(...NAVY);
+  pdf.roundedRect(margin, tableTop, tableW, headerH, 6, 6, 'F');
   pdf.setTextColor(255, 255, 255);
   pdf.setFont('helvetica', 'bold');
-  pdf.setFontSize(8);
-  pdf.text('Notification', margin + 6, tableTop + 14);
-  pdf.text('Type', margin + nameColW + 6, tableTop + 14);
-  // Divider between name and type column
-  pdf.setDrawColor(255, 255, 255);
-  pdf.line(margin + nameColW, tableTop, margin + nameColW, tableTop + headerH);
+  pdf.setFontSize(8.5);
+  pdf.text('Notification', margin + 8, tableTop + 14);
+  pdf.text('Channel', margin + nameColW + 8, tableTop + 14);
+
+  // Subtle dividers in header
+  pdf.setDrawColor(255, 255, 255, 0.25);
+  pdf.setLineWidth(0.5);
+  pdf.line(margin + nameColW, tableTop + 4, margin + nameColW, tableTop + headerH - 4);
+  pdf.line(margin + nameColW + typeColW, tableTop + 4, margin + nameColW + typeColW, tableTop + headerH - 4);
+
   pdf.setFontSize(7);
   roles.forEach((r, i) => {
     const x = margin + nameColW + typeColW + i * roleColW + roleColW / 2;
     const lines = pdf.splitTextToSize(r.label, roleColW - 4);
-    pdf.text(lines, x, tableTop + 6, { align: 'center', baseline: 'top' });
+    pdf.text(lines, x, tableTop + 8, { align: 'center', baseline: 'top' });
+    if (i > 0) {
+      pdf.setDrawColor(255, 255, 255, 0.18);
+      pdf.line(
+        margin + nameColW + typeColW + i * roleColW,
+        tableTop + 6,
+        margin + nameColW + typeColW + i * roleColW,
+        tableTop + headerH - 6
+      );
+    }
   });
 
-  let y = tableTop + headerH;
+  let y = tableTop + headerH + 2;
   const colText = (txt, x, yPt, opts) => pdf.text(String(txt), x, yPt, opts);
 
   // Group rules by category in the given order
@@ -99,81 +130,176 @@ export async function exportNotificationMatrixPdf(rules, roles, categories) {
     if (cat && grouped[cat]) grouped[cat].push(rule);
   }
 
+  const ensureSpace = (need) => {
+    if (y + need > pageH - margin - 22) { pdf.addPage(); y = margin; }
+  };
+
   for (const cat of categories) {
     const catRules = grouped[cat.name] || [];
     if (catRules.length === 0) continue;
 
     // Category band
-    if (y + rowH > pageH - margin) { pdf.addPage(); y = margin; }
-    pdf.setFillColor(226, 232, 240);
-    pdf.rect(margin, y, tableW, rowH, 'F');
-    pdf.setTextColor(30, 42, 74);
+    ensureSpace(rowH + 2);
+    pdf.setFillColor(...BAND);
+    pdf.roundedRect(margin, y, tableW, rowH, 4, 4, 'F');
+    pdf.setFillColor(...ORANGE);
+    pdf.rect(margin, y, 3, rowH, 'F');
+    pdf.setTextColor(...NAVY);
     pdf.setFont('helvetica', 'bold');
     pdf.setFontSize(8);
-    colText(cat.name.toUpperCase(), margin + 6, y + 11);
-    y += rowH;
+    colText(cat.name.toUpperCase(), margin + 10, y + 12);
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(7);
+    pdf.setTextColor(...SLATE);
+    colText(`${catRules.length}`, pageW - margin - 8, y + 12, { align: 'right' });
+    y += rowH + 2;
 
+    let rowIdx = 0;
     for (const rule of catRules) {
-      if (y + rowH > pageH - margin) { pdf.addPage(); y = margin; }
-      const off = rule.enabled ? 0 : 0.45;
-      pdf.setFillColor(255, 255, 255);
-      pdf.rect(margin, y, tableW, rowH, 'F');
-      pdf.setDrawColor(235, 235, 235);
-      pdf.rect(margin, y, tableW, rowH, 'S');
+      ensureSpace(rowH);
+      const off = rule.enabled ? 0 : 0.55;
 
-      pdf.setTextColor(rule.enabled ? 30 : 150, rule.enabled ? 30 : 150, rule.enabled ? 74 : 150);
-      pdf.setFont('helvetica', 'normal');
-      pdf.setFontSize(7.5);
-      const label = rule.label.length > 42 ? rule.label.slice(0, 40) + '…' : rule.label;
-      colText(label, margin + 6, y + 11);
+      // Row background
+      if (!rule.enabled) {
+        pdf.setFillColor(...DISABLED_BG);
+        pdf.rect(margin, y, tableW, rowH, 'F');
+      } else if (rowIdx % 2 === 1) {
+        pdf.setFillColor(...ZEBRA);
+        pdf.rect(margin, y, tableW, rowH, 'F');
+      } else {
+        pdf.setFillColor(255, 255, 255);
+        pdf.rect(margin, y, tableW, rowH, 'F');
+      }
 
-      // Type (delivery channel)
-      const ch = channelLabel(rule.channels);
-      pdf.setFont('helvetica', 'normal');
-      pdf.setFontSize(7);
-      pdf.setTextColor(70, 70, 120);
-      colText(ch, margin + nameColW + 6, y + 11);
+      // Bottom border
+      pdf.setDrawColor(...LINE);
+      pdf.setLineWidth(0.5);
+      pdf.line(margin, y + rowH, margin + tableW, y + rowH);
+
+      // Notification name
+      pdf.setTextColor(rule.enabled ? INK[0] : 170, rule.enabled ? INK[1] : 170, rule.enabled ? INK[2] : 170);
+      pdf.setFont('helvetica', rule.enabled ? 'normal' : 'italic');
+      pdf.setFontSize(8);
+      const label = rule.label.length > 46 ? rule.label.slice(0, 44) + '…' : rule.label;
+      colText(label, margin + 8, y + 12);
 
       // Divider
-      pdf.setDrawColor(235, 235, 235);
-      pdf.line(margin + nameColW, y, margin + nameColW, y + rowH);
+      pdf.setDrawColor(...LINE);
+      pdf.line(margin + nameColW, y + 2, margin + nameColW, y + rowH - 2);
 
+      // Channel chip
+      const meta = channelMeta(rule.channels);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(6.5);
+      const chipW = pdf.getTextWidth(meta.label) + 10;
+      const chipX = margin + nameColW + 8;
+      const chipY = y + 4;
+      const chipH = 11;
+      if (rule.enabled) {
+        pdf.setFillColor(...meta.bg);
+      } else {
+        pdf.setFillColor(229, 231, 235);
+      }
+      pdf.roundedRect(chipX, chipY, Math.min(chipW, typeColW - 16), chipH, 5.5, 5.5, 'F');
+      pdf.setTextColor(rule.enabled ? meta.fg[0] : SLATE[0], rule.enabled ? meta.fg[1] : SLATE[1], rule.enabled ? meta.fg[2] : SLATE[2]);
+      colText(meta.label, chipX + 5, chipY + 8);
+
+      pdf.setDrawColor(...LINE);
+      pdf.line(margin + nameColW + typeColW, y + 2, margin + nameColW + typeColW, y + rowH - 2);
+
+      // Role checkmarks
       roles.forEach((r, i) => {
         const on = rule.enabled && (rule.enabled_roles || []).includes(r.value);
         const cx = margin + nameColW + typeColW + i * roleColW + roleColW / 2;
+        const cy = y + rowH / 2;
         if (on) {
-          pdf.setTextColor(22, 138, 74);
+          pdf.setFillColor(...GREEN);
+          pdf.circle(cx, cy, 4.2, 'F');
+          pdf.setTextColor(255, 255, 255);
           pdf.setFont('helvetica', 'bold');
-          pdf.setFontSize(9);
-          colText('✓', cx, y + 11, { align: 'center' });
+          pdf.setFontSize(7.5);
+          colText('✓', cx, cy + 2.4, { align: 'center' });
+        } else {
+          pdf.setDrawColor(...LINE);
+          pdf.setLineWidth(0.5);
+          pdf.circle(cx, cy, 2.6, 'S');
         }
       });
       y += rowH;
+      rowIdx++;
     }
-    y += 2;
+    y += 5;
   }
 
-  // Legend footer on last page
-  if (y + 24 > pageH - margin) { pdf.addPage(); y = margin; }
-  y += 6;
-  pdf.setDrawColor(200, 200, 200);
-  pdf.line(margin, y, pageW - margin, y);
-  y += 14;
-  pdf.setFont('helvetica', 'normal');
-  pdf.setFontSize(8);
-  pdf.setTextColor(110, 110, 110);
-  pdf.text('✓ = role receives this notification. Greyed rows are disabled.', margin, y);
-  // Role abbreviation legend
-  let lx = margin;
-  const legendEntries = roles.map(r => `${ROLE_ABBR[r.value] || r.label} = ${r.label}`);
-  pdf.setFontSize(7);
-  legendEntries.forEach((e, idx) => {
-    const seg = e + (idx < legendEntries.length - 1 ? '   ' : '');
-    const w = pdf.getTextWidth(seg);
-    if (lx + w > pageW - margin) { lx = margin; y += 11; }
-    pdf.text(seg, lx, y);
-    lx += w;
-  });
+  // ---- Footer / legend ----------------------------------------------------
+  const drawFooter = (footerY) => {
+    pdf.setDrawColor(...LINE);
+    pdf.setLineWidth(0.5);
+    pdf.line(margin, footerY, pageW - margin, footerY);
+
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(8);
+    pdf.setTextColor(...INK);
+    pdf.text('Legend', margin, footerY + 13);
+
+    // ✓ swatch
+    let lx = margin + 42;
+    pdf.setFillColor(...GREEN);
+    pdf.circle(lx + 3, footerY + 10, 4.2, 'F');
+    pdf.setTextColor(255, 255, 255);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(7.5);
+    pdf.text('✓', lx + 3, footerY + 12.4, { align: 'center' });
+    pdf.setTextColor(...INK);
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(8);
+    pdf.text('role receives this notification', lx + 12, footerY + 13);
+
+    // Empty swatch
+    lx = margin + 230;
+    pdf.setDrawColor(...LINE);
+    pdf.circle(lx + 3, footerY + 10, 2.6, 'S');
+    pdf.text('role not enabled', lx + 12, footerY + 13);
+
+    // Disabled note
+    lx = margin + 350;
+    pdf.setFillColor(...DISABLED_BG);
+    pdf.rect(lx, footerY + 5, 12, 10, 'F');
+    pdf.text('greyed row = notification disabled', lx + 18, footerY + 13);
+
+    // Role abbreviation legend (wrapped)
+    let rx = margin;
+    let ry = footerY + 30;
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(8);
+    pdf.setTextColor(...NAVY);
+    pdf.text('Roles:', margin, ry);
+    rx = margin + pdf.getTextWidth('Roles: ') + 4;
+    const legendEntries = roles.map(r => `${ROLE_ABBR[r.value] || r.label} = ${r.label}`);
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(7.5);
+    pdf.setTextColor(...SLATE);
+    legendEntries.forEach((e, idx) => {
+      const seg = e + (idx < legendEntries.length - 1 ? '   ·   ' : '');
+      const w = pdf.getTextWidth(seg);
+      if (rx + w > pageW - margin) { rx = margin; ry += 11; }
+      pdf.text(seg, rx, ry);
+      rx += w;
+    });
+  };
+
+  if (y + 60 > pageH - margin) { pdf.addPage(); y = margin; }
+  drawFooter(y + 6);
+
+  // ---- Page numbers -------------------------------------------------------
+  const pages = pdf.internal.getNumberOfPages();
+  for (let p = 1; p <= pages; p++) {
+    pdf.setPage(p);
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(7);
+    pdf.setTextColor(...SLATE);
+    pdf.text(`Page ${p} of ${pages}`, pageW - margin, pageH - 14, { align: 'right' });
+  }
 
   pdf.save('notification-role-matrix.pdf');
 }
