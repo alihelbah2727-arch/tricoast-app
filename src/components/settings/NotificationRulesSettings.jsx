@@ -61,6 +61,7 @@ const CATEGORY_ORDER = [
   { name: 'Compliance & HR', icon: ShieldCheck },
   { name: 'Reports & Digests', icon: BarChart3 },
   { name: 'Security & Support', icon: LifeBuoy },
+  { name: 'Customer Notifications', icon: Mail },
 ];
 
 const CATEGORY_BY_KEY = {
@@ -128,6 +129,13 @@ const CATEGORY_BY_KEY = {
 
   support_request: 'Security & Support',
   pin_lockout: 'Security & Support',
+
+  customer_quote_sent: 'Customer Notifications',
+  customer_contract_sent: 'Customer Notifications',
+  customer_payment_verification: 'Customer Notifications',
+  customer_quote_follow_up: 'Customer Notifications',
+  customer_voc_review: 'Customer Notifications',
+  customer_site_visit: 'Customer Notifications',
 };
 
 const DEFAULT_RULES = [
@@ -523,6 +531,60 @@ const DEFAULT_RULES = [
     enabled_roles: ['po_orderer', 'admin'],
     enabled: true,
   },
+  {
+    notification_key: 'customer_quote_sent',
+    label: 'Quote Sent to Customer',
+    description: 'Emailed to the customer when a sales rep sends the quote (View Your Quote link).',
+    enabled_roles: [],
+    channels: ['email'],
+    enabled: true,
+    audience: 'customer',
+  },
+  {
+    notification_key: 'customer_contract_sent',
+    label: 'Contract Signing Link Sent to Customer',
+    description: 'Emailed to the customer with a Sign Your Contract link when the rep sends the contract.',
+    enabled_roles: [],
+    channels: ['email'],
+    enabled: true,
+    audience: 'customer',
+  },
+  {
+    notification_key: 'customer_payment_verification',
+    label: 'Payment Verification Request to Customer',
+    description: 'Emailed to the customer when finance requests payment verification (e.g. deposit confirmation).',
+    enabled_roles: [],
+    channels: ['email'],
+    enabled: true,
+    audience: 'customer',
+  },
+  {
+    notification_key: 'customer_quote_follow_up',
+    label: 'Quote Follow-Up to Customer (24h)',
+    description: 'Automated "did you receive your quote?" follow-up emailed to the customer ~24 hours after the quote is sent, only if they have not replied.',
+    enabled_roles: [],
+    channels: ['email'],
+    enabled: true,
+    audience: 'customer',
+  },
+  {
+    notification_key: 'customer_voc_review',
+    label: 'VOC Review Request to Customer',
+    description: 'Voice of Customer survey emailed to the customer after job completion.',
+    enabled_roles: [],
+    channels: ['email'],
+    enabled: true,
+    audience: 'customer',
+  },
+  {
+    notification_key: 'customer_site_visit',
+    label: 'Site Visit Scheduled — Customer Confirmation',
+    description: 'Emailed to the customer to confirm their scheduled site visit date and time window.',
+    enabled_roles: [],
+    channels: ['email'],
+    enabled: true,
+    audience: 'customer',
+  },
 ];
 
 function RoleChip({ role, active, onClick, disabled }) {
@@ -859,15 +921,21 @@ export default function NotificationRulesSettings() {
                           <p className="text-sm font-medium">{rule.label}</p>
                           <p className="text-xs text-muted-foreground mt-0.5">{rule.description}</p>
                           <div className="flex flex-wrap gap-1.5 mt-3">
-                            {ALL_ROLES.map(role => (
-                              <RoleChip
-                                key={role.value}
-                                role={role}
-                                active={rule.enabled_roles.includes(role.value)}
-                                disabled={!rule.enabled}
-                                onClick={() => toggleRole(rule.notification_key, role.value)}
-                              />
-                            ))}
+                            {rule.audience === 'customer' ? (
+                              <Badge variant="secondary" className="text-xs gap-1">
+                                <Mail className="w-3 h-3" /> Customer
+                              </Badge>
+                            ) : (
+                              ALL_ROLES.map(role => (
+                                <RoleChip
+                                  key={role.value}
+                                  role={role}
+                                  active={rule.enabled_roles.includes(role.value)}
+                                  disabled={!rule.enabled}
+                                  onClick={() => toggleRole(rule.notification_key, role.value)}
+                                />
+                              ))
+                            )}
                           </div>
 
                           <div className="flex items-center gap-2 mt-3 flex-wrap">
@@ -909,7 +977,7 @@ export default function NotificationRulesSettings() {
                               Test
                             </Button>
                           </div>
-                          {rule.enabled_roles.length === 0 && rule.enabled && (
+                          {rule.enabled_roles.length === 0 && rule.enabled && rule.audience !== 'customer' && (
                             <p className="text-xs text-amber-600 mt-2">⚠ No roles selected — this notification won't be sent to anyone.</p>
                           )}
                           {(rule.channels || ['email']).length === 0 && rule.enabled && (
