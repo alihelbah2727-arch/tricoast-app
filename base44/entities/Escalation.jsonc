@@ -78,24 +78,33 @@
           "created_by_id": "{{user.id}}"
         },
         {
+
           "user_condition": {
+
             "role": "admin"
+
           }
+
         },
+
         {
+
           "user_condition": {
+
             "role": "sales_manager"
+
           }
+
         },
+
         {
+
           "user_condition": {
+
             "role": "scheduling"
+
           }
-        },
-        {
-          "user_condition": {
-            "role": "operations_manager"
-          }
+
         }
       ]
     },
@@ -108,24 +117,33 @@
           "created_by_id": "{{user.id}}"
         },
         {
+
           "user_condition": {
+
             "role": "admin"
+
           }
+
         },
+
         {
+
           "user_condition": {
+
             "role": "sales_manager"
+
           }
+
         },
+
         {
+
           "user_condition": {
+
             "role": "scheduling"
+
           }
-        },
-        {
-          "user_condition": {
-            "role": "operations_manager"
-          }
+
         }
       ]
     },
