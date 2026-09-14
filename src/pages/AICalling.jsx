@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import {
   PhoneCall, Loader2, RefreshCw, Ban, FileText,
   Phone, Clock, CheckCircle2, XCircle, Calendar, Mic, TrendingUp, ListChecks,
-  Headphones, Voicemail, PhoneOff, X,
+  Headphones, Voicemail, PhoneOff, X, Trash2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
@@ -256,7 +256,21 @@ export default function AICalling() {
       <section className="mt-[25px]">
         <div className="flex items-center justify-between mb-3">
           <h2 className="m-0 text-[17px] tracking-[-0.02em] font-semibold">Queue</h2>
-          <span className="text-[12px] text-[#687394]">{s.waiting_to_call || 0} waiting to call</span>
+          <div className="flex items-center gap-3">
+            <span className="text-[12px] text-[#687394]">{s.waiting_to_call || 0} waiting to call</span>
+            <button
+              type="button"
+              disabled={busy === 'Clear Queue' || !((dashboard.queue || []).length)}
+              onClick={async () => {
+                if (!window.confirm('Clear all queued, paused, failed and routing-exception rows from the queue? Active and completed calls are kept.')) return;
+                await act('clearAICallQueue', { filters }, 'Clear Queue');
+              }}
+              title="Clear non-active queue rows"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] border border-[#e0e5f3] bg-white text-[#d65340] text-[11px] font-semibold cursor-pointer transition-all hover:bg-[#d65340] hover:text-white hover:shadow-[0_4px_10px_rgba(214,83,64,0.22)] active:bg-[#b8452f] disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <Trash2 className="w-3.5 h-3.5" /> Clear Queue
+            </button>
+          </div>
         </div>
         <div className="overflow-hidden border border-[#dfe4f2] rounded-[16px] bg-white shadow-[0_10px_28px_rgba(46,59,123,0.08)]">
           <div className="overflow-x-auto">
