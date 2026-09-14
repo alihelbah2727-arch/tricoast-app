@@ -10,16 +10,16 @@ import { Textarea } from '@/components/ui/textarea';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
-import { Loader2, PackagePlus } from 'lucide-react';
+import { Loader2, PackagePlus, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 const QTY_UNITS = ['Each', 'FT', 'SQFT'];
 
+const emptyRow = () => ({ material_name: '', quantity: '1', qty_unit: 'Each' });
+
 export default function MaterialRequestDialog({ open, onClose, quote, jobs, onSubmitted }) {
   const [selectedQuoteId, setSelectedQuoteId] = useState(quote?.id || '');
-  const [materialName, setMaterialName] = useState('');
-  const [quantity, setQuantity] = useState('1');
-  const [qtyUnit, setQtyUnit] = useState('Each');
+  const [rows, setRows] = useState([emptyRow()]);
   const [neededBy, setNeededBy] = useState('');
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -31,33 +31,39 @@ export default function MaterialRequestDialog({ open, onClose, quote, jobs, onSu
   const activeQuote = quote || jobs?.find((j) => j.id === selectedQuoteId);
 
   const reset = () => {
-    setMaterialName('');
-    setQuantity('1');
-    setQtyUnit('Each');
+    setRows([emptyRow()]);
     setNeededBy('');
     setNotes('');
   };
+
+  const updateRow = (i, field, value) => {
+    setRows((prev) => prev.map((r, idx) => (idx === i ? { ...r, [field]: value } : r)));
+  };
+
+  const addRow = () => setRows((prev) => [...prev, emptyRow()]);
+  const removeRow = (i) => setRows((prev) => (prev.length > 1 ? prev.filter((_, idx) => idx !== i) : prev));
 
   const handleSubmit = async () => {
     if (!activeQuote) {
       toast.error('Select a job to request material for.');
       return;
     }
-    if (!materialName.trim()) {
-      toast.error('Enter a material name.');
+    const clean = rows
+      .map((r) => ({ ...r, material_name: r.material_name.trim(), quantity: Number(r.quantity) || 1 }))
+      .filter((r) => r.material_name);
+    if (clean.length === 0) {
+      toast.error('Enter at least one material name.');
       return;
     }
     setSubmitting(true);
     try {
       const res = await base44.functions.invoke('submitMaterialRequest', {
         quote_id: activeQuote.id,
-        material_name: materialName.trim(),
-        quantity: Number(quantity) || 1,
-        qty_unit: qtyUnit,
+        materials: clean.map((r) => ({ material_name: r.material_name, quantity: r.quantity, qty_unit: r.qty_unit })),
         needed_by_date: neededBy || null,
         notes: notes.trim(),
       });
-      toast.success('Material request sent to purchasing');
+      toast.success(clean.length === 1 ? 'Material request sent to purchasing' : `${clean.length} material requests sent to purchasing`);
       reset();
       onSubmitted?.(res.data);
       onClose?.();
@@ -76,18 +82,18 @@ export default function MaterialRequestDialog({ open, onClose, quote, jobs, onSu
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && close()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <PackagePlus className="w-4 h-4" /> Request Material from Purchasing
           </DialogTitle>
           <DialogDescription>
-            Submit a material request for a job. Purchasing is notified and a line item is
-            added to the job's material order automatically.
+            Submit one or more material requests for a job. Purchasing is notified and a line item is
+            added to the job's material order for each material.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-3">
+        <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
           {!quote && (
             <div className="space-y-1.5">
               <Label>Job</Label>
@@ -114,38 +120,73 @@ export default function MaterialRequestDialog({ open, onClose, quote, jobs, onSu
             </div>
           )}
 
-          <div className="space-y-1.5">
-            <Label>Material name</Label>
-            <Input
-              value={materialName}
-              onChange={(e) => setMaterialName(e.target.value)}
-              placeholder="e.g. Cement board, 1/2 inch"
-              disabled={submitting}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label>Quantity</Label>
-              <Input
-                type="number"
-                min="1"
-                value={quantity}
-                onChange={(e) => setQuantity(e.target.value)}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label>Materials</Label>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="h-7 text-xs gap-1 text-orange-700 hover:bg-orange-50"
+                onClick={addRow}
                 disabled={submitting}
-              />
+              >
+                <Plus className="w-3.5 h-3.5" /> Add material
+              </Button>
             </div>
-            <div className="space-y-1.5">
-              <Label>Unit</Label>
-              <Select value={qtyUnit} onValueChange={setQtyUnit} disabled={submitting}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {QTY_UNITS.map((u) => (
-                    <SelectItem key={u} value={u}>{u}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+
+            {rows.map((row, i) => (
+              <div key={i} className="rounded-md border p-2.5 space-y-2 bg-muted/20">
+                <div className="flex gap-2 items-start">
+                  <Input
+                    value={row.material_name}
+                    onChange={(e) => updateRow(i, 'material_name', e.target.value)}
+                    placeholder="e.g. Cement board, 1/2 inch"
+                    disabled={submitting}
+                    className="flex-1"
+                  />
+                  {rows.length > 1 && (
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      className="h-9 w-9 text-destructive hover:bg-destructive/10 shrink-0"
+                      onClick={() => removeRow(i)}
+                      disabled={submitting}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <Label className="text-[11px] text-muted-foreground">Quantity</Label>
+                    <Input
+                      type="number"
+                      min="1"
+                      value={row.quantity}
+                      onChange={(e) => updateRow(i, 'quantity', e.target.value)}
+                      disabled={submitting}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-[11px] text-muted-foreground">Unit</Label>
+                    <Select
+                      value={row.qty_unit}
+                      onValueChange={(v) => updateRow(i, 'qty_unit', v)}
+                      disabled={submitting}
+                    >
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {QTY_UNITS.map((u) => (
+                          <SelectItem key={u} value={u}>{u}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
 
           <div className="space-y-1.5">
@@ -174,7 +215,7 @@ export default function MaterialRequestDialog({ open, onClose, quote, jobs, onSu
           <Button variant="outline" onClick={close} disabled={submitting}>Cancel</Button>
           <Button onClick={handleSubmit} disabled={submitting || !activeQuote}>
             {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <PackagePlus className="w-4 h-4" />}
-            Submit Request
+            Submit {rows.length > 1 ? `${rows.length} Requests` : 'Request'}
           </Button>
         </DialogFooter>
       </DialogContent>
