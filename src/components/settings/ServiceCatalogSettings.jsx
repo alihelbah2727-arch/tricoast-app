@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { BookOpen, Search, Plus, Pencil, Trash2, Loader2, TrendingUp, TrendingDown, ChevronDown, ChevronRight, GripVertical, Copy, AlertTriangle, Download } from 'lucide-react';
+import { BookOpen, Search, Plus, Pencil, Trash2, Loader2, TrendingUp, TrendingDown, ChevronDown, ChevronRight, GripVertical, Copy, AlertTriangle, Download, Languages } from 'lucide-react';
 import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 import { toast } from 'sonner';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
@@ -57,6 +57,7 @@ export default function ServiceCatalogSettings() {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [translating, setTranslating] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [bulkPct, setBulkPct] = useState('');
@@ -208,33 +209,57 @@ export default function ServiceCatalogSettings() {
     });
   };
 
+  // Maps each French field to its English source field
+  const FR_PAIRS = [
+    ['title_fr', 'title'],
+    ['line_item_fr', 'line_item'],
+    ['description_fr', 'description'],
+    ['labour_description_fr', 'labour_description'],
+    ['plumbing_description_fr', 'plumbing_description'],
+    ['electrical_description_fr', 'electrical_description'],
+    ['hvac_description_fr', 'hvac_description'],
+  ];
+
+  // Returns { frenchField: translatedText } for any French field that is empty but has an English source
+  const translateEmptyFrench = async (source) => {
+    const need = FR_PAIRS.filter(([fr, en]) => !String(source[fr] || '').trim() && String(source[en] || '').trim());
+    if (need.length === 0) return {};
+    const res = await base44.integrations.Core.InvokeLLM({
+      prompt: `Translate the following renovation service text from English to Canadian French (Quebec French). Preserve construction/renovation terminology and product names. Return ONLY a JSON object mapping each key to its French translation. ${JSON.stringify(Object.fromEntries(need.map(([fr, en]) => [fr, source[en]])))}`,
+      response_json_schema: { type: 'object', additionalProperties: { type: 'string' } },
+    });
+    let parsed = res;
+    if (typeof res === 'string') { try { parsed = JSON.parse(res); } catch { parsed = {}; } }
+    const overrides = {};
+    need.forEach(([fr]) => { if (parsed && typeof parsed[fr] === 'string' && parsed[fr].trim()) overrides[fr] = parsed[fr]; });
+    return overrides;
+  };
+
+  // Button handler: translate empty French fields and show them in the form immediately
+  const handleAutoTranslateFrench = async () => {
+    setTranslating(true);
+    try {
+      const overrides = await translateEmptyFrench(form);
+      if (Object.keys(overrides).length > 0) {
+        setForm(p => ({ ...p, ...overrides }));
+        toast.success(`Filled ${Object.keys(overrides).length} French field${Object.keys(overrides).length !== 1 ? 's' : ''}`);
+      } else {
+        toast.info('No empty French fields to translate (or no English source text found)');
+      }
+    } catch {
+      toast.error('French translation failed');
+    } finally {
+      setTranslating(false);
+    }
+  };
+
   const handleSave = async () => {
     if (!form.line_item.trim()) { toast.error('Line item name is required'); return; }
     if (form.title === '__custom__') { toast.error('Please enter a service type name'); return; }
     setSaving(true);
     try {
       // Auto-fill empty French translation fields from their English counterparts via LLM
-      const FR_PAIRS = [
-        ['title_fr', form.title],
-        ['line_item_fr', form.line_item],
-        ['description_fr', form.description],
-        ['labour_description_fr', form.labour_description],
-        ['plumbing_description_fr', form.plumbing_description],
-        ['electrical_description_fr', form.electrical_description],
-        ['hvac_description_fr', form.hvac_description],
-      ];
-      const needTranslate = FR_PAIRS.filter(([fr]) => !String(form[fr] || '').trim())
-        .filter(([, en]) => String(en || '').trim());
-      let frOverrides = {};
-      if (needTranslate.length > 0) {
-        try {
-          const res = await base44.integrations.Core.InvokeLLM({
-            prompt: `Translate the following renovation service text from English to Canadian French (Quebec French). Preserve construction/renovation terminology and product names. Return ONLY a JSON object mapping each key to its French translation. ${JSON.stringify(Object.fromEntries(needTranslate.map(([fr, en]) => [fr, en])))}`,
-            response_json_schema: { type: 'object', additionalProperties: { type: 'string' } },
-          });
-          frOverrides = res && typeof res === 'object' ? res : {};
-        } catch {}
-      }
+      const frOverrides = await translateEmptyFrench(form);
       const formData = { ...form, ...frOverrides };
       if (Object.keys(frOverrides).length > 0) setForm(formData);
 
@@ -840,7 +865,20 @@ export default function ServiceCatalogSettings() {
             </div>
 
             <div className="border-t pt-4">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">French Translations (Quebec)</p>
+              <div className="flex items-center justify-between mb-3">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">French Translations (Quebec)</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={translating}
+                  onClick={handleAutoTranslateFrench}
+                  className="h-7 text-xs gap-1.5"
+                >
+                  {translating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Languages className="w-3.5 h-3.5" />}
+                  {translating ? 'Translating…' : 'Auto-translate empty'}
+                </Button>
+              </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="col-span-2 sm:col-span-1">
                   <Label className="text-xs text-muted-foreground mb-1 block">Service Title (FR)</Label>
