@@ -1043,7 +1043,7 @@ export default function QuotePreview() {
         </div>
       )}
 
-      <div ref={printRef} className="bg-white rounded-xl shadow-lg p-8 max-w-4xl mx-auto">
+      <div ref={printRef} className="bg-white text-[#111] rounded-xl shadow-lg p-8 max-w-4xl mx-auto">
         {/* Header */}
         <div className="header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px', borderBottom: '3px solid #F26522', paddingBottom: '16px' }}>
           <div className="logo-area" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
