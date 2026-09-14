@@ -97,6 +97,8 @@ const CATEGORY_BY_KEY = {
   material_order_reminder: 'Purchasing & Materials',
   high_material_cost: 'Purchasing & Materials',
   daily_material_changes_digest: 'Purchasing & Materials',
+  pm_material_request_submitted: 'Purchasing & Materials',
+  pm_material_request_status: 'Project Management',
 
 
   payment_milestone: 'Finance & Payments',
@@ -169,6 +171,20 @@ const DEFAULT_RULES = [
     label: 'Materials Arrived On-Site',
     description: 'Sent when materials are confirmed as arrived at the job site.',
     enabled_roles: ['scheduling'],
+    enabled: true,
+  },
+  {
+    notification_key: 'pm_material_request_submitted',
+    label: 'PM Material Request Submitted',
+    description: 'Sent to purchasing (PO Orderers) when a project manager requests a material for a job. Triggers an in-app notification and email with the requested material(s), job, and need-by date.',
+    enabled_roles: ['po_orderer', 'admin'],
+    enabled: true,
+  },
+  {
+    notification_key: 'pm_material_request_status',
+    label: 'PM Material Request Fulfilled / Cancelled',
+    description: 'Sent to the requesting project manager when purchasing marks their material request as fulfilled or cancelled.',
+    enabled_roles: ['project_manager', 'admin'],
     enabled: true,
   },
   {
