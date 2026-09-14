@@ -179,7 +179,7 @@ export function buildVapiCallPayload(opts: {
       lead_id: lead.id,
       queue_id: customerVars.queue_id || "",
     },
-    assistant: {
+    assistantOverrides: {
       firstMessage: `Hi ${first || "there"}, this is Alex, the virtual assistant with TriCoast Renovations. Am I speaking with ${lead.customer_name || "the homeowner"}?`,
       variableValues: {
         customer_first_name: first,
