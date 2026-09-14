@@ -26,6 +26,7 @@ import LeadProjectSummary from '@/components/leads/LeadProjectSummary';
 import LeadActivityLog from '@/components/leads/LeadActivityLog';
 import NoOpportunityReasonDialog from '@/components/leads/NoOpportunityReasonDialog';
 import SiteVisitTimeWindowDialog, { formatSiteVisitWindow } from '@/components/quote/SiteVisitTimeWindowDialog';
+import AICallActions from '@/components/leads/AICallActions';
 
 const STATUS_COLORS = {
   New: 'bg-blue-50 text-blue-700',
@@ -655,6 +656,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
               <span className="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-medium">Uses TriCoast contract</span>
             )}
           </div>
+          <AICallActions lead={lead} />
         </div>{/* end left column */}
 
           {/* Job Access Info — right column, editable site access details */}

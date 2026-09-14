@@ -1,0 +1,219 @@
+{
+  "name": "AICallLog",
+  "type": "object",
+  "description": "One record per AI qualification call attempt via Vapi. Idempotent on vapi_call_id + webhook_event_id. Recordings and full transcripts are access-restricted to admin/sales_manager/data_admin.",
+  "properties": {
+    "lead_id": {
+      "type": "string",
+      "description": "Reference to the Lead"
+    },
+    "queue_id": {
+      "type": "string",
+      "description": "Reference to the AICallQueue row"
+    },
+    "vapi_call_id": {
+      "type": "string",
+      "description": "Vapi call ID \u2014 primary idempotency key"
+    },
+    "consultant_email": {
+      "type": "string",
+      "description": "Email of the assigned consultant"
+    },
+    "consultant_name": {
+      "type": "string",
+      "description": "Display name of the assigned consultant"
+    },
+    "store_number": {
+      "type": "string",
+      "description": "Store number snapshot"
+    },
+    "direction": {
+      "type": "string",
+      "enum": [
+        "outbound"
+      ],
+      "default": "outbound"
+    },
+    "start_time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "end_time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "duration_seconds": {
+      "type": "number",
+      "default": 0
+    },
+    "call_status": {
+      "type": "string",
+      "enum": [
+        "queued",
+        "ringing",
+        "answered",
+        "no_answer",
+        "voicemail",
+        "failed",
+        "busy",
+        "cancelled",
+        "opt_out",
+        "wrong_number",
+        "transferred"
+      ],
+      "default": "queued"
+    },
+    "attempt_number": {
+      "type": "number",
+      "default": 1
+    },
+    "qualification_outcome": {
+      "type": "string",
+      "enum": [
+        "",
+        "Hot Lead",
+        "Qualified",
+        "Nurture",
+        "Not Qualified",
+        "Wrong Number",
+        "No Answer",
+        "Voicemail",
+        "Callback Requested",
+        "Do Not Call",
+        "Human Review Required"
+      ],
+      "default": ""
+    },
+    "qualification_score": {
+      "type": "number",
+      "default": 0,
+      "description": "0-100 qualification score"
+    },
+    "score_explanation": {
+      "type": "string",
+      "description": "Plain-language breakdown of how the score was calculated"
+    },
+    "summary": {
+      "type": "string",
+      "description": "Concise AI-generated call summary"
+    },
+    "transcript_url": {
+      "type": "string",
+      "description": "URL to the full transcript (access-restricted)"
+    },
+    "transcript_text": {
+      "type": "string",
+      "description": "Full transcript text (access-restricted; access-controlled in functions)"
+    },
+    "recording_url": {
+      "type": "string",
+      "description": "URL to the call recording (access-restricted)"
+    },
+    "customer_sentiment": {
+      "type": "string",
+      "enum": [
+        "",
+        "positive",
+        "neutral",
+        "negative",
+        "frustrated",
+        "interested"
+      ],
+      "default": ""
+    },
+    "callback_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Requested callback date/time"
+    },
+    "appointment_requested": {
+      "type": "boolean",
+      "default": false
+    },
+    "appointment_id": {
+      "type": "string",
+      "description": "Reference to the created appointment record id (site visit on Lead)"
+    },
+    "transfer_attempted": {
+      "type": "boolean",
+      "default": false
+    },
+    "transfer_result": {
+      "type": "string",
+      "description": "Outcome of a live transfer attempt (success / failed / no_answer)"
+    },
+    "failure_reason": {
+      "type": "string",
+      "description": "Reason the call failed before connecting"
+    },
+    "webhook_event_id": {
+      "type": "string",
+      "description": "Vapi webhook event id \u2014 secondary idempotency key"
+    },
+    "structured_answers": {
+      "type": "object",
+      "default": {},
+      "description": "Map of qualification question key to the customer's answer",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "opt_out_detected": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the customer requested to stop calling during this call"
+    }
+  },
+  "required": [
+    "lead_id"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "data.consultant_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

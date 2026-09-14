@@ -1,0 +1,252 @@
+{
+  "name": "AICallQueue",
+  "type": "object",
+  "description": "A lead awaiting or in-progress an AI qualification call via Vapi. One row per lead in the AI calling queue. Drives the AI Lead Calling dashboard.",
+  "properties": {
+    "lead_id": {
+      "type": "string",
+      "description": "Reference to the Lead entity this queue row is for"
+    },
+    "lead_number": {
+      "type": "string",
+      "description": "Snapshot of the lead number for display"
+    },
+    "customer_name": {
+      "type": "string",
+      "description": "Snapshot of the lead customer name"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Phone number to call (E.164 when available)"
+    },
+    "store_number": {
+      "type": "string",
+      "description": "Snapshot of the lead store number"
+    },
+    "store_name": {
+      "type": "string",
+      "description": "Snapshot of the store name"
+    },
+    "region": {
+      "type": "string",
+      "description": "Snapshot of the lead region"
+    },
+    "renovation_type": {
+      "type": "string",
+      "description": "Snapshot of the lead renovation type (lead type) used for question selection"
+    },
+    "assigned_to_email": {
+      "type": "string",
+      "description": "Email of the consultant assigned to this lead (retained from existing assignment or assigned via autoAssignRep)"
+    },
+    "assigned_to_name": {
+      "type": "string",
+      "description": "Display name of the assigned consultant"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "low",
+        "normal",
+        "high",
+        "urgent"
+      ],
+      "default": "normal",
+      "description": "Queue priority. Higher-priority rows are called first."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "queued",
+        "calling",
+        "completed",
+        "failed",
+        "paused",
+        "cancelled",
+        "routing_exception",
+        "do_not_call"
+      ],
+      "default": "queued",
+      "description": "Current queue status"
+    },
+    "scheduled_call_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the next call attempt is scheduled for (respects calling hours and retry spacing)"
+    },
+    "attempts": {
+      "type": "number",
+      "default": 0,
+      "description": "Number of call attempts made so far"
+    },
+    "max_attempts": {
+      "type": "number",
+      "default": 3,
+      "description": "Maximum call attempts allowed for this lead"
+    },
+    "last_outcome": {
+      "type": "string",
+      "enum": [
+        "",
+        "answered",
+        "no_answer",
+        "voicemail",
+        "failed",
+        "busy",
+        "wrong_number",
+        "callback_requested",
+        "opt_out",
+        "qualified",
+        "transferred",
+        "do_not_call"
+      ],
+      "default": "",
+      "description": "Outcome of the most recent call attempt"
+    },
+    "last_call_id": {
+      "type": "string",
+      "description": "Reference to the most recent AICallLog"
+    },
+    "locked_by_call_id": {
+      "type": "string",
+      "description": "Vapi call id currently in progress for this queue row (prevents duplicate concurrent jobs)"
+    },
+    "locked_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the row was locked by an in-progress call"
+    },
+    "consent_to_call": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether the lead has consent to be called"
+    },
+    "consent_source": {
+      "type": "string",
+      "description": "Where consent originated (e.g. lead_source, manual)"
+    },
+    "do_not_call": {
+      "type": "boolean",
+      "default": false,
+      "description": "Hard stop flag \u2014 this lead must not be called"
+    },
+    "opt_out_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the customer opted out of calls"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "automatic",
+        "manual_call_now",
+        "manual_queue"
+      ],
+      "default": "manual_queue",
+      "description": "How the lead entered the queue"
+    },
+    "created_by_email": {
+      "type": "string",
+      "description": "Email of the user who enqueued the lead (blank for automatic)"
+    },
+    "next_attempt_after": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Earliest time the next attempt may run (retry spacing guard)"
+    },
+    "last_contacted_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last time the customer was successfully reached"
+    }
+  },
+  "required": [
+    "lead_id",
+    "phone"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.assigned_to_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.assigned_to_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    }
+  }
+}

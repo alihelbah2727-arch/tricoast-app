@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useNavigationGuard } from '@/lib/NavigationGuardContext';
-import {   LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, CalendarDays, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, Webhook, UserX, Sun, Moon,   Workflow, MessageSquare, ClipboardList } from 'lucide-react';
+import {   LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, CalendarDays, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, Webhook, UserX, Sun, Moon,   Workflow, MessageSquare, ClipboardList, PhoneCall } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import NotificationBell from '@/components/NotificationBell';
@@ -53,6 +53,7 @@ const NAV_GROUPS = [
     ],
   },
   { type: 'link', path: '/hr', label: 'HR Portal', icon: UserCog, adminOrDataAdminOrFinance: true },
+  { type: 'link', path: '/ai-calling', label: 'AI Calling', icon: PhoneCall, adminOrSalesManagerOrDataAdmin: true },
   { type: 'link', path: '/contractor-dashboard', label: 'My Work', icon: HardHat, contractorOnly: true },
   { type: 'link', path: '/email-logs', label: 'Email Logs', icon: Mail, hideFromAdmin: true, hideFromContractor: true },
   { type: 'link', path: '/support', label: 'Support', icon: Headphones, hideFromAdmin: true },
@@ -169,6 +170,7 @@ export default function Layout() {
     if (item.schedulingOrAdmin && !isScheduling && !isAdmin) return false;
     if (item.schedulingOrPOOrAdmin && !isScheduling && !isPOOrderer && !isAdmin && !isFinance && !isDataAdmin && !isContractAdmin) return false;
     if (item.adminOrSalesManager && !isAdmin && !isSalesManager) return false;
+    if (item.adminOrSalesManagerOrDataAdmin && !isAdmin && !isSalesManager && !isDataAdmin) return false;
     if (item.hideFromSalesRep && isUser) return false;
     if (item.hideFromNonSalesAndAdmin && !isUser && !isAdmin && !isSalesManager) return false;
     if (item.adminOrEstimator && isUser && !isSalesManager && !isScheduling) return false;
@@ -178,8 +180,8 @@ export default function Layout() {
     if (isSubcontractor && item.path && !['/', '/contractor-dashboard', '/messages', '/profile', '/support'].includes(item.path)) return false;
     if (isFinance && item.path && !['/', '/messages', '/finance', '/contractor-report', '/subcontractors', '/vendors', '/operations', '/profile', '/reporting', '/support', '/payment-summary', '/payment-alerts', '/payment-holds', '/signed-contracts', '/overdue-payments', '/subcontractor-payments', '/invoice-reconciliation', '/receipts', '/po-tracking', '/email-logs', '/system-docs', '/hr'].includes(item.path)) return false;
     if (isContractAdmin && item.path && !['/', '/messages', '/finance', '/contractor-report', '/subcontractors', '/vendors', '/operations', '/profile', '/support', '/payment-summary', '/payment-alerts', '/payment-holds', '/signed-contracts', '/overdue-payments', '/subcontractor-payments', '/invoice-reconciliation', '/receipts', '/po-tracking', '/email-logs', '/system-docs', '/hr'].includes(item.path)) return false;
-    if (isDataAdmin && item.path && !['/subcontractors', '/vendors', '/leads', '/customers', '/hr', '/profile', '/operations', '/support', '/rough-materials-advisor', '/quote-engagement', '/scheduling', '/lead-automation', '/messages', '/'].includes(item.path)) return false;
-    if (isSalesManager && item.path && !['/sales', '/leads', '/customers', '/quotes', '/quote-engagement', '/sales-reps', '/sales-manager', '/approvals', '/profile', '/support', '/email-logs', '/messages', '/master-calendar', '/'].includes(item.path)) return false;
+    if (isDataAdmin && item.path && !['/subcontractors', '/vendors', '/leads', '/customers', '/hr', '/profile', '/operations', '/support', '/rough-materials-advisor', '/quote-engagement', '/scheduling', '/lead-automation', '/ai-calling', '/messages', '/'].includes(item.path)) return false;
+    if (isSalesManager && item.path && !['/sales', '/leads', '/customers', '/quotes', '/quote-engagement', '/sales-reps', '/sales-manager', '/approvals', '/profile', '/support', '/email-logs', '/messages', '/master-calendar', '/ai-calling', '/'].includes(item.path)) return false;
     if (isProjectManager && item.path && !['/', '/messages', '/master-calendar', '/project-manager', '/profile', '/support'].includes(item.path)) return false;
     if (isOperationsManager && item.path && !['/', '/messages', '/master-calendar', '/operations-manager', '/operations', '/scheduling', '/purchasing', '/project-manager', '/subcontractors', '/vendors', '/escalations', '/warranties', '/material-orders', '/materials-status', '/quote-engagement', '/contractor-report', '/system-docs', '/profile', '/support'].includes(item.path)) return false;
     if (isUser && !isSalesManager && !isContractor && !isSubcontractor && item.path && !['/', '/sales', '/leads', '/customers', '/quotes', '/messages', '/profile', '/support', '/email-logs'].includes(item.path)) return false;

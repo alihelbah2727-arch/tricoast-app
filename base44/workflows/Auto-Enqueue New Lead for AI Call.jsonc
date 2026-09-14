@@ -1,0 +1,41 @@
+{
+  "name": "Auto-Enqueue New Lead for AI Call",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "create"
+      ],
+      "entity_name": "Lead"
+    }
+  },
+  "description": "When a new Lead is created, enqueues it for an AI qualification call if automatic calling is enabled and the lead is eligible. The function re-checks the global toggle and eligibility, so this trigger is safe to leave active.",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "auto_enqueue_lead_ai_call",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "enqueue": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "enqueueLeadForAICall",
+            "args": {
+              "lead_id": "${ .trigger.entity_id }",
+              "source": "automatic"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Enqueue lead for AI call",
+            "description": "Automatic enqueue"
+          }
+        }
+      }
+    ]
+  }
+}

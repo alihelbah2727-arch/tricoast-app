@@ -1,0 +1,339 @@
+/**
+ * Shared helpers for the AI Lead Calling feature.
+ *
+ * Used by the backend functions in base44/functions/* that drive Vapi calls,
+ * eligibility, routing, webhook processing, scoring, and retry rules.
+ */
+
+import { secrets } from "base44:runtime";
+import { autoAssignRep } from "./autoAssignRep.ts";
+
+/** Eligible lead statuses for AI calling (reuses existing Lead.status enum). */
+export const ELIGIBLE_STATUSES = ["New", "Pending"];
+
+/** Calling days order helper. */
+const DAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+
+/** Region -> IANA timezone map (Canada). Falls back to settings.default_timezone. */
+const REGION_TZ: Record<string, string> = {
+  Ontario: "America/Toronto",
+  "British Columbia": "America/Vancouver",
+  Calgary: "America/Edmonton",
+  Edmonton: "America/Edmonton",
+  Alberta: "America/Edmonton",
+  National: "America/Toronto",
+};
+
+export function regionTimezone(region?: string | null, fallback = "America/Toronto"): string {
+  if (region && REGION_TZ[region]) return REGION_TZ[region];
+  return fallback;
+}
+
+/** Parse HH:MM into minutes. Returns null if invalid. */
+function parseHM(v?: string | null): number | null {
+  if (!v) return null;
+  const m = /^(\d{1,2}):(\d{2})$/.exec(v);
+  if (!m) return null;
+  const h = Number(m[1]);
+  const mm = Number(m[2]);
+  if (h < 0 || h > 23 || mm < 0 || mm > 59) return null;
+  return h * 60 + mm;
+}
+
+/**
+ * Returns true if `nowIso` falls within the configured calling window for the
+ * lead's local timezone. Uses Intl with the IANA tz to compute local weekday + minutes.
+ */
+export function withinCallingHours(settings: any, region?: string | null, nowIso?: string): boolean {
+  const tz = regionTimezone(region, settings.default_timezone);
+  const now = new Date(nowIso || new Date().toISOString());
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: tz,
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(now);
+  const weekdayShort = parts.find((p) => p.type === "weekday")?.value?.toLowerCase() || "";
+  const dayKey = ({ mon: "mon", tue: "tue", wed: "wed", thu: "thu", fri: "fri", sat: "sat", sun: "sun" } as any)[weekdayShort] || weekdayShort.slice(0, 3);
+  const allowed: string[] = Array.isArray(settings.calling_days) ? settings.calling_days : ["mon", "tue", "wed", "thu", "fri"];
+  if (!allowed.includes(dayKey)) return false;
+  const hh = Number(parts.find((p) => p.type === "hour")?.value || "0");
+  const mm = Number(parts.find((p) => p.type === "minute")?.value || "0");
+  const curMin = hh * 60 + mm;
+  const start = parseHM(settings.calling_hours_start) ?? 9 * 60;
+  const end = parseHM(settings.calling_hours_end) ?? 20 * 60;
+  return curMin >= start && curMin <= end;
+}
+
+/** Returns true if the lead is eligible to be enqueued / called. */
+export function isLeadEligible(lead: any, settings: any, nowIso?: string): { eligible: boolean; reason?: string } {
+  if (!lead) return { eligible: false, reason: "Lead not found" };
+  if (!lead.phone) return { eligible: false, reason: "No phone number" };
+  if (lead.ai_do_not_call) return { eligible: false, reason: "Lead marked Do Not Call" };
+  if (!ELIGIBLE_STATUSES.includes(lead.status)) return { eligible: false, reason: `Status ${lead.status} not eligible` };
+  if (lead.ai_qualified_at) return { eligible: false, reason: "Lead already qualified" };
+  if (!withinCallingHours(settings, lead.region, nowIso)) return { eligible: false, reason: "Outside calling hours" };
+  return { eligible: true };
+}
+
+/** Returns the most-recent AICallingSettings record (or defaults). */
+export async function getSettings(base44: any): Promise<any> {
+  const rows = await base44.asServiceRole.entities.AICallingSettings.list("-updated_date", 1);
+  const s = rows[0] || {};
+  return {
+    automatic_calling_enabled: s.automatic_calling_enabled ?? false,
+    calling_days: s.calling_days?.length ? s.calling_days : ["mon", "tue", "wed", "thu", "fri"],
+    calling_hours_start: s.calling_hours_start || "09:00",
+    calling_hours_end: s.calling_hours_end || "20:00",
+    default_timezone: s.default_timezone || "America/Toronto",
+    max_attempts: s.max_attempts ?? 3,
+    retry_interval_hours: s.retry_interval_hours ?? 24,
+    voicemail_on_attempts: s.voicemail_on_attempts?.length ? s.voicemail_on_attempts : [2],
+    live_transfer_enabled: s.live_transfer_enabled ?? false,
+    live_transfer_hours_start: s.live_transfer_hours_start || "09:00",
+    live_transfer_hours_end: s.live_transfer_hours_end || "17:00",
+    qualification_thresholds: s.qualification_thresholds || { hot: 80, qualified: 60, nurture: 40 },
+    recording_enabled: s.recording_enabled ?? true,
+    auto_book_appointments: s.auto_book_appointments ?? false,
+    escalation_contact_emails: s.escalation_contact_emails || [],
+    vapi_assistant_id: s.vapi_assistant_id || secrets.get("VAPI_ASSISTANT_ID") || "",
+    vapi_phone_number_id: s.vapi_phone_number_id || secrets.get("VAPI_PHONE_NUMBER_ID") || "",
+  };
+}
+
+/**
+ * Resolve or assign a consultant for a lead using the existing autoAssignRep
+ * engine. Returns { email, name, reason, previous } without mutating anything;
+ * the caller persists the Lead assignment + audit record.
+ */
+export async function resolveConsultant(base44: any, lead: any): Promise<{
+  email: string | null;
+  name: string | null;
+  reason: string;
+  previous: string | null;
+  score: number;
+}> {
+  // Retain an existing eligible consultant.
+  if (lead.assigned_to_email) {
+    return {
+      email: lead.assigned_to_email,
+      name: lead.assigned_to_name || "",
+      reason: "existing_assignment",
+      previous: null,
+      score: 0,
+    };
+  }
+  const result = await autoAssignRep(base44.asServiceRole, {
+    renovation_type: lead.renovation_type,
+    project_type: lead.project_type,
+    store_number: lead.store_number,
+    store_name: lead.store_name,
+    region: lead.region,
+  });
+  return {
+    email: result.rep_email,
+    name: result.rep_name,
+    reason: result.matched_rule === "none" ? "none" : result.matched_rule,
+    previous: null,
+    score: 0,
+  };
+}
+
+/** Normalize a phone number to E.164 (best-effort, North America default). */
+export function normalizePhone(raw?: string | null): string | null {
+  if (!raw) return null;
+  let d = String(raw).replace(/[^\d+]/g, "");
+  if (!d) return null;
+  if (d.startsWith("+")) return d;
+  if (d.length === 10) return "+1" + d;
+  if (d.length === 11 && d.startsWith("1")) return "+" + d;
+  return "+" + d;
+}
+
+/** Split a full name into first/last (best-effort). */
+export function splitName(full?: string | null): { first: string; last: string } {
+  if (!full) return { first: "", last: "" };
+  const parts = full.trim().split(/\s+/);
+  return { first: parts[0] || "", last: parts.slice(1).join(" ") };
+}
+
+/** Build the Vapi call payload (variable values sent dynamically per call). */
+export function buildVapiCallPayload(opts: {
+  lead: any;
+  consultant: any;
+  assistantId: string;
+  phoneNumberId: string;
+  customerVars: Record<string, string>;
+}): any {
+  const { lead, consultant, assistantId, phoneNumberId, customerVars } = opts;
+  const { first, last } = splitName(lead.customer_name);
+  return {
+    assistantId,
+    phoneNumberId,
+    customer: {
+      number: normalizePhone(lead.phone),
+      name: lead.customer_name || undefined,
+    },
+    metadata: {
+      lead_id: lead.id,
+      queue_id: customerVars.queue_id || "",
+    },
+    assistant: {
+      firstMessage: `Hi ${first || "there"}, this is Alex, the virtual assistant with TriCoast Renovations. Am I speaking with ${lead.customer_name || "the homeowner"}?`,
+      variableValues: {
+        customer_first_name: first,
+        customer_last_name: last,
+        customer_full_name: lead.customer_name || "",
+        customer_phone: lead.phone || "",
+        customer_email: lead.email || "",
+        lead_type: lead.renovation_type || lead.project_type || "",
+        store_number: lead.store_number || "",
+        store_name: lead.store_name || "",
+        region: lead.region || "",
+        address: lead.address || lead.postal_code || "",
+        lead_source: lead.source || "",
+        customer_notes: lead.notes || "",
+        assigned_consultant_name: consultant?.name || "",
+        consultant_phone: consultant?.phone || "",
+        consultant_email: consultant?.email || "",
+        consultant_availability: consultant?.availability || "business hours",
+        existing_appointment: lead.site_visit_date || "",
+        ...customerVars,
+      },
+    },
+  };
+}
+
+/** Call Vapi POST /call. Returns { callId } or throws. */
+export async function createVapiCall(payload: any): Promise<{ callId: string; raw?: any }> {
+  const apiKey = secrets.get("VAPI_API_KEY");
+  if (!apiKey) throw new Error("VAPI_API_KEY secret is not set");
+  const res = await fetch("https://api.vapi.ai/call", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+  const text = await res.text();
+  let data: any;
+  try { data = JSON.parse(text); } catch { data = { raw: text }; }
+  if (!res.ok) throw new Error(`Vapi call failed (${res.status}): ${text}`);
+  return { callId: data.id || data.callId || data.call_id || "", raw: data };
+}
+
+/** Verify the inbound Vapi webhook shared secret. */
+export function verifyVapiWebhook(req: Request): boolean {
+  const secret = secrets.get("VAPI_WEBHOOK_SECRET");
+  if (!secret) return false;
+  // Vapi sends the secret as a header `x-vapi-secret` or a `secret` query param.
+  const headerSecret = req.headers.get("x-vapi-secret") || req.headers.get("x-vapi-webhook-secret");
+  if (headerSecret && headerSecret === secret) return true;
+  try {
+    const url = new URL(req.url);
+    const qp = url.searchParams.get("secret");
+    if (qp && qp === secret) return true;
+  } catch { /* ignore */ }
+  return false;
+}
+
+/**
+ * Compute a 0-100 qualification score from structured answers + lead context.
+ * Weighted across: service-area match, project-type match, ownership, timeline,
+ * budget, readiness, contact completeness, service offered, interest level.
+ * Returns { score, explanation }.
+ */
+export function computeQualificationScore(opts: {
+  answers: Record<string, string>;
+  lead: any;
+  settings: any;
+}): { score: number; explanation: string } {
+  const { answers, lead } = opts;
+  const a = answers || {};
+  const factors: { label: string; pts: number; max: number }[] = [];
+
+  // Service-area match: region present and supported (we treat any known region as match).
+  const areaMatch = !!lead.region;
+  factors.push({ label: `Service-area match: ${areaMatch ? "region on file" : "unknown region"}`, pts: areaMatch ? 12 : 0, max: 12 });
+
+  // Project-type match: renovation_type present.
+  const typeMatch = !!lead.renovation_type;
+  factors.push({ label: `Project-type match: ${typeMatch ? lead.renovation_type : "not specified"}`, pts: typeMatch ? 12 : 0, max: 12 });
+
+  // Ownership / authority.
+  const own = (a.ownership || a.authority || "").toLowerCase();
+  const ownOk = own.includes("own") || own.includes("owner") || own.includes("authorize") || own.includes("yes");
+  factors.push({ label: `Ownership/authority: ${ownOk ? "confirmed" : "unclear"}`, pts: ownOk ? 14 : 4, max: 14 });
+
+  // Timeline.
+  const timeline = (a.timeline || "").toLowerCase();
+  let tlPts = 4;
+  if (timeline.includes("asap") || timeline.includes("soon") || timeline.includes("immediate")) tlPts = 12;
+  else if (timeline.includes("month") || timeline.includes("weeks")) tlPts = 10;
+  else if (timeline.includes("plan") || timeline.includes("thinking")) tlPts = 6;
+  factors.push({ label: `Timeline readiness: ${timeline || "unknown"}`, pts: tlPts, max: 12 });
+
+  // Budget.
+  const budget = (a.budget || "").toLowerCase();
+  let bdPts = 4;
+  const bdNum = (a.budget || "").replace(/[^\d]/g, "");
+  if (bdNum && Number(bdNum) >= 5000) bdPts = 12;
+  else if (budget.includes("range") || budget.includes("approved") || budget.includes("finance")) bdPts = 10;
+  factors.push({ label: `Budget suitability: ${a.budget || "unknown"}`, pts: bdPts, max: 12 });
+
+  // Readiness to schedule.
+  const sched = (a.availability || a.best_time || "").toLowerCase();
+  const schedOk = sched.length > 0 && !sched.includes("not sure") && !sched.includes("later");
+  factors.push({ label: `Readiness to schedule: ${schedOk ? "provided times" : "not yet"}`, pts: schedOk ? 12 : 5, max: 12 });
+
+  // Contact-info completeness.
+  let contactPts = 0;
+  if (lead.phone) contactPts += 4;
+  if (lead.email) contactPts += 4;
+  if (lead.address || lead.postal_code) contactPts += 4;
+  factors.push({ label: `Contact completeness: ${contactPts}/12`, pts: contactPts, max: 12 });
+
+  // Service offered (renovation type maps to an offered service).
+  const offered = !!lead.renovation_type;
+  factors.push({ label: `Service offered: ${offered ? "yes" : "unknown"}`, pts: offered ? 8 : 0, max: 8 });
+
+  // Interest level (sentiment-driven).
+  const interest = (a.interest_level || "").toLowerCase();
+  let intPts = 3;
+  if (interest.includes("high") || interest.includes("excited") || interest.includes("ready")) intPts = 6;
+  else if (interest.includes("medium") || interest.includes("maybe")) intPts = 4;
+  factors.push({ label: `Interest level: ${interest || "neutral"}`, pts: intPts, max: 6 });
+
+  let score = 0;
+  for (const f of factors) score += f.pts;
+  score = Math.max(0, Math.min(100, Math.round(score)));
+  const explanation = factors.map((f) => `• ${f.label} (+${f.pts}/${f.max})`).join("\n");
+  return { score, explanation };
+}
+
+/** Map a numeric score to an outcome category using settings thresholds. */
+export function outcomeFromScore(score: number, settings: any): string {
+  const t = settings.qualification_thresholds || { hot: 80, qualified: 60, nurture: 40 };
+  if (score >= t.hot) return "Hot Lead";
+  if (score >= t.qualified) return "Qualified";
+  if (score >= t.nurture) return "Nurture";
+  return "Not Qualified";
+}
+
+/** Next attempt time respecting retry spacing (no same-day unless requested). */
+export function nextAttemptTime(settings: any, nowIso?: string): string {
+  const now = new Date(nowIso || new Date().toISOString());
+  const hours = Number(settings.retry_interval_hours) || 24;
+  now.setHours(now.getHours() + hours);
+  return now.toISOString();
+}
+
+/** Detect opt-out phrases in a transcript or message. */
+const OPT_OUT_PHRASES = ["stop calling", "do not call", "remove me", "don't call", "take me off", "opt out", "stop contacting"];
+export function detectOptOut(text?: string | null): boolean {
+  if (!text) return false;
+  const t = text.toLowerCase();
+  return OPT_OUT_PHRASES.some((p) => t.includes(p));
+}

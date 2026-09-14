@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Settings, Plus, Trash2, GripVertical, Save, DollarSign, List, Wrench, RefreshCw, Store, Shield, Bot, GitCompare, Percent, CalendarClock, Sparkles } from 'lucide-react';
+import { Settings, Plus, Trash2, GripVertical, Save, DollarSign, List, Wrench, RefreshCw, Store, Shield, Bot, GitCompare, Percent, CalendarClock, Sparkles, PhoneCall } from 'lucide-react';
 import { toast } from 'sonner';
 import FinancialSettings from '@/components/settings/FinancialSettings';
 import SoftwareUpdatePanel from '@/components/settings/SoftwareUpdatePanel';
@@ -18,6 +18,7 @@ import SecuritySettings from '@/components/settings/SecuritySettings';
 import IsmRecipientsSettings from '@/components/settings/IsmRecipientsSettings';
 import NotificationCCSettings from '@/components/settings/NotificationCCSettings';
 import WhatsNewSettings from '@/components/settings/WhatsNewSettings';
+import AICallingSettings from '@/components/settings/AICallingSettings';
 import { Link, useSearchParams } from 'react-router-dom';
 import TaxRateSettings from '@/pages/TaxRateSettings';
 import SchedulingTemplates from '@/pages/SchedulingTemplates';
@@ -32,6 +33,7 @@ const TABS = [
   { id: 'notifications', label: 'Notifications', icon: Settings },
   { id: 'competing', label: 'Quote Comparison', icon: GitCompare },
   { id: 'security', label: 'Security', icon: Shield },
+  { id: 'ai-calling', label: 'AI Calling', icon: PhoneCall },
   { id: 'agent', label: 'Agent Learning', icon: Bot },
   { id: 'system', label: 'System', icon: RefreshCw },
   { id: 'whats-new', label: "What's New", icon: Sparkles },
@@ -270,6 +272,7 @@ export default function SettingsPage() {
 <SharePointExportPanel />
         </div>
       )}
+      {activeTab === 'ai-calling' && <AICallingSettings />}
       {activeTab === 'whats-new' && <WhatsNewSettings />}
     </div>
   );

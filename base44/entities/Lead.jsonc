@@ -340,6 +340,26 @@
           "timestamp"
         ]
       }
+    },
+    "ai_do_not_call": {
+      "type": "boolean",
+      "default": false,
+      "description": "Hard stop set by the AI calling system when the customer opts out. When true, no automatic AI calls may be placed for this lead unless an authorized administrator documents a valid reason to remove the restriction."
+    },
+    "ai_opt_out_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when the customer opted out of AI calls during a qualification call"
+    },
+    "ai_last_contacted_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last time the AI assistant successfully reached the customer"
+    },
+    "ai_qualified_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the AI assistant last qualified this lead"
     }
   },
   "required": [
