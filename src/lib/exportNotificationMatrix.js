@@ -64,11 +64,6 @@ export async function exportNotificationMatrixPdf(rules, roles, categories) {
   pdf.setTextColor(...NAVY);
   pdf.text('Notification Rules — Role Matrix', margin, margin);
 
-  pdf.setFont('helvetica', 'normal');
-  pdf.setFontSize(8.5);
-  pdf.setTextColor(...SLATE);
-  pdf.text(`Generated ${new Date().toLocaleString()}`, margin, margin + 13);
-
   // Count + active badges
   const total = rules.length;
   const active = rules.filter(r => r.enabled).length;
