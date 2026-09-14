@@ -16,11 +16,19 @@
     },
     "line_item": {
       "type": "string",
-      "description": "Line item description"
+      "description": "Line item description (English)"
+    },
+    "line_item_fr": {
+      "type": "string",
+      "description": "French translation of the line item description, used for Quebec quotes/contracts."
     },
     "description": {
       "type": "string",
-      "description": "Detailed description of the service"
+      "description": "Detailed description of the service (English)"
+    },
+    "description_fr": {
+      "type": "string",
+      "description": "French translation of the detailed service description, used for Quebec quotes/contracts."
     },
     "unit_price": {
       "type": "number",
@@ -57,19 +65,35 @@
     },
     "plumbing_description": {
       "type": "string",
-      "description": "Plumbing work description"
+      "description": "Plumbing work description (English)"
+    },
+    "plumbing_description_fr": {
+      "type": "string",
+      "description": "French translation of the plumbing work description."
     },
     "labour_description": {
       "type": "string",
-      "description": "Labour work description"
+      "description": "Labour work description (English)"
+    },
+    "labour_description_fr": {
+      "type": "string",
+      "description": "French translation of the labour work description."
     },
     "electrical_description": {
       "type": "string",
-      "description": "Electrical work description"
+      "description": "Electrical work description (English)"
+    },
+    "electrical_description_fr": {
+      "type": "string",
+      "description": "French translation of the electrical work description."
     },
     "hvac_description": {
       "type": "string",
-      "description": "HVAC work description"
+      "description": "HVAC work description (English)"
+    },
+    "hvac_description_fr": {
+      "type": "string",
+      "description": "French translation of the HVAC work description."
     }
   },
   "required": [

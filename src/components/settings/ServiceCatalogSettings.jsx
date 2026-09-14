@@ -42,6 +42,8 @@ const EMPTY_FORM = {
   title: '', titles: [], line_item: '', renovation_types: [], regions: [], service_number: '',
   unit_price: 0, description: '', labour_description: '', plumbing_description: '',
   electrical_description: '', hvac_description: '',
+  line_item_fr: '', description_fr: '', labour_description_fr: '', plumbing_description_fr: '',
+  electrical_description_fr: '', hvac_description_fr: '',
   labour: 0, plumbing: 0, electrical: 0, hvac: 0,
 };
 
@@ -152,6 +154,12 @@ export default function ServiceCatalogSettings() {
       plumbing_description: item.plumbing_description || '',
       electrical_description: item.electrical_description || '',
       hvac_description: item.hvac_description || '',
+      line_item_fr: item.line_item_fr || '',
+      description_fr: item.description_fr || '',
+      labour_description_fr: item.labour_description_fr || '',
+      plumbing_description_fr: item.plumbing_description_fr || '',
+      electrical_description_fr: item.electrical_description_fr || '',
+      hvac_description_fr: item.hvac_description_fr || '',
       labour: item.labour || 0,
       plumbing: item.plumbing || 0,
       electrical: item.electrical || 0,
@@ -175,6 +183,12 @@ export default function ServiceCatalogSettings() {
       plumbing_description: item.plumbing_description || '',
       electrical_description: item.electrical_description || '',
       hvac_description: item.hvac_description || '',
+      line_item_fr: item.line_item_fr || '',
+      description_fr: item.description_fr || '',
+      labour_description_fr: item.labour_description_fr || '',
+      plumbing_description_fr: item.plumbing_description_fr || '',
+      electrical_description_fr: item.electrical_description_fr || '',
+      hvac_description_fr: item.hvac_description_fr || '',
       labour: item.labour || 0,
       plumbing: item.plumbing || 0,
       electrical: item.electrical || 0,
@@ -238,7 +252,8 @@ export default function ServiceCatalogSettings() {
 
         // Compute field-level diff for audit
         const diffFields = ['title','line_item','unit_price','description','labour','plumbing','electrical','hvac',
-          'labour_description','plumbing_description','electrical_description','hvac_description','service_number'];
+          'labour_description','plumbing_description','electrical_description','hvac_description','service_number',
+          'line_item_fr','description_fr','labour_description_fr','plumbing_description_fr','electrical_description_fr','hvac_description_fr'];
         const changes = {};
         diffFields.forEach(f => {
           const from = editing[f] ?? '';
@@ -374,12 +389,14 @@ export default function ServiceCatalogSettings() {
       const keyB = `${b.renovation_type || ''}|${b.title || ''}|${b.service_number || ''}`;
       return keyA.localeCompare(keyB, undefined, { numeric: true });
     });
-    const headers = ['Renovation Type', 'Service Type', 'Service Number', 'Line Item', 'Region', 'Unit Price', 'Labour', 'Plumbing', 'Electrical', 'HVAC', 'Description', 'Labour Description', 'Plumbing Description', 'Electrical Description', 'HVAC Description'];
+    const headers = ['Renovation Type', 'Service Type', 'Service Number', 'Line Item', 'Line Item (FR)', 'Region', 'Unit Price', 'Labour', 'Plumbing', 'Electrical', 'HVAC', 'Description', 'Description (FR)', 'Labour Description', 'Labour Description (FR)', 'Plumbing Description', 'Plumbing Description (FR)', 'Electrical Description', 'Electrical Description (FR)', 'HVAC Description', 'HVAC Description (FR)'];
     const esc = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
     const rows = sortRows.map(item => [
-      item.renovation_type, item.title, item.service_number, item.line_item, item.region,
+      item.renovation_type, item.title, item.service_number, item.line_item, item.line_item_fr, item.region,
       item.unit_price ?? 0, item.labour ?? 0, item.plumbing ?? 0, item.electrical ?? 0, item.hvac ?? 0,
-      item.description, item.labour_description, item.plumbing_description, item.electrical_description, item.hvac_description,
+      item.description, item.description_fr, item.labour_description, item.labour_description_fr,
+      item.plumbing_description, item.plumbing_description_fr, item.electrical_description, item.electrical_description_fr,
+      item.hvac_description, item.hvac_description_fr,
     ].map(esc).join(','));
     const csv = [headers.map(esc).join(','), ...rows].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -792,6 +809,31 @@ export default function ServiceCatalogSettings() {
               <div className="col-span-2">
                 <Label className="text-xs text-muted-foreground mb-1 block">Description</Label>
                 <Textarea value={form.description} onChange={e => set('description', e.target.value)} rows={2} />
+              </div>
+            </div>
+
+            <div className="border-t pt-4">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">French Translations (Quebec)</p>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="col-span-2">
+                  <Label className="text-xs text-muted-foreground mb-1 block">Line Item (FR)</Label>
+                  <Input value={form.line_item_fr} onChange={e => set('line_item_fr', e.target.value)} placeholder="Traduction française de l'élément" />
+                </div>
+                <div className="col-span-2">
+                  <Label className="text-xs text-muted-foreground mb-1 block">Description (FR)</Label>
+                  <Textarea value={form.description_fr} onChange={e => set('description_fr', e.target.value)} rows={2} placeholder="Description détaillée en français" />
+                </div>
+                {[
+                  { label: 'Labour', desc: 'labour_description_fr' },
+                  { label: 'Plumbing', desc: 'plumbing_description_fr' },
+                  { label: 'Electrical', desc: 'electrical_description_fr' },
+                  { label: 'HVAC', desc: 'hvac_description_fr' },
+                ].map(({ label, desc }) => (
+                  <div key={desc} className="col-span-2 sm:col-span-1">
+                    <Label className="text-xs text-muted-foreground mb-1 block">{label} Description (FR)</Label>
+                    <Input value={form[desc]} onChange={e => set(desc, e.target.value)} placeholder={`${label} (français)`} />
+                  </div>
+                ))}
               </div>
             </div>
 
