@@ -3,10 +3,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { format, formatDistanceToNow } from 'date-fns';
-import { X, User, FileText, DollarSign, CheckCircle2, Clock, Package, CalendarDays, Activity, HardHat, AlertTriangle, ChevronDown, ChevronRight, ShieldCheck, AlertCircle, MessageSquare, Send, Loader2, Image, ExternalLink, PenLine, UserCog, Save, PhoneCall, CalendarClock, Mail, ArrowRight, ClipboardList, KeyRound } from 'lucide-react';
+import { X, User, FileText, DollarSign, CheckCircle2, Clock, Package, CalendarDays, Activity, HardHat, AlertTriangle, ChevronDown, ChevronRight, ShieldCheck, AlertCircle, MessageSquare, Send, Loader2, Image, ExternalLink, PenLine, UserCog, Save, PhoneCall, CalendarClock, Mail, ArrowRight, ClipboardList, KeyRound, PackagePlus } from 'lucide-react';
 import JobMessagingThread from '@/components/scheduling/JobMessagingThread';
 import JobSchedulePanel from '@/components/scheduling/JobSchedulePanel';
 import JobInvoicesPanel from '@/components/scheduling/JobInvoicesPanel';
+import MaterialRequestDialog from '@/components/quote/MaterialRequestDialog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { formatCurrency, computeTradeCosts } from '@/lib/quoteUtils';
@@ -66,6 +67,7 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
   const [savingJobStart, setSavingJobStart] = useState(false);
   const [deliveryDate, setDeliveryDate] = useState(quote?.customer_delivery_date || '');
   const [savingDelivery, setSavingDelivery] = useState(false);
+  const [showMaterialRequest, setShowMaterialRequest] = useState(false);
 
   // Keep local scheduling fields in sync when the live quote prop updates
   // (e.g. after "Schedule Job Start" sets job_start_date on the server).
@@ -691,6 +693,16 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
 
           {/* Materials */}
           <Section title={`Materials (${materials.length} items)`} icon={Package} defaultOpen={false}>
+            <div className="flex justify-end mb-2">
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 text-xs gap-1 text-orange-700 border-orange-200 hover:bg-orange-50"
+                onClick={() => setShowMaterialRequest(true)}
+              >
+                <PackagePlus className="w-3 h-3" /> Request Material
+              </Button>
+            </div>
             {materials.length === 0 ? (
               <p className="text-xs text-muted-foreground italic">No materials.</p>
             ) : (
@@ -1003,6 +1015,13 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
           )}
         </div>
       </div>
+
+      <MaterialRequestDialog
+        open={showMaterialRequest}
+        onClose={() => setShowMaterialRequest(false)}
+        quote={quote}
+        onSubmitted={() => queryClient.invalidateQueries({ queryKey: ['drawer-materials', quoteId] })}
+      />
     </div>
   );
 }
