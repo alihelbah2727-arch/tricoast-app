@@ -224,9 +224,11 @@ export default function ServiceCatalogSettings() {
   const translateEmptyFrench = async (source) => {
     const need = FR_PAIRS.filter(([fr, en]) => !String(source[fr] || '').trim() && String(source[en] || '').trim());
     if (need.length === 0) return {};
+    const properties = {};
+    need.forEach(([fr]) => { properties[fr] = { type: 'string' }; });
     const res = await base44.integrations.Core.InvokeLLM({
       prompt: `Translate the following renovation service text from English to Canadian French (Quebec French). Preserve construction/renovation terminology and product names. Return ONLY a JSON object mapping each key to its French translation. ${JSON.stringify(Object.fromEntries(need.map(([fr, en]) => [fr, source[en]])))}`,
-      response_json_schema: { type: 'object', additionalProperties: { type: 'string' } },
+      response_json_schema: { type: 'object', properties, required: need.map(([fr]) => fr) },
     });
     let parsed = res;
     if (typeof res === 'string') { try { parsed = JSON.parse(res); } catch { parsed = {}; } }
