@@ -337,3 +337,78 @@ export function detectOptOut(text?: string | null): boolean {
   const t = text.toLowerCase();
   return OPT_OUT_PHRASES.some((p) => t.includes(p));
 }
+
+/**
+ * Collect the assigned consultant's existing OS-calendar commitments — the same
+ * records the Master Calendar renders — so AI appointment booking can avoid
+ * double-booking the rep. Returns a Set of YYYY-MM-DD dates the consultant is
+ * already committed (site visits they own, job starts, trade starts, follow-ups).
+ */
+export async function consultantBookedDates(base44: any, consultantEmail?: string | null): Promise<Set<string>> {
+  const booked = new Set<string>();
+  if (!consultantEmail) return booked;
+  const email = String(consultantEmail).toLowerCase();
+
+  // Site visits on leads assigned to this rep.
+  const leads = await base44.asServiceRole.entities.Lead.filter({ assigned_to_email: consultantEmail }, "-created_date", 500);
+  for (const l of leads) {
+    if (l.site_visit_date) booked.add(String(l.site_visit_date).slice(0, 10));
+  }
+  // Index this rep's lead ids so we can match follow-up activities without an N+1 lookup.
+  const repLeadIds = new Set(leads.map((l: any) => l.id));
+
+  // Job starts + trade starts on quotes owned by this rep.
+  const quotes = await base44.asServiceRole.entities.Quote.filter({ sales_rep_email: consultantEmail }, "-created_date", 500);
+  for (const q of quotes) {
+    if (q.job_start_date) booked.add(String(q.job_start_date).slice(0, 10));
+    if (q.trade_start_dates && typeof q.trade_start_dates === "object") {
+      for (const v of Object.values(q.trade_start_dates)) {
+        const dt = typeof v === "object" ? (v as any)?.date : v;
+        if (dt) booked.add(String(dt).slice(0, 10));
+      }
+    }
+  }
+
+  // Follow-up activities on this rep's leads (cross-reference the rep's lead ids).
+  try {
+    const acts = await base44.asServiceRole.entities.LeadActivity.filter({ type: "follow_up" }, "follow_up_date", 500);
+    for (const a of acts) {
+      if (a.lead_id && repLeadIds.has(a.lead_id) && a.follow_up_date) {
+        booked.add(String(a.follow_up_date).slice(0, 10));
+      }
+    }
+  } catch { /* LeadActivity lookup best-effort */ }
+  return booked;
+}
+
+/**
+ * Find the next available site-visit date for the consultant starting from
+ * `preferredDate` (YYYY-MM-DD). Skips weekends and any date already committed
+ * on the OS calendar for this rep. Respects the configured calling-days window.
+ * Returns the first free YYYY-MM-DD (may be the preferred date itself if free).
+ */
+export async function findNextAvailableSlot(
+  base44: any,
+  consultantEmail: string | null,
+  preferredDate: string,
+  settings: any,
+): Promise<{ date: string; shifted: boolean }> {
+  const booked = await consultantBookedDates(base44, consultantEmail);
+  const allowedDays: string[] = Array.isArray(settings.calling_days) ? settings.calling_days : ["mon", "tue", "wed", "thu", "fri"];
+  const DAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+
+  const cursor = new Date(preferredDate + "T00:00:00");
+  let shifted = false;
+  for (let i = 0; i < 60; i++) {
+    const ds = cursor.toISOString().slice(0, 10);
+    const dayKey = DAY_KEYS[cursor.getDay()];
+    const isWeekend = cursor.getDay() === 0 || cursor.getDay() === 6;
+    if (!isWeekend && allowedDays.includes(dayKey) && !booked.has(ds)) {
+      return { date: ds, shifted };
+    }
+    cursor.setDate(cursor.getDate() + 1);
+    shifted = true;
+  }
+  // Fallback: return the preferred date if nothing free found in 60 days.
+  return { date: preferredDate, shifted: false };
+}
