@@ -182,12 +182,15 @@ export function buildVapiCallPayload(opts: {
   // ever reaches receiveVapiCallWebhook.
   const baseUrl = (secrets.get("APP_BASE_URL") || "").replace(/\/$/, "");
   const webhookSecret = secrets.get("VAPI_WEBHOOK_SECRET") || "";
-  const webhookUrl = baseUrl ? `${baseUrl}/functions/receiveVapiCallWebhook` : "";
+  // Vapi's /call endpoint rejects a top-level `serverSecret`, so the secret
+  // travels in the webhook URL as a query param — verifyVapiWebhook checks it.
+  const webhookUrl = baseUrl
+    ? `${baseUrl}/functions/receiveVapiCallWebhook${webhookSecret ? `?secret=${encodeURIComponent(webhookSecret)}` : ''}`
+    : '';
   return {
     assistantId,
     phoneNumberId,
     ...(webhookUrl ? { serverUrl: webhookUrl } : {}),
-    ...(webhookSecret ? { serverSecret: webhookSecret } : {}),
     customer: {
       number: normalizePhone(lead.phone),
       name: lead.customer_name || undefined,
