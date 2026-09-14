@@ -213,14 +213,39 @@ export default function ServiceCatalogSettings() {
     if (form.title === '__custom__') { toast.error('Please enter a service type name'); return; }
     setSaving(true);
     try {
+      // Auto-fill empty French translation fields from their English counterparts via LLM
+      const FR_PAIRS = [
+        ['title_fr', form.title],
+        ['line_item_fr', form.line_item],
+        ['description_fr', form.description],
+        ['labour_description_fr', form.labour_description],
+        ['plumbing_description_fr', form.plumbing_description],
+        ['electrical_description_fr', form.electrical_description],
+        ['hvac_description_fr', form.hvac_description],
+      ];
+      const needTranslate = FR_PAIRS.filter(([fr]) => !String(form[fr] || '').trim())
+        .filter(([, en]) => String(en || '').trim());
+      let frOverrides = {};
+      if (needTranslate.length > 0) {
+        try {
+          const res = await base44.integrations.Core.InvokeLLM({
+            prompt: `Translate the following renovation service text from English to Canadian French (Quebec French). Preserve construction/renovation terminology and product names. Return ONLY a JSON object mapping each key to its French translation. ${JSON.stringify(Object.fromEntries(needTranslate.map(([fr, en]) => [fr, en])))}`,
+            response_json_schema: { type: 'object', additionalProperties: { type: 'string' } },
+          });
+          frOverrides = res && typeof res === 'object' ? res : {};
+        } catch {}
+      }
+      const formData = { ...form, ...frOverrides };
+      if (Object.keys(frOverrides).length > 0) setForm(formData);
+
       if (editing) {
         // Build the shared update payload (no region/renovation_types keys)
-        const baseUpdate = { ...form };
+        const baseUpdate = { ...formData };
         delete baseUpdate.renovation_types;
         delete baseUpdate.regions;
 
-        const regionsToUpdate = form.regions.length > 0 ? form.regions : [editing.region || ''];
-        const renoType = editing.renovation_type || form.renovation_types[0] || '';
+        const regionsToUpdate = formData.regions.length > 0 ? formData.regions : [editing.region || ''];
+        const renoType = editing.renovation_type || formData.renovation_types[0] || '';
 
         // Always update the record being edited
         await base44.entities.Services.update(editing.id, {
@@ -265,10 +290,10 @@ export default function ServiceCatalogSettings() {
         await logAudit('updated', { ...editing, ...baseUpdate }, { changes: JSON.stringify(changes) });
       } else {
         // When creating, create one record per combination of service type × renovation type × region
-        const titlesToUse = form.titles && form.titles.length > 0 ? form.titles : (form.title && form.title !== '__custom__' ? [form.title] : ['']);
-        const renoTypesToUse = form.renovation_types.length > 0 ? form.renovation_types : [''];
-        const regionsToUse = form.regions.length > 0 ? form.regions : [''];
-        const baseData = { ...form };
+        const titlesToUse = formData.titles && formData.titles.length > 0 ? formData.titles : (formData.title && formData.title !== '__custom__' ? [formData.title] : ['']);
+        const renoTypesToUse = formData.renovation_types.length > 0 ? formData.renovation_types : [''];
+        const regionsToUse = formData.regions.length > 0 ? formData.regions : [''];
+        const baseData = { ...formData };
         delete baseData.renovation_types;
         delete baseData.regions;
         delete baseData.titles;
