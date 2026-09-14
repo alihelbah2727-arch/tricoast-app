@@ -494,7 +494,6 @@ export default function NotificationRulesSettings() {
   const [userEmail, setUserEmail] = useState('');
   const [testing, setTesting] = useState(() => new Set());
   const [searchQuery, setSearchQuery] = useState('');
-  const [roleFilter, setRoleFilter] = useState(() => new Set());
 
   const { data: savedRules = [], isLoading } = useQuery({
     queryKey: ['notificationRules'],
@@ -650,16 +649,13 @@ export default function NotificationRulesSettings() {
 
   const filteredRules = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return localRules.filter(r => {
-      if (q && !(
-        r.label?.toLowerCase().includes(q) ||
-        r.description?.toLowerCase().includes(q) ||
-        r.notification_key?.toLowerCase().includes(q)
-      )) return false;
-      if (roleFilter.size > 0 && !r.enabled_roles.some(role => roleFilter.has(role))) return false;
-      return true;
-    });
-  }, [localRules, searchQuery, roleFilter]);
+    if (!q) return localRules;
+    return localRules.filter(r =>
+      r.label?.toLowerCase().includes(q) ||
+      r.description?.toLowerCase().includes(q) ||
+      r.notification_key?.toLowerCase().includes(q)
+    );
+  }, [localRules, searchQuery]);
 
   const grouped = useMemo(() => {
     const map = {};
@@ -712,38 +708,6 @@ export default function NotificationRulesSettings() {
           placeholder="Search notifications by name or description..."
           className="pl-9 h-9"
         />
-      </div>
-
-      {/* Role filter */}
-      <div>
-        <div className="flex items-center gap-2 mb-2">
-          <p className="text-xs font-semibold text-muted-foreground">Filter by role</p>
-          {roleFilter.size > 0 && (
-            <Button variant="ghost" size="sm" className="h-6 text-xs px-2" onClick={() => setRoleFilter(new Set())}>
-              Clear
-            </Button>
-          )}
-          {roleFilter.size > 0 && (
-            <Badge variant="secondary" className="text-xs">
-              {filteredRules.length} of {localRules.length} match
-            </Badge>
-          )}
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          {ALL_ROLES.map(role => (
-            <RoleChip
-              key={role.value}
-              role={role}
-              active={roleFilter.has(role.value)}
-              onClick={() => setRoleFilter(prev => {
-                const next = new Set(prev);
-                if (next.has(role.value)) next.delete(role.value);
-                else next.add(role.value);
-                return next;
-              })}
-            />
-          ))}
-        </div>
       </div>
 
       {/* Bulk role edit */}
