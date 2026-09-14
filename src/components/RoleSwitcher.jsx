@@ -17,6 +17,7 @@ const ROLE_LABELS = {
   data_admin: 'Data Admin',
   project_manager: 'Project Manager',
   senior_project_manager: 'Senior PM',
+  operations_manager: 'Operations Manager',
   contract_admin: 'Contract Admin',
 };
 

@@ -16,6 +16,7 @@
         "data_admin",
         "project_manager",
         "senior_project_manager",
+        "operations_manager",
         "contract_admin"
       ],
       "default": "user"

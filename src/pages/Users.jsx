@@ -95,7 +95,8 @@ export default function UsersPage() {
     'Admin': 'admin', 'User': 'user', 'Consultant': 'user', 'Sales Manager': 'sales_manager',
     'Finance': 'finance', 'Scheduling': 'scheduling', 'PO Orderer': 'po_orderer',
     'Contract Admin': 'contract_admin', 'Data Admin': 'data_admin',
-    'Project Manager': 'project_manager', 'Senior Project Manager': 'senior_project_manager', 'Contractor': 'contractor', 'Subcontractor': 'subcontractor',
+    'Project Manager': 'project_manager', 'Senior Project Manager': 'senior_project_manager',
+    'Operations Manager': 'operations_manager', 'Contractor': 'contractor', 'Subcontractor': 'subcontractor',
   };
 
   const filtered = users.filter(user => {
@@ -169,6 +170,7 @@ export default function UsersPage() {
     scheduling: 'Scheduling', po_orderer: 'PO Orderer', contractor: 'Contractor',
     subcontractor: 'Subcontractor', finance: 'Finance', data_admin: 'Data Admin',
     project_manager: 'Project Manager', senior_project_manager: 'Senior PM',
+    operations_manager: 'Operations Manager',
     contract_admin: 'Contract Admin',
   };
 
@@ -392,6 +394,7 @@ export default function UsersPage() {
                           <SelectItem value="data_admin">Data Admin</SelectItem>
                             <SelectItem value="project_manager">Project Manager</SelectItem>
                             <SelectItem value="senior_project_manager">Senior Project Manager</SelectItem>
+                            <SelectItem value="operations_manager">Operations Manager</SelectItem>
                             <SelectItem value="subcontractor">Subcontractor</SelectItem>
                             </SelectContent>
                             </Select>

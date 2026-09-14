@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useNavigationGuard } from '@/lib/NavigationGuardContext';
-import {   LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, CalendarDays, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, Webhook, UserX, Sun, Moon,   Workflow, MessageSquare } from 'lucide-react';
+import {   LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, CalendarDays, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, Webhook, UserX, Sun, Moon,   Workflow, MessageSquare, ClipboardList } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import NotificationBell from '@/components/NotificationBell';
@@ -29,6 +29,7 @@ const NAV_GROUPS = [
     schedulingOrPOOrAdmin: true, hideFromSalesRep: true,
     items: [
       { path: '/operations', label: 'Ops Dashboard', icon: PackageSearch },
+      { path: '/operations-manager', label: 'Ops Manager', icon: ClipboardList, operationsManager: true },
       { path: '/lead-automation', label: 'Lead Automation', icon: Workflow, adminOrDataAdmin: true },
       { path: '/scheduling', label: 'Scheduling Hub', icon: CalendarClock },
       { path: '/purchasing', label: 'Purchasing Hub', icon: PackageSearch },
@@ -76,6 +77,7 @@ export default function Layout() {
   const [isProjectManager, setIsProjectManager] = useState(false);
   const [isDataAdmin, setIsDataAdmin] = useState(false);
   const [isContractAdmin, setIsContractAdmin] = useState(false);
+  const [isOperationsManager, setIsOperationsManager] = useState(false);
   const [userEmail, setUserEmail] = useState('');
   const dropdownRefs = useRef({});
   const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
@@ -113,11 +115,13 @@ export default function Layout() {
       setIsProjectManager(u?.role === 'project_manager');
       setIsDataAdmin(u?.role === 'data_admin');
       setIsContractAdmin(u?.role === 'contract_admin');
+      setIsOperationsManager(u?.role === 'operations_manager');
       setUserEmail(u?.email || '');
       if (u && !u.first_sign_in_date) {
         base44.functions.invoke('recordFirstSignIn', {}).catch(() => {});
       }
       if (u?.role === 'data_admin' && window.location.pathname === '/') navigate('/');
+      if (u?.role === 'operations_manager' && window.location.pathname === '/') navigate('/operations-manager');
     });
   }, []);
 
@@ -130,7 +134,7 @@ export default function Layout() {
     return () => document.removeEventListener('click', handler);
   }, []);
 
-  const isUser = !isAdmin && !isScheduling && !isPOOrderer && !isContractor && !isSubcontractor && !isFinance && !isProjectManager && !isDataAdmin && !isContractAdmin;
+  const isUser = !isAdmin && !isScheduling && !isPOOrderer && !isContractor && !isSubcontractor && !isFinance && !isProjectManager && !isDataAdmin && !isContractAdmin && !isOperationsManager;
   const isConsultant = isUser && !isSalesManager;
 
   const filterItem = (item) => {
@@ -146,6 +150,7 @@ export default function Layout() {
     if (item.hideFromContractor && (isContractor || isSubcontractor)) return false;
     if (item.adminOrDataAdmin && !isAdmin && !isDataAdmin) return false;
     if (item.adminOrDataAdminOrFinance && !isAdmin && !isDataAdmin && !isFinance && !isContractAdmin) return false;
+    if (item.operationsManager && !isOperationsManager && !isAdmin) return false;
     if (item.contractorOnly && !isContractor && !isSubcontractor) return false;
     if (item.schedulingOrAdmin && !isScheduling && !isAdmin) return false;
     if (item.schedulingOrPOOrAdmin && !isScheduling && !isPOOrderer && !isAdmin && !isFinance && !isDataAdmin && !isContractAdmin) return false;
@@ -162,6 +167,7 @@ export default function Layout() {
     if (isDataAdmin && item.path && !['/subcontractors', '/vendors', '/leads', '/customers', '/hr', '/profile', '/operations', '/support', '/rough-materials-advisor', '/quote-engagement', '/scheduling', '/lead-automation', '/messages', '/'].includes(item.path)) return false;
     if (isSalesManager && item.path && !['/sales', '/leads', '/customers', '/quotes', '/quote-engagement', '/sales-reps', '/sales-manager', '/approvals', '/profile', '/support', '/email-logs', '/messages', '/master-calendar', '/'].includes(item.path)) return false;
     if (isProjectManager && item.path && !['/', '/messages', '/master-calendar', '/project-manager', '/profile', '/support'].includes(item.path)) return false;
+    if (isOperationsManager && item.path && !['/', '/messages', '/master-calendar', '/operations-manager', '/operations', '/scheduling', '/purchasing', '/project-manager', '/subcontractors', '/vendors', '/escalations', '/warranties', '/material-orders', '/materials-status', '/quote-engagement', '/contractor-report', '/system-docs', '/profile', '/support'].includes(item.path)) return false;
     if (isUser && !isSalesManager && !isContractor && !isSubcontractor && item.path && !['/', '/sales', '/leads', '/customers', '/quotes', '/messages', '/profile', '/support', '/email-logs'].includes(item.path)) return false;
     return true;
   };
