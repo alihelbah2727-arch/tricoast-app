@@ -91,6 +91,39 @@ Deno.serve(async (req) => {
       score_explanation: explanation,
     });
 
+    // Generate an end-of-call summary when Vapi didn't provide one, so every
+    // call log carries a concise human-readable summary for the timeline,
+    // notifications, and consultant email.
+    if (!log.summary) {
+      try {
+        if (log.transcript_text) {
+          const llmRes: any = await base44.asServiceRole.integrations.Core.InvokeLLM({
+            prompt: `You are summarizing an outbound AI qualification call from TriCoast Renovations to a homeowner lead.\n\nLead: ${lead?.customer_name || 'Unknown'} — ${lead?.renovation_type || 'renovation'}${lead?.region ? ' in ' + lead.region : ''}.\nCall outcome: ${outcome} (qualification score ${score}/100).\nStructured answers captured: ${JSON.stringify(log.structured_answers || {})}\n\nTranscript:\n${log.transcript_text}\n\nWrite a concise 3-5 sentence end-of-call summary covering: whether the customer was reached, their project interest and timeline, budget readiness, any appointment request or callback needed, and the recommended next step. Use only details present in the transcript; do not invent information.`,
+            response_json_schema: {
+              type: "object",
+              properties: { summary: { type: "string" } },
+              required: ["summary"],
+            },
+          });
+          const generated = llmRes?.summary || '';
+          if (generated) {
+            log.summary = generated;
+            await base44.asServiceRole.entities.AICallLog.update(log.id, { summary: generated });
+          }
+        } else {
+          // No transcript — build a minimal summary from the outcome + answers.
+          const parts = [`Call ended — ${outcome}.`];
+          if (score) parts.push(`Qualification score ${score}/100.`);
+          const ans = log.structured_answers || {};
+          if (Object.keys(ans).length) {
+            parts.push('Captured: ' + Object.entries(ans).map(([k, v]) => `${k}: ${v}`).join('; ') + '.');
+          }
+          log.summary = parts.join(' ');
+          await base44.asServiceRole.entities.AICallLog.update(log.id, { summary: log.summary });
+        }
+      } catch { /* summary generation is best-effort */ }
+    }
+
     // Update the lead.
     if (lead) {
       const leadUpdates: any = {};
