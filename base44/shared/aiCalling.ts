@@ -176,9 +176,18 @@ export function buildVapiCallPayload(opts: {
 }): any {
   const { lead, consultant, assistantId, phoneNumberId, customerVars } = opts;
   const { first, last } = splitName(lead.customer_name);
+  // Embed the webhook server URL + secret on every call so Vapi posts
+  // end-of-call events back to our webhook regardless of dashboard defaults.
+  // Without this, calls stay "ringing" forever because no completion event
+  // ever reaches receiveVapiCallWebhook.
+  const baseUrl = (secrets.get("APP_BASE_URL") || "").replace(/\/$/, "");
+  const webhookSecret = secrets.get("VAPI_WEBHOOK_SECRET") || "";
+  const webhookUrl = baseUrl ? `${baseUrl}/functions/receiveVapiCallWebhook` : "";
   return {
     assistantId,
     phoneNumberId,
+    ...(webhookUrl ? { serverUrl: webhookUrl } : {}),
+    ...(webhookSecret ? { serverSecret: webhookSecret } : {}),
     customer: {
       number: normalizePhone(lead.phone),
       name: lead.customer_name || undefined,
