@@ -26,9 +26,11 @@ import {
   FlaskConical,
   Loader2,
   Search,
+  FileDown,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { exportNotificationMatrixPdf } from '@/lib/exportNotificationMatrix';
 
 const ALL_ROLES = [
   { value: 'admin', label: 'Admin' },
@@ -687,6 +689,21 @@ export default function NotificationRulesSettings() {
     });
   };
 
+  const [exporting, setExporting] = useState(false);
+
+  const handleExportMatrix = async () => {
+    setExporting(true);
+    try {
+      const rulesWithCat = localRules.map(r => ({ ...r, _category: CATEGORY_BY_KEY[r.notification_key] }));
+      await exportNotificationMatrixPdf(rulesWithCat, ALL_ROLES, CATEGORY_ORDER);
+      toast.success('Notification matrix PDF generated');
+    } catch (e) {
+      toast.error('Failed to generate report');
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const filteredRules = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return localRules;
@@ -727,6 +744,16 @@ export default function NotificationRulesSettings() {
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={resetToDefaults} className="gap-1.5 text-xs">
             <RotateCcw className="w-3.5 h-3.5" /> Reset Defaults
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleExportMatrix}
+            disabled={exporting || localRules.length === 0}
+            className="gap-1.5 text-xs"
+          >
+            {exporting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileDown className="w-3.5 h-3.5" />}
+            {exporting ? 'Generating…' : 'Report'}
           </Button>
           <Button
             size="sm"
