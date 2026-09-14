@@ -485,7 +485,7 @@ const DEFAULT_RULES = [
   {
     notification_key: 'stale_lad_reminder',
     label: 'Stale LAD Reminder',
-    description: 'Sent to sales reps for leads not updated in 48+ hours. Sales managers receive a full stale-lead rollup on Mondays & Fridays.',
+    description: 'Reps get a 48-hour reminder, then a 3-day overdue reminder. Sales managers receive a full stale-lead rollup on Mondays & Fridays.',
     enabled_roles: ['user', 'sales_manager', 'admin'],
     enabled: true,
   },
