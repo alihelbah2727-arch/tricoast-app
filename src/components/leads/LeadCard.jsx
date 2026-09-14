@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import { Mail, Phone, MapPin, UserCheck, Pencil, Trash2, PhoneCall, CalendarClock, GitBranch, CalendarCheck, Send, CalendarPlus, HardHat, History, ChevronDown, ChevronUp, ListPlus, Loader2, Bot } from 'lucide-react';
+import { Mail, Phone, MapPin, UserCheck, Pencil, Trash2, PhoneCall, CalendarClock, GitBranch, CalendarCheck, Send, CalendarPlus, HardHat, History, ChevronDown, ChevronUp } from 'lucide-react';
 import { formatDateDisplay, formatDateWithTime } from '@/lib/dateUtils';
 import { format } from 'date-fns';
-import { useAICallActions } from '@/components/leads/useAICallActions';
 
 const STATUS_COLORS = {
   New: { bg: '#eff6ff', text: '#1d4ed8', dot: '#3b82f6' },
@@ -35,7 +34,6 @@ function getInitials(name) {
 
 export default function LeadCard({ lead, isAdmin, onOpen, onEdit, onDelete, onOpenTab, isChild = false, quotes = [], activityLogs = [] }) {
   const [showActivity, setShowActivity] = useState(false);
-  const { busy, enqueue, callNow } = useAICallActions();
   const statusStyle = STATUS_COLORS[lead.status] || { bg: '#f8fafc', text: '#475569', dot: '#94a3b8' };
   const initials = getInitials(lead.customer_name);
 
@@ -207,26 +205,6 @@ export default function LeadCard({ lead, isAdmin, onOpen, onEdit, onDelete, onOp
             </button>
           )}
         </div>
-
-        {/* AI calling quick actions (admin/manager only) */}
-        {isAdmin && lead.phone && (
-          <div className="mt-1.5 flex gap-1.5" onClick={e => e.stopPropagation()}>
-            <button
-              className="flex-1 flex items-center justify-center gap-1 h-6 rounded-lg text-[10px] font-medium text-primary bg-primary/10 hover:bg-primary/20 border border-primary/30 transition-all disabled:opacity-50"
-              onClick={() => callNow(lead)}
-              disabled={!!busy}
-            >
-              {busy === 'call' ? <Loader2 className="w-3 h-3 animate-spin" /> : <Bot className="w-3 h-3" />} AI Call
-            </button>
-            <button
-              className="flex-1 flex items-center justify-center gap-1 h-6 rounded-lg text-[10px] font-medium text-primary bg-primary/10 hover:bg-primary/20 border border-primary/30 transition-all disabled:opacity-50"
-              onClick={() => enqueue(lead)}
-              disabled={!!busy}
-            >
-              {busy === 'queue' ? <Loader2 className="w-3 h-3 animate-spin" /> : <ListPlus className="w-3 h-3" />} Add to AI Queue
-            </button>
-          </div>
-        )}
 
         {/* Notes */}
         {lead.notes && (
