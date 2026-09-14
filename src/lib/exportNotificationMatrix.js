@@ -25,12 +25,23 @@ export async function exportNotificationMatrixPdf(rules, roles, categories) {
   const pageW = pdf.internal.pageSize.getWidth();
   const pageH = pdf.internal.pageSize.getHeight();
   const margin = 32;
-  const nameColW = 190;
+  const nameColW = 168;
+  const typeColW = 60;
   const roleCols = roles.length;
   const tableW = pageW - margin * 2;
-  const roleColW = (tableW - nameColW) / roleCols;
+  const roleColW = (tableW - nameColW - typeColW) / roleCols;
   const rowH = 16;
   const headerH = 46;
+
+  const channelLabel = (ch) => {
+    const has = (arr, v) => Array.isArray(arr) && arr.includes(v);
+    const e = has(ch, 'email');
+    const a = has(ch, 'in_app');
+    if (e && a) return 'Email + In-App';
+    if (e) return 'Email';
+    if (a) return 'In-App';
+    return '—';
+  };
 
   // Title
   pdf.setFont('helvetica', 'bold');
@@ -66,9 +77,13 @@ export async function exportNotificationMatrixPdf(rules, roles, categories) {
   pdf.setFont('helvetica', 'bold');
   pdf.setFontSize(8);
   pdf.text('Notification', margin + 6, tableTop + 14);
+  pdf.text('Type', margin + nameColW + 6, tableTop + 14);
+  // Divider between name and type column
+  pdf.setDrawColor(255, 255, 255);
+  pdf.line(margin + nameColW, tableTop, margin + nameColW, tableTop + headerH);
   pdf.setFontSize(7);
   roles.forEach((r, i) => {
-    const x = margin + nameColW + i * roleColW + roleColW / 2;
+    const x = margin + nameColW + typeColW + i * roleColW + roleColW / 2;
     const lines = pdf.splitTextToSize(r.label, roleColW - 4);
     pdf.text(lines, x, tableTop + 6, { align: 'center', baseline: 'top' });
   });
@@ -109,12 +124,23 @@ export async function exportNotificationMatrixPdf(rules, roles, categories) {
       pdf.setTextColor(rule.enabled ? 30 : 150, rule.enabled ? 30 : 150, rule.enabled ? 74 : 150);
       pdf.setFont('helvetica', 'normal');
       pdf.setFontSize(7.5);
-      const label = rule.label.length > 48 ? rule.label.slice(0, 46) + '…' : rule.label;
+      const label = rule.label.length > 42 ? rule.label.slice(0, 40) + '…' : rule.label;
       colText(label, margin + 6, y + 11);
+
+      // Type (delivery channel)
+      const ch = channelLabel(rule.channels);
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(7);
+      pdf.setTextColor(70, 70, 120);
+      colText(ch, margin + nameColW + 6, y + 11);
+
+      // Divider
+      pdf.setDrawColor(235, 235, 235);
+      pdf.line(margin + nameColW, y, margin + nameColW, y + rowH);
 
       roles.forEach((r, i) => {
         const on = rule.enabled && (rule.enabled_roles || []).includes(r.value);
-        const cx = margin + nameColW + i * roleColW + roleColW / 2;
+        const cx = margin + nameColW + typeColW + i * roleColW + roleColW / 2;
         if (on) {
           pdf.setTextColor(22, 138, 74);
           pdf.setFont('helvetica', 'bold');
