@@ -15,7 +15,7 @@ Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
     const body = await req.json().catch(() => ({}));
-    const { lead_id, queue_id, source = 'manual_call_now', created_by_email } = body;
+    const { lead_id, queue_id, source = 'manual_call_now', created_by_email, force = false } = body;
     if (!lead_id && !queue_id) return Response.json({ error: 'lead_id or queue_id required' }, { status: 400 });
 
     const settings = await getSettings(base44);
@@ -27,7 +27,7 @@ Deno.serve(async (req) => {
     } else {
       // Enqueue first (also validates eligibility + routing).
       const enqRes = await base44.functions.invoke('enqueueLeadForAICall', {
-        lead_id, source, created_by_email,
+        lead_id, source, created_by_email, force,
       });
       const enqData = (enqRes as any).data || enqRes;
       if (!enqData?.ok || !enqData?.queue_id) {
@@ -41,12 +41,15 @@ Deno.serve(async (req) => {
     if (queue.status === 'routing_exception') return Response.json({ ok: false, reason: 'routing_exception' }, { status: 200 });
     if (queue.attempts >= queue.max_attempts) return Response.json({ ok: false, reason: 'max_attempts_reached' }, { status: 200 });
 
-    // Re-check eligibility (calling hours, DNC, etc.)
+    // Re-check eligibility (calling hours, DNC, etc.). Forced manual actions skip
+    // the status/qualified/calling-hours gates; DNC is already blocked above.
     const lead = await base44.asServiceRole.entities.Lead.get(queue.lead_id);
-    const eligibility = isLeadEligible(lead, settings);
-    if (!eligibility.eligible) {
-      await base44.asServiceRole.entities.AICallQueue.update(queue.id, { status: 'paused' });
-      return Response.json({ ok: false, reason: eligibility.reason }, { status: 200 });
+    if (!force) {
+      const eligibility = isLeadEligible(lead, settings);
+      if (!eligibility.eligible) {
+        await base44.asServiceRole.entities.AICallQueue.update(queue.id, { status: 'paused' });
+        return Response.json({ ok: false, reason: eligibility.reason }, { status: 200 });
+      }
     }
 
     // Consultant details.

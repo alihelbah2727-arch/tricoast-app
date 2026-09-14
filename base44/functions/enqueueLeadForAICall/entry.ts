@@ -15,7 +15,7 @@ Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
     const body = await req.json().catch(() => ({}));
-    const { lead_id, source = 'manual_queue', created_by_email, scheduled_call_at, priority = 'normal' } = body;
+    const { lead_id, source = 'manual_queue', created_by_email, scheduled_call_at, priority = 'normal', force = false } = body;
     if (!lead_id) return Response.json({ error: 'lead_id is required' }, { status: 400 });
 
     const lead = await base44.asServiceRole.entities.Lead.get(lead_id);
@@ -26,8 +26,13 @@ Deno.serve(async (req) => {
     if (source === 'automatic' && !settings.automatic_calling_enabled) {
       return Response.json({ ok: false, reason: 'automatic_calling_disabled' }, { status: 200 });
     }
+    // Do-Not-Call is always a hard block, even for forced manual actions.
+    if (lead.ai_do_not_call) {
+      return Response.json({ ok: false, reason: 'do_not_call' }, { status: 200 });
+    }
+    // Manual admin actions (force) bypass the status/qualified/calling-hours gates.
     const eligibility = isLeadEligible(lead, settings);
-    if (!eligibility.eligible) {
+    if (!eligibility.eligible && !force) {
       return Response.json({ ok: false, reason: eligibility.reason }, { status: 200 });
     }
 

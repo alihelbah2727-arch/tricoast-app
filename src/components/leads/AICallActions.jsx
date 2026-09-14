@@ -4,10 +4,23 @@ import { Button } from '@/components/ui/button';
 import { Phone, ListPlus, Loader2, PhoneCall } from 'lucide-react';
 import { toast } from 'sonner';
 
+const REASON_LABELS = {
+  do_not_call: 'This lead is marked Do Not Call',
+  'Lead marked Do Not Call': 'This lead is marked Do Not Call',
+  automatic_calling_disabled: 'Automatic calling is turned off',
+  routing_exception: 'No consultant could be routed — check routing rules',
+  already_calling: 'A call is already in progress for this lead',
+  max_attempts_reached: 'Maximum call attempts reached',
+  enqueue_failed: 'Could not enqueue this lead',
+  vapi_error: 'Vapi call failed to start',
+};
+const friendlyReason = (r) => REASON_LABELS[r] || r || 'Lead not eligible right now';
+
 /**
  * Compact "Call with AI" + "Add to AI Call Queue" actions for a lead.
- * Shown on the Lead detail dialog. Reuses the server-side functions so no
- * credentials touch the client.
+ * Shown on the Lead detail dialog. These are explicit manual admin actions, so
+ * they bypass the automatic eligibility gates (status, already-qualified,
+ * calling-hours) via `force: true`; the Do-Not-Call hard block still applies.
  */
 export default function AICallActions({ lead }) {
   const [busy, setBusy] = useState('');
@@ -18,11 +31,11 @@ export default function AICallActions({ lead }) {
     setBusy('queue');
     try {
       const res = await base44.functions.invoke('enqueueLeadForAICall', {
-        lead_id: lead.id, source: 'manual_queue',
+        lead_id: lead.id, source: 'manual_queue', force: true,
       });
       const d = res?.data || res;
       if (d?.ok) toast.success('Lead added to the AI call queue');
-      else toast.message(d?.reason ? `Could not enqueue: ${d.reason}` : 'Lead not eligible for AI calling');
+      else toast.error(friendlyReason(d?.reason));
     } catch (e) {
       toast.error('Failed: ' + (e.message || 'unknown error'));
     } finally {
@@ -34,11 +47,11 @@ export default function AICallActions({ lead }) {
     setBusy('call');
     try {
       const res = await base44.functions.invoke('startLeadQualificationCall', {
-        lead_id: lead.id, source: 'manual_call_now',
+        lead_id: lead.id, source: 'manual_call_now', force: true,
       });
       const d = res?.data || res;
       if (d?.ok) toast.success('AI call started');
-      else toast.message(d?.reason ? `Could not call: ${d.reason}` : 'Lead not eligible right now');
+      else toast.error(friendlyReason(d?.reason));
     } catch (e) {
       toast.error('Failed: ' + (e.message || 'unknown error'));
     } finally {
