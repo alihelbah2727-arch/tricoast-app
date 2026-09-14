@@ -29,11 +29,25 @@ Deno.serve(async (req) => {
       } catch { /* best-effort */ }
     }
 
+    // Mark Do-Not-Call when requested so the queue row + lead both reflect the
+    // customer's opt-out, instead of just cancelling the queue row.
+    const markDNC = reason === 'do_not_call';
     await base44.asServiceRole.entities.AICallQueue.update(queue_id, {
-      status: 'cancelled',
+      status: markDNC ? 'do_not_call' : 'cancelled',
+      do_not_call: markDNC ? true : q.do_not_call,
+      opt_out_at: markDNC ? new Date().toISOString() : q.opt_out_at,
       locked_by_call_id: null,
       locked_at: null,
     });
+
+    if (markDNC) {
+      try {
+        await base44.asServiceRole.entities.Lead.update(q.lead_id, {
+          ai_do_not_call: true,
+          ai_opt_out_at: new Date().toISOString(),
+        });
+      } catch { /* best-effort lead update */ }
+    }
 
     return Response.json({ ok: true, queue_id, reason });
   } catch (error) {

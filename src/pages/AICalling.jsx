@@ -37,14 +37,24 @@ export default function AICalling() {
   });
   const dashboard = data?.data || data || { summary: {}, queue: [] };
 
+  const REASON_LABELS = {
+    already_calling: 'A call is already in progress for this lead',
+    do_not_call: 'This lead is marked Do Not Call',
+    routing_exception: 'No consultant could be routed — check routing rules',
+    max_attempts_reached: 'Maximum call attempts reached',
+    enqueue_failed: 'Could not enqueue this lead',
+    vapi_error: 'Vapi call failed to start',
+  };
+  const friendlyReason = (r) => REASON_LABELS[r] || r || 'Action not allowed';
+
   const act = async (fn, payload, label) => {
     setBusy(label);
     try {
       const res = await base44.functions.invoke(fn, payload);
       const d = res?.data || res;
       if (d?.ok) { toast.success(`${label} done`); qc.invalidateQueries({ queryKey: ['aiCallingDashboard'] }); }
-      else toast.message(d?.reason || `${label} not allowed`);
-    } catch (e) { toast.error(e.message || 'error'); }
+      else toast.error(`${label} failed: ${friendlyReason(d?.reason)}`);
+    } catch (e) { toast.error(`${label} failed: ${e.message || 'error'}`); }
     finally { setBusy(''); }
   };
 
@@ -117,10 +127,10 @@ export default function AICalling() {
                   <td className="px-3 py-2 text-xs">{q.last_outcome || '—'}</td>
                   <td className="px-3 py-2">
                     <div className="flex gap-1">
-                      <Button size="sm" variant="ghost" className="h-7 px-2" disabled={busy === 'call'} onClick={() => act('startLeadQualificationCall', { queue_id: q.id, source: 'manual_call_now' }, 'Call Now')} title="Call Now"><PhoneCall className="w-3.5 h-3.5" /></Button>
-                      <Button size="sm" variant="ghost" className="h-7 px-2" disabled={busy === 'retry'} onClick={() => act('retryFailedLeadCall', { queue_id: q.id }, 'Retry')} title="Retry"><RefreshCw className="w-3.5 h-3.5" /></Button>
-                      <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => act('cancelQueuedLeadCall', { queue_id: q.id }, 'Cancel')} title="Cancel"><X className="w-3.5 h-3.5" /></Button>
-                      <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => act('cancelQueuedLeadCall', { queue_id: q.id, reason: 'do_not_call' }, 'DNC')} title="Mark Do Not Call"><Ban className="w-3.5 h-3.5" /></Button>
+                      <Button size="sm" variant="ghost" className="h-7 px-2" disabled={busy === 'Call Now'} onClick={() => act('startLeadQualificationCall', { queue_id: q.id, source: 'manual_call_now' }, 'Call Now')} title="Call Now"><PhoneCall className="w-3.5 h-3.5" /></Button>
+                      <Button size="sm" variant="ghost" className="h-7 px-2" disabled={busy === 'Retry'} onClick={() => act('retryFailedLeadCall', { queue_id: q.id, force: true }, 'Retry')} title="Retry (override eligibility)"><RefreshCw className="w-3.5 h-3.5" /></Button>
+                      <Button size="sm" variant="ghost" className="h-7 px-2" disabled={busy === 'Cancel'} onClick={() => act('cancelQueuedLeadCall', { queue_id: q.id }, 'Cancel')} title="Cancel"><X className="w-3.5 h-3.5" /></Button>
+                      <Button size="sm" variant="ghost" className="h-7 px-2" disabled={busy === 'DNC'} onClick={() => act('cancelQueuedLeadCall', { queue_id: q.id, reason: 'do_not_call' }, 'DNC')} title="Mark Do Not Call"><Ban className="w-3.5 h-3.5" /></Button>
                       {q.last_call_id && <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => setDrawer(q.last_call_id)} title="View Details"><FileText className="w-3.5 h-3.5" /></Button>}
                     </div>
                   </td>
