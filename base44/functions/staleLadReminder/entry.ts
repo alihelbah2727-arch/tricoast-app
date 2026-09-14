@@ -8,7 +8,8 @@ Deno.serve(async (req) => {
     // Get all active leads (not closed)
     const leads = await base44.asServiceRole.entities.Lead.filter({});
     const now = new Date();
-    const threeDaysAgo = new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000);
+    // 48-hour staleness threshold
+    const cutoff = new Date(now.getTime() - 48 * 60 * 60 * 1000);
 
     const staleLeads = leads.filter(lead => {
       // Skip terminal statuses
@@ -17,7 +18,7 @@ Deno.serve(async (req) => {
       if (!lead.assigned_to_email) return false;
       // Check last update
       const lastUpdate = new Date(lead.updated_date);
-      return lastUpdate < threeDaysAgo;
+      return lastUpdate < cutoff;
     });
 
     if (staleLeads.length === 0) {
@@ -57,7 +58,7 @@ Deno.serve(async (req) => {
         <div style="font-family: Inter, sans-serif; max-width: 600px; margin: 0 auto; background: #f8fafc; padding: 24px;">
           <div style="background: white; border-radius: 12px; padding: 32px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
             <h2 style="margin: 0 0 8px; color: #1e293b; font-size: 20px;">Leads Needing Attention</h2>
-            <p style="margin: 0 0 24px; color: #64748b;">Hi ${name}, the following leads haven't been updated in 3+ days and may need a follow-up:</p>
+            <p style="margin: 0 0 24px; color: #64748b;">Hi ${name}, the following leads haven't been updated in 48+ hours and may need a follow-up:</p>
             <table style="width: 100%; border-collapse: collapse; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
               <thead>
                 <tr style="background: #f1f5f9;">
@@ -82,7 +83,58 @@ Deno.serve(async (req) => {
       emailsSent++;
     }
 
-    return Response.json({ message: `Reminders sent to ${emailsSent} rep(s)`, sent: emailsSent, stale_leads: staleLeads.length });
+    // Sales managers get a rollup of ALL stale leads — only on Monday (1) & Friday (5)
+    const dow = now.getDay();
+    let managersSent = 0;
+    if (dow === 1 || dow === 5) {
+      const managers = allUsers.filter(u => (u.role === 'sales_manager' || u.role === 'admin') && u.email);
+      const eligibleManagers = await filterRecipientsByNotificationRule(base44, 'stale_lad_reminder', managers);
+      if (eligibleManagers.length > 0 && staleLeads.length > 0) {
+        const mgrRows = staleLeads.map(lead => {
+          const hoursSince = Math.max(1, Math.floor((now - new Date(lead.updated_date)) / (60 * 60 * 1000)));
+          return `
+            <tr style="border-bottom: 1px solid #e2e8f0;">
+              <td style="padding: 10px 12px; font-weight: 500;">${lead.customer_name}</td>
+              <td style="padding: 10px 12px; color: #64748b;">${lead.assigned_to_name || lead.assigned_to_email || '—'}</td>
+              <td style="padding: 10px 12px; color: #64748b;">${lead.status}</td>
+              <td style="padding: 10px 12px; color: #ef4444; font-weight: 600;">${hoursSince}h</td>
+            </tr>`;
+        }).join('');
+
+        const mgrBody = `
+          <div style="font-family: Inter, sans-serif; max-width: 600px; margin: 0 auto; background: #f8fafc; padding: 24px;">
+            <div style="background: white; border-radius: 12px; padding: 32px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+              <h2 style="margin: 0 0 8px; color: #1e293b; font-size: 20px;">Stale Lead Rollup (${staleLeads.length})</h2>
+              <p style="margin: 0 0 24px; color: #64748b;">The following leads haven't been updated in 48+ hours:</p>
+              <table style="width: 100%; border-collapse: collapse; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
+                <thead>
+                  <tr style="background: #f1f5f9;">
+                    <th style="padding: 10px 12px; text-align: left; font-size: 12px; color: #64748b; font-weight: 600; text-transform: uppercase;">Customer</th>
+                    <th style="padding: 10px 12px; text-align: left; font-size: 12px; color: #64748b; font-weight: 600; text-transform: uppercase;">Consultant</th>
+                    <th style="padding: 10px 12px; text-align: left; font-size: 12px; color: #64748b; font-weight: 600; text-transform: uppercase;">Status</th>
+                    <th style="padding: 10px 12px; text-align: left; font-size: 12px; color: #64748b; font-weight: 600; text-transform: uppercase;">Last Update</th>
+                  </tr>
+                </thead>
+                <tbody>${mgrRows}</tbody>
+              </table>
+              <p style="margin: 24px 0 0; color: #94a3b8; font-size: 13px;">Log in to the Tri Coast app to review consultant pipelines.</p>
+            </div>
+          </div>`;
+
+        for (const mgr of eligibleManagers) {
+          try {
+            await base44.asServiceRole.integrations.Core.SendEmail({
+              to: mgr.email,
+              subject: `📋 Stale Lead Rollup: ${staleLeads.length} lead${staleLeads.length !== 1 ? 's' : ''} need follow-up`,
+              body: mgrBody,
+            });
+            managersSent++;
+          } catch (e) {}
+        }
+      }
+    }
+
+    return Response.json({ message: `Reminders sent to ${emailsSent} rep(s)${managersSent > 0 ? ` and ${managersSent} manager(s)` : ''}`, sent: emailsSent, managers_sent: managersSent, stale_leads: staleLeads.length });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
