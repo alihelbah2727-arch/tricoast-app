@@ -434,9 +434,29 @@ export default function AICalling() {
 
 function CallDetailsDrawer({ callLogId, onClose }) {
   const [data, setData] = useState(null);
+  const [recordingUrl, setRecordingUrl] = useState(null);
+  const [recordingLoading, setRecordingLoading] = useState(false);
+  const [recordingError, setRecordingError] = useState('');
   useEffect(() => {
     base44.functions.invoke('getAICallDetails', { call_log_id: callLogId }).then((r) => setData(r?.data || r));
   }, [callLogId]);
+  // Vapi stores HIPAA recordings in a private bucket; fetch a short-lived
+  // signed playback URL on demand (the stored recording_url is not playable).
+  useEffect(() => {
+    if (!data?.can_view_recording || !data?.log?.recording_url) return;
+    setRecordingLoading(true);
+    setRecordingError('');
+    setRecordingUrl(null);
+    base44.functions.invoke('getAICallRecordingUrl', { call_log_id: callLogId })
+      .then((r) => {
+        const res = r?.data || r;
+        if (res?.error) setRecordingError(res.error);
+        else if (res?.url) setRecordingUrl(res.url);
+        else setRecordingError('No recording available');
+      })
+      .catch((e) => setRecordingError(e?.message || 'Failed to load recording'))
+      .finally(() => setRecordingLoading(false));
+  }, [data, callLogId]);
   if (!data) {
     return (
       <div className="fixed inset-0 z-50 flex justify-end" onClick={onClose}>
@@ -493,10 +513,20 @@ function CallDetailsDrawer({ callLogId, onClose }) {
               </div>
             </div>
           )}
-          {data.can_view_recording && log.recording_url && (
+          {data.can_view_recording && (
             <div className="mt-[18px]">
               <h4 className="m-0 mb-[7px] text-[11px] font-semibold flex items-center gap-1.5"><Mic className="w-3.5 h-3.5" /> Recording</h4>
-              <audio controls src={log.recording_url} className="w-full" />
+              {recordingLoading && (
+                <div className="flex items-center gap-2 text-[11px] text-[#7a84a2] py-2">
+                  <Loader2 className="w-4 h-4 animate-spin" /> Loading recording…
+                </div>
+              )}
+              {!recordingLoading && recordingError && (
+                <p className="m-0 text-[11px] text-[#b44545]">{recordingError}</p>
+              )}
+              {!recordingLoading && !recordingError && recordingUrl && (
+                <audio controls src={recordingUrl} className="w-full" />
+              )}
             </div>
           )}
           {data.can_view_recording && log.transcript_text && (
