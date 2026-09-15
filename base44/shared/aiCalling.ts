@@ -227,6 +227,21 @@ export function buildVapiCallPayload(opts: {
         consultant_email: consultant?.email || "",
         consultant_availability: consultant?.availability || "business hours",
         existing_appointment: lead.site_visit_date || "",
+        // Variables the assistant's system prompt + firstMessage templates
+        // reference by name ({{renovation}}, {{store}}, {{firstName}}, …).
+        // These MUST match the prompt's variable names or they render empty —
+        // e.g. without `store` the check_availability/bookAppointment tools
+        // (which require store) fail. lead_type→renovation maps our field to
+        // the prompt's expected variable so the AI already knows the reno type.
+        renovation: lead.renovation_type || lead.project_type || "",
+        serviceType: lead.renovation_type || lead.project_type || "",
+        project_type: lead.project_type || lead.renovation_type || "",
+        firstName: first,
+        name: lead.customer_name || "",
+        store: lead.store_number || "",
+        email: lead.email || "",
+        notes: lead.notes || "",
+        location: [lead.city, lead.region].filter(Boolean).join(", "),
         ...customerVars,
       },
     },
