@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   PhoneCall, Loader2, RefreshCw, Ban, FileText,
   Phone, Clock, CheckCircle2, XCircle, Calendar, Mic, TrendingUp, ListChecks,
@@ -65,6 +66,33 @@ export default function AICalling() {
   const [busy, setBusy] = useState('');
   const [now, setNow] = useState(Date.now());
   const [view, setView] = useState('dashboard');
+  const [selected, setSelected] = useState([]);
+
+  const queueRows = dashboard.queue || [];
+  const allSelected = queueRows.length > 0 && selected.length === queueRows.length;
+  const toggleAll = (checked) => setSelected(checked ? queueRows.map((q) => q.id) : []);
+  const toggleRow = (id, checked) => setSelected((prev) => checked ? [...prev, id] : prev.filter((x) => x !== id));
+
+  const bulkDelete = async () => {
+    if (!selected.length) return;
+    if (!window.confirm(`Delete ${selected.length} selected row${selected.length > 1 ? 's' : ''} from the queue? This cannot be undone.`)) return;
+    setBusy('Bulk Delete');
+    try {
+      const res = await base44.functions.invoke('bulkDeleteAICallQueueRows', { queue_ids: selected });
+      const d = res?.data || res;
+      if (d?.ok) {
+        toast.success(`Deleted ${d.deleted || 0} row${(d.deleted || 0) !== 1 ? 's' : ''}${d.skipped ? ` (${d.skipped} in-progress skipped)` : ''}`);
+        setSelected([]);
+        qc.invalidateQueries({ queryKey: ['aiCallingDashboard'] });
+      } else {
+        toast.error(`Bulk delete failed: ${d?.error || 'unknown error'}`);
+      }
+    } catch (e) {
+      toast.error(`Bulk delete failed: ${e.message || 'error'}`);
+    } finally {
+      setBusy('');
+    }
+  };
 
   const { data, isLoading } = useQuery({
     queryKey: ['aiCallingDashboard', filters],
@@ -84,6 +112,16 @@ export default function AICalling() {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, [live.length]);
+
+  // Drop selections that no longer exist in the queue after a refetch.
+  useEffect(() => {
+    if (!selected.length) return;
+    const ids = new Set((dashboard.queue || []).map((q) => q.id));
+    setSelected((prev) => {
+      const next = prev.filter((id) => ids.has(id));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [dashboard.queue]);
 
   const REASON_LABELS = {
     already_calling: 'A call is already in progress for this lead',
@@ -299,11 +337,36 @@ export default function AICalling() {
             </button>
           </div>
         </div>
+        {selected.length > 0 && (
+          <div className="flex items-center justify-between gap-2 mb-3 px-3.5 py-2.5 rounded-[10px] border border-[#f0d4ce] bg-[#fff5f3] shadow-[0_4px_12px_rgba(214,83,64,0.08)]">
+            <span className="text-[12px] font-semibold text-[#d65340]">{selected.length} selected</span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setSelected([])}
+                className="px-2.5 py-1.5 rounded-[7px] text-[11px] font-semibold text-[#7c86a2] border border-[#e0e5f3] bg-white cursor-pointer hover:bg-[#f7f8ff]"
+              >
+                Clear
+              </button>
+              <button
+                type="button"
+                disabled={busy === 'Bulk Delete'}
+                onClick={bulkDelete}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[7px] text-[11px] font-semibold text-white bg-[#d65340] cursor-pointer transition-all hover:bg-[#b8452f] hover:shadow-[0_4px_10px_rgba(214,83,64,0.3)] disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <Trash2 className="w-3.5 h-3.5" /> Delete selected
+              </button>
+            </div>
+          </div>
+        )}
         <div className="overflow-hidden border border-[#dfe4f2] rounded-[16px] bg-white shadow-[0_10px_28px_rgba(46,59,123,0.08)]">
           <div className="overflow-x-auto">
             <table className="w-full text-[11px] border-collapse">
               <thead>
                 <tr className="bg-[#f2f4fb] text-[#707b9a] text-left text-[10px] font-bold whitespace-nowrap">
+                  <th className="px-2.5 py-3 w-[34px]">
+                    <Checkbox checked={allSelected} onCheckedChange={(v) => toggleAll(!!v)} aria-label="Select all" />
+                  </th>
                   {['Lead', 'Phone', 'Store', 'Type', 'Consultant', 'Priority', 'Scheduled', 'Attempts', 'Status', 'Last Outcome', 'Actions'].map((h) => (
                     <th key={h} className="px-2.5 py-3 font-bold">{h}</th>
                   ))}
@@ -311,7 +374,10 @@ export default function AICalling() {
               </thead>
               <tbody className="divide-y divide-[#edf0f7]">
                 {(dashboard.queue || []).map((q) => (
-                  <tr key={q.id} className="transition-colors hover:bg-[#f7f8ff]">
+                  <tr key={q.id} className={`transition-colors hover:bg-[#f7f8ff] ${selected.includes(q.id) ? 'bg-[#fff5f3]' : ''}`}>
+                    <td className="px-2.5 py-3">
+                      <Checkbox checked={selected.includes(q.id)} onCheckedChange={(v) => toggleRow(q.id, !!v)} aria-label={`Select ${q.customer_name}`} />
+                    </td>
                     <td className="px-2.5 py-3 font-bold text-[#17235e] whitespace-nowrap">{q.customer_name}</td>
                     <td className="px-2.5 py-3 text-[#7c86a2] whitespace-nowrap">{q.phone}</td>
                     <td className="px-2.5 py-3 whitespace-nowrap">{q.store_number || '—'}</td>
@@ -340,7 +406,7 @@ export default function AICalling() {
                   </tr>
                 ))}
                 {!isLoading && (dashboard.queue || []).length === 0 && (
-                  <tr><td colSpan={11} className="px-2.5 py-8 text-center text-[#7c86a2]">No calls in queue</td></tr>
+                  <tr><td colSpan={12} className="px-2.5 py-8 text-center text-[#7c86a2]">No calls in queue</td></tr>
                 )}
               </tbody>
             </table>
