@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Paperclip, Upload, Trash2, FileText, Loader2, ExternalLink, ImageIcon, PenLine, Eye, AlertCircle, ChevronDown } from 'lucide-react';
+import { Paperclip, Upload, Trash2, FileText, Loader2, ExternalLink, ImageIcon, PenLine, Eye, AlertCircle, ChevronDown, Package } from 'lucide-react';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { toast } from 'sonner';
 import AttachmentLightbox from '@/components/quote/AttachmentLightbox';
@@ -20,6 +20,7 @@ function formatFileSize(bytes) {
 const TYPE_CONFIG = {
   Drawing: { label: 'Drawing', icon: PenLine, color: 'text-blue-600 bg-blue-50' },
   Photo: { label: 'Photo', icon: ImageIcon, color: 'text-emerald-600 bg-emerald-50' },
+  Material: { label: 'Material', icon: Package, color: 'text-amber-700 bg-amber-50' },
   Other: { label: 'Other', icon: FileText, color: 'text-slate-600 bg-slate-100' },
 };
 
