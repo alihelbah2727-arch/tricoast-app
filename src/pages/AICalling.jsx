@@ -68,6 +68,18 @@ export default function AICalling() {
   const [view, setView] = useState('dashboard');
   const [selected, setSelected] = useState([]);
 
+  const { data, isLoading } = useQuery({
+    queryKey: ['aiCallingDashboard', filters],
+    queryFn: () => base44.functions.invoke('getAICallingDashboard', filters),
+    refetchInterval: (query) => {
+      const d = query?.state?.data;
+      const live = d?.live_calls || d?.data?.live_calls || [];
+      return live.length ? 5000 : 30000;
+    },
+  });
+  const dashboard = data?.data || data || { summary: {}, queue: [], live_calls: [] };
+  const live = dashboard.live_calls || [];
+
   const queueRows = dashboard.queue || [];
   const allSelected = queueRows.length > 0 && selected.length === queueRows.length;
   const toggleAll = (checked) => setSelected(checked ? queueRows.map((q) => q.id) : []);
@@ -93,18 +105,6 @@ export default function AICalling() {
       setBusy('');
     }
   };
-
-  const { data, isLoading } = useQuery({
-    queryKey: ['aiCallingDashboard', filters],
-    queryFn: () => base44.functions.invoke('getAICallingDashboard', filters),
-    refetchInterval: (query) => {
-      const d = query?.state?.data;
-      const live = d?.live_calls || d?.data?.live_calls || [];
-      return live.length ? 5000 : 30000;
-    },
-  });
-  const dashboard = data?.data || data || { summary: {}, queue: [], live_calls: [] };
-  const live = dashboard.live_calls || [];
 
   // Tick the live elapsed timers every second while calls are in progress.
   useEffect(() => {
