@@ -329,7 +329,9 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
 
   const getTradePrice = (s, trade) => {
     const scoped = s.scope_labour_prices?.[trade];
-    if (scoped && scoped > 0) return scoped;
+    // Respect an explicitly-set scope price — including 0 (consultants can zero
+    // out a price). Only fall back to unit_price when no scope price was set.
+    if (scoped !== undefined && scoped !== null && scoped !== '') return scoped;
     // Custom line items must never reflect their quote-builder unit_price in the
     // scope document — only the trade scope price applies.
     if (s.is_custom) return 0;
