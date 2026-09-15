@@ -633,6 +633,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
             {lead.site_visit_date && lead.quote_created_from_site_visit && (
               <span className="text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-medium">Quote Created ✓</span>
             )}
+            {currentUser?.role !== 'user' && (
             <Button
               type="button"
               size="sm"
@@ -644,6 +645,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
               {notifyingRep ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
               Notify Rep
             </Button>
+            )}
           </div>
 
           {/* Private Lead toggle — drives which contract template is used */}
@@ -668,7 +670,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
               <span className="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-medium">Uses TriCoast contract</span>
             )}
           </div>
-          <AICallActions lead={lead} />
+          {currentUser?.role !== 'user' && <AICallActions lead={lead} />}
         </div>{/* end left column */}
 
           {/* Job Access Info — right column, editable site access details */}
