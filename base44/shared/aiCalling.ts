@@ -195,7 +195,6 @@ export function buildVapiCallPayload(opts: {
   return {
     assistantId,
     phoneNumberId,
-    ...(webhookUrl ? { serverUrl: webhookUrl } : {}),
     customer: {
       number: normalizePhone(lead.phone),
       name: lead.customer_name || undefined,
@@ -205,6 +204,10 @@ export function buildVapiCallPayload(opts: {
       queue_id: customerVars.queue_id || "",
     },
     assistantOverrides: {
+      // serverUrl is an assistant-level field; override it per-call here so
+      // Vapi posts end-of-call events to our webhook. The /call root rejects
+      // a top-level serverUrl ("property serverUrl should not exist").
+      ...(webhookUrl ? { serverUrl: webhookUrl } : {}),
       firstMessage: `Hi ${first || "there"}, this is Alex, the virtual assistant with TriCoast Renovations. Am I speaking with ${lead.customer_name || "the homeowner"}?`,
       variableValues: {
         customer_first_name: first,
