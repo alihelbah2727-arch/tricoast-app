@@ -29,6 +29,7 @@ import SiteVisitTimeWindowDialog, { formatSiteVisitWindow } from '@/components/q
 import AICallActions from '@/components/leads/AICallActions';
 import AICallHistory from '@/components/leads/AICallHistory';
 import AICallHistorySummary from '@/components/leads/AICallHistorySummary';
+import LeadPrintReport from '@/components/leads/LeadPrintReport';
 
 const STATUS_COLORS = {
   New: 'bg-blue-50 text-blue-700',
@@ -555,16 +556,25 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                 )}
               </div>
             </div>
-            <Select value={lead.status} onValueChange={handleStatusChange}>
-              <SelectTrigger className={`w-36 h-8 text-xs font-medium border-0 ${STATUS_COLORS[lead.status]}`}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {LEAD_STATUSES.map(s => (
-                  <SelectItem key={s} value={s}>{s}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <div className="flex items-center gap-2">
+              <LeadPrintReport
+                lead={lead}
+                linkedCustomer={linkedCustomer}
+                customerQuotes={customerQuotes}
+                activities={activities}
+                emailLogs={allEmailLogs}
+              />
+              <Select value={lead.status} onValueChange={handleStatusChange}>
+                <SelectTrigger className={`w-36 h-8 text-xs font-medium border-0 ${STATUS_COLORS[lead.status]}`}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {LEAD_STATUSES.map(s => (
+                    <SelectItem key={s} value={s}>{s}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           {/* Contact info */}
