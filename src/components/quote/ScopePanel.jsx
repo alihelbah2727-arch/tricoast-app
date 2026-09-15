@@ -861,7 +861,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                                   type="number"
                                   min="0"
                                   step="0.01"
-                                  value={unitPrice}
+                                  value={item.scope_labour_prices?.[trade] ?? unitPrice}
                                   onChange={e => {
                                     const newPrice = parseFloat(e.target.value) || 0;
                                     updateItem(trade, idx, 'scope_labour_prices', { ...(item.scope_labour_prices || {}), [trade]: newPrice });
