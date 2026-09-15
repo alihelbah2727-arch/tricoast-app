@@ -28,6 +28,7 @@ import NoOpportunityReasonDialog from '@/components/leads/NoOpportunityReasonDia
 import SiteVisitTimeWindowDialog, { formatSiteVisitWindow } from '@/components/quote/SiteVisitTimeWindowDialog';
 import AICallActions from '@/components/leads/AICallActions';
 import AICallHistory from '@/components/leads/AICallHistory';
+import AICallHistorySummary from '@/components/leads/AICallHistorySummary';
 
 const STATUS_COLORS = {
   New: 'bg-blue-50 text-blue-700',
@@ -824,6 +825,8 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                   ))}
                 </div>
               )}
+
+              <AICallHistorySummary lead={lead} allLeads={allLeads} />
 
               <LeadProjectSummary lead={lead} linkedCustomer={linkedCustomer} customerQuotes={customerQuotes} childLeads={childLeads} isParentLead={isParentLead} onClose={onClose} />
             </div>
