@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/lib/AuthContext';
+import { base44 } from '@/api/base44Client';
 import SignatureManagerDialog from '@/components/settings/SignatureManagerDialog';
 
 const DEFAULT_VERBIAGE = {
@@ -123,6 +124,9 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
   const [newEmail, setNewEmail] = useState('');
   const [message, setMessage] = useState('');
   const [selectedAttachments, setSelectedAttachments] = useState([]);
+  const [uploadedAttachments, setUploadedAttachments] = useState([]);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = React.useRef(null);
   const [sendSms, setSendSms] = useState(false);
   const [smsPhone, setSmsPhone] = useState('');
   const [extraSmsPhones, setExtraSmsPhones] = useState([]);
@@ -204,12 +208,39 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
     if (e.key === 'Enter') { e.preventDefault(); e.target.dataset.field === 'cc' ? addCcEmail() : addEmail(); }
   };
 
+  const allAttachments = [...attachments, ...uploadedAttachments];
+
   const toggleAttachment = (att) => {
     setSelectedAttachments(prev =>
       prev.some(a => a.file_url === att.file_url)
         ? prev.filter(a => a.file_url !== att.file_url)
         : [...prev, att]
     );
+  };
+
+  const handleFileUpload = async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    setUploading(true);
+    try {
+      const uploaded = [];
+      for (const file of files) {
+        const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
+        uploaded.push({ file_name: file.name, file_url });
+      }
+      setUploadedAttachments(prev => [...prev, ...uploaded]);
+      setSelectedAttachments(prev => [...prev, ...uploaded]);
+    } catch (err) {
+      console.error('Upload failed', err);
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const removeUploadedAttachment = (att) => {
+    setUploadedAttachments(prev => prev.filter(a => a.file_url !== att.file_url));
+    setSelectedAttachments(prev => prev.filter(a => a.file_url !== att.file_url));
   };
 
   const handleSend = () => {
@@ -229,6 +260,7 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
     setNewCcEmail('');
     setMessage('');
     setSelectedAttachments([]);
+    setUploadedAttachments([]);
     setSendSms(false);
     setSmsPhone('');
     setExtraSmsPhones([]);
@@ -244,10 +276,10 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
         </DialogHeader>
 
         <Tabs defaultValue="recipients" className="w-full">
-          <TabsList className={`grid w-full ${attachments.length > 0 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+          <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="recipients">Recipients</TabsTrigger>
             <TabsTrigger value="verbiage">Message</TabsTrigger>
-            {attachments.length > 0 && <TabsTrigger value="attachments">Attachments {selectedAttachments.length > 0 && `(${selectedAttachments.length})`}</TabsTrigger>}
+            <TabsTrigger value="attachments">Attachments {selectedAttachments.length > 0 && `(${selectedAttachments.length})`}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="recipients" className="space-y-4 py-2">
@@ -400,24 +432,59 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
             <p className="text-[11px] text-muted-foreground mt-1">Your saved email signature is automatically added to the bottom of this email when it's sent.</p>
           </TabsContent>
 
-          {attachments.length > 0 && (
-            <TabsContent value="attachments" className="space-y-3 py-2">
+          <TabsContent value="attachments" className="space-y-3 py-2">
+            <div className="flex items-center justify-between">
               <Label className="text-xs text-muted-foreground block">Select attachments to include in the email</Label>
-              <div className="space-y-2 max-h-[400px] overflow-y-auto pr-1">
-                {attachments.map((att, i) => (
-                  <div key={i} className="flex items-center gap-3 p-3 rounded-lg border bg-muted/20 hover:bg-muted/40 cursor-pointer" onClick={() => toggleAttachment(att)}>
-                    <Checkbox
-                      checked={selectedAttachments.some(a => a.file_url === att.file_url)}
-                      onCheckedChange={() => toggleAttachment(att)}
-                      onClick={e => e.stopPropagation()}
-                    />
-                    <Paperclip className="w-4 h-4 text-muted-foreground shrink-0" />
-                    <span className="text-sm flex-1 truncate">{att.file_name}</span>
-                  </div>
-                ))}
+              <Button
+                variant="outline"
+                size="sm"
+                type="button"
+                disabled={uploading}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                {uploading ? <Loader2 className="w-4 h-4 animate-spin mr-1.5" /> : <Plus className="w-4 h-4 mr-1.5" />}
+                {uploading ? 'Uploading...' : 'Upload file'}
+              </Button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                className="hidden"
+                onChange={handleFileUpload}
+              />
+            </div>
+            {allAttachments.length === 0 ? (
+              <div className="text-center py-8 text-sm text-muted-foreground border border-dashed rounded-lg">
+                No attachments yet. Upload a file above to include it in this email.
               </div>
-            </TabsContent>
-          )}
+            ) : (
+              <div className="space-y-2 max-h-[400px] overflow-y-auto pr-1">
+                {allAttachments.map((att, i) => {
+                  const isUploaded = uploadedAttachments.some(a => a.file_url === att.file_url);
+                  return (
+                    <div key={i} className="flex items-center gap-3 p-3 rounded-lg border bg-muted/20 hover:bg-muted/40 cursor-pointer" onClick={() => toggleAttachment(att)}>
+                      <Checkbox
+                        checked={selectedAttachments.some(a => a.file_url === att.file_url)}
+                        onCheckedChange={() => toggleAttachment(att)}
+                        onClick={e => e.stopPropagation()}
+                      />
+                      <Paperclip className="w-4 h-4 text-muted-foreground shrink-0" />
+                      <span className="text-sm flex-1 truncate">{att.file_name}</span>
+                      {isUploaded && (
+                        <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); removeUploadedAttachment(att); }}
+                          className="text-muted-foreground hover:text-destructive"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </TabsContent>
         </Tabs>
 
         <DialogFooter className="sm:justify-end">
