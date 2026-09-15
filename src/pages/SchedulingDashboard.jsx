@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -410,6 +410,18 @@ export default function SchedulingDashboard() {
   useEffect(() => {
     if (user && isScheduling) setStatusTab(['Sold', 'Sold Paid in Full']);
   }, [user]);
+
+  // Default scheduling users (e.g. Lori & Olivia) to "Show All" of their
+  // assigned districts on load, so the list is pre-filtered to their
+  // districts and every chip starts active instead of blank.
+  const districtsInitialized = useRef(false);
+  useEffect(() => {
+    if (districtsInitialized.current) return;
+    if (isScheduling && assignedDistricts.length > 0) {
+      setActiveDistricts(new Set(assignedDistricts));
+      districtsInitialized.current = true;
+    }
+  }, [isScheduling, assignedDistricts]);
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['scheduling-quotes'],
