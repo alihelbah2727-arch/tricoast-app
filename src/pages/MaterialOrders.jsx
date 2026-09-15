@@ -274,15 +274,19 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
   const validationIssues = useMemo(() => getQuoteValidationIssues(quote, materials), [quote, materials]);
   const linkedPO = useMemo(() => materialOrders.find(po => po.order_number === quote.quote_number), [materialOrders, quote.quote_number]);
   const sentVendorName = useMemo(() => {
+    // Authoritative: the vendor currently saved on the linked MaterialOrder.
+    // A purchasing edit that changes the vendor must reflect immediately, so
+    // this wins over the historical send stamps below.
+    if (linkedPO?.vendor_name) return linkedPO.vendor_name;
+    // Otherwise derive from the most recent send (po_sent_to stamped on lines)
     const sent = materials.filter(m => m.po_sent_to).sort((a, b) => new Date(b.po_sent_date || 0) - new Date(a.po_sent_date || 0))[0];
     const email = sent?.po_sent_to;
     if (email) {
       const v = Object.values(vendorMap).find(v => v.email && v.email.toLowerCase() === email.toLowerCase());
       if (v?.name) return v.name;
+      return email;
     }
-    // No PO email stamped yet — fall back to the vendor the purchasing team
-    // selected when sending the PO (persisted on the linked MaterialOrder).
-    return linkedPO?.vendor_name || '';
+    return '';
   }, [materials, vendorMap, linkedPO]);
   const finishedPOHtml = useMemo(() => {
     const items = materials.filter(m => m.material);
@@ -637,16 +641,20 @@ function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, s
   const validationIssues = useMemo(() => getPOValidationIssues(po, poMaterials), [po, poMaterials]);
   const visibleMaterials = expanded ? poMaterials : poMaterials.slice(0, 4);
   const sentVendorName = useMemo(() => {
+    // Authoritative: the vendor currently saved on the PO record. A purchasing
+    // edit that changes the vendor must reflect immediately, so this wins over
+    // the historical send stamps below.
+    if (po.vendor_name) return po.vendor_name;
+    // Otherwise derive from the most recent send (po_sent_to stamped on lines)
     const sent = poMaterials.filter(m => m.po_sent_to).sort((a, b) => new Date(b.po_sent_date || 0) - new Date(a.po_sent_date || 0))[0];
     const email = sent?.po_sent_to;
     if (email) {
       const v = Object.values(vendorMap).find(v => v.email && v.email.toLowerCase() === email.toLowerCase());
       if (v?.name) return v.name;
       // Email went to a custom free-text vendor not in the directory — surface
-      // the custom name stamped on the PO (falling back to the address itself).
-      return po.vendor_name || email;
+      // the address itself.
+      return email;
     }
-    if (po.vendor_name) return po.vendor_name;
     // Fall back to the vendor tagged on the line items
     const tagged = poMaterials.find(m => m.vendor_id || m.vendor_name);
     if (tagged) {

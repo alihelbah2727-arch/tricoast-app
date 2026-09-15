@@ -143,7 +143,8 @@ export default function MaterialOrderEdit() {
       const original = existingPO[0] || {};
       const TRACKED_FIELDS = ['brand', 'po_status', 'customer_name', 'customer_email', 'customer_phone',
         'customer_address', 'delivery_date', 'delivery_time', 'buzz_code', 'notes',
-        'total_amount', 'target_store_number', 'materials_arrived_date'];
+        'total_amount', 'target_store_number', 'materials_arrived_date',
+        'vendor_name', 'vendor_email'];
       const fieldChanges = {};
       for (const field of TRACKED_FIELDS) {
         const oldVal = original[field] ?? '';
