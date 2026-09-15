@@ -1,15 +1,15 @@
 import React, { useMemo, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { DollarSign, TrendingUp, FileText, Award, ChevronRight, Send, CheckCircle2, Lock, Loader2, FileSpreadsheet, Upload, Receipt } from 'lucide-react';
+import { DollarSign, TrendingUp, FileText, Award, ChevronRight, CheckCircle2, Lock, Loader2, FileSpreadsheet, Download, Receipt } from 'lucide-react';
 import { getCommission, formatCurrency } from '@/lib/quoteUtils';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { useToast } from '@/components/ui/use-toast';
-import AgreementInKindDialog from '@/components/sales/AgreementInKindDialog';
+import { exportToExcel } from '@/lib/exportExcel';
 
 const CURRENT_YEAR = new Date().getFullYear();
 const CURRENT_MONTH = new Date().getMonth();
@@ -38,42 +38,11 @@ function StatCard({ label, value, sub, color, icon: Icon }) {
 export default function CommissionTracker() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const { toast } = useToast();
-  const [billing, setBilling] = useState(null); // `${quoteId}:${num}`
-  const [uploading, setUploading] = useState(null); // `${quoteId}:${num}`
+  const [downloading, setDownloading] = useState(false);
   const [selected, setSelected] = useState(new Set()); // Set<`${reportId}:${num}`>
-  const [batching, setBatching] = useState(false);
-  const [agreementOpen, setAgreementOpen] = useState(false);
   const [gstNumber, setGstNumber] = useState(user?.gst_number || '');
   const [savingGst, setSavingGst] = useState(false);
-  const pendingActionRef = React.useRef(null); // function to run after Agreement in Kind is accepted
-  const fileInputRef = React.useRef(null);
-  const pendingUpload = React.useRef(null); // { report, num }
-
-  // Gates any commission submission behind the "Agreement in Kind" consent prompt.
-  const requireAgreement = (action) => {
-    pendingActionRef.current = action;
-    setAgreementOpen(true);
-  };
-  const handleAgreementAccept = () => {
-    setAgreementOpen(false);
-    const action = pendingActionRef.current;
-    pendingActionRef.current = null;
-    if (typeof action === 'function') action();
-  };
-
-  // Pay-week billing window: consultants may only bill on/before Monday of a pay week
-  const { data: billingWindow } = useQuery({
-    queryKey: ['consultant-billing-window'],
-    queryFn: async () => {
-      const res = await base44.functions.invoke('getConsultantBillingWindow', {});
-      return res.data || res;
-    },
-    staleTime: 60_000,
-  });
-  const billingClosed = billingWindow?.allowed === false;
-  const billingReason = billingWindow?.reason || '';
 
   const { data: slabs = [] } = useQuery({
     queryKey: ['commission-slabs'],
@@ -151,62 +120,24 @@ export default function CommissionTracker() {
     return { allTimeCommission, yearCommission, yearRevenue, monthCommission, yearSoldCount: yearSold.length, monthSoldCount: monthSold.length, jobs };
   }, [quotes, slabs, customRate, reportByQuote]);
 
-  const handleBill = async (report, num) => {
-    if (!report) return;
-    const key = `${report.quote_id}:${num}`;
-    setBilling(key);
-    try {
-      const res = await base44.functions.invoke('sendConsultantInvoice', {
-        report_id: report.id,
-        payment_num: num,
-      });
-      const data = res.data || res;
-      if (data.error) throw new Error(data.error);
-      toast({ title: `Invoice sent for P${num}`, description: 'The office has been notified of your commission request.' });
-      queryClient.invalidateQueries({ queryKey: ['my-commission-reports'] });
-    } catch (e) {
-      toast({ variant: 'destructive', title: 'Could not send invoice', description: e.message });
-    } finally {
-      setBilling(null);
-    }
-  };
+  // Build a single billable item from a job + report + payment number.
+  const buildItem = (q, report, num) => ({
+    key: `${report.id}:${num}`,
+    reportId: report.id,
+    paymentNum: num,
+    paymentLabel: PAYMENTS.find(p => p.num === num)?.label || `P${num}`,
+    commission: report[`commission_paid_${num}`] || 0,
+    quoteId: q.id,
+    quoteNumber: q.quote_number,
+    customerName: q.customer_name,
+    renovationType: q.renovation_type,
+    store: q.store_number || q.store_name,
+    jobTotal: q.total || 0,
+    quoteDate: q.quote_date,
+    verifiedDate: report[`payment_${num}_date`],
+  });
 
-  const handleUploadClick = (report, num) => {
-    if (!report) return;
-    pendingUpload.current = { report, num };
-    fileInputRef.current?.click();
-  };
-
-  const handleFileSelected = async (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = ''; // reset so same file can be picked again
-    const ctx = pendingUpload.current;
-    pendingUpload.current = null;
-    if (!file || !ctx) return;
-    const { report, num } = ctx;
-    const key = `${report.quote_id}:${num}`;
-    setUploading(key);
-    try {
-      const upRes = await base44.integrations.Core.UploadFile({ file });
-      const file_url = upRes?.file_url || upRes?.data?.file_url;
-      if (!file_url) throw new Error('File upload failed');
-      const res = await base44.functions.invoke('sendConsultantUploadedInvoice', {
-        report_id: report.id,
-        payment_num: num,
-        invoice_file_url: file_url,
-      });
-      const data = res.data || res;
-      if (data.error) throw new Error(data.error);
-      toast({ title: `Invoice uploaded for P${num}`, description: 'Your invoice was sent to the office.' });
-      queryClient.invalidateQueries({ queryKey: ['my-commission-reports'] });
-    } catch (err) {
-      toast({ variant: 'destructive', title: 'Upload failed', description: err.message });
-    } finally {
-      setUploading(null);
-    }
-  };
-
-  // All billable items across every job: verified, not yet billed
+  // All billable items across every job: verified, not yet billed.
   const billableItems = useMemo(() => {
     const items = [];
     stats.jobs.forEach(q => {
@@ -215,19 +146,11 @@ export default function CommissionTracker() {
       PAYMENTS.forEach(p => {
         const verified = report[`payment_${p.num}_verified`];
         const billed = report[`commission_billed_${p.num}`];
-        if (verified && !billed) {
-          items.push({
-            key: `${report.id}:${p.num}`,
-            reportId: report.id,
-            paymentNum: p.num,
-            commission: report[`commission_paid_${p.num}`] || 0,
-            quoteNumber: q.quote_number,
-            customerName: q.customer_name,
-          });
-        }
+        if (verified && !billed) items.push(buildItem(q, report, p.num));
       });
     });
     return items;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stats.jobs]);
 
   const selectedItems = useMemo(() => billableItems.filter(i => selected.has(i.key)), [billableItems, selected]);
@@ -244,33 +167,55 @@ export default function CommissionTracker() {
   const selectAll = () => setSelected(new Set(billableItems.map(i => i.key)));
   const clearAll = () => setSelected(new Set());
 
-  const handleBatchBill = async () => {
-    if (selectedItems.length === 0) return;
-    setBatching(true);
-    try {
-      const res = await base44.functions.invoke('sendConsultantBatchInvoice', {
-        items: selectedItems.map(i => ({ report_id: i.reportId, payment_num: i.paymentNum })),
-      });
-      const data = res.data || res;
-      if (data.error) throw new Error(data.error);
-      toast({
-        title: `Batch invoice sent — ${data.item_count} item(s)`,
-        description: `Total ${formatCurrency(data.grand_total)} — the office has been notified.`,
-      });
-      setSelected(new Set());
-      queryClient.invalidateQueries({ queryKey: ['my-commission-reports'] });
-    } catch (e) {
-      toast({ variant: 'destructive', title: 'Could not send batch invoice', description: e.message });
-    } finally {
-      setBatching(false);
+  const downloadItems = (items, label) => {
+    if (!items || items.length === 0) return;
+    const headers = ['Quote #', 'Customer', 'Renovation Type', 'Store', 'Job Total', 'Payment Stage', 'Commission', 'Payment Verified', 'Quote Date'];
+    const rows = items.map(i => [
+      i.quoteNumber || '',
+      i.customerName || '',
+      i.renovationType || '',
+      i.store || '',
+      i.jobTotal || 0,
+      i.paymentLabel,
+      i.commission || 0,
+      i.verifiedDate ? format(new Date(i.verifiedDate), 'MMM d, yyyy') : '',
+      i.quoteDate ? format(new Date(i.quoteDate), 'MMM d, yyyy') : '',
+    ]);
+    const total = items.reduce((s, i) => s + (i.commission || 0), 0);
+    rows.push(['', '', '', '', '', 'TOTAL', total, '', '']);
+    exportToExcel(`Billable-Commissions-${format(new Date(), 'yyyy-MM-dd')}`, [
+      { name: 'Billable Commissions', headers, rows },
+    ]);
+    toast({
+      title: `${label} downloaded`,
+      description: `${items.length} billable item(s) — ${formatCurrency(total)}.`,
+    });
+  };
+
+  const handleDownloadReport = async () => {
+    const items = selectedItems.length > 0 ? selectedItems : billableItems;
+    if (items.length === 0) {
+      toast({ title: 'Nothing to download', description: 'No verified, unbilled commissions yet.' });
+      return;
     }
+    setDownloading(true);
+    try {
+      downloadItems(items, selectedItems.length > 0 ? 'Selected report' : 'Billable report');
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  const handleDownloadOne = (q, report, num) => {
+    const item = buildItem(q, report, num);
+    downloadItems([item], 'Commission item');
   };
 
   const handleSaveGst = async () => {
     setSavingGst(true);
     try {
       await base44.auth.updateMe({ gst_number: gstNumber.trim() });
-      toast({ title: 'GST / Tax number saved', description: 'It will appear on your commission invoices.' });
+      toast({ title: 'GST / Tax number saved', description: 'It will appear on your billing reports.' });
     } catch (e) {
       toast({ variant: 'destructive', title: 'Could not save', description: e.message });
     } finally {
@@ -282,20 +227,13 @@ export default function CommissionTracker() {
 
   return (
     <Card className="p-5 space-y-5">
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
-        className="hidden"
-        onChange={handleFileSelected}
-      />
       <div className="flex items-center gap-2">
         <div className="p-2 rounded-lg bg-emerald-100">
           <Award className="w-4 h-4 text-emerald-700" />
         </div>
         <div>
           <h2 className="font-semibold text-base">My Commission Tracker</h2>
-          <p className="text-xs text-muted-foreground">Based on Sold & Paid in Full quotes — bill the office for each verified payment</p>
+          <p className="text-xs text-muted-foreground">Based on Sold & Paid in Full quotes — download a report of what you can bill</p>
         </div>
         {customRate && (
           <span className="ml-auto text-xs font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary">
@@ -303,13 +241,6 @@ export default function CommissionTracker() {
           </span>
         )}
       </div>
-
-      {billingClosed && (
-        <div className="flex items-start gap-2 p-3 rounded-lg border border-amber-200 bg-amber-50 text-amber-800">
-          <Lock className="w-4 h-4 mt-0.5 shrink-0" />
-          <p className="text-xs font-medium">{billingReason}</p>
-        </div>
-      )}
 
       {/* GST / Tax number */}
       <div className="flex items-end gap-2 p-3 rounded-lg border bg-muted/30">
@@ -325,7 +256,7 @@ export default function CommissionTracker() {
             placeholder="e.g. 123456789RT0001"
             className="mt-1 w-full h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           />
-          <p className="text-xs text-muted-foreground mt-1">Appears on every commission invoice you submit to the office.</p>
+          <p className="text-xs text-muted-foreground mt-1">Included on your billing reports so you can invoice the office externally.</p>
         </div>
         <Button
           size="sm"
@@ -370,12 +301,12 @@ export default function CommissionTracker() {
         />
       </div>
 
-      {/* Sold Jobs with per-payment billing */}
+      {/* Sold Jobs with billable commissions */}
       {stats.jobs.length > 0 && (
         <div>
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-              Sold Jobs & Billing
+              Sold Jobs & Billable Commissions
             </p>
             {billableItems.length > 0 && (
               <div className="flex items-center gap-2 text-xs">
@@ -390,19 +321,19 @@ export default function CommissionTracker() {
             <div className="flex items-center justify-between gap-3 mb-3 p-3 rounded-lg border border-primary/30 bg-primary/5">
               <div className="flex items-center gap-2 text-sm">
                 <FileSpreadsheet className="w-4 h-4 text-primary" />
-                <span className="font-medium">{selectedItems.length} selected</span>
-                {selectedItems.length > 0 && (
-                  <span className="text-muted-foreground">· Total {formatCurrency(selectedTotal)}</span>
-                )}
+                <span className="font-medium">
+                  {selectedItems.length > 0 ? `${selectedItems.length} selected` : `${billableItems.length} billable`}
+                </span>
+                <span className="text-muted-foreground">· Total {formatCurrency(selectedItems.length > 0 ? selectedTotal : billableItems.reduce((s, i) => s + i.commission, 0))}</span>
               </div>
               <Button
                 size="sm"
                 className="gap-1.5"
-                disabled={selectedItems.length === 0 || batching || billingClosed}
-                onClick={() => requireAgreement(handleBatchBill)}
+                disabled={downloading}
+                onClick={handleDownloadReport}
               >
-                {batching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-                Submit Batch Invoice
+                {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                Download Billable Report
               </Button>
             </div>
           )}
@@ -413,14 +344,10 @@ export default function CommissionTracker() {
                 key={q.id}
                 quote={q}
                 report={q.report}
-                billing={billing}
-                uploading={uploading}
-                onBill={(report, num) => requireAgreement(() => handleBill(report, num))}
-                onUpload={(report, num) => requireAgreement(() => handleUploadClick(report, num))}
+                onDownload={(report, num) => handleDownloadOne(q, report, num)}
                 onOpen={() => navigate(`/quote/${q.id}`)}
                 selected={selected}
                 onToggleSelect={toggleSelect}
-                billingClosed={billingClosed}
               />
             ))}
           </div>
@@ -432,22 +359,16 @@ export default function CommissionTracker() {
           No sold quotes yet — your commissions will appear here once you close a deal!
         </div>
       )}
-
-      <AgreementInKindDialog
-        open={agreementOpen}
-        onOpenChange={setAgreementOpen}
-        onAgree={handleAgreementAccept}
-        defaultName={user?.full_name || user?.email || ''}
-      />
     </Card>
   );
 }
 
-function JobBillingCard({ quote, report, billing, uploading, onBill, onUpload, onOpen, selected, onToggleSelect, billingClosed }) {
+function JobBillingCard({ quote, report, onDownload, onOpen, selected, onToggleSelect }) {
   const totalBilled = PAYMENTS.reduce((s, p) => {
     return s + (report?.[`commission_billed_${p.num}`] ? (report?.[`commission_paid_${p.num}`] || 0) : 0);
   }, 0);
   const totalCommission = PAYMENTS.reduce((s, p) => s + (report?.[`commission_paid_${p.num}`] || 0), 0) || quote.commissionAmount || 0;
+  const billableCount = PAYMENTS.filter(p => report?.[`payment_${p.num}_verified`] && !report?.[`commission_billed_${p.num}`]).length;
 
   return (
     <div className="rounded-lg border overflow-hidden">
@@ -461,6 +382,9 @@ function JobBillingCard({ quote, report, billing, uploading, onBill, onUpload, o
           <p className="text-xs text-muted-foreground">
             {quote.quote_number} · {quote.quote_date ? format(new Date(quote.quote_date), 'MMM d, yyyy') : '—'}
             <span className="ml-2">· Total {formatCurrency(quote.total)}</span>
+            {billableCount > 0 && (
+              <span className="ml-2 text-emerald-700 font-medium">· {billableCount} ready to bill</span>
+            )}
           </p>
         </div>
         <div className="flex items-center gap-3 ml-3 shrink-0">
@@ -479,9 +403,6 @@ function JobBillingCard({ quote, report, billing, uploading, onBill, onUpload, o
           const verified = report?.[`payment_${p.num}_verified`];
           const billed = report?.[`commission_billed_${p.num}`];
           const billedDate = report?.[`commission_billed_${p.num}_date`];
-          const key = `${quote.id}:${p.num}`;
-          const isBilling = billing === key;
-          const isUploading = uploading === key;
 
           const itemKey = report ? `${report.id}:${p.num}` : '';
           const isSelectable = verified && !billed && report;
@@ -522,35 +443,17 @@ function JobBillingCard({ quote, report, billing, uploading, onBill, onUpload, o
                     <Lock className="w-3.5 h-3.5" />
                     Awaiting verification
                   </span>
-                ) : billingClosed ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
-                    <Lock className="w-3.5 h-3.5" />
-                    Billing closed
-                  </span>
                 ) : (
-                  <div className="flex items-center gap-1.5">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-8 text-xs gap-1.5 text-primary border-primary/40 hover:bg-primary/10"
-                      disabled={isBilling || isUploading}
-                      onClick={() => onBill(report, p.num)}
-                    >
-                      {isBilling ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-                      Bill Office
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-8 px-2 text-xs gap-1.5"
-                      disabled={isBilling || isUploading}
-                      onClick={() => onUpload(report, p.num)}
-                      title="Upload your own invoice"
-                    >
-                      {isUploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-                      Upload
-                    </Button>
-                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-8 text-xs gap-1.5 text-primary border-primary/40 hover:bg-primary/10"
+                    onClick={() => onDownload(report, p.num)}
+                    title="Download this commission item"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Download
+                  </Button>
                 )}
               </div>
             </div>
