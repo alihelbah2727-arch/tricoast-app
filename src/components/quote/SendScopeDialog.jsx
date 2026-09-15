@@ -7,7 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Loader2, Send, FileText, Eye, ArrowLeft, Printer, EyeOff } from 'lucide-react';
+import { Loader2, Send, FileText, Eye, ArrowLeft, Printer, EyeOff, Check } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 import SignatureManagerDialog from '@/components/settings/SignatureManagerDialog';
@@ -20,7 +20,7 @@ const EXTRA_TRADE_MODES = [
   { label: 'Mgmt Fee Only', priceMode: 'mgmt_only', showLineAmounts: false, showTotals: true },
 ];
 
-export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, contractors, getScopeHtml, getExtraScopeHtml, priceMode, hideMgmtFeeFromItems, attachQuotePdf, showLineAmounts, onShowLineAmountsChange, showTotals, onSent }) {
+export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, contractors, getScopeHtml, getExtraScopeHtml, priceMode, hideMgmtFeeFromItems, attachQuotePdf, showLineAmounts, onShowLineAmountsChange, showTotals, onSent, versionOptions, selectedVersion, onVersionChange }) {
   const [sending, setSending] = useState(false);
   const [step, setStep] = useState('form'); // 'form' | 'preview'
   const [previewHtml, setPreviewHtml] = useState('');
@@ -258,6 +258,28 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
           {/* Active send settings summary */}
           <div className="bg-muted/30 rounded-lg p-3 border border-border/50 space-y-2">
             <p className="text-xs font-semibold text-foreground mb-1">Output Settings</p>
+            {versionOptions && versionOptions.length > 0 && (
+              <div className="space-y-1.5">
+                <p className="text-[11px] text-muted-foreground">PDF Type</p>
+                <div className="space-y-1">
+                  {versionOptions.map(opt => (
+                    <button
+                      key={opt.label}
+                      type="button"
+                      onClick={() => onVersionChange?.(opt.label)}
+                      className={`flex items-center justify-between text-xs px-2.5 py-1.5 rounded-md border w-full transition-colors ${
+                        selectedVersion === opt.label
+                          ? 'bg-blue-50 text-blue-700 border-blue-300'
+                          : 'bg-background text-muted-foreground border-border hover:bg-muted/60'
+                      }`}
+                    >
+                      <span className="font-medium">{opt.label}</span>
+                      {selectedVersion === opt.label && <Check className="w-3.5 h-3.5" />}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             <p className="text-xs text-muted-foreground">
               Prices: <span className="text-foreground font-medium">
                 {priceMode === 'full' ? 'Full prices' : priceMode === 'mgmt_only' ? 'Mgmt fee only' : 'Hidden'}
@@ -268,7 +290,7 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
             {attachQuotePdf && (
               <p className="text-xs text-muted-foreground">Quote PDF attached</p>
             )}
-            {onShowLineAmountsChange && (
+            {onShowLineAmountsChange && !versionOptions && (
               <button
                 onClick={() => onShowLineAmountsChange(v => !v)}
                 className={`flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md border w-full transition-colors ${

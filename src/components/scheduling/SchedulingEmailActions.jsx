@@ -132,6 +132,7 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
   const [scopeEmail, setScopeEmail] = useState('');
   const [scopeContractorName, setScopeContractorName] = useState('');
   const [scopeShowLineAmounts, setScopeShowLineAmounts] = useState(false);
+  const [scopeVersion, setScopeVersion] = useState('All Options');
   const [sendingScopeOption, setSendingScopeOption] = useState(null);
   const [savingContractor, setSavingContractor] = useState(false);
   const [sendingGeneralLabour, setSendingGeneralLabour] = useState(false);
@@ -230,6 +231,7 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
     { label: 'Totals Only',       priceMode: 'full', showLineAmounts: false, showTotals: true, hideMgmtFee: true },
     { label: 'Mgmt Fee Only',     priceMode: 'mgmt_only', showLineAmounts: false, showTotals: true, hideMgmtFee: false },
   ];
+  const activeScopeOption = SEND_OPTIONS.find(o => o.label === scopeVersion) || SEND_OPTIONS[0];
 
   const handleAssignScopeContractor = async (contractorName) => {
     setScopeContractorName(contractorName);
@@ -1031,21 +1033,24 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
         trade={scopeTrade}
         quoteId={quote.id}
         contractors={contractors}
-        priceMode="full"
-        hideMgmtFeeFromItems={false}
+        priceMode={activeScopeOption.priceMode}
+        hideMgmtFeeFromItems={activeScopeOption.hideMgmtFee ?? false}
         attachQuotePdf={false}
-        showLineAmounts={scopeShowLineAmounts}
-        onShowLineAmountsChange={setScopeShowLineAmounts}
-        showTotals={true}
+        showLineAmounts={activeScopeOption.showLineAmounts ?? false}
+        showTotals={activeScopeOption.showTotals}
+        versionOptions={SEND_OPTIONS}
+        selectedVersion={scopeVersion}
+        onVersionChange={setScopeVersion}
         getScopeHtml={() => buildTradeScopeHtml(quote, getTradeItems(scopeServices, scopeLineItems, scopeTrade), scopeTrade, {
-          showPrices: true,
-          showLineAmounts: scopeShowLineAmounts,
-          showTotals: true,
-          hideMgmtFeeFromItems: false,
+          showPrices: activeScopeOption.priceMode === 'full',
+          showMgmtFeeOnly: activeScopeOption.priceMode === 'mgmt_only',
+          showLineAmounts: activeScopeOption.showLineAmounts ?? false,
+          showTotals: activeScopeOption.showTotals,
+          hideMgmtFeeFromItems: activeScopeOption.hideMgmtFee ?? false,
           mgmtFeeEnabled: quote.management_fee_enabled,
         })}
         onSent={({ toEmail }) => {
-          markScopeTradeSent(scopeTrade, 'Scope of Work', toEmail);
+          markScopeTradeSent(scopeTrade, activeScopeOption.label, toEmail);
           setScopeEmail('');
         }}
       />
