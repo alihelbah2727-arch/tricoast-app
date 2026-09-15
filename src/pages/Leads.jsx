@@ -376,7 +376,7 @@ export default function Leads() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id) => base44.entities.Lead.delete(id),
+    mutationFn: (id) => base44.functions.invoke('deleteLeadCascade', { lead_id: id }),
     // Optimistically remove the lead from the cached list before the server confirms
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey: ['leads'] });
@@ -392,7 +392,11 @@ export default function Leads() {
         context.previousLeads.forEach(([key, val]) => queryClient.setQueryData(key, val));
       }
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['leads'] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
+      queryClient.invalidateQueries({ queryKey: ['quotes'] });
+      queryClient.invalidateQueries({ queryKey: ['quotes-for-leads'] });
+    },
   });
 
   // Quick actions for LeadsTable rows
@@ -914,7 +918,7 @@ export default function Leads() {
       <ConfirmDeleteDialog
         open={!!deleteTarget}
         title="Delete this lead?"
-        description="This will permanently remove the lead and cannot be undone. Are you sure?"
+        description="This will permanently remove the lead and all quotes tied to it, and cannot be undone. Are you sure?"
         onCancel={() => setDeleteTarget(null)}
         onConfirm={() => {
           deleteMutation.mutate(deleteTarget);
