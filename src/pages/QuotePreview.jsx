@@ -591,7 +591,10 @@ export default function QuotePreview() {
   <!-- Header -->
   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; padding-bottom:14px; border-bottom:3px solid #F26522;">
   <div style="display:flex; align-items:center; gap:16px;">
-    <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="TriCoast Logo" style="height:60px; width:auto;" />
+    <div style="display:flex; flex-direction:column; align-items:flex-start;">
+      <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="TriCoast Logo" style="height:60px; width:auto;" />
+      <div style="color:#D32F2F; font-size:10px; font-weight:700; margin-top:4px; letter-spacing:0.3px;">Proudly A Canadian Company</div>
+    </div>
     <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/1ee799ab9_image.png" alt="Home Depot Home Services" style="height:54px; object-fit:contain;" />
   </div>
   <div style="text-align:right;">
@@ -1047,7 +1050,10 @@ export default function QuotePreview() {
         {/* Header */}
         <div className="header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px', borderBottom: '3px solid #F26522', paddingBottom: '16px' }}>
           <div className="logo-area" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="TriCoast Renovations Logo" style={{ maxWidth: '160px', height: 'auto' }}/>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
+              <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="TriCoast Renovations Logo" style={{ maxWidth: '160px', height: 'auto' }}/>
+              <div style={{ color: '#D32F2F', fontSize: '10px', fontWeight: 700, marginTop: '4px', letterSpacing: '0.3px' }}>Proudly A Canadian Company</div>
+            </div>
             <div style={{ borderLeft: '1px solid #e5e7eb', paddingLeft: '12px' }}>
               <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/1ee799ab9_image.png" alt="Home Depot Home Services" style={{ height: '48px', objectFit: 'contain' }} />
             </div>
