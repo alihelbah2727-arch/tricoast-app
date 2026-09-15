@@ -189,6 +189,7 @@ export default function PMDashboard({ user }) {
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           <QuickLink label="Project Manager & Ops Dashboard" description="Your jobs & project progress" icon={LayoutDashboard} to="/project-manager" color="bg-orange-100 text-orange-700" />
+          <QuickLink label="Rough Materials Advisor" description="AI rough materials generation" icon={Hammer} to="/rough-materials-advisor" color="bg-amber-100 text-amber-700" />
           <QuickLink label="Master Calendar" description="Project timeline & installs" icon={CalendarDays} to="/master-calendar" color="bg-blue-100 text-blue-700" />
           <QuickLink label="Messages" description="Mentions & job discussions" icon={MessageSquare} to="/messages" color="bg-sky-100 text-sky-700" />
           <QuickLink label="Support" description="Get help & report issues" icon={Headphones} to="/support" color="bg-rose-100 text-rose-700" />
