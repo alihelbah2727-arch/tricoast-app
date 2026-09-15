@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
+import CallingAnalytics from '@/components/ai-calling/CallingAnalytics';
 
 const STATUS_BADGE = {
   queued: 'bg-[#eef0ff] text-[#4f48a9]',
@@ -63,6 +64,7 @@ export default function AICalling() {
   const [drawer, setDrawer] = useState(null);
   const [busy, setBusy] = useState('');
   const [now, setNow] = useState(Date.now());
+  const [view, setView] = useState('dashboard');
 
   const { data, isLoading } = useQuery({
     queryKey: ['aiCallingDashboard', filters],
@@ -122,8 +124,33 @@ export default function AICalling() {
           <h1 className="m-0 text-[30px] leading-[1.08] tracking-[-0.04em] font-extrabold">AI Lead Calling</h1>
           <p className="mt-2.5 text-[14px] text-[#cbd3ff]">Vapi-powered lead qualification & routing</p>
         </div>
+        <div className="absolute top-[30px] right-[34px] flex gap-1.5 z-10">
+          {[
+            { key: 'dashboard', label: 'Dashboard' },
+            { key: 'analytics', label: 'Analytics' },
+          ].map((v) => (
+            <button
+              key={v.key}
+              type="button"
+              onClick={() => setView(v.key)}
+              className={`px-3 py-1.5 rounded-[9px] text-[11px] font-semibold transition-all ${
+                view === v.key
+                  ? 'bg-[#ff765f] text-white shadow-[0_4px_12px_rgba(255,118,95,0.4)]'
+                  : 'bg-white/10 text-[#cbd3ff] hover:bg-white/20'
+              }`}
+            >
+              {v.label}
+            </button>
+          ))}
+        </div>
       </section>
 
+      {view === 'analytics' ? (
+        <section className="mt-[25px]">
+          <CallingAnalytics filters={filters} />
+        </section>
+      ) : (
+      <>
       {/* In Progress / live monitoring */}
       <section className="mt-[25px]">
         <div className="flex items-center justify-between mb-3">
@@ -320,6 +347,9 @@ export default function AICalling() {
           </div>
         </div>
       </section>
+
+      </>
+      )}
 
       {/* Call details drawer */}
       {drawer && <CallDetailsDrawer callLogId={drawer} onClose={() => setDrawer(null)} />}
