@@ -4,7 +4,8 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Paperclip, Upload, Trash2, FileText, Loader2, ExternalLink, ImageIcon, PenLine, Eye, AlertCircle } from 'lucide-react';
+import { Paperclip, Upload, Trash2, FileText, Loader2, ExternalLink, ImageIcon, PenLine, Eye, AlertCircle, ChevronDown } from 'lucide-react';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { toast } from 'sonner';
 import AttachmentLightbox from '@/components/quote/AttachmentLightbox';
 import { isHeicFile, heicFileToPdf } from '@/lib/heicToPdf';
@@ -104,6 +105,13 @@ export default function AttachmentsPanel({ quoteId, tempKey }) {
   };
 
   const getDisplayName = (att) => editingNames[att.id] !== undefined ? editingNames[att.id] : att.file_name;
+
+  const handleChangeType = async (att, type) => {
+    if (att.attachment_type === type) return;
+    await base44.entities.QuoteAttachment.update(att.id, { attachment_type: type });
+    queryClient.invalidateQueries({ queryKey: ['attachments', effectiveId] });
+    toast.success(`Label changed to ${type}`);
+  };
 
   return (
     <div>
@@ -234,9 +242,23 @@ export default function AttachmentsPanel({ quoteId, tempKey }) {
                     className="h-7 text-sm px-2 py-0 font-medium border-transparent hover:border-input focus:border-input bg-transparent"
                   />
                   <div className="flex items-center gap-2 mt-0.5">
-                    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium ${cfg.color}`}>
-                      <Icon className="w-3 h-3" />{cfg.label}
-                    </span>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium transition-colors hover:opacity-80 ${cfg.color}`}>
+                          <Icon className="w-3 h-3" />{cfg.label}<ChevronDown className="w-3 h-3" />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start">
+                        {Object.entries(TYPE_CONFIG).map(([type, typeCfg]) => {
+                          const TIcon = typeCfg.icon;
+                          return (
+                            <DropdownMenuItem key={type} onClick={() => handleChangeType(att, type)} className="gap-2">
+                              <TIcon className="w-3.5 h-3.5" />{typeCfg.label}
+                            </DropdownMenuItem>
+                          );
+                        })}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                     {att.file_size && (
                       <p className="text-xs text-muted-foreground">{formatFileSize(att.file_size)}</p>
                     )}
