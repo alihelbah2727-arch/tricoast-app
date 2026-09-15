@@ -6,7 +6,8 @@ import { exportToExcel } from '@/lib/exportExcel';
 export function exportLeadsToExcel(leads = [], { filterLabel = '' } = {}) {
   const headers = [
     'Lead #', 'Booking ID', 'Customer', 'Email', 'Phone',
-    'Status', 'Renovation', 'Region', 'Rep', 'Captured',
+    'Status', 'Renovation', 'Region', 'Store #', 'Store Name', 'Rep', 'Captured',
+    'Closing Reason (No Opp)', 'Closing Notes',
   ];
   const rows = leads.map((lead) => {
     let captured = lead.date_lead_captured || '';
@@ -23,8 +24,12 @@ export function exportLeadsToExcel(leads = [], { filterLabel = '' } = {}) {
       lead.status || '',
       lead.renovation_type || '',
       lead.region || '',
+      lead.store_number || '',
+      lead.store_name || '',
       lead.assigned_to_name || '',
       captured,
+      lead.closing_reason_category || '',
+      lead.closing_reason_notes || '',
     ];
   });
 
