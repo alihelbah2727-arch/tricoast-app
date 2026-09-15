@@ -51,6 +51,14 @@ const fmtElapsed = (secs) => {
   return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
 };
 
+const fmtDuration = (secs) => {
+  const s = Math.max(0, Math.floor(secs));
+  if (!s) return '—';
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  return `${m}m ${s % 60}s`;
+};
+
 const sentimentChip = (sentiment) => {
   const s = (sentiment || '').toLowerCase();
   if (['positive', 'interested'].includes(s)) return { label: 'Positive', hot: true };
@@ -367,7 +375,7 @@ export default function AICalling() {
                   <th className="px-2.5 py-3 w-[34px]">
                     <Checkbox checked={allSelected} onCheckedChange={(v) => toggleAll(!!v)} aria-label="Select all" />
                   </th>
-                  {['Lead', 'Phone', 'Store', 'Type', 'Consultant', 'Priority', 'Scheduled', 'Attempts', 'Status', 'Last Outcome', 'Actions'].map((h) => (
+                  {['Lead', 'Phone', 'Store', 'Type', 'Consultant', 'Priority', 'Scheduled', 'Attempts', 'Status', 'Last Outcome', 'Duration', 'Actions'].map((h) => (
                     <th key={h} className="px-2.5 py-3 font-bold">{h}</th>
                   ))}
                 </tr>
@@ -392,6 +400,7 @@ export default function AICalling() {
                       <span className={`inline-flex px-[7px] py-1 rounded-full text-[10px] font-bold ${STATUS_BADGE[q.status] || 'bg-[#eef0ff] text-[#4f48a9]'}`}>{q.status}</span>
                     </td>
                     <td className="px-2.5 py-3 text-[11px] text-[#7c86a2] whitespace-nowrap">{q.last_outcome || '—'}</td>
+                    <td className="px-2.5 py-3 text-[11px] text-[#7c86a2] whitespace-nowrap tabular-nums">{fmtDuration(q.last_duration_seconds)}</td>
                     <td className="px-2.5 py-3">
                       <div className="flex gap-1">
                         <button type="button" disabled={busy === 'Call Now'} onClick={() => act('startLeadQualificationCall', { queue_id: q.id, source: 'manual_call_now' }, 'Call Now')} title="Call Now" className="grid place-items-center w-[27px] h-[27px] border border-[#e0e5f3] rounded-[7px] bg-white text-[#4d5b91] cursor-pointer transition-all hover:bg-[#6259d9] hover:text-white hover:shadow-[0_4px_10px_rgba(98,89,217,0.22)] active:bg-[#ff765f] active:text-white disabled:opacity-40"><PhoneCall className="w-3.5 h-3.5" /></button>
@@ -406,7 +415,7 @@ export default function AICalling() {
                   </tr>
                 ))}
                 {!isLoading && (dashboard.queue || []).length === 0 && (
-                  <tr><td colSpan={12} className="px-2.5 py-8 text-center text-[#7c86a2]">No calls in queue</td></tr>
+                  <tr><td colSpan={13} className="px-2.5 py-8 text-center text-[#7c86a2]">No calls in queue</td></tr>
                 )}
               </tbody>
             </table>

@@ -65,6 +65,39 @@ Deno.serve(async (req) => {
     }
     if (optOut) updateFields.call_status = 'opt_out';
 
+    // On terminal events, fetch the authoritative call object from Vapi so we
+    // reliably capture the transcript, analysis (summary + structuredData), the
+    // appointment flag, and an accurate duration. The end-of-call-report webhook
+    // payload frequently omits these or fires before the analysis completes, so
+    // durations and transcripts were landing as 0 / empty without this fetch.
+    if (['end-of-call-report', 'call-ended', 'ended', 'no-answer', 'voicemail', 'failed'].includes(eventType)) {
+      try {
+        const vapiKey = secrets.get('VAPI_API_KEY');
+        if (vapiKey && vapiCallId) {
+          const vr = await fetch(`https://api.vapi.ai/call/${vapiCallId}`, {
+            headers: { Authorization: `Bearer ${vapiKey}` },
+          });
+          if (vr.ok) {
+            const vc: any = await vr.json();
+            if (vc.transcript) updateFields.transcript_text = vc.transcript;
+            if (vc.analysis?.summary) updateFields.summary = vc.analysis.summary;
+            if (vc.analysis?.structuredData && Object.keys(vc.analysis.structuredData).length) {
+              updateFields.structured_answers = vc.analysis.structuredData;
+              if (vc.analysis.structuredData.appointment_requested) updateFields.appointment_requested = true;
+            }
+            if (vc.recordingUrl) updateFields.recording_url = vc.recording_url;
+            if (vc.startedAt) updateFields.start_time = vc.startedAt;
+            if (vc.endedAt) updateFields.end_time = vc.endedAt;
+            if (vc.startedAt && vc.endedAt) {
+              updateFields.duration_seconds = Math.max(0, Math.round(
+                (new Date(vc.endedAt).getTime() - new Date(vc.startedAt).getTime()) / 1000,
+              ));
+            }
+          }
+        }
+      } catch { /* best-effort enrichment */ }
+    }
+
     if (log) {
       // Only update fields not already set (idempotent on duplicate events).
       await base44.asServiceRole.entities.AICallLog.update(log.id, updateFields);

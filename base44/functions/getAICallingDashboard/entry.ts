@@ -79,6 +79,7 @@ Deno.serve(async (req) => {
         last_call_id: q.last_call_id,
         last_summary: lastLog?.summary || '',
         last_score: lastLog?.qualification_score || 0,
+        last_duration_seconds: lastLog?.duration_seconds || 0,
         created_date: q.created_date,
         do_not_call: q.do_not_call,
       };

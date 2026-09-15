@@ -7,18 +7,27 @@ import { getSettings, findNextAvailableSlot } from '../../shared/aiCalling.ts';
  * Vapi calls this when the assistant needs open site-visit slots. The lead is
  * identified from call.metadata.lead_id (set in buildVapiCallPayload), so the
  * assistant never needs to know the lead id. Availability is resolved against
- * the same OS Master Calendar records (Lead site visits, Quote job/trade starts,
- * follow-ups) that findNextAvailableSlot uses, so offered slots never clash with
- * the assigned consultant's existing commitments.
+ * the same OS Master Calendar records (Lead site visits, Quote job/trade
+ * starts, follow-ups) that findNextAvailableSlot uses, so offered slots never
+ * clash with the assigned consultant's existing commitments.
  *
- * Responds in Vapi's custom-tool shape: { result: { available_dates, ... } }.
+ * Responds in Vapi's custom-tool shape:
+ *   { results: [{ toolCallId, result: "<json string>" }] }
+ * Vapi requires `result` to be a STRING and the `toolCallId` to match the
+ * request — returning a bare `{ result: {...} }` object yields "No result
+ * returned" and the assistant tells the customer it can't access scheduling.
  */
+function vapiResult(body: any, payload: any) {
+  const toolCallId = body?.message?.toolCalls?.[0]?.id || body?.message?.toolCallId || '';
+  return Response.json({ results: [{ toolCallId, result: JSON.stringify(payload) }] });
+}
+
 Deno.serve(async (req) => {
+  let body: any = {};
   try {
     const base44 = createClientFromRequest(req);
-    const body = await req.json().catch(() => ({}));
+    body = await req.json().catch(() => ({}));
 
-    // Vapi function-tool webhook body: { message: { toolCalls:[{function:{arguments}}] }, call: { metadata } }
     const call = body.call || {};
     let lead_id = call.metadata?.lead_id || body.lead_id;
     // Fallback: if metadata wasn't passed, resolve the lead from the Vapi call id
@@ -27,10 +36,10 @@ Deno.serve(async (req) => {
       const ll = await base44.asServiceRole.entities.AICallLog.filter({ vapi_call_id: call.id }, '-created_date', 1).catch(() => []);
       if (ll[0]?.lead_id) lead_id = ll[0].lead_id;
     }
-    if (!lead_id) return Response.json({ result: { error: 'No lead context available.' } });
+    if (!lead_id) return vapiResult(body, { error: 'No lead context available.' });
 
     const lead = await base44.asServiceRole.entities.Lead.get(lead_id);
-    if (!lead) return Response.json({ result: { error: 'Lead not found.' } });
+    if (!lead) return vapiResult(body, { error: 'Lead not found.' });
 
     // Parse the tool call arguments (Vapi sends arguments as a JSON string).
     const toolArgs = body.message?.toolCalls?.[0]?.function?.arguments;
@@ -52,15 +61,13 @@ Deno.serve(async (req) => {
       cursor = d.toISOString().slice(0, 10);
     }
 
-    return Response.json({
-      result: {
-        available_dates: slots,
-        consultant: lead.assigned_to_name || 'a TriCoast consultant',
-        renovation_type: lead.renovation_type || '',
-        message: `The next available site-visit dates are ${slots.join(', ')}. Offer these to the customer as time windows (morning/afternoon) and confirm their choice.`,
-      },
+    return vapiResult(body, {
+      available_dates: slots,
+      consultant: lead.assigned_to_name || 'a TriCoast consultant',
+      renovation_type: lead.renovation_type || '',
+      message: `The next available site-visit dates are ${slots.join(', ')}. Offer these to the customer as time windows (morning/afternoon) and confirm their choice.`,
     });
   } catch (error) {
-    return Response.json({ result: { error: error.message } });
+    return vapiResult(body, { error: (error as Error).message });
   }
 });
