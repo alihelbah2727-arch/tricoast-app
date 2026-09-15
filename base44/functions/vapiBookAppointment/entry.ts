@@ -19,7 +19,13 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
 
     const call = body.call || {};
-    const lead_id = call.metadata?.lead_id || body.lead_id;
+    let lead_id = call.metadata?.lead_id || body.lead_id;
+    // Fallback: resolve lead from the Vapi call id via our AICallLog if metadata
+    // wasn't included in the tool-call webhook.
+    if (!lead_id && call.id) {
+      const ll = await base44.asServiceRole.entities.AICallLog.filter({ vapi_call_id: call.id }, '-created_date', 1).catch(() => []);
+      if (ll[0]?.lead_id) lead_id = ll[0].lead_id;
+    }
     if (!lead_id) return Response.json({ result: { error: 'No lead context available.' } });
 
     const lead = await base44.asServiceRole.entities.Lead.get(lead_id);
