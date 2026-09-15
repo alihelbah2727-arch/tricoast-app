@@ -4,7 +4,24 @@ import { filterRecipientsByNotificationRule } from '../../shared/notificationRul
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const { quote_id, quote_number, customer_name, sales_rep_name, sales_rep_email, region } = await req.json();
+    let { quote_id, quote_number, customer_name, sales_rep_name, sales_rep_email, region } = await req.json();
+
+    // Backfill from the quote record when the caller omitted the display fields
+    // (older workflow versions fired this with empty args, producing blank emails).
+    if (quote_id && (!customer_name || !sales_rep_name || !sales_rep_email || !quote_number)) {
+      try {
+        const q = await base44.asServiceRole.entities.Quote.get(quote_id);
+        if (q) {
+          customer_name = customer_name || q.customer_name;
+          sales_rep_name = sales_rep_name || q.sales_rep_name;
+          sales_rep_email = sales_rep_email || q.sales_rep_email;
+          quote_number = quote_number || q.quote_number;
+          region = region || q.region;
+        }
+      } catch (e) {
+        console.error('notifyQuoteApprovalRequest: failed to backfill quote fields:', e);
+      }
+    }
 
     // Get all admins and sales managers
     const [admins, salesManagers] = await Promise.all([
