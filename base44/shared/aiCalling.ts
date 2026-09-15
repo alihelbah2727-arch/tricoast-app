@@ -180,7 +180,11 @@ export function buildVapiCallPayload(opts: {
   // end-of-call events back to our webhook regardless of dashboard defaults.
   // Without this, calls stay "ringing" forever because no completion event
   // ever reaches receiveVapiCallWebhook.
-  const baseUrl = (secrets.get("APP_BASE_URL") || "").replace(/\/$/, "");
+  // APP_BASE_URL may be unset in some environments; fall back to the published
+  // app domain so the webhook always has a reachable target even if the
+  // secret is blank. The assistant-level serverUrl is the primary delivery
+  // path, but we keep the per-call override as a belt-and-suspenders fallback.
+  const baseUrl = (secrets.get("APP_BASE_URL") || "https://tricoast-os.base44.app").replace(/\/$/, "");
   const webhookSecret = secrets.get("VAPI_WEBHOOK_SECRET") || "";
   // Vapi's /call endpoint rejects a top-level `serverSecret`, so the secret
   // travels in the webhook URL as a query param — verifyVapiWebhook checks it.
