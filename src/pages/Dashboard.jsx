@@ -907,6 +907,15 @@ export default function Dashboard() {
         );
       })()}
 
+      {/* Sold Jobs Progress — admin/manager roles see all; sales rep sees only their own */}
+      {(isAdmin || isSalesManager || isEstimator || isFinanceLike || isDataAdmin) && soldQuotes.length > 0 && (
+        <SoldJobsProgress soldQuotes={regionFilter(soldQuotes)} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} materialsArrivedByQuote={materialsArrivedByQuote} />
+      )}
+      {/* Job Progress — consultants see only their own sold jobs */}
+      {isSalesRep && repSoldQuotes.length > 0 && (
+        <SoldJobsProgress soldQuotes={repSoldQuotes} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} materialsArrivedByQuote={materialsArrivedByQuote} />
+      )}
+
       {/* Quick Links */}
       <section>
         <div className="flex items-center gap-2 mb-4">
@@ -1009,15 +1018,6 @@ export default function Dashboard() {
           )}
         </div>
       </section>
-
-      {/* Sold Jobs Progress — admin/manager roles see all; sales rep sees only their own */}
-      {(isAdmin || isSalesManager || isEstimator || isFinanceLike || isDataAdmin) && soldQuotes.length > 0 && (
-        <SoldJobsProgress soldQuotes={regionFilter(soldQuotes)} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} materialsArrivedByQuote={materialsArrivedByQuote} />
-      )}
-      {/* Job Progress — consultants see only their own sold jobs */}
-      {isSalesRep && repSoldQuotes.length > 0 && (
-        <SoldJobsProgress soldQuotes={repSoldQuotes} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} materialsArrivedByQuote={materialsArrivedByQuote} />
-      )}
       </>)}
 
       {view === 'pipeline' && (
