@@ -8,8 +8,20 @@ import {
 import {
   Search, LayoutList, CalendarDays, Calendar, Eye, Clock,
   CalendarCheck, CheckCircle2, BadgeCheck, Boxes, MapPin,
-  SlidersHorizontal, Check,
+  SlidersHorizontal, Check, ArrowUpDown,
 } from 'lucide-react';
+
+const SORT_OPTIONS = [
+  { value: 'updated_desc', label: 'Newest updated' },
+  { value: 'updated_asc',  label: 'Oldest updated' },
+  { value: 'created_desc', label: 'Newest created' },
+  { value: 'created_asc',  label: 'Oldest created' },
+  { value: 'sold_desc',    label: 'Newest sold' },
+  { value: 'sold_asc',     label: 'Oldest sold' },
+  { value: 'start_asc',    label: 'Soonest start' },
+  { value: 'quote_asc',    label: 'Quote # A→Z' },
+  { value: 'quote_desc',   label: 'Quote # Z→A' },
+];
 
 function Segmented({ children, className = '' }) {
   return (
@@ -69,8 +81,10 @@ export default function SchedulingFilterBar({
   regionFilter, setRegionFilter,
   districtFilter, setDistrictFilter,
   storeFilter, setStoreFilter,
+  sortMode, setSortMode,
 }) {
   const scopeLabel = viewMode === 'p1_verified' ? 'P1 Verified' : 'All Sold';
+  const sortLabel = SORT_OPTIONS.find(o => o.value === sortMode)?.label || 'Sort';
   const activeCount = (regionFilter !== 'All' ? 1 : 0) + (districtFilter !== 'All' ? 1 : 0) + (storeFilter !== 'All' ? 1 : 0);
   const activeFilters = (addOnFilter ? 1 : 0) + activeCount;
 
@@ -99,6 +113,24 @@ export default function SchedulingFilterBar({
         <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
         <Input placeholder="Search jobs..." value={search} onChange={e => setSearch(e.target.value)} className="pl-8 h-8 text-sm" />
       </div>
+
+      {/* Sort dropdown */}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button className="flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-border bg-card text-muted-foreground hover:bg-muted text-xs font-medium transition-colors">
+            <ArrowUpDown className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">{sortLabel}</span>
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-52">
+          <DropdownMenuLabel className="text-xs text-muted-foreground">Sort rows by</DropdownMenuLabel>
+          <DropdownMenuRadioGroup value={sortMode} onValueChange={setSortMode}>
+            {SORT_OPTIONS.map(o => (
+              <DropdownMenuRadioItem key={o.value} value={o.value} className="text-xs">{o.label}</DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
 
       {/* Scope dropdown */}
       <DropdownMenu>
