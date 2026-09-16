@@ -3,7 +3,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   PhoneCall, Loader2, RefreshCw, Ban, FileText,
@@ -13,6 +12,7 @@ import {
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import CallingAnalytics from '@/components/ai-calling/CallingAnalytics';
+import { Combobox } from '@/components/ui/combobox';
 
 const STATUS_BADGE = {
   queued: 'bg-[#eef0ff] text-[#4f48a9]',
@@ -318,10 +318,57 @@ export default function AICalling() {
       {/* Filters */}
       <section className="mt-[25px]">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 p-[13px] border border-[#e0e5f4] rounded-[14px] bg-[#f8f9ff]">
-          <Input placeholder="Store #" value={filters.store_number || ''} onChange={(e) => setFilters((f) => ({ ...f, store_number: e.target.value }))} className="border-[#dbe1f0] rounded-[9px] focus-visible:border-[#6259d9] focus-visible:ring-[#6259d9]/20" />
-          <Input placeholder="Region" value={filters.region || ''} onChange={(e) => setFilters((f) => ({ ...f, region: e.target.value }))} className="border-[#dbe1f0] rounded-[9px] focus-visible:border-[#6259d9] focus-visible:ring-[#6259d9]/20" />
-          <Input placeholder="Consultant email" value={filters.consultant_email || ''} onChange={(e) => setFilters((f) => ({ ...f, consultant_email: e.target.value }))} className="border-[#dbe1f0] rounded-[9px] focus-visible:border-[#6259d9] focus-visible:ring-[#6259d9]/20" />
-          <Input placeholder="Lead type" value={filters.renovation_type || ''} onChange={(e) => setFilters((f) => ({ ...f, renovation_type: e.target.value }))} className="border-[#dbe1f0] rounded-[9px] focus-visible:border-[#6259d9] focus-visible:ring-[#6259d9]/20" />
+          <Combobox
+            placeholder="Store #"
+            searchPlaceholder="Search store…"
+            value={filters.store_number || ''}
+            onValueChange={(v) => setFilters((f) => ({ ...f, store_number: v }))}
+            options={[
+              { value: '', label: 'All stores' },
+              ...Array.from(new Set(queueRows.map((q) => q.store_number).filter(Boolean))).map((sn) => ({ value: sn, label: sn })),
+            ]}
+            className="border-[#dbe1f0] rounded-[9px] bg-white"
+          />
+          <Combobox
+            placeholder="Region"
+            searchPlaceholder="Search region…"
+            value={filters.region || ''}
+            onValueChange={(v) => setFilters((f) => ({ ...f, region: v }))}
+            options={[
+              { value: '', label: 'All regions' },
+              ...Array.from(new Set(queueRows.map((q) => q.region).filter(Boolean))).map((r) => ({ value: r, label: r })),
+            ]}
+            className="border-[#dbe1f0] rounded-[9px] bg-white"
+          />
+          <Combobox
+            placeholder="Consultant"
+            searchPlaceholder="Search consultant…"
+            value={filters.consultant_email || ''}
+            onValueChange={(v) => setFilters((f) => ({ ...f, consultant_email: v }))}
+            options={[
+              { value: '', label: 'All consultants' },
+              ...Object.values(
+                queueRows.reduce((acc, q) => {
+                  if (q.assigned_to_email && !acc[q.assigned_to_email]) {
+                    acc[q.assigned_to_email] = { value: q.assigned_to_email, label: q.assigned_to_name || q.assigned_to_email };
+                  }
+                  return acc;
+                }, {})
+              ),
+            ]}
+            className="border-[#dbe1f0] rounded-[9px] bg-white"
+          />
+          <Combobox
+            placeholder="Lead type"
+            searchPlaceholder="Search lead type…"
+            value={filters.renovation_type || ''}
+            onValueChange={(v) => setFilters((f) => ({ ...f, renovation_type: v }))}
+            options={[
+              { value: '', label: 'All lead types' },
+              ...Array.from(new Set(queueRows.map((q) => q.renovation_type).filter(Boolean))).map((rt) => ({ value: rt, label: rt })),
+            ]}
+            className="border-[#dbe1f0] rounded-[9px] bg-white"
+          />
         </div>
       </section>
 
