@@ -10,18 +10,7 @@ import {
   CalendarCheck, CheckCircle2, BadgeCheck, Boxes, MapPin,
   SlidersHorizontal, Check, ArrowUpDown, User,
 } from 'lucide-react';
-
-const SORT_OPTIONS = [
-  { value: 'updated_desc', label: 'Newest updated' },
-  { value: 'updated_asc',  label: 'Oldest updated' },
-  { value: 'created_desc', label: 'Newest created' },
-  { value: 'created_asc',  label: 'Oldest created' },
-  { value: 'sold_desc',    label: 'Newest sold' },
-  { value: 'sold_asc',     label: 'Oldest sold' },
-  { value: 'start_asc',    label: 'Soonest start' },
-  { value: 'quote_asc',    label: 'Quote # A→Z' },
-  { value: 'quote_desc',   label: 'Quote # Z→A' },
-];
+import { QUOTE_SORT_OPTIONS as SORT_OPTIONS } from '@/lib/quoteSortOptions';
 
 function Segmented({ children, className = '' }) {
   return (

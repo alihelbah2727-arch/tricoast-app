@@ -37,6 +37,7 @@ import ArrivedMaterialsReport from '@/pages/ArrivedMaterialsReport';
 import ProjectTimeline from '@/components/scheduling/ProjectTimeline';
 import SchedulingChecklist from '@/components/scheduling/SchedulingChecklist';
 import SchedulingFilterBar from '@/components/scheduling/SchedulingFilterBar';
+import { sortQuotesByMode } from '@/lib/quoteSortOptions';
 
 const CATEGORY_CONFIG = {
   Plumbing:   { icon: Droplets, color: 'bg-blue-50 text-blue-700 border-blue-200' },
@@ -535,26 +536,7 @@ export default function SchedulingDashboard() {
 
   // Apply the selected row sort. The grid's column-header click-sort still
   // refines on top of this default ordering.
-  const sortedFiltered = useMemo(() => {
-    const arr = [...filtered];
-    const ts = (q, key) => (q[key] ? new Date(q[key]).getTime() : 0);
-    switch (sortMode) {
-      case 'updated_asc':  return arr.sort((a, b) => ts(a, 'updated_date') - ts(b, 'updated_date'));
-      case 'created_desc':  return arr.sort((a, b) => ts(b, 'created_date') - ts(a, 'created_date'));
-      case 'created_asc':   return arr.sort((a, b) => ts(a, 'created_date') - ts(b, 'created_date'));
-      case 'sold_desc':     return arr.sort((a, b) => ts(b, 'sold_date') - ts(a, 'sold_date'));
-      case 'sold_asc':      return arr.sort((a, b) => ts(a, 'sold_date') - ts(b, 'sold_date'));
-      case 'start_asc':     return arr.sort((a, b) => {
-        const av = a.job_start_date ? new Date(a.job_start_date).getTime() : Infinity;
-        const bv = b.job_start_date ? new Date(b.job_start_date).getTime() : Infinity;
-        return av - bv;
-      });
-      case 'quote_asc':     return arr.sort((a, b) => (a.quote_number || '').localeCompare(b.quote_number || ''));
-      case 'quote_desc':    return arr.sort((a, b) => (b.quote_number || '').localeCompare(a.quote_number || ''));
-      case 'updated_desc':
-      default:              return arr.sort((a, b) => ts(b, 'updated_date') - ts(a, 'updated_date'));
-    }
-  }, [filtered, sortMode]);
+  const sortedFiltered = useMemo(() => sortQuotesByMode(filtered, sortMode), [filtered, sortMode]);
 
   const staleQuoteIds = useMemo(() => {
     if (actionFilter !== 'needs_action') return new Set();
