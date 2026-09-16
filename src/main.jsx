@@ -37,6 +37,26 @@ const CHUNK_RELOAD_KEY = 'vite_chunk_reloaded';
 // Clear the one-shot reload guard once the app bootstrapped successfully.
 setTimeout(() => { sessionStorage.removeItem(CHUNK_RELOAD_KEY); }, 4000);
 
+// Suppress the benign "ResizeObserver loop completed with undelivered
+// notifications" warning. ResizeObserver fires multiple observations in a
+// single frame (common with resizable panels / charts); the browser logs this
+// as an error even though the layout settles fine on the next frame.
+const RO_NOOP = function () {};
+window.addEventListener('error', (e) => {
+  const msg = e?.message || e?.error?.message || '';
+  if (typeof msg === 'string' && msg.includes('ResizeObserver loop')) {
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    return RO_NOOP;
+  }
+}, true);
+window.addEventListener('unhandledrejection', (e) => {
+  const msg = e?.reason?.message || (typeof e?.reason === 'string' ? e.reason : '');
+  if (typeof msg === 'string' && msg.includes('ResizeObserver loop')) {
+    e.preventDefault();
+  }
+});
+
 // Force a clean reload when the Vite dep-cache version changes to avoid
 // stale-chunk "Cannot read properties of null (reading 'useEffect')" errors
 // (browser holding mixed old/new optimized dependency chunks → duplicate React).
