@@ -15,6 +15,7 @@ import SignedContracts from './SignedContracts';
 import QuoteEngagementDashboard from './QuoteEngagementDashboard';
 import LeadPerformance from './LeadPerformance';
 import WinLossChart from '@/components/sales/WinLossChart';
+import CommissionTracker from '@/components/sales/CommissionTracker';
 import DashboardDailyBriefing from '@/components/dashboard/DashboardDailyBriefing';
 
 const ALL_TABS = [
@@ -22,6 +23,7 @@ const ALL_TABS = [
   { id: 'quotes',       label: 'Quotes',            icon: FileText,       roles: 'all' },
   { id: 'contracts',    label: 'Signed Contracts',  icon: FileSignature,  roles: 'all' },
   { id: 'engagement',   label: 'Quote Engagement',  icon: Star,           roles: 'all' },
+  { id: 'commission',   label: 'My Commission',     icon: TrendingUp,     roles: ['user'] },
   { id: 'winloss',      label: 'Win / Loss',        icon: TrendingUp,     roles: ['admin', 'data_admin', 'sales_manager'] },
   { id: 'performance',  label: 'Lead Performance',  icon: TrendingUp,     roles: ['admin', 'data_admin', 'sales_manager'] },
 ];
@@ -94,6 +96,7 @@ export default function SalesDashboard() {
         {activeTab === 'quotes'      && <QuotesDashboard />}
         {activeTab === 'contracts'   && <SignedContracts />}
         {activeTab === 'engagement'  && <QuoteEngagementDashboard />}
+        {activeTab === 'commission'  && <CommissionTracker />}
         {activeTab === 'winloss'     && <WinLossChart />}
         {activeTab === 'performance' && <LeadPerformance />}
       </div>
