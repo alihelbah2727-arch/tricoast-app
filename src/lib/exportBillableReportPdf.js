@@ -162,6 +162,9 @@ export async function exportBillableReportPdf({ items, user }) {
 
   pdf.setFont('helvetica', 'normal');
   pdf.setFontSize(9);
+  // Approx. char width for 9pt helvetica ≈ 4.6pt; leave 6pt padding each side.
+  const charW = 4.6;
+  const cellLimit = (w) => Math.max(4, Math.floor((w - 12) / charW));
 
   items.forEach((item, idx) => {
     if (y + rowH > pageH - margin - 30) {
@@ -180,7 +183,8 @@ export async function exportBillableReportPdf({ items, user }) {
     cols.forEach((c) => {
       const val = c.get(item);
       const text = String(val ?? '');
-      const display = text.length > 26 ? text.slice(0, 24) + '…' : text;
+      const limit = cellLimit(c.w);
+      const display = text.length > limit ? text.slice(0, limit - 1) + '…' : text;
       pdf.text(display, c.align === 'right' ? x + c.w - 6 : x, y + 15, { align: c.align === 'right' ? 'right' : 'left' });
       x += c.w;
     });

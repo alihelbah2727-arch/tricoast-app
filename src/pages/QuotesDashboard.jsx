@@ -157,6 +157,34 @@ export default function QuotesDashboard() {
     enabled: !!user && mergeDialogOpen,
   });
 
+  // Merged-result quotes (the combined quote that carries merged_from_quote_ids).
+  // Loaded only when the Merged filter is active so the Type column can show the
+  // set of renovation types that were merged together for each source quote.
+  const { data: mergedResultQuotes = [] } = useQuery({
+    queryKey: ['merged-result-quotes', user?.email],
+    queryFn: () => base44.entities.Quote.filter({ merged_from_quote_ids: { $ne: [] } }, '-created_date', 1000),
+    enabled: !!user && statusFilter === 'Merged',
+  });
+
+  // sourceQuoteId → array of renovation types that were merged together (siblings + self)
+  const mergedTypesMap = useMemo(() => {
+    const map = {};
+    // reno type for each currently-loaded Merged source quote
+    const sourceTypeMap = {};
+    quotes.forEach(q => { if (q.status === 'Merged') sourceTypeMap[q.id] = q.renovation_type; });
+    mergedResultQuotes.forEach(rq => {
+      const ids = rq.merged_from_quote_ids || [];
+      if (!ids.length) return;
+      const types = new Set();
+      ids.forEach(id => {
+        const t = sourceTypeMap[id] || quotes.find(q => q.id === id)?.renovation_type;
+        if (t) types.add(t);
+      });
+      ids.forEach(id => { if (types.size > 0) map[id] = Array.from(types); });
+    });
+    return map;
+  }, [mergedResultQuotes, quotes]);
+
   const duplicateMutation = useMutation({
     mutationFn: async (quote) => {
       const { id, created_date, updated_date, created_by_id,
@@ -612,7 +640,7 @@ export default function QuotesDashboard() {
                         </tr>
                         {/* Child quote rows */}
                         {isExpanded && customerQuotes.map(q => (
-                          <QuoteRow key={q.id} q={q} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} toggleActiveMutation={toggleActiveMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} setInactiveWarningQuote={setInactiveWarningQuote} reportMap={reportMap} indented selectable={isAdmin} selected={selectedQuoteIds.has(q.id)} onToggleSelect={toggleQuoteSelect} />
+                          <QuoteRow key={q.id} q={q} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} toggleActiveMutation={toggleActiveMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} setInactiveWarningQuote={setInactiveWarningQuote} reportMap={reportMap} indented selectable={isAdmin} selected={selectedQuoteIds.has(q.id)} onToggleSelect={toggleQuoteSelect} mergedTypes={mergedTypesMap[q.id]} />
                         ))}
                       </React.Fragment>
                     );
