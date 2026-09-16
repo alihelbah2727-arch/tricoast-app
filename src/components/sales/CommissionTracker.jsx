@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
@@ -39,6 +39,7 @@ export default function CommissionTracker() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const qc = useQueryClient();
   const [downloading, setDownloading] = useState(false);
   const [selected, setSelected] = useState(new Set()); // Set<`${reportId}:${num}`>
   const [gstNumber, setGstNumber] = useState(user?.gst_number || '');
@@ -171,10 +172,32 @@ export default function CommissionTracker() {
     if (!items || items.length === 0) return;
     const total = items.reduce((s, i) => s + (i.commission || 0), 0);
     await exportBillableReportPdf({ items, user });
-    toast({
-      title: `${label} downloaded`,
-      description: `${items.length} billable item(s) — ${formatCurrency(total)}.`,
-    });
+    // Submit the billed items to Finance so they can be paid out.
+    try {
+      const res = await base44.functions.invoke('sendConsultantBatchInvoice', {
+        items: items.map(i => ({ report_id: i.reportId, payment_num: i.paymentNum })),
+      });
+      if (res?.billing_closed) {
+        toast({
+          variant: 'destructive',
+          title: 'Billing window closed',
+          description: res.reason || 'You can only bill during the open pay-week window.',
+        });
+      } else {
+        toast({
+          title: `${label} submitted to Finance`,
+          description: `${res?.item_count || items.length} item(s) — ${formatCurrency(res?.grand_total ?? total)} sent for payment.`,
+        });
+        qc.invalidateQueries({ queryKey: ['my-commission-reports'] });
+        clearAll();
+      }
+    } catch (e) {
+      toast({
+        variant: 'destructive',
+        title: 'Report downloaded, not sent to Finance',
+        description: e?.message || 'Could not submit invoice to Finance.',
+      });
+    }
   };
 
   const handleDownloadReport = async () => {
