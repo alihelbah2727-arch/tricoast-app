@@ -8,10 +8,13 @@ import { base44 } from '@/api/base44Client';
 import { useToast } from '@/components/ui/use-toast';
 import { Mail } from 'lucide-react';
 import SignatureManagerDialog from '@/components/settings/SignatureManagerDialog';
+import EmailToInput from '@/components/ui/EmailToInput';
+import { useRecentToEmails } from '@/lib/useRecentToEmails';
 
 export default function SendRoughMaterialsEmailDialog({ open, onOpenChange, list, items }) {
   const { toast } = useToast();
-  const [to, setTo] = useState(list?.customer_email || '');
+  const { recent: recentTo, record: recordTo } = useRecentToEmails();
+  const [to, setTo] = useState(list?.customer_email ? [list.customer_email] : []);
   const [cc, setCc] = useState('');
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
@@ -70,10 +73,11 @@ export default function SendRoughMaterialsEmailDialog({ open, onOpenChange, list
   };
 
   const handleSend = async () => {
-    if (!to.trim()) return;
+    if (!to.length) return;
+    recordTo(to);
     setSending(true);
     try {
-      const recipients = to.split(',').map(e => e.trim()).filter(Boolean);
+      const recipients = to;
       const ccList = cc.split(',').map(e => e.trim()).filter(Boolean);
       const subject = `Rough Materials List — ${list?.customer_name || ''} ${list?.quote_number ? `(${list.quote_number})` : ''}`;
       const response = await base44.functions.invoke('sendRoughMaterialsEmail', {
@@ -103,10 +107,11 @@ export default function SendRoughMaterialsEmailDialog({ open, onOpenChange, list
         <div className="space-y-4 py-2">
           <div className="space-y-1.5">
             <Label>To <span className="text-destructive">*</span></Label>
-            <Input
-              type="email"
+            <EmailToInput
+              multiple
               value={to}
-              onChange={e => setTo(e.target.value)}
+              onChange={setTo}
+              recent={recentTo}
               placeholder="customer@email.com"
             />
           </div>
@@ -138,7 +143,7 @@ export default function SendRoughMaterialsEmailDialog({ open, onOpenChange, list
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={sending}>Cancel</Button>
-          <Button onClick={handleSend} disabled={sending || !to.trim()} className="gap-2">
+          <Button onClick={handleSend} disabled={sending || to.length === 0} className="gap-2">
             <Mail className="w-4 h-4" /> {sending ? 'Sending...' : 'Send Report'}
           </Button>
         </DialogFooter>

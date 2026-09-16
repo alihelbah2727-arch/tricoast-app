@@ -8,10 +8,13 @@ import { formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
+import EmailToInput from '@/components/ui/EmailToInput';
+import { useRecentToEmails } from '@/lib/useRecentToEmails';
 
 export default function ContractorInvoiceDialog({ open, onOpenChange, contractor }) {
   const [sending, setSending] = useState(false);
   const [recipientEmail, setRecipientEmail] = useState('');
+  const { recent: recentTo, record: recordTo } = useRecentToEmails();
 
   const jobs = contractor?.jobs || [];
   const totalTradeCost = jobs.reduce((s, j) => s + j.mgmtFee, 0);
@@ -89,6 +92,7 @@ export default function ContractorInvoiceDialog({ open, onOpenChange, contractor
   const handleSendEmail = async () => {
     const email = recipientEmail || contractor?.email;
     if (!email) { toast.error('No email address available'); return; }
+    recordTo([email]);
     setSending(true);
     const html = buildInvoiceHtml();
     await base44.functions.invoke('sendEmail', {
@@ -116,10 +120,13 @@ export default function ContractorInvoiceDialog({ open, onOpenChange, contractor
           </div>
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Send to (email)</Label>
-            <Input
+            <EmailToInput
+              multiple={false}
               value={recipientEmail || contractor?.email || ''}
-              onChange={e => setRecipientEmail(e.target.value)}
+              onChange={setRecipientEmail}
+              recent={recentTo}
               placeholder="contractor@example.com"
+              inputClassName="h-9 text-sm"
             />
           </div>
         </div>

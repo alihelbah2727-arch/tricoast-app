@@ -10,6 +10,8 @@ import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
 import SignatureManagerDialog from '@/components/settings/SignatureManagerDialog';
+import EmailToInput from '@/components/ui/EmailToInput';
+import { useRecentToEmails } from '@/lib/useRecentToEmails';
 
 const DEFAULT_VERBIAGE = {
   quote: {
@@ -117,11 +119,11 @@ Tri Coast Renovations`,
 
 export default function SendEmailDialog({ open, onClose, onSend, sending, title, primaryEmail, type = 'quote', quoteData = {}, attachments = [], onOpenInOutlook, openingInOutlook }) {
   const { user } = useAuth();
+  const { recent: recentTo, record: recordTo } = useRecentToEmails();
   const [editablePrimaryEmail, setEditablePrimaryEmail] = useState(primaryEmail || '');
   const [extraEmails, setExtraEmails] = useState([]);
   const [ccEmails, setCcEmails] = useState([]);
   const [newCcEmail, setNewCcEmail] = useState('');
-  const [newEmail, setNewEmail] = useState('');
   const [message, setMessage] = useState('');
   const [selectedAttachments, setSelectedAttachments] = useState([]);
   const [uploadedAttachments, setUploadedAttachments] = useState([]);
@@ -168,18 +170,6 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
     }
   }, [open, type, JSON.stringify(quoteData)]);
 
-  const addEmail = () => {
-    const trimmed = newEmail.trim();
-    if (trimmed && !extraEmails.includes(trimmed)) {
-      setExtraEmails(prev => [...prev, trimmed]);
-    }
-    setNewEmail('');
-  };
-
-  const removeEmail = (email) => {
-    setExtraEmails(prev => prev.filter(e => e !== email));
-  };
-
   const addCcEmail = () => {
     const trimmed = newCcEmail.trim();
     if (trimmed && !ccEmails.includes(trimmed)) {
@@ -204,8 +194,8 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
     setExtraSmsPhones(prev => prev.filter(x => x !== p));
   };
 
-  const handleKeyDown = (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); e.target.dataset.field === 'cc' ? addCcEmail() : addEmail(); }
+  const handleCcKeyDown = (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); addCcEmail(); }
   };
 
   const allAttachments = [...attachments, ...uploadedAttachments];
@@ -244,19 +234,22 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
   };
 
   const handleSend = () => {
-    onSend([editablePrimaryEmail, ...extraEmails].filter(Boolean), message, selectedAttachments, ccEmails.filter(Boolean), { sendSms, smsPhones: [smsPhone.trim(), ...extraSmsPhones].filter(Boolean) });
+    const allRecipients = [editablePrimaryEmail, ...extraEmails].filter(Boolean);
+    recordTo(allRecipients);
+    onSend(allRecipients, message, selectedAttachments, ccEmails.filter(Boolean), { sendSms, smsPhones: [smsPhone.trim(), ...extraSmsPhones].filter(Boolean) });
   };
 
   const handleOpenInOutlook = () => {
     if (onOpenInOutlook) {
-      onOpenInOutlook([editablePrimaryEmail, ...extraEmails].filter(Boolean), message, selectedAttachments, ccEmails.filter(Boolean));
+      const allRecipients = [editablePrimaryEmail, ...extraEmails].filter(Boolean);
+      recordTo(allRecipients);
+      onOpenInOutlook(allRecipients, message, selectedAttachments, ccEmails.filter(Boolean));
     }
   };
 
   const handleClose = () => {
     setEditablePrimaryEmail(primaryEmail || '');
     setExtraEmails([]);
-    setNewEmail('');
     setNewCcEmail('');
     setMessage('');
     setSelectedAttachments([]);
@@ -285,42 +278,26 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
           <TabsContent value="recipients" className="space-y-4 py-2">
             <div>
               <Label className="text-xs text-muted-foreground mb-1.5 block">Primary Recipient</Label>
-              <Input
-                type="email"
+              <EmailToInput
+                multiple={false}
                 value={editablePrimaryEmail}
-                onChange={e => setEditablePrimaryEmail(e.target.value)}
-                className="h-9 text-sm"
+                onChange={setEditablePrimaryEmail}
+                recent={recentTo}
                 placeholder="customer@example.com"
+                inputClassName="h-9 text-sm"
               />
             </div>
 
             <div>
               <Label className="text-xs text-muted-foreground mb-1.5 block">Additional Recipients</Label>
-              <div className="flex gap-2">
-                <Input
-                  type="email"
-                  placeholder="Add email address..."
-                  value={newEmail}
-                  onChange={e => setNewEmail(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  className="flex-1"
-                />
-                <Button variant="outline" size="icon" onClick={addEmail} type="button">
-                  <Plus className="w-4 h-4" />
-                </Button>
-              </div>
-              {extraEmails.length > 0 && (
-                <div className="flex flex-wrap gap-2 mt-2">
-                  {extraEmails.map(email => (
-                    <span key={email} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-muted text-sm">
-                      {email}
-                      <button onClick={() => removeEmail(email)} className="text-muted-foreground hover:text-foreground">
-                        <X className="w-3 h-3" />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
+              <EmailToInput
+                multiple
+                value={extraEmails}
+                onChange={setExtraEmails}
+                recent={recentTo}
+                placeholder="Add email address..."
+                chipTone="muted"
+              />
             </div>
 
             <div>
@@ -331,8 +308,7 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
                   placeholder="Add CC email address..."
                   value={newCcEmail}
                   onChange={e => setNewCcEmail(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  data-field="cc"
+                  onKeyDown={handleCcKeyDown}
                   className="flex-1"
                 />
                 <Button variant="outline" size="icon" onClick={addCcEmail} type="button">

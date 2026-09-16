@@ -6,6 +6,8 @@ import { Label } from '@/components/ui/label';
 import { Loader2, Send } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
+import EmailToInput from '@/components/ui/EmailToInput';
+import { useRecentToEmails } from '@/lib/useRecentToEmails';
 
 function buildRoughMaterialsHtml(items, type, quoteNumber, customerName) {
   const rows = items.map(item => `
@@ -53,12 +55,14 @@ function buildRoughMaterialsHtml(items, type, quoteNumber, customerName) {
 export default function SendRoughMaterialsDialog({ open, onClose, type, items, quoteNumber, customerName }) {
   const [to, setTo] = useState('');
   const [sending, setSending] = useState(false);
+  const { recent: recentTo, record: recordTo } = useRecentToEmails();
 
   const filteredItems = items.filter(i => (type === 'store' ? i.store_qty : i.shop_qty) > 0);
   const typeLabel = type === 'store' ? 'Store Order' : 'Shop Inventory';
 
   const handleSend = async () => {
     if (!to.trim()) { toast.error('Please enter a recipient email'); return; }
+    recordTo([to.trim()]);
     setSending(true);
     try {
       const poHtml = buildRoughMaterialsHtml(filteredItems, type, quoteNumber, customerName);
@@ -93,11 +97,13 @@ export default function SendRoughMaterialsDialog({ open, onClose, type, items, q
           </p>
           <div className="space-y-1.5">
             <Label>Recipient Email</Label>
-            <Input
-              placeholder="supplier@example.com"
+            <EmailToInput
+              multiple={false}
               value={to}
-              onChange={e => setTo(e.target.value)}
-              type="email"
+              onChange={setTo}
+              recent={recentTo}
+              placeholder="supplier@example.com"
+              inputClassName="h-9 text-sm"
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">

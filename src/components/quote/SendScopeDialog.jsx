@@ -11,6 +11,8 @@ import { Loader2, Send, FileText, Eye, ArrowLeft, Printer, EyeOff, Check } from 
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 import SignatureManagerDialog from '@/components/settings/SignatureManagerDialog';
+import EmailToInput from '@/components/ui/EmailToInput';
+import { useRecentToEmails } from '@/lib/useRecentToEmails';
 
 const OTHER_TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
@@ -32,6 +34,7 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
   const [selectedAttachmentIds, setSelectedAttachmentIds] = useState(new Set());
   // Extra trade scopes to append: { [trade]: priceMode config label }
   const [extraTrades, setExtraTrades] = useState({});
+  const { recent: recentTo, record: recordTo } = useRecentToEmails();
 
   const { data: attachments = [] } = useQuery({
     queryKey: ['attachments', quoteId],
@@ -59,6 +62,7 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
       toast.error('Please provide a valid email address');
       return;
     }
+    recordTo([toEmail]);
 
     setSending(true);
     try {
@@ -214,12 +218,13 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
           {recipientType === 'manual' && (
             <div>
               <Label className="text-xs text-muted-foreground mb-2 block">Email Address</Label>
-              <Input
-                type="email"
+              <EmailToInput
+                multiple={false}
                 value={manualEmail}
-                onChange={e => setManualEmail(e.target.value)}
+                onChange={setManualEmail}
+                recent={recentTo}
                 placeholder="contractor@example.com"
-                className="h-9 text-sm"
+                inputClassName="h-9 text-sm"
               />
             </div>
           )}
