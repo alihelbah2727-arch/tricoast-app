@@ -13,6 +13,12 @@ import SignatureManagerDialog from '@/components/settings/SignatureManagerDialog
 import EmailToInput from '@/components/ui/EmailToInput';
 import { useRecentToEmails } from '@/lib/useRecentToEmails';
 
+// Auto-attached to quote-link emails by default; recipients can uncheck it in the Attachments tab.
+const BRAND_GUIDE_ATTACHMENT = {
+  file_name: 'TriCoast Renovations Brand Guide.pdf',
+  file_url: 'https://media.base44.com/files/public/69ebcaa8425be0da00726f40/d99851e64_TricoastBrandGuide_compressed.pdf',
+};
+
 const DEFAULT_VERBIAGE = {
   quote: {
     generated: `Dear {customerName},
@@ -152,6 +158,15 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
     }
   }, [open, user?.email]);
 
+  // Auto-attach the brand guide to quote-link emails; recipient can unselect it in Attachments.
+  useEffect(() => {
+    if (open && type === 'quote') {
+      setSelectedAttachments((prev) =>
+        prev.some(a => a.file_url === BRAND_GUIDE_ATTACHMENT.file_url) ? prev : [...prev, BRAND_GUIDE_ATTACHMENT]
+      );
+    }
+  }, [open, type]);
+
   const getGeneratedVerbiage = () => {
     const verbiage = DEFAULT_VERBIAGE[type]?.generated || '';
     return verbiage
@@ -198,7 +213,9 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
     if (e.key === 'Enter') { e.preventDefault(); addCcEmail(); }
   };
 
-  const allAttachments = [...attachments, ...uploadedAttachments];
+  const allAttachments = type === 'quote'
+    ? [BRAND_GUIDE_ATTACHMENT, ...attachments, ...uploadedAttachments]
+    : [...attachments, ...uploadedAttachments];
 
   const toggleAttachment = (att) => {
     setSelectedAttachments(prev =>
