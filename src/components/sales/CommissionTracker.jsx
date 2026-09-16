@@ -9,7 +9,7 @@ import { getCommission, formatCurrency } from '@/lib/quoteUtils';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { useToast } from '@/components/ui/use-toast';
-import { exportToExcel } from '@/lib/exportExcel';
+import { exportBillableReportPdf } from '@/lib/exportBillableReportPdf';
 
 const CURRENT_YEAR = new Date().getFullYear();
 const CURRENT_MONTH = new Date().getMonth();
@@ -167,25 +167,10 @@ export default function CommissionTracker() {
   const selectAll = () => setSelected(new Set(billableItems.map(i => i.key)));
   const clearAll = () => setSelected(new Set());
 
-  const downloadItems = (items, label) => {
+  const downloadItems = async (items, label) => {
     if (!items || items.length === 0) return;
-    const headers = ['Quote #', 'Customer', 'Renovation Type', 'Store', 'Job Total', 'Payment Stage', 'Commission', 'Payment Verified', 'Quote Date'];
-    const rows = items.map(i => [
-      i.quoteNumber || '',
-      i.customerName || '',
-      i.renovationType || '',
-      i.store || '',
-      i.jobTotal || 0,
-      i.paymentLabel,
-      i.commission || 0,
-      i.verifiedDate ? format(new Date(i.verifiedDate), 'MMM d, yyyy') : '',
-      i.quoteDate ? format(new Date(i.quoteDate), 'MMM d, yyyy') : '',
-    ]);
     const total = items.reduce((s, i) => s + (i.commission || 0), 0);
-    rows.push(['', '', '', '', '', 'TOTAL', total, '', '']);
-    exportToExcel(`Billable-Commissions-${format(new Date(), 'yyyy-MM-dd')}`, [
-      { name: 'Billable Commissions', headers, rows },
-    ]);
+    await exportBillableReportPdf({ items, user });
     toast({
       title: `${label} downloaded`,
       description: `${items.length} billable item(s) — ${formatCurrency(total)}.`,
@@ -200,7 +185,7 @@ export default function CommissionTracker() {
     }
     setDownloading(true);
     try {
-      downloadItems(items, selectedItems.length > 0 ? 'Selected report' : 'Billable report');
+      await downloadItems(items, selectedItems.length > 0 ? 'Selected report' : 'Billable report');
     } finally {
       setDownloading(false);
     }
