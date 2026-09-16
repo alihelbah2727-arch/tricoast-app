@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Combobox } from '@/components/ui/combobox';
 import { Loader2, Send, FileText, Eye, ArrowLeft, Printer, EyeOff, Check } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
@@ -201,18 +202,14 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
                   No subcontractors available
                 </div>
               ) : (
-                <Select value={selectedContractorId} onValueChange={setSelectedContractorId}>
-                  <SelectTrigger className="h-9">
-                    <SelectValue placeholder="Select subcontractor" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {tradeContractors.map(c => (
-                      <SelectItem key={c.id} value={c.id}>
-                        {c.name} ({c.email})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Combobox
+                  value={selectedContractorId}
+                  onValueChange={setSelectedContractorId}
+                  placeholder="Select subcontractor"
+                  searchPlaceholder="Search subcontractors..."
+                  emptyText="No subcontractors found."
+                  options={tradeContractors.map(c => ({ value: c.id, label: `${c.name}${c.email ? ` (${c.email})` : ''}` }))}
+                />
               )}
             </div>
           )}
