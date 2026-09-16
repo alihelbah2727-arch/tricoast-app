@@ -398,6 +398,7 @@ export default function SchedulingDashboard() {
   const [scopePanelQuote, setScopePanelQuote] = useState(null);
   const [scopePanelAutoSchedule, setScopePanelAutoSchedule] = useState(false);
   const [sortMode, setSortMode] = useState('updated_desc');
+  const [consultantFilter, setConsultantFilter] = useState('All');
 
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -442,6 +443,7 @@ export default function SchedulingDashboard() {
   const allRegions = useMemo(() => ['All', ...new Set(statusQuotes.map(q => q.region).filter(Boolean))].sort(), [statusQuotes]);
   const allStores = useMemo(() => ['All', ...new Set(statusQuotes.map(q => q.store_name || q.store_number).filter(Boolean))].sort(), [statusQuotes]);
   const allDistricts = useMemo(() => ['All', ...new Set(statusQuotes.map(q => q.district).filter(Boolean))].sort(), [statusQuotes]);
+  const allConsultants = useMemo(() => ['All', ...new Set(statusQuotes.map(q => q.sales_rep_name).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [statusQuotes]);
 
   const isActioned = (q) => {
     if (q.status === 'Sold Paid in Full') return true;
@@ -518,6 +520,7 @@ export default function SchedulingDashboard() {
     const matchRegion = regionFilter === 'All' || q.region === regionFilter;
     const matchStore = storeFilter === 'All' || q.store_name === storeFilter || q.store_number === storeFilter;
     const matchDistrict = districtFilter === 'All' || q.district === districtFilter;
+    const matchConsultant = consultantFilter === 'All' || q.sales_rep_name === consultantFilter;
     const matchAction = actionFilter === 'all' ? true
       : actionFilter === 'needs_action' ? !isActioned(q)
       : actionFilter === 'actioned' ? (isActioned(q) && !isCompleted(q))
@@ -527,7 +530,7 @@ export default function SchedulingDashboard() {
     const matchAllSold = viewMode !== 'all_sold' || q.status === 'Sold' || q.status === 'Sold Paid in Full';
     const matchP1 = viewMode !== 'p1_verified' || payment1VerifiedByQuote[q.id] === true;
     const matchAddOn = !addOnFilter || !!q.parent_quote_id;
-    return matchSearch && matchRegion && matchStore && matchDistrict && matchAction && matchAssigned && matchAllSold && matchP1 && matchAddOn;
+    return matchSearch && matchRegion && matchStore && matchDistrict && matchConsultant && matchAction && matchAssigned && matchAllSold && matchP1 && matchAddOn;
   });
 
   // Apply the selected row sort. The grid's column-header click-sort still
@@ -805,6 +808,8 @@ export default function SchedulingDashboard() {
                   regionFilter={regionFilter} setRegionFilter={setRegionFilter}
                   districtFilter={districtFilter} setDistrictFilter={setDistrictFilter}
                   storeFilter={storeFilter} setStoreFilter={setStoreFilter}
+                  consultants={allConsultants}
+                  consultantFilter={consultantFilter} setConsultantFilter={setConsultantFilter}
                   sortMode={sortMode} setSortMode={setSortMode}
                 />
               </Card>

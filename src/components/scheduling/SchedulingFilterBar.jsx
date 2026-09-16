@@ -8,7 +8,7 @@ import {
 import {
   Search, LayoutList, CalendarDays, Calendar, Eye, Clock,
   CalendarCheck, CheckCircle2, BadgeCheck, Boxes, MapPin,
-  SlidersHorizontal, Check, ArrowUpDown,
+  SlidersHorizontal, Check, ArrowUpDown, User,
 } from 'lucide-react';
 
 const SORT_OPTIONS = [
@@ -81,11 +81,13 @@ export default function SchedulingFilterBar({
   regionFilter, setRegionFilter,
   districtFilter, setDistrictFilter,
   storeFilter, setStoreFilter,
+  consultants,
+  consultantFilter, setConsultantFilter,
   sortMode, setSortMode,
 }) {
   const scopeLabel = viewMode === 'p1_verified' ? 'P1 Verified' : 'All Sold';
   const sortLabel = SORT_OPTIONS.find(o => o.value === sortMode)?.label || 'Sort';
-  const activeCount = (regionFilter !== 'All' ? 1 : 0) + (districtFilter !== 'All' ? 1 : 0) + (storeFilter !== 'All' ? 1 : 0);
+  const activeCount = (regionFilter !== 'All' ? 1 : 0) + (districtFilter !== 'All' ? 1 : 0) + (storeFilter !== 'All' ? 1 : 0) + (consultantFilter !== 'All' ? 1 : 0);
   const activeFilters = (addOnFilter ? 1 : 0) + activeCount;
 
   const locationLabel = activeCount === 0 ? 'All Locations' : [regionFilter, districtFilter, storeFilter].filter(v => v && v !== 'All').join(' · ');
@@ -208,10 +210,37 @@ export default function SchedulingFilterBar({
         </DropdownMenu>
       )}
 
+      {/* Consultant dropdown */}
+      {consultants.length > 1 && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button className={`flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-medium transition-colors max-w-[200px] ${consultantFilter !== 'All' ? 'border-primary/40 bg-primary/5 text-primary' : 'border-border bg-card text-muted-foreground hover:bg-muted'}`}>
+              <User className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{consultantFilter === 'All' ? 'All Consultants' : consultantFilter}</span>
+              {consultantFilter !== 'All' && (
+                <button
+                  className="shrink-0 ml-0.5 hover:text-primary/70"
+                  onClick={(e) => { e.preventDefault(); e.stopPropagation(); setConsultantFilter('All'); }}
+                  title="Clear consultant"
+                >
+                  <span className="px-1 rounded bg-primary/15 text-[10px] font-semibold">1</span>
+                </button>
+              )}
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56 max-h-[60vh] overflow-y-auto">
+            <DropdownMenuLabel className="text-xs text-muted-foreground">Consultant</DropdownMenuLabel>
+            <DropdownMenuRadioGroup value={consultantFilter} onValueChange={setConsultantFilter}>
+              {consultants.map(c => <DropdownMenuRadioItem key={c} value={c} className="text-xs">{c === 'All' ? 'All Consultants' : c}</DropdownMenuRadioItem>)}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+
       {/* Active filter clear-all */}
       {activeFilters > 0 && (
         <button
-          onClick={() => { setOnAddOnFilter(false); setRegionFilter('All'); setDistrictFilter('All'); setStoreFilter('All'); setSearch(''); }}
+          onClick={() => { setOnAddOnFilter(false); setRegionFilter('All'); setDistrictFilter('All'); setStoreFilter('All'); setConsultantFilter('All'); setSearch(''); }}
           className="text-xs text-muted-foreground hover:text-primary px-1.5 h-8 flex items-center gap-1"
         >
           Clear all
