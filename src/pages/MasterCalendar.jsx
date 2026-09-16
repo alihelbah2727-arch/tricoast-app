@@ -12,7 +12,7 @@ import {
 import {
   ChevronLeft, ChevronRight, CalendarDays, Clock, Truck, CreditCard,
   HardHat, FileText, PhoneCall, AlertCircle, RefreshCw, Search, X, Users, Plus,
-  Package, CalendarClock, Filter, GitBranch
+  Package, CalendarClock, Filter, GitBranch, Trash2
 } from 'lucide-react';
 import QuickAddDialog from '@/components/calendar/QuickAddDialog';
 import GanttChart from '@/components/scheduling/GanttChart';
@@ -265,6 +265,7 @@ export default function MasterCalendar() {
   const selectedEvents = byDate[selectedDateStr] || [];
 
   const [rescheduling, setRescheduling] = useState(null);
+  const [deleting, setDeleting] = useState(null);
   const [quickAdd, setQuickAdd] = useState({ open: false, date: null });
   const draggedEventRef = useRef(null);
 
@@ -300,6 +301,46 @@ export default function MasterCalendar() {
       toast.error('Failed to reschedule — please try again');
     } finally {
       setRescheduling(null);
+    }
+  };
+
+  const deleteEvent = async (event) => {
+    const meta = event.meta || {};
+    if (!meta.kind || !meta.id) return;
+    const isActivity = meta.kind === 'activity';
+    const label = EVENT_TYPES[event.type]?.label || 'event';
+    const msg = isActivity
+      ? `Delete this follow-up? This permanently removes the activity record.`
+      : `Remove this ${label} from the calendar? The underlying record is kept — only its date is cleared.`;
+    if (!window.confirm(msg)) return;
+    setDeleting(event.title);
+    try {
+      if (meta.kind === 'quote') {
+        if (meta.field === 'trade_start_dates') {
+          const q = quoteMap[meta.id] || await base44.entities.Quote.get(meta.id);
+          const existing = q?.trade_start_dates || {};
+          const next = { ...existing };
+          delete next[meta.trade];
+          await base44.entities.Quote.update(meta.id, { trade_start_dates: next });
+        } else {
+          await base44.entities.Quote.update(meta.id, { [meta.field]: null });
+        }
+      } else if (meta.kind === 'material') {
+        await base44.entities.MaterialLineItem.update(meta.id, { [meta.field]: null });
+      } else if (meta.kind === 'lead') {
+        await base44.entities.Lead.update(meta.id, { [meta.field]: null });
+      } else if (meta.kind === 'activity') {
+        await base44.entities.LeadActivity.delete(meta.id);
+      } else if (meta.kind === 'report') {
+        await base44.entities.QuoteReport.update(meta.id, { [meta.field]: null });
+      }
+      toast.success(isActivity ? 'Follow-up deleted' : `${label} removed from calendar`);
+      await refetch();
+    } catch (e) {
+      console.error('delete event error', e);
+      toast.error('Failed to remove event — please try again');
+    } finally {
+      setDeleting(null);
     }
   };
 
@@ -721,10 +762,15 @@ export default function MasterCalendar() {
                       const content = (
                         <div draggable={canDrag} onDragStart={canDrag ? (ev) => handleDragStart(ev, e) : undefined} className={`flex items-start gap-2.5 p-2.5 rounded-lg border border-border hover:bg-muted/30 transition-colors ${canDrag ? 'cursor-grab active:cursor-grabbing' : ''}`}>
                           <span className={`p-1.5 rounded-md ${cfg.chip} shrink-0`}><Icon className="w-3.5 h-3.5" /></span>
-                          <div className="min-w-0">
+                          <div className="min-w-0 flex-1">
                             <p className="text-sm font-medium leading-snug">{e.title}</p>
                             {e.subtitle && <p className="text-xs text-muted-foreground truncate mt-0.5">{e.subtitle}</p>}
                           </div>
+                          {e.meta?.kind && e.meta?.id && (
+                            <button type="button" title="Remove from calendar" disabled={!!deleting} onClick={(ev) => { ev.preventDefault(); ev.stopPropagation(); deleteEvent(e); }} className="shrink-0 ml-1 text-muted-foreground/70 hover:text-destructive transition-colors p-1 rounded hover:bg-destructive/10 disabled:opacity-40">
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                         </div>
                       );
                       return e.link ? <Link key={i} to={e.link}>{content}</Link> : <div key={i}>{content}</div>;
@@ -898,10 +944,15 @@ export default function MasterCalendar() {
                   className={`flex items-start gap-2.5 p-2.5 rounded-lg border border-border hover:bg-muted/30 transition-colors ${canDrag ? 'cursor-grab active:cursor-grabbing' : ''}`}
                 >
                   <span className={`p-1.5 rounded-md ${cfg.chip} shrink-0`}><Icon className="w-3.5 h-3.5" /></span>
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium leading-snug">{e.title}</p>
                     {e.subtitle && <p className="text-xs text-muted-foreground truncate mt-0.5">{e.subtitle}</p>}
                   </div>
+                  {e.meta?.kind && e.meta?.id && (
+                    <button type="button" title="Remove from calendar" disabled={!!deleting} onClick={(ev) => { ev.preventDefault(); ev.stopPropagation(); deleteEvent(e); }} className="shrink-0 ml-1 text-muted-foreground/70 hover:text-destructive transition-colors p-1 rounded hover:bg-destructive/10 disabled:opacity-40">
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
               );
               return e.link ? (
