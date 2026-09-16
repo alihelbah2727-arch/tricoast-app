@@ -7,9 +7,11 @@ import {
   UserCheck, CalendarClock, PackageSearch, DollarSign, Users,
   FileText, TrendingUp, AlertTriangle, CheckCircle2, Clock,
   BarChart2, Wrench, ShieldCheck, Activity, ArrowRight, X, Eye,
-  Target, Percent, Timer, BadgeCheck, Hammer, HardHat, ShieldAlert, FileSignature, UserX
+  Target, Percent, Timer, BadgeCheck, Hammer, HardHat, ShieldAlert, FileSignature, UserX,
+  ChevronDown
 } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
 import SoldJobsProgress from '@/components/dashboard/SoldJobsProgress';
 import DashboardHero from '@/components/dashboard/DashboardHero';
 import RevenueTrendChart from '@/components/dashboard/RevenueTrendChart';
@@ -916,13 +918,15 @@ export default function Dashboard() {
         <SoldJobsProgress soldQuotes={repSoldQuotes} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} materialsArrivedByQuote={materialsArrivedByQuote} />
       )}
 
-      {/* Quick Links */}
-      <section>
-        <div className="flex items-center gap-2 mb-4">
-  <span className="h-4 w-1 rounded-full bg-gradient-to-b from-orange-400 to-emerald-400" />
-  <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">Quick Access</h2>
-</div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      {/* Quick Links — collapsible to keep the dashboard focused on job progress */}
+      <Collapsible defaultOpen={false} className="rounded-2xl border border-slate-200/70 bg-white group">
+        <CollapsibleTrigger className="flex w-full items-center gap-2 p-3 hover:bg-muted/40 transition-colors">
+          <span className="h-4 w-1 rounded-full bg-gradient-to-b from-orange-400 to-emerald-400" />
+          <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider flex-1 text-left">Quick Access</h2>
+          <ChevronDown className="w-4 h-4 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 p-3 pt-0">
           {(isAdmin || isSalesManager || isFinanceLike || isEstimator || isDataAdmin || isPoOrderer) && (
             <QuickLinkCard label="All Quotes" description="Full quotes table & search" icon={FileText} to="/quotes" color="bg-blue-100 text-blue-700" />
           )}
@@ -1017,7 +1021,8 @@ export default function Dashboard() {
             <QuickLinkCard label="My Commissions" description="Track & bill your commissions" icon={BadgeCheck} to="/" color="bg-emerald-100 text-emerald-700" />
           )}
         </div>
-      </section>
+        </CollapsibleContent>
+      </Collapsible>
       </>)}
 
       {view === 'pipeline' && (
