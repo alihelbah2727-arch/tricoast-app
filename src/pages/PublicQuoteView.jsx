@@ -143,6 +143,11 @@ export default function PublicQuoteView() {
               alt="Tri Coast Renovations"
               style={{ height: '50px' }}
             />
+            <div style={{ color: '#D32F2F', fontSize: '10px', fontWeight: '700', marginTop: '4px', letterSpacing: '0.3px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <img src="https://flagcdn.com/w80/ca.png" alt="Canada Flag" style={{ width: '16px', height: '11px', display: 'block' }} />
+              A Proud Canadian Company
+              <img src="https://flagcdn.com/w80/ca.png" alt="Canada Flag" style={{ width: '16px', height: '11px', display: 'block' }} />
+            </div>
             <div style={{ fontSize: '11px', color: '#F26522', fontWeight: '700', marginTop: '4px' }}>The Home Depot's Trusted National Renovator</div>
             <div style={{ fontSize: '11px', color: '#555' }}>1-888-510-RENO (7366)</div>
           </div>
