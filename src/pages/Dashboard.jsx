@@ -491,7 +491,6 @@ export default function Dashboard() {
     } else if (isSalesRep) {
       lines.push('CONSULTANT DASHBOARD');
       lines.push(`- Sold jobs (in range): ${repFilteredSold.length} worth ${formatCurrency(repSoldRevenue)}`);
-      lines.push(`- Commissions earned: ${formatCurrency(repCommission)}`);
       lines.push(`- Active leads: ${repActiveLeads.length} (${repLeads.length} total assigned)`);
       lines.push(`- Pending approvals (your quotes): ${repPendingApprovals.length}`);
       lines.push(`- Customer quote engagement views: ${repViewsCount}`);
@@ -832,14 +831,6 @@ export default function Dashboard() {
               to="/sales"
             />
             <StatCard
-              label="Commissions"
-              value={formatCurrency(repCommission)}
-              sub="From sold jobs"
-              icon={BadgeCheck}
-              color="bg-purple-100 text-purple-700"
-              to={user?.email ? `/sales-rep/${encodeURIComponent(user.email)}` : '/sales'}
-            />
-            <StatCard
               label="Active Leads"
               value={repActiveLeads.length}
               sub={`${repLeads.length} total assigned`}
@@ -1003,9 +994,6 @@ export default function Dashboard() {
           )}
           {isSalesRep && user?.email && (
             <QuickLinkCard label="My Profile" description="Your sales performance" icon={Users} to={`/sales-rep/${encodeURIComponent(user.email)}`} color="bg-purple-100 text-purple-700" />
-          )}
-          {isSalesRep && (
-            <QuickLinkCard label="My Commissions" description="Track & bill your commissions" icon={BadgeCheck} to="/" color="bg-emerald-100 text-emerald-700" />
           )}
         </div>
       </section>
