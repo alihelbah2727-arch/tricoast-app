@@ -647,7 +647,7 @@ export default function QuotesDashboard() {
                   })
                 ) : (
                   (showAllQuotes ? filtered : filtered.slice(0, 15)).map(q => (
-                    <QuoteRow key={q.id} q={q} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} toggleActiveMutation={toggleActiveMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} setInactiveWarningQuote={setInactiveWarningQuote} reportMap={reportMap} selectable={isAdmin} selected={selectedQuoteIds.has(q.id)} onToggleSelect={toggleQuoteSelect} />
+                    <QuoteRow key={q.id} q={q} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} toggleActiveMutation={toggleActiveMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} setInactiveWarningQuote={setInactiveWarningQuote} reportMap={reportMap} selectable={isAdmin} selected={selectedQuoteIds.has(q.id)} onToggleSelect={toggleQuoteSelect} mergedTypes={mergedTypesMap[q.id]} />
                   ))
                 )}
               </tbody>

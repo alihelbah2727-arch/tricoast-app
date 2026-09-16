@@ -38,6 +38,7 @@ export default function QuoteRow({
   selectable = false,
   selected = false,
   onToggleSelect,
+  mergedTypes,
 }) {
   return (
     <tr
@@ -130,7 +131,15 @@ export default function QuoteRow({
         )}
       </td>
       <td className="px-2 py-3"><InlineDiscussionCell quoteId={q.id} /></td>
-      <td className="px-2 py-3 text-xs text-muted-foreground truncate">{q.renovation_type}</td>
+      <td className="px-2 py-3 text-xs text-muted-foreground truncate" title={mergedTypes && mergedTypes.length > 1 ? mergedTypes.join(' + ') : q.renovation_type}>
+        {mergedTypes && mergedTypes.length > 0 ? (
+          <span className="inline-flex flex-wrap gap-1">
+            {mergedTypes.map((t, i) => (
+              <span key={i} className="inline-flex items-center px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 text-[10px] font-medium">{t}</span>
+            ))}
+          </span>
+        ) : q.renovation_type}
+      </td>
       <td className="px-2 py-3" onClick={e => e.stopPropagation()}>
         <div className="flex flex-col gap-1">
           {(isAdmin || isSalesManager || !SOLD_STATUSES.includes(q.status)) ? (
