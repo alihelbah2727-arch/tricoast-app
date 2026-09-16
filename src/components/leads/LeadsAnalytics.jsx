@@ -95,6 +95,7 @@ export default function LeadsAnalytics({ leads, salesReps, isAdmin, showRepPerfo
         end: endOfMonth(d),
         total: 0,
         sold: 0,
+        lost: 0,
       };
     });
     leads.forEach(l => {
@@ -104,10 +105,11 @@ export default function LeadsAnalytics({ leads, salesReps, isAdmin, showRepPerfo
         if (isWithinInterval(date, { start: m.start, end: m.end })) {
           m.total++;
           if (l.status === 'Sold') m.sold++;
+          if (l.status === 'Lost') m.lost++;
         }
       });
     });
-    return months.map(m => ({ name: m.label, Leads: m.total, Sold: m.sold }));
+    return months.map(m => ({ name: m.label, Leads: m.total, Sold: m.sold, Lost: m.lost }));
   }, [leads]);
 
   // Rep performance — keyed by email to avoid name inconsistencies (display names vs usernames)
@@ -313,6 +315,7 @@ export default function LeadsAnalytics({ leads, salesReps, isAdmin, showRepPerfo
               <Legend />
               <Line type="monotone" dataKey="Leads" stroke="#1e3a5f" strokeWidth={2} dot={{ r: 4 }} />
               <Line type="monotone" dataKey="Sold" stroke="#10b981" strokeWidth={2} dot={{ r: 4 }} />
+              <Line type="monotone" dataKey="Lost" stroke="#ef4444" strokeWidth={2} dot={{ r: 4 }} />
             </LineChart>
           </ResponsiveContainer>
         </CardContent>
