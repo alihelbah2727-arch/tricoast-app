@@ -29,6 +29,11 @@ function fmtDate(d) {
   try { return format(new Date(d), 'MMM d, yyyy'); } catch { return ''; }
 }
 
+function fmtDateShort(d) {
+  if (!d) return '';
+  try { return format(new Date(d), 'MMM d'); } catch { return ''; }
+}
+
 // Load the logo into the PDF as PNG data. Fetch as blob → base64.
 async function fetchLogoData(jsPDF) {
   try {
@@ -121,19 +126,22 @@ export async function exportBillableReportPdf({ items, user }) {
 
   // --- Table ---
   y += 52;
-  const cols = [
-    { label: 'Quote #',        w: 64,  align: 'left',   get: (i) => i.quoteNumber || '' },
-    { label: 'Customer',       w: 118, align: 'left',   get: (i) => i.customerName || '' },
-    { label: 'Renovation',     w: 96,  align: 'left',   get: (i) => i.renovationType || '' },
-    { label: 'Store',          w: 50,  align: 'left',   get: (i) => i.store || '' },
-    { label: 'Job Total',      w: 64,  align: 'right',  get: (i) => money(i.jobTotal) },
-    { label: 'Stage',          w: 70,  align: 'left',   get: (i) => i.paymentLabel || '' },
-    { label: 'Commission',     w: 68,  align: 'right',  get: (i) => money(i.commission) },
-    { label: 'Verified',       w: 62,  align: 'left',   get: (i) => fmtDate(i.verifiedDate) },
-  ];
-
   const tableX = margin;
   const tableW = pageW - margin * 2;
+  // Raw preferred widths — scaled below to guarantee they fit tableW exactly.
+  const rawCols = [
+    { label: 'Quote #',     w: 60,  align: 'left',  get: (i) => i.quoteNumber || '' },
+    { label: 'Customer',    w: 104, align: 'left',  get: (i) => i.customerName || '' },
+    { label: 'Renovation',  w: 82,  align: 'left',  get: (i) => i.renovationType || '' },
+    { label: 'Store',       w: 44,  align: 'left',  get: (i) => i.store || '' },
+    { label: 'Job Total',   w: 62,  align: 'right', get: (i) => money(i.jobTotal) },
+    { label: 'Stage',       w: 74,  align: 'left',  get: (i) => i.paymentLabel || '' },
+    { label: 'Commission',  w: 58,  align: 'right', get: (i) => money(i.commission) },
+    { label: 'Verified',    w: 52,  align: 'left',  get: (i) => fmtDateShort(i.verifiedDate) },
+  ];
+  const rawSum = rawCols.reduce((s, c) => s + c.w, 0);
+  const scale = tableW / rawSum;
+  const cols = rawCols.map((c) => ({ ...c, w: c.w * scale }));
   const rowH = 22;
   const headerH = 24;
 
