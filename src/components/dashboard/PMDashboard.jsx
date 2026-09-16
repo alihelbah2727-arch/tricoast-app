@@ -5,10 +5,49 @@ import { base44 } from '@/api/base44Client';
 import {
   Search, CalendarClock, Wrench, HardHat, CheckCircle2, ArrowRight,
   LayoutDashboard, MessageSquare, Headphones, UserCircle, CalendarDays,
-  AlertTriangle, Hammer,
+  AlertTriangle, Hammer, ArrowUpDown,
 } from 'lucide-react';
+import {
+  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent,
+  DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuRadioGroup, DropdownMenuRadioItem,
+} from '@/components/ui/dropdown-menu';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
+
+// Mirrors the sort options in the Scheduling filter bar so PMs get the
+// same row ordering on their Dashboard job search.
+const SORT_OPTIONS = [
+  { value: 'updated_desc', label: 'Newest updated' },
+  { value: 'updated_asc',  label: 'Oldest updated' },
+  { value: 'created_desc', label: 'Newest created' },
+  { value: 'created_asc',  label: 'Oldest created' },
+  { value: 'sold_desc',    label: 'Newest sold' },
+  { value: 'sold_asc',     label: 'Oldest sold' },
+  { value: 'start_asc',    label: 'Soonest start' },
+  { value: 'quote_asc',    label: 'Quote # A→Z' },
+  { value: 'quote_desc',   label: 'Quote # Z→A' },
+];
+
+const sortJobs = (jobs, mode) => {
+  const arr = [...jobs];
+  const ts = (q, key) => (q[key] ? new Date(q[key]).getTime() : 0);
+  switch (mode) {
+    case 'updated_asc':  return arr.sort((a, b) => ts(a, 'updated_date') - ts(b, 'updated_date'));
+    case 'created_desc': return arr.sort((a, b) => ts(b, 'created_date') - ts(a, 'created_date'));
+    case 'created_asc':  return arr.sort((a, b) => ts(a, 'created_date') - ts(b, 'created_date'));
+    case 'sold_desc':    return arr.sort((a, b) => ts(b, 'sold_date') - ts(a, 'sold_date'));
+    case 'sold_asc':     return arr.sort((a, b) => ts(a, 'sold_date') - ts(b, 'sold_date'));
+    case 'start_asc':    return arr.sort((a, b) => {
+      const av = a.job_start_date ? new Date(a.job_start_date).getTime() : Infinity;
+      const bv = b.job_start_date ? new Date(b.job_start_date).getTime() : Infinity;
+      return av - bv;
+    });
+    case 'quote_asc':    return arr.sort((a, b) => (a.quote_number || '').localeCompare(b.quote_number || ''));
+    case 'quote_desc':   return arr.sort((a, b) => (b.quote_number || '').localeCompare(a.quote_number || ''));
+    case 'updated_desc':
+    default:             return arr.sort((a, b) => ts(b, 'updated_date') - ts(a, 'updated_date'));
+  }
+};
 
 function KpiCard({ label, value, sub, icon: Icon, color, to }) {
   const accent = color || 'bg-slate-100 text-slate-600';
@@ -54,6 +93,7 @@ function QuickLink({ label, description, icon: Icon, to, color }) {
 export default function PMDashboard({ user }) {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
+  const [sortMode, setSortMode] = useState('updated_desc');
 
   const { data: myJobs = [], isLoading } = useQuery({
     queryKey: ['pm-dashboard-my-jobs', user?.email],
@@ -78,13 +118,16 @@ export default function PMDashboard({ user }) {
   const filteredJobs = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return [];
-    return myJobs.filter(j =>
+    const matches = myJobs.filter(j =>
       (j.customer_name || '').toLowerCase().includes(q) ||
       (j.quote_number || '').toLowerCase().includes(q) ||
       (j.renovation_type || '').toLowerCase().includes(q) ||
       (j.customer_address || '').toLowerCase().includes(q)
-    ).slice(0, 8);
-  }, [query, myJobs]);
+    );
+    return sortJobs(matches, sortMode).slice(0, 8);
+  }, [query, myJobs, sortMode]);
+
+  const sortLabel = SORT_OPTIONS.find(o => o.value === sortMode)?.label || 'Sort';
 
   return (
     <div className="space-y-8">
@@ -100,14 +143,33 @@ export default function PMDashboard({ user }) {
 
       {/* Job Search */}
       <section>
-        <div className="relative max-w-xl">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-            placeholder="Search your jobs by customer, quote #, reno type, or address…"
-            className="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-200 bg-white text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-300"
-          />
+        <div className="flex flex-col sm:flex-row gap-3 sm:items-center max-w-xl">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              placeholder="Search your jobs by customer, quote #, reno type, or address…"
+              className="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-200 bg-white text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-300"
+            />
+          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button className="flex items-center gap-1.5 h-11 px-3 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-sm font-medium transition-colors shrink-0">
+                <ArrowUpDown className="w-4 h-4" />
+                <span>{sortLabel}</span>
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52">
+              <DropdownMenuLabel className="text-xs text-slate-500">Sort results by</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuRadioGroup value={sortMode} onValueChange={setSortMode}>
+                {SORT_OPTIONS.map(o => (
+                  <DropdownMenuRadioItem key={o.value} value={o.value} className="text-xs">{o.label}</DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
         {filteredJobs.length > 0 && (
           <div className="mt-3 max-w-xl rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
