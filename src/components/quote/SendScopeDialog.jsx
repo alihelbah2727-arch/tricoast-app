@@ -22,7 +22,7 @@ const EXTRA_TRADE_MODES = [
   { label: 'Mgmt Fee Only', priceMode: 'mgmt_only', showLineAmounts: false, showTotals: true },
 ];
 
-export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, contractors, getScopeHtml, getExtraScopeHtml, priceMode, hideMgmtFeeFromItems, attachQuotePdf, showLineAmounts, onShowLineAmountsChange, showTotals, onSent, versionOptions, selectedVersion, onVersionChange }) {
+export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, contractors, showAllContractors, getScopeHtml, getExtraScopeHtml, priceMode, hideMgmtFeeFromItems, attachQuotePdf, showLineAmounts, onShowLineAmountsChange, showTotals, onSent, versionOptions, selectedVersion, onVersionChange }) {
   const [sending, setSending] = useState(false);
   const [step, setStep] = useState('form'); // 'form' | 'preview'
   const [previewHtml, setPreviewHtml] = useState('');
@@ -52,7 +52,9 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
     });
   };
 
-  const tradeContractors = contractors.filter(c => c.trade === trade || c.trade === 'All');
+  const tradeContractors = showAllContractors
+    ? contractors.filter(c => c.is_active !== false)
+    : contractors.filter(c => c.trade === trade || c.trade === 'All');
   const selectedContractor = tradeContractors.find(c => c.id === selectedContractorId);
 
   const handleSend = async () => {

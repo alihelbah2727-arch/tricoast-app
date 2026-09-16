@@ -581,6 +581,29 @@ export default function SchedulingDashboard() {
     refetchOnWindowFocus: false,
   });
 
+  // Subcontractors for the General Labour scope-of-work send — pulled from the
+  // Subcontractors page (Subcontractor entity). Fetched lazily when the labour
+  // scope dialog opens to avoid an extra read on dashboard mount.
+  const { data: subcontractors = [] } = useQuery({
+    queryKey: ['subcontractors-for-labour-scope'],
+    queryFn: () => base44.entities.Subcontractor.list(null, 500),
+    enabled: !!generalLabourSendQuote,
+    staleTime: 120000,
+    refetchOnWindowFocus: false,
+  });
+
+  const labourContractors = useMemo(() =>
+    subcontractors
+      .filter(s => s.is_active !== false)
+      .map(s => ({
+        id: s.id,
+        name: s.name,
+        email: s.email || s.contacts?.[0]?.email || '',
+        trade: s.trade,
+      }))
+      .filter(c => c.email),
+  [subcontractors]);
+
   const paymentUrgencyByQuote = useMemo(() => {
     const map = {};
     const nowMs = now.getTime();
@@ -896,7 +919,8 @@ export default function SchedulingDashboard() {
           onOpenChange={(open) => { if (!open) setGeneralLabourSendQuote(null); }}
           trade="General Labour"
           quoteId={generalLabourSendQuote.id}
-          contractors={contractors}
+          contractors={labourContractors}
+          showAllContractors
           getScopeHtml={() => buildGeneralLabourScopeHtml(generalLabourSendQuote, servicesByQuote[generalLabourSendQuote.id] || [], [])}
         />
       )}
