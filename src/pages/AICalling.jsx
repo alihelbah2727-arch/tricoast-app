@@ -12,6 +12,7 @@ import {
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import CallingAnalytics from '@/components/ai-calling/CallingAnalytics';
+import LiveListenPlayer from '@/components/ai-calling/LiveListenPlayer';
 import { Combobox } from '@/components/ui/combobox';
 
 const STATUS_BADGE = {
@@ -75,6 +76,7 @@ export default function AICalling() {
   const [now, setNow] = useState(Date.now());
   const [view, setView] = useState('dashboard');
   const [selected, setSelected] = useState([]);
+  const [listenCall, setListenCall] = useState(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ['aiCallingDashboard', filters],
@@ -250,23 +252,15 @@ export default function AICalling() {
                     <div className="mt-3 text-[#9da9e4] text-[11px]">Consultant: {c.consultant_name || '—'}</div>
 
                     <div className="flex gap-[7px] mt-[14px]">
-                      {c.recording_url ? (
-                        <a
-                          href={c.recording_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="border border-[#ff765f] bg-[#ff765f] px-2.5 py-[7px] rounded-[8px] text-white text-[10px] font-semibold cursor-pointer transition-all hover:bg-white hover:text-[#182263] hover:shadow-[0_5px_14px_rgba(0,0,0,0.18)] active:bg-[#ffc0ae] active:text-[#182263]"
-                        >
-                          <Headphones className="w-3 h-3 inline mr-1" />Listen-in
-                        </a>
-                      ) : (
-                        <span
-                          className="border border-white/20 bg-white/10 px-2.5 py-[7px] rounded-[8px] text-white/50 text-[10px] font-semibold cursor-not-allowed"
-                          title="Recording becomes available after the call ends"
-                        >
-                          <Headphones className="w-3 h-3 inline mr-1" />Listen-in
-                        </span>
-                      )}
+                      <button
+                        type="button"
+                        disabled={!c.id && !c.queue_id}
+                        onClick={() => setListenCall({ queueId: c.queue_id, recordingUrl: c.recording_url || '', customerName: c.customer_name })}
+                        title={c.recording_url ? 'Play recording' : 'Listen in to the live call'}
+                        className="border border-[#ff765f] bg-[#ff765f] px-2.5 py-[7px] rounded-[8px] text-white text-[10px] font-semibold cursor-pointer transition-all hover:bg-white hover:text-[#182263] hover:shadow-[0_5px_14px_rgba(0,0,0,0.18)] active:bg-[#ffc0ae] active:text-[#182263] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[#ff765f] disabled:hover:text-white"
+                      >
+                        <Headphones className="w-3 h-3 inline mr-1" />Listen-in
+                      </button>
                       <button
                         type="button"
                         disabled={!c.queue_id || busy === 'Send to voicemail'}
@@ -475,6 +469,17 @@ export default function AICalling() {
 
       {/* Call details drawer */}
       {drawer && <CallDetailsDrawer callLogId={drawer} onClose={() => setDrawer(null)} />}
+
+      {/* Live listen-in player */}
+      {listenCall && (
+        <LiveListenPlayer
+          callLogId={listenCall.callLogId}
+          queueId={listenCall.queueId}
+          recordingUrl={listenCall.recordingUrl}
+          customerName={listenCall.customerName}
+          onClose={() => setListenCall(null)}
+        />
+      )}
     </div>
   );
 }
