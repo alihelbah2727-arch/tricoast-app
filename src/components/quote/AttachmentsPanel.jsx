@@ -21,7 +21,6 @@ const TYPE_CONFIG = {
   Drawing: { label: 'Drawing', icon: PenLine, color: 'text-blue-600 bg-blue-50' },
   Photo: { label: 'Photo', icon: ImageIcon, color: 'text-emerald-600 bg-emerald-50' },
   Material: { label: 'Material', icon: Package, color: 'text-amber-700 bg-amber-50' },
-  Other: { label: 'Other', icon: FileText, color: 'text-slate-600 bg-slate-100' },
 };
 
 export default function AttachmentsPanel({ quoteId, tempKey }) {
@@ -39,7 +38,7 @@ export default function AttachmentsPanel({ quoteId, tempKey }) {
     setIsDragging(false);
     const files = Array.from(e.dataTransfer.files);
     if (!files.length) return;
-    setPendingFiles(files.map(file => ({ file, type: 'Other' })));
+    setPendingFiles(files.map(file => ({ file, type: 'Photo' })));
   };
 
   const handleDragOver = (e) => { e.preventDefault(); setIsDragging(true); };
@@ -57,7 +56,7 @@ export default function AttachmentsPanel({ quoteId, tempKey }) {
   const handleFileChange = (e) => {
     const files = Array.from(e.target.files);
     if (!files.length) return;
-    setPendingFiles(files.map(file => ({ file, type: 'Other' })));
+    setPendingFiles(files.map(file => ({ file, type: 'Photo' })));
     e.target.value = '';
   };
 
@@ -223,8 +222,8 @@ export default function AttachmentsPanel({ quoteId, tempKey }) {
           onDragLeave={handleDragLeave}
         >
           {attachments.map(att => {
-            const typeKey = att.attachment_type || 'Other';
-            const cfg = TYPE_CONFIG[typeKey] || TYPE_CONFIG.Other;
+            const typeKey = att.attachment_type && TYPE_CONFIG[att.attachment_type] ? att.attachment_type : 'Photo';
+            const cfg = TYPE_CONFIG[typeKey];
             const Icon = cfg.icon;
             return (
               <div key={att.id} className="flex items-center gap-3 p-3 rounded-lg border border-border/50 bg-muted/20">
