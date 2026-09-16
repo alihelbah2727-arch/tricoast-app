@@ -3,8 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowRight, CheckCircle2, Clock, AlertTriangle, Package, CalendarClock, FileCheck, Circle, PanelRightOpen, Search, Filter, Star, Loader2 } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Clock, AlertTriangle, Package, CalendarClock, FileCheck, Circle, PanelRightOpen, Search, Filter, Star, Loader2, ArrowUpDown } from 'lucide-react';
+import {
+  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent,
+  DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuLabel,
+} from '@/components/ui/dropdown-menu';
 import { formatCurrency } from '@/lib/quoteUtils';
+import { QUOTE_SORT_OPTIONS, sortQuotesByMode } from '@/lib/quoteSortOptions';
 import JobDetailDrawer from '@/components/scheduling/JobDetailDrawer';
 import { base44 } from '@/api/base44Client';
 import { useToast } from '@/components/ui/use-toast';
@@ -409,6 +414,7 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
   const [repFilter, setRepFilter] = useState('all');
   const [regionFilter, setRegionFilter] = useState('all');
   const [renoTypeFilter, setRenoTypeFilter] = useState('all');
+  const [sortMode, setSortMode] = useState('updated_desc');
   const [drawerQuote, setDrawerQuote] = useState(null);
 
   const handleVocRequest = async (quote) => {
@@ -482,12 +488,17 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
     return result;
   };
 
-  const activeJobs = applyFilter(
-    soldQuotes.filter(q => q.status === 'Sold')
-      .sort((a, b) => getJobStage(a, getReport(a)).pct - getJobStage(b, getReport(b)).pct)
+  const activeJobs = sortQuotesByMode(
+    applyFilter(soldQuotes.filter(q => q.status === 'Sold')),
+    sortMode
   );
 
-  const completedJobs = applyFilter(soldQuotes.filter(q => q.status === 'Sold Paid in Full'));
+  const completedJobs = sortQuotesByMode(
+    applyFilter(soldQuotes.filter(q => q.status === 'Sold Paid in Full')),
+    sortMode
+  );
+
+  const sortLabel = QUOTE_SORT_OPTIONS.find(o => o.value === sortMode)?.label || 'Sort';
 
   return (
     <section>
@@ -545,6 +556,22 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
             </SelectContent>
           </Select>
         )}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button className="flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-input bg-card text-muted-foreground hover:bg-muted text-xs font-medium transition-colors shrink-0">
+              <ArrowUpDown className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">{sortLabel}</span>
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-52">
+            <DropdownMenuLabel className="text-xs text-muted-foreground">Sort results by</DropdownMenuLabel>
+            <DropdownMenuRadioGroup value={sortMode} onValueChange={setSortMode}>
+              {QUOTE_SORT_OPTIONS.map(o => (
+                <DropdownMenuRadioItem key={o.value} value={o.value} className="text-xs">{o.label}</DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       {/* Grouped filter pills */}
