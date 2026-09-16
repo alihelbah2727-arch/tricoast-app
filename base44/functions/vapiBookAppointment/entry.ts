@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.48';
-import { getSettings, findNextAvailableSlot } from '../../shared/aiCalling.ts';
+import { getSettings, findNextAvailableSlot, extractVapiToolCall } from '../../shared/aiCalling.ts';
 
 /**
  * Vapi `bookAppointment` tool target.
@@ -18,8 +18,7 @@ import { getSettings, findNextAvailableSlot } from '../../shared/aiCalling.ts';
  * Vapi requires `result` to be a STRING and the `toolCallId` to match the
  * request.
  */
-function vapiResult(body: any, payload: any) {
-  const toolCallId = body?.message?.toolCalls?.[0]?.id || body?.message?.toolCallId || '';
+function vapiResult(toolCallId: string, payload: any) {
   return Response.json({ results: [{ toolCallId, result: JSON.stringify(payload) }] });
 }
 
@@ -29,7 +28,7 @@ Deno.serve(async (req) => {
     const base44 = createClientFromRequest(req);
     body = await req.json().catch(() => ({}));
 
-    const call = body.call || {};
+    const { call, toolCallId, args } = extractVapiToolCall(body);
     let lead_id = call.metadata?.lead_id || body.lead_id;
     // Fallback: resolve lead from the Vapi call id via our AICallLog if metadata
     // wasn't included in the tool-call webhook.
@@ -37,13 +36,11 @@ Deno.serve(async (req) => {
       const ll = await base44.asServiceRole.entities.AICallLog.filter({ vapi_call_id: call.id }, '-created_date', 1).catch(() => []);
       if (ll[0]?.lead_id) lead_id = ll[0].lead_id;
     }
-    if (!lead_id) return vapiResult(body, { error: 'No lead context available.' });
+    if (!lead_id) return vapiResult(toolCallId, { error: 'No lead context available.' });
 
     const lead = await base44.asServiceRole.entities.Lead.get(lead_id);
-    if (!lead) return vapiResult(body, { error: 'Lead not found.' });
+    if (!lead) return vapiResult(toolCallId, { error: 'Lead not found.' });
 
-    const toolArgs = body.message?.toolCalls?.[0]?.function?.arguments;
-    const args = (typeof toolArgs === 'string' ? JSON.parse(toolArgs) : toolArgs) || {};
     const raw = String(args.DateandTimeOfBooking || args.date || '');
     const date = raw.slice(0, 10) || new Date().toISOString().slice(0, 10);
     const startTime = raw.length > 10 ? raw.slice(11, 16) : undefined;
@@ -97,15 +94,16 @@ Deno.serve(async (req) => {
       }
     } catch { /* non-critical */ }
 
-    return vapiResult(body, {
+    return vapiResult(toolCallId, {
       success: true,
       booked_date: bookedDate,
       requested_date: date,
       shifted,
       time_window,
+      consultant: lead.assigned_to_name || '',
       message: `Site visit booked for ${bookedDate} (${time_window})${shifted ? ` — adjusted from ${date} to avoid a calendar conflict` : ''}.`,
     });
   } catch (error) {
-    return vapiResult(body, { error: (error as Error).message });
+    return vapiResult(toolCallId, { error: (error as Error).message });
   }
 });

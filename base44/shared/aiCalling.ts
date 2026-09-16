@@ -267,6 +267,35 @@ export async function createVapiCall(payload: any): Promise<{ callId: string; ra
   return { callId: data.id || data.callId || data.call_id || "", raw: data };
 }
 
+/**
+ * Extract the Vapi call object, tool-call id, and parsed tool arguments from a
+ * Vapi custom-tool webhook body. Vapi has two payload shapes:
+ *   - v3 (ServerMessageToolCalls): { type, call, toolCallList: [{id, function:{arguments}}] }
+ *   - legacy: { message: { type, call, toolCalls: [{id, function:{arguments}}] } }
+ * The current assistant sends the v3 shape, so `body.toolCallList` is the
+ * authoritative source for the tool-call id + arguments. Reading the legacy
+ * `body.message.toolCalls` path yields an empty toolCallId, which Vapi can't
+ * match to the in-flight tool call — the assistant then tells the customer it
+ * "can't access scheduling".
+ */
+export function extractVapiToolCall(body: any): {
+  call: any;
+  toolCallId: string;
+  args: Record<string, any>;
+} {
+  const call = body?.call || body?.message?.call || body?.data?.call || {};
+  const tc = body?.toolCallList?.[0] || body?.message?.toolCalls?.[0] || {};
+  const toolCallId = tc.id || body?.message?.toolCallId || body?.toolCallId || '';
+  const rawArgs = tc?.function?.arguments;
+  let args: Record<string, any> = {};
+  if (typeof rawArgs === 'string') {
+    try { args = JSON.parse(rawArgs) || {}; } catch { /* leave empty */ }
+  } else if (rawArgs && typeof rawArgs === 'object') {
+    args = rawArgs as Record<string, any>;
+  }
+  return { call, toolCallId, args };
+}
+
 /** Verify the inbound Vapi webhook shared secret. */
 export function verifyVapiWebhook(req: Request): boolean {
   const secret = secrets.get("VAPI_WEBHOOK_SECRET");
