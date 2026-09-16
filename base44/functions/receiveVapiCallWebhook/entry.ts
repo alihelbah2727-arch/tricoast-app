@@ -15,6 +15,42 @@ Deno.serve(async (req) => {
     }
     const base44 = createClientFromRequest(req);
     const body = await req.json().catch(() => ({}));
+
+    // Vapi custom-tool calls: the assistant's checkAvailability / bookAppointment
+    // tools route their tool-call webhooks here (the assistant serverUrl) when
+    // the tools don't carry their own server.url. Vapi posts
+    // { type: "tool-calls", call, toolCallList: [{id, function:{name,arguments}}] }
+    // and expects { results: [{ toolCallId, result: "<json string>" }] } back.
+    // Without this dispatch the tool call never gets a result and the assistant
+    // tells the customer it "can't access scheduling".
+    const isToolCallEvent = body.type === 'tool-calls' || body.message?.type === 'tool-calls' || Array.isArray(body.toolCallList);
+    if (isToolCallEvent) {
+      const call = body.call || body.message?.call || {};
+      const list = body.toolCallList || body.message?.toolCalls || [];
+      const results: any[] = [];
+      for (const tc of list) {
+        const name = tc?.function?.name || '';
+        const fnName = name === 'bookAppointment' ? 'vapiBookAppointment'
+          : name === 'checkAvailability' ? 'vapiCheckAvailability'
+          : '';
+        if (!fnName) {
+          results.push({ toolCallId: tc?.id || '', result: JSON.stringify({ error: `Unknown tool: ${name}` }) });
+          continue;
+        }
+        try {
+          // Pass a single-tool body so the handler's extractVapiToolCall([0]) resolves this call.
+          const subBody = { type: 'tool-calls', call, toolCallList: [tc] };
+          const res = await base44.functions.invoke(fnName, subBody);
+          const data: any = res?.data || res;
+          if (Array.isArray(data?.results)) results.push(...data.results);
+          else results.push({ toolCallId: tc?.id || '', result: JSON.stringify(data) });
+        } catch (e) {
+          results.push({ toolCallId: tc?.id || '', result: JSON.stringify({ error: (e as Error).message }) });
+        }
+      }
+      return Response.json({ results });
+    }
+
     // Vapi sends { message: { type, call: { id, ... } } } or { type, call } shapes.
     const eventType = body.type || body.message?.type || body.event || 'unknown';
     const callObj = body.call || body.message?.call || body.data?.call || {};
