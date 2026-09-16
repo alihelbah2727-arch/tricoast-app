@@ -121,7 +121,7 @@ Deno.serve(async (req) => {
               updateFields.structured_answers = vc.analysis.structuredData;
               if (vc.analysis.structuredData.appointment_requested) updateFields.appointment_requested = true;
             }
-            if (vc.recordingUrl) updateFields.recording_url = vc.recording_url;
+            if (vc.recordingUrl) updateFields.recording_url = vc.recordingUrl;
             if (vc.startedAt) updateFields.start_time = vc.startedAt;
             if (vc.endedAt) updateFields.end_time = vc.endedAt;
             if (vc.startedAt && vc.endedAt) {

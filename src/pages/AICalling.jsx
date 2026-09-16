@@ -495,7 +495,7 @@ function CallDetailsDrawer({ callLogId, onClose }) {
   // Vapi stores HIPAA recordings in a private bucket; fetch a short-lived
   // signed playback URL on demand (the stored recording_url is not playable).
   useEffect(() => {
-    if (!data?.can_view_recording || !data?.log?.recording_url) return;
+    if (!data?.can_view_recording || !data?.log?.vapi_call_id) return;
     setRecordingLoading(true);
     setRecordingError('');
     setRecordingUrl(null);
@@ -543,12 +543,14 @@ function CallDetailsDrawer({ callLogId, onClose }) {
             <div><span className="block mb-1 text-[10px] text-[#7a84a2]">Attempt:</span> {log.attempt_number || '—'}</div>
           </div>
 
-          {log.summary && (
-            <div className="mt-[18px]">
-              <h4 className="m-0 mb-[7px] text-[11px] font-semibold">Summary</h4>
+          <div className="mt-[18px]">
+            <h4 className="m-0 mb-[7px] text-[11px] font-semibold">Summary</h4>
+            {log.summary ? (
               <p className="m-0 text-[#687394] text-[12px] leading-[1.55]">{log.summary}</p>
-            </div>
-          )}
+            ) : (
+              <p className="m-0 text-[#7a84a2] text-[12px] italic">No summary available for this call.</p>
+            )}
+          </div>
           {log.score_explanation && (
             <div className="mt-[18px]">
               <h4 className="m-0 mb-[7px] text-[11px] font-semibold">Score breakdown</h4>
@@ -565,7 +567,7 @@ function CallDetailsDrawer({ callLogId, onClose }) {
               </div>
             </div>
           )}
-          {data.can_view_recording && (
+          {data.can_view_recording && log.vapi_call_id && (
             <div className="mt-[18px]">
               <h4 className="m-0 mb-[7px] text-[11px] font-semibold flex items-center gap-1.5"><Mic className="w-3.5 h-3.5" /> Recording</h4>
               {recordingLoading && (
