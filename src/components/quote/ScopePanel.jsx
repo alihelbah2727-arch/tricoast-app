@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
@@ -58,6 +58,27 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
   const { user } = useAuth();
   const actor = { email: user?.email || '', name: user?.full_name || user?.display_name || user?.email || '' };
   const audit = (trade, action, description) => logScopeAudit({ quote, trade, action, description, actor });
+  const queryClient = useQueryClient();
+  // Record a scope send on the Quote so the Scheduling Actions green trade
+  // chips light up no matter which surface the send originated from (the
+  // Scope Documents panel here, or the Scheduling Actions menu itself).
+  const recordScopeSent = async (tradeName, optionLabel, sentTo) => {
+    try {
+      const current = new Set(quote.scope_sent_trades || []);
+      current.add(tradeName);
+      const versions = { ...(quote.scope_sent_versions || {}) };
+      const prior = Array.isArray(versions[tradeName]) ? versions[tradeName] : (versions[tradeName] ? [versions[tradeName]] : []);
+      versions[tradeName] = [...prior, { option: optionLabel || '', sent_at: new Date().toISOString(), sent_to: sentTo || '' }];
+      await base44.entities.Quote.update(quote.id, {
+        scope_sent_trades: Array.from(current),
+        scope_sent_versions: versions,
+      });
+      queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+      queryClient.invalidateQueries({ queryKey: ['quote', quote.id] });
+    } catch (e) {
+      console.error('Failed to record scope send', e);
+    }
+  };
   const [expandedTrade, setExpandedTrade] = useState(null);
   const [editItems, setEditItems] = useState({});
   const [savingTrade, setSavingTrade] = useState(null);
@@ -1296,7 +1317,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
               contractorAssignedAt: contractorAssignedAt[extraTrade] || null,
             });
           }}
-          onSent={({ toEmail }) => audit(sendScopeTrade, 'sent', `Scope sent to ${toEmail}`)}
+          onSent={({ toEmail }) => { audit(sendScopeTrade, 'sent', `Scope sent to ${toEmail}`); recordScopeSent(sendScopeTrade, sendScopeConfig.label, toEmail); }}
         />
       )}
 
@@ -1313,7 +1334,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
           showLineAmounts={false}
           showTotals={sendGenLabourConfig.showTotals}
           getScopeHtml={() => buildGeneralLabourHtml()}
-          onSent={({ toEmail }) => audit('Labour', 'sent', `General Labour scope sent to ${toEmail}`)}
+          onSent={({ toEmail }) => { audit('Labour', 'sent', `General Labour scope sent to ${toEmail}`); recordScopeSent('Labour', 'General Labour', toEmail); }}
         />
       )}
 
