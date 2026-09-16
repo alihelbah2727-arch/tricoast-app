@@ -52,9 +52,10 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
     });
   };
 
-  const tradeContractors = showAllContractors
-    ? contractors.filter(c => c.is_active !== false)
-    : contractors.filter(c => c.trade === trade || c.trade === 'All');
+  // Always pull from the full Subcontractor entity list (passed in via the
+  // contractors prop) — every active subcontractor is eligible to receive a
+  // scope, regardless of the trade being sent.
+  const tradeContractors = (contractors || []).filter(c => c.is_active !== false);
   const selectedContractor = tradeContractors.find(c => c.id === selectedContractorId);
 
   const handleSend = async () => {
@@ -185,7 +186,7 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="contractor">Assigned Contractor</SelectItem>
+                <SelectItem value="contractor">Assigned Subcontractor</SelectItem>
                 <SelectItem value="manual">Manual Email</SelectItem>
               </SelectContent>
             </Select>
@@ -194,15 +195,15 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
           {/* Contractor Selection */}
           {recipientType === 'contractor' && (
             <div>
-              <Label className="text-xs text-muted-foreground mb-2 block">Contractor</Label>
+              <Label className="text-xs text-muted-foreground mb-2 block">Subcontractor</Label>
               {tradeContractors.length === 0 ? (
                 <div className="text-sm text-muted-foreground p-3 bg-muted/30 rounded-md">
-                  No contractors assigned for {trade}
+                  No subcontractors available
                 </div>
               ) : (
                 <Select value={selectedContractorId} onValueChange={setSelectedContractorId}>
                   <SelectTrigger className="h-9">
-                    <SelectValue placeholder="Select contractor" />
+                    <SelectValue placeholder="Select subcontractor" />
                   </SelectTrigger>
                   <SelectContent>
                     {tradeContractors.map(c => (
