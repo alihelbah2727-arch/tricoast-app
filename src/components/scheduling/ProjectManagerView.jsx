@@ -629,23 +629,6 @@ export default function ProjectManagerView({ quotes, quoteReports, materialLineI
 
   return (
     <div className="space-y-5">
-      {/* PM Banner */}
-      <div className="flex items-center gap-3 p-4 bg-teal-50 border border-teal-200 rounded-xl">
-        <UserCog className="w-5 h-5 text-teal-600 shrink-0" />
-        <div>
-          <p className="text-sm font-semibold text-teal-900">Project Manager View</p>
-          <p className="text-xs text-teal-700">
-            {isAdmin
-              ? `Viewing all ${allSoldJobs.length} active sold jobs across all PMs.`
-              : myActiveJobs.length > 0
-                ? `You have ${myActiveJobs.length} P2-verified project${myActiveJobs.length !== 1 ? 's' : ''} assigned to you (${myJobs.length} total sold).`
-                : myJobs.length > 0
-                  ? `You have ${myJobs.length} assigned project${myJobs.length !== 1 ? 's' : ''}, but none have P2 verified yet.`
-                  : 'No projects are currently assigned to you as Project Manager.'}
-          </p>
-        </div>
-      </div>
-
       {/* Stats */}
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard icon={HardHat} label="Ongoing Jobs" value={myActiveJobs.length} color="bg-teal-50 text-teal-600" />
