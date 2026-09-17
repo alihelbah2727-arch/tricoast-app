@@ -22,6 +22,7 @@
       "enum": [
         "Drawing",
         "Photo",
+        "Material",
         "Other",
         "Visualizer",
         "Home Depot Orders"
@@ -93,73 +94,39 @@
           }
         },
         {
-
           "user_condition": {
-
             "role": "admin"
-
           }
-
         },
-
         {
-
           "user_condition": {
-
             "role": "sales_manager"
-
           }
-
         },
-
         {
-
           "user_condition": {
-
             "role": "scheduling"
-
           }
-
         },
-
         {
-
           "user_condition": {
-
             "role": "project_manager"
-
           }
-
         },
-
         {
-
           "user_condition": {
-
             "role": "po_orderer"
-
           }
-
         },
-
         {
-
           "user_condition": {
-
             "role": "finance"
-
           }
-
         },
-
         {
-
           "user_condition": {
-
             "role": "contract_admin"
-
           }
-
         }
       ]
     },
@@ -174,23 +141,14 @@
           }
         },
         {
-
           "user_condition": {
-
             "role": "admin"
-
           }
-
         },
-
         {
-
           "user_condition": {
-
             "role": "sales_manager"
-
           }
-
         }
       ]
     },
@@ -205,23 +163,14 @@
           }
         },
         {
-
           "user_condition": {
-
             "role": "admin"
-
           }
-
         },
-
         {
-
           "user_condition": {
-
             "role": "sales_manager"
-
           }
-
         }
       ]
     }

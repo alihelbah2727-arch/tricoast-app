@@ -35,6 +35,7 @@ import { useNavigationGuard } from '@/lib/NavigationGuardContext';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
 import { useAutoSave } from '@/lib/useAutoSave';
 import { formatDateISO } from '@/lib/dateUtils';
+import { hasDrawingOrPhoto as hasDrawingOrPhotoAttachment } from '@/lib/attachmentUtils';
 import QuoteActivityLog from '@/components/quote/QuoteActivityLog';
 import QuoteActivityPanel from '@/components/quote/QuoteActivityPanel';
 import QuoteComments from '@/components/quote/QuoteComments';
@@ -425,7 +426,7 @@ export default function QuoteBuilder() {
         setQuote_raw(prev => ({ ...prev, status: 'Sold' }));
       }
 
-      const hasDrawingOrPhoto = existingAttachments.some(a => a.attachment_type === 'Drawing' || a.attachment_type === 'Photo');
+      const hasDrawingOrPhoto = hasDrawingOrPhotoAttachment(existingAttachments);
       const soldStatus = ['Sold', 'Sold Paid in Full'].includes(quoteForSave.status);
       const newDocStatus = !soldStatus ? 'pending' : (hasDrawingOrPhoto ? 'complete' : 'flagged');
       const prevDocStatus = quoteForSave.documentation_status;
@@ -922,7 +923,7 @@ export default function QuoteBuilder() {
 
   // Documentation completeness check — only based on Drawing/Photo attachment
   const docsIncomplete = useMemo(() => {
-    return !existingAttachments.some(a => a.attachment_type === 'Drawing' || a.attachment_type === 'Photo');
+    return !hasDrawingOrPhotoAttachment(existingAttachments);
   }, [existingAttachments]);
 
   const commissionBlocked = docsIncomplete && !quote.commission_override_by_finance;
@@ -934,8 +935,8 @@ export default function QuoteBuilder() {
     if (isNew || !id) return;
     const soldStatus = ['Sold', 'Sold Paid in Full'].includes(quote.status);
     if (!soldStatus) return;
-    const hasDrawingOrPhoto = existingAttachments.some(a => a.attachment_type === 'Drawing' || a.attachment_type === 'Photo');
-    const correctStatus = hasDrawingOrPhoto ? 'complete' : 'flagged';
+    const hasDrawingOrPhoto = hasDrawingOrPhotoAttachment(existingAttachments);
+        const correctStatus = hasDrawingOrPhoto ? 'complete' : 'flagged';
     if (quote.documentation_status === correctStatus) return;
     const prevStatus = quote.documentation_status;
     setQuote_raw(p => ({ ...p, documentation_status: correctStatus }));
@@ -1013,7 +1014,7 @@ export default function QuoteBuilder() {
   const allMaterialsComplete = materialItems.length > 0 && materialItems.every(m =>
     m.material && m.sku && ((m.unit_price || 0) > 0 || (m.material_allowance || 0) > 0)
   );
-  const hasDrawingOrPhoto = existingAttachments.some(a => a.attachment_type === 'Drawing' || a.attachment_type === 'Photo');
+  const hasDrawingOrPhoto = hasDrawingOrPhotoAttachment(existingAttachments);
   const canAlertMaterials = !isNew && isSold && allMaterialsComplete && hasDrawingOrPhoto && !quote.materials_completion_notified;
 
   const handleAlertMaterialsComplete = async () => {

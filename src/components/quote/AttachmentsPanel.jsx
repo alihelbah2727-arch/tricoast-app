@@ -9,6 +9,7 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 import { toast } from 'sonner';
 import AttachmentLightbox from '@/components/quote/AttachmentLightbox';
 import { isHeicFile, heicFileToPdf } from '@/lib/heicToPdf';
+import { hasDrawingOrPhoto } from '@/lib/attachmentUtils';
 
 function formatFileSize(bytes) {
   if (!bytes) return '';
@@ -172,7 +173,7 @@ export default function AttachmentsPanel({ quoteId, tempKey }) {
         </DialogContent>
       </Dialog>
 
-      {!attachments.some(a => a.attachment_type === 'Drawing' || a.attachment_type === 'Photo') && attachments.length >= 0 && (
+      {!hasDrawingOrPhoto(attachments) && attachments.length >= 0 && (
         <div className="flex items-center gap-2 mb-4 px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg text-amber-700 text-sm">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>At least one <strong>Drawing or Photo</strong> attachment is required. Commission will not be paid until at least one Drawing or Photo is attached.</span>
