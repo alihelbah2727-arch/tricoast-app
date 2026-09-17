@@ -12,7 +12,7 @@ const getTaxLabel = (region) => {
   return 'HST';
 };
 
-export default function ScopeOfWorkPDF({ quote, services, materials, sourceQuotes = [] }) {
+export default function ScopeOfWorkPDF({ quote, services, materials, sourceQuotes = [], dependencies = [] }) {
   const [notesPlacement, setNotesPlacement] = useState('Bottom');
 
   const generatePDF = () => {
@@ -96,12 +96,24 @@ export default function ScopeOfWorkPDF({ quote, services, materials, sourceQuote
 
     // Categories where descriptions are suppressed for dependency-linked items
     const SUPPRESS_DESC_CATEGORIES = ['Flooring', 'Wall Install'];
+    // Service numbers that are dependents (children) in a ServiceDependency —
+    // their descriptions are suppressed too, so the rule isn't tied to category
+    // names that differ across renovation types (3PC uses 'Flooring'/'Wall
+    // Install'; 4 Piece & Kitchen use other category names for the same kind of
+    // dependent line items).
+    const dependentServiceNumbers = new Set(
+      (dependencies || []).filter(d => d.is_active !== false && d.service_number).map(d => String(d.service_number))
+    );
+    const isDependentItem = (s) => {
+      const sNum = s.service_number;
+      return !!sNum && dependentServiceNumbers.has(String(sNum));
+    };
 
     const isMergedScope = validServices.some(s => s.source_quote_id || s.source_renovation_type) || (quote.merged_from_quote_ids || []).length > 0;
     const renderScopeGroup = (key, items) => {
-      const suppressDesc = SUPPRESS_DESC_CATEGORIES.includes(key);
+      const suppressDescForCategory = SUPPRESS_DESC_CATEGORIES.includes(key);
       const bullets = items.map(s => {
-        const d = suppressDesc ? '' : getDesc(s);
+        const d = (suppressDescForCategory || isDependentItem(s)) ? '' : getDesc(s);
         const desc = d ? d : '';
         const qty = s.quantity > 1 ? ` (×${s.quantity})` : '';
         return `<li>${desc || s.line_item_name}${qty}</li>`;

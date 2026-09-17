@@ -979,7 +979,7 @@ export default function QuotePreview() {
       <div className="flex items-center justify-between mb-6">
         <div className="flex gap-2 flex-wrap items-center">
           <ContractPDF quote={quoteWithPhone} services={services} materials={materials} report={report} sourceQuotes={sourceQuotes.filter(Boolean)} onPreview={(html) => handleOpenContractPreview(html)} />
-          <ScopeOfWorkPDF quote={quote} services={services} materials={materials} sourceQuotes={sourceQuotes} />
+          <ScopeOfWorkPDF quote={quote} services={services} materials={materials} sourceQuotes={sourceQuotes} dependencies={dependencyData} />
           <Button variant="outline" onClick={() => setShowQuoteLinkDialog(true)} disabled={hasPendingCustomItems || sendBlocked} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : sendBlockedTitle}>
             <Download className="w-4 h-4" /> Send Quote Link
           </Button>
