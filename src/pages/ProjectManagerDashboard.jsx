@@ -53,14 +53,14 @@ export default function ProjectManagerDashboard() {
         </div>
       ) : (
         <div className="space-y-6">
+          <PMCharts quotes={quotes} quoteReports={quoteReports} />
+          <MaterialRequestsPanel quotes={quotes} />
           <ProjectManagerView
             quotes={quotes}
             quoteReports={quoteReports}
             materialLineItems={materialLineItems}
             roughMaterialLists={roughMaterialLists}
           />
-          <MaterialRequestsPanel quotes={quotes} />
-          <PMCharts quotes={quotes} quoteReports={quoteReports} />
         </div>
       )}
     </div>
