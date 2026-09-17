@@ -264,7 +264,11 @@ export default function MaterialOrderCreate() {
     setSaving(true);
     try {
       const totalAmount = materials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
-      const poData = { ...po, total_amount: totalAmount };
+      // Stamp the selected vendor on the PO itself (not just the line items) so
+      // the "Vendor (existing)" dropdown in edit retains it and the printed PO
+      // reflects it. Without this the PO saves with no vendor_name.
+      const vendorFields = selectedVendor ? { vendor_name: selectedVendor.name, vendor_email: selectedVendor.email || '' } : {};
+      const poData = { ...po, ...vendorFields, total_amount: totalAmount };
       const poId = await createMutation.mutateAsync(poData);
 
       const vendorStamp = selectedVendor ? { vendor_id: selectedVendor.id, vendor_name: selectedVendor.name } : {};

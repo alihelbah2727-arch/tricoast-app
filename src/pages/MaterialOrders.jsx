@@ -665,14 +665,15 @@ function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, s
   }, [poMaterials, vendorMap, po.vendor_name]);
   const standalonePOHtml = useMemo(() => {
     if (!buildPOHtml || !poMaterials.length) return '';
+    const vendor = po.vendor_name ? (vendorMap[po.vendor_name] || { name: po.vendor_name, email: po.vendor_email || null, phone: null, contact_person: null, address: null }) : null;
     return buildPOHtml(
       { quote_number: po.order_number, customer_name: po.customer_name, customer_address: po.customer_address, quote_date: po.order_date, store_number: po.target_store_number },
       poMaterials,
       null,
-      null,
+      vendor,
       po.brand || 'TriCoast'
     );
-  }, [po, poMaterials, buildPOHtml]);
+  }, [po, poMaterials, buildPOHtml, vendorMap]);
   const commentCount = po.comments?.length || 0;
   const queryClient = useQueryClient();
   const [selectedMaterialIds, setSelectedMaterialIds] = useState(new Set());
@@ -925,8 +926,13 @@ export default function MaterialOrders() {
 
   // Resolves the vendor to show on a standalone PO: an explicit dialog selection wins,
   // otherwise derive it from the material line items' stamped vendor info.
-  const resolveStandaloneVendor = (poMats, selectedVendor) => {
+  const resolveStandaloneVendor = (po, poMats, selectedVendor) => {
     if (selectedVendor) return selectedVendor;
+    // Prefer the vendor saved on the PO record (set in MaterialOrderEdit) so a
+    // vendor change there is reflected on the printed/sent PO immediately.
+    if (po?.vendor_name) {
+      return vendorMap[po.vendor_name] || { name: po.vendor_name, email: po?.vendor_email || null, phone: null, contact_person: null, address: null };
+    }
     const withVendor = (poMats || []).find(m => m.vendor_id || m.vendor_name);
     if (!withVendor) return null;
     return vendorMap[withVendor.vendor_id] || vendorMap[withVendor.vendor_name] || (withVendor.vendor_name ? { name: withVendor.vendor_name, phone: null, email: null, contact_person: null } : null);
@@ -1152,7 +1158,7 @@ export default function MaterialOrders() {
     setSendingEmail(po.id);
     try {
       const poMaterials = standalonePOLineItems.filter(m => m.material_order_id === po.id);
-      const effectiveVendor = resolveStandaloneVendor(poMaterials, selectedVendor);
+      const effectiveVendor = resolveStandaloneVendor(po, poMaterials, selectedVendor);
       const storeLabel = selectedStore ? ` — Store #${selectedStore.store_number} ${selectedStore.store_name}` : '';
       const messageBlock = message ? `<p style="background:#f8f9fa;border-left:3px solid #F26522;padding:10px 14px;margin:16px 0;font-style:italic;color:#444">${message}</p>` : '';
       const storeBlock = selectedStore ? `<p><strong>Store:</strong> #${selectedStore.store_number} — ${selectedStore.store_name}${selectedStore.district ? ` (${selectedStore.district})` : ''}</p>` : '';
@@ -1701,7 +1707,7 @@ export default function MaterialOrders() {
             { quote_number: sendDialogPO.order_number, customer_name: sendDialogPO.customer_name, customer_address: customerAddress != null ? customerAddress : sendDialogPO.customer_address, order_date: sendDialogPO.order_date, store_number: effectiveStoreNumber },
             poMats,
             selectedStore,
-            resolveStandaloneVendor(poMats, selectedVendor),
+            resolveStandaloneVendor(sendDialogPO, poMats, selectedVendor),
             sendDialogPO.brand || 'TriCoast'
           );
         }}
