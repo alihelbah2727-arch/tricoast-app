@@ -35,7 +35,7 @@ import { useNavigationGuard } from '@/lib/NavigationGuardContext';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
 import { useAutoSave } from '@/lib/useAutoSave';
 import { formatDateISO } from '@/lib/dateUtils';
-import { hasDrawingOrPhoto as hasDrawingOrPhotoAttachment } from '@/lib/attachmentUtils';
+import { hasDrawingOrPhoto as hasDrawingOrPhotoAttachment, documentationIncompleteReason } from '@/lib/attachmentUtils';
 import QuoteActivityLog from '@/components/quote/QuoteActivityLog';
 import QuoteActivityPanel from '@/components/quote/QuoteActivityPanel';
 import QuoteComments from '@/components/quote/QuoteComments';
@@ -426,10 +426,11 @@ export default function QuoteBuilder() {
         setQuote_raw(prev => ({ ...prev, status: 'Sold' }));
       }
 
-      const hasDrawingOrPhoto = hasDrawingOrPhotoAttachment(existingAttachments);
       const soldStatus = ['Sold', 'Sold Paid in Full'].includes(quoteForSave.status);
-      const newDocStatus = !soldStatus ? 'pending' : (hasDrawingOrPhoto ? 'complete' : 'flagged');
+      const docReasons = documentationIncompleteReason(existingAttachments, materialItems);
+      const newDocStatus = !soldStatus ? 'pending' : (docReasons.length === 0 ? 'complete' : 'flagged');
       const prevDocStatus = quoteForSave.documentation_status;
+      const docNotes = docReasons.length ? `Documentation incomplete: ${docReasons.join('; ')}.` : '';
 
       const quoteData = {
         ...quoteForSave,
@@ -444,6 +445,7 @@ export default function QuoteBuilder() {
         commission_slab: commission.slab,
         commission_amount: commission.amount,
         documentation_status: newDocStatus,
+        documentation_notes: docNotes || quoteForSave.documentation_notes || '',
       };
 
       delete quoteData.id;
@@ -547,7 +549,7 @@ export default function QuoteBuilder() {
         base44.functions.invoke('notifyDocumentationFlagged', {
           quote_id: quoteId,
           documentation_status: 'flagged',
-          documentation_notes: quote.documentation_notes || '',
+          documentation_notes: docNotes || quote.documentation_notes || '',
         }).catch(() => {});
       }
 
@@ -921,36 +923,38 @@ export default function QuoteBuilder() {
     enabled: !!user?.email,
   });
 
-  // Documentation completeness check — only based on Drawing/Photo attachment
+  // Documentation completeness check — Drawing/Photo attachment AND no
+  // finished material line item missing a SKU.
   const docsIncomplete = useMemo(() => {
-    return !hasDrawingOrPhotoAttachment(existingAttachments);
-  }, [existingAttachments]);
+    return documentationIncompleteReason(existingAttachments, materialItems).length > 0;
+  }, [existingAttachments, materialItems]);
 
   const commissionBlocked = docsIncomplete && !quote.commission_override_by_finance;
 
-  // Auto-sync documentation_status when attachments change — so a Sold quote that was
-  // flagged (no Drawing/Photo) flips to 'complete' the moment a photo is uploaded,
-  // without requiring a manual re-save of the quote.
+  // Auto-sync documentation_status when attachments or material SKUs change —
+  // so a Sold quote flagged (no Drawing/Photo or a material missing SKU) flips
+  // to 'complete' the moment the gap is filled, without a manual re-save.
   useEffect(() => {
     if (isNew || !id) return;
     const soldStatus = ['Sold', 'Sold Paid in Full'].includes(quote.status);
     if (!soldStatus) return;
-    const hasDrawingOrPhoto = hasDrawingOrPhotoAttachment(existingAttachments);
-        const correctStatus = hasDrawingOrPhoto ? 'complete' : 'flagged';
+    const reasons = documentationIncompleteReason(existingAttachments, materialItems);
+    const correctStatus = reasons.length === 0 ? 'complete' : 'flagged';
     if (quote.documentation_status === correctStatus) return;
     const prevStatus = quote.documentation_status;
-    setQuote_raw(p => ({ ...p, documentation_status: correctStatus }));
-    base44.entities.Quote.update(id, { documentation_status: correctStatus }).catch(() => {});
+    const docNotes = reasons.length ? `Documentation incomplete: ${reasons.join('; ')}.` : '';
+    setQuote_raw(p => ({ ...p, documentation_status: correctStatus, documentation_notes: docNotes || p.documentation_notes || '' }));
+    base44.entities.Quote.update(id, { documentation_status: correctStatus, documentation_notes: docNotes || null }).catch(() => {});
     queryClient.invalidateQueries({ queryKey: ['quote', id] });
     if (correctStatus === 'flagged' && prevStatus !== 'flagged') {
       base44.functions.invoke('notifyDocumentationFlagged', {
         quote_id: id,
         documentation_status: 'flagged',
-        documentation_notes: quote.documentation_notes || '',
+        documentation_notes: docNotes || quote.documentation_notes || '',
       }).catch(() => {});
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [existingAttachments, quote.status, id, isNew]);
+  }, [existingAttachments, materialItems, quote.status, id, isNew]);
 
   // Update commission calculation after commissionSlabs and docsIncomplete are ready
   useEffect(() => {

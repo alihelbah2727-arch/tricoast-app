@@ -16,3 +16,23 @@ export function isDrawingOrPhoto(a) {
 export function hasDrawingOrPhoto(attachments = []) {
   return Array.isArray(attachments) && attachments.some(isDrawingOrPhoto);
 }
+
+// A finished material line item is considered to have a SKU when it has a
+// material name AND a non-empty sku string. Empty placeholder rows (no
+// material name) are ignored so they don't spuriously flag the quote.
+export function missingMaterialSku(materialItems = []) {
+  if (!Array.isArray(materialItems)) return false;
+  const named = materialItems.filter(m => m && m.material && String(m.material).trim() !== '');
+  if (named.length === 0) return false;
+  return named.some(m => !(m.sku && String(m.sku).trim() !== ''));
+}
+
+// Returns the list of reasons a Sold quote's documentation is incomplete
+// (missing Drawing/Photo and/or a finished material line item missing a SKU).
+// Empty array => documentation complete.
+export function documentationIncompleteReason(attachments = [], materialItems = []) {
+  const reasons = [];
+  if (!hasDrawingOrPhoto(attachments)) reasons.push('missing Drawing/Photo attachment');
+  if (missingMaterialSku(materialItems)) reasons.push('material line item missing SKU');
+  return reasons;
+}
