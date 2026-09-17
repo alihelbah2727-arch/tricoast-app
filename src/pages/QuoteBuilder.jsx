@@ -927,6 +927,30 @@ export default function QuoteBuilder() {
 
   const commissionBlocked = docsIncomplete && !quote.commission_override_by_finance;
 
+  // Auto-sync documentation_status when attachments change — so a Sold quote that was
+  // flagged (no Drawing/Photo) flips to 'complete' the moment a photo is uploaded,
+  // without requiring a manual re-save of the quote.
+  useEffect(() => {
+    if (isNew || !id) return;
+    const soldStatus = ['Sold', 'Sold Paid in Full'].includes(quote.status);
+    if (!soldStatus) return;
+    const hasDrawingOrPhoto = existingAttachments.some(a => a.attachment_type === 'Drawing' || a.attachment_type === 'Photo');
+    const correctStatus = hasDrawingOrPhoto ? 'complete' : 'flagged';
+    if (quote.documentation_status === correctStatus) return;
+    const prevStatus = quote.documentation_status;
+    setQuote_raw(p => ({ ...p, documentation_status: correctStatus }));
+    base44.entities.Quote.update(id, { documentation_status: correctStatus }).catch(() => {});
+    queryClient.invalidateQueries({ queryKey: ['quote', id] });
+    if (correctStatus === 'flagged' && prevStatus !== 'flagged') {
+      base44.functions.invoke('notifyDocumentationFlagged', {
+        quote_id: id,
+        documentation_status: 'flagged',
+        documentation_notes: quote.documentation_notes || '',
+      }).catch(() => {});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [existingAttachments, quote.status, id, isNew]);
+
   // Update commission calculation after commissionSlabs and docsIncomplete are ready
   useEffect(() => {
     if (commissionSlabs.length > 0) {
