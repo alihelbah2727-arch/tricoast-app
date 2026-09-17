@@ -367,9 +367,23 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
             <div className="bg-muted/30 rounded-lg p-3 space-y-2 border border-border/50">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-semibold text-foreground">Attach Photos &amp; Files</p>
-                {selectedAttachmentIds.size > 0 && (
-                  <span className="text-xs text-primary font-medium">{selectedAttachmentIds.size} selected</span>
-                )}
+                <div className="flex items-center gap-3">
+                  {selectedAttachmentIds.size > 0 && (
+                    <span className="text-xs text-primary font-medium">{selectedAttachmentIds.size} selected</span>
+                  )}
+                  {photoAttachments.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedAttachmentIds(prev => {
+                        if (prev.size === photoAttachments.length) return new Set();
+                        return new Set(photoAttachments.map(a => a.id));
+                      })}
+                      className="text-xs text-primary hover:underline font-medium"
+                    >
+                      {selectedAttachmentIds.size === photoAttachments.length ? 'Clear all' : 'Select all'}
+                    </button>
+                  )}
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {photoAttachments.map(att => {

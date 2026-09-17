@@ -54,20 +54,16 @@ Deno.serve(async (req) => {
       content: scopePdfBase64,
     });
 
-    // Optional photo/drawing attachments
+    // Optional photo/drawing attachments — use Resend's URL `path` so the file
+    // is fetched directly by Resend. The previous fetch + base64 approach
+    // inflated each file ~33%, pushing attachments past Resend's per-file limit
+    // and causing the entire send to fail whenever any photo was selected.
     for (const photo of photoAttachments) {
-      try {
-        const res = await fetch(photo.url);
-        if (res.ok) {
-          const buffer = await res.arrayBuffer();
-          attachments.push({
-            filename: photo.name || 'attachment',
-            content: toBase64(new Uint8Array(buffer)),
-          });
-        }
-      } catch (e) {
-        console.error('Failed to attach photo:', e.message);
-      }
+      if (!photo.url) continue;
+      attachments.push({
+        filename: photo.name || 'attachment',
+        path: photo.url,
+      });
     }
 
     // Optional quote PDF attachment
