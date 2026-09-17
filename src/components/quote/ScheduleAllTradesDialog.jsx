@@ -665,11 +665,10 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
             <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3">
               <div className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
                 <UserCheck className="w-4 h-4 text-muted-foreground" />
-                Date, Contractor & Duration per Trade
+                Date, Subcontractor & Duration per Trade
               </div>
               {selectedTrades.map(trade => {
                 const c = TRADE_COLORS[trade] || { bg: 'bg-slate-50', text: 'text-slate-700', border: 'border-slate-200' };
-                const tradeContractors = contractors.filter(con => (con.trade === trade || con.trade === 'Multiple') && con.is_active);
                 const tradeDate = tradeDates[trade] || '';
                 const tradeBlocked = getBlockedReason(tradeDate);
                 return (
@@ -703,15 +702,15 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                       onValueChange={(val) => handleContractorChange(trade, val === 'none' ? null : val)}
                     >
                       <SelectTrigger className="h-8 text-xs">
-                        <SelectValue placeholder="Contractor (optional)" />
+                        <SelectValue placeholder="Subcontractor (optional)" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="none">— No contractor —</SelectItem>
-                        {tradeContractors.map(con => (
+                        <SelectItem value="none">— No subcontractor —</SelectItem>
+                        {contractors.map(con => (
                           <SelectItem key={con.name} value={con.name}>{con.name}</SelectItem>
                         ))}
-                        {tradeContractors.length === 0 && (
-                          <SelectItem disabled value="unavailable">No contractors available</SelectItem>
+                        {contractors.length === 0 && (
+                          <SelectItem disabled value="unavailable">No subcontractors available</SelectItem>
                         )}
                       </SelectContent>
                     </Select>
