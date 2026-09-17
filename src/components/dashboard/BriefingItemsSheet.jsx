@@ -18,7 +18,7 @@ export default function BriefingItemsSheet({ open, onClose, title, items = [], t
   const navigate = useNavigate();
 
   function handleItemClick(item) {
-    if (type === 'quote' || type === 'pendingQuotes' || type === 'newQuotes' || type === 'soldThisWeek' || type === 'pendingApproval' || type === 'upcomingDates') {
+    if (type === 'quote' || type === 'pendingQuotes' || type === 'newQuotes' || type === 'soldThisWeek' || type === 'pendingApproval' || type === 'flaggedQuotes' || type === 'upcomingDates') {
       navigate(`/quote/${item.id}`);
       onClose();
     } else if (type === 'lead' || type === 'newLeadsToday' || type === 'siteVisitsToday' || type === 'staleLeads' || type === 'inProgressLeads') {
@@ -87,6 +87,9 @@ export default function BriefingItemsSheet({ open, onClose, title, items = [], t
                       )}
                       {item.renovation_type && <span className="text-xs text-muted-foreground">{item.renovation_type}</span>}
                       {item.region && <span className="text-xs text-muted-foreground">{item.region}</span>}
+                      {type === 'flaggedQuotes' && item.documentation_notes && (
+                        <span className="text-xs text-red-600 font-medium">⚠ {item.documentation_notes}</span>
+                      )}
                       {(item.status === 'Sold' || item.status === 'Sold Paid in Full') && (item.quote_date || item.created_date) && (
                         <span className="text-xs text-emerald-600">Sold: {fmtDate(item.quote_date || item.created_date)}</span>
                       )}
