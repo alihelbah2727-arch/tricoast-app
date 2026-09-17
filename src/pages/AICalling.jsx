@@ -416,7 +416,7 @@ export default function AICalling() {
                   <th className="px-2.5 py-3 w-[34px]">
                     <Checkbox checked={allSelected} onCheckedChange={(v) => toggleAll(!!v)} aria-label="Select all" />
                   </th>
-                  {['Lead', 'Phone', 'Store', 'Type', 'Consultant', 'Priority', 'Scheduled', 'Attempts', 'Status', 'Last Outcome', 'Duration', 'Actions'].map((h) => (
+                  {['Lead', 'Phone', 'Store', 'Type', 'Consultant', 'Priority', 'Scheduled', 'Attempts', 'Status', 'Last Outcome', 'Summary', 'Duration', 'Actions'].map((h) => (
                     <th key={h} className="px-2.5 py-3 font-bold">{h}</th>
                   ))}
                 </tr>
@@ -441,6 +441,9 @@ export default function AICalling() {
                       <span className={`inline-flex px-[7px] py-1 rounded-full text-[10px] font-bold ${STATUS_BADGE[q.status] || 'bg-[#eef0ff] text-[#4f48a9]'}`}>{q.status}</span>
                     </td>
                     <td className="px-2.5 py-3 text-[11px] text-[#7c86a2] whitespace-nowrap">{q.last_outcome || '—'}</td>
+                    <td className="px-2.5 py-3 text-[11px] text-[#5c6688] max-w-[260px]" title={q.last_summary || ''}>
+                      <span className="block truncate">{q.last_summary || '—'}</span>
+                    </td>
                     <td className="px-2.5 py-3 text-[11px] text-[#7c86a2] whitespace-nowrap tabular-nums">{fmtDuration(q.last_duration_seconds)}</td>
                     <td className="px-2.5 py-3">
                       <div className="flex gap-1">
@@ -456,7 +459,7 @@ export default function AICalling() {
                   </tr>
                 ))}
                 {!isLoading && (dashboard.queue || []).length === 0 && (
-                  <tr><td colSpan={13} className="px-2.5 py-8 text-center text-[#7c86a2]">No calls in queue</td></tr>
+                  <tr><td colSpan={14} className="px-2.5 py-8 text-center text-[#7c86a2]">No calls in queue</td></tr>
                 )}
               </tbody>
             </table>
