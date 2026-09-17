@@ -241,6 +241,10 @@ export default function MaterialOrderEdit() {
       queryClient.invalidateQueries({ queryKey: ['materialOrder', id] });
       queryClient.invalidateQueries({ queryKey: ['allMaterials'] });
       queryClient.invalidateQueries({ queryKey: ['poMaterials', id] });
+      // Standalone POs feed their own list view (totals + generated PO HTML) from a
+      // separate query key — invalidate it so edits here surface there without a
+      // manual refresh.
+      queryClient.invalidateQueries({ queryKey: ['standalonePOLineItems'] });
       toast({ title: 'Changes saved', description: 'Purchase order updated successfully.', variant: 'default' });
       setSavedBanner(true);
       setTimeout(() => setSavedBanner(false), 4000);
