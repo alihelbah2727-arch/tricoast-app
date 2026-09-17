@@ -176,10 +176,19 @@ export function buildVapiCallPayload(opts: {
 }): any {
   const { lead, consultant, assistantId, phoneNumberId, customerVars } = opts;
   const { first, last } = splitName(lead.customer_name);
-  // Opening line stays generic; the lead's notes are passed through the
-  // `notes` / `customer_notes` variables for the assistant to surface during
-  // the conversation, not announced at the start.
-  const firstMessage = `Hi ${first || "there"}, this is Alex, the virtual assistant with TriCoast Renovations. Am I speaking with ${lead.customer_name || "the homeowner"}?`;
+  // Service the lead actually expressed interest in (prefer the customer-facing
+  // Service Name / project_type over the internal renovation_type category).
+  const serviceLabel = lead.project_type || lead.renovation_type || "";
+  // Credible reason for the call: Home Depot leads name the referral source;
+  // private leads keep it generic so we never expose the wrong origin.
+  const inquiryReason = lead.is_private
+    ? "your recent renovation inquiry"
+    : "the renovation inquiry you submitted through Home Depot";
+  // Opening greeting: warm confirm + credible context + soft consent question.
+  // "virtual assistant" is intentionally omitted — naming the assistant as a bot
+  // in the opener measurably raises hang-ups; the system prompt already frames
+  // Alex's persona for the rest of the call.
+  const firstMessage = `Hi ${first || "there"}, this is Alex with TriCoast Renovations${serviceLabel ? `, following up about your ${serviceLabel} project` : ""}. I'm calling about ${inquiryReason}. Is now a good time to talk for just a couple of minutes?`;
   // Embed the webhook server URL + secret on every call so Vapi posts
   // end-of-call events back to our webhook regardless of dashboard defaults.
   // Without this, calls stay "ringing" forever because no completion event
