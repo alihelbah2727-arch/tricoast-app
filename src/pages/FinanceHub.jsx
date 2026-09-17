@@ -289,7 +289,6 @@ function PaymentsTab({ overdueCount }) {
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <QuickActionCard card={QUICK_ACTIONS[0]} badge={overdueCount > 0 ? `${overdueCount} overdue` : null} />
-        <QuickActionCard card={QUICK_ACTIONS[3]} />
         <QuickActionCard card={QUICK_ACTIONS[4]} />
       </div>
     </div>
