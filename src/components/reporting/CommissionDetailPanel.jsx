@@ -436,6 +436,21 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                                         {formatCurrency(m.commissionShare)}
                                       </span>
                                     )}
+                                    {m.commissionShare > 0 && (
+                                      m.commissionPaid >= m.commissionShare ? (
+                                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-semibold border border-emerald-200">
+                                          <CheckCircle2 className="w-2.5 h-2.5" /> Paid
+                                        </span>
+                                      ) : m.commissionPaid > 0 ? (
+                                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-semibold border border-blue-200">
+                                          Partial
+                                        </span>
+                                      ) : (
+                                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-semibold border border-slate-200">
+                                          Unpaid
+                                        </span>
+                                      )
+                                    )}
                                     <CommissionPaidChip
                                       amount={m.commissionPaid}
                                       saving={savingPayoutKey === `${q.id}|${m.commissionPaidKey}`}
