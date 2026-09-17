@@ -151,7 +151,10 @@ export default function ConsultantInvoicesPanel() {
           report: r,
           quote,
           num,
-          amount: commissionPaid,
+          // The row shows the commission owed for this billed milestone (the
+          // invoice value), not the amount paid out — which is 0 until finance
+          // marks it paid and would otherwise make every unpaid invoice read $0.
+          amount: expectedShare,
           billedDate,
           invoiceUrl,
           isPaid,
