@@ -136,21 +136,30 @@ export default function ConsultantInvoicesPanel() {
       const quote = quoteMap[r.quote_id];
       // Only show invoices for sold quotes
       if (!quote) return;
+      const commissionTotal = quote.commission_amount || 0;
+      const payments = [r.payment_1_amount || 0, r.payment_2_amount || 0, r.payment_3_amount || 0];
+      const paymentTotal = payments.reduce((s, p) => s + p, 0);
       [1, 2, 3].forEach(num => {
         const billed = r[`commission_billed_${num}`];
         if (!billed) return;
         const invoiceUrl = r[`commission_invoice_url_${num}`] || '';
-        const amount = r[`commission_paid_${num}`] || 0;
+        const paidAmount = r[`commission_paid_${num}`] || 0;
         const billedDate = r[`commission_billed_${num}_date`];
+        // Commission share owed for this milestone (proportional to payment split)
+        const payAmount = payments[num - 1] || 0;
+        const share = paymentTotal > 0 && payAmount > 0
+          ? Math.round((payAmount / paymentTotal) * commissionTotal * 100) / 100
+          : num === 1 && paymentTotal === 0 ? commissionTotal : 0;
         rows.push({
           id: `${r.id}:${num}`,
           report: r,
           quote,
           num,
-          amount,
+          amount: share,
+          paidAmount,
           billedDate,
           invoiceUrl,
-          consultantPaid: quote.consultant_paid,
+          consultantPaid: paidAmount > 0,
         });
       });
     });
@@ -197,13 +206,11 @@ export default function ConsultantInvoicesPanel() {
   const handleMarkPaid = async (invoice) => {
     setPayingId(invoice.id);
     try {
-      await base44.entities.Quote.update(invoice.quote.id, {
-        consultant_paid: true,
-        consultant_paid_date: new Date().toISOString().slice(0, 10),
-        consultant_paid_by: 'finance',
-      });
+      const field = `commission_paid_${invoice.num}`;
+      const cleaned = Math.round((invoice.amount || 0) * 100) / 100;
+      await base44.entities.QuoteReport.update(invoice.report.id, { [field]: cleaned });
       toast({ title: 'Marked as paid', description: `${invoice.quote.customer_name} — ${PAYMENT_LABELS[invoice.num]}` });
-      qc.invalidateQueries({ queryKey: ['finance-consultant-invoices-quotes'] });
+      qc.invalidateQueries({ queryKey: ['finance-consultant-invoices-reports'] });
     } catch (err) {
       toast({ variant: 'destructive', title: 'Failed to mark paid', description: err.message });
     } finally {
