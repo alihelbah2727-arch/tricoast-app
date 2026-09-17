@@ -41,6 +41,7 @@ export default function PublicQuoteView() {
   const [sourceQuotes, setSourceQuotes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [dependentServiceNumbers, setDependentServiceNumbers] = useState(new Set());
 
   const callFn = async (name, body) => {
     const res = await base44.functions.invoke(name, body);
@@ -96,6 +97,16 @@ export default function PublicQuoteView() {
     load();
   }, [id]);
 
+  // Fetch active ServiceDependency rules so dependent (child) line items can be
+  // hidden from the public scope of work — mirrors the QuotePreview filter.
+  useEffect(() => {
+    base44.entities.ServiceDependency.list(null, 5000).then(rows => {
+      const set = new Set();
+      (rows || []).forEach(d => { if (d.is_active !== false && d.service_number) set.add(String(d.service_number)); });
+      setDependentServiceNumbers(set);
+    }).catch(() => {});
+  }, []);
+
   if (loading) return (
     <div className="min-h-screen flex items-center justify-center">
       <Loader2 className="w-8 h-8 animate-spin text-gray-400" />
@@ -117,7 +128,7 @@ export default function PublicQuoteView() {
     </div>
   );
 
-  const validServices = services.filter(s => s.line_item_name && !s.is_optional);
+  const validServices = services.filter(s => s.line_item_name && !s.is_optional && !dependentServiceNumbers.has(String(s.service_number || '')));
   const validMaterials = materials.filter(m => m.material);
   const isMerged = (quote.merged_from_quote_ids || []).length > 0;
   const grouped = {};

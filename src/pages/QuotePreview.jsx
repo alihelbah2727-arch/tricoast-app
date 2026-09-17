@@ -342,7 +342,6 @@ export default function QuotePreview() {
   // (child) that should be hidden from the scope preview. Resolves the service_number
   // directly, falling back to the line-item-name → service-number map.
   const isDependentService = (s) => {
-    if (quote?.renovation_type !== 'Full Kitchen Renovation') return false;
     const sNum = s.service_number || lineItemNameToServiceNumber[s.line_item_name];
     if (!sNum) return false;
     return dependentServiceNumbers.has(String(sNum));
@@ -424,6 +423,7 @@ export default function QuotePreview() {
       .filter(s => {
         if (!s.line_item_name || s.line_item_name === 'Plumbing Minimum Labour Fee' || s.is_optional) return false;
         if (!s.category && !s.service_type && !s.is_custom) return false;
+        if (isDependentService(s)) return false;
         return true;
         })
         .sort((a, b) => {
@@ -726,6 +726,7 @@ export default function QuotePreview() {
     .filter(s => {
       if (!s.line_item_name || s.line_item_name === 'Plumbing Minimum Labour Fee' || s.is_optional) return false;
       if (!s.category && !s.service_type && !s.is_custom) return false;
+      if (isDependentService(s)) return false;
       return true;
       })
       .sort((a, b) => {
