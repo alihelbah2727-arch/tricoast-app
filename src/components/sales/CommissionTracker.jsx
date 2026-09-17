@@ -217,40 +217,40 @@ export default function CommissionTracker() {
     }
   };
 
-  const handleDownloadOne = (q, report, num) => {
-    const item = buildItem(q, report, num);
-    downloadItems([item], 'Commission item');
-  };
-
-  // Consultant uploads their own invoice file for a verified commission payment.
-  // Uploads the file via the public-file integration, then submits it to Finance
-  // through the sendConsultantUploadedInvoice backend function.
+  // Consultant uploads their own invoice file for verified commission payments.
+  // One file is uploaded and submitted to Finance for every selected (or all billable)
+  // item through the sendConsultantUploadedInvoice backend function.
   const handleUploadInvoice = async (file) => {
     const pending = pendingUploadRef.current;
     if (!pending || !file) return;
-    const key = `${pending.reportId}:${pending.num}`;
-    setUploadingKey(key);
+    setUploadingKey('bulk');
     try {
-      const allowed = ['application/pdf', 'image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
       if (file.size > 10 * 1024 * 1024) {
         toast({ variant: 'destructive', title: 'File too large', description: 'Maximum 10 MB.' });
         return;
       }
       const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
-      const res = await base44.functions.invoke('sendConsultantUploadedInvoice', {
-        report_id: pending.reportId,
-        payment_num: pending.num,
-        invoice_file_url: file_url,
-      });
-      if (res?.billing_closed) {
-        toast({ variant: 'destructive', title: 'Billing window closed', description: res.reason || 'You can only bill during the open pay-week window.' });
-        return;
+      let closed = false;
+      let count = 0;
+      for (const item of pending.items) {
+        const res = await base44.functions.invoke('sendConsultantUploadedInvoice', {
+          report_id: item.reportId,
+          payment_num: item.paymentNum,
+          invoice_file_url: file_url,
+        });
+        if (res?.billing_closed) { closed = true; break; }
+        count++;
       }
-      toast({
-        title: 'Invoice uploaded & sent',
-        description: `Your invoice for ${pending.paymentLabel} was submitted to Finance${res?.already_billed ? ' (already billed)' : ''}.`,
-      });
-      qc.invalidateQueries({ queryKey: ['my-commission-reports'] });
+      if (closed) {
+        toast({ variant: 'destructive', title: 'Billing window closed', description: 'You can only bill during the open pay-week window.' });
+      } else {
+        toast({
+          title: 'Invoice uploaded & sent',
+          description: `${count} commission item(s) submitted to Finance.`,
+        });
+        qc.invalidateQueries({ queryKey: ['my-commission-reports'] });
+        clearAll();
+      }
     } catch (e) {
       toast({ variant: 'destructive', title: 'Upload failed', description: e?.message || 'Could not submit your invoice.' });
     } finally {
@@ -259,15 +259,17 @@ export default function CommissionTracker() {
     }
   };
 
-  const openFilePicker = (quote, report, num) => {
-    pendingUploadRef.current = {
-      reportId: report.id,
-      quote,
-      num,
-      paymentLabel: PAYMENTS.find(p => p.num === num)?.label || `P${num}`,
-    };
+  const openBulkUpload = () => {
+    const items = selectedItems.length > 0 ? selectedItems : billableItems;
+    if (items.length === 0) {
+      toast({ title: 'Nothing to upload', description: 'No verified, unbilled commissions yet.' });
+      return;
+    }
+    pendingUploadRef.current = { items };
     fileInputRef.current?.click();
   };
+
+  const isBulkUploading = uploadingKey === 'bulk';
 
   const handleSaveGst = async () => {
     setSavingGst(true);
@@ -395,15 +397,27 @@ export default function CommissionTracker() {
                 </span>
                 <span className="text-muted-foreground">· Total {formatCurrency(selectedItems.length > 0 ? selectedTotal : billableItems.reduce((s, i) => s + i.commission, 0))}</span>
               </div>
-              <Button
-                size="sm"
-                className="gap-1.5"
-                disabled={downloading}
-                onClick={handleDownloadReport}
-              >
-                {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-                Download Billable Report
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="gap-1.5"
+                  disabled={isBulkUploading || downloading}
+                  onClick={openBulkUpload}
+                >
+                  {isBulkUploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                  Upload Invoice
+                </Button>
+                <Button
+                  size="sm"
+                  className="gap-1.5"
+                  disabled={downloading || isBulkUploading}
+                  onClick={handleDownloadReport}
+                >
+                  {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                  Download Billable Report
+                </Button>
+              </div>
             </div>
           )}
 
@@ -413,9 +427,6 @@ export default function CommissionTracker() {
                 key={q.id}
                 quote={q}
                 report={q.report}
-                onDownload={(report, num) => handleDownloadOne(q, report, num)}
-                onUploadInvoice={(report, num) => openFilePicker(q, report, num)}
-                uploadingKey={uploadingKey}
                 onOpen={() => navigate(`/quote/${q.id}`)}
                 selected={selected}
                 onToggleSelect={toggleSelect}
@@ -434,7 +445,7 @@ export default function CommissionTracker() {
   );
 }
 
-function JobBillingCard({ quote, report, onDownload, onUploadInvoice, uploadingKey, onOpen, selected, onToggleSelect }) {
+function JobBillingCard({ quote, report, onOpen, selected, onToggleSelect }) {
   const totalBilled = PAYMENTS.reduce((s, p) => {
     return s + (report?.[`commission_billed_${p.num}`] ? (report?.[`commission_paid_${p.num}`] || 0) : 0);
   }, 0);
@@ -478,7 +489,6 @@ function JobBillingCard({ quote, report, onDownload, onUploadInvoice, uploadingK
           const itemKey = report ? `${report.id}:${p.num}` : '';
           const isSelectable = verified && !billed && report;
           const isSelected = selected?.has(itemKey);
-          const isUploading = uploadingKey === itemKey;
 
           return (
             <div key={p.num} className="flex items-center justify-between px-4 py-2.5 gap-3">
@@ -516,30 +526,10 @@ function JobBillingCard({ quote, report, onDownload, onUploadInvoice, uploadingK
                     Awaiting verification
                   </span>
                 ) : (
-                  <div className="flex items-center gap-1.5">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-8 text-xs gap-1.5"
-                      onClick={() => onUploadInvoice?.(report, p.num)}
-                      disabled={isUploading}
-                      title="Upload your own invoice for this commission payment"
-                    >
-                      {isUploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-                      Upload Invoice
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-8 text-xs gap-1.5 text-primary border-primary/40 hover:bg-primary/10"
-                      onClick={() => onDownload(report, p.num)}
-                      disabled={isUploading}
-                      title="Download this commission item"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      Download
-                    </Button>
-                  </div>
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    Ready to bill
+                  </span>
                 )}
               </div>
             </div>
