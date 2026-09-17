@@ -2,6 +2,31 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.48';
 import { verifyVapiWebhook, detectOptOut } from '../../shared/aiCalling.ts';
 
 /**
+ * Vapi's transcript can arrive as either a plain string ("assistant: hi\nuser: hello")
+ * or an array of message objects ({role, transcript, time}). Normalize to a single
+ * readable, line-broken string so the stored transcript_text always renders in the
+ * call details panel.
+ */
+function normalizeTranscript(t: any): string {
+  if (!t) return '';
+  if (typeof t === 'string') return t;
+  if (Array.isArray(t)) {
+    return t
+      .map((m: any) => {
+        if (!m) return '';
+        if (typeof m === 'string') return m;
+        const role = (m.role || m.speaker || '').toString();
+        const text = (m.transcript || m.text || m.content || '').toString();
+        return role ? `${role}: ${text}` : text;
+      })
+      .filter(Boolean)
+      .join('\n');
+  }
+  if (typeof t === 'object') return JSON.stringify(t);
+  return String(t);
+}
+
+/**
  * Receive Vapi call webhooks. Verifies the shared secret, processes events
  * idempotently (keyed on vapi_call_id + event type), and invokes
  * processLeadCallOutcome for end-of-summary events.
@@ -56,7 +81,7 @@ Deno.serve(async (req) => {
     const callObj = body.call || body.message?.call || body.data?.call || {};
     const vapiCallId = callObj.id || body.callId || body.call_id || '';
     const webhookEventId = body.id || body.message?.id || body.eventId || eventType + ':' + vapiCallId;
-    const transcript = callObj.transcript || body.transcript || '';
+    const transcript = normalizeTranscript(callObj.transcript || body.transcript || '');
     const recordingUrl = callObj.recordingUrl || body.recordingUrl || callObj.artifact?.recordingUrl || '';
     const summary = callObj.summary || body.summary || callObj.analysis?.summary || '';
     const structuredAnswers = callObj.structuredData || callObj.analysis?.structuredData || body.structuredData || {};
@@ -115,7 +140,8 @@ Deno.serve(async (req) => {
           });
           if (vr.ok) {
             const vc: any = await vr.json();
-            if (vc.transcript) updateFields.transcript_text = vc.transcript;
+            const normT = normalizeTranscript(vc.transcript);
+            if (normT) updateFields.transcript_text = normT;
             if (vc.analysis?.summary) updateFields.summary = vc.analysis.summary;
             if (vc.analysis?.structuredData && Object.keys(vc.analysis.structuredData).length) {
               updateFields.structured_answers = vc.analysis.structuredData;

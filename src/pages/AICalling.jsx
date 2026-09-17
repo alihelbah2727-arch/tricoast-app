@@ -585,8 +585,26 @@ function CallDetailsDrawer({ callLogId, onClose }) {
           )}
           {data.can_view_recording && log.transcript_text && (
             <div className="mt-[18px]">
-              <h4 className="m-0 mb-[7px] text-[11px] font-semibold">Transcript</h4>
-              <pre className="m-0 text-[#687394] text-[12px] leading-[1.55] bg-[#f0f1fa] rounded-[9px] p-[11px] whitespace-pre-wrap max-h-72 overflow-y-auto">{log.transcript_text}</pre>
+              <h4 className="m-0 mb-[7px] text-[11px] font-semibold">End-of-Call Transcript</h4>
+              <div className="max-h-80 overflow-y-auto rounded-[9px] bg-[#f0f1fa] p-[11px] space-y-1.5">
+                {log.transcript_text.split(/\n+/).map((line, idx) => {
+                  const m = line.match(/^\s*(assistant|user|bot|ai|caller|customer|alex|rep)[:\-]\s*(.*)$/i);
+                  const speaker = m ? m[1] : '';
+                  const text = m ? m[2] : line;
+                  if (!line.trim()) return null;
+                  const isUser = /^(user|caller|customer)$/i.test(speaker);
+                  return (
+                    <div key={idx} className="text-[12px] leading-[1.55]">
+                      {speaker && (
+                        <span className={`inline-block px-1.5 py-0.5 rounded-full text-[9px] font-bold mr-1.5 ${isUser ? 'bg-[#dbe1f0] text-[#4f5680]' : 'bg-[#ff765f]/15 text-[#d65340]'}`}>
+                          {isUser ? 'Customer' : 'AI'}
+                        </span>
+                      )}
+                      <span className="text-[#3a4566] whitespace-pre-wrap">{text || line}</span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
           {data.assignments?.length > 0 && (
