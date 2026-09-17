@@ -216,6 +216,10 @@ export function computeTradeCosts(services = [], scopeLineItems = [], condoCharg
 
   TRADE_SCOPES.forEach(trade => {
     const tradeItems = combined.filter(s => {
+      // Exclude items hidden from the subcontractor so the trade cost matches
+      // the printed/sent scope document (buildTradeScopeHtml) and the on-screen
+      // ScopePanel card total (getTradeTotal), which both apply the same filter.
+      if (s.is_hidden_from_subcontractor) return false;
       if (s.assigned_scopes?.length > 0) return s.assigned_scopes.includes(trade);
       if ((s.scope_labour_prices?.[trade] || 0) > 0) return true;
       const cat = s.service_type || s.category || '';
