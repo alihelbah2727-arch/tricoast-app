@@ -294,6 +294,56 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
   // Create set of restricted contractor names
   const restrictedNames = new Set(restrictedInstallers.map(i => i.name));
 
+  // Fetch the live Services catalog so scope documents pull plumbing /
+  // electrical / HVAC / labour descriptions from the catalog's current values
+  // rather than the stale copies stamped onto each ServiceLineItem when the
+  // quote was built. The per-trade `scope_description` override (edited by
+  // scheduling) still wins — this only replaces the fallback trade fields.
+  const { data: catalogServices = [] } = useQuery({
+    queryKey: ['services-catalog'],
+    queryFn: () => base44.entities.Services.list(null, 1000),
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const catalogByNumber = React.useMemo(() => {
+    const map = new Map();
+    catalogServices.forEach(s => {
+      const num = s.service_number ? String(s.service_number) : '';
+      if (!num) return;
+      if (!map.has(num)) map.set(num, []);
+      map.get(num).push(s);
+    });
+    return map;
+  }, [catalogServices]);
+
+  const findCatalogEntry = (serviceNumber, renovationType, region) => {
+    const num = serviceNumber ? String(serviceNumber) : '';
+    if (!num) return null;
+    const entries = catalogByNumber.get(num);
+    if (!entries || entries.length === 0) return null;
+    if (entries.length === 1) return entries[0];
+    return (
+      entries.find(e => e.renovation_type === renovationType && e.region === region) ||
+      entries.find(e => e.renovation_type === renovationType) ||
+      entries.find(e => e.region === region) ||
+      entries[0]
+    );
+  };
+
+  const enrichWithCatalog = (s) => {
+    if (!s || s._scopeOnly || s.is_custom || !s.service_number) return s;
+    const renoType = s.source_renovation_type || quote?.renovation_type;
+    const entry = findCatalogEntry(s.service_number, renoType, quote?.region);
+    if (!entry) return s;
+    return {
+      ...s,
+      plumbing_description: entry.plumbing_description ?? s.plumbing_description,
+      electrical_description: entry.electrical_description ?? s.electrical_description,
+      hvac_description: entry.hvac_description ?? s.hvac_description,
+      labour_description: entry.labour_description ?? s.labour_description,
+    };
+  };
+
   // attachments / scopeLineItems / scopeReviews now come pre-fetched from
   // the SlidePanelContent batched backend call (getScopePanelData) to avoid the
   // per-user rate-limit burst that left the trade cards showing 0 items. The
@@ -341,7 +391,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
         return !hasAnyPrice && !isOtherTrade;
       }
       return false;
-    });
+    }).map(enrichWithCatalog);
     const fromScope = scopeLineItems.filter(s => s.trade === trade).map(s => ({ ...s, _scopeOnly: true }));
     return [...fromServices, ...fromScope];
   };
