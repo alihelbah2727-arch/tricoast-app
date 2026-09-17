@@ -1,10 +1,15 @@
 import React, { useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
+import { useToast } from '@/components/ui/use-toast';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { ChevronDown, ChevronRight, Search, CheckCircle2, Clock, AlertCircle } from 'lucide-react';
+import CommissionPaidChip from '@/components/finance/CommissionPaidChip';
+import { ChevronDown, ChevronRight, Search, CheckCircle2, Clock, AlertCircle, Wallet, XCircle } from 'lucide-react';
 
 const MILESTONE_CONFIG = [
   { key: 1, label: '1st Payment', amountKey: 'payment_1_amount', dateKey: 'payment_1_date', verifiedKey: 'payment_1_verified', commissionPaidKey: 'commission_paid_1' },
@@ -38,6 +43,83 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
   const [filterDateFrom, setFilterDateFrom] = useState('');
   const [filterDateTo, setFilterDateTo] = useState('');
   const [expandedRep, setExpandedRep] = useState(null);
+
+  const qc = useQueryClient();
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [savingPayoutKey, setSavingPayoutKey] = useState(null);
+  const [savingPercentId, setSavingPercentId] = useState(null);
+  const [markingConsultantPaidId, setMarkingConsultantPaidId] = useState(null);
+  const [payoutPercent, setPayoutPercent] = useState({});
+
+  const invalidateReporting = () => {
+    qc.invalidateQueries({ queryKey: ['allReports'] });
+    qc.invalidateQueries({ queryKey: ['allQuotes'] });
+    qc.invalidateQueries({ queryKey: ['allSoldQuotesUnfiltered'] });
+  };
+
+  const handleUpdateCommissionPaid = async (quote, field, value) => {
+    const key = `${quote.id}|${field}`;
+    setSavingPayoutKey(key);
+    try {
+      const cleaned = Math.round((value || 0) * 100) / 100;
+      if (!quote.reportId) {
+        await base44.entities.QuoteReport.create({ quote_id: quote.id, [field]: cleaned });
+      } else {
+        await base44.entities.QuoteReport.update(quote.reportId, { [field]: cleaned });
+      }
+      invalidateReporting();
+      toast({ title: 'Consultant payout saved' });
+    } catch (e) {
+      toast({ variant: 'destructive', title: 'Failed to save payout', description: e?.message || 'Unknown error' });
+    } finally {
+      setSavingPayoutKey(null);
+    }
+  };
+
+  const handleUpdateCommissionPercent = async (quote, percent) => {
+    setSavingPercentId(quote.id);
+    try {
+      const newAmount = Math.round((quote.subtotal || quote.total || 0) * percent) / 100;
+      await base44.entities.Quote.update(quote.id, {
+        commission_percent: percent,
+        commission_amount: newAmount,
+        commission_override_by_finance: true,
+      });
+      invalidateReporting();
+      toast({ title: 'Commission updated' });
+    } catch (e) {
+      toast({ variant: 'destructive', title: 'Failed to update commission', description: e?.message || 'Unknown error' });
+    } finally {
+      setSavingPercentId(null);
+    }
+  };
+
+  const commitPercent = (quote) => {
+    if (payoutPercent[quote.id] === undefined) return;
+    const raw = payoutPercent[quote.id];
+    const n = parseFloat(raw);
+    const cleaned = isNaN(n) ? 0 : Math.max(0, Math.round(n * 100) / 100);
+    if (cleaned !== (quote.commissionPercent || 0)) handleUpdateCommissionPercent(quote, cleaned);
+  };
+
+  const handleToggleConsultantPaid = async (quote) => {
+    setMarkingConsultantPaidId(quote.id);
+    try {
+      const newVal = !quote.consultantPaid;
+      await base44.entities.Quote.update(quote.id, {
+        consultant_paid: newVal,
+        consultant_paid_date: newVal ? new Date().toISOString().split('T')[0] : null,
+        consultant_paid_by: newVal ? user?.email : null,
+      });
+      invalidateReporting();
+      toast({ title: newVal ? 'Consultant marked as paid' : 'Consultant payout removed' });
+    } catch (e) {
+      toast({ variant: 'destructive', title: 'Failed to update', description: e?.message || 'Unknown error' });
+    } finally {
+      setMarkingConsultantPaidId(null);
+    }
+  };
 
   const deductionByQuote = useMemo(() => {
     const m = {};
@@ -124,6 +206,10 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
 
       map[key].quotes.push({
         id: q.id,
+        reportId: report.id || null,
+        commissionPercent: q.commission_percent || 0,
+        subtotal: q.subtotal || q.total || 0,
+        consultantPaid: q.consultant_paid || false,
         quoteNumber: q.quote_number,
         customerName: q.customer_name,
         renovationType: q.renovation_type,
@@ -324,6 +410,7 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                             <th className="text-right px-4 py-2.5 font-semibold text-muted-foreground">Verified $</th>
                             <th className="text-right px-4 py-2.5 font-semibold text-blue-600">Paid Out</th>
                             <th className="text-right px-4 py-2.5 font-semibold text-amber-600">Balance</th>
+                            <th className="text-center px-3 py-2.5 font-semibold text-muted-foreground">Consultant Payout</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -349,9 +436,11 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                                         {formatCurrency(m.commissionShare)}
                                       </span>
                                     )}
-                                    {m.commissionPaid > 0 && (
-                                      <span className="text-blue-600 font-semibold text-xs">Paid: {formatCurrency(m.commissionPaid)}</span>
-                                    )}
+                                    <CommissionPaidChip
+                                      amount={m.commissionPaid}
+                                      saving={savingPayoutKey === `${q.id}|${m.commissionPaidKey}`}
+                                      onSave={(v) => handleUpdateCommissionPaid(q, m.commissionPaidKey, v)}
+                                    />
                                   </div>
                                 </td>
                               ))}
@@ -366,6 +455,48 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                                   ? formatCurrency(Math.max(0, q.verifiedCommission - q.totalCommissionPaid))
                                   : '—'}
                               </td>
+                              <td className="px-3 py-3 text-center">
+                                <div className="flex flex-col items-center gap-1.5">
+                                  <div className="flex items-center gap-1 justify-center">
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      step="0.01"
+                                      value={payoutPercent[q.id] !== undefined ? payoutPercent[q.id] : (q.commissionPercent || '')}
+                                      onChange={(e) => setPayoutPercent((prev) => ({ ...prev, [q.id]: e.target.value }))}
+                                      onBlur={() => commitPercent(q)}
+                                      onKeyDown={(e) => { if (e.key === 'Enter') e.target.blur(); }}
+                                      disabled={savingPercentId === q.id}
+                                      placeholder="0"
+                                      className="h-7 w-14 pl-1.5 pr-3 text-xs rounded border border-input bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 text-right"
+                                    />
+                                    <span className="text-[10px] text-muted-foreground">%</span>
+                                  </div>
+                                  {q.consultantPaid ? (
+                                    <div className="flex items-center gap-1">
+                                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        <CheckCircle2 className="w-2.5 h-2.5" /> Paid
+                                      </span>
+                                      <button
+                                        title="Undo consultant paid"
+                                        onClick={() => handleToggleConsultantPaid(q)}
+                                        disabled={markingConsultantPaidId === q.id}
+                                        className="text-muted-foreground hover:text-destructive transition-colors"
+                                      >
+                                        <XCircle className="w-3 h-3" />
+                                      </button>
+                                    </div>
+                                  ) : (
+                                    <button
+                                      onClick={() => handleToggleConsultantPaid(q)}
+                                      disabled={markingConsultantPaidId === q.id}
+                                      className="inline-flex items-center gap-1 px-1.5 py-1 rounded text-[10px] font-semibold bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 transition-colors disabled:opacity-50"
+                                    >
+                                      <Wallet className="w-2.5 h-2.5" /> Mark Paid
+                                    </button>
+                                  )}
+                                </div>
+                              </td>
                             </tr>
                           ))}
                         </tbody>
@@ -379,6 +510,7 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                             <td className="px-4 py-2.5 text-right font-bold text-emerald-600 text-xs">{formatCurrency(r.verifiedCommission)}</td>
                             <td className="px-4 py-2.5 text-right font-bold text-blue-600 text-xs">{formatCurrency(r.totalCommissionPaid || 0)}</td>
                             <td className="px-4 py-2.5 text-right font-bold text-amber-600 text-xs">{formatCurrency(Math.max(0, r.verifiedCommission - (r.totalCommissionPaid || 0)))}</td>
+                            <td />
                           </tr>
                         </tfoot>
                       </table>

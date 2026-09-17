@@ -14,7 +14,6 @@ import { Label } from '@/components/ui/label';
 import { DollarSign, AlertTriangle, CheckCircle2, Clock, Search, ShieldCheck, BadgeCheck, CreditCard, Lock, Wallet, XCircle, GitBranch, CalendarCheck, RefreshCw, Ban, MinusCircle, Plus, Paperclip, Loader2, X } from 'lucide-react';
 import PaymentAgingBreakdown from '@/components/finance/PaymentAgingBreakdown';
 import DeclinedPaymentDialog from '@/components/finance/DeclinedPaymentDialog';
-import CommissionPaidChip from '@/components/finance/CommissionPaidChip';
 import ConsultantCommissionPanel from '@/components/finance/ConsultantCommissionPanel';
 import AddAddonDialog from '@/components/finance/AddAddonDialog';
 import { differenceInDays } from 'date-fns';
@@ -34,7 +33,6 @@ export default function PaymentSummary() {
   const [activeTab, setActiveTab] = useState('payments');
   const [cardSearch, setCardSearch] = useState('');
   const [markingPaidId, setMarkingPaidId] = useState(null);
-  const [markingConsultantPaidId, setMarkingConsultantPaidId] = useState(null);
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterRep, setFilterRep] = useState('all');
@@ -65,8 +63,6 @@ export default function PaymentSummary() {
       setCreditUploading(false);
     }
   };
-  const [savingPercentId, setSavingPercentId] = useState(null);
-  const [savingPayoutKey, setSavingPayoutKey] = useState(null); // `${rowId}|commission_paid_n`
 
   const { data: vaultEntries = [], isLoading: loadingVault } = useQuery({
     queryKey: ['card-vault'],
@@ -202,20 +198,6 @@ export default function PaymentSummary() {
     }
   };
 
-  const handleToggleConsultantPaid = async (row, e) => {
-    e.stopPropagation();
-    setMarkingConsultantPaidId(row.id);
-    const newVal = !row.consultantPaid;
-    await base44.entities.Quote.update(row.id, {
-      consultant_paid: newVal,
-      consultant_paid_date: newVal ? new Date().toISOString().split('T')[0] : null,
-      consultant_paid_by: newVal ? user?.email : null,
-    });
-    queryClient.invalidateQueries({ queryKey: ['payment-summary-quotes'] });
-    toast.success(newVal ? 'Consultant marked as paid' : 'Consultant payout removed');
-    setMarkingConsultantPaidId(null);
-  };
-
   const handleSetPaymentStatus = async (row, statusField, value) => {
     if (!row.reportId) {
       await base44.entities.QuoteReport.create({ quote_id: row.id, [statusField]: value });
@@ -283,69 +265,6 @@ export default function PaymentSummary() {
     await base44.entities.QuoteReport.update(row.reportId, { [field]: value || null });
     queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
     toast.success(value ? 'Payment date saved' : 'Payment date cleared');
-  };
-
-  // Finance edits the single commission % on the Quote → recomputes commission_amount.
-  // If none of the per-installment commission_paid_n values are manually set yet,
-  // re-split commission_amount across P1/P2/P3 proportionally (mirroring
-  // populateCommissionOnVerification) so the chips reflect the new total.
-  const handleUpdateCommissionPercent = async (row, percent) => {
-    setSavingPercentId(row.id);
-    try {
-      const newAmount = Math.round((row.subtotal || row.total || 0) * percent) / 100;
-      await base44.entities.Quote.update(row.id, {
-        commission_percent: percent,
-        commission_amount: newAmount,
-        commission_override_by_finance: true,
-      });
-
-      const payoutsUntouched = !row.commissionPaid1 && !row.commissionPaid2 && !row.commissionPaid3;
-      const payments = [row.p1, row.p2, row.p3];
-      const paymentTotal = payments.reduce((s, p) => s + p, 0);
-      if (payoutsUntouched && newAmount > 0 && paymentTotal > 0 && row.reportId) {
-        const updates = {};
-        [1, 2, 3].forEach((n) => {
-          const pa = payments[n - 1];
-          if (pa > 0) {
-            updates[`commission_paid_${n}`] = Math.round((pa / paymentTotal) * newAmount * 100) / 100;
-          }
-        });
-        if (Object.keys(updates).length) {
-          await base44.entities.QuoteReport.update(row.reportId, updates);
-        }
-      }
-      queryClient.invalidateQueries({ queryKey: ['payment-summary-sold'] });
-      queryClient.invalidateQueries({ queryKey: ['payment-summary-paid'] });
-      queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
-      queryClient.invalidateQueries({ queryKey: ['quotes'] });
-      toast.success('Commission updated');
-    } catch (e) {
-      toast.error('Failed to update commission: ' + (e?.message || 'Unknown error'));
-    } finally {
-      setSavingPercentId(null);
-    }
-  };
-
-  // Finance edits the per-installment consultant payout (commission_paid_n on the report).
-  const handleUpdateCommissionPaid = async (row, field, value) => {
-    const key = `${row.id}|${field}`;
-    setSavingPayoutKey(key);
-    try {
-      const cleaned = Math.round((value || 0) * 100) / 100;
-      if (!row.reportId) {
-        await base44.entities.QuoteReport.create({ quote_id: row.id, [field]: cleaned });
-      } else {
-        await base44.entities.QuoteReport.update(row.reportId, { [field]: cleaned });
-      }
-      queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
-      queryClient.invalidateQueries({ queryKey: ['payment-summary-sold'] });
-      queryClient.invalidateQueries({ queryKey: ['payment-summary-paid'] });
-      toast.success('Consultant payout saved');
-    } catch (e) {
-      toast.error('Failed to save payout: ' + (e?.message || 'Unknown error'));
-    } finally {
-      setSavingPayoutKey(null);
-    }
   };
 
   const rows = useMemo(() => {
@@ -915,12 +834,7 @@ export default function PaymentSummary() {
                                 Re-process: {new Date(m.reprocessDate + 'T00:00:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}
                               </span>
                             )}
-                            {/* Consultant commission payout for this installment */}
-                            <CommissionPaidChip
-                              amount={m.commissionPaid}
-                              saving={savingPayoutKey === `${row.id}|${m.commissionPaidField}`}
-                              onSave={(v) => handleUpdateCommissionPaid(row, m.commissionPaidField, v)}
-                            />
+                            {/* Commission payout is managed in Reporting → Commissions → Detailed Breakdown */}
                           </div>
                         );
                       })}
@@ -966,15 +880,10 @@ export default function PaymentSummary() {
                     {/* Actions: mark paid + cancel + editable commission */}
                     <ConsultantCommissionPanel
                       row={row}
-                      savingPercent={savingPercentId === row.id}
-                      savingPayout={!!savingPayoutKey && savingPayoutKey.startsWith(row.id + '|')}
                       markingPaidId={markingPaidId}
-                      markingConsultantPaidId={markingConsultantPaidId}
                       cancelling={cancelling}
                       onMarkPaidInFull={(e) => handleMarkPaidInFull(row, e)}
                       onOpenCancel={() => { setCancelReason(''); setCancelDialog({ row }); }}
-                      onPercentChange={(p) => handleUpdateCommissionPercent(row, p)}
-                      onToggleConsultantPaid={(e) => handleToggleConsultantPaid(row, e)}
                     />
                   </div>
                 )}
