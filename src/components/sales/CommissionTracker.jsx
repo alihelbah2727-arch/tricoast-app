@@ -121,7 +121,25 @@ export default function CommissionTracker() {
         return { ...q, commissionAmount: amount, commissionSlab: slab, report: reportByQuote[q.id] };
       });
 
-    return { allTimeCommission, yearCommission, yearRevenue, monthCommission, yearSoldCount: yearSold.length, monthSoldCount: monthSold.length, jobs };
+    // 40/40/20 breakdown across all sold jobs. Uses the *projected* split
+    // (full commission × pct) when a payment isn't verified yet, so the
+    // totals aren't stuck at $0 until Finance verifies each milestone.
+    const SPLIT = { 1: 0.40, 2: 0.40, 3: 0.20 };
+    let p1Total = 0, p2Total = 0, p3Total = 0;
+    sold.forEach(q => {
+      const report = reportByQuote[q.id];
+      const full = getCommission(q.total, slabs, customRate, q.subtotal, q.afsDifference || 0).amount;
+      PAYMENTS.forEach(p => {
+        const verified = report?.[`payment_${p.num}_verified`];
+        const paid = report?.[`commission_paid_${p.num}`] || 0;
+        const val = verified ? paid : full * SPLIT[p.num];
+        if (p.num === 1) p1Total += val;
+        else if (p.num === 2) p2Total += val;
+        else p3Total += val;
+      });
+    });
+
+    return { allTimeCommission, yearCommission, yearRevenue, monthCommission, yearSoldCount: yearSold.length, monthSoldCount: monthSold.length, jobs, p1Total, p2Total, p3Total };
   }, [quotes, slabs, customRate, reportByQuote]);
 
   // Build a single billable item from a job + report + payment number.
@@ -306,11 +324,33 @@ export default function CommissionTracker() {
           <h2 className="font-semibold text-base">My Commission Tracker</h2>
           <p className="text-xs text-muted-foreground">Based on Sold & Paid in Full quotes — download a report of what you can bill</p>
         </div>
-        {customRate && (
-          <span className="ml-auto text-xs font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary">
-            Custom Rate: {customRate}%
-          </span>
-        )}
+        <div className="ml-auto flex items-center gap-4">
+          {customRate && (
+            <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+              Custom Rate: {customRate}%
+            </span>
+          )}
+          <div className="text-right">
+            <p className="text-xs text-muted-foreground">Total Commission</p>
+            <p className="text-xl font-bold text-emerald-700">{formatCurrency(stats.allTimeCommission)}</p>
+          </div>
+        </div>
+      </div>
+
+      {/* 40/40/20 breakdown — projected until each payment is verified */}
+      <div className="grid grid-cols-3 gap-3">
+        <div className="rounded-lg border bg-muted/30 p-3">
+          <p className="text-xs font-medium text-muted-foreground">P1 — Deposit (40%)</p>
+          <p className="text-lg font-bold text-foreground">{formatCurrency(stats.p1Total)}</p>
+        </div>
+        <div className="rounded-lg border bg-muted/30 p-3">
+          <p className="text-xs font-medium text-muted-foreground">P2 — At Start (40%)</p>
+          <p className="text-lg font-bold text-foreground">{formatCurrency(stats.p2Total)}</p>
+        </div>
+        <div className="rounded-lg border bg-muted/30 p-3">
+          <p className="text-xs font-medium text-muted-foreground">P3 — Final (20%)</p>
+          <p className="text-lg font-bold text-foreground">{formatCurrency(stats.p3Total)}</p>
+        </div>
       </div>
 
       {/* GST / Tax number */}
@@ -446,10 +486,12 @@ export default function CommissionTracker() {
 }
 
 function JobBillingCard({ quote, report, onOpen, selected, onToggleSelect }) {
+  const SPLIT = { 1: 0.40, 2: 0.40, 3: 0.20 };
+  const fullCommission = quote.commissionAmount || 0;
   const totalBilled = PAYMENTS.reduce((s, p) => {
     return s + (report?.[`commission_billed_${p.num}`] ? (report?.[`commission_paid_${p.num}`] || 0) : 0);
   }, 0);
-  const totalCommission = PAYMENTS.reduce((s, p) => s + (report?.[`commission_paid_${p.num}`] || 0), 0) || quote.commissionAmount || 0;
+  const totalCommission = fullCommission;
   const billableCount = PAYMENTS.filter(p => report?.[`payment_${p.num}_verified`] && !report?.[`commission_billed_${p.num}`]).length;
 
   return (
@@ -481,8 +523,10 @@ function JobBillingCard({ quote, report, onOpen, selected, onToggleSelect }) {
       {/* Payment rows */}
       <div className="divide-y">
         {PAYMENTS.map(p => {
-          const commission = report?.[`commission_paid_${p.num}`] || 0;
           const verified = report?.[`payment_${p.num}_verified`];
+          const commission = verified
+            ? (report?.[`commission_paid_${p.num}`] || 0)
+            : fullCommission * SPLIT[p.num];
           const billed = report?.[`commission_billed_${p.num}`];
           const billedDate = report?.[`commission_billed_${p.num}_date`];
 
@@ -508,6 +552,9 @@ function JobBillingCard({ quote, report, onOpen, selected, onToggleSelect }) {
                   </div>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     Commission: <span className="font-medium text-foreground">{formatCurrency(commission)}</span>
+                    {!verified && fullCommission > 0 && (
+                      <span className="ml-1 text-[10px] text-muted-foreground/70">(projected)</span>
+                    )}
                     {verified && report?.[`payment_${p.num}_date`] && (
                       <span className="ml-2">· Verified {format(new Date(report[`payment_${p.num}_date`]), 'MMM d, yyyy')}</span>
                     )}
