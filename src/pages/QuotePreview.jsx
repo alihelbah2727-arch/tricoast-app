@@ -338,9 +338,9 @@ export default function QuotePreview() {
     return set;
   }, [dependencyData]);
 
-  // For Full Kitchen Renovation, returns true if a service line item is a dependent
-  // (child) that should be hidden from the scope preview. Resolves the service_number
-  // directly, falling back to the line-item-name → service-number map.
+  // Returns true if a service line item is a dependent (child) that should be
+  // hidden from the quote scope/preview across all renovation types. Resolves the
+  // service_number directly, falling back to the line-item-name → service-number map.
   const isDependentService = (s) => {
     const sNum = s.service_number || lineItemNameToServiceNumber[s.line_item_name];
     if (!sNum) return false;
