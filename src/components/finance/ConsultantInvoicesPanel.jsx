@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/select';
 import { useToast } from '@/components/ui/use-toast';
 import { formatCurrency } from '@/lib/quoteUtils';
+import { computeMilestones, computePaidStatus } from '@/lib/commissionPaidStatus';
 import {
   FileText, Search, ExternalLink, CheckCircle2,
   Upload, Link2, Loader2, DollarSign,
@@ -33,10 +34,9 @@ function safeFormatDate(raw, fmt = 'MMM d, yyyy') {
 }
 
 function InvoiceRow({ invoice, onMarkPaid, paying }) {
-  const { quote, report, num, amount, billedDate, invoiceUrl, consultantPaid } = invoice;
+  const { quote, report, num, amount, billedDate, invoiceUrl, isPaid } = invoice;
   const qc = useQueryClient();
   const navigate = (path) => { window.location.href = path; };
-  const isPaid = !!consultantPaid;
 
   return (
     <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-muted/40 transition-colors border border-transparent hover:border-border">
@@ -136,21 +136,27 @@ export default function ConsultantInvoicesPanel() {
       const quote = quoteMap[r.quote_id];
       // Only show invoices for sold quotes
       if (!quote) return;
+      const milestones = computeMilestones(r, quote.commission_amount || 0);
       [1, 2, 3].forEach(num => {
         const billed = r[`commission_billed_${num}`];
         if (!billed) return;
         const invoiceUrl = r[`commission_invoice_url_${num}`] || '';
-        const amount = r[`commission_paid_${num}`] || 0;
+        const ml = milestones.find(m => m.num === num) || {};
+        const commissionPaid = ml.commissionPaid || 0;
+        const expectedShare = ml.commissionShare || 0;
         const billedDate = r[`commission_billed_${num}_date`];
+        const isPaid = expectedShare > 0 && commissionPaid >= expectedShare - 0.005;
         rows.push({
           id: `${r.id}:${num}`,
           report: r,
           quote,
           num,
-          amount,
+          amount: commissionPaid,
           billedDate,
           invoiceUrl,
-          consultantPaid: quote.consultant_paid,
+          isPaid,
+          expectedShare,
+          commissionPaid,
         });
       });
     });
@@ -173,7 +179,7 @@ export default function ConsultantInvoicesPanel() {
     let list = invoices;
     if (filter === 'uploaded') list = list.filter(i => i.invoiceUrl);
     else if (filter === 'system') list = list.filter(i => !i.invoiceUrl);
-    else if (filter === 'unpaid') list = list.filter(i => !i.consultantPaid);
+    else if (filter === 'unpaid') list = list.filter(i => !i.isPaid);
     if (consultant !== 'all') list = list.filter(i => (i.quote?.sales_rep_email || '') === consultant);
     if (search) {
       const s = search.toLowerCase();
@@ -190,19 +196,35 @@ export default function ConsultantInvoicesPanel() {
   const stats = useMemo(() => ({
     total: invoices.length,
     uploaded: invoices.filter(i => i.invoiceUrl).length,
-    unpaid: invoices.filter(i => !i.consultantPaid).length,
+    unpaid: invoices.filter(i => !i.isPaid).length,
     totalAmount: invoices.reduce((s, i) => s + (i.amount || 0), 0),
   }), [invoices]);
 
   const handleMarkPaid = async (invoice) => {
     setPayingId(invoice.id);
     try {
-      await base44.entities.Quote.update(invoice.quote.id, {
-        consultant_paid: true,
-        consultant_paid_date: new Date().toISOString().slice(0, 10),
-        consultant_paid_by: 'finance',
-      });
-      toast({ title: 'Marked as paid', description: `${invoice.quote.customer_name} — ${PAYMENT_LABELS[invoice.num]}` });
+      const { report, quote, num, expectedShare } = invoice;
+      const field = `commission_paid_${num}`;
+      const paid = Math.round((expectedShare || 0) * 100) / 100;
+      if (report?.id) {
+        await base44.entities.QuoteReport.update(report.id, { [field]: paid });
+      } else {
+        await base44.entities.QuoteReport.create({ quote_id: quote.id, [field]: paid });
+      }
+
+      // Sync the job-level consultant_paid flag from the new per-installment totals.
+      const synthReport = { ...report, [field]: paid };
+      const { fullyPaid } = computePaidStatus(computeMilestones(synthReport, quote.commission_amount || 0));
+      if (fullyPaid !== !!quote.consultant_paid) {
+        await base44.entities.Quote.update(quote.id, {
+          consultant_paid: fullyPaid,
+          consultant_paid_date: fullyPaid ? new Date().toISOString().slice(0, 10) : null,
+          consultant_paid_by: fullyPaid ? 'finance' : null,
+        });
+      }
+
+      toast({ title: 'Marked as paid', description: `${quote.customer_name} — ${PAYMENT_LABELS[num]}` });
+      qc.invalidateQueries({ queryKey: ['finance-consultant-invoices-reports'] });
       qc.invalidateQueries({ queryKey: ['finance-consultant-invoices-quotes'] });
     } catch (err) {
       toast({ variant: 'destructive', title: 'Failed to mark paid', description: err.message });

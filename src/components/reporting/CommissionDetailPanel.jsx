@@ -9,7 +9,8 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import CommissionPaidChip from '@/components/finance/CommissionPaidChip';
-import { ChevronDown, ChevronRight, Search, CheckCircle2, Clock, AlertCircle, Wallet, XCircle } from 'lucide-react';
+import { computeMilestones, computePaidStatus } from '@/lib/commissionPaidStatus';
+import { ChevronDown, ChevronRight, Search, CheckCircle2, Clock, AlertCircle } from 'lucide-react';
 
 const MILESTONE_CONFIG = [
   { key: 1, label: '1st Payment', amountKey: 'payment_1_amount', dateKey: 'payment_1_date', verifiedKey: 'payment_1_verified', commissionPaidKey: 'commission_paid_1' },
@@ -49,7 +50,6 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
   const { toast } = useToast();
   const [savingPayoutKey, setSavingPayoutKey] = useState(null);
   const [savingPercentId, setSavingPercentId] = useState(null);
-  const [markingConsultantPaidId, setMarkingConsultantPaidId] = useState(null);
   const [payoutPercent, setPayoutPercent] = useState({});
 
   const invalidateReporting = () => {
@@ -68,6 +68,26 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
       } else {
         await base44.entities.QuoteReport.update(quote.reportId, { [field]: cleaned });
       }
+
+      // Sync the job-level consultant_paid flag from the new per-installment
+      // totals (single source of truth = commission_paid_1/2/3 on the report).
+      const synthReport = {};
+      quote.milestones.forEach((m) => {
+        synthReport[`payment_${m.key}_amount`] = m.paymentAmount;
+        synthReport[`payment_${m.key}_date`] = m.date;
+        synthReport[`payment_${m.key}_verified`] = m.verified;
+        synthReport[`commission_paid_${m.key}`] = m.commissionPaid;
+      });
+      synthReport[field] = cleaned;
+      const { fullyPaid } = computePaidStatus(computeMilestones(synthReport, quote.commissionTotal || 0));
+      if (fullyPaid !== !!quote.consultantPaid) {
+        await base44.entities.Quote.update(quote.id, {
+          consultant_paid: fullyPaid,
+          consultant_paid_date: fullyPaid ? new Date().toISOString().split('T')[0] : null,
+          consultant_paid_by: fullyPaid ? user?.email : null,
+        });
+      }
+
       invalidateReporting();
       toast({ title: 'Consultant payout saved' });
     } catch (e) {
@@ -101,24 +121,6 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
     const n = parseFloat(raw);
     const cleaned = isNaN(n) ? 0 : Math.max(0, Math.round(n * 100) / 100);
     if (cleaned !== (quote.commissionPercent || 0)) handleUpdateCommissionPercent(quote, cleaned);
-  };
-
-  const handleToggleConsultantPaid = async (quote) => {
-    setMarkingConsultantPaidId(quote.id);
-    try {
-      const newVal = !quote.consultantPaid;
-      await base44.entities.Quote.update(quote.id, {
-        consultant_paid: newVal,
-        consultant_paid_date: newVal ? new Date().toISOString().split('T')[0] : null,
-        consultant_paid_by: newVal ? user?.email : null,
-      });
-      invalidateReporting();
-      toast({ title: newVal ? 'Consultant marked as paid' : 'Consultant payout removed' });
-    } catch (e) {
-      toast({ variant: 'destructive', title: 'Failed to update', description: e?.message || 'Unknown error' });
-    } finally {
-      setMarkingConsultantPaidId(null);
-    }
   };
 
   const deductionByQuote = useMemo(() => {
@@ -487,29 +489,24 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                                     />
                                     <span className="text-[10px] text-muted-foreground">%</span>
                                   </div>
-                                  {q.consultantPaid ? (
-                                    <div className="flex items-center gap-1">
+                                  {(() => {
+                                    const st = computePaidStatus(q.milestones);
+                                    if (st.fullyPaid) return (
                                       <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                        <CheckCircle2 className="w-2.5 h-2.5" /> Paid
+                                        <CheckCircle2 className="w-2.5 h-2.5" /> Fully Paid
                                       </span>
-                                      <button
-                                        title="Undo consultant paid"
-                                        onClick={() => handleToggleConsultantPaid(q)}
-                                        disabled={markingConsultantPaidId === q.id}
-                                        className="text-muted-foreground hover:text-destructive transition-colors"
-                                      >
-                                        <XCircle className="w-3 h-3" />
-                                      </button>
-                                    </div>
-                                  ) : (
-                                    <button
-                                      onClick={() => handleToggleConsultantPaid(q)}
-                                      disabled={markingConsultantPaidId === q.id}
-                                      className="inline-flex items-center gap-1 px-1.5 py-1 rounded text-[10px] font-semibold bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 transition-colors disabled:opacity-50"
-                                    >
-                                      <Wallet className="w-2.5 h-2.5" /> Mark Paid
-                                    </button>
-                                  )}
+                                    );
+                                    if (st.partial) return (
+                                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                                        Partial
+                                      </span>
+                                    );
+                                    return (
+                                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">
+                                        Unpaid
+                                      </span>
+                                    );
+                                  })()}
                                 </div>
                               </td>
                             </tr>
