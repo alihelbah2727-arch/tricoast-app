@@ -188,8 +188,8 @@ export default function CommissionTracker() {
         });
       } else {
         toast({
-          title: `${label} submitted to Finance`,
-          description: `${res?.item_count || items.length} item(s) — ${formatCurrency(res?.grand_total ?? total)} sent for payment.`,
+          title: 'Your report has been downloaded',
+          description: `${res?.item_count || items.length} item(s) — ${formatCurrency(res?.grand_total ?? total)}.`,
         });
         qc.invalidateQueries({ queryKey: ['my-commission-reports'] });
         clearAll();
