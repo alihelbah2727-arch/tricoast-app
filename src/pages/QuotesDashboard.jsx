@@ -469,6 +469,11 @@ export default function QuotesDashboard() {
             <Layers className="w-4 h-4" />
             {groupByCustomer ? 'Ungroup' : 'Group by Customer'}
           </Button>
+          {(isAdmin || isSalesManager || isConsultant) && (
+            <Button variant="outline" onClick={() => setSketchPadOpen(true)} className="gap-2">
+              <PenLine className="w-4 h-4" /> Design Sketch
+            </Button>
+          )}
 
           {/* More Actions Dropdown */}
           <DropdownMenu>
@@ -488,11 +493,6 @@ export default function QuotesDashboard() {
               {(isAdmin || isSalesManager || isFinance) && (
                 <DropdownMenuItem onClick={() => navigate('/visualizer/photo')}>
                   <Wand2 className="w-4 h-4 mr-2" /> Room Visualizer
-                </DropdownMenuItem>
-              )}
-              {(isAdmin || isSalesManager || isConsultant) && (
-                <DropdownMenuItem onClick={() => setSketchPadOpen(true)}>
-                  <PenLine className="w-4 h-4 mr-2" /> Design Sketch
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem onClick={() => navigate('/quote-engagement')}>
