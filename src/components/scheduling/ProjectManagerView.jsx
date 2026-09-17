@@ -646,16 +646,6 @@ export default function ProjectManagerView({ quotes, quoteReports, materialLineI
         </div>
       </div>
 
-      {/* Stats */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard icon={HardHat} label="Ongoing Jobs" value={myActiveJobs.length} color="bg-teal-50 text-teal-600" />
-        <StatCard icon={Hammer} label="Rough Materials Not Approved" value={roughNotApprovedCount} color="bg-amber-50 text-amber-600" />
-        <StatCard icon={Star} label="VOC Not Sent" value={vocNotSentCount} color="bg-purple-50 text-purple-600" />
-      </div>
-
-      {/* Outstanding Actions — clickable to drilldown */}
-      <OutstandingActionsBanner buckets={buckets} activeAction={activeAction} onActionClick={setActiveAction} />
-
       {/* Filter + Search */}
       <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
         <div className="flex gap-2 flex-wrap">
@@ -678,7 +668,7 @@ export default function ProjectManagerView({ quotes, quoteReports, materialLineI
             All Projects ({allSoldJobs.length})
           </button>
         </div>
-        <div className="relative w-64">
+        <div className="relative w-full sm:w-64">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input placeholder="Search jobs..." value={search} onChange={e => setSearch(e.target.value)} className="pl-8 h-9 text-sm" />
         </div>
@@ -707,6 +697,16 @@ export default function ProjectManagerView({ quotes, quoteReports, materialLineI
           ))}
         </div>
       )}
+
+      {/* Stats */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <StatCard icon={HardHat} label="Ongoing Jobs" value={myActiveJobs.length} color="bg-teal-50 text-teal-600" />
+        <StatCard icon={Hammer} label="Rough Materials Not Approved" value={roughNotApprovedCount} color="bg-amber-50 text-amber-600" />
+        <StatCard icon={Star} label="VOC Not Sent" value={vocNotSentCount} color="bg-purple-50 text-purple-600" />
+      </div>
+
+      {/* Outstanding Actions — clickable to drilldown */}
+      <OutstandingActionsBanner buckets={buckets} activeAction={activeAction} onActionClick={setActiveAction} />
     </div>
   );
 }
