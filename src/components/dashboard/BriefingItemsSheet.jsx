@@ -87,8 +87,11 @@ export default function BriefingItemsSheet({ open, onClose, title, items = [], t
                       )}
                       {item.renovation_type && <span className="text-xs text-muted-foreground">{item.renovation_type}</span>}
                       {item.region && <span className="text-xs text-muted-foreground">{item.region}</span>}
-                      {type === 'flaggedQuotes' && item.documentation_notes && (
-                        <span className="text-xs text-red-600 font-medium">⚠ {item.documentation_notes}</span>
+                      {type === 'flaggedQuotes' && (
+                        <span className="text-xs text-red-600 font-medium">⚠ Missing a drawing or photo attachment</span>
+                      )}
+                      {type === 'flaggedQuotes' && item.commission_override_by_finance && (
+                        <span className="text-xs text-emerald-600 font-medium">✓ Admin override enabled</span>
                       )}
                       {(item.status === 'Sold' || item.status === 'Sold Paid in Full') && (item.quote_date || item.created_date) && (
                         <span className="text-xs text-emerald-600">Sold: {fmtDate(item.quote_date || item.created_date)}</span>
