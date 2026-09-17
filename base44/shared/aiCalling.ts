@@ -176,6 +176,14 @@ export function buildVapiCallPayload(opts: {
 }): any {
   const { lead, consultant, assistantId, phoneNumberId, customerVars } = opts;
   const { first, last } = splitName(lead.customer_name);
+  // Surface any notes the lead captured (e.g. "I want hurricane proof windows")
+  // directly in the opening line so the assistant acknowledges them out loud,
+  // even when the Vapi assistant's system prompt doesn't reference the notes
+  // variable. Trimmed/length-capped to keep the firstMessage natural.
+  const noteText = (lead.notes || "").trim().replace(/\s+/g, " ").slice(0, 220);
+  const firstMessage = noteText
+    ? `Hi ${first || "there"}, this is Alex, the virtual assistant with TriCoast Renovations. Am I speaking with ${lead.customer_name || "the homeowner"}? I see in your submission you noted: "${noteText}". I'd love to help you with that.`
+    : `Hi ${first || "there"}, this is Alex, the virtual assistant with TriCoast Renovations. Am I speaking with ${lead.customer_name || "the homeowner"}?`;
   // Embed the webhook server URL + secret on every call so Vapi posts
   // end-of-call events back to our webhook regardless of dashboard defaults.
   // Without this, calls stay "ringing" forever because no completion event
@@ -208,7 +216,7 @@ export function buildVapiCallPayload(opts: {
       // Vapi posts end-of-call events to our webhook. The /call root rejects
       // a top-level serverUrl ("property serverUrl should not exist").
       ...(webhookUrl ? { serverUrl: webhookUrl } : {}),
-      firstMessage: `Hi ${first || "there"}, this is Alex, the virtual assistant with TriCoast Renovations. Am I speaking with ${lead.customer_name || "the homeowner"}?`,
+      firstMessage,
       variableValues: {
         customer_first_name: first,
         customer_last_name: last,
