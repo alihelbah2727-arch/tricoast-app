@@ -9,9 +9,13 @@ const TRADE_COLORS = {
 };
 
 function getTradePrice(s, trade) {
-  // Use the trade-specific scope price when set.
-  const scoped = Number(s.scope_labour_prices?.[trade] || 0);
-  if (scoped > 0) return scoped;
+  const scoped = s.scope_labour_prices?.[trade];
+  // Respect an explicitly-set scope price — including 0 (consultants can zero
+  // out a line). Only fall back to unit_price when no scope price was set for
+  // this trade, matching the on-screen ScopePanel total so the printed
+  // document never inflates a trade total with a quote-builder unit_price the
+  // consultant intentionally cleared.
+  if (scoped !== undefined && scoped !== null && scoped !== '') return Number(scoped);
   // Custom line items must never reflect their quote-builder unit_price in the
   // scope document — only the trade scope price applies. Non-custom catalog
   // items still fall back to unit_price so un-split items show a line amount.
