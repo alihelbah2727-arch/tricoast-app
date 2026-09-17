@@ -363,15 +363,18 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
   // the "Subtotal" line shown on that card. Used as the base for the 10% condo
   // surcharge so the charge is consistent across all trade cards.
   const getLabourSubtotal = () => {
-    const items = getTradeItems('Labour');
-    const edits = editItems['Labour'] || [];
+    const items = getTradeItems('Labour').filter(s => !s.is_hidden_from_subcontractor);
+    const edits = (editItems['Labour'] || []).filter(s => !s.is_hidden_from_subcontractor);
     const displayItems = expandedTrade === 'Labour' && edits.length > 0 ? edits : items;
     return displayItems.reduce((sum, s) => sum + getTradePrice(s, 'Labour') * (s.quantity || 1), 0);
   };
 
   // Multiply scope price by quantity, applying 25% mgmt fee per item where flagged
   const getTradeTotal = (items, trade) => {
-    const subtotal = items.reduce((sum, s) => {
+    // Exclude items hidden from the subcontractor so the card total matches the
+    // printed/sent scope total (buildTradeScopeHtml applies the same filter).
+    const visible = items.filter(s => !s.is_hidden_from_subcontractor);
+    const subtotal = visible.reduce((sum, s) => {
       const base = getTradePrice(s, trade) * (s.quantity || 1);
       return sum + base + (s.include_management_fee ? base * 0.25 : 0);
     }, 0);
@@ -957,12 +960,13 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                   </div>
 
                   {showFinancials && showTotals && (() => {
-                    const baseTotal = edits.reduce((sum, item) => {
+                    const visibleEdits = edits.filter(item => !item.is_hidden_from_subcontractor);
+                    const baseTotal = visibleEdits.reduce((sum, item) => {
                       const p = getTradePrice(item, trade);
                       const qty = item.quantity || 1;
                       return sum + p * qty;
                     }, 0);
-                    const mgmtTotal = edits.reduce((sum, item) => {
+                    const mgmtTotal = visibleEdits.reduce((sum, item) => {
                       const p = getTradePrice(item, trade);
                       const qty = item.quantity || 1;
                       return sum + (item.include_management_fee ? p * qty * 0.25 : 0);
