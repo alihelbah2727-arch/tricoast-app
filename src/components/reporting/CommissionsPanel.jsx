@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { X } from 'lucide-react';
 import CommissionDetailPanel from './CommissionDetailPanel';
+import ConsultantInvoicesPanel from '@/components/finance/ConsultantInvoicesPanel';
 import { exportToExcel } from '@/lib/exportExcel';
 import ExcelExportButton from './ExcelExportButton';
 
@@ -167,7 +168,10 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {}, deduction
       </div>
 
       {activeView === 'detail' && (
-        <CommissionDetailPanel soldQuotes={soldQuotes} reportMap={reportMap} deductions={deductions} />
+        <>
+          <CommissionDetailPanel soldQuotes={soldQuotes} reportMap={reportMap} deductions={deductions} />
+          <ConsultantInvoicesPanel />
+        </>
       )}
 
       {activeView === 'summary' && <>

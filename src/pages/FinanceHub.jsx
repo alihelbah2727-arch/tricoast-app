@@ -20,7 +20,6 @@ import POAuditReport from '@/components/finance/POAuditReport';
 import CreditsAppliedReport, { useCreditsApplied } from '@/components/finance/CreditsAppliedReport';
 import CreditsAppliedSection from '@/components/finance/CreditsAppliedSection';
 import ErpPosTab from '@/components/finance/ErpPosTab';
-import ConsultantInvoicesPanel from '@/components/finance/ConsultantInvoicesPanel';
 import SubcontractorInvoicesPanel from '@/components/finance/SubcontractorInvoicesPanel';
 import CommissionDeductionsPanel from '@/components/finance/CommissionDeductionsPanel';
 import HighMaterialCostPanel from '@/components/finance/HighMaterialCostPanel';
@@ -294,8 +293,6 @@ function PaymentsTab({ overdueCount }) {
         <QuickActionCard card={QUICK_ACTIONS[3]} />
         <QuickActionCard card={QUICK_ACTIONS[4]} />
       </div>
-
-      <ConsultantInvoicesPanel />
     </div>
   );
 }
