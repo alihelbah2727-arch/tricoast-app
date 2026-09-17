@@ -361,6 +361,21 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
       // Recalculate total for qty/price changes
       if (['quantity', 'unit_price'].includes(field)) {
         updated[idx].total_price = (updated[idx].quantity || 0) * (updated[idx].unit_price || 0);
+        // Editing the unit price of an already-Approved custom item invalidates
+        // the prior approval. Approvers (canBypassApproval) keep it Approved and
+        // sync approved_unit_price to the new value so they never diverge;
+        // everyone else reverts to Pending so the change is re-queued for
+        // approval on save (the create-event Pending notify path handles it).
+        if (field === 'unit_price' && updated[idx].is_custom && updated[idx].approval_status === 'Approved') {
+          if (canBypassApproval) {
+            updated[idx].approved_unit_price = updated[idx].unit_price;
+          } else {
+            updated[idx].approval_status = 'Pending';
+            updated[idx].approved_unit_price = null;
+            updated[idx].approved_by = null;
+            updated[idx].approved_at = null;
+          }
+        }
       }
 
       return updated;
