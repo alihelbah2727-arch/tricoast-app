@@ -223,7 +223,11 @@ export function buildVapiCallPayload(opts: {
         customer_full_name: lead.customer_name || "",
         customer_phone: lead.phone || "",
         customer_email: lead.email || "",
-        lead_type: lead.renovation_type || lead.project_type || "",
+        // Service Name (lead.project_type, e.g. "Bathroom Renovation") is the
+        // customer-facing service label shown in the lead details UI; prefer it
+        // over the renovation_type category enum so the AI references the
+        // service name, not the internal reno category.
+        lead_type: lead.project_type || lead.renovation_type || "",
         store_number: lead.store_number || "",
         store_name: lead.store_name || "",
         region: lead.region || "",
@@ -241,8 +245,8 @@ export function buildVapiCallPayload(opts: {
         // e.g. without `store` the check_availability/bookAppointment tools
         // (which require store) fail. lead_type→renovation maps our field to
         // the prompt's expected variable so the AI already knows the reno type.
-        renovation: lead.renovation_type || lead.project_type || "",
-        serviceType: lead.renovation_type || lead.project_type || "",
+        renovation: lead.project_type || lead.renovation_type || "",
+        serviceType: lead.project_type || lead.renovation_type || "",
         project_type: lead.project_type || lead.renovation_type || "",
         firstName: first,
         name: lead.customer_name || "",
