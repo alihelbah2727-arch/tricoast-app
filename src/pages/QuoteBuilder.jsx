@@ -87,6 +87,7 @@ export default function QuoteBuilder() {
   const isEstimator = user?.role === 'scheduling';
   const isSalesRep = user?.role === 'user';
   const isPOOrderer = user?.role === 'po_orderer';
+  const isConsultant = user?.role === 'consultant';
   // Reassigning sales rep is restricted to admins & sales managers only
   const canEditRep = user?.role === 'admin' || user?.role === 'sales_manager';
   const queryClient = useQueryClient();
@@ -1781,8 +1782,8 @@ export default function QuoteBuilder() {
         </Card>
       )}
 
-      {/* Drawing Pad — admin only */}
-      {!isNew && isAdmin && (
+      {/* Drawing Pad */}
+      {!isNew && (isAdmin || isConsultant) && (
         <Card className="p-6">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">

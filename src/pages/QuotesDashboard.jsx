@@ -490,7 +490,7 @@ export default function QuotesDashboard() {
                   <Wand2 className="w-4 h-4 mr-2" /> Room Visualizer
                 </DropdownMenuItem>
               )}
-              {(isAdmin || isSalesManager) && (
+              {(isAdmin || isSalesManager || isConsultant) && (
                 <DropdownMenuItem onClick={() => setSketchPadOpen(true)}>
                   <PenLine className="w-4 h-4 mr-2" /> Design Sketch
                 </DropdownMenuItem>
