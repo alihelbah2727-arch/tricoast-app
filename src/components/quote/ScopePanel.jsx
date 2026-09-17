@@ -340,7 +340,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
       plumbing_description: entry.plumbing_description ?? s.plumbing_description,
       electrical_description: entry.electrical_description ?? s.electrical_description,
       hvac_description: entry.hvac_description ?? s.hvac_description,
-      labour_description: entry.labour_description ?? s.labour_description,
     };
   };
 
