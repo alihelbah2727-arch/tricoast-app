@@ -164,7 +164,11 @@ export default function QuoteBuilder() {
   // reach the backend — duplicating every line. This ref is checked + set in the
   // same synchronous stretch, closing that race.
   const savingLockRef = useRef(false);
-  const isDirty = () => hasEditsRef.current || hasUnsavedChanges;
+  // isDirty gates the leave/Back prompts. Keyed on hasUnsavedChanges (cleared by
+  // every successful save, including auto-save) so navigating away after an
+  // auto-save no longer pops the "save before leaving?" dialog. If auto-save
+  // fails, hasUnsavedChanges stays true and the guard still fires.
+  const isDirty = () => hasUnsavedChanges;
   const [showLeaveDialog, setShowLeaveDialog] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState(null);
 
