@@ -45,10 +45,14 @@ export default function MergeQuotesDialog({ open, onOpenChange, quotes = [] }) {
     setMerging(true);
     try {
       const res = await base44.functions.invoke('mergeQuotes', { quoteIds: selectedIds });
-      toast.success(`Merged into Quote ${res.data.mergedQuoteNumber}`);
+      // mergeQuotes returns { success, mergedQuoteId, mergedQuoteNumber } at the
+      // top level (functions.invoke returns the response body directly, not
+      // nested under .data) — reading res.data.* throws a TypeError and makes
+      // the merge appear to fail even though it succeeded server-side.
+      toast.success(`Merged into Quote ${res.mergedQuoteNumber}`);
       onOpenChange(false);
       setSelectedIds([]);
-      navigate(`/quote/${res.data.mergedQuoteId}`);
+      navigate(`/quote/${res.mergedQuoteId}`);
     } catch (err) {
       const msg = err?.response?.data?.error || err?.message || 'Merge failed';
       toast.error(msg);
