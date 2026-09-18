@@ -12,6 +12,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { formatCurrency, CONSTRUCTION_ORDER, calculateQuoteTotals } from '@/lib/quoteUtils';
 import { buildContractHTML } from '@/lib/contractUtils';
 import { buildMergedGroups } from '@/lib/mergedQuoteGroups';
+import { evaluateDocumentationStatus } from '@/lib/attachmentUtils';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import { useToast } from '@/components/ui/use-toast';
 import { format } from 'date-fns';
@@ -766,6 +767,10 @@ export default function QuotePreview() {
     const today = new Date().toISOString().slice(0, 10);
     const uploaderName = user?.full_name || user?.email || 'Unknown';
     
+    // Evaluate documentation completeness on this Sold path too (Quote Builder
+    // already does it in its save) so documentation_status / documentation_notes
+    // are always set and the "Notify on Documentation Flagged" workflow fires.
+    const doc = evaluateDocumentationStatus({ status: 'Sold', attachments, materials, prevNotes: quote.documentation_notes });
     await base44.entities.Quote.update(id, {
       signed_contract_url: file_url,
       signed_contract_uploaded_by: uploaderName,
@@ -775,6 +780,8 @@ export default function QuotePreview() {
       rep_signature: file_url,
       rep_signature_date: today,
       status: 'Sold',
+      documentation_status: doc.documentation_status,
+      documentation_notes: doc.documentation_notes,
     });
     
     // Create upload log entry

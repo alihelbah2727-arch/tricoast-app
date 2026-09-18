@@ -19,6 +19,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import QuotesFilterBar from '@/components/quote/QuotesFilterBar';
 import { formatCurrency, generateQuoteNumber } from '@/lib/quoteUtils';
+import { evaluateDocumentationStatus } from '@/lib/attachmentUtils';
 import { toast } from 'sonner';
 
 const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full'];
@@ -312,7 +313,7 @@ export default function QuotesDashboard() {
   });
 
   const updateStatusMutation = useMutation({
-    mutationFn: ({ quoteId, status, currentStatus }) => {
+    mutationFn: async ({ quoteId, status, currentStatus }) => {
       // Prevent marking Sold without a signed contract
       if (status === 'Sold' || status === 'Sold Paid in Full') {
         const q = quotes.find(x => x.id === quoteId);
@@ -320,8 +321,21 @@ export default function QuotesDashboard() {
         if (!signed) throw new Error('Contract must be signed before marking as Sold');
       }
       const updates = { status };
-      if ((status === 'Sold' || status === 'Sold Paid in Full') && currentStatus !== 'Sold' && currentStatus !== 'Sold Paid in Full') {
+      const transitioningToSold = (status === 'Sold' || status === 'Sold Paid in Full') && currentStatus !== 'Sold' && currentStatus !== 'Sold Paid in Full';
+      if (transitioningToSold) {
         updates.sold_date = new Date().toISOString().split('T')[0];
+        // Evaluate documentation completeness on the dashboard Sold path too —
+        // previously only Quote Builder did this, so quotes sold via the status
+        // dropdown were never flagged and the "Notify on Documentation Flagged"
+        // workflow stayed silent. documentation_notes is always populated now.
+        const [atts, mats] = await Promise.all([
+          base44.entities.QuoteAttachment.filter({ quote_id: quoteId }),
+          base44.entities.MaterialLineItem.filter({ quote_id: quoteId }),
+        ]);
+        const existing = quotes.find(x => x.id === quoteId);
+        const doc = evaluateDocumentationStatus({ status, attachments: atts, materials: mats, prevNotes: existing?.documentation_notes });
+        updates.documentation_status = doc.documentation_status;
+        updates.documentation_notes = doc.documentation_notes;
       }
       return base44.entities.Quote.update(quoteId, updates);
     },

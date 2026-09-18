@@ -36,3 +36,18 @@ export function documentationIncompleteReason(attachments = [], materialItems = 
   if (missingMaterialSku(materialItems)) reasons.push('material line item missing SKU');
   return reasons;
 }
+
+// Computes documentation_status + documentation_notes for a quote from its
+// current status, attachments and material line items. Mirrors the rule in
+// QuoteBuilder.saveQuote so every "mark Sold" entry point evaluates
+// documentation the same way — keeping the "Notify on Documentation Flagged"
+// workflow and the commission block consistent regardless of which surface
+// (Quote Builder, Quotes Dashboard status dropdown, Quote Preview signed-
+// contract upload) sold the job.
+export function evaluateDocumentationStatus({ status, attachments, materials, prevNotes = '' }) {
+  const soldStatus = ['Sold', 'Sold Paid in Full'].includes(status);
+  if (!soldStatus) return { documentation_status: 'pending', documentation_notes: prevNotes || '' };
+  const reasons = documentationIncompleteReason(attachments, materials);
+  if (reasons.length === 0) return { documentation_status: 'complete', documentation_notes: prevNotes || '' };
+  return { documentation_status: 'flagged', documentation_notes: `Documentation incomplete: ${reasons.join('; ')}.` };
+}
