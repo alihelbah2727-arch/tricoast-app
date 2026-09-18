@@ -10,17 +10,28 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import CommissionPaidChip from '@/components/finance/CommissionPaidChip';
 import { computeMilestones, computePaidStatus } from '@/lib/commissionPaidStatus';
-import { ChevronDown, ChevronRight, Search, CheckCircle2, Clock, AlertCircle, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, Search, CheckCircle2, Clock, AlertCircle, X, ExternalLink, Upload, Link2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { exportToExcel } from '@/lib/exportExcel';
 import ExcelExportButton from './ExcelExportButton';
 
 const MILESTONE_CONFIG = [
-  { key: 1, label: '1st Payment', amountKey: 'payment_1_amount', dateKey: 'payment_1_date', verifiedKey: 'payment_1_verified', commissionPaidKey: 'commission_paid_1' },
-  { key: 2, label: '2nd Payment', amountKey: 'payment_2_amount', dateKey: 'payment_2_date', verifiedKey: 'payment_2_verified', commissionPaidKey: 'commission_paid_2' },
-  { key: 3, label: '3rd Payment', amountKey: 'payment_3_amount', dateKey: 'payment_3_date', verifiedKey: 'payment_3_verified', commissionPaidKey: 'commission_paid_3' },
+  { key: 1, label: '1st Payment', amountKey: 'payment_1_amount', dateKey: 'payment_1_date', verifiedKey: 'payment_1_verified', commissionPaidKey: 'commission_paid_1', billedKey: 'commission_billed_1', billedDateKey: 'commission_billed_1_date', invoiceUrlKey: 'commission_invoice_url_1' },
+  { key: 2, label: '2nd Payment', amountKey: 'payment_2_amount', dateKey: 'payment_2_date', verifiedKey: 'payment_2_verified', commissionPaidKey: 'commission_paid_2', billedKey: 'commission_billed_2', billedDateKey: 'commission_billed_2_date', invoiceUrlKey: 'commission_invoice_url_2' },
+  { key: 3, label: '3rd Payment', amountKey: 'payment_3_amount', dateKey: 'payment_3_date', verifiedKey: 'payment_3_verified', commissionPaidKey: 'commission_paid_3', billedKey: 'commission_billed_3', billedDateKey: 'commission_billed_3_date', invoiceUrlKey: 'commission_invoice_url_3' },
 ];
+
+function safeFormatDate(raw) {
+  if (!raw) return '—';
+  try {
+    const d = new Date(typeof raw === 'string' && !raw.includes('T') ? raw + 'T12:00:00' : raw);
+    if (isNaN(d.getTime())) return String(raw);
+    return d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
+  } catch {
+    return String(raw);
+  }
+}
 
 function MilestoneStatus({ verified, date, amount }) {
   if (!amount) return <span className="text-muted-foreground text-xs">—</span>;
@@ -202,6 +213,9 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
           verified: report[m.verifiedKey] || false,
           commissionShare: Math.round(commissionShare * 100) / 100,
           commissionPaid: report[m.commissionPaidKey] || 0,
+          billed: report[m.billedKey] || false,
+          billedDate: report[m.billedDateKey] || null,
+          invoiceUrl: report[m.invoiceUrlKey] || '',
         };
       });
 
@@ -448,6 +462,9 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                             {MILESTONE_CONFIG.map(m => (
                               <th key={m.key} className="text-center px-3 py-2.5 font-semibold text-muted-foreground">{m.label}</th>
                             ))}
+                            {MILESTONE_CONFIG.map(m => (
+                              <th key={`inv-${m.key}`} className="text-center px-3 py-2.5 font-semibold text-indigo-600">Invoice {m.key}</th>
+                            ))}
                             <th className="text-right px-4 py-2.5 font-semibold text-muted-foreground">Verified $</th>
                             <th className="text-right px-4 py-2.5 font-semibold text-blue-600">Paid Out</th>
                             <th className="text-right px-4 py-2.5 font-semibold text-amber-600">Balance</th>
@@ -498,6 +515,46 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                                       onSave={(v) => handleUpdateCommissionPaid(q, m.commissionPaidKey, v)}
                                     />
                                   </div>
+                                </td>
+                              ))}
+                              {q.milestones.map(m => (
+                                <td key={`inv-${m.key}`} className="px-3 py-3 text-center">
+                                  {!m.billed ? (
+                                    <span className="text-muted-foreground text-xs">Not billed</span>
+                                  ) : (
+                                    <div className="flex flex-col items-center gap-1">
+                                      <span className="text-muted-foreground text-[11px]">{safeFormatDate(m.billedDate)}</span>
+                                      {m.invoiceUrl ? (
+                                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-semibold">
+                                          <Upload className="w-2.5 h-2.5" /> Uploaded
+                                        </span>
+                                      ) : (
+                                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold">
+                                          <Link2 className="w-2.5 h-2.5" /> System
+                                        </span>
+                                      )}
+                                      {m.invoiceUrl && (
+                                        <a href={m.invoiceUrl} target="_blank" rel="noopener noreferrer">
+                                          <Button size="sm" variant="outline" className="h-6 text-[10px] gap-1 px-2">
+                                            <ExternalLink className="w-2.5 h-2.5" /> View
+                                          </Button>
+                                        </a>
+                                      )}
+                                      {m.commissionShare > 0 && m.commissionPaid >= m.commissionShare - 0.005 ? (
+                                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-semibold border border-emerald-200">
+                                          <CheckCircle2 className="w-2.5 h-2.5" /> Paid
+                                        </span>
+                                      ) : m.commissionPaid > 0 ? (
+                                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-semibold border border-blue-200">
+                                          Partial
+                                        </span>
+                                      ) : (
+                                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-semibold border border-slate-200">
+                                          Unpaid
+                                        </span>
+                                      )}
+                                    </div>
+                                  )}
                                 </td>
                               ))}
                               <td className="px-4 py-3 text-right font-semibold text-emerald-600">
@@ -557,7 +614,7 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                             <td className="px-4 py-2.5 text-right font-bold text-primary text-xs">{formatCurrency(r.totalCommission)}</td>
                             <td className="px-4 py-2.5 text-right font-bold text-red-600 text-xs">{formatCurrency(r.deductions)}</td>
                             <td className="px-4 py-2.5 text-right font-bold text-xs">{formatCurrency(r.netCommission)}</td>
-                            <td colSpan={3} />
+                            <td colSpan={6} />
                             <td className="px-4 py-2.5 text-right font-bold text-emerald-600 text-xs">{formatCurrency(r.verifiedCommission)}</td>
                             <td className="px-4 py-2.5 text-right font-bold text-blue-600 text-xs">{formatCurrency(r.totalCommissionPaid || 0)}</td>
                             <td className="px-4 py-2.5 text-right font-bold text-amber-600 text-xs">{formatCurrency(Math.max(0, r.verifiedCommission - (r.totalCommissionPaid || 0)))}</td>
