@@ -4,9 +4,9 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { X } from 'lucide-react';
 import CommissionDetailPanel from './CommissionDetailPanel';
+import MonthlyCommissionsChart from './MonthlyCommissionsChart';
 import ConsultantInvoicesPanel from '@/components/finance/ConsultantInvoicesPanel';
 import { exportToExcel } from '@/lib/exportExcel';
 import ExcelExportButton from './ExcelExportButton';
@@ -297,37 +297,20 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {}, deduction
         ))}
       </div>
 
-      {/* Monthly stacked bar chart */}
-      <Card className="p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-semibold">Monthly Commissions by Sales Rep — {selectedYear}</h3>
-          {(selectedRep || selectedMonth) && (
-            <Button variant="outline" size="sm" onClick={() => { setSelectedRep(null); setSelectedMonth(null); }} className="gap-1 h-7 text-xs">
-              <X className="w-3 h-3" /> Clear filter
-            </Button>
-          )}
+      {/* Monthly composed chart */}
+      <MonthlyCommissionsChart
+        monthlyData={monthlyData}
+        reps={reps}
+        selectedYear={selectedYear}
+        onSelectRep={(rep) => { setSelectedRep(rep); setSelectedMonth(null); }}
+      />
+      {(selectedRep || selectedMonth) && (
+        <div className="flex justify-end">
+          <Button variant="outline" size="sm" onClick={() => { setSelectedRep(null); setSelectedMonth(null); }} className="gap-1 h-7 text-xs">
+            <X className="w-3 h-3" /> Clear filter
+          </Button>
         </div>
-        <ResponsiveContainer width="100%" height={300}>
-          <BarChart data={monthlyData} margin={{ left: 8, right: 8, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey="month" tick={{ fontSize: 12 }} />
-            <YAxis tickFormatter={v => `${(v / 1000).toFixed(0)}k`} tick={{ fontSize: 11 }} />
-            <Tooltip formatter={(v, name) => [formatCurrency(v), name]} />
-            <Legend />
-            {reps.map((rep, i) => (
-              <Bar 
-                key={rep} 
-                dataKey={rep} 
-                stackId="a" 
-                fill={COLORS[i % COLORS.length]} 
-                radius={i === reps.length - 1 ? [4, 4, 0, 0] : [0, 0, 0, 0]}
-                onClick={(data) => { setSelectedRep(rep); setSelectedMonth(null); }}
-                style={{ cursor: 'pointer' }}
-              />
-            ))}
-          </BarChart>
-        </ResponsiveContainer>
-      </Card>
+      )}
 
       {/* Filtered Commissions Dialog */}
       <Dialog open={!!selectedRep || !!selectedMonth} onOpenChange={() => { setSelectedRep(null); setSelectedMonth(null); }}>
