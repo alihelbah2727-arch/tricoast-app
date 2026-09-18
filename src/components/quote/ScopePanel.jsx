@@ -8,8 +8,9 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
 import {
   FileText, HardHat, Plus, Trash2, ChevronDown, ChevronRight,
-  Send, Upload, Image as ImageIcon, Loader2, UserCheck, Save, X, CalendarDays, AlertCircle, EyeOff, Download, CheckSquare
+  Send, Upload, Image as ImageIcon, Loader2, UserCheck, Save, X, CalendarDays, AlertCircle, EyeOff, Download, CheckSquare, MessageSquare
 } from 'lucide-react';
+import JobCommunicationsPanel from '@/components/scheduling/JobCommunicationsPanel';
 import { DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { CONSTRUCTION_ORDER, formatCurrency } from '@/lib/quoteUtils';
@@ -88,6 +89,19 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
   const sendScopeItemsRef = React.useRef([]);
   const [sendScopeConfig, setSendScopeConfig] = useState({ priceMode: 'full', showLineAmounts: true, showTotals: true });
   const [sendLineAmounts, setSendLineAmounts] = useState(false);
+  const [commsOpen, setCommsOpen] = useState(true);
+
+  // Communications thread (scope sends + inbound replies) for this quote —
+  // shown to scheduling/admin so they can track contractor replies right
+  // inside the Scope Documents by Trade panel.
+  const canSeeComms = isScheduling || user?.role === 'admin' || user?.role === 'data_admin';
+  const { data: emailLogs = [] } = useQuery({
+    queryKey: ['scope-panel-email-logs', quote.id],
+    queryFn: () => base44.entities.EmailLog.filter({ quote_id: quote.id }, '-created_date', 200),
+    enabled: !!quote.id && canSeeComms,
+  });
+  const scopeComms = (emailLogs || []).filter(l => l.type === 'scope' || l.direction === 'inbound');
+  const replyCount = scopeComms.filter(l => l.direction === 'inbound').length;
 
   const SEND_CONFIGS = [
     { label: 'Totals & Mgmt Fee', priceMode: 'full', showTotals: true, hideMgmtFee: false },
@@ -1329,6 +1343,32 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
           );
         })}
       </div>
+
+      {canSeeComms && (
+        <div className="mt-4 border rounded-xl bg-white shadow-sm overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setCommsOpen(v => !v)}
+            className="w-full flex items-center justify-between p-4 hover:bg-muted/20 transition-colors"
+          >
+            <span className="flex items-center gap-2">
+              <MessageSquare className="w-4 h-4 text-secondary" />
+              <span className="text-sm font-bold text-foreground">Communications</span>
+              {replyCount > 0 && (
+                <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200">
+                  {replyCount} repl{replyCount !== 1 ? 'ies' : 'y'}
+                </span>
+              )}
+            </span>
+            {commsOpen ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+          </button>
+          {commsOpen && (
+            <div className="border-t p-4">
+              <JobCommunicationsPanel emailLogs={scopeComms} />
+            </div>
+          )}
+        </div>
+      )}
 
       {sendScopeTrade && (
         <SendScopeDialog
