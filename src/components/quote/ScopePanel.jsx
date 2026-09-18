@@ -55,7 +55,7 @@ const TRADE_COLORS = {
 
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
-export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesSaved, isSalesRep = false, buildGeneralLabourHtml, onSendGeneralLabour, suggestedScheduleDate, autoOpenSchedule = false, isScheduling = false, servicesLoadError, attachments = [], scopeLineItems = [], scopeReviews = [], refetchScopeLineItems = async () => {}, refetchAttachments = async () => {}, contractors: providedContractors = null }) {
+export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesSaved, isSalesRep = false, buildGeneralLabourHtml, onSendGeneralLabour, suggestedScheduleDate, autoOpenSchedule = false, isScheduling = false, servicesLoadError, attachments = [], scopeLineItems = [], scopeReviews = [], refetchScopeLineItems = async () => {}, refetchAttachments = async () => {}, contractors: providedContractors = null, emailLogs: providedEmailLogs }) {
   const { user } = useAuth();
   const actor = { email: user?.email || '', name: user?.full_name || user?.display_name || user?.email || '' };
   const audit = (trade, action, description) => logScopeAudit({ quote, trade, action, description, actor });
@@ -95,11 +95,17 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
   // shown to scheduling/admin so they can track contractor replies right
   // inside the Scope Documents by Trade panel.
   const canSeeComms = isScheduling || user?.role === 'admin' || user?.role === 'data_admin';
-  const { data: emailLogs = [] } = useQuery({
+  // When the scheduling slide panel passes pre-fetched emailLogs (from the
+  // batched service-role getScopePanelData call), use them directly and skip
+  // the browser-side EmailLog.filter — that user-context call trips the
+  // Scheduling role's per-minute rate limit on a fresh page load and silently
+  // returns [], making the Communications thread vanish after a refresh.
+  const { data: fetchedEmailLogs } = useQuery({
     queryKey: ['scope-panel-email-logs', quote.id],
     queryFn: () => base44.entities.EmailLog.filter({ quote_id: quote.id }, '-created_date', 200),
-    enabled: !!quote.id && canSeeComms,
+    enabled: !!quote.id && canSeeComms && providedEmailLogs === undefined,
   });
+  const emailLogs = providedEmailLogs !== undefined ? providedEmailLogs : (fetchedEmailLogs || []);
   const scopeComms = emailLogs || [];
   const replyCount = scopeComms.filter(l => l.direction === 'inbound').length;
 

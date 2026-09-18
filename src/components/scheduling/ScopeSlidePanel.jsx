@@ -179,6 +179,9 @@ function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, auto
   const attachments = panelData?.attachments || [];
   const scopeReviews = panelData?.scopeReviews || [];
   const quoteReports = panelData?.quoteReports || [];
+  // EmailLogs come from the same batched service-role call so the Scheduling
+  // role's Communications thread doesn't vanish after a page refresh.
+  const emailLogs = panelData?.emailLogs;
   // Subcontractors come from the same batched service-role call so the
   // Scheduling role's "Send Scope" contractor dropdown isn't left empty by a
   // rate-limited browser-side Subcontractor.filter.
@@ -229,6 +232,7 @@ function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, auto
         isScheduling={isScheduling}
         servicesLoadError={servicesError}
         contractors={subcontractors}
+        emailLogs={emailLogs}
       />
       <ScopeAuditTrail quoteId={quote.id} />
     </>

@@ -46,13 +46,18 @@ export default async function(req: Request): Promise<Response> {
     // the per-minute rate limit, leaving the "Send Scope" contractor dropdown
     // empty and the Send button permanently disabled. Batching it here mirrors
     // the fix already applied for services/scopeLineItems.
-    const [services, scopeLineItems, attachments, scopeReviews, quoteReports, subcontractors] = await Promise.all([
+    // EmailLogs are fetched here (service role) too because the ScopePanel's
+    // own browser-side EmailLog.filter trips the Scheduling role's per-minute
+    // rate limit on a fresh page load, silently returning [] and making the
+    // Communications thread disappear after a refresh.
+    const [services, scopeLineItems, attachments, scopeReviews, quoteReports, subcontractors, emailLogs] = await Promise.all([
       svc.entities.ServiceLineItem.filter({ quote_id: quoteId }),
       svc.entities.ScopeLineItem.filter({ quote_id: quoteId }),
       svc.entities.QuoteAttachment.filter({ quote_id: quoteId }).catch(() => []),
       svc.entities.ScopeReview.filter({ quote_id: quoteId }).catch(() => []),
       svc.entities.QuoteReport.filter({ quote_id: quoteId }).catch(() => []),
       svc.entities.Subcontractor.filter({ is_active: true }, null, 200).catch(() => []),
+      svc.entities.EmailLog.filter({ quote_id: quoteId }, '-created_date', 200).catch(() => []),
     ]);
 
     return Response.json({
@@ -63,6 +68,7 @@ export default async function(req: Request): Promise<Response> {
       scopeReviews,
       quoteReports,
       subcontractors,
+      emailLogs,
     });
   } catch (error) {
     return Response.json({ error: error?.message || String(error) }, { status: 500 });
