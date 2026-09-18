@@ -205,6 +205,20 @@ export function buildVapiCallPayload(opts: {
   const webhookUrl = baseUrl
     ? `${baseUrl}/functions/receiveVapiCallWebhook${webhookSecret ? `?secret=${encodeURIComponent(webhookSecret)}` : ''}`
     : '';
+  // Notes context: surface any sales-team notes logged on the lead so the
+  // assistant naturally references them during the call. Vapi's prompt lives
+  // in the dashboard, so we inject a system message via modelMessages (sent
+  // to the model before the firstMessage) instead of relying on a prompt
+  // variable that may not be referenced.
+  const leadNotes = (lead.notes || "").toString().trim();
+  const modelMessages: any[] = [];
+  if (leadNotes) {
+    modelMessages.push({
+      role: "system",
+      content: `Internal context about this lead (do NOT read this aloud verbatim — weave relevant details into the conversation naturally):\n- Sales team notes: ${leadNotes}\n\nIf these notes mention specific project details, timeline preferences, budget concerns, access instructions (buzz code, lockbox, parking, concierge), or a secondary contact, acknowledge or confirm that information with the customer during the call when relevant. Do not mention that you are reading from notes.`,
+    });
+  }
+
   return {
     assistantId,
     phoneNumberId,
@@ -221,6 +235,7 @@ export function buildVapiCallPayload(opts: {
       // Vapi posts end-of-call events to our webhook. The /call root rejects
       // a top-level serverUrl ("property serverUrl should not exist").
       ...(webhookUrl ? { serverUrl: webhookUrl } : {}),
+      ...(modelMessages.length ? { modelMessages } : {}),
       firstMessage,
       variableValues: {
         customer_first_name: first,
