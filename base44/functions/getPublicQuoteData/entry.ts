@@ -35,7 +35,40 @@ Deno.serve(async (req) => {
       }));
     }
 
-    return Response.json({ quote, services, materials, sourceQuotes });
+    // Strip internal cost / margin / workflow fields before exposing to the
+    // unauthenticated public quote view — only customer-facing pricing remains.
+    const QUOTE_INTERNAL = [
+      'commission_slab', 'commission_percent', 'commission_amount', 'commission_override_by_finance',
+      'consultant_paid', 'consultant_paid_date', 'consultant_paid_by',
+      'materials_markup_pct', 'materials_markup',
+      'approval_status', 'approved_by', 'approval_notes', 'approval_requested_at',
+      'documentation_status', 'documentation_notes',
+      'scheduling_notified', 'scheduling_ready', 'scheduling_ready_checked_at', 'scheduling_ready_missing',
+      'trade_start_dates', 'trade_contractors', 'job_installers', 'job_accepted_by_contractor', 'job_accepted_at',
+      'job_accepted_by_name', 'job_accepted_by_email', 'contractor_acceptance_verified',
+      'contractor_acceptance_verified_at', 'contractor_acceptance_verified_by',
+      'scope_sent_trades', 'scope_sent_versions', 'called_customer', 'called_customer_at', 'called_customer_by',
+      'called_tentative_start', 'called_tentative_start_at', 'called_tentative_start_by',
+      'called_confirmed_start', 'called_confirmed_start_at', 'called_confirmed_start_by',
+      'scheduling_notes', 'pm_checklist', 'voc_review_status', 'voc_review_requested_at',
+      'voc_review_responded_at', 'voc_customer_email_sent', 'voc_customer_email_sent_at',
+    ];
+    const SERVICE_INTERNAL = [
+      'scope_labour_prices', 'approved_unit_price', 'approval_status', 'approved_by', 'approved_at',
+      'stale_notified_at', 'is_hidden_from_subcontractor', 'include_management_fee',
+      'source_quote_id', 'source_renovation_type', 'sort_order', 'assigned_scopes',
+      'assigned_contractor_name', 'assigned_contractor_trade',
+    ];
+    const strip = (obj, keys) => {
+      if (Array.isArray(obj)) return obj.map((o) => strip(o, keys));
+      if (!obj || typeof obj !== 'object') return obj;
+      const out = { ...obj };
+      for (const k of keys) delete out[k];
+      return out;
+    };
+    const safeQuote = strip(quote, QUOTE_INTERNAL);
+    const safeServices = strip(services, SERVICE_INTERNAL);
+    return Response.json({ quote: safeQuote, services: safeServices, materials, sourceQuotes });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
