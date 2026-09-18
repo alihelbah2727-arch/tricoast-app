@@ -379,42 +379,50 @@ export default function QuotesDashboard() {
     return [...new Set(reps)].sort();
   }, [quotes, allUsers, regionFilter, user, isSalesManager]);
 
-  const filtered = quotes.filter(q => {
+  const filtered = useMemo(() => {
     const searchLower = search.toLowerCase();
-    const matchSearch = !search || 
-      q.customer_name?.toLowerCase().includes(searchLower) || 
-      q.quote_number?.toLowerCase().includes(searchLower) ||
-      q.customer_email?.toLowerCase().includes(searchLower) ||
-      q.customer_phone?.includes(search) ||
-      q.customer_address?.toLowerCase().includes(searchLower) ||
-      q.sales_rep_name?.toLowerCase().includes(searchLower) ||
-      q.sales_rep_email?.toLowerCase().includes(searchLower) ||
-      q.store_number?.toLowerCase().includes(searchLower) ||
-      q.district?.toLowerCase().includes(searchLower) ||
-      q.region?.toLowerCase().includes(searchLower) ||
-      q.quote_label?.toLowerCase().includes(searchLower);
-    const matchContractType = contractTypeFilter === 'All' ||
-      (contractTypeFilter === 'Regular' && !q.parent_quote_id) ||
-      (contractTypeFilter === 'Add-On' && !!q.parent_quote_id) ||
-      (contractTypeFilter === 'AFS' && q.renovation_type === 'AFS Add-on') ||
-      (contractTypeFilter === 'Credit' && !!q.parent_quote_id && (q.service_total || 0) < 0 && q.renovation_type !== 'AFS Add-on');
-    const matchPrivate = privateLeadFilter === 'All' ||
-      (privateLeadFilter === 'Private' && q.is_private === true) ||
-      (privateLeadFilter === 'Not Private' && !q.is_private);
-    const quoteDate = q.quote_date || (q.created_date ? q.created_date.slice(0, 10) : null);
-    const matchDateFrom = !dateFrom || (quoteDate && quoteDate >= dateFrom);
-    const matchDateTo = !dateTo || (quoteDate && quoteDate <= dateTo);
-    return matchSearch && matchContractType && matchPrivate && matchDateFrom && matchDateTo;
-  }).sort((a, b) => {
-    const isSoldStatus = a.status === 'Sold' || a.status === 'Sold Paid in Full';
-    const dateA = isSoldStatus
-      ? (a.updated_date || a.created_date)
-      : (a.status === 'Sent' ? (a.last_sent_at || a.updated_date || a.created_date) : a.created_date);
-    const dateB = isSoldStatus
-      ? (b.updated_date || b.created_date)
-      : (b.status === 'Sent' ? (b.last_sent_at || b.updated_date || b.created_date) : b.created_date);
-    return new Date(dateB) - new Date(dateA);
-  });
+    const matches = quotes.filter(q => {
+      const matchSearch = !search || 
+        q.customer_name?.toLowerCase().includes(searchLower) || 
+        q.quote_number?.toLowerCase().includes(searchLower) ||
+        q.customer_email?.toLowerCase().includes(searchLower) ||
+        q.customer_phone?.includes(search) ||
+        q.customer_address?.toLowerCase().includes(searchLower) ||
+        q.sales_rep_name?.toLowerCase().includes(searchLower) ||
+        q.sales_rep_email?.toLowerCase().includes(searchLower) ||
+        q.store_number?.toLowerCase().includes(searchLower) ||
+        q.district?.toLowerCase().includes(searchLower) ||
+        q.region?.toLowerCase().includes(searchLower) ||
+        q.quote_label?.toLowerCase().includes(searchLower);
+      const matchContractType = contractTypeFilter === 'All' ||
+        (contractTypeFilter === 'Regular' && !q.parent_quote_id) ||
+        (contractTypeFilter === 'Add-On' && !!q.parent_quote_id) ||
+        (contractTypeFilter === 'AFS' && q.renovation_type === 'AFS Add-on') ||
+        (contractTypeFilter === 'Credit' && !!q.parent_quote_id && (q.service_total || 0) < 0 && q.renovation_type !== 'AFS Add-on');
+      const matchPrivate = privateLeadFilter === 'All' ||
+        (privateLeadFilter === 'Private' && q.is_private === true) ||
+        (privateLeadFilter === 'Not Private' && !q.is_private);
+      const quoteDate = q.quote_date || (q.created_date ? q.created_date.slice(0, 10) : null);
+      const matchDateFrom = !dateFrom || (quoteDate && quoteDate >= dateFrom);
+      const matchDateTo = !dateTo || (quoteDate && quoteDate <= dateTo);
+      return matchSearch && matchContractType && matchPrivate && matchDateFrom && matchDateTo;
+    });
+    // Precompute one sort timestamp per quote (O(n)) instead of constructing
+    // two Dates per comparison (O(n log n)) on every keystroke. Also fixes a
+    // latent bug where the old comparator derived both dateA and dateB from
+    // a.status, mis-sorting whenever a and b had different statuses.
+    const sortKey = (q) => {
+      const isSold = q.status === 'Sold' || q.status === 'Sold Paid in Full';
+      const d = isSold
+        ? (q.updated_date || q.created_date)
+        : (q.status === 'Sent' ? (q.last_sent_at || q.updated_date || q.created_date) : q.created_date);
+      return d ? new Date(d).getTime() : 0;
+    };
+    return matches
+      .map(q => ({ q, k: sortKey(q) }))
+      .sort((a, b) => b.k - a.k)
+      .map(x => x.q);
+  }, [quotes, search, contractTypeFilter, privateLeadFilter, dateFrom, dateTo]);
 
   const groupedByCustomer = useMemo(() => {
     if (!groupByCustomer) return null;

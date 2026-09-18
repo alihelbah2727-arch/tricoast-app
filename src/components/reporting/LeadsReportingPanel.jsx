@@ -15,16 +15,29 @@ const isHDLead = (lead) => {
 const COLORS = ['#F26522', '#1B2A4A', '#10b981', '#8b5cf6', '#f59e0b', '#3b82f6', '#ef4444', '#6b7280'];
 
 export default function LeadsReportingPanel({ filterRegion = 'all', filterDateFrom = '', filterDateTo = '' }) {
-  const { data: leads = [], isLoading } = useQuery({
-    queryKey: ['leads-reporting', filterRegion, filterDateFrom, filterDateTo],
+  const { data: allLeads = [], isLoading } = useQuery({
+    queryKey: ['leads-reporting', filterRegion],
     queryFn: () => {
       const q = {};
-      if (filterDateFrom) q.created_date = { $gte: filterDateFrom };
-      if (filterDateTo) q.created_date = { ...(q.created_date || {}), $lte: filterDateTo };
       if (filterRegion !== 'all') q.region = filterRegion;
       return base44.entities.Lead.filter(q, '-created_date', 1000);
     },
   });
+
+  // created_date is a full ISO datetime; the previous server-side filter passed
+  // date-only strings, so the $lte end-of-range excluded every lead created on
+  // the "to" day and the comparison was unreliable. Filter inclusively here.
+  const leads = useMemo(() => {
+    const from = filterDateFrom ? new Date(filterDateFrom + 'T00:00:00') : null;
+    const to = filterDateTo ? new Date(filterDateTo + 'T23:59:59') : null;
+    return allLeads.filter(l => {
+      const d = l.created_date ? new Date(l.created_date) : null;
+      if (!d) return false;
+      if (from && d < from) return false;
+      if (to && d > to) return false;
+      return true;
+    });
+  }, [allLeads, filterDateFrom, filterDateTo]);
 
   const { hdLeads, organicLeads, bySource, closingRatios } = useMemo(() => {
     const hdLeads = leads.filter(isHDLead);
