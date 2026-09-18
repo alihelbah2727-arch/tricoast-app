@@ -167,13 +167,26 @@ export function splitName(full?: string | null): { first: string; last: string }
 }
 
 /** Build the Vapi call payload (variable values sent dynamically per call). */
-export function buildVapiCallPayload(opts: {
+/** Fetch a Vapi assistant's config (GET /assistant/{id}). Best-effort; callers
+ *  fall back gracefully on failure so a fetch error never blocks a call. */
+async function fetchVapiAssistant(assistantId: string): Promise<any> {
+  const apiKey = secrets.get("VAPI_API_KEY");
+  if (!apiKey || !assistantId) throw new Error("missing VAPI_API_KEY or assistantId");
+  const res = await fetch(`https://api.vapi.ai/assistant/${encodeURIComponent(assistantId)}`, {
+    headers: { Authorization: `Bearer ${apiKey}` },
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`Vapi assistant fetch failed (${res.status}): ${text}`);
+  return JSON.parse(text);
+}
+
+export async function buildVapiCallPayload(opts: {
   lead: any;
   consultant: any;
   assistantId: string;
   phoneNumberId: string;
   customerVars: Record<string, string>;
-}): any {
+}): Promise<any> {
   const { lead, consultant, assistantId, phoneNumberId, customerVars } = opts;
   const { first, last } = splitName(lead.customer_name);
   // Service the lead actually expressed interest in (prefer the customer-facing
@@ -205,6 +218,40 @@ export function buildVapiCallPayload(opts: {
   const webhookUrl = baseUrl
     ? `${baseUrl}/functions/receiveVapiCallWebhook${webhookSecret ? `?secret=${encodeURIComponent(webhookSecret)}` : ''}`
     : '';
+  // --- Notes injection ---
+  // Vapi only substitutes {{variables}} where the dashboard prompt references
+  // them. The TriCoast assistant prompt doesn't reference {{customer_notes}},
+  // so the variables we pass are ignored. To guarantee the model actually sees
+  // the sales-team notes, we fetch the assistant's current system prompt at
+  // call time and append a notes-context system message via
+  // assistantOverrides.model. This is non-destructive: we spread the original
+  // model config (provider, model, temperature, knowledge base, tools…) and
+  // only extend the prompt, so the persona + qualification flow are preserved.
+  let modelOverride: Record<string, any> | undefined;
+  const leadNotes = (lead.notes || "").toString().trim();
+  if (leadNotes) {
+    try {
+      const assistant = await fetchVapiAssistant(assistantId);
+      const notesBlock =
+        `LEAD CONTEXT (internal sales-team notes — do NOT read these verbatim; weave relevant details naturally into the conversation):\n` +
+        `- Notes: ${leadNotes.slice(0, 1500)}\n\n` +
+        `If the notes mention specific project details, timeline preferences, budget concerns, site-access instructions (buzz code, lockbox, parking, concierge), or a secondary contact, acknowledge or confirm that information with the customer during the call when relevant. Do not mention that you are reading from notes.`;
+      const origModel = (assistant?.model || {}) as Record<string, any>;
+      if (Array.isArray(origModel.messages) && origModel.messages.length) {
+        modelOverride = {
+          ...origModel,
+          messages: [...origModel.messages, { role: "system", content: notesBlock }],
+        };
+      } else if (typeof origModel.systemPrompt === "string" && origModel.systemPrompt) {
+        modelOverride = { ...origModel, systemPrompt: `${origModel.systemPrompt}\n\n${notesBlock}` };
+      } else {
+        modelOverride = { ...origModel, messages: [{ role: "system", content: notesBlock }] };
+      }
+    } catch {
+      // Fetch failed — fall back to no injection so the call still goes out.
+    }
+  }
+
   return {
     assistantId,
     phoneNumberId,
@@ -222,6 +269,7 @@ export function buildVapiCallPayload(opts: {
       // a top-level serverUrl ("property serverUrl should not exist").
       ...(webhookUrl ? { serverUrl: webhookUrl } : {}),
       firstMessage,
+      ...(modelOverride ? { model: modelOverride } : {}),
       variableValues: {
         customer_first_name: first,
         customer_last_name: last,

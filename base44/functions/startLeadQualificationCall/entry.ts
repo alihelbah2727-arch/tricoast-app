@@ -62,7 +62,7 @@ Deno.serve(async (req) => {
       availability: 'business hours',
     };
 
-    const payload = buildVapiCallPayload({
+    const payload = await buildVapiCallPayload({
       lead,
       consultant,
       assistantId: settings.vapi_assistant_id as string,
