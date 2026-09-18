@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { formatDistanceToNow } from 'date-fns';
-import { Send, ArrowDownLeft, FileText } from 'lucide-react';
+import { Send, ArrowDownLeft, FileText, Loader2 } from 'lucide-react';
+import { base44 } from '@/api/base44Client';
 
 const TYPE_LABEL = {
   quote: 'Quote',
@@ -21,6 +22,8 @@ const TYPE_LABEL = {
 export default function JobCommunicationsPanel({ emailLogs = [] }) {
   const [filter, setFilter] = useState('all');
   const [expanded, setExpanded] = useState({});
+  const [fetchedBodies, setFetchedBodies] = useState({});
+  const [loadingBodyId, setLoadingBodyId] = useState(null);
 
   const replyCount = useMemo(
     () => emailLogs.filter((l) => l.direction === 'inbound').length,
@@ -39,6 +42,19 @@ export default function JobCommunicationsPanel({ emailLogs = [] }) {
       return true;
     });
   }, [emailLogs, filter]);
+
+  const handleLoadBody = async (log) => {
+    setLoadingBodyId(log.id);
+    try {
+      const res = await base44.functions.invoke('fetchInboundReplyBody', { emailLogId: log.id });
+      const text = res?.data?.body_text || res?.body_text || '';
+      setFetchedBodies((s) => ({ ...s, [log.id]: text }));
+    } catch {
+      /* non-fatal */
+    } finally {
+      setLoadingBodyId(null);
+    }
+  };
 
   if (!emailLogs.length) {
     return (
@@ -79,10 +95,11 @@ export default function JobCommunicationsPanel({ emailLogs = [] }) {
         {items.map((log) => {
           const isInbound = log.direction === 'inbound';
           const date = log.created_date ? new Date(log.created_date) : null;
-          const body = (log.body_text || '').trim();
+          const body = (fetchedBodies[log.id] ?? log.body_text ?? '').trim();
           const isExpanded = !!expanded[log.id];
           const preview = body.slice(0, 240);
           const hasMore = body.length > 240;
+          const canRefetch = !body && !!log.resend_email_id;
 
           if (isInbound) {
             return (
@@ -118,6 +135,20 @@ export default function JobCommunicationsPanel({ emailLogs = [] }) {
                         </button>
                       )}
                     </p>
+                  ) : canRefetch ? (
+                    <button
+                      onClick={() => handleLoadBody(log)}
+                      disabled={loadingBodyId === log.id}
+                      className="text-xs text-primary underline underline-offset-2 flex items-center gap-1 disabled:opacity-50"
+                    >
+                      {loadingBodyId === log.id ? (
+                        <>
+                          <Loader2 className="w-3 h-3 animate-spin" /> Loading…
+                        </>
+                      ) : (
+                        'Load reply content'
+                      )}
+                    </button>
                   ) : (
                     <p className="text-xs text-muted-foreground italic">No preview available</p>
                   )}
