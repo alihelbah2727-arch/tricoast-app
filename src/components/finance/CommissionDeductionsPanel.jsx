@@ -14,8 +14,8 @@ import { formatCurrency } from '@/lib/quoteUtils';
 import { Plus, Trash2, Loader2 } from 'lucide-react';
 
 const REASON_CODES = [
-  'Clawback - Cancelled Job',
-  'Clawback - Refund Issued',
+  'Cancelled Job',
+  'Refund Issued',
   'Overpayment Recovery',
   'Advance/Draw Repayment',
   'Admin Fee',
@@ -32,7 +32,7 @@ export default function CommissionDeductionsPanel() {
 
   const [quoteId, setQuoteId] = useState('');
   const [amount, setAmount] = useState('');
-  const [reasonCode, setReasonCode] = useState('Clawback - Cancelled Job');
+  const [reasonCode, setReasonCode] = useState('Cancelled Job');
   const [notes, setNotes] = useState('');
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [saving, setSaving] = useState(false);
@@ -60,7 +60,7 @@ export default function CommissionDeductionsPanel() {
   const resetForm = () => {
     setQuoteId('');
     setAmount('');
-    setReasonCode('Clawback - Cancelled Job');
+    setReasonCode('Cancelled Job');
     setNotes('');
     setDate(new Date().toISOString().slice(0, 10));
   };
