@@ -126,12 +126,12 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {}, deduction
     soldQuotes.forEach(q => {
       const pd = periodDate(q);
       if (!pd || pd.slice(0, 4) !== selectedYear) return;
+      dealsCount += 1;
       const commission = q.commission_amount || 0;
       if (commission <= 0) return;
       const ded = deductionByQuote[q.id] || 0;
       totalCommission += commission;
       totalDeductions += ded;
-      dealsCount += 1;
 
       const report = reportMap[q.id] || {};
       const payments = [report.payment_1_amount || 0, report.payment_2_amount || 0, report.payment_3_amount || 0];
