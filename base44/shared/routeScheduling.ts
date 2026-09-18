@@ -77,7 +77,10 @@ export async function geocodeAddress(base44: any, address: string): Promise<{ la
   } catch { /* cache miss is non-fatal */ }
   try {
     const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(address)}`;
-    const resp = await fetch(url, { headers: { "User-Agent": "TriCoast-OS/1.0 (tricoast-os.base44.app)" } });
+    const controller = new AbortController();
+    const t = setTimeout(() => controller.abort(), 5000);
+    const resp = await fetch(url, { signal: controller.signal, headers: { "User-Agent": "TriCoast-OS/1.0 (tricoast-os.base44.app)" } });
+    clearTimeout(t);
     if (resp.ok) {
       const data: any = await resp.json();
       if (Array.isArray(data) && data.length && data[0].lat && data[0].lon) {
@@ -604,19 +607,15 @@ export async function consultantRoutesForRange(opts: {
     return !!s && s >= startDate && s <= endDate;
   };
 
-  const byCon: Record<string, Record<string, any[]>> = {};
-  const conNames: Record<string, string> = {};
-  const pushStop = (email: string, name: string, date: string, coords: any, title: string, startMin: number, kind: string) => {
-    if (!email || !coords) return;
-    conNames[email] = name || conNames[email] || email;
-    (byCon[email] ||= {})[date] ||= [];
-    byCon[email][date].push({ coords, title, startMin, endMin: startMin + dur, kind });
-  };
+  // Collect candidate stops with either resolved coords or an address to geocode,
+  // plus the deduped set of addresses needing geocoding.
+  const pendingStops: any[] = [];
+  const addrToGeo: string[] = [];
+  const addrSet = new Set<string>();
+  const needGeo = (addr: string) => { if (addr && !addrSet.has(addr)) { addrSet.add(addr); addrToGeo.push(addr); } };
 
   for (const l of leads) {
     if (!inRange(l.site_visit_date)) continue;
-    let coords = (typeof l.latitude === "number" && typeof l.longitude === "number") ? { lat: l.latitude, lng: l.longitude } : null;
-    if (!coords) coords = await geocodeAddress(base44, leadAddress(l));
     let start = parseHM(l.site_visit_start_time);
     if (start == null && l.site_visit_time_window) {
       start = l.site_visit_time_window === "morning" ? 9 * 60 :
@@ -624,61 +623,92 @@ export async function consultantRoutesForRange(opts: {
         l.site_visit_time_window === "evening" ? 17 * 60 : 9 * 60;
     }
     if (start == null) continue;
-    pushStop(l.assigned_to_email, l.assigned_to_name, String(l.site_visit_date).slice(0, 10), coords, `Site visit — ${l.customer_name || ""}`, start, "site_visit");
+    const coords = (typeof l.latitude === "number" && typeof l.longitude === "number") ? { lat: l.latitude, lng: l.longitude } : null;
+    const addr = coords ? null : leadAddress(l);
+    if (addr) needGeo(addr);
+    pendingStops.push({ email: l.assigned_to_email, name: l.assigned_to_name, date: String(l.site_visit_date).slice(0, 10), coords, addr, title: `Site visit — ${l.customer_name || ""}`, start, kind: "site_visit" });
   }
   for (const q of quotes) {
     const email = q.sales_rep_email;
     if (!email) continue;
     const lead = q.lead_id ? leadById[q.lead_id] : null;
     let coords = (typeof lead?.latitude === "number" && typeof lead?.longitude === "number") ? { lat: lead.latitude, lng: lead.longitude } : null;
-    if (!coords) coords = await geocodeAddress(base44, quoteAddress(q, leadById));
-    if (!coords) continue;
-    if (inRange(q.job_start_date)) pushStop(email, q.sales_rep_name, String(q.job_start_date).slice(0, 10), coords, `Job start — ${q.customer_name || q.quote_number}`, 8 * 60, "job_start");
+    let addr = null;
+    if (!coords) { addr = quoteAddress(q, leadById); if (addr) needGeo(addr); }
+    const baseTitle = `${q.customer_name || q.quote_number}`;
+    if (inRange(q.job_start_date)) pendingStops.push({ email, name: q.sales_rep_name, date: String(q.job_start_date).slice(0, 10), coords, addr, title: `Job start — ${baseTitle}`, start: 8 * 60, kind: "job_start" });
     if (q.trade_start_dates && typeof q.trade_start_dates === "object") {
       for (const [trade, v] of Object.entries(q.trade_start_dates)) {
         const dt = typeof v === "object" ? (v as any)?.date : v;
         if (!inRange(dt)) continue;
-        pushStop(email, q.sales_rep_name, String(dt).slice(0, 10), coords, `${q.customer_name || q.quote_number} — ${trade}`, 8 * 60, "trade_start");
+        pendingStops.push({ email, name: q.sales_rep_name, date: String(dt).slice(0, 10), coords, addr, title: `${baseTitle} — ${trade}`, start: 8 * 60, kind: "trade_start" });
       }
     }
   }
 
-  const routes: any[] = [];
-  const alerts: any[] = [];
+  // Geocode unique addresses in parallel (capped — Nominatim throttles bursts),
+  // then resolve each stop's coords from cache or the batch result.
+  const geoMap: Record<string, { lat: number; lng: number } | null> = {};
+  const geoBatch = addrToGeo.slice(0, 40);
+  if (geoBatch.length) {
+    const settled = await Promise.all(geoBatch.map((a) => geocodeAddress(base44, a).catch(() => null)));
+    geoBatch.forEach((a, i) => { geoMap[a] = settled[i]; });
+  }
+  const byCon: Record<string, Record<string, any[]>> = {};
+  const conNames: Record<string, string> = {};
+  for (const s of pendingStops) {
+    const coords = s.coords || geoMap[s.addr];
+    if (!coords) continue;
+    if (!s.email) continue;
+    conNames[s.email] = s.name || conNames[s.email] || s.email;
+    (byCon[s.email] ||= {})[s.date] ||= [];
+    byCon[s.email][s.date].push({ coords, title: s.title, startMin: s.start, endMin: s.start + dur, kind: s.kind });
+  }
+
+  // Gather all legs across every consultant/day so the OSRM calls run in parallel.
+  const routeDrafts: any[] = [];
+  const allLegPairs: { ri: number; a: any; b: any }[] = [];
   for (const [email, days] of Object.entries(byCon)) {
     for (const [date, stops] of Object.entries(days)) {
       if (stops.length < 2) continue;
       stops.sort((a, b) => a.startMin - b.startMin);
-      const legs: any[] = [];
-      let total = 0;
-      let maxLeg = 0;
-      for (let i = 0; i < stops.length - 1; i++) {
-        const leg = await driveRouteGeometry(stops[i].coords, stops[i + 1].coords);
-        legs.push({ drive_min: leg.minutes, km: leg.km, geometry: leg.geometry });
-        total += leg.minutes;
-        if (leg.minutes > maxLeg) maxLeg = leg.minutes;
-      }
-      const inefficient = maxLeg > maxDrive;
-      routes.push({
-        consultant_email: email,
-        consultant_name: conNames[email] || email,
-        date,
-        stops: stops.map((s) => ({ lat: s.coords.lat, lng: s.coords.lng, title: s.title, start: toHM(s.startMin), end: toHM(s.endMin), kind: s.kind })),
-        legs,
-        total_drive_min: total,
-        max_leg_drive_min: maxLeg,
-        inefficient,
-      });
-      if (inefficient) {
-        alerts.push({
-          consultant_email: email,
-          consultant_name: conNames[email] || email,
-          date,
-          message: `${conNames[email] || email} has back-to-back appointments on ${date} with a ${maxLeg}-min drive (max ${maxDrive} min) — consider reordering or reassigning.`,
-        });
-      }
+      const ri = routeDrafts.length;
+      routeDrafts.push({ consultant_email: email, consultant_name: conNames[email] || email, date, stops });
+      for (let i = 0; i < stops.length - 1; i++) allLegPairs.push({ ri, a: stops[i].coords, b: stops[i + 1].coords });
     }
   }
+  const legResults = allLegPairs.length
+    ? await Promise.all(allLegPairs.map((p) => driveRouteGeometry(p.a, p.b).catch(() => ({ minutes: 0, km: 0, geometry: [[p.a.lat, p.a.lng], [p.b.lat, p.b.lng]], source: "error" }))))
+    : [];
+  const legsByRoute: Record<number, any[]> = {};
+  legResults.forEach((leg, i) => { (legsByRoute[allLegPairs[i].ri] ||= []).push({ drive_min: leg.minutes, km: leg.km, geometry: leg.geometry }); });
+
+  const routes: any[] = [];
+  const alerts: any[] = [];
+  routeDrafts.forEach((rd, ri) => {
+    const legs = legsByRoute[ri] || [];
+    let total = 0, maxLeg = 0;
+    for (const leg of legs) { total += leg.drive_min; if (leg.drive_min > maxLeg) maxLeg = leg.drive_min; }
+    const inefficient = maxLeg > maxDrive;
+    routes.push({
+      consultant_email: rd.consultant_email,
+      consultant_name: rd.consultant_name,
+      date: rd.date,
+      stops: rd.stops.map((s) => ({ lat: s.coords.lat, lng: s.coords.lng, title: s.title, start: toHM(s.startMin), end: toHM(s.endMin), kind: s.kind })),
+      legs,
+      total_drive_min: total,
+      max_leg_drive_min: maxLeg,
+      inefficient,
+    });
+    if (inefficient) {
+      alerts.push({
+        consultant_email: rd.consultant_email,
+        consultant_name: rd.consultant_name,
+        date: rd.date,
+        message: `${rd.consultant_name} has back-to-back appointments on ${rd.date} with a ${maxLeg}-min drive (max ${maxDrive} min) — consider reordering or reassigning.`,
+      });
+    }
+  });
   routes.sort((a, b) => a.date.localeCompare(b.date) || a.consultant_name.localeCompare(b.consultant_name));
   return { routes, alerts };
 }
