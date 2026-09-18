@@ -113,7 +113,7 @@ export async function getUserSignatureHtml(
 
   if (!signatureHtml && !signatureImageUrl && !qrBlock) return '';
   const imageBlock = signatureImageUrl
-    ? `<div style="margin-top:16px;"><img src="${signatureImageUrl}" alt="Signature" style="max-width:100%;height:auto;max-height:220px;" /></div>`
+    ? `<div style="margin-top:16px;"><table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr><td style="padding-right:12px;"><img src="${signatureImageUrl}" alt="FinanceIt financing program QR" style="max-width:100%;height:auto;max-height:220px;display:block;" /></td><td style="vertical-align:top; font-family:Arial, Helvetica, sans-serif; font-size:11px; color:#444444; line-height:1.4;"><strong style="color:#1a1a1a;">FinanceIt</strong><br/>Financing program</td></tr></table></div>`
     : '';
   let result = '';
   if (signatureHtml && imageBlock) result = `${signatureHtml}${imageBlock}`;

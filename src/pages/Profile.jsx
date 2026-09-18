@@ -332,16 +332,24 @@ export default function Profile() {
           <Label className="text-xs text-muted-foreground mb-1.5 block">Signature Image (branded email footer)</Label>
           <p className="text-xs text-muted-foreground mb-2">Upload a branded signature image — it will be appended to the bottom of emails you send from the system (quotes, contracts, POs, scope, etc.).</p>
           {form.signature_image_url ? (
-            <div className="relative inline-block">
-              <img src={form.signature_image_url} alt="Signature preview" className="max-h-40 border rounded-lg bg-white" />
-              <button
-                type="button"
-                onClick={() => setForm(p => ({ ...p, signature_image_url: '' }))}
-                className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 shadow"
-                title="Remove signature image"
-              >
-                <Trash2 className="w-3 h-3" />
-              </button>
+            <div className="flex items-start gap-3">
+              <div className="relative inline-block">
+                <img src={form.signature_image_url} alt="Signature preview" className="max-h-40 border rounded-lg bg-white" />
+                <button
+                  type="button"
+                  onClick={() => setForm(p => ({ ...p, signature_image_url: '' }))}
+                  className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 shadow"
+                  title="Remove signature image"
+                >
+                  <Trash2 className="w-3 h-3" />
+                </button>
+              </div>
+              <div className="pt-1">
+                <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200">
+                  FinanceIt
+                </span>
+                <p className="text-[11px] text-muted-foreground mt-1.5 max-w-[160px]">Financing program QR card — appended to outgoing emails.</p>
+              </div>
             </div>
           ) : (
             <label className="flex flex-col items-center justify-center gap-2 border-2 border-dashed border-muted-foreground/30 rounded-lg p-6 cursor-pointer hover:bg-muted/40">
