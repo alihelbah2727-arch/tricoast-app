@@ -1364,7 +1364,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
           </button>
           {commsOpen && (
             <div className="border-t p-4">
-              <JobCommunicationsPanel emailLogs={scopeComms} />
+              <JobCommunicationsPanel emailLogs={scopeComms} quote={quote} />
             </div>
           )}
         </div>

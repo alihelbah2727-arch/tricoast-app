@@ -594,7 +594,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 flex items-center gap-1.5">
               <MessageSquare className="w-3.5 h-3.5" /> Communications
             </p>
-            <JobCommunicationsPanel emailLogs={emailLogs} />
+            <JobCommunicationsPanel emailLogs={emailLogs} quote={quote} />
           </div>
           {linkedPO && (
             <CommentsSection

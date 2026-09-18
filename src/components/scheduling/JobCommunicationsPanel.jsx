@@ -1,6 +1,9 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { formatDistanceToNow } from 'date-fns';
-import { Send, ArrowDownLeft, FileText, Loader2 } from 'lucide-react';
+import { Send, ArrowDownLeft, FileText, Loader2, Reply } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useToast } from '@/components/ui/use-toast';
+import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
 
 const TYPE_LABEL = {
@@ -19,11 +22,86 @@ const TYPE_LABEL = {
  * inbound replies captured via Resend Inbound, so scheduling can track who
  * replied to a scope send without leaving the job drawer.
  */
-export default function JobCommunicationsPanel({ emailLogs = [] }) {
+export default function JobCommunicationsPanel({ emailLogs = [], quote = null }) {
   const [filter, setFilter] = useState('all');
   const [expanded, setExpanded] = useState({});
   const [fetchedBodies, setFetchedBodies] = useState({});
   const [loadingBodyId, setLoadingBodyId] = useState(null);
+
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { user } = useAuth();
+
+  const [composing, setComposing] = useState(false);
+  const [replyTo, setReplyTo] = useState('');
+  const [replySubject, setReplySubject] = useState('');
+  const [replyBody, setReplyBody] = useState('');
+  const [sending, setSending] = useState(false);
+
+  const REPLY_ROLES = new Set([
+    'admin', 'sales_manager', 'scheduling', 'project_manager',
+    'po_orderer', 'purchasing', 'finance', 'contract_admin', 'data_admin',
+  ]);
+  const canReply = !!quote && !!user && (!user.role || REPLY_ROLES.has(user.role));
+
+  // Prefill the composer from the most recent inbound reply (or the quote's
+  // customer email) the first time it is opened.
+  const latestInbound = useMemo(
+    () => emailLogs.find((l) => l.direction === 'inbound'),
+    [emailLogs],
+  );
+  useEffect(() => {
+    if (!composing) return;
+    if (!replyTo) {
+      setReplyTo(latestInbound?.reply_from || latestInbound?.sent_by_email || quote?.customer_email || '');
+    }
+    if (!replySubject) {
+      const base = latestInbound?.subject
+        ? latestInbound.subject.replace(/^Re:\s*/i, '')
+        : `${quote?.quote_number || ''} — ${quote?.customer_name || ''}`.trim();
+      setReplySubject(base ? `Re: ${base}` : '');
+    }
+  }, [composing]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const invalidateComms = () => {
+    queryClient.invalidateQueries({
+      predicate: (q) =>
+        Array.isArray(q.queryKey) &&
+        q.queryKey.some(
+          (k) =>
+            typeof k === 'string' &&
+            (k.includes('email-log') || k === 'jobEmailLogs' || k === 'drawer-email-logs' || k === 'scope-panel-email-logs'),
+        ),
+    });
+  };
+
+  const handleSendReply = async () => {
+    if (!quote?.id) return;
+    if (!replyTo.trim() || !replySubject.trim() || !replyBody.trim()) {
+      toast({ title: 'Please fill in the recipient, subject and message', variant: 'destructive' });
+      return;
+    }
+    setSending(true);
+    try {
+      const res = await base44.functions.invoke('sendJobReply', {
+        quote_id: quote.id,
+        quote_number: quote.quote_number,
+        customer_name: quote.customer_name,
+        to: replyTo.trim(),
+        subject: replySubject.trim(),
+        body: replyBody.trim(),
+      });
+      if (res?.error) throw new Error(res.error);
+      toast({ title: 'Reply sent' });
+      setReplyBody('');
+      setComposing(false);
+      invalidateComms();
+    } catch (e) {
+      toast({ title: 'Failed to send reply', description: e.message, variant: 'destructive' });
+    } finally {
+      setSending(false);
+    }
+  };
 
   const replyCount = useMemo(
     () => emailLogs.filter((l) => l.direction === 'inbound').length,
@@ -56,11 +134,69 @@ export default function JobCommunicationsPanel({ emailLogs = [] }) {
     }
   };
 
+  const composer = canReply && (
+    <div className="mt-3 border-t pt-3">
+      {!composing ? (
+        <button
+          onClick={() => setComposing(true)}
+          className="w-full flex items-center justify-center gap-2 text-xs font-medium px-3 py-2 rounded-lg border border-dashed border-primary/40 text-primary hover:bg-primary/5 transition-colors"
+        >
+          <Reply className="w-3.5 h-3.5" /> Reply to customer
+        </button>
+      ) : (
+        <div className="space-y-2 rounded-lg border bg-card p-3">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold text-muted-foreground shrink-0">To</span>
+            <input
+              value={replyTo}
+              onChange={(e) => setReplyTo(e.target.value)}
+              placeholder="customer email"
+              className="flex-1 h-8 text-xs rounded-md border border-input bg-transparent px-2 focus-visible:ring-1 focus-visible:ring-ring"
+            />
+          </div>
+          <input
+            value={replySubject}
+            onChange={(e) => setReplySubject(e.target.value)}
+            placeholder="Subject"
+            className="w-full h-8 text-xs rounded-md border border-input bg-transparent px-2 focus-visible:ring-1 focus-visible:ring-ring"
+          />
+          <textarea
+            value={replyBody}
+            onChange={(e) => setReplyBody(e.target.value)}
+            placeholder="Type your reply…"
+            rows={4}
+            className="w-full text-xs rounded-md border border-input bg-transparent px-2 py-1.5 resize-y focus-visible:ring-1 focus-visible:ring-ring"
+          />
+          <div className="flex items-center justify-end gap-2">
+            <button
+              onClick={() => { setComposing(false); setReplyBody(''); }}
+              disabled={sending}
+              className="text-xs px-2.5 py-1.5 rounded-md text-muted-foreground hover:bg-muted"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleSendReply}
+              disabled={sending}
+              className="text-xs font-medium px-3 py-1.5 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 flex items-center gap-1.5"
+            >
+              {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+              {sending ? 'Sending…' : 'Send reply'}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
   if (!emailLogs.length) {
     return (
-      <p className="text-xs text-muted-foreground italic">
-        No communications yet for this job. Replies to scopes you send will appear here automatically.
-      </p>
+      <div>
+        <p className="text-xs text-muted-foreground italic mb-2">
+          No communications yet for this job. Replies to scopes you send will appear here automatically.
+        </p>
+        {composer}
+      </div>
     );
   }
 
@@ -212,6 +348,8 @@ export default function JobCommunicationsPanel({ emailLogs = [] }) {
           );
         })}
       </div>
+
+      {composer}
     </div>
   );
 }

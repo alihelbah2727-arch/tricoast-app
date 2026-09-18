@@ -956,7 +956,7 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
 
           {/* Communications — outbound sends + inbound replies thread */}
           <Section title={`Communications (${emailLogs.length})`} icon={MessageSquare} defaultOpen={true}>
-            <JobCommunicationsPanel emailLogs={emailLogs} />
+            <JobCommunicationsPanel emailLogs={emailLogs} quote={quote} />
           </Section>
 
           {/* Notes */}
