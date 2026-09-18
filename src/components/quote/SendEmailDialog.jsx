@@ -19,6 +19,15 @@ const BRAND_GUIDE_ATTACHMENT = {
   file_url: 'https://media.base44.com/files/public/69ebcaa8425be0da00726f40/d99851e64_TricoastBrandGuide_compressed.pdf',
 };
 
+// Used instead of the default brand guide for quotes from Western regions.
+const WEST_BRAND_GUIDE_ATTACHMENT = {
+  file_name: 'TriCoast Renovations Profile.pdf',
+  file_url: 'https://media.base44.com/files/public/69ebcaa8425be0da00726f40/08bf977cc_West-TriCoastProfile1_compressed.pdf',
+};
+
+const WEST_REGIONS = ['British Columbia', 'Alberta', 'Calgary', 'Edmonton'];
+const isWestRegion = (region) => WEST_REGIONS.includes(region);
+
 const DEFAULT_VERBIAGE = {
   quote: {
     generated: `Dear {customerName},
@@ -159,13 +168,15 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
   }, [open, user?.email]);
 
   // Auto-attach the brand guide to quote-link emails; recipient can unselect it in Attachments.
+  // Western-region quotes (BC, Alberta, Calgary, Edmonton) get the West profile guide instead.
+  const activeBrandGuide = isWestRegion(quoteData.region) ? WEST_BRAND_GUIDE_ATTACHMENT : BRAND_GUIDE_ATTACHMENT;
   useEffect(() => {
     if (open && type === 'quote') {
       setSelectedAttachments((prev) =>
-        prev.some(a => a.file_url === BRAND_GUIDE_ATTACHMENT.file_url) ? prev : [...prev, BRAND_GUIDE_ATTACHMENT]
+        prev.some(a => a.file_url === activeBrandGuide.file_url) ? prev : [...prev, activeBrandGuide]
       );
     }
-  }, [open, type]);
+  }, [open, type, activeBrandGuide.file_url]);
 
   const getGeneratedVerbiage = () => {
     const verbiage = DEFAULT_VERBIAGE[type]?.generated || '';
@@ -214,7 +225,7 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
   };
 
   const allAttachments = type === 'quote'
-    ? [BRAND_GUIDE_ATTACHMENT, ...attachments, ...uploadedAttachments]
+    ? [activeBrandGuide, ...attachments, ...uploadedAttachments]
     : [...attachments, ...uploadedAttachments];
 
   const toggleAttachment = (att) => {
