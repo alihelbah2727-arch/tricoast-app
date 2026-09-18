@@ -80,6 +80,16 @@ export default function MaterialOrder() {
     }
   }, [showSendDialog, id, queryClient]);
 
+  // Line items can be edited in the Quote Builder (or via batch actions) after
+  // this query was last fetched. The 3-minute global staleTime would otherwise
+  // serve a stale list, so the on-page PO tables and the printed/generated PO
+  // would reflect an old state until a manual refresh. Invalidate on mount so
+  // the PO always opens with the current line items.
+  useEffect(() => {
+    queryClient.invalidateQueries({ queryKey: ['materialLines', id] });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
   const { data: services = [] } = useQuery({
     queryKey: ['serviceLines', id],
     queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: id }),
