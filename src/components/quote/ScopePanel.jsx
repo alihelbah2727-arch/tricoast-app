@@ -100,7 +100,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
     queryFn: () => base44.entities.EmailLog.filter({ quote_id: quote.id }, '-created_date', 200),
     enabled: !!quote.id && canSeeComms,
   });
-  const scopeComms = (emailLogs || []).filter(l => l.type === 'scope' || l.direction === 'inbound');
+  const scopeComms = emailLogs || [];
   const replyCount = scopeComms.filter(l => l.direction === 'inbound').length;
 
   const SEND_CONFIGS = [
