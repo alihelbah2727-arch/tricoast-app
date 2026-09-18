@@ -1,19 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import {
-  Search, CalendarClock, Wrench, HardHat, CheckCircle2, ArrowRight,
+  CalendarClock, Wrench, HardHat, CheckCircle2, ArrowRight,
   LayoutDashboard, MessageSquare, Headphones, UserCircle, CalendarDays,
-  AlertTriangle, Hammer, ArrowUpDown,
+  Hammer,
 } from 'lucide-react';
-import {
-  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent,
-  DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuLabel,
-} from '@/components/ui/dropdown-menu';
-import { formatCurrency } from '@/lib/quoteUtils';
-import { format } from 'date-fns';
-import { QUOTE_SORT_OPTIONS, sortQuotesByMode } from '@/lib/quoteSortOptions';
 
 function KpiCard({ label, value, sub, icon: Icon, color, to }) {
   const accent = color || 'bg-slate-100 text-slate-600';
@@ -57,11 +50,7 @@ function QuickLink({ label, description, icon: Icon, to, color }) {
 }
 
 export default function PMDashboard({ user }) {
-  const navigate = useNavigate();
-  const [query, setQuery] = useState('');
-  const [sortMode, setSortMode] = useState('updated_desc');
-
-  const { data: myJobs = [], isLoading } = useQuery({
+  const { data: myJobs = [] } = useQuery({
     queryKey: ['pm-dashboard-my-jobs', user?.email],
     queryFn: () =>
       base44.entities.Quote.filter(
@@ -81,20 +70,6 @@ export default function PMDashboard({ user }) {
   );
   const activeJobs = useMemo(() => myJobs.filter(q => q.job_start_date), [myJobs]);
 
-  const filteredJobs = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return [];
-    const matches = myJobs.filter(j =>
-      (j.customer_name || '').toLowerCase().includes(q) ||
-      (j.quote_number || '').toLowerCase().includes(q) ||
-      (j.renovation_type || '').toLowerCase().includes(q) ||
-      (j.customer_address || '').toLowerCase().includes(q)
-    );
-    return sortQuotesByMode(matches, sortMode).slice(0, 8);
-  }, [query, myJobs, sortMode]);
-
-  const sortLabel = QUOTE_SORT_OPTIONS.find(o => o.value === sortMode)?.label || 'Sort';
-
   return (
     <div className="space-y-8">
       {/* Header */}
@@ -106,68 +81,6 @@ export default function PMDashboard({ user }) {
           </p>
         </div>
       </div>
-
-      {/* Job Search */}
-      <section>
-        <div className="flex items-center gap-2 max-w-xl">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-              placeholder="Search your jobs by customer, quote #, reno type, or address…"
-              className="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-200 bg-white text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-300"
-            />
-          </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                className="flex items-center gap-1.5 h-11 px-3 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-500 hover:bg-slate-50 transition-colors shrink-0"
-              >
-                <ArrowUpDown className="w-4 h-4" />
-                <span className="hidden sm:inline">{sortLabel}</span>
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-52">
-              <DropdownMenuLabel className="text-xs text-slate-500">Sort results by</DropdownMenuLabel>
-              <DropdownMenuRadioGroup value={sortMode} onValueChange={setSortMode}>
-                {QUOTE_SORT_OPTIONS.map(o => (
-                  <DropdownMenuRadioItem key={o.value} value={o.value} className="text-xs">{o.label}</DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-        {filteredJobs.length > 0 && (
-          <div className="mt-3 max-w-xl rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-            {filteredJobs.map(j => (
-              <button
-                key={j.id}
-                onClick={() => navigate(`/quote/${j.id}`)}
-                className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left border-b border-slate-100 last:border-0 hover:bg-slate-50 transition-colors"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-slate-800 truncate">{j.customer_name}</p>
-                  <p className="text-xs text-slate-500 truncate">
-                    {j.quote_number} · {j.renovation_type}
-                    {j.job_start_date && ` · Starts ${format(new Date(j.job_start_date), 'MMM d, yyyy')}`}
-                  </p>
-                </div>
-                <div className="text-right shrink-0">
-                  <p className="text-sm font-bold text-slate-800">{formatCurrency(j.total || 0)}</p>
-                  <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${j.status === 'Sold Paid in Full' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
-                    {j.status}
-                  </span>
-                </div>
-              </button>
-            ))}
-          </div>
-        )}
-        {query.trim() && filteredJobs.length === 0 && !isLoading && (
-          <p className="mt-3 text-sm text-slate-400">No matching jobs found.</p>
-        )}
-      </section>
 
       {/* KPIs */}
       <section>
