@@ -151,6 +151,16 @@
           "user_condition": {
             "role": "project_manager"
           }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "purchasing"
+          }
         }
       ]
     },

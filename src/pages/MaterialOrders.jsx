@@ -25,6 +25,7 @@ import MaterialBatchActionsBar from '@/components/materialorders/MaterialBatchAc
 import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
 import POModalPreview from '@/components/materialorders/POModalPreview';
 import POAuditLogPanel from '@/components/materialorders/POAuditLog';
+import JobCommunicationsPanel from '@/components/scheduling/JobCommunicationsPanel';
 import MaterialOrderChecklist from '@/components/materialorders/MaterialOrderChecklist';
 import { getAddOnType } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
@@ -316,6 +317,11 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
   const linkedMaterialOrder = useMemo(() => materialOrders.find(po => po.quote_id === quote.id || po.order_number === quote.quote_number), [materialOrders, quote]);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { data: emailLogs = [] } = useQuery({
+    queryKey: ['jobEmailLogs', quote.id],
+    queryFn: () => base44.entities.EmailLog.filter({ quote_id: quote.id }, '-created_date', 100),
+    enabled: expanded,
+  });
   const totalAllowance = materials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
   const visibleMaterials = expanded ? materials : materials.slice(0, 4);
 
@@ -584,6 +590,12 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
             comments={quoteComments}
             currentUser={currentUser}
           />
+          <div className="px-4 py-3 border-t bg-muted/10">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 flex items-center gap-1.5">
+              <MessageSquare className="w-3.5 h-3.5" /> Communications
+            </p>
+            <JobCommunicationsPanel emailLogs={emailLogs} />
+          </div>
           {linkedPO && (
             <CommentsSection
               entityId={linkedPO.id}
