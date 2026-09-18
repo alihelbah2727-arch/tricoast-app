@@ -250,6 +250,12 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {}, deduction
           >
             Detailed Breakdown
           </button>
+          <button
+            onClick={() => setActiveView('invoices')}
+            className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeView === 'invoices' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+          >
+            Consultant Invoices
+          </button>
         </div>
 
         {activeView === 'summary' && (
@@ -269,10 +275,11 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {}, deduction
       </div>
 
       {activeView === 'detail' && (
-        <>
-          <CommissionDetailPanel soldQuotes={soldQuotes} reportMap={reportMap} deductions={deductions} />
-          <ConsultantInvoicesPanel />
-        </>
+        <CommissionDetailPanel soldQuotes={soldQuotes} reportMap={reportMap} deductions={deductions} />
+      )}
+
+      {activeView === 'invoices' && (
+        <ConsultantInvoicesPanel />
       )}
 
       {activeView === 'summary' && <>
