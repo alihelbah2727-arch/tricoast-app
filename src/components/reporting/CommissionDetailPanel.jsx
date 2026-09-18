@@ -13,6 +13,8 @@ import { computeMilestones, computePaidStatus } from '@/lib/commissionPaidStatus
 import { ChevronDown, ChevronRight, Search, CheckCircle2, Clock, AlertCircle, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { exportToExcel } from '@/lib/exportExcel';
+import ExcelExportButton from './ExcelExportButton';
 
 const MILESTONE_CONFIG = [
   { key: 1, label: '1st Payment', amountKey: 'payment_1_amount', dateKey: 'payment_1_date', verifiedKey: 'payment_1_verified', commissionPaidKey: 'commission_paid_1' },
@@ -292,6 +294,19 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
     net: 'Net Commission',
   };
 
+  const exportDetailReport = () => {
+    const headers = ['Quote #', 'Customer', 'Rep', 'Date', 'Renovation', 'Commission', 'Deductions', 'Net', 'Verified', 'Paid Out', 'Balance'];
+    const rows = allFlatQuotes.map(q => {
+      const balance = Math.max(0, q.verifiedCommission - q.totalCommissionPaid);
+      return [
+        q.quoteNumber, q.customerName, q.rep, q.quoteDate || '', q.renovationType || '',
+        q.commissionTotal, q.deductions, q.netCommission,
+        q.verifiedCommission, q.totalCommissionPaid, balance,
+      ];
+    });
+    exportToExcel('commission-detailed-breakdown', [{ name: 'Detailed Breakdown', headers, rows }]);
+  };
+
   return (
     <div className="space-y-5">
       {/* Summary KPI strip — click any card to drill into the detail list */}
@@ -351,6 +366,7 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
             Clear filters
           </button>
         )}
+        <ExcelExportButton onClick={exportDetailReport} count={allFlatQuotes.length} className="h-9 text-xs" />
       </div>
 
       {/* Rep accordion */}

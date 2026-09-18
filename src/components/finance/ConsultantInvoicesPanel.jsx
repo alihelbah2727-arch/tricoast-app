@@ -15,6 +15,8 @@ import {
   FileText, Search, ExternalLink, CheckCircle2,
   Upload, Link2, Loader2, DollarSign,
 } from 'lucide-react';
+import { exportToExcel } from '@/lib/exportExcel';
+import ExcelExportButton from '@/components/reporting/ExcelExportButton';
 
 const PAYMENT_LABELS = {
   1: 'Payment 1 (40% deposit)',
@@ -236,6 +238,22 @@ export default function ConsultantInvoicesPanel() {
     }
   };
 
+  const exportInvoiceReport = () => {
+    const headers = ['Customer', 'Quote #', 'Consultant', 'Renovation Type', 'Milestone', 'Amount', 'Billed Date', 'Source', 'Paid'];
+    const rows = filtered.map(i => [
+      i.quote?.customer_name || '',
+      i.quote?.quote_number || '',
+      i.quote?.sales_rep_name || '',
+      i.quote?.renovation_type || '',
+      PAYMENT_LABELS[i.num] || '',
+      i.amount,
+      i.billedDate ? safeFormatDate(i.billedDate) : '',
+      i.invoiceUrl ? 'Uploaded' : 'System',
+      i.isPaid ? 'Yes' : 'No',
+    ]);
+    exportToExcel('consultant-invoices', [{ name: 'Consultant Invoices', headers, rows }]);
+  };
+
   const filterTabs = [
     { key: 'all', label: `All (${stats.total})` },
     { key: 'uploaded', label: `Uploaded (${stats.uploaded})` },
@@ -254,9 +272,12 @@ export default function ConsultantInvoicesPanel() {
             <h3 className="font-semibold text-foreground">Consultant Commission Invoices</h3>
             <p className="text-xs text-muted-foreground">Review consultant-uploaded and system-generated commission invoices</p>
           </div>
-          <div className="text-right">
-            <p className="text-lg font-bold">{formatCurrency(stats.totalAmount)}</p>
-            <p className="text-xs text-muted-foreground">{stats.total} invoices</p>
+          <div className="flex items-center gap-4">
+            <div className="text-right">
+              <p className="text-lg font-bold">{formatCurrency(stats.totalAmount)}</p>
+              <p className="text-xs text-muted-foreground">{stats.total} invoices</p>
+            </div>
+            <ExcelExportButton onClick={exportInvoiceReport} label="Generate Report" count={filtered.length} className="h-9 text-xs" />
           </div>
         </div>
       </div>
