@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Loader2 } from 'lucide-react';
 import ProjectManagerView from '@/components/scheduling/ProjectManagerView';
 import MaterialRequestsPanel from '@/components/scheduling/MaterialRequestsPanel';
+import PMBriefing from '@/components/dashboard/PMBriefing';
 
 export default function ProjectManagerDashboard() {
   const { data: quotes = [], isLoading: quotesLoading } = useQuery({
@@ -52,6 +53,12 @@ export default function ProjectManagerDashboard() {
         </div>
       ) : (
         <div className="space-y-6">
+          <PMBriefing
+            quotes={quotes}
+            quoteReports={quoteReports}
+            materialLineItems={materialLineItems}
+            roughMaterialLists={roughMaterialLists}
+          />
           <MaterialRequestsPanel quotes={quotes} />
           <ProjectManagerView
             quotes={quotes}
