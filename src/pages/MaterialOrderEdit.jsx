@@ -792,7 +792,7 @@ export default function MaterialOrderEdit() {
                     </div>
                     <div>
                       <label className="text-xs text-muted-foreground mb-1 block">Allowance</label>
-                      <Input type="number" min="0" step="0.01" value={m.material_allowance} onChange={e => updateMaterial(idx, 'material_allowance', parseFloat(e.target.value) || 0)} className="h-9 text-sm" />
+                      <Input type="number" min="0" step="0.01" value={m.material_allowance} onChange={e => updateMaterial(idx, 'material_allowance', e.target.value)} onBlur={e => updateMaterial(idx, 'material_allowance', parseFloat(e.target.value) || 0)} className="h-9 text-sm" />
                     </div>
                     <div>
                       <label className="text-xs text-muted-foreground mb-1 block">Source</label>

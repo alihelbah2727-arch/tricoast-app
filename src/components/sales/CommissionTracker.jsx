@@ -74,12 +74,28 @@ export default function CommissionTracker() {
   });
 
   const reportByQuote = useMemo(() => {
+    // Duplicate QuoteReport records exist for some quotes (a known issue from
+    // past re-triggers). A newer-but-empty duplicate must NOT shadow the real
+    // report that actually carries the finance verification flags — otherwise
+    // the consultant's rows stay locked ("Awaiting verification") even after
+    // Finance verifies a payment. Prefer the report with verification data,
+    // falling back to the newest when both/neither have data. Mirrors the
+    // reportMap logic in PaymentSummary so the two views agree.
+    const hasData = (r) =>
+      r.payment_1_verified || r.payment_2_verified || r.payment_3_verified ||
+      r.payment_1_date || r.payment_2_date || r.payment_3_date;
     const m = {};
     reports.forEach(r => {
       const existing = m[r.quote_id];
-      if (!existing || new Date(r.updated_date || 0) > new Date(existing.updated_date || 0)) {
+      if (!existing) {
         m[r.quote_id] = r;
+        return;
       }
+      const rHas = hasData(r);
+      const eHas = hasData(existing);
+      if (rHas && !eHas) m[r.quote_id] = r;
+      else if (!rHas && eHas) { /* keep existing */ }
+      else if (new Date(r.updated_date || 0) > new Date(existing.updated_date || 0)) m[r.quote_id] = r;
     });
     return m;
   }, [reports]);

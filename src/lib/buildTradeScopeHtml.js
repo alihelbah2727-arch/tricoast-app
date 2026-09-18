@@ -55,7 +55,12 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
   const isBC = quote.region === 'British Columbia';
   const taxLabel = isAlberta ? 'GST' : isBC ? 'PST+GST' : 'HST';
   const hstRate = isAlberta ? 5 : isBC ? 12 : (quote.tax_rate || 13);
-  const condoEnabled = quote.condo_charge_enabled ?? false;
+  // Scheduling can apply a condo surcharge to a trade scope independently of the
+  // sales-side condo toggle (scope_condo_charge_enabled). The on-screen Scope
+  // Panel honors scope_condo_charge_enabled and falls back to
+  // condo_charge_enabled for backward compatibility — the generated scope PDF
+  // must do the same, otherwise its total diverges from what scheduling sees.
+  const condoEnabled = (quote.scope_condo_charge_enabled ?? quote.condo_charge_enabled) ?? false;
 
   const filteredItems = items.filter(s => s.line_item_name && !s.is_hidden_from_subcontractor);
 
