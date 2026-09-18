@@ -49,6 +49,27 @@ function asDate(v) {
   return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null;
 }
 
+const TIME_WINDOW_LABELS = {
+  morning: 'Morning',
+  afternoon: 'Afternoon',
+  evening: 'Evening',
+  all_day: 'All Day',
+  custom: 'Custom',
+};
+
+// Build a short time/time-window label for a Lead site visit.
+function siteVisitTimeLabel(l) {
+  const start = (l.site_visit_start_time || '').trim();
+  const end = (l.site_visit_end_time || '').trim();
+  const win = l.site_visit_time_window;
+  // Custom window with explicit start/end times takes priority
+  if (start && end) return `${start}–${end}`;
+  if (start) return start;
+  if (end) return end;
+  if (win && TIME_WINDOW_LABELS[win]) return TIME_WINDOW_LABELS[win];
+  return '';
+}
+
 // Best-effort parse of free-text projected_duration (e.g. "5 days", "1-2 weeks", "3w") into days.
 function parseDurationDays(v) {
   if (!v || typeof v !== 'string') return 0;
@@ -141,7 +162,8 @@ export default function MasterCalendar() {
     };
 
     data.leads.forEach(l => {
-      const svSub = [l.renovation_type, l.assigned_to_name && `Rep: ${l.assigned_to_name}`].filter(Boolean).join(' · ');
+      const svTime = siteVisitTimeLabel(l);
+      const svSub = [svTime, l.renovation_type, l.assigned_to_name && `Rep: ${l.assigned_to_name}`].filter(Boolean).join(' · ');
       push(l.site_visit_date, 'site_visit', `Site Visit — ${l.customer_name || 'Lead'}`, svSub, '/leads',
         { kind: 'lead', id: l.id, field: 'site_visit_date' },
         { customer: l.customer_name || '', rep: l.assigned_to_name || '', region: l.region || '', reno: l.renovation_type || '' });
