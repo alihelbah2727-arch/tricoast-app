@@ -139,7 +139,20 @@ export default function CommissionTracker() {
       });
     });
 
-    return { allTimeCommission, yearCommission, yearRevenue, monthCommission, yearSoldCount: yearSold.length, monthSoldCount: monthSold.length, jobs, p1Total, p2Total, p3Total };
+    // Commission the consultant is still owed: verified payment milestones that
+    // have not yet been billed/paid out. This is the live "owed to you" figure.
+    let owedTotal = 0;
+    sold.forEach(q => {
+      const report = reportByQuote[q.id];
+      if (!report) return;
+      PAYMENTS.forEach(p => {
+        const verified = report[`payment_${p.num}_verified`];
+        const billed = report[`commission_billed_${p.num}`];
+        if (verified && !billed) owedTotal += report[`commission_paid_${p.num}`] || 0;
+      });
+    });
+
+    return { allTimeCommission, yearCommission, yearRevenue, monthCommission, yearSoldCount: yearSold.length, monthSoldCount: monthSold.length, jobs, p1Total, p2Total, p3Total, owedTotal };
   }, [quotes, slabs, customRate, reportByQuote]);
 
   // Build a single billable item from a job + report + payment number.
@@ -404,9 +417,9 @@ export default function CommissionTracker() {
           icon={FileText}
         />
         <StatCard
-          label="All-Time Commission"
-          value={`$${formatCurrency(stats.allTimeCommission)}`}
-          sub="Lifetime earnings"
+          label="Commission Owed"
+          value={`$${formatCurrency(stats.owedTotal)}`}
+          sub="Verified, not yet billed"
           color="bg-purple-50 text-purple-800"
           icon={Award}
         />
