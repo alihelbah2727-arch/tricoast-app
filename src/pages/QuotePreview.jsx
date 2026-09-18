@@ -968,7 +968,10 @@ export default function QuotePreview() {
   const salesRepProfile = salesRepUserData[0];
   const repRequiresApproval = !!salesRepProfile?.requires_quote_approval;
   const approvalStatus = quote?.approval_status || 'not_required';
-  const sendBlocked = repRequiresApproval && approvalStatus !== 'approved';
+  const isApprover = user?.role === 'admin' || user?.role === 'sales_manager';
+  // Block sending while a quote is awaiting approval (and for reps who require approval
+  // before any send). Approvers (admins / sales managers) can always send.
+  const sendBlocked = !isApprover && (approvalStatus === 'pending_approval' || (repRequiresApproval && approvalStatus !== 'approved'));
   const sendBlockedTitle = sendBlocked ? 'Quote must be approved by an admin before sending' : undefined;
 
   // Use fresh calculated totals for the on-screen display too

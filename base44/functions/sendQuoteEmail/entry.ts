@@ -92,16 +92,30 @@ Deno.serve(async (req) => {
     let consultantName = displayName;
     let consultantPhone = '';
     let customerPhone = '';
+    let quoteRecord = null;
     if (quote_id) {
       try {
         const quotes = await base44.asServiceRole.entities.Quote.filter({ id: quote_id });
-        const q = quotes[0];
-        if (q) {
-          if (q.sales_rep_name) consultantName = q.sales_rep_name;
-          consultantPhone = q.sales_rep_phone || '';
-          customerPhone = q.customer_phone || '';
+        quoteRecord = quotes[0];
+        if (quoteRecord) {
+          if (quoteRecord.sales_rep_name) consultantName = quoteRecord.sales_rep_name;
+          consultantPhone = quoteRecord.sales_rep_phone || '';
+          customerPhone = quoteRecord.customer_phone || '';
         }
       } catch (_) {}
+    }
+
+    // Approval gate: a quote awaiting approval cannot be emailed to the customer
+    // unless the sender is an approver (admin or sales_manager). Enforced server-side
+    // so no path can bypass the UI's send button guard.
+    if (quoteRecord && quoteRecord.approval_status === 'pending_approval') {
+      const role = (user.role || '').toLowerCase();
+      if (role !== 'admin' && role !== 'sales_manager') {
+        return Response.json(
+          { error: 'This quote is pending approval and cannot be sent until an admin approves it.' },
+          { status: 403 }
+        );
+      }
     }
     const publicQuoteUrl = quote_id ? buildPublicQuoteUrl(quote_id) : '';
     const signatureHtml = await getUserSignatureHtml(base44, user.email, body, publicQuoteUrl);
