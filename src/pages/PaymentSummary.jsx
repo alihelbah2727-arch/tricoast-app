@@ -160,7 +160,11 @@ export default function PaymentSummary() {
   const handleToggleVerified = async (reportId, field, currentValue, quoteId) => {
     if (!reportId) return;
     const newValue = !currentValue;
-    await base44.entities.QuoteReport.update(reportId, { [field]: newValue });
+    await base44.functions.invoke('updateFinancialFields', {
+      quote_id: quoteId,
+      report_id: reportId,
+      report_fields: { [field]: newValue },
+    });
     queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
     // P1's payment email and rough-materials generation are handled by the
     // entity-trigger workflows ("Send Payment Verification Email" and
@@ -172,7 +176,7 @@ export default function PaymentSummary() {
   const handleMarkPaidInFull = async (row, e) => {
     e.stopPropagation();
     setMarkingPaidId(row.id);
-    await base44.entities.Quote.update(row.id, { status: 'Sold Paid in Full' });
+    await base44.functions.invoke('updateFinancialFields', { quote_id: row.id, quote_fields: { status: 'Sold Paid in Full' } });
     queryClient.invalidateQueries({ queryKey: ['payment-summary-quotes'] });
     toast.success('Marked as Paid in Full');
     setMarkingPaidId(null);
@@ -199,11 +203,11 @@ export default function PaymentSummary() {
   };
 
   const handleSetPaymentStatus = async (row, statusField, value) => {
-    if (!row.reportId) {
-      await base44.entities.QuoteReport.create({ quote_id: row.id, [statusField]: value });
-    } else {
-      await base44.entities.QuoteReport.update(row.reportId, { [statusField]: value });
-    }
+    await base44.functions.invoke('updateFinancialFields', {
+      quote_id: row.id,
+      report_id: row.reportId || undefined,
+      report_fields: { [statusField]: value },
+    });
     queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
     toast.success(value ? `Marked as ${value}` : 'Status cleared');
   };
@@ -212,11 +216,11 @@ export default function PaymentSummary() {
     if (!declinedDialog) return;
     const { row, notesField, reprocessField } = declinedDialog;
     const updates = { [notesField]: notes, [reprocessField]: reprocessDate || null };
-    if (!row.reportId) {
-      await base44.entities.QuoteReport.create({ quote_id: row.id, ...updates });
-    } else {
-      await base44.entities.QuoteReport.update(row.reportId, updates);
-    }
+    await base44.functions.invoke('updateFinancialFields', {
+      quote_id: row.id,
+      report_id: row.reportId || undefined,
+      report_fields: updates,
+    });
     queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
     toast.success('Decline notes saved');
   };
@@ -255,14 +259,11 @@ export default function PaymentSummary() {
   };
 
   const handleUpdateDate = async (row, field, value) => {
-    if (!row.reportId) {
-      // Create a new report record if one doesn't exist yet
-      const newReport = await base44.entities.QuoteReport.create({ quote_id: row.id, [field]: value || null });
-      queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
-      toast.success(value ? 'Payment date saved' : 'Payment date cleared');
-      return;
-    }
-    await base44.entities.QuoteReport.update(row.reportId, { [field]: value || null });
+    await base44.functions.invoke('updateFinancialFields', {
+      quote_id: row.id,
+      report_id: row.reportId || undefined,
+      report_fields: { [field]: value || null },
+    });
     queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
     toast.success(value ? 'Payment date saved' : 'Payment date cleared');
   };

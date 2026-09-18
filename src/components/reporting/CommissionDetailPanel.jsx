@@ -79,12 +79,6 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
     setSavingPayoutKey(key);
     try {
       const cleaned = Math.round((value || 0) * 100) / 100;
-      if (!quote.reportId) {
-        await base44.entities.QuoteReport.create({ quote_id: quote.id, [field]: cleaned });
-      } else {
-        await base44.entities.QuoteReport.update(quote.reportId, { [field]: cleaned });
-      }
-
       // Sync the job-level consultant_paid flag from the new per-installment
       // totals (single source of truth = commission_paid_1/2/3 on the report).
       const synthReport = {};
@@ -96,13 +90,18 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
       });
       synthReport[field] = cleaned;
       const { fullyPaid } = computePaidStatus(computeMilestones(synthReport, quote.commissionTotal || 0));
+      const quoteFields = {};
       if (fullyPaid !== !!quote.consultantPaid) {
-        await base44.entities.Quote.update(quote.id, {
-          consultant_paid: fullyPaid,
-          consultant_paid_date: fullyPaid ? new Date().toISOString().split('T')[0] : null,
-          consultant_paid_by: fullyPaid ? user?.email : null,
-        });
+        quoteFields.consultant_paid = fullyPaid;
+        quoteFields.consultant_paid_date = fullyPaid ? new Date().toISOString().split('T')[0] : null;
+        quoteFields.consultant_paid_by = fullyPaid ? user?.email : null;
       }
+      await base44.functions.invoke('updateFinancialFields', {
+        quote_id: quote.id,
+        report_id: quote.reportId || undefined,
+        report_fields: { [field]: cleaned },
+        quote_fields: quoteFields,
+      });
 
       invalidateReporting();
       toast({ title: 'Consultant payout saved' });
@@ -117,10 +116,13 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
     setSavingPercentId(quote.id);
     try {
       const newAmount = Math.round((quote.subtotal || quote.total || 0) * percent) / 100;
-      await base44.entities.Quote.update(quote.id, {
-        commission_percent: percent,
-        commission_amount: newAmount,
-        commission_override_by_finance: true,
+      await base44.functions.invoke('updateFinancialFields', {
+        quote_id: quote.id,
+        quote_fields: {
+          commission_percent: percent,
+          commission_amount: newAmount,
+          commission_override_by_finance: true,
+        },
       });
       invalidateReporting();
       toast({ title: 'Commission updated' });

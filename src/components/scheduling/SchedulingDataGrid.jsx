@@ -102,24 +102,18 @@ export default function SchedulingDataGrid({
   const handleMarkComplete = async (q) => {
     setCompletingId(q.id);
     try {
-      // 1. Set quote status to Sold Paid in Full
-      await base44.entities.Quote.update(q.id, { status: 'Sold Paid in Full' });
-
-      // 2. Find or create QuoteReport and verify all payments
+      // 1 & 2. Set quote status + verify P3 via the role-guarded setter.
       const reports = await base44.entities.QuoteReport.filter({ quote_id: q.id });
       const today = new Date().toISOString().split('T')[0];
-      if (reports.length > 0) {
-        await base44.entities.QuoteReport.update(reports[0].id, {
+      await base44.functions.invoke('updateFinancialFields', {
+        quote_id: q.id,
+        quote_fields: { status: 'Sold Paid in Full' },
+        report_id: reports[0]?.id,
+        report_fields: {
           payment_3_verified: true,
-          payment_3_date: reports[0].payment_3_date || today,
-        });
-      } else {
-        await base44.entities.QuoteReport.create({
-          quote_id: q.id,
-          payment_3_verified: true,
-          payment_3_date: today,
-        });
-      }
+          payment_3_date: reports[0]?.payment_3_date || today,
+        },
+      });
 
       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
       queryClient.invalidateQueries({ queryKey: ['scheduling-quote-reports'] });

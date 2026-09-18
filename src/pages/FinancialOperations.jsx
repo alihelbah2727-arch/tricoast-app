@@ -216,10 +216,15 @@ export default function FinancialOperations() {
   const handleToggleVerified = async (reportId, field, currentValue) => {
     if (!reportId) return;
     const newValue = !currentValue;
-    await base44.entities.QuoteReport.update(reportId, { [field]: newValue });
+    const qr = await base44.entities.QuoteReport.get(reportId).catch(() => null);
+    await base44.functions.invoke('updateFinancialFields', {
+      quote_id: qr?.quote_id,
+      report_id: reportId,
+      report_fields: { [field]: newValue },
+    });
     if (field === 'payment_1_verified' && newValue === true) {
       try {
-        const quoteReport = await base44.entities.QuoteReport.get(reportId);
+        const quoteReport = qr || await base44.entities.QuoteReport.get(reportId);
         if (quoteReport?.quote_id) {
           await base44.functions.invoke('sendPaymentVerificationEmail', { quote_id: quoteReport.quote_id, quote_report_id: reportId });
           toast.success('Payment verified and email sent to customer');
@@ -234,7 +239,7 @@ export default function FinancialOperations() {
   const handleMarkPaidInFull = async (row, e) => {
     e.stopPropagation();
     setMarkingPaidId(row.id);
-    await base44.entities.Quote.update(row.id, { status: 'Sold Paid in Full' });
+    await base44.functions.invoke('updateFinancialFields', { quote_id: row.id, quote_fields: { status: 'Sold Paid in Full' } });
     queryClient.invalidateQueries({ queryKey: ['fin-ops-quotes'] });
     toast.success('Marked as Paid in Full');
     setMarkingPaidId(null);
@@ -244,10 +249,13 @@ export default function FinancialOperations() {
     e.stopPropagation();
     setMarkingConsultantPaidId(row.id);
     const newVal = !row.consultantPaid;
-    await base44.entities.Quote.update(row.id, {
-      consultant_paid: newVal,
-      consultant_paid_date: newVal ? new Date().toISOString().split('T')[0] : null,
-      consultant_paid_by: newVal ? user?.email : null,
+    await base44.functions.invoke('updateFinancialFields', {
+      quote_id: row.id,
+      quote_fields: {
+        consultant_paid: newVal,
+        consultant_paid_date: newVal ? new Date().toISOString().split('T')[0] : null,
+        consultant_paid_by: newVal ? user?.email : null,
+      },
     });
     queryClient.invalidateQueries({ queryKey: ['fin-ops-quotes'] });
     toast.success(newVal ? 'Consultant marked as paid' : 'Consultant payout removed');
@@ -255,11 +263,11 @@ export default function FinancialOperations() {
   };
 
   const handleUpdateDate = async (row, field, value) => {
-    if (!row.reportId) {
-      await base44.entities.QuoteReport.create({ quote_id: row.id, [field]: value || null });
-    } else {
-      await base44.entities.QuoteReport.update(row.reportId, { [field]: value || null });
-    }
+    await base44.functions.invoke('updateFinancialFields', {
+      quote_id: row.id,
+      report_id: row.reportId || undefined,
+      report_fields: { [field]: value || null },
+    });
     queryClient.invalidateQueries({ queryKey: ['fin-ops-reports'] });
     toast.success(value ? 'Payment date saved' : 'Payment date cleared');
   };

@@ -1537,7 +1537,10 @@ export default function QuoteBuilder() {
                   checked={!!quote.commission_override_by_finance}
                   onCheckedChange={async (val) => {
                     setQuote(p => ({ ...p, commission_override_by_finance: val }));
-                    await base44.entities.Quote.update(id, { commission_override_by_finance: val });
+                    await base44.functions.invoke('updateFinancialFields', {
+                      quote_id: id,
+                      quote_fields: { commission_override_by_finance: val },
+                    });
                     queryClient.invalidateQueries({ queryKey: ['quote', id] });
                     toast.success(val ? 'Commission override enabled by admin' : 'Commission override removed');
                   }}
