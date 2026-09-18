@@ -1342,7 +1342,7 @@ export default function QuoteBuilder() {
 
           {/* Preview */}
           {!isNew && quote.status !== 'Cancelled' && (
-            <Button variant="outline" disabled={saving} onClick={() => setShowPreviewSaveDialog(true)} className="gap-2">
+            <Button variant="outline" disabled={saving} onClick={() => { if (isDirty()) setShowPreviewSaveDialog(true); else navigate(`/quote-preview/${id}`); }} className="gap-2">
               <Eye className="w-4 h-4" /> Preview
             </Button>
           )}
