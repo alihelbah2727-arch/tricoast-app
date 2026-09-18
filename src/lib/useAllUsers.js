@@ -17,18 +17,25 @@ export function useAllUsers(_unused, options) {
     queryKey: ['all-users-server'],
     enabled: options?.enabled ?? true,
     queryFn: async () => {
-      try {
-        const direct = await base44.entities.User.list('-created_date', 300);
-        if (Array.isArray(direct) && direct.length > 1) return direct;
-      } catch (e) {
-        // fall through to the server-side function
-      }
+      // Prefer the server-side helper: it uses the service role, so it
+      // returns the full directory for EVERY authenticated role (admin,
+      // data_admin, sales_manager, …) without being clipped by User RLS.
       try {
         const res = await base44.functions.invoke('listAllUsers');
-        return res?.data?.users || res?.users || [];
+        const users = res?.data?.users || res?.users || [];
+        if (Array.isArray(users) && users.length > 0) return users;
       } catch (e) {
-        return [];
+        // fall through to the direct list
       }
+      // Fallback for admins (or if the function is unavailable): admins can
+      // list every user directly through the built-in User entity.
+      try {
+        const direct = await base44.entities.User.list('-created_date', 300);
+        if (Array.isArray(direct) && direct.length > 0) return direct;
+      } catch (e) {
+        // ignore
+      }
+      return [];
     },
     staleTime: 60_000,
   });
