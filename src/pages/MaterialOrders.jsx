@@ -1022,7 +1022,6 @@ export default function MaterialOrders() {
     const weekFromNow = new Date(today); weekFromNow.setDate(today.getDate() + 7);
 
     let list = quotes
-      .filter(q => groupedMaterials[q.id]?.length > 0)
       .filter(q => {
         const matchPayment = showAllSoldJobs || (payment1ByQuote[q.id]?.payment_1_verified === true);
         const matchSearch = !search ||
