@@ -1,7 +1,7 @@
 {
   "name": "CommissionDeduction",
   "type": "object",
-  "description": "A deduction or chargeback applied against a sales rep's commission (e.g. overpayment recovery, admin fee). Reduces net commission in commission reporting.",
+  "description": "A deduction or chargeback applied against a sales rep's commission (e.g. clawback for a cancelled/refunded job, overpayment recovery, admin fee). Reduces net commission in commission reporting.",
   "properties": {
     "quote_id": {
       "type": "string",
@@ -31,6 +31,8 @@
     "reason_code": {
       "type": "string",
       "enum": [
+        "Clawback - Cancelled Job",
+        "Clawback - Refund Issued",
         "Overpayment Recovery",
         "Advance/Draw Repayment",
         "Admin Fee",
@@ -68,14 +70,23 @@
           }
         },
         {
+
           "user_condition": {
+
             "role": "finance"
+
           }
+
         },
+
         {
+
           "user_condition": {
+
             "role": "contract_admin"
+
           }
+
         },
         {
           "user_condition": {
@@ -95,14 +106,23 @@
           }
         },
         {
+
           "user_condition": {
+
             "role": "finance"
+
           }
+
         },
+
         {
+
           "user_condition": {
+
             "role": "contract_admin"
+
           }
+
         },
         {
           "user_condition": {
@@ -119,14 +139,23 @@
           }
         },
         {
+
           "user_condition": {
+
             "role": "finance"
+
           }
+
         },
+
         {
+
           "user_condition": {
+
             "role": "contract_admin"
+
           }
+
         }
       ]
     },
@@ -138,14 +167,23 @@
           }
         },
         {
+
           "user_condition": {
+
             "role": "finance"
+
           }
+
         },
+
         {
+
           "user_condition": {
+
             "role": "contract_admin"
+
           }
+
         }
       ]
     }
