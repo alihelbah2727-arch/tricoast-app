@@ -21,6 +21,7 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {}, deduction
   const [selectedYear, setSelectedYear] = useState(() => String(new Date().getFullYear()));
   const [selectedRep, setSelectedRep] = useState(null);
   const [selectedMonth, setSelectedMonth] = useState(null);
+  const [kpiDialog, setKpiDialog] = useState(null);
 
   // Commissions are earned when a deal is SOLD — attribute by sold_date,
   // falling back to quote_date only when sold_date isn't set.
@@ -113,6 +114,106 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {}, deduction
     return Object.values(map).sort((a, b) => b.total - a.total);
   }, [soldQuotes, selectedYear]);
 
+  // Yearly KPI totals for the clickable KPI cards. Includes paid-out and
+  // balance-owing so finance can see exactly where the money sits.
+  const yearlyKpis = useMemo(() => {
+    let totalCommission = 0;
+    let totalDeductions = 0;
+    let dealsCount = 0;
+    let paidOut = 0;
+    let verifiedCommission = 0;
+
+    soldQuotes.forEach(q => {
+      const pd = periodDate(q);
+      if (!pd || pd.slice(0, 4) !== selectedYear) return;
+      const commission = q.commission_amount || 0;
+      if (commission <= 0) return;
+      const ded = deductionByQuote[q.id] || 0;
+      totalCommission += commission;
+      totalDeductions += ded;
+      dealsCount += 1;
+
+      const report = reportMap[q.id] || {};
+      const payments = [report.payment_1_amount || 0, report.payment_2_amount || 0, report.payment_3_amount || 0];
+      const paymentTotal = payments.reduce((s, p) => s + p, 0);
+
+      let quoteVerified = 0;
+      [1, 2, 3].forEach((k, i) => {
+        const amount = report[`payment_${k}_amount`] || 0;
+        const verified = report[`payment_${k}_verified`] || false;
+        if (verified) {
+          const share = paymentTotal > 0 && amount > 0
+            ? (amount / paymentTotal) * commission
+            : (i === 0 && paymentTotal === 0 ? commission : 0);
+          quoteVerified += share;
+        }
+      });
+      verifiedCommission += quoteVerified;
+      paidOut += (report.commission_paid_1 || 0) + (report.commission_paid_2 || 0) + (report.commission_paid_3 || 0);
+    });
+
+    return {
+      totalCommission,
+      totalDeductions,
+      netCommission: totalCommission - totalDeductions,
+      dealsCount,
+      paidOut,
+      verifiedCommission,
+      balanceOwing: verifiedCommission - paidOut,
+    };
+  }, [soldQuotes, selectedYear, deductionByQuote, reportMap]);
+
+  // All commissioned quotes for the selected year, newest first — used by the
+  // KPI detail dialog so every KPI card can drill into the same sorted list.
+  const yearCommissions = useMemo(() => {
+    return soldQuotes
+      .filter(q => {
+        const pd = periodDate(q);
+        return pd && pd.slice(0, 4) === selectedYear && q.commission_amount > 0;
+      })
+      .sort((a, b) => (periodDate(b) || '').localeCompare(periodDate(a) || ''));
+  }, [soldQuotes, selectedYear]);
+
+  const quotePaidOut = (q) => {
+    const r = reportMap[q.id] || {};
+    return (r.commission_paid_1 || 0) + (r.commission_paid_2 || 0) + (r.commission_paid_3 || 0);
+  };
+
+  const quoteVerifiedCommission = (q) => {
+    const r = reportMap[q.id] || {};
+    const commission = q.commission_amount || 0;
+    const payments = [r.payment_1_amount || 0, r.payment_2_amount || 0, r.payment_3_amount || 0];
+    const paymentTotal = payments.reduce((s, p) => s + p, 0);
+    let verified = 0;
+    [1, 2, 3].forEach((k, i) => {
+      const amount = r[`payment_${k}_amount`] || 0;
+      if (r[`payment_${k}_verified`]) {
+        verified += paymentTotal > 0 && amount > 0
+          ? (amount / paymentTotal) * commission
+          : (i === 0 && paymentTotal === 0 ? commission : 0);
+      }
+    });
+    return verified;
+  };
+
+  // Filter the year's commissions based on which KPI was clicked.
+  const kpiFiltered = useMemo(() => {
+    if (!kpiDialog) return [];
+    if (kpiDialog === 'deductions') return yearCommissions.filter(q => (deductionByQuote[q.id] || 0) > 0);
+    if (kpiDialog === 'paid') return yearCommissions.filter(q => quotePaidOut(q) > 0);
+    if (kpiDialog === 'balance') return yearCommissions.filter(q => quoteVerifiedCommission(q) - quotePaidOut(q) > 0.01);
+    return yearCommissions;
+  }, [kpiDialog, yearCommissions, deductionByQuote, reportMap]);
+
+  const KPI_LABELS = {
+    total: 'Total Commission Earned',
+    deals: 'Deals Sold',
+    deductions: 'Deductions / Chargebacks',
+    net: 'Net Commission',
+    paid: 'Commission Paid Out',
+    balance: 'Balance Owing',
+  };
+
   const exportRepSummary = () => {
     const headers = ['Sales Rep', 'Deals Sold', 'Total Commission', 'Deductions', 'Net Commission'];
     const rows = repTotals.map(r => [r.rep, r.count, r.total, r.deductions, r.net]);
@@ -175,6 +276,27 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {}, deduction
       )}
 
       {activeView === 'summary' && <>
+      {/* KPI cards — click any card to drill into the detail list */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+        {[
+          { key: 'total', label: 'Total Commission Earned', value: formatCurrency(yearlyKpis.totalCommission), color: 'text-primary' },
+          { key: 'deals', label: 'Deals Sold', value: yearlyKpis.dealsCount, color: 'text-foreground' },
+          { key: 'deductions', label: 'Deductions / Chargebacks', value: formatCurrency(yearlyKpis.totalDeductions), color: 'text-red-600' },
+          { key: 'net', label: 'Net Commission', value: formatCurrency(yearlyKpis.netCommission), color: 'text-primary' },
+          { key: 'paid', label: 'Commission Paid Out', value: formatCurrency(yearlyKpis.paidOut), color: 'text-blue-600' },
+          { key: 'balance', label: 'Balance Owing', value: formatCurrency(yearlyKpis.balanceOwing), color: 'text-amber-600' },
+        ].map(kpi => (
+          <Card
+            key={kpi.key}
+            className="p-4 cursor-pointer hover:shadow-md hover:border-primary/30 transition-all"
+            onClick={() => setKpiDialog(kpi.key)}
+          >
+            <div className="text-xs text-muted-foreground mb-1">{kpi.label}</div>
+            <div className={`text-xl font-bold ${kpi.color}`}>{kpi.value}</div>
+          </Card>
+        ))}
+      </div>
+
       {/* Monthly stacked bar chart */}
       <Card className="p-6">
         <div className="flex items-center justify-between mb-4">
@@ -259,6 +381,67 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {}, deduction
               <ExcelExportButton onClick={exportFilteredCommissions} count={filteredCommissions.length} className="h-8 text-xs" />
               <Button onClick={() => { setSelectedRep(null); setSelectedMonth(null); }}>Close</Button>
             </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* KPI detail dialog */}
+      <Dialog open={!!kpiDialog} onOpenChange={() => setKpiDialog(null)}>
+        <DialogContent className="max-w-5xl max-h-[80vh] overflow-hidden flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="flex items-center justify-between">
+              <span>{kpiDialog ? `${KPI_LABELS[kpiDialog]} — ${selectedYear}` : ''}</span>
+              <Button variant="ghost" size="sm" onClick={() => setKpiDialog(null)} className="h-6 w-6 p-0"><X className="w-4 h-4" /></Button>
+            </DialogTitle>
+          </DialogHeader>
+          <div className="overflow-y-auto flex-1 mt-4">
+            {kpiFiltered.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-8">No commissions found for this KPI in {selectedYear}.</p>
+            ) : (
+              <table className="w-full text-sm">
+                <thead className="sticky top-0 bg-background">
+                  <tr className="border-b">
+                    <th className="text-left py-2 px-3 text-muted-foreground font-medium">Quote #</th>
+                    <th className="text-left py-2 px-3 text-muted-foreground font-medium">Customer</th>
+                    <th className="text-left py-2 px-3 text-muted-foreground font-medium">Date</th>
+                    <th className="text-left py-2 px-3 text-muted-foreground font-medium hidden md:table-cell">Renovation Type</th>
+                    <th className="text-right py-2 px-3 text-muted-foreground font-medium">Total</th>
+                    <th className="text-right py-2 px-3 text-muted-foreground font-medium">Commission</th>
+                    <th className="text-right py-2 px-3 text-muted-foreground font-medium">Deductions</th>
+                    <th className="text-right py-2 px-3 text-muted-foreground font-medium">Net</th>
+                    <th className="text-right py-2 px-3 text-muted-foreground font-medium">Paid Out</th>
+                    <th className="text-right py-2 px-3 text-muted-foreground font-medium">Balance</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {kpiFiltered.map((q, idx) => {
+                    const ded = deductionByQuote[q.id] || 0;
+                    const paid = quotePaidOut(q);
+                    const verified = quoteVerifiedCommission(q);
+                    const balance = Math.max(0, verified - paid);
+                    return (
+                      <tr key={q.id} className={`border-b last:border-0 ${idx % 2 === 0 ? '' : 'bg-muted/20'}`}>
+                        <td className="py-2 px-3 font-mono">{q.quote_number}</td>
+                        <td className="py-2 px-3 font-medium">{q.customer_name}</td>
+                        <td className="py-2 px-3 text-muted-foreground">{periodDate(q) || '—'}</td>
+                        <td className="py-2 px-3 text-muted-foreground hidden md:table-cell">{q.renovation_type || '—'}</td>
+                        <td className="py-2 px-3 text-right font-semibold">{formatCurrency(q.total)}</td>
+                        <td className="py-2 px-3 text-right font-semibold text-primary">{formatCurrency(q.commission_amount)}</td>
+                        <td className="py-2 px-3 text-right font-semibold text-red-600">{formatCurrency(ded)}</td>
+                        <td className="py-2 px-3 text-right font-semibold">{formatCurrency((q.commission_amount || 0) - ded)}</td>
+                        <td className="py-2 px-3 text-right font-semibold text-blue-600">{formatCurrency(paid)}</td>
+                        <td className="py-2 px-3 text-right font-semibold text-amber-600">{formatCurrency(balance)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+          </div>
+          <div className="mt-4 pt-4 border-t flex justify-between items-center gap-3">
+            <p className="text-sm text-muted-foreground">{kpiFiltered.length} commission{kpiFiltered.length !== 1 ? 's' : ''}</p>
+            <p className="text-sm font-semibold">Net: {formatCurrency(kpiFiltered.reduce((sum, q) => sum + (q.commission_amount || 0) - (deductionByQuote[q.id] || 0), 0))}</p>
+            <Button onClick={() => setKpiDialog(null)}>Close</Button>
           </div>
         </DialogContent>
       </Dialog>
