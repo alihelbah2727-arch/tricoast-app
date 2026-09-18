@@ -10,7 +10,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import CommissionPaidChip from '@/components/finance/CommissionPaidChip';
 import { computeMilestones, computePaidStatus } from '@/lib/commissionPaidStatus';
-import { ChevronDown, ChevronRight, Search, CheckCircle2, Clock, AlertCircle } from 'lucide-react';
+import { ChevronDown, ChevronRight, Search, CheckCircle2, Clock, AlertCircle, X } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
 
 const MILESTONE_CONFIG = [
   { key: 1, label: '1st Payment', amountKey: 'payment_1_amount', dateKey: 'payment_1_date', verifiedKey: 'payment_1_verified', commissionPaidKey: 'commission_paid_1' },
@@ -44,6 +46,7 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
   const [filterDateFrom, setFilterDateFrom] = useState('');
   const [filterDateTo, setFilterDateTo] = useState('');
   const [expandedRep, setExpandedRep] = useState(null);
+  const [kpiDialog, setKpiDialog] = useState(null);
 
   const qc = useQueryClient();
   const { user } = useAuth();
@@ -262,34 +265,54 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
     };
   }, [filtered]);
 
+  // Flattened, sorted list of all quotes currently in view — used by the KPI drill-down dialog.
+  const allFlatQuotes = useMemo(() =>
+    filtered
+      .flatMap(r => r.quotes.map(q => ({ ...q, rep: r.rep })))
+      .sort((a, b) => (b.quoteDate || '').localeCompare(a.quoteDate || '')),
+    [filtered]
+  );
+
+  // Filter the flat list based on which KPI card was clicked.
+  const kpiFiltered = useMemo(() => {
+    if (!kpiDialog) return [];
+    if (kpiDialog === 'verified') return allFlatQuotes.filter(q => q.verifiedCommission > 0);
+    if (kpiDialog === 'paid') return allFlatQuotes.filter(q => q.totalCommissionPaid > 0);
+    if (kpiDialog === 'balance') return allFlatQuotes.filter(q => Math.max(0, q.verifiedCommission - q.totalCommissionPaid) > 0.01);
+    if (kpiDialog === 'deductions') return allFlatQuotes.filter(q => q.deductions > 0);
+    return allFlatQuotes;
+  }, [kpiDialog, allFlatQuotes]);
+
+  const KPI_LABELS = {
+    total: 'Total Commission Earned',
+    verified: 'Verified Commission',
+    paid: 'Commission Paid Out',
+    balance: 'Balance Owing',
+    deductions: 'Deductions / Chargebacks',
+    net: 'Net Commission',
+  };
+
   return (
     <div className="space-y-5">
-      {/* Summary KPI strip */}
+      {/* Summary KPI strip — click any card to drill into the detail list */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-        <Card className="p-4 text-center">
-          <div className="text-xs text-muted-foreground mb-1">Total Commission Earned</div>
-          <div className="text-xl font-bold text-primary">{formatCurrency(grandTotals.total)}</div>
-        </Card>
-        <Card className="p-4 text-center">
-          <div className="text-xs text-muted-foreground mb-1">Verified Commission</div>
-          <div className="text-xl font-bold text-emerald-600">{formatCurrency(grandTotals.verified)}</div>
-        </Card>
-        <Card className="p-4 text-center">
-          <div className="text-xs text-muted-foreground mb-1">Commission Paid Out</div>
-          <div className="text-xl font-bold text-blue-600">{formatCurrency(grandTotals.paid)}</div>
-        </Card>
-        <Card className="p-4 text-center">
-          <div className="text-xs text-muted-foreground mb-1">Balance Owing</div>
-          <div className="text-xl font-bold text-amber-600">{formatCurrency(grandTotals.verified - grandTotals.paid)}</div>
-        </Card>
-        <Card className="p-4 text-center">
-          <div className="text-xs text-muted-foreground mb-1">Deductions / Chargebacks</div>
-          <div className="text-xl font-bold text-red-600">{formatCurrency(grandTotals.deductions)}</div>
-        </Card>
-        <Card className="p-4 text-center">
-          <div className="text-xs text-muted-foreground mb-1">Net Commission</div>
-          <div className="text-xl font-bold text-primary">{formatCurrency(grandTotals.net)}</div>
-        </Card>
+        {[
+          { key: 'total', label: 'Total Commission Earned', value: formatCurrency(grandTotals.total), color: 'text-primary' },
+          { key: 'verified', label: 'Verified Commission', value: formatCurrency(grandTotals.verified), color: 'text-emerald-600' },
+          { key: 'paid', label: 'Commission Paid Out', value: formatCurrency(grandTotals.paid), color: 'text-blue-600' },
+          { key: 'balance', label: 'Balance Owing', value: formatCurrency(grandTotals.verified - grandTotals.paid), color: 'text-amber-600' },
+          { key: 'deductions', label: 'Deductions / Chargebacks', value: formatCurrency(grandTotals.deductions), color: 'text-red-600' },
+          { key: 'net', label: 'Net Commission', value: formatCurrency(grandTotals.net), color: 'text-primary' },
+        ].map(kpi => (
+          <Card
+            key={kpi.key}
+            className="p-4 text-center cursor-pointer hover:shadow-md hover:border-primary/30 transition-all"
+            onClick={() => setKpiDialog(kpi.key)}
+          >
+            <div className="text-xs text-muted-foreground mb-1">{kpi.label}</div>
+            <div className={`text-xl font-bold ${kpi.color}`}>{kpi.value}</div>
+          </Card>
+        ))}
       </div>
 
       {/* Filters */}
@@ -534,6 +557,75 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
           })}
         </div>
       )}
+
+      {/* KPI detail dialog */}
+      <Dialog open={!!kpiDialog} onOpenChange={() => setKpiDialog(null)}>
+        <DialogContent className="max-w-5xl max-h-[80vh] overflow-hidden flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="flex items-center justify-between">
+              <span>{kpiDialog ? KPI_LABELS[kpiDialog] : ''}</span>
+              <Button variant="ghost" size="sm" onClick={() => setKpiDialog(null)} className="h-6 w-6 p-0"><X className="w-4 h-4" /></Button>
+            </DialogTitle>
+          </DialogHeader>
+          <div className="overflow-y-auto flex-1 mt-4">
+            {kpiFiltered.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-8">No records found for this KPI.</p>
+            ) : (
+              <table className="w-full text-sm">
+                <thead className="sticky top-0 bg-background">
+                  <tr className="border-b">
+                    <th className="text-left py-2 px-3 text-muted-foreground font-medium">Quote #</th>
+                    <th className="text-left py-2 px-3 text-muted-foreground font-medium">Customer</th>
+                    <th className="text-left py-2 px-3 text-muted-foreground font-medium hidden md:table-cell">Rep</th>
+                    <th className="text-left py-2 px-3 text-muted-foreground font-medium hidden lg:table-cell">Date</th>
+                    <th className="text-left py-2 px-3 text-muted-foreground font-medium hidden md:table-cell">Renovation</th>
+                    <th className="text-right py-2 px-3 text-muted-foreground font-medium">Commission</th>
+                    <th className="text-right py-2 px-3 text-muted-foreground font-medium">Deductions</th>
+                    <th className="text-right py-2 px-3 text-muted-foreground font-medium">Net</th>
+                    <th className="text-right py-2 px-3 text-muted-foreground font-medium">Verified</th>
+                    <th className="text-right py-2 px-3 text-muted-foreground font-medium">Paid Out</th>
+                    <th className="text-right py-2 px-3 text-muted-foreground font-medium">Balance</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {kpiFiltered.map((q, idx) => {
+                    const balance = Math.max(0, q.verifiedCommission - q.totalCommissionPaid);
+                    return (
+                      <tr key={q.id} className={`border-b last:border-0 ${idx % 2 === 0 ? '' : 'bg-muted/20'}`}>
+                        <td className="py-2 px-3 font-mono text-primary">{q.quoteNumber}</td>
+                        <td className="py-2 px-3 font-medium">{q.customerName}</td>
+                        <td className="py-2 px-3 text-muted-foreground hidden md:table-cell">{q.rep}</td>
+                        <td className="py-2 px-3 text-muted-foreground hidden lg:table-cell">{q.quoteDate || '—'}</td>
+                        <td className="py-2 px-3 text-muted-foreground hidden md:table-cell">{q.renovationType || '—'}</td>
+                        <td className="py-2 px-3 text-right font-semibold text-primary">{formatCurrency(q.commissionTotal)}</td>
+                        <td className="py-2 px-3 text-right font-semibold text-red-600">{q.deductions > 0 ? formatCurrency(q.deductions) : '—'}</td>
+                        <td className="py-2 px-3 text-right font-semibold">{formatCurrency(q.netCommission)}</td>
+                        <td className="py-2 px-3 text-right font-semibold text-emerald-600">{q.verifiedCommission > 0 ? formatCurrency(q.verifiedCommission) : '—'}</td>
+                        <td className="py-2 px-3 text-right font-semibold text-blue-600">{q.totalCommissionPaid > 0 ? formatCurrency(q.totalCommissionPaid) : '—'}</td>
+                        <td className="py-2 px-3 text-right font-semibold text-amber-600">{balance > 0 ? formatCurrency(balance) : '—'}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+          </div>
+          <div className="mt-4 pt-4 border-t flex justify-between items-center gap-3">
+            <p className="text-sm text-muted-foreground">{kpiFiltered.length} record{kpiFiltered.length !== 1 ? 's' : ''}</p>
+            <p className="text-sm font-semibold">
+              {kpiDialog === 'verified' ? 'Verified: ' : kpiDialog === 'paid' ? 'Paid: ' : kpiDialog === 'balance' ? 'Balance: ' : kpiDialog === 'deductions' ? 'Deductions: ' : 'Net: '}
+              {formatCurrency(
+                kpiDialog === 'verified' ? kpiFiltered.reduce((s, q) => s + q.verifiedCommission, 0)
+                : kpiDialog === 'paid' ? kpiFiltered.reduce((s, q) => s + q.totalCommissionPaid, 0)
+                : kpiDialog === 'balance' ? kpiFiltered.reduce((s, q) => s + Math.max(0, q.verifiedCommission - q.totalCommissionPaid), 0)
+                : kpiDialog === 'deductions' ? kpiFiltered.reduce((s, q) => s + q.deductions, 0)
+                : kpiFiltered.reduce((s, q) => s + q.netCommission, 0)
+              )}
+            </p>
+            <Button onClick={() => setKpiDialog(null)}>Close</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
