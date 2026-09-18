@@ -456,10 +456,7 @@ export default function MasterCalendar() {
     const end = mapRange === 'week' ? endOfWeek(mapAnchor, { weekStartsOn: 0 }) : endOfWeek(endOfMonth(mapAnchor), { weekStartsOn: 0 });
     const s = format(start, 'yyyy-MM-dd');
     const e = format(end, 'yyyy-MM-dd');
-    // Tentative start dates are often scheduled weeks/months out, so the
-    // date-range gate would hide them. Always include them on the map (the
-    // type / rep / region / etc. filters still apply) so they stay visible.
-    return filteredEvents.filter((ev) => ev.type === 'tentative_date' || (ev.date >= s && ev.date <= e));
+    return filteredEvents.filter((ev) => ev.date >= s && ev.date <= e);
   }, [filteredEvents, topTab, mapRange, mapAnchor]);
   const mapNavPrev = () => setMapAnchor((d) => (mapRange === 'week' ? subWeeks(d, 1) : subMonths(d, 1)));
   const mapNavNext = () => setMapAnchor((d) => (mapRange === 'week' ? addWeeks(d, 1) : addMonths(d, 1)));
