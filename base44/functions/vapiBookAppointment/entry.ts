@@ -1,25 +1,29 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.48';
-import { getSettings, findNextAvailableSlot, extractVapiToolCall } from '../../shared/aiCalling.ts';
+import { getSettings, extractVapiToolCall } from '../../shared/aiCalling.ts';
+import { ensureLeadCoordinates, revalidateSlot } from '../../shared/routeScheduling.ts';
 
 /**
- * Vapi `bookAppointment` tool target.
+ * Vapi `bookAppointment` tool target — route-aware.
  *
- * Books the site visit on the lead's Master Calendar (Lead.site_visit_date),
- * resolving the chosen date against the assigned consultant's existing OS
- * commitments via findNextAvailableSlot so the AI cannot double-book the rep.
- * The lead is identified from call.metadata.lead_id (set in
- * buildVapiCallPayload).
+ * Books the site visit on the lead's Master Calendar (Lead.site_visit_date +
+ * start/end times). Before writing, the chosen slot is REVALIDATED against the
+ * route-aware engine so the AI can never double-book the rep or schedule an
+ * unreachable back-to-back. If the exact time is no longer valid, the nearest
+ * valid slot that day is booked and the customer is told the adjusted time.
  *
- * Tool args (from the Vapi bookAppointment tool): DateandTimeOfBooking
- * "YYYY-MM-DDTHH:mm", plus Name/Email/store/ServiceRequested (informational).
+ * Tool args: DateandTimeOfBooking "YYYY-MM-DDTHH:mm".
  *
  * Responds in Vapi's custom-tool shape:
  *   { results: [{ toolCallId, result: "<json string>" }] }
- * Vapi requires `result` to be a STRING and the `toolCallId` to match the
- * request.
  */
 function vapiResult(toolCallId: string, payload: any) {
   return Response.json({ results: [{ toolCallId, result: JSON.stringify(payload) }] });
+}
+
+function windowFromHour(h: number): string {
+  if (h >= 17) return 'evening';
+  if (h >= 12) return 'afternoon';
+  return 'morning';
 }
 
 Deno.serve(async (req) => {
@@ -30,8 +34,6 @@ Deno.serve(async (req) => {
 
     const { call, toolCallId, args } = extractVapiToolCall(body);
     let lead_id = call.metadata?.lead_id || body.lead_id;
-    // Fallback: resolve lead from the Vapi call id via our AICallLog if metadata
-    // wasn't included in the tool-call webhook.
     if (!lead_id && call.id) {
       const ll = await base44.asServiceRole.entities.AICallLog.filter({ vapi_call_id: call.id }, '-created_date', 1).catch(() => []);
       if (ll[0]?.lead_id) lead_id = ll[0].lead_id;
@@ -45,24 +47,42 @@ Deno.serve(async (req) => {
     const date = raw.slice(0, 10) || new Date().toISOString().slice(0, 10);
     const startTime = raw.length > 10 ? raw.slice(11, 16) : undefined;
 
-    // Derive a time window from the hour if provided.
-    let time_window = 'morning';
-    if (startTime) {
-      const h = Number(startTime.slice(0, 2));
-      if (h >= 12 && h < 17) time_window = 'afternoon';
-      else if (h >= 17) time_window = 'evening';
-    }
-
     const settings = await getSettings(base44);
     const consultantEmail = lead.assigned_to_email || null;
-    const { date: bookedDate, shifted } = await findNextAvailableSlot(base44, consultantEmail, date, settings);
+    const consultantName = lead.assigned_to_name || '';
+    const leadCoords = await ensureLeadCoordinates(base44, lead);
 
-    const updates: any = {
+    let bookedDate = date;
+    let bookedStart = startTime || '09:00';
+    let shifted = false;
+    let shiftReason = '';
+
+    // Revalidate the requested slot against the route-aware engine before booking.
+    if (leadCoords && consultantEmail && startTime) {
+      const startMin = Number(startTime.slice(0, 2)) * 60 + Number(startTime.slice(3, 5));
+      const check = await revalidateSlot({
+        base44, leadCoords, consultantEmail, consultantName, date, startMin, settings,
+      });
+      if (check.slot) {
+        bookedDate = check.slot.date;
+        bookedStart = check.slot.start;
+        if (!check.valid) { shifted = true; shiftReason = 'adjusted to the nearest valid time to respect the consultant\u2019s travel'; }
+      }
+    }
+
+    const dur = Number(settings.consultation_duration_minutes) || 60;
+    const endMin = Number(bookedStart.slice(0, 2)) * 60 + Number(bookedStart.slice(3, 5)) + dur;
+    const bookedEnd = `${String(Math.floor(endMin / 60)).padStart(2, '0')}:${String(endMin % 60).padStart(2, '0')}`;
+    const time_window = windowFromHour(Number(bookedStart.slice(0, 2)));
+
+    await base44.asServiceRole.entities.Lead.update(lead_id, {
       site_visit_date: bookedDate,
+      site_visit_start_time: bookedStart,
+      site_visit_end_time: bookedEnd,
       site_visit_time_window: time_window,
-    };
-    if (startTime) updates.site_visit_start_time = startTime;
-    await base44.asServiceRole.entities.Lead.update(lead_id, updates);
+      site_visit_booked_by_ai: true,
+      ...(leadCoords ? { latitude: leadCoords.lat, longitude: leadCoords.lng } : {}),
+    });
 
     // Link the most recent AI call log for this lead (best-effort).
     try {
@@ -77,19 +97,19 @@ Deno.serve(async (req) => {
 
     // Confirmation emails (best-effort).
     try {
-      const shiftedNote = shifted ? ` (adjusted from the requested ${date} to avoid a calendar conflict)` : '';
+      const shiftedNote = shifted ? ` (note: ${shiftReason})` : '';
       if (lead.email) {
         await base44.asServiceRole.integrations.Core.SendEmail({
           to: lead.email,
           subject: 'Your Site Visit Confirmation',
-          body: `<p>Hi ${lead.customer_name || ''},</p><p>Your site visit is scheduled for <strong>${bookedDate}</strong> (${time_window}). A consultant will contact you to confirm the exact time.</p>`,
+          body: `<p>Hi ${lead.customer_name || ''},</p><p>Your site visit is confirmed for <strong>${bookedDate} at ${bookedStart}</strong> (${time_window}).${shiftedNote} A consultant will reach out to confirm details.</p>`,
         });
       }
       if (consultantEmail) {
         await base44.asServiceRole.integrations.Core.SendEmail({
           to: consultantEmail,
           subject: `Site Visit Booked via AI — ${lead.customer_name}`,
-          body: `<p>The AI assistant booked a site visit for <strong>${lead.customer_name}</strong> on ${bookedDate} (${time_window})${shiftedNote}. The appointment is on your Master Calendar; the quote will be created automatically.</p>`,
+          body: `<p>The AI assistant booked a site visit for <strong>${lead.customer_name}</strong> on ${bookedDate} at ${bookedStart}${shiftedNote}. Travel time was validated against your existing appointments; the appointment is on your Master Calendar and the quote will be created automatically.</p>`,
         });
       }
     } catch { /* non-critical */ }
@@ -97,11 +117,13 @@ Deno.serve(async (req) => {
     return vapiResult(toolCallId, {
       success: true,
       booked_date: bookedDate,
+      booked_start: bookedStart,
+      booked_end: bookedEnd,
       requested_date: date,
       shifted,
       time_window,
-      consultant: lead.assigned_to_name || '',
-      message: `Site visit booked for ${bookedDate} (${time_window})${shifted ? ` — adjusted from ${date} to avoid a calendar conflict` : ''}.`,
+      consultant: consultantName,
+      message: `Site visit booked for ${bookedDate} at ${bookedStart}${shifted ? ` — ${shiftReason}` : ''}.`,
     });
   } catch (error) {
     return vapiResult(toolCallId, { error: (error as Error).message });

@@ -360,6 +360,19 @@
       "type": "string",
       "format": "date-time",
       "description": "When the AI assistant last qualified this lead"
+    },
+    "latitude": {
+      "type": "number",
+      "description": "Geocoded latitude of the lead's service address. Populated by the route-aware scheduling engine (ensureLeadCoordinates) when coordinates do not already exist, so the Map and AI Calling can compute travel time."
+    },
+    "longitude": {
+      "type": "number",
+      "description": "Geocoded longitude of the lead's service address. Populated by the route-aware scheduling engine (ensureLeadCoordinates) when coordinates do not already exist."
+    },
+    "site_visit_booked_by_ai": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the site visit was booked by the AI Calling Agent (vs manually by a rep). Surfaced on the Map as an AI-booked indicator."
     }
   },
   "required": [

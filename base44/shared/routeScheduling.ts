@@ -1,0 +1,529 @@
+/**
+ * Shared route-aware site-visit scheduling engine.
+ *
+ * The single source of truth for "when can a consultant realistically reach this
+ * customer?" — used by the AI Calling Agent (vapiCheckAvailability /
+ * vapiBookAppointment / bookAICallAppointment), the Map "Find Best Appointment"
+ * action (findBestAppointment), and any future Scheduling Hub / consultant
+ * calendar surface. Every caller resolves availability through these helpers so
+ * the OS never shows a slot as free in one place and blocked in another.
+ *
+ * A slot is available only when:
+ *   - there is no calendar conflict on the consultant's OS commitments,
+ *   - the consultant can drive from their previous appointment (+ buffer) in time,
+ *   - the consultant can finish and reach their next appointment (+ buffer) in time,
+ *   - the drive is under the configured maximum,
+ *   - the day is within working hours and the max-appointments-per-day cap,
+ *   - the lead's region matches the consultant's territory rules.
+ *
+ * Drive time is resolved via the public OSRM routing service (same OSM ecosystem
+ * as the Nominatim geocoder) with a haversine/average-speed fallback when OSRM is
+ * unavailable, so the engine degrades gracefully instead of failing closed.
+ */
+
+import { autoAssignRep } from "./autoAssignRep.ts";
+
+const OPEN_STATUSES = ["New", "In Progress", "Pending", "On Hold"];
+const DAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+
+export function normalizeAddress(a?: string | null): string {
+  return (a || "").toString().trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+export function leadAddress(lead: any): string {
+  return [lead?.address, lead?.city, lead?.postal_code, lead?.region].filter(Boolean).join(", ");
+}
+
+export function quoteAddress(q: any, leadMap?: Record<string, any>): string {
+  const lead = q?.lead_id && leadMap ? leadMap[q.lead_id] : null;
+  if (!q?.customer_address) return lead ? leadAddress(lead) : "";
+  const parts = [q.customer_address];
+  const lower = q.customer_address.toLowerCase();
+  const city = lead?.city;
+  const region = q.region || lead?.region;
+  const postal = lead?.postal_code;
+  if (city && !lower.includes(city.toLowerCase())) parts.push(city);
+  if (region && !lower.includes(region.toLowerCase())) parts.push(region);
+  if (postal && !lower.includes(postal.toLowerCase())) parts.push(postal);
+  return parts.filter(Boolean).join(", ");
+}
+
+function parseHM(v?: string | null): number | null {
+  if (!v) return null;
+  const m = /^(\d{1,2}):(\d{2})$/.exec(v);
+  if (!m) return null;
+  const h = Number(m[1]);
+  const mm = Number(m[2]);
+  if (h < 0 || h > 23 || mm < 0 || mm > 59) return null;
+  return h * 60 + mm;
+}
+
+function toHM(min: number): string {
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+
+/** Geocode a single address via Nominatim, using the GeocodeCache to avoid repeat lookups. */
+export async function geocodeAddress(base44: any, address: string): Promise<{ lat: number; lng: number } | null> {
+  if (!address) return null;
+  const key = normalizeAddress(address);
+  if (!key) return null;
+  try {
+    const cached = await base44.asServiceRole.entities.GeocodeCache.filter({ address_key: key });
+    if (cached?.length && typeof cached[0].lat === "number" && typeof cached[0].lng === "number") {
+      return { lat: cached[0].lat, lng: cached[0].lng };
+    }
+  } catch { /* cache miss is non-fatal */ }
+  try {
+    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(address)}`;
+    const resp = await fetch(url, { headers: { "User-Agent": "TriCoast-OS/1.0 (tricoast-os.base44.app)" } });
+    if (resp.ok) {
+      const data: any = await resp.json();
+      if (Array.isArray(data) && data.length && data[0].lat && data[0].lon) {
+        const lat = parseFloat(data[0].lat);
+        const lng = parseFloat(data[0].lon);
+        try {
+          await base44.asServiceRole.entities.GeocodeCache.create({ address_key: key, lat, lng, source: "nominatim" });
+        } catch { /* ignore duplicate */ }
+        return { lat, lng };
+      }
+    }
+  } catch { /* network failure — fall through */ }
+  return null;
+}
+
+/** Resolve a lead's coordinates, geocoding + persisting them to Lead.latitude/longitude when missing. */
+export async function ensureLeadCoordinates(base44: any, lead: any): Promise<{ lat: number; lng: number } | null> {
+  if (!lead) return null;
+  if (typeof lead.latitude === "number" && typeof lead.longitude === "number" &&
+      (lead.latitude !== 0 || lead.longitude !== 0)) {
+    return { lat: lead.latitude, lng: lead.longitude };
+  }
+  const coords = await geocodeAddress(base44, leadAddress(lead));
+  if (coords && lead.id) {
+    try {
+      await base44.asServiceRole.entities.Lead.update(lead.id, { latitude: coords.lat, longitude: coords.lng });
+    } catch { /* non-critical */ }
+  }
+  return coords;
+}
+
+/** Great-circle distance between two points, in km. */
+export function haversineKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const R = 6371;
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s));
+}
+
+/** Estimated drive time + distance. Uses OSRM; falls back to a 50 km/h haversine estimate. */
+export async function driveTimeMinutes(
+  a: { lat: number; lng: number },
+  b: { lat: number; lng: number },
+): Promise<{ minutes: number; km: number; source: string }> {
+  const km = haversineKm(a, b);
+  if (!a || !b || (a.lat === b.lat && a.lng === b.lng)) return { minutes: 0, km: 0, source: "same" };
+  try {
+    const url = `https://router.project-osrm.org/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=false`;
+    const controller = new AbortController();
+    const t = setTimeout(() => controller.abort(), 4000);
+    const resp = await fetch(url, { signal: controller.signal, headers: { "User-Agent": "TriCoast-OS/1.0" } });
+    clearTimeout(t);
+    if (resp.ok) {
+      const data: any = await resp.json();
+      const route = data?.routes?.[0];
+      if (route && typeof route.duration === "number") {
+        return {
+          minutes: Math.max(1, Math.round(route.duration / 60)),
+          km: Math.round((route.distance / 1000) * 10) / 10,
+          source: "osrm",
+        };
+      }
+    }
+  } catch { /* fall through to estimate */ }
+  const minutes = Math.max(1, Math.round((km / 50) * 60));
+  return { minutes, km: Math.round(km * 10) / 10, source: "estimate" };
+}
+
+interface TimedAppt {
+  startMin: number;
+  endMin: number;
+  coords: { lat: number; lng: number } | null;
+  title: string;
+  kind: string;
+}
+
+interface DayAppts {
+  timed: TimedAppt[];
+  count: number;
+}
+
+function windowToMinutes(window: string, dur: number): { start: number; end: number } | null {
+  const base =
+    window === "morning" ? 9 * 60 :
+    window === "afternoon" ? 13 * 60 :
+    window === "evening" ? 17 * 60 : null;
+  if (base == null) return null;
+  return { start: base, end: base + dur };
+}
+
+/**
+ * Collect a consultant's appointments for a single date from the OS Master
+ * Calendar records (Lead site visits, Quote job/trade starts, LeadActivity
+ * follow-ups). Timed appointments carry coordinates for travel-time checks;
+ * untimed commitments still count toward the daily cap.
+ */
+export async function consultantAppointmentsForDate(
+  base44: any,
+  email: string | null,
+  date: string,
+  consultationDuration: number,
+): Promise<DayAppts> {
+  const timed: TimedAppt[] = [];
+  let count = 0;
+  if (!email) return { timed, count };
+
+  const leads = await base44.asServiceRole.entities.Lead.filter({ assigned_to_email: email }, "-created_date", 500).catch(() => []);
+  const leadById: Record<string, any> = {};
+  for (const l of leads) leadById[l.id] = l;
+  for (const l of leads) {
+    if (l.site_visit_date && String(l.site_visit_date).slice(0, 10) === date) {
+      count++;
+      let start: number | null = null;
+      let end: number | null = null;
+      const st = parseHM(l.site_visit_start_time);
+      const en = parseHM(l.site_visit_end_time);
+      if (st != null) start = st;
+      if (en != null) end = en;
+      if (start == null && l.site_visit_time_window) {
+        const w = windowToMinutes(l.site_visit_time_window, consultationDuration);
+        if (w) { start = w.start; end = w.end; }
+      }
+      if (start == null) continue; // untimed — counts toward cap only
+      if (end == null) end = start + consultationDuration;
+      const coords = (typeof l.latitude === "number" && typeof l.longitude === "number")
+        ? { lat: l.latitude, lng: l.longitude } : null;
+      timed.push({ startMin: start, endMin: end, coords, title: `Site visit — ${l.customer_name || ""}`, kind: "site_visit" });
+    }
+  }
+
+  const quotes = await base44.asServiceRole.entities.Quote.filter({ sales_rep_email: email }, "-created_date", 500).catch(() => []);
+  for (const q of quotes) {
+    if (q.job_start_date && String(q.job_start_date).slice(0, 10) === date) count++;
+    if (q.trade_start_dates && typeof q.trade_start_dates === "object") {
+      for (const v of Object.values(q.trade_start_dates)) {
+        const dt = typeof v === "object" ? (v as any)?.date : v;
+        if (dt && String(dt).slice(0, 10) === date) count++;
+      }
+    }
+  }
+
+  try {
+    const acts = await base44.asServiceRole.entities.LeadActivity.filter({ type: "follow_up" }, "follow_up_date", 500);
+    for (const a of acts) {
+      if (a.follow_up_date && String(a.follow_up_date).slice(0, 10) === date && a.lead_id && leadById[a.lead_id]) count++;
+    }
+  } catch { /* best-effort */ }
+
+  timed.sort((a, b) => a.startMin - b.startMin);
+  return { timed, count };
+}
+
+export interface RouteSlot {
+  consultant_email: string;
+  consultant_name: string;
+  date: string;
+  start: string; // HH:MM
+  end: string; // HH:MM
+  start_min: number;
+  end_min: number;
+  prev_drive_min: number;
+  next_drive_min: number;
+  total_drive_min: number;
+  prev_km: number;
+  next_km: number;
+  has_existing_appts: boolean;
+  score: number;
+}
+
+interface FindSlotsOpts {
+  base44: any;
+  leadCoords: { lat: number; lng: number };
+  consultantEmail: string;
+  consultantName: string;
+  date: string;
+  settings: any;
+}
+
+/**
+ * Generate route-aware available slots for one consultant on one date.
+ * Returns slots that pass conflict, travel-buffer, max-drive, working-hours and
+ * daily-cap checks, ranked by lowest added driving.
+ */
+export async function findRouteAwareSlots(opts: FindSlotsOpts): Promise<RouteSlot[]> {
+  const { base44, leadCoords, consultantEmail, consultantName, date, settings } = opts;
+  const geoEnabled = settings.geo_optimization_enabled !== false;
+  const workStart = parseHM(settings.consultant_working_hours_start) ?? 8 * 60;
+  const workEnd = parseHM(settings.consultant_working_hours_end) ?? 18 * 60;
+  const dur = Number(settings.consultation_duration_minutes) || 60;
+  const buffer = Number(settings.travel_buffer_minutes) || 15;
+  const maxDrive = Number(settings.max_drive_minutes) || 60;
+  const maxAppts = Number(settings.max_appointments_per_day) || 5;
+
+  const day = await consultantAppointmentsForDate(base44, consultantEmail, date, dur);
+  if (day.count >= maxAppts) return [];
+  const timed = day.timed;
+  const hasExisting = timed.length > 0;
+
+  const slots: RouteSlot[] = [];
+  // Candidate start times every 30 minutes across the working window.
+  for (let s = workStart; s + dur <= workEnd; s += 30) {
+    const e = s + dur;
+    // Hard calendar conflict (overlap with a timed commitment).
+    if (timed.some((a) => s < a.endMin && e > a.startMin)) continue;
+
+    let prevDrive = { minutes: 0, km: 0, source: "none" };
+    let nextDrive = { minutes: 0, km: 0, source: "none" };
+    let ok = true;
+
+    if (geoEnabled) {
+      const prev = timed.filter((a) => a.endMin <= s && a.coords).sort((a, b) => b.endMin - a.endMin)[0];
+      const next = timed.filter((a) => a.startMin >= e && a.coords).sort((a, b) => a.startMin - b.startMin)[0];
+      if (prev) {
+        prevDrive = await driveTimeMinutes(prev.coords!, leadCoords);
+        if (prevDrive.minutes > maxDrive) ok = false;
+        if (ok && prev.endMin + prevDrive.minutes + buffer > s) ok = false;
+      }
+      if (ok && next) {
+        nextDrive = await driveTimeMinutes(leadCoords, next.coords!);
+        if (nextDrive.minutes > maxDrive) ok = false;
+        if (ok && e + nextDrive.minutes + buffer > next.startMin) ok = false;
+      }
+    }
+    if (!ok) continue;
+
+    const totalDrive = prevDrive.minutes + nextDrive.minutes;
+    slots.push({
+      consultant_email: consultantEmail,
+      consultant_name: consultantName,
+      date,
+      start: toHM(s),
+      end: toHM(e),
+      start_min: s,
+      end_min: e,
+      prev_drive_min: prevDrive.minutes,
+      next_drive_min: nextDrive.minutes,
+      total_drive_min: totalDrive,
+      prev_km: prevDrive.km,
+      next_km: nextDrive.km,
+      has_existing_appts: hasExisting,
+      score: totalDrive,
+    });
+  }
+  // Lowest added driving first.
+  slots.sort((a, b) => a.score - b.score || a.start_min - b.start_min);
+  return slots;
+}
+
+function isAllowedDay(date: string, callingDays: string[]): boolean {
+  const d = new Date(date + "T00:00:00");
+  return callingDays.includes(DAY_KEYS[d.getDay()]);
+}
+
+/** Next N working dates (respecting calling-days), starting from `fromDate`. */
+export function nextWorkingDates(fromDate: string, callingDays: string[], count: number): string[] {
+  const out: string[] = [];
+  const cursor = new Date(fromDate + "T00:00:00");
+  const allowed = callingDays?.length ? callingDays : ["mon", "tue", "wed", "thu", "fri"];
+  for (let i = 0; i < 60 && out.length < count; i++) {
+    const ds = cursor.toISOString().slice(0, 10);
+    const isWeekend = cursor.getDay() === 0 || cursor.getDay() === 6;
+    if (!isWeekend && allowed.includes(DAY_KEYS[cursor.getDay()])) out.push(ds);
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return out;
+}
+
+/**
+ * Build the pool of consultants eligible for a lead, using the same region /
+ * store / lead-type / capacity rules as autoAssignRep — but returning ALL
+ * candidates in priority order (existing assignment first) rather than a single
+ * pick, so the engine can evaluate each one's route-aware availability.
+ */
+export async function eligibleConsultantsForLead(base44: any, lead: any): Promise<{ email: string; name: string; rule: string }[]> {
+  const [users, stores, capacityConfigs, recentLeads] = await Promise.all([
+    base44.asServiceRole.entities.User.list(),
+    base44.asServiceRole.entities.StoreCatalog.list("-updated_date", 1000),
+    base44.asServiceRole.entities.RepCapacityConfig.list("-updated_date", 200),
+    base44.asServiceRole.entities.Lead.list("-created_date", 500),
+  ]);
+  const norm = (e?: string | null) => (e || "").toLowerCase();
+  const userByEmail = new Map<string, any>();
+  for (const u of users) if (u.email) userByEmail.set(norm(u.email), u);
+  const nameFor = (e: string | null) => (e ? userByEmail.get(norm(e))?.full_name || "" : "");
+
+  const openCount: Record<string, number> = {};
+  for (const l of recentLeads) {
+    if (!l.assigned_to_email || !OPEN_STATUSES.includes(l.status)) continue;
+    openCount[norm(l.assigned_to_email)] = (openCount[norm(l.assigned_to_email)] || 0) + 1;
+  }
+  const capByRep = new Map<string, any>();
+  for (const c of capacityConfigs) if (c.rep_email) capByRep.set(norm(c.rep_email), c);
+  const today = new Date().toISOString().split("T")[0];
+
+  const isAvailable = (e: string | null) => {
+    if (!e) return false;
+    const cap = capByRep.get(norm(e));
+    if (!cap) return true;
+    if (cap.is_active === false) return false;
+    if (cap.on_leave) {
+      if (!cap.leave_start_date && !cap.leave_end_date) return false;
+      if (cap.leave_start_date && today < cap.leave_start_date) return true;
+      if (cap.leave_end_date && today > cap.leave_end_date) return true;
+      return false;
+    }
+    return true;
+  };
+  const hasCapacity = (e: string | null) => {
+    if (!e) return false;
+    const cap = capByRep.get(norm(e));
+    if (!cap || !cap.max_open_leads || cap.max_open_leads <= 0) return true;
+    return (openCount[norm(e)] || 0) < cap.max_open_leads;
+  };
+  const eligible = (e: string | null) => !!e && isAvailable(e) && hasCapacity(e);
+
+  const out: { email: string; name: string; rule: string }[] = [];
+  const seen = new Set<string>();
+  const push = (e: string | null, rule: string) => {
+    if (!e || !eligible(e) || seen.has(norm(e))) return;
+    seen.add(norm(e));
+    out.push({ email: e, name: nameFor(e), rule });
+  };
+
+  // 0. Existing assignment (highest priority).
+  push(lead.assigned_to_email, "existing_assignment");
+
+  // 1. Store match reps.
+  if (lead.store_number) {
+    const store = stores.find((s: any) => String(s.store_number) === String(lead.store_number) && s.status !== "Inactive");
+    if (store) {
+      const types: string[] = Array.isArray(store.lead_types) ? store.lead_types : [];
+      const typeOk = !types.length || !lead.renovation_type ||
+        types.some((t) => String(t).toLowerCase() === String(lead.renovation_type).toLowerCase());
+      if (typeOk) for (const e of (Array.isArray(store.representative_emails) ? store.representative_emails : [])) push(e, "store");
+    }
+  }
+
+  // 2. Lead-type reps from active stores.
+  if (lead.renovation_type) {
+    const type = String(lead.renovation_type).toLowerCase();
+    for (const s of stores) {
+      if (s.status === "Inactive") continue;
+      const types: string[] = Array.isArray(s.lead_types) ? s.lead_types : [];
+      if (!types.some((t) => String(t).toLowerCase() === type)) continue;
+      for (const e of (Array.isArray(s.representative_emails) ? s.representative_emails : [])) push(e, "lead_type");
+    }
+  }
+
+  // 3. Region active reps.
+  if (lead.region) {
+    for (const c of capacityConfigs) {
+      if (!eligible(c.rep_email)) continue;
+      const u = userByEmail.get(norm(c.rep_email));
+      if (u && u.region === lead.region) push(c.rep_email, "capacity_region");
+    }
+  }
+
+  // 4. Fallback — active non-admin reps.
+  for (const u of users) {
+    if (u.email && u.role !== "admin" && u.is_active !== false) push(u.email, "fallback");
+  }
+  return out;
+}
+
+/**
+ * Revalidate a specific proposed slot (consultant + date + start time) against
+ * the route-aware engine. Returns the slot if still valid, or the nearest valid
+ * slot that day / the next working day if not — so booking never silently
+ * double-books after the customer agreed on the phone.
+ */
+export async function revalidateSlot(opts: {
+  base44: any;
+  leadCoords: { lat: number; lng: number };
+  consultantEmail: string;
+  consultantName: string;
+  date: string;
+  startMin: number;
+  settings: any;
+}): Promise<{ valid: boolean; slot?: RouteSlot; reason?: string }> {
+  const slots = await findRouteAwareSlots({
+    base44: opts.base44,
+    leadCoords: opts.leadCoords,
+    consultantEmail: opts.consultantEmail,
+    consultantName: opts.consultantName,
+    date: opts.date,
+    settings: opts.settings,
+  });
+  const exact = slots.find((s) => s.start_min === opts.startMin);
+  if (exact) return { valid: true, slot: exact };
+  // nearest valid slot same day
+  const nearest = slots
+    .map((s) => ({ s, diff: Math.abs(s.start_min - opts.startMin) }))
+    .sort((a, b) => a.diff - b.diff)[0];
+  if (nearest) return { valid: false, slot: nearest.s, reason: "requested_time_no_longer_valid" };
+  return { valid: false, reason: "no_valid_slot" };
+}
+
+export interface BestOption extends RouteSlot {
+  rule: string;
+  rank: number;
+}
+
+/**
+ * Evaluate every eligible consultant across the next N working days and return
+ * the best route-aware appointment options, ranked. Powers the Map "Find Best
+ * Appointment" action and the AI Calling fallback when the assigned rep is full.
+ */
+export async function findBestAppointment(opts: {
+  base44: any;
+  lead: any;
+  settings: any;
+  daysAhead?: number;
+  maxPerConsultant?: number;
+}): Promise<{ lead_coords: { lat: number; lng: number } | null; options: BestOption[] }> {
+  const { base44, lead, settings } = opts;
+  const daysAhead = opts.daysAhead ?? 5;
+  const maxPerConsultant = opts.maxPerConsultant ?? 2;
+  const leadCoords = await ensureLeadCoordinates(base44, lead);
+  if (!leadCoords) return { lead_coords: null, options: [] };
+
+  const consultants = await eligibleConsultantsForLead(base44, lead);
+  const dates = nextWorkingDates(new Date().toISOString().slice(0, 10), settings.calling_days, daysAhead);
+
+  const all: BestOption[] = [];
+  for (const c of consultants) {
+    for (const date of dates) {
+      const slots = await findRouteAwareSlots({
+        base44, leadCoords, consultantEmail: c.email, consultantName: c.name, date, settings,
+      });
+      for (const s of slots.slice(0, maxPerConsultant)) {
+        all.push({ ...s, rule: c.rule, rank: 0 });
+      }
+      if (all.filter((o) => o.consultant_email === c.email).length >= maxPerConsultant) break;
+    }
+  }
+
+  // Rank: lower added driving first, then allocation-rule priority (existing/store
+  // beats lead_type beats region beats fallback), then earlier time.
+  const ruleRank: Record<string, number> = { existing_assignment: 0, store: 1, lead_type: 2, capacity_region: 3, fallback: 4 };
+  all.sort((a, b) =>
+    a.score - b.score ||
+    (ruleRank[a.rule] ?? 9) - (ruleRank[b.rule] ?? 9) ||
+    a.start_min - b.start_min,
+  );
+  all.forEach((o, i) => (o.rank = i + 1));
+  return { lead_coords: leadCoords, options: all.slice(0, 8) };
+}

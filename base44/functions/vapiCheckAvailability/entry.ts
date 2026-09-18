@@ -1,24 +1,27 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.48';
-import { getSettings, findNextAvailableSlot, extractVapiToolCall } from '../../shared/aiCalling.ts';
+import { getSettings, extractVapiToolCall } from '../../shared/aiCalling.ts';
+import { ensureLeadCoordinates, findRouteAwareSlots, nextWorkingDates, findBestAppointment } from '../../shared/routeScheduling.ts';
 
 /**
- * Vapi `checkAvailability` tool target.
+ * Vapi `checkAvailability` tool target — route-aware.
  *
- * Vapi calls this when the assistant needs open site-visit slots. The lead is
- * identified from call.metadata.lead_id (set in buildVapiCallPayload), so the
- * assistant never needs to know the lead id. Availability is resolved against
- * the same OS Master Calendar records (Lead site visits, Quote job/trade
- * starts, follow-ups) that findNextAvailableSlot uses, so offered slots never
- * clash with the assigned consultant's existing commitments.
+ * The assistant asks for open site-visit slots; we resolve the lead's
+ * coordinates, then compute validated time slots for the assigned consultant
+ * on the requested date (and the next working days) using the SAME route-aware
+ * engine the Map / Scheduling Hub use. A slot is only returned when the
+ * consultant can actually drive to it from their previous appointment and reach
+ * their next one. If the assigned rep is fully booked, we fall back to the best
+ * options across all eligible consultants.
  *
  * Responds in Vapi's custom-tool shape:
  *   { results: [{ toolCallId, result: "<json string>" }] }
- * Vapi requires `result` to be a STRING and the `toolCallId` to match the
- * request — returning a bare `{ result: {...} }` object yields "No result
- * returned" and the assistant tells the customer it can't access scheduling.
  */
 function vapiResult(toolCallId: string, payload: any) {
   return Response.json({ results: [{ toolCallId, result: JSON.stringify(payload) }] });
+}
+
+function fmtSlots(slots: any[]): string {
+  return slots.map((s) => `${s.date} at ${s.start}`).join(", ");
 }
 
 Deno.serve(async (req) => {
@@ -29,8 +32,6 @@ Deno.serve(async (req) => {
 
     const { call, toolCallId, args } = extractVapiToolCall(body);
     let lead_id = call.metadata?.lead_id || body.lead_id;
-    // Fallback: if metadata wasn't passed, resolve the lead from the Vapi call id
-    // via our AICallLog (which stores vapi_call_id + lead_id).
     if (!lead_id && call.id) {
       const ll = await base44.asServiceRole.entities.AICallLog.filter({ vapi_call_id: call.id }, '-created_date', 1).catch(() => []);
       if (ll[0]?.lead_id) lead_id = ll[0].lead_id;
@@ -45,23 +46,53 @@ Deno.serve(async (req) => {
 
     const settings = await getSettings(base44);
     const consultantEmail = lead.assigned_to_email || null;
+    const consultantName = lead.assigned_to_name || '';
+    const leadCoords = await ensureLeadCoordinates(base44, lead);
 
-    // Collect the next 3 free dates, advancing past each found slot.
-    const slots: string[] = [];
-    let cursor = requested;
-    for (let i = 0; i < 3; i++) {
-      const { date } = await findNextAvailableSlot(base44, consultantEmail, cursor, settings);
-      if (!slots.includes(date)) slots.push(date);
-      const d = new Date(date + 'T00:00:00');
-      d.setDate(d.getDate() + 1);
-      cursor = d.toISOString().slice(0, 10);
+    // Assigned consultant's validated slots for the requested date + next 2 working days.
+    const dates = nextWorkingDates(requested, settings.calling_days, 3);
+    let slots: any[] = [];
+    if (leadCoords && consultantEmail) {
+      for (const date of dates) {
+        const daySlots = await findRouteAwareSlots({
+          base44, leadCoords, consultantEmail, consultantName, date, settings,
+        });
+        slots.push(...daySlots.slice(0, 2));
+        if (slots.length >= 4) break;
+      }
     }
 
+    // Fallback: if the assigned rep has no valid slots, evaluate all eligible
+    // consultants (route-aware) and return the best cross-consultant options.
+    if (!slots.length && leadCoords) {
+      const best = await findBestAppointment({ base44, lead, settings, daysAhead: 5 });
+      slots = best.options.slice(0, 4);
+    }
+
+    if (!slots.length) {
+      return vapiResult(toolCallId, {
+        available_dates: dates,
+        consultant: consultantName || 'a TriCoast consultant',
+        renovation_type: lead.renovation_type || '',
+        message: `I wasn't able to find a validated site-visit slot right now. Offer these dates as general availability and confirm a time after checking with the consultant: ${dates.join(', ')}.`,
+      });
+    }
+
+    const offered = slots.map((s) => ({
+      date: s.date,
+      start: s.start,
+      end: s.end,
+      consultant: s.consultant_name || consultantName,
+      prev_drive_min: s.prev_drive_min,
+      next_drive_min: s.next_drive_min,
+    }));
+
     return vapiResult(toolCallId, {
-      available_dates: slots,
-      consultant: lead.assigned_to_name || 'a TriCoast consultant',
+      available_slots: offered,
+      available_dates: slots.map((s) => s.date),
+      consultant: slots[0]?.consultant_name || consultantName,
       renovation_type: lead.renovation_type || '',
-      message: `The next available site-visit dates are ${slots.join(', ')}. Offer these to the customer as time windows (morning/afternoon) and confirm their choice.`,
+      message: `I have these validated site-visit times available: ${fmtSlots(slots)}. Offer them to the customer as specific date-and-time options and confirm which they prefer. Do not offer any time not in this list.`,
     });
   } catch (error) {
     return vapiResult(toolCallId, { error: (error as Error).message });

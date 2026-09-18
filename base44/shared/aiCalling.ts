@@ -107,6 +107,16 @@ export async function getSettings(base44: any): Promise<any> {
     escalation_contact_emails: s.escalation_contact_emails || [],
     vapi_assistant_id: s.vapi_assistant_id || secrets.get("VAPI_ASSISTANT_ID") || "",
     vapi_phone_number_id: s.vapi_phone_number_id || secrets.get("VAPI_PHONE_NUMBER_ID") || "",
+    // Route-aware scheduling (shared by AI Calling + Map + Scheduling Hub).
+    consultation_duration_minutes: s.consultation_duration_minutes ?? 60,
+    travel_buffer_minutes: s.travel_buffer_minutes ?? 15,
+    max_drive_minutes: s.max_drive_minutes ?? 60,
+    consultant_working_hours_start: s.consultant_working_hours_start || "08:00",
+    consultant_working_hours_end: s.consultant_working_hours_end || "18:00",
+    max_appointments_per_day: s.max_appointments_per_day ?? 5,
+    geo_optimization_enabled: s.geo_optimization_enabled ?? true,
+    geo_weight: typeof s.geo_weight === "number" ? s.geo_weight : 0.5,
+    service_territories: Array.isArray(s.service_territories) ? s.service_territories : [],
   };
 }
 
