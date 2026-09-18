@@ -4,7 +4,11 @@ import 'leaflet/dist/leaflet.css';
 import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
-import { MapPin, Loader2 } from 'lucide-react';
+import { MapPin, Loader2, Sparkles, Route as RouteIcon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import RouteLinesLayer from '@/components/scheduling/RouteLinesLayer';
+import RouteAlertsBanner from '@/components/scheduling/RouteAlertsBanner';
+import FindBestAppointmentDialog from '@/components/scheduling/FindBestAppointmentDialog';
 
 const STATUS_COLORS = {
   New: '#64748b',
@@ -209,6 +213,46 @@ function PinClusters({ pinned }) {
 export default function JobMap({ events, data, isLoading }) {
   const [coords, setCoords] = useState({});
   const [geocoding, setGeocoding] = useState(false);
+  const [showRoutes, setShowRoutes] = useState(false);
+  const [routes, setRoutes] = useState([]);
+  const [routesLoading, setRoutesLoading] = useState(false);
+  const [routeAlerts, setRouteAlerts] = useState([]);
+  const [alertsDismissed, setAlertsDismissed] = useState(false);
+  const [findApptOpen, setFindApptOpen] = useState(false);
+
+  const leadsNeedingVisit = useMemo(
+    () => (data?.leads || []).filter((l) => l.address && ['New', 'Pending', 'In Progress'].includes(l.status) && !l.site_visit_date),
+    [data?.leads],
+  );
+
+  const dateRange = useMemo(() => {
+    if (!events?.length) return null;
+    let min = events[0].date, max = events[0].date;
+    for (const e of events) { if (e.date < min) min = e.date; if (e.date > max) max = e.date; }
+    return { start: min, end: max };
+  }, [events]);
+
+  useEffect(() => {
+    if (!showRoutes || !dateRange) { setRoutes([]); setRouteAlerts([]); return; }
+    let cancelled = false;
+    (async () => {
+      setRoutesLoading(true);
+      try {
+        const res = await base44.functions.invoke('getConsultantRoutes', { start_date: dateRange.start, end_date: dateRange.end });
+        if (!cancelled) {
+          setRoutes(res.data?.routes || []);
+          setRouteAlerts(res.data?.alerts || []);
+          setAlertsDismissed(false);
+        }
+      } catch (e) {
+        console.error('routes fetch failed', e);
+      } finally {
+        if (!cancelled) setRoutesLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showRoutes, dateRange?.start, dateRange?.end]);
 
   const quoteMap = useMemo(() => Object.fromEntries((data?.quotes || []).map((q) => [q.id, q])), [data]);
   const leadMap = useMemo(() => Object.fromEntries((data?.leads || []).map((l) => [l.id, l])), [data]);
@@ -351,6 +395,29 @@ export default function JobMap({ events, data, isLoading }) {
         </span>
       </div>
 
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="outline" size="sm" onClick={() => setFindApptOpen(true)} className="gap-1.5" disabled={!leadsNeedingVisit.length}>
+          <Sparkles className="w-3.5 h-3.5" /> Find Best Appointment
+        </Button>
+        <Button
+          variant={showRoutes ? 'default' : 'outline'}
+          size="sm"
+          onClick={() => setShowRoutes((v) => !v)}
+          className="gap-1.5"
+          title="Draw each consultant's same-day route between appointments, with travel time and inefficiency alerts"
+        >
+          <RouteIcon className="w-3.5 h-3.5" /> {showRoutes ? 'Hide routes' : 'Show routes'}
+          {routesLoading && <Loader2 className="w-3 h-3 animate-spin" />}
+        </Button>
+        {showRoutes && routes.length > 0 && (
+          <span className="text-xs text-muted-foreground">{routes.length} route{routes.length !== 1 ? 's' : ''} · {routeAlerts.length} alert{routeAlerts.length !== 1 ? 's' : ''}</span>
+        )}
+      </div>
+
+      {showRoutes && !alertsDismissed && routeAlerts.length > 0 && (
+        <RouteAlertsBanner alerts={routeAlerts} onDismiss={() => setAlertsDismissed(true)} />
+      )}
+
       <Card className="p-0 overflow-hidden">
         <div style={{ height: '70vh' }}>
           <MapContainer center={[43.6532, -79.3832]} zoom={6} scrollWheelZoom style={{ height: '100%', width: '100%' }}>
@@ -360,6 +427,7 @@ export default function JobMap({ events, data, isLoading }) {
             />
             <FitBounds points={fitPoints} pointsKey={pointsKey} />
             <PinClusters pinned={pinned} />
+            {showRoutes && <RouteLinesLayer routes={routes} />}
           </MapContainer>
         </div>
       </Card>
@@ -369,6 +437,12 @@ export default function JobMap({ events, data, isLoading }) {
           No events with an address in the current filter.
         </p>
       )}
+
+      <FindBestAppointmentDialog
+        open={findApptOpen}
+        leads={leadsNeedingVisit}
+        onClose={() => setFindApptOpen(false)}
+      />
     </div>
   );
 }
