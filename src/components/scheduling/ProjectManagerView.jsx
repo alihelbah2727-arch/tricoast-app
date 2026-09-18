@@ -13,6 +13,10 @@ import {
 import RoughMaterialsEditModal from '@/components/scheduling/RoughMaterialsEditModal';
 import JobDetailDrawer from '@/components/scheduling/JobDetailDrawer';
 import StatusPill from '@/components/StatusPill';
+import PMCharts from '@/components/dashboard/PMCharts';
+import {
+  Select, SelectTrigger, SelectValue, SelectContent, SelectItem,
+} from '@/components/ui/select';
 import { format, differenceInDays } from 'date-fns';
 
 // ── helpers ──────────────────────────────────────────────────────────────────
@@ -566,6 +570,7 @@ export default function ProjectManagerView({ quotes, quoteReports, materialLineI
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('my_jobs');
   const [activeAction, setActiveAction] = useState(null);
+  const [sortBy, setSortBy] = useState('start_asc');
 
   const isAdmin = user?.role === 'admin';
 
@@ -609,20 +614,39 @@ export default function ProjectManagerView({ quotes, quoteReports, materialLineI
         q.customer_address?.toLowerCase().includes(s)
       );
     }
-    // Sort by earliest tentative (trade) start date — jobs without dates sorted to the bottom
+    // Sort jobs per the selected sort option. Jobs without the relevant date
+    // always sink to the bottom so the list stays useful.
     const earliestStart = (q) => {
       const dates = Object.values(q.trade_start_dates || {}).map(extractDate).filter(Boolean).map(d => safeDate(d)).filter(Boolean);
       return dates.length ? dates.sort((a, b) => a - b)[0].getTime() : null;
     };
+    const cmpNullsLast = (a, b, dir) => {
+      if (a === null && b === null) return 0;
+      if (a === null) return 1;
+      if (b === null) return -1;
+      return dir === 'asc' ? a - b : b - a;
+    };
     return [...jobs].sort((a, b) => {
-      const aStart = earliestStart(a);
-      const bStart = earliestStart(b);
-      if (aStart === null && bStart === null) return 0;
-      if (aStart === null) return 1;
-      if (bStart === null) return -1;
-      return aStart - bStart;
+      switch (sortBy) {
+        case 'start_desc':
+          return cmpNullsLast(earliestStart(a), earliestStart(b), 'desc');
+        case 'customer_asc':
+          return (a.customer_name || '').localeCompare(b.customer_name || '');
+        case 'customer_desc':
+          return (b.customer_name || '').localeCompare(a.customer_name || '');
+        case 'updated_desc': {
+          const av = new Date(a.updated_date || 0).getTime();
+          const bv = new Date(b.updated_date || 0).getTime();
+          return bv - av;
+        }
+        case 'quote_asc':
+          return (a.quote_number || '').localeCompare(b.quote_number || '');
+        case 'start_asc':
+        default:
+          return cmpNullsLast(earliestStart(a), earliestStart(b), 'asc');
+      }
     });
-  }, [sourceJobs, search, activeBucket]);
+  }, [sourceJobs, search, activeBucket, sortBy]);
 
   const roughNotApprovedCount = useMemo(() => buckets.find(b => b.key === 'rough_not_approved')?.ids.size ?? 0, [buckets]);
   const vocNotSentCount = useMemo(() => buckets.find(b => b.key === 'voc_not_sent')?.ids.size ?? 0, [buckets]);
@@ -639,7 +663,10 @@ export default function ProjectManagerView({ quotes, quoteReports, materialLineI
       {/* Outstanding Actions — clickable to drilldown */}
       <OutstandingActionsBanner buckets={buckets} activeAction={activeAction} onActionClick={setActiveAction} />
 
-      {/* Filter + Search */}
+      {/* Charts — between outstanding actions and the job list */}
+      <PMCharts quotes={quotes} quoteReports={quoteReports} />
+
+      {/* Filter + Search + Sort */}
       <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
         <div className="flex gap-2 flex-wrap">
           <button
@@ -661,9 +688,24 @@ export default function ProjectManagerView({ quotes, quoteReports, materialLineI
             All Projects ({allSoldJobs.length})
           </button>
         </div>
-        <div className="relative w-64">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input placeholder="Search jobs..." value={search} onChange={e => setSearch(e.target.value)} className="pl-8 h-9 text-sm" />
+        <div className="flex items-center gap-2">
+          <Select value={sortBy} onValueChange={setSortBy}>
+            <SelectTrigger className="h-9 w-[180px] text-sm">
+              <SelectValue placeholder="Sort by" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="start_asc">Start Date (earliest)</SelectItem>
+              <SelectItem value="start_desc">Start Date (latest)</SelectItem>
+              <SelectItem value="customer_asc">Customer (A–Z)</SelectItem>
+              <SelectItem value="customer_desc">Customer (Z–A)</SelectItem>
+              <SelectItem value="updated_desc">Recently updated</SelectItem>
+              <SelectItem value="quote_asc">Quote number</SelectItem>
+            </SelectContent>
+          </Select>
+          <div className="relative w-64">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input placeholder="Search jobs..." value={search} onChange={e => setSearch(e.target.value)} className="pl-8 h-9 text-sm" />
+          </div>
         </div>
       </div>
 
