@@ -422,8 +422,8 @@ export default function JobMap({ events, data, isLoading }) {
         <div style={{ height: '70vh' }}>
           <MapContainer center={[43.6532, -79.3832]} zoom={6} scrollWheelZoom style={{ height: '100%', width: '100%' }}>
             <TileLayer
-              attribution='&copy; OpenStreetMap contributors'
-              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              attribution='&copy; <a href="https://www.esri.com">Esri</a>, HERE, Garmin, USGS, USDA'
+              url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}"
             />
             <FitBounds points={fitPoints} pointsKey={pointsKey} />
             <PinClusters pinned={pinned} />
