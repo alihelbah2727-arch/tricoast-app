@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { useAllUsers } from '@/lib/useAllUsers';
+import { Combobox } from '@/components/ui/combobox';
 import { toast } from 'sonner';
 
 const EMPTY = {
@@ -47,6 +48,10 @@ function EmployeeFormDialog({ open, onOpenChange, employee, onSaved }) {
   const sortedUsers = useMemo(
     () => [...users].sort((a, b) => (a.full_name || '').localeCompare(b.full_name || '')),
     [users]
+  );
+  const userOptions = useMemo(
+    () => sortedUsers.map(u => ({ value: u.id, label: `${u.full_name || '(no name)'} (${u.email || ''})` })),
+    [sortedUsers]
   );
 
   const { data: stores = [] } = useQuery({
@@ -118,14 +123,26 @@ function EmployeeFormDialog({ open, onOpenChange, employee, onSaved }) {
               </select>
             </Field>
             <Field label="Linked System User">
-              <select
-                className="w-full h-9 text-sm border border-input rounded-md px-2 bg-transparent focus:outline-none"
-                value={form.user_id || ''}
-                onChange={e => set('user_id', e.target.value)}
-              >
-                <option value="">— None —</option>
-                {sortedUsers.map(u => <option key={u.id} value={u.id}>{u.full_name} ({u.email})</option>)}
-              </select>
+              <div className="flex items-center gap-2">
+                {form.user_id && (
+                  <button
+                    type="button"
+                    onClick={() => set('user_id', '')}
+                    className="shrink-0 h-9 px-2 text-xs text-muted-foreground border border-input rounded-md hover:bg-muted/50"
+                    title="Clear"
+                  >
+                    Clear
+                  </button>
+                )}
+                <Combobox
+                  options={userOptions}
+                  value={form.user_id || ''}
+                  onValueChange={(v) => set('user_id', v || '')}
+                  placeholder="— None —"
+                  searchPlaceholder="Search users…"
+                  emptyText="No users found."
+                />
+              </div>
             </Field>
             <Field label="Start Date">
               <Input type="date" className="h-9 text-sm" value={form.start_date || ''} onChange={e => set('start_date', e.target.value)} />
