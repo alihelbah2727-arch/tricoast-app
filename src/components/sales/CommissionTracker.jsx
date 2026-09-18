@@ -504,7 +504,12 @@ function JobBillingCard({ quote, report, onOpen, selected, onToggleSelect }) {
   const totalBilled = PAYMENTS.reduce((s, p) => {
     return s + (report?.[`commission_billed_${p.num}`] ? (report?.[`commission_paid_${p.num}`] || 0) : 0);
   }, 0);
-  const totalCommission = fullCommission;
+  // Only count commission from verified payment milestones, so the header total
+  // matches the actual payments rather than including projected (unverified) amounts.
+  const totalCommission = PAYMENTS.reduce((s, p) => {
+    const verified = report?.[`payment_${p.num}_verified`];
+    return s + (verified ? (report?.[`commission_paid_${p.num}`] || 0) : 0);
+  }, 0);
   const billableCount = PAYMENTS.filter(p => report?.[`payment_${p.num}_verified`] && !report?.[`commission_billed_${p.num}`]).length;
 
   return (
