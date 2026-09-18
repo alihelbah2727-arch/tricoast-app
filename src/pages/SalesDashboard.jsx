@@ -1,6 +1,6 @@
 // SalesDashboard — tabs for quotes, leads, contracts, engagement, commission, and performance
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import {
@@ -47,6 +47,16 @@ export default function SalesDashboard() {
   });
 
   const [activeTab, setActiveTab] = useState(visibleTabs[0]?.id || 'leads');
+
+  // Honor a ?tab= deep link (e.g. the consultant Dashboard's "My Commission"
+  // quick link → /sales?tab=commission) so the requested tab is preselected.
+  const [searchParams] = useSearchParams();
+  React.useEffect(() => {
+    const requested = searchParams.get('tab');
+    if (requested && visibleTabs.some(t => t.id === requested) && requested !== activeTab) {
+      setActiveTab(requested);
+    }
+  }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="space-y-0 -mt-1">
