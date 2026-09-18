@@ -31,21 +31,21 @@ function getProgress(lead, quote, report, materialOrder) {
 
   // Walk through steps in order and find the furthest completed one
   const steps = [
-    { pct: 8,   stage: 'In Progress',              color: 'bg-blue-400',    check: () => true },
-    { pct: 16,  stage: 'Site Visit Date',           color: 'bg-blue-500',    check: () => !!lead?.site_visit_date },
-    { pct: 24,  stage: 'Quote Created',             color: 'bg-purple-400',  check: () => !!quote },
-    { pct: 32,  stage: 'Contract Signed',           color: 'bg-cyan-500',    check: () => !!(quote?.customer_signature_date || quote?.customer_signature) },
-    { pct: 40,  stage: 'Payment 1 Verified',        color: 'bg-teal-500',    check: () => !!report?.payment_1_verified },
-    { pct: 48,  stage: 'Materials Ordered',          color: 'bg-cyan-500',    check: () => !!materialOrder?.order_date || !!materialOrder?.finished_vendor_order_date || !!materialOrder?.rough_vendor_order_date },
-    { pct: 55,  stage: 'Tentative Start Called',    color: 'bg-indigo-400',  check: () => !!quote?.called_tentative_start },
-    { pct: 62,  stage: 'Tentative Dates Scheduled', color: 'bg-indigo-500',  check: () => !!(quote?.trade_start_dates && Object.values(quote.trade_start_dates).some(v => v)) },
-    { pct: 68,  stage: 'Start Date Confirmed',      color: 'bg-indigo-600',  check: () => !!quote?.called_confirmed_start },
-    { pct: 75,  stage: 'Materials On-Site',         color: 'bg-blue-600',    check: () => !!quote?.materials_completion_notified || !!materialOrder?.materials_arrived_date },
-    { pct: 80,  stage: 'Actioned / In Progress',    color: 'bg-violet-400',  check: () => !!quote?.scheduling_notified },
-    { pct: 88,  stage: 'Payment 2 Verified',        color: 'bg-purple-500',  check: () => !!report?.payment_2_verified },
-    { pct: 92,  stage: 'Payment 3 Verified',        color: 'bg-emerald-500', check: () => !!report?.payment_3_verified },
-    { pct: 96,  stage: 'Paid in Full',              color: 'bg-emerald-600', check: () => quote?.status === 'Sold Paid in Full' },
-    { pct: 100, stage: 'VOC',                       color: 'bg-teal-600',    check: () => quote?.voc_review_status === 'approved' || quote?.voc_review_status === 'declined' },
+    { percent: 8,   stage: 'In Progress',              color: 'bg-blue-400',    check: () => true },
+    { percent: 16,  stage: 'Site Visit Date',           color: 'bg-blue-500',    check: () => !!lead?.site_visit_date },
+    { percent: 24,  stage: 'Quote Created',             color: 'bg-purple-400',  check: () => !!quote },
+    { percent: 32,  stage: 'Contract Signed',           color: 'bg-cyan-500',    check: () => !!(quote?.customer_signature_date || quote?.customer_signature) },
+    { percent: 40,  stage: 'Payment 1 Verified',        color: 'bg-teal-500',    check: () => !!report?.payment_1_verified },
+    { percent: 48,  stage: 'Materials Ordered',          color: 'bg-cyan-500',    check: () => !!materialOrder?.order_date || !!materialOrder?.finished_vendor_order_date || !!materialOrder?.rough_vendor_order_date },
+    { percent: 55,  stage: 'Tentative Start Called',    color: 'bg-indigo-400',  check: () => !!quote?.called_tentative_start },
+    { percent: 62,  stage: 'Tentative Dates Scheduled', color: 'bg-indigo-500',  check: () => !!(quote?.trade_start_dates && Object.values(quote.trade_start_dates).some(v => v)) },
+    { percent: 68,  stage: 'Start Date Confirmed',      color: 'bg-indigo-600',  check: () => !!quote?.called_confirmed_start },
+    { percent: 75,  stage: 'Materials On-Site',         color: 'bg-blue-600',    check: () => !!quote?.materials_completion_notified || !!materialOrder?.materials_arrived_date },
+    { percent: 80,  stage: 'Actioned / In Progress',    color: 'bg-violet-400',  check: () => !!quote?.scheduling_notified },
+    { percent: 88,  stage: 'Payment 2 Verified',        color: 'bg-purple-500',  check: () => !!report?.payment_2_verified },
+    { percent: 92,  stage: 'Payment 3 Verified',        color: 'bg-emerald-500', check: () => !!report?.payment_3_verified },
+    { percent: 96,  stage: 'Paid in Full',              color: 'bg-emerald-600', check: () => quote?.status === 'Sold Paid in Full' },
+    { percent: 100, stage: 'VOC',                       color: 'bg-teal-600',    check: () => quote?.voc_review_status === 'approved' || quote?.voc_review_status === 'declined' },
   ];
 
   let result = steps[0];
