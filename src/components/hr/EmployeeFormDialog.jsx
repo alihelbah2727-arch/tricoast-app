@@ -1,10 +1,11 @@
-import React, { useState, useEffect, memo } from 'react';
+import React, { useState, useEffect, useMemo, memo } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
+import { useAllUsers } from '@/lib/useAllUsers';
 import { toast } from 'sonner';
 
 const EMPTY = {
@@ -38,12 +39,15 @@ function EmployeeFormDialog({ open, onOpenChange, employee, onSaved }) {
 
   const set = (field, val) => setForm(prev => ({ ...prev, [field]: val }));
 
-  const { data: users = [] } = useQuery({
-    queryKey: ['users-list'],
-    queryFn: () => base44.entities.User.list(),
-    enabled: open,
-    select: (data) => [...data].sort((a, b) => (a.full_name || '').localeCompare(b.full_name || '')),
-  });
+  // Full workspace directory regardless of the caller's role — admins get it
+  // directly from User.list(); non-admin roles (e.g. data_admin) fall back to
+  // the listAllUsers backend function so the dropdown isn't limited to their
+  // own record. See src/lib/useAllUsers.js.
+  const { data: users = [] } = useAllUsers(undefined, { enabled: open });
+  const sortedUsers = useMemo(
+    () => [...users].sort((a, b) => (a.full_name || '').localeCompare(b.full_name || '')),
+    [users]
+  );
 
   const { data: stores = [] } = useQuery({
     queryKey: ['storeCatalog'],
@@ -120,7 +124,7 @@ function EmployeeFormDialog({ open, onOpenChange, employee, onSaved }) {
                 onChange={e => set('user_id', e.target.value)}
               >
                 <option value="">— None —</option>
-                {users.map(u => <option key={u.id} value={u.id}>{u.full_name} ({u.email})</option>)}
+                {sortedUsers.map(u => <option key={u.id} value={u.id}>{u.full_name} ({u.email})</option>)}
               </select>
             </Field>
             <Field label="Start Date">

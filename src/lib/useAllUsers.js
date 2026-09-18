@@ -12,9 +12,10 @@ import { base44 } from '@/api/base44Client';
  * `listAllUsers` backend function, which uses the service role to
  * return every user.
  */
-export function useAllUsers() {
+export function useAllUsers(_unused, options) {
   return useQuery({
     queryKey: ['all-users-server'],
+    enabled: options?.enabled ?? true,
     queryFn: async () => {
       try {
         const direct = await base44.entities.User.list('-created_date', 300);
