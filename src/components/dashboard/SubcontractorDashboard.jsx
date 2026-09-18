@@ -8,6 +8,7 @@ import {
   ArrowRight, Wrench, MapPin, Hammer,
 } from 'lucide-react';
 import { format, isAfter, isBefore, addDays, parseISO } from 'date-fns';
+import SubcontractorBriefing from '@/components/dashboard/SubcontractorBriefing';
 
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Tile', 'Carpentry', 'General'];
 
@@ -219,6 +220,16 @@ export default function SubcontractorDashboard() {
           />
         </div>
       </section>
+
+      {/* AI Briefing */}
+      <SubcontractorBriefing
+        myQuotes={myQuotes}
+        pendingAcceptance={pendingAcceptance}
+        upcomingTasks={upcomingTasks}
+        overdueTasks={overdueTasks}
+        completedTasks={completedTasks}
+        materialsPending={materialsPending}
+      />
 
       {/* Overdue alert */}
       {overdueTasks.length > 0 && (
