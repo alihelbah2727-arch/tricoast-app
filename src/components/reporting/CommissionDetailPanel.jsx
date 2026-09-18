@@ -523,6 +523,7 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                                     <span className="text-muted-foreground text-xs">Not billed</span>
                                   ) : (
                                     <div className="flex flex-col items-center gap-1">
+                                      <span className="font-semibold text-xs">{formatCurrency(m.commissionShare)}</span>
                                       <span className="text-muted-foreground text-[11px]">{safeFormatDate(m.billedDate)}</span>
                                       {m.invoiceUrl ? (
                                         <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-semibold">
