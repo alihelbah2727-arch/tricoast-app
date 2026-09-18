@@ -28,6 +28,7 @@ const FINANCE_HUB_TABS = [
   { id: 'overview', label: 'Overview', icon: BarChart2 },
   { id: 'payments', label: 'Payments', icon: DollarSign },
   { id: 'deductions', label: 'Deductions', icon: MinusCircle },
+  { id: 'commissions_payable', label: 'Commissions Payable', icon: DollarSign },
   { id: 'credits', label: 'Credits', icon: MinusCircle },
   { id: 'contracts', label: 'Contracts', icon: FileSignature },
   { id: 'reports', label: 'Reports', icon: TrendingUp },
@@ -767,7 +768,7 @@ export default function FinanceHub() {
           return (
             <button
               key={id}
-              onClick={() => id === 'contracts' ? navigate('/signed-contracts') : id === 'quotes' ? navigate('/quotes') : setActiveTab(id)}
+              onClick={() => id === 'contracts' ? navigate('/signed-contracts') : id === 'quotes' ? navigate('/quotes') : id === 'commissions_payable' ? navigate('/reporting?tab=commissions') : setActiveTab(id)}
               className={`group flex items-center gap-2 px-3.5 py-2 text-sm font-medium rounded-xl transition-all whitespace-nowrap ${
                 isActive
                   ? 'bg-primary/10 text-primary ring-1 ring-primary/20'

@@ -47,6 +47,16 @@ export default function Reporting() {
   };
 
   const [activeTab, setActiveTab] = useState('sales');
+
+  // Deep-link support: ?tab=commissions (etc.) opens directly on that tab.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const tab = params.get('tab');
+    if (tab && ['sales', 'finance', 'commissions', 'leads', 'disposal'].includes(tab)) {
+      setActiveTab(tab);
+    }
+  }, []);
+
   const [filterRegion, setFilterRegion] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterRep, setFilterRep] = useState('all');
