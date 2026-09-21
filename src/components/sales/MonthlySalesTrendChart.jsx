@@ -31,7 +31,7 @@ export default function MonthlySalesTrendChart({ allSoldQuotes, filteredSoldQuot
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
       const month = months.find(m => m.key === key);
       if (month) {
-        month.revenue += q.total || 0;
+        month.revenue += q.subtotal || q.total || 0;
         month.deals += 1;
       }
     });

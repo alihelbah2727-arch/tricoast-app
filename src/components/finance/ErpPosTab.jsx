@@ -135,14 +135,14 @@ export default function ErpPosTab() {
     const noOpportunity = filteredLeads.filter(l => l.status === 'No Opportunity').length;
     const validLeads = totalLeads - noOpportunity;
     const totalQuotes = filteredQuotes.length;
-    const totalRevenue = soldQuotes.reduce((s, q) => s + (q.total || 0), 0);
+    const totalRevenue = soldQuotes.reduce((s, q) => s + (q.subtotal || q.total || 0), 0);
     const avgDealSize = soldQuotes.length > 0 ? totalRevenue / soldQuotes.length : 0;
     const soldLeadIds = new Set(soldQuotes.map(q => q.lead_id).filter(Boolean));
     const convertedLeads = filteredLeads.filter(l => soldLeadIds.has(l.id)).length;
     const conversionRate = validLeads > 0 ? Math.round((convertedLeads / validLeads) * 100) : 0;
     const activeQuoteValue = filteredQuotes
       .filter(q => !['Sold', 'Sold Paid in Full', 'Merged'].includes(q.status))
-      .reduce((s, q) => s + (q.total || 0), 0);
+      .reduce((s, q) => s + (q.subtotal || q.total || 0), 0);
     const pipelineCoverage = totalRevenue > 0 ? (activeQuoteValue / totalRevenue).toFixed(1) : '—';
     const cycleValid = soldQuotes.filter(q => q.site_visit_date && q.customer_signature_date);
     const avgCycleTimeDays = cycleValid.length > 0
@@ -184,7 +184,7 @@ export default function ErpPosTab() {
       map[store].quotes++;
       if (q.status === 'Sold' || q.status === 'Sold Paid in Full') {
         map[store].sold++;
-        map[store].revenue += q.total || 0;
+        map[store].revenue += q.subtotal || q.total || 0;
       }
     });
     return Object.values(map).sort((a, b) => b.revenue - a.revenue);

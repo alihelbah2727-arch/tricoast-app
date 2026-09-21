@@ -56,7 +56,7 @@ function computeMetrics(quotes, leads, bounds) {
     return d >= start && d <= end;
   });
 
-  const revenue = soldQuotes.reduce((s, q) => s + (q.total || 0), 0);
+  const revenue = soldQuotes.reduce((s, q) => s + (q.subtotal || q.total || 0), 0);
   const soldCount = soldQuotes.length;
   const avgDealSize = soldCount > 0 ? revenue / soldCount : 0;
 
@@ -66,7 +66,7 @@ function computeMetrics(quotes, leads, bounds) {
     ? (convertedLeads / leadsInRange.length) * 100 : 0;
 
   // HD fee estimate (12.5% default)
-  const hdFeeTotal = soldQuotes.reduce((s, q) => s + 0.125 * (q.total || 0), 0);
+  const hdFeeTotal = soldQuotes.reduce((s, q) => s + 0.125 * (q.subtotal || q.total || 0), 0);
   const disposalTotal = soldQuotes.length * 350;
   const materialsTotal = soldQuotes.reduce((s, q) => s + (q.material_total || 0), 0);
   const grossProfit = soldQuotes.reduce((s, q) => s + (q.subtotal || q.total || 0), 0)
@@ -78,7 +78,7 @@ function computeMetrics(quotes, leads, bounds) {
   soldQuotes.forEach(q => {
     const key = q.store_number || 'Unknown';
     if (!storeMap[key]) storeMap[key] = { name: q.store_name || key, revenue: 0, sold: 0, quotes: 0 };
-    storeMap[key].revenue += q.total || 0;
+    storeMap[key].revenue += q.subtotal || q.total || 0;
     storeMap[key].sold += 1;
   });
   allQuotesInRange.forEach(q => {
@@ -95,7 +95,7 @@ function computeMetrics(quotes, leads, bounds) {
   soldQuotes.forEach(q => {
     const key = q.sales_rep_email || 'unknown';
     if (!repMap[key]) repMap[key] = { name: q.sales_rep_name || key, revenue: 0, sold: 0 };
-    repMap[key].revenue += q.total || 0;
+    repMap[key].revenue += q.subtotal || q.total || 0;
     repMap[key].sold += 1;
   });
   const repPerf = Object.values(repMap).sort((a, b) => b.revenue - a.revenue);
@@ -106,7 +106,7 @@ function computeMetrics(quotes, leads, bounds) {
     const key = q.renovation_type || 'Other';
     if (!renoMap[key]) renoMap[key] = { count: 0, revenue: 0 };
     renoMap[key].count += 1;
-    renoMap[key].revenue += q.total || 0;
+    renoMap[key].revenue += q.subtotal || q.total || 0;
   });
   const renoBreakdown = Object.entries(renoMap)
     .map(([type, v]) => ({ type, ...v }))

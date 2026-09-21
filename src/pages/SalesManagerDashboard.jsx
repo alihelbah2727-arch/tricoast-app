@@ -224,7 +224,7 @@ export default function SalesManagerDashboard() {
   // Sold leads now synced via the "Sync Lead Status on Quote Sold" workflow + backfill — count by status directly.
   const convertedLeads = filteredLeads.filter(l => l.status === 'Sold').length;
   const conversionRate = validLeads > 0 ? Math.round((convertedLeads / validLeads) * 100) : 0;
-  const activeQuoteValue = filteredQuotes.filter(q => !['Sold', 'Sold Paid in Full', 'Merged'].includes(q.status)).reduce((s, q) => s + (q.total || 0), 0);
+  const activeQuoteValue = filteredQuotes.filter(q => !['Sold', 'Sold Paid in Full', 'Merged'].includes(q.status)).reduce((s, q) => s + (q.subtotal || q.total || 0), 0);
   const pipelineCoverage = totalRevenue > 0 ? (activeQuoteValue / totalRevenue).toFixed(1) : '—';
 
   // Overall avg cycle time (site visit → signed) across all filtered sold quotes
@@ -270,7 +270,7 @@ export default function SalesManagerDashboard() {
         (rep.id && q.created_by_id === rep.id) ||
         (rep.full_name && q.sales_rep_name === rep.full_name)
       );
-      const repRevenue = repSold.reduce((s, q) => s + (q.total || 0), 0);
+      const repRevenue = repSold.reduce((s, q) => s + (q.subtotal || q.total || 0), 0);
       const avgDeal = repSold.length > 0 ? repRevenue / repSold.length : 0;
 
       // Conversion = sold / active quotes (quote-to-close rate — most reliable metric)

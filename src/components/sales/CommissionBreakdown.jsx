@@ -25,7 +25,7 @@ export default function CommissionBreakdown({ quotes, reports, salesReps, select
       const totalCommission = commissionPaid1 + commissionPaid2 + commissionPaid3;
 
       const soldQuotes = repQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
-      const totalRevenue = soldQuotes.reduce((sum, q) => sum + (q.total || 0), 0);
+      const totalRevenue = soldQuotes.reduce((sum, q) => sum + (q.subtotal || q.total || 0), 0);
       const commissionRate = totalRevenue > 0 ? ((totalCommission / totalRevenue) * 100).toFixed(1) : 0;
 
       return {

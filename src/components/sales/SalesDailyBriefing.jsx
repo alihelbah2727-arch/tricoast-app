@@ -48,7 +48,7 @@ export default function SalesDailyBriefing() {
       const d = signedDate.length === 10 ? signedDate + 'T12:00:00' : signedDate;
       return isThisWeek(parseISO(d), { weekStartsOn: 1 });
     });
-    const soldWeekRevenue = soldThisWeek.reduce((sum, q) => sum + (q.total || 0), 0);
+    const soldWeekRevenue = soldThisWeek.reduce((sum, q) => sum + (q.subtotal || q.total || 0), 0);
     const inProgressLeads = leads.filter(l => l.status === 'In Progress' || l.status === 'Pending');
     const staleLeads = leads.filter(l => {
       if (!l.updated_date || l.status === 'Sold' || l.status === 'Lost' || l.status === 'No Opportunity') return false;

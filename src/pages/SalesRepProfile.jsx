@@ -27,7 +27,7 @@ export default function SalesRepProfile() {
 
   const stats = useMemo(() => {
     const sold = quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
-    const totalRevenue = sold.reduce((s, q) => s + (q.total || 0), 0);
+    const totalRevenue = sold.reduce((s, q) => s + (q.subtotal || q.total || 0), 0);
     const totalCommission = quotes.reduce((s, q) => s + (q.commission_amount || 0), 0);
     return { total: quotes.length, sold: sold.length, totalRevenue, totalCommission };
   }, [quotes]);

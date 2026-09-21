@@ -325,7 +325,7 @@ export default function Reporting() {
   const soldQuotes = useMemo(() => quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full'), [quotes]);
 
   const kpis = useMemo(() => {
-    const totalRevenue = soldQuotes.reduce((sum, q) => sum + (q.total || 0), 0);
+    const totalRevenue = soldQuotes.reduce((sum, q) => sum + (q.subtotal || q.total || 0), 0);
     const totalCommission = soldQuotes.reduce((sum, q) => sum + (q.commission_amount || 0), 0);
     const commissionAfter3rdPayment = soldQuotes.reduce((sum, q) => {
       const report = reportMap[q.id];
@@ -367,7 +367,7 @@ export default function Reporting() {
       const key = q.sales_rep_email || q.sales_rep_name || 'Unknown';
       const label = q.sales_rep_name || q.sales_rep_email || 'Unknown';
       if (!map[key]) map[key] = { rep: label, email: key, revenue: 0, commission: 0, count: 0 };
-      map[key].revenue += q.total || 0;
+      map[key].revenue += q.subtotal || q.total || 0;
       map[key].commission += q.commission_amount || 0;
       map[key].count += 1;
     });
@@ -379,7 +379,7 @@ export default function Reporting() {
     soldQuotes.forEach(q => {
       const type = q.renovation_type || 'Other';
       if (!map[type]) map[type] = { type, revenue: 0, count: 0 };
-      map[type].revenue += q.total || 0;
+      map[type].revenue += q.subtotal || q.total || 0;
       map[type].count += 1;
     });
     return Object.values(map).sort((a, b) => b.revenue - a.revenue);
