@@ -42,6 +42,7 @@ const NAV_GROUPS = [
     type: 'dropdown', label: 'Admin', icon: Settings, adminOnly: true,
     items: [
       { path: '/users', label: 'Users', icon: Users },
+      { path: '/role-accountability', label: 'Role Accountability', icon: BarChart2, adminOrSalesManager: true },
       { path: '/reassignment-tool', label: 'Reassignment Tool', icon: UserX },
       { path: '/support-tickets', label: 'Support Tickets', icon: Headphones },
       { path: '/email-logs', label: 'Email Logs', icon: Mail },
