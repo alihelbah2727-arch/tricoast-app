@@ -36,7 +36,7 @@ export default function FinancePulseMetrics() {
 
   const activeQuotes = soldQuotes.filter(q => q.is_active !== false);
   const unsignedSold = activeQuotes.filter(q => !q.signed_contract_url && !q.customer_signature).length;
-  const totalPipeline = activeQuotes.reduce((sum, q) => sum + (q.total || 0), 0);
+  const totalPipeline = activeQuotes.reduce((sum, q) => sum + (q.subtotal || q.total || 0), 0);
   const nonCompliant = restrictedInstallers.length + expiredCredentials.length;
 
   const metrics = [

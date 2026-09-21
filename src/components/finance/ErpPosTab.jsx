@@ -374,7 +374,7 @@ export default function ErpPosTab() {
               {soldForMargin.slice(0, 50).map(q => {
                 const report = reports.find(r => r.quote_id === q.id);
                 const tradeCosts = (report?.labour_cost || 0) + (report?.plumbing_cost || 0) + (report?.electrical_cost || 0) + (report?.hvac_cost || 0);
-                const hdFee = ((report?.hd_fee_pct ?? 12.5) / 100) * (q.total || 0);
+                const hdFee = ((report?.hd_fee_pct ?? 12.5) / 100) * (q.subtotal || q.total || 0);
                 const disposalFee = report?.disposal_fee ?? 350;
                 const materialCost = q.material_total || 0;
                 const cost = tradeCosts + hdFee + disposalFee + materialCost;

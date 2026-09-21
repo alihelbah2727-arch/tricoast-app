@@ -49,7 +49,7 @@ export default function RegionalRevenueChart() {
       if (q.is_active === false) return;
       const region = getDisplayRegion(q.region) || 'Other';
       if (!regionMap[region]) regionMap[region] = 0;
-      regionMap[region] += q.total || 0;
+      regionMap[region] += q.subtotal || q.total || 0;
     });
 
     const chartData = Object.entries(regionMap)
@@ -86,7 +86,7 @@ export default function RegionalRevenueChart() {
           </div>
           <div>
             <h3 className="font-semibold text-base">Sales Revenue by Region</h3>
-            <p className="text-xs text-muted-foreground">Sold quotes — total contract value</p>
+            <p className="text-xs text-muted-foreground">Sold quotes — pre-tax revenue</p>
           </div>
         </div>
 

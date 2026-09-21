@@ -118,7 +118,7 @@ export default function CommissionTracker() {
       const { amount } = getCommission(q.total, slabs, customRate, q.subtotal, q.afsDifference || 0);
       return sum + amount;
     }, 0);
-    const yearRevenue = yearSold.reduce((sum, q) => sum + (q.total || 0), 0);
+    const yearRevenue = yearSold.reduce((sum, q) => sum + (q.subtotal || q.total || 0), 0);
 
     const monthSold = sold.filter(q => {
       if (!q.quote_date) return false;

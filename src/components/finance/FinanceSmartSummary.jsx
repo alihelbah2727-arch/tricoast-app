@@ -45,15 +45,15 @@ export default function FinanceSmartSummary() {
       const daysSince = (Date.now() - new Date(q.quote_date).getTime()) / 86400000;
       return daysSince > 60;
     });
-    const totalPipeline = activeQuotes.reduce((sum, q) => sum + (q.total || 0), 0);
-    const totalPaid = paidQuotes.reduce((sum, q) => sum + (q.total || 0), 0);
+    const totalPipeline = activeQuotes.reduce((sum, q) => sum + (q.subtotal || q.total || 0), 0);
+    const totalPaid = paidQuotes.reduce((sum, q) => sum + (q.subtotal || q.total || 0), 0);
     const nonCompliant = restrictedInstallers.length + expiredCreds.length;
 
     // Build region breakdown
     const byRegion = {};
     activeQuotes.forEach(q => {
       const r = q.region || 'Unknown';
-      byRegion[r] = (byRegion[r] || 0) + (q.total || 0);
+      byRegion[r] = (byRegion[r] || 0) + (q.subtotal || q.total || 0);
     });
     const regionLines = Object.entries(byRegion)
       .sort((a, b) => b[1] - a[1])

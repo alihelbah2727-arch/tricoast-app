@@ -166,7 +166,7 @@ export default function Profile() {
   const validLeads = totalLeads - noOpportunity;
   const convertedLeads = allLeads.filter(l => l.status === 'Sold').length;
   const conversionRate = validLeads > 0 ? ((convertedLeads / validLeads) * 100).toFixed(1) : 0;
-  const totalSales = allQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').reduce((sum, q) => sum + (q.total || 0), 0);
+  const totalSales = allQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').reduce((sum, q) => sum + (q.subtotal || q.total || 0), 0);
   const activeQuotes = allQuotes.filter(q => ['New', 'Pending', 'Sent'].includes(q.status)).length;
 
   const filteredLogs = emailLogs.filter(l => {

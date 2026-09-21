@@ -119,10 +119,10 @@ export default function PipelineKPICards() {
         return dates.some(d => d >= today && d <= sevenDaysFromNow);
       }).length;
 
-      // Pipeline Value: Sum of total from all active quotes (Sold status)
+      // Pipeline Value: Sum of pre-tax subtotal from all active quotes (Sold status)
       const pipelineValue = quotes
         .filter(q => ['Sold', 'Sold Paid in Full'].includes(q.status) && q.is_active !== false)
-        .reduce((sum, q) => sum + (q.total || 0), 0);
+        .reduce((sum, q) => sum + (q.subtotal || q.total || 0), 0);
 
       return {
         activeJobs,

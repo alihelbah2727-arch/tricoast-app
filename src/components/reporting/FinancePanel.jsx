@@ -113,7 +113,7 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
 
   // Cash flow KPIs
   const cashFlowKPIs = useMemo(() => {
-    const totalProjected = soldQuotes.reduce((s, q) => s + (q.total || 0), 0);
+    const totalProjected = soldQuotes.reduce((s, q) => s + (q.subtotal || q.total || 0), 0);
     const totalReceived = paymentRows.reduce((s, r) => s + r.received, 0);
     const totalOutstanding = paymentRows.reduce((s, r) => s + Math.max(r.outstanding, 0), 0);
     const fullyPaid = paymentRows.filter(r => r.outstanding <= 0).length;
