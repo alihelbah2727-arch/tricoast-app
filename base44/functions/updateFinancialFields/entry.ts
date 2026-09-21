@@ -54,8 +54,12 @@ export default async function (req) {
     // Build a role-gated, field-whitelisted patch for the QuoteReport.
     const cleanReport = {};
     for (const [k, v] of Object.entries(report_fields || {})) {
+      // payment_3_verified / payment_3_date are writable by scheduling (the
+      // "mark job complete" flow) AND by finance roles (admin/finance/
+      // contract_admin, who verify/unverify payments). contract_admin is a
+      // finance role but not a complete role, so it must be admitted here too.
       if (SCHEDULING_REPORT_FIELDS.has(k)) {
-        if (canComplete) cleanReport[k] = v;
+        if (canComplete || isFinance) cleanReport[k] = v;
       } else if (FINANCE_REPORT_FIELDS.has(k)) {
         if (isFinance) cleanReport[k] = v;
       }
