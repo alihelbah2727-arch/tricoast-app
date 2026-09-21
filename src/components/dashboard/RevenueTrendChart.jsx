@@ -19,7 +19,7 @@ export default function RevenueTrendChart({ soldQuotes = [] }) {
       if (isNaN(d.getTime())) return;
       const key = format(d, 'yyyy-MM');
       if (idx[key]) {
-        idx[key].revenue += q.total || 0;
+        idx[key].revenue += q.subtotal || q.total || 0;
         idx[key].jobs += 1;
       }
     });

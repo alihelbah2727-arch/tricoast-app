@@ -35,7 +35,7 @@ export default function FinanceAtAGlance({ soldQuotes, quoteReports, materialOrd
   const isContractAdmin = user?.role === 'contract_admin';
   const metrics = useMemo(() => {
     // Total sold revenue
-    const totalRevenue = soldQuotes.reduce((s, q) => s + (q.total || 0), 0);
+    const totalRevenue = soldQuotes.reduce((s, q) => s + (q.subtotal || q.total || 0), 0);
 
     // Outstanding (unverified) payments across all quote reports
     const reports = Array.isArray(quoteReports) ? quoteReports : [];

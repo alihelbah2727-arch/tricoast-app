@@ -289,12 +289,12 @@ export default function Dashboard() {
     }),
   [activeLeads, filterStart, filterEnd, managerRegions, isSalesManager]);
 
-  const revenue30d = useMemo(() => recentSold.reduce((s, q) => s + (q.total || 0), 0), [recentSold]);
-  const totalRevenue = useMemo(() => filteredSold.reduce((s, q) => s + (q.total || 0), 0), [filteredSold]);
+  const revenue30d = useMemo(() => recentSold.reduce((s, q) => s + (q.subtotal || q.total || 0), 0), [recentSold]);
+  const totalRevenue = useMemo(() => filteredSold.reduce((s, q) => s + (q.subtotal || q.total || 0), 0), [filteredSold]);
 
   // Projected revenue — expected value of the open pipeline weighted by historical close rate
   const openPipeline = useMemo(() => regionFilter(pendingQuotes), [pendingQuotes, managerRegions, isSalesManager]);
-  const openPipelineValue = useMemo(() => openPipeline.reduce((s, q) => s + (q.total || 0), 0), [openPipeline]);
+  const openPipelineValue = useMemo(() => openPipeline.reduce((s, q) => s + (q.subtotal || q.total || 0), 0), [openPipeline]);
   const projectedRevenue = useMemo(() => {
     const soldCount = regionFilter(soldQuotes).length;
     const denom = soldCount + openPipeline.length;
@@ -324,7 +324,7 @@ export default function Dashboard() {
     }),
   [repSoldQuotes, filterStart, filterEnd]);
 
-  const repSoldRevenue = useMemo(() => repFilteredSold.reduce((s, q) => s + (q.total || 0), 0), [repFilteredSold]);
+  const repSoldRevenue = useMemo(() => repFilteredSold.reduce((s, q) => s + (q.subtotal || q.total || 0), 0), [repFilteredSold]);
   const repCommission = useMemo(() => repFilteredSold.reduce((s, q) => s + (q.commission_amount || 0), 0), [repFilteredSold]);
 
   // Consultant avg cycle time (site visit → signed) on their own sold jobs
@@ -452,7 +452,7 @@ export default function Dashboard() {
   const pipelineQuotes = isSalesRep
     ? repQuotes.filter(q => ['New', 'Pending', 'Sent'].includes(q.status))
     : regionFilter(pendingQuotes);
-  const pipelineValue = useMemo(() => pipelineQuotes.reduce((s, q) => s + (q.total || 0), 0), [pipelineQuotes]);
+  const pipelineValue = useMemo(() => pipelineQuotes.reduce((s, q) => s + (q.subtotal || q.total || 0), 0), [pipelineQuotes]);
 
   // Build a compact, role-specific context string for the AI briefing
   const briefingContext = useMemo(() => {
@@ -474,7 +474,7 @@ export default function Dashboard() {
       const pendingPOAp = orders.filter(m => m.approval_status === 'pending_approval').length;
       const declined = reports.filter(r => r.payment_1_status === 'Declined' || r.payment_2_status === 'Declined' || r.payment_3_status === 'Declined').length;
       lines.push('FINANCE DASHBOARD');
-      lines.push(`- Sold revenue (active sold jobs): ${formatCurrency(soldQuotes.reduce((s,q)=>s+(q.total||0),0))} across ${soldQuotes.length} jobs`);
+      lines.push(`- Sold revenue (active sold jobs): ${formatCurrency(soldQuotes.reduce((s,q)=>s+(q.subtotal||q.total||0),0))} across ${soldQuotes.length} jobs`);
       lines.push(`- Outstanding (unverified) payments: ${formatCurrency(outstanding)}`);
       lines.push(`- Collected (verified) payments: ${formatCurrency(collected)}`);
       lines.push(`- Commissions payable to consultants: ${formatCurrency(unpaidCommissions.reduce((s,q)=>s+(q.commission_amount||0),0))} across ${unpaidCommissions.length} unpaid consultants`);

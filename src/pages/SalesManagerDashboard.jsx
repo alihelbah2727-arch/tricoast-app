@@ -217,7 +217,7 @@ export default function SalesManagerDashboard() {
   const totalLeads = filteredLeads.length;
   const totalQuotes = filteredQuotes.length;
   const soldQuotes = filteredAllSold.length;
-  const totalRevenue = filteredAllSold.reduce((s, q) => s + (q.total || 0), 0);
+  const totalRevenue = filteredAllSold.reduce((s, q) => s + (q.subtotal || q.total || 0), 0);
   const avgDealSize = soldQuotes > 0 ? totalRevenue / soldQuotes : 0;
   const noOpportunityCount = filteredLeads.filter(l => l.status === 'No Opportunity').length;
   const validLeads = totalLeads - noOpportunityCount;

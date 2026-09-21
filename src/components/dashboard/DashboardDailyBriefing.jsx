@@ -80,7 +80,7 @@ export default function DashboardDailyBriefing() {
       const d = dateStr.length === 10 ? dateStr + 'T12:00:00' : dateStr;
       return isThisWeek(parseISO(d), { weekStartsOn: 1 });
     });
-    const weekRevenue = soldThisWeek.reduce((s, q) => s + (q.total || 0), 0);
+    const weekRevenue = soldThisWeek.reduce((s, q) => s + (q.subtotal || q.total || 0), 0);
     const pendingQuotes = quotes.filter(q => q.status === 'Pending' || q.status === 'Sent');
     const newQuotes = quotes.filter(q => q.status === 'New');
     const soldTotal = quotes.filter(q => q.is_active !== false && (q.status === 'Sold' || q.status === 'Sold Paid in Full'));
