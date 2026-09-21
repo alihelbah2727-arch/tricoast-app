@@ -41,7 +41,7 @@ export default function PublicQuoteView() {
   const [sourceQuotes, setSourceQuotes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [dependentServiceNumbers, setDependentServiceNumbers] = useState(new Set());
+  const [dependencyParentMap, setDependencyParentMap] = useState({});
 
   const callFn = async (name, body) => {
     const res = await base44.functions.invoke(name, body);
@@ -97,13 +97,19 @@ export default function PublicQuoteView() {
     load();
   }, [id]);
 
-  // Fetch active ServiceDependency rules so dependent (child) line items can be
-  // hidden from the public scope of work — mirrors the QuotePreview filter.
+  // Fetch active ServiceDependency rules so a dependent (child) line item can be
+  // hidden from the public scope of work only when its required parent is NOT on
+  // the quote — mirrors the QuotePreview filter.
   useEffect(() => {
     base44.entities.ServiceDependency.list(null, 5000).then(rows => {
-      const set = new Set();
-      (rows || []).forEach(d => { if (d.is_active !== false && d.service_number) set.add(String(d.service_number)); });
-      setDependentServiceNumbers(set);
+      const map = {};
+      (rows || []).forEach(d => {
+        if (d.is_active === false || !d.service_number) return;
+        const child = String(d.service_number);
+        if (!map[child]) map[child] = [];
+        if (d.depends_on_service_number) map[child].push(String(d.depends_on_service_number));
+      });
+      setDependencyParentMap(map);
     }).catch(() => {});
   }, []);
 
@@ -128,7 +134,19 @@ export default function PublicQuoteView() {
     </div>
   );
 
-  const validServices = services.filter(s => s.line_item_name && !s.is_optional && !dependentServiceNumbers.has(String(s.service_number || '')));
+  // Set of service_numbers present on this quote, used to decide whether a
+  // dependent child's required parent has been added.
+  const quoteServiceNumbers = new Set(services.map(s => s.service_number).filter(Boolean).map(String));
+  // Hide a dependent (child) line item only when none of its required parents are
+  // on the quote — when the parent IS present, the child is a real, charged item.
+  const isDependentHidden = (s) => {
+    const sNum = String(s.service_number || '');
+    if (!sNum) return false;
+    const parents = dependencyParentMap[sNum];
+    if (!parents || parents.length === 0) return false;
+    return !parents.some(p => quoteServiceNumbers.has(p));
+  };
+  const validServices = services.filter(s => s.line_item_name && !s.is_optional && !isDependentHidden(s));
   const validMaterials = materials.filter(m => m.material);
   const isMerged = (quote.merged_from_quote_ids || []).length > 0;
   const grouped = {};

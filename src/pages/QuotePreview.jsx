@@ -329,23 +329,39 @@ export default function QuotePreview() {
     return map;
   }, [catalogData]);
 
-  // Set of service_numbers that are dependents (children) — they appear as
-  // `service_number` in a ServiceDependency record, meaning they require a parent.
-  const dependentServiceNumbers = useMemo(() => {
-    const set = new Set();
+  // Dependency rules: child service_number → list of required parent service_numbers.
+  // A dependent (child) line item is hidden from the scope only when its required
+  // parent is NOT on the quote — when the parent IS present (e.g. Electrical Permit),
+  // the child (pot lights, mirror rough-in, …) is a real, separately-charged line
+  // item and must appear in the preview.
+  const dependencyParentMap = useMemo(() => {
+    const map = {};
     dependencyData.forEach(d => {
-      if (d.is_active !== false && d.service_number) set.add(String(d.service_number));
+      if (d.is_active === false || !d.service_number) return;
+      const child = String(d.service_number);
+      if (!map[child]) map[child] = [];
+      if (d.depends_on_service_number) map[child].push(String(d.depends_on_service_number));
     });
-    return set;
+    return map;
   }, [dependencyData]);
 
+  // Set of service_numbers present on this quote (used to decide whether a
+  // dependent child's required parent has been added).
+  const quoteServiceNumbers = useMemo(() => {
+    const set = new Set();
+    services.forEach(s => { if (s.service_number) set.add(String(s.service_number)); });
+    return set;
+  }, [services]);
+
   // Returns true if a service line item is a dependent (child) that should be
-  // hidden from the quote scope/preview across all renovation types. Resolves the
+  // hidden — only when none of its required parents are on the quote. Resolves the
   // service_number directly, falling back to the line-item-name → service-number map.
   const isDependentService = (s) => {
     const sNum = s.service_number || lineItemNameToServiceNumber[s.line_item_name];
     if (!sNum) return false;
-    return dependentServiceNumbers.has(String(sNum));
+    const parents = dependencyParentMap[String(sNum)];
+    if (!parents || parents.length === 0) return false;
+    return !parents.some(p => quoteServiceNumbers.has(p));
   };
 
 
