@@ -23,7 +23,7 @@ import SubcontractorDashboard from '@/components/dashboard/SubcontractorDashboar
 import PMDashboard from '@/components/dashboard/PMDashboard';
 
 import { formatCurrency } from '@/lib/quoteUtils';
-import { format, subDays } from 'date-fns';
+import { format, subDays, differenceInDays } from 'date-fns';
 import DateRangeFilter, { getDateBounds } from '@/components/shared/DateRangeFilter';
 
 const ACCENTS = {
@@ -350,10 +350,14 @@ export default function Dashboard() {
 
   const { data: subcontractors = [] } = useQuery({
     queryKey: ['kpi-subcontractors-compliance'],
-    queryFn: () => base44.entities.Subcontractor.filter({ is_active: true }, '-created_date', 200),
+    queryFn: () => base44.entities.Subcontractor.list('-created_date', 500),
     enabled: !!user && isAdmin,
     staleTime: 300000,
   });
+
+  // Active subcontractors — same population rule as the Subcontractor compliance
+  // page (not archived, is_active !== false) so the two figures stay in sync.
+  const activeSubs = useMemo(() => subcontractors.filter(s => !s.archived && s.is_active !== false), [subcontractors]);
 
   const conversionRate = useMemo(() => {
     // Valid leads = total leads minus "No Opportunity" (excluded from the sales pool)
@@ -412,16 +416,21 @@ export default function Dashboard() {
     return Math.round(cycles.reduce((a, b) => a + b, 0) / cycles.length);
   }, [filteredSold, leadsForCycle, quoteReports]);
 
+  // Compliance = all four requirements met (Liability Insurance + WSIB + HST +
+  // License), matching the SubcontractorComplianceTracker definition. Missing
+  // data counts as non-compliant, and a liability expiry of today is still valid.
   const complianceRate = useMemo(() => {
-    if (!subcontractors.length) return null;
+    if (!activeSubs.length) return null;
     const today = new Date();
-    const compliant = subcontractors.filter(s => {
-      const liabOk = !s.liability_insurance_expiry || new Date(s.liability_insurance_expiry) > today;
-      const wsibOk = !s.wsib_expiry || new Date(s.wsib_expiry) > today;
-      return liabOk && wsibOk;
+    const compliant = activeSubs.filter(s => {
+      const liabilityOk = !!s.liability_insurance_expiry && differenceInDays(new Date(s.liability_insurance_expiry), today) >= 0;
+      const wsibOk = !!(s.wsib_expiry || s.wsib_document_url);
+      const hstOk = !!(s.hst_number);
+      const licenseOk = !!(s.license_number || s.license_document_url);
+      return liabilityOk && wsibOk && hstOk && licenseOk;
     }).length;
-    return Math.round((compliant / subcontractors.length) * 100);
-  }, [subcontractors]);
+    return Math.round((compliant / activeSubs.length) * 100);
+  }, [activeSubs]);
 
   const kpis = useMemo(() => ({
     soldQuotes: filteredSold,
@@ -603,7 +612,7 @@ export default function Dashboard() {
             <StatCard
               label="Contractor Compliance"
               value={complianceRate !== null ? `${complianceRate}%` : 'N/A'}
-              sub={`${subcontractors.length} active subs`}
+              sub={`${activeSubs.length} active subs`}
               icon={BadgeCheck}
               color={complianceRate !== null && complianceRate < 80 ? 'bg-red-100 text-red-700' : 'bg-teal-100 text-teal-600'}
               to="/subcontractors"
