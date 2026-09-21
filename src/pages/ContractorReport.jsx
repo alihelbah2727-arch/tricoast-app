@@ -133,6 +133,7 @@ export default function ContractorReport() {
           region: q.region,
           quoteDate: q.quote_date,
           total: q.total || 0,
+          subtotal: q.subtotal || q.total || 0,
           tradeCost,
           scopeCost,
           assignedTrade,
@@ -146,7 +147,7 @@ export default function ContractorReport() {
         activeQuoteCount: jobs.length,
         totalMgmtFee: jobs.reduce((s, j) => s + j.tradeCost, 0),
         totalScopeCost: jobs.reduce((s, j) => s + j.scopeCost, 0),
-        totalNetProfit: jobs.reduce((s, j) => s + (j.total - j.tradeCost), 0),
+        totalNetProfit: jobs.reduce((s, j) => s + (j.subtotal - j.tradeCost), 0),
       };
     });
   }, [allContractors, activeQuotes, reportMap, contractorAssignmentMap, serviceLines]);
@@ -537,7 +538,7 @@ export default function ContractorReport() {
                               </div>
                               <div className="text-center">
                                 <div className="text-xs text-muted-foreground">Net Profit</div>
-                                <div className="text-lg font-bold text-emerald-600">{formatCurrency(visibleJobs.reduce((s, j) => s + (j.total - j.tradeCost), 0))}</div>
+                                <div className="text-lg font-bold text-emerald-600">{formatCurrency(visibleJobs.reduce((s, j) => s + (j.subtotal - j.tradeCost), 0))}</div>
                               </div>
                             </>
                           )}
@@ -594,7 +595,7 @@ export default function ContractorReport() {
                                   {canViewFinancials && <td className="px-4 py-2.5 text-xs text-right">{formatCurrency(job.total)}</td>}
                                   {canViewFinancials && <td className="px-4 py-2.5 text-xs text-right font-semibold text-primary">{job.tradeCost > 0 ? formatCurrency(job.tradeCost) : '—'}</td>}
                                   {canViewFinancials && <td className="px-4 py-2.5 text-xs text-right font-semibold text-blue-600">{job.scopeCost > 0 ? formatCurrency(job.scopeCost) : '—'}</td>}
-                                  {canViewFinancials && <td className="px-5 py-2.5 text-xs text-right font-semibold text-emerald-600">{formatCurrency(job.total - job.tradeCost)}</td>}
+                                  {canViewFinancials && <td className="px-5 py-2.5 text-xs text-right font-semibold text-emerald-600">{formatCurrency(job.subtotal - job.tradeCost)}</td>}
                                   <td className="px-4 py-2.5">
                                     <Button
                                       size="sm"
@@ -624,7 +625,7 @@ export default function ContractorReport() {
                               {canViewFinancials && (
                                 <div className="flex justify-between text-xs">
                                   <span className="text-muted-foreground">Total: <span className="font-semibold text-foreground">{formatCurrency(job.total)}</span></span>
-                                  <span className="text-muted-foreground">Net: <span className="font-semibold text-emerald-600">{formatCurrency(job.total - job.tradeCost)}</span></span>
+                                  <span className="text-muted-foreground">Net: <span className="font-semibold text-emerald-600">{formatCurrency(job.subtotal - job.tradeCost)}</span></span>
                                 </div>
                               )}
                               <Button size="sm" variant="ghost" className="h-9 px-2" onClick={() => navigate(`/quote/${job.quoteId}`)}>Open Quote</Button>
