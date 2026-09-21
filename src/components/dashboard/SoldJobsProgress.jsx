@@ -190,6 +190,12 @@ const TIMELINE_STEPS = [
     date:  (q, r, od) => r?.payment_2_date || null,
   },
   {
+    key: 'subcontractor_approved',
+    label: 'Job Approved by Subcontractor',
+    check: (q, r, od) => !!q.job_accepted_by_contractor,
+    date:  (q, r, od) => q.job_accepted_at || null,
+  },
+  {
     key: 'p3_verified',
     label: 'Payment 3 Verified',
     check: (q, r, od) => !!r?.payment_3_verified,
