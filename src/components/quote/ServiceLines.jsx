@@ -354,6 +354,56 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
             Electrical: catalogItem.electrical || 0,
             HVAC: catalogItem.hvac || 0,
           };
+
+          // Auto-add the parent permit (e.g. Electrical Permit) when a dependent
+          // catalog item (pot lights, heated floor, …) is selected. Without the
+          // parent on the quote, the QuotePreview's isDependentService filter hides
+          // the child — which is why electrical labor items go missing in the
+          // preview even though they show in the builder.
+          const selectedServiceNum = catalogItem.service_number ? String(catalogItem.service_number) : '';
+          if (selectedServiceNum) {
+            const dep = dependencies.find(d => String(d.service_number) === selectedServiceNum);
+            if (dep && dep.depends_on_service_number) {
+              const permitServiceNum = String(dep.depends_on_service_number);
+              const permitCatalogItem = safeCatalog.find(c => String(c.service_number) === permitServiceNum);
+              if (permitCatalogItem) {
+                const permitAlreadyExists = updated.some(s =>
+                  String(s.service_number) === permitServiceNum ||
+                  s.line_item_name === permitCatalogItem.line_item
+                );
+                if (!permitAlreadyExists) {
+                  const permitPrice = (permitCatalogItem.unit_price ?? 0) * (1 + salesRepPriceAdjustment / 100);
+                  updated.push({
+                    _key: Date.now() + 1,
+                    category: permitCatalogItem.service_type,
+                    service_type: permitCatalogItem.service_type,
+                    line_item_name: permitCatalogItem.line_item,
+                    description: permitCatalogItem.description || '',
+                    labour_description: permitCatalogItem.labour_description || '',
+                    plumbing_description: permitCatalogItem.plumbing_description || '',
+                    electrical_description: permitCatalogItem.electrical_description || '',
+                    hvac_description: permitCatalogItem.hvac_description || '',
+                    quantity: 1,
+                    unit_price: permitPrice,
+                    total_price: permitPrice,
+                    is_custom: false,
+                    is_optional: false,
+                    approval_status: 'N/A',
+                    sort_order: CONSTRUCTION_ORDER.indexOf(permitCatalogItem.service_type) + 1,
+                    service_number: permitServiceNum,
+                    quote_id: '',
+                    scope_labour_prices: {
+                      Labour: permitCatalogItem.labour || 0,
+                      Plumbing: permitCatalogItem.plumbing || 0,
+                      Electrical: permitCatalogItem.electrical || 0,
+                      HVAC: permitCatalogItem.hvac || 0,
+                    },
+                  });
+                  toast.info(`"${permitCatalogItem.line_item}" added automatically.`);
+                }
+              }
+            }
+          }
         }
         updated[idx].total_price = (updated[idx].quantity || 0) * (updated[idx].unit_price || 0);
       }
