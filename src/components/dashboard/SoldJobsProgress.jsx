@@ -160,6 +160,12 @@ const TIMELINE_STEPS = [
     },
   },
   {
+    key: 'subcontractor_approved',
+    label: 'Job Approved by Subcontractor',
+    check: (q, r, od) => !!q.job_accepted_by_contractor,
+    date:  (q, r, od) => q.job_accepted_at || null,
+  },
+  {
     key: 'online_materials_ordered',
     label: 'Online Materials Ordered',
     check: (q, r, od) => !!(od && od[q.id]),
@@ -178,34 +184,16 @@ const TIMELINE_STEPS = [
     date:  (q, r, od, ma) => (ma && ma[q.id]) || null,
   },
   {
-    key: 'actioned',
-    label: 'Actioned / In Progress',
-    check: (q, r, od) => !!q.scheduling_notified,
-    date:  (q, r, od) => null,
-  },
-  {
     key: 'p2_verified',
     label: 'Payment 2 Verified',
     check: (q, r, od) => !!r?.payment_2_verified,
     date:  (q, r, od) => r?.payment_2_date || null,
   },
   {
-    key: 'subcontractor_approved',
-    label: 'Job Approved by Subcontractor',
-    check: (q, r, od) => !!q.job_accepted_by_contractor,
-    date:  (q, r, od) => q.job_accepted_at || null,
-  },
-  {
-    key: 'p3_verified',
-    label: 'Payment 3 Verified',
-    check: (q, r, od) => !!r?.payment_3_verified,
+    key: 'p3_paid_in_full',
+    label: 'Payment 3 / Paid in Full',
+    check: (q, r, od) => !!r?.payment_3_verified || q.status === 'Sold Paid in Full',
     date:  (q, r, od) => r?.payment_3_date || null,
-  },
-  {
-    key: 'paid_in_full',
-    label: 'Paid in Full',
-    check: (q, r, od) => q.status === 'Sold Paid in Full',
-    date:  (q, r, od) => r?.payment_3_date || r?.payment_2_date || null,
   },
   {
     key: 'completed',
