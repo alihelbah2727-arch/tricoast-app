@@ -23,6 +23,7 @@ import ProfitMarginTrendChart from '@/components/reporting/ProfitMarginTrendChar
 import MaterialCostBalanceWidget from '@/components/materialorders/MaterialCostBalanceWidget';
 import DisposalFeeReport from '@/components/reporting/DisposalFeeReport';
 import SchedulingPerformancePanel from '@/components/reporting/SchedulingPerformancePanel';
+import PurchasingPerformancePanel from '@/components/reporting/PurchasingPerformancePanel';
 import RegionalRevenueChart from '@/components/finance/RegionalRevenueChart';
 import { exportToExcel } from '@/lib/exportExcel';
 import ExcelExportButton from '@/components/reporting/ExcelExportButton';
@@ -53,7 +54,7 @@ export default function Reporting() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const tab = params.get('tab');
-    if (tab && ['sales', 'finance', 'commissions', 'leads', 'disposal', 'scheduling'].includes(tab)) {
+    if (tab && ['sales', 'finance', 'commissions', 'leads', 'disposal', 'scheduling', 'purchasing'].includes(tab)) {
       setActiveTab(tab);
     }
   }, []);
@@ -594,6 +595,7 @@ export default function Reporting() {
               <button onClick={() => setActiveTab('leads')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'leads' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Leads</button>
               <button onClick={() => setActiveTab('disposal')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'disposal' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Waste Mgmt</button>
               <button onClick={() => setActiveTab('scheduling')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'scheduling' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Scheduling</button>
+              <button onClick={() => setActiveTab('purchasing')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'purchasing' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Purchasing</button>
             </div>
           </div>
         </div>
@@ -619,6 +621,7 @@ export default function Reporting() {
       {activeTab === 'leads' && <LeadsReportingPanel filterRegion={filterRegion} filterDateFrom={filterDateFrom} filterDateTo={filterDateTo} />}
       {activeTab === 'disposal' && <DisposalFeeReport soldQuotes={soldQuotes} reportMap={reportMap} />}
       {activeTab === 'scheduling' && <SchedulingPerformancePanel soldQuotes={soldQuotes} allUsers={allUsers} filterDateFrom={filterDateFrom} filterDateTo={filterDateTo} />}
+      {activeTab === 'purchasing' && <PurchasingPerformancePanel materialOrders={allMaterialOrders} allUsers={allUsers} filterDateFrom={filterDateFrom} filterDateTo={filterDateTo} />}
 
       {activeTab === 'sales' && <>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
