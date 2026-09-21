@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { AlertTriangle, Users, PhoneCall, Package, HardHat, DollarSign, ShieldCheck } from 'lucide-react';
 import RoleSection from '@/components/role-accountability/RoleSection';
+import SchedulerBreakdown from '@/components/role-accountability/SchedulerBreakdown';
 
 const AUTHORIZED_ROLES = ['admin', 'sales_manager', 'data_admin', 'finance', 'contract_admin'];
 
@@ -276,7 +277,11 @@ export default function RoleAccountability() {
             health={s.data.health}
             healthLabel={s.data.label}
             metrics={s.data.metrics}
-          />
+          >
+            {s.title === 'Scheduling' && (
+              <SchedulerBreakdown soldQuotes={soldQuotes} nameByEmail={nameByEmail} />
+            )}
+          </RoleSection>
         ))}
       </div>
     </div>
