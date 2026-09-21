@@ -14,6 +14,7 @@ import { toast } from 'sonner';
 import SignatureManagerDialog from '@/components/settings/SignatureManagerDialog';
 import EmailToInput from '@/components/ui/EmailToInput';
 import { useRecentToEmails } from '@/lib/useRecentToEmails';
+import { getSubcontractorEmail } from '@/lib/subcontractorContact';
 
 const OTHER_TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
@@ -60,7 +61,7 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
   const selectedContractor = tradeContractors.find(c => c.id === selectedContractorId);
 
   const handleSend = async () => {
-    const toEmail = recipientType === 'contractor' ? selectedContractor?.email : manualEmail;
+    const toEmail = recipientType === 'contractor' ? getSubcontractorEmail(selectedContractor) : manualEmail;
 
     if (!toEmail || !toEmail.includes('@')) {
       toast.error('Please provide a valid email address');
@@ -208,7 +209,7 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
                   placeholder="Select subcontractor"
                   searchPlaceholder="Search subcontractors..."
                   emptyText="No subcontractors found."
-                  options={tradeContractors.map(c => ({ value: c.id, label: `${c.name}${c.email ? ` (${c.email})` : ''}` }))}
+                  options={tradeContractors.map(c => ({ value: c.id, label: `${c.name}${getSubcontractorEmail(c) ? ` (${getSubcontractorEmail(c)})` : ''}` }))}
                 />
               )}
             </div>

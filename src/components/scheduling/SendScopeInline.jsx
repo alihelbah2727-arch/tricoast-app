@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Send, Loader2, ChevronDown, UserCheck, Eye, EyeOff } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
+import { getSubcontractorEmail } from '@/lib/subcontractorContact';
 import { toast } from 'sonner';
 
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
@@ -72,8 +73,9 @@ export default function SendScopeInline({ quote }) {
   }, [selectedTrade, services, scopeLineItems]);
 
   const tradeContractors = contractors.filter(c => c.trade === selectedTrade || c.trade === 'Multiple');
-  const assignedContractor = contractors.find(c => c.name === selectedContractorName) || 
+  const assignedContractor = contractors.find(c => c.name === selectedContractorName) ||
     (selectedContractorName ? { name: selectedContractorName } : null);
+  const assignedContractorEmail = getSubcontractorEmail(assignedContractor);
 
   const handleAssignContractor = async (contractorName) => {
     setSelectedContractorName(contractorName);
@@ -101,7 +103,7 @@ export default function SendScopeInline({ quote }) {
 
   const handleSend = async (option) => {
     const contractor = contractors.find(c => c.name === selectedContractorName) || null;
-    const toEmail = email.trim() || contractor?.email;
+    const toEmail = email.trim() || getSubcontractorEmail(contractor);
     if (!toEmail || !toEmail.includes('@')) {
       toast.error('Enter a valid email address or assign a contractor with an email');
       return;
@@ -179,16 +181,17 @@ export default function SendScopeInline({ quote }) {
           disabled={savingContractor}
         >
           <option value="">— Select contractor —</option>
-          {tradeContractors.map(c => (
-            <option key={c.id} value={c.name}>{c.name}{c.email ? ` (${c.email})` : ''}</option>
-          ))}
+          {tradeContractors.map(c => {
+            const cEmail = getSubcontractorEmail(c);
+            return <option key={c.id} value={c.name}>{c.name}{cEmail ? ` (${cEmail})` : ''}</option>;
+          })}
         </select>
       </div>
 
       {/* Email override */}
       <Input
         type="email"
-        placeholder={assignedContractor?.email ? `Default: ${assignedContractor.email}` : 'Recipient email'}
+        placeholder={assignedContractorEmail ? `Default: ${assignedContractorEmail}` : 'Recipient email'}
         value={email}
         onChange={e => setEmail(e.target.value)}
         className="h-8 text-xs"
