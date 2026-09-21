@@ -103,6 +103,7 @@ const SystemWireframe = lazy(() => import('@/pages/SystemWireframe'));
 const HDIntegrationDashboard = lazy(() => import('@/pages/HDIntegrationDashboard'));
 const Messages = lazy(() => import('@/pages/Messages'));
 const AICalling = lazy(() => import('@/pages/AICalling'));
+const OSOverviewDeck = lazy(() => import('@/pages/OSOverviewDeck'));
 
 function PageLoader() {
   return (
@@ -200,6 +201,7 @@ const AuthenticatedApp = () => {
         <Route path="/master-calendar" element={<MasterCalendar />} />
         <Route path="/messages" element={<Messages />} />
         <Route path="/ai-calling" element={<AICalling />} />
+        <Route path="/os-overview" element={<OSOverviewDeck />} />
         <Route path="/mentions" element={<Navigate to="/messages" replace />} />
       </Route>
       </Route>{/* end ProtectedRoute */}
