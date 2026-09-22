@@ -243,7 +243,7 @@ export default function ScopeSlidePanel({ quote, materialLineItems, onSendGenera
   const { user } = useAuth();
   const [quoteOpen, setQuoteOpen] = useState(false);
   const quoteIframeRef = useRef(null);
-  const isScheduling = user?.role === 'scheduling';
+  const isScheduling = true;
 
   // Assign the iframe src AFTER it mounts. Setting src in the same render
   // cycle as the iframe's first mount can leave it blank until the pane is
