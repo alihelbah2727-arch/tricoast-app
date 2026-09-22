@@ -503,7 +503,11 @@ Deno.serve(async (req) => {
           postal_code: extracted.postal_code || null,
           renovation_type: extracted.renovation_type || null,
           project_type: extracted.service_name || null,
-          booking_id: extracted.booking_id || null,
+          // Inherit the booking ID from the matched existing lead when the
+          // incoming email didn't carry one, so linked child leads aren't
+          // left blank — they reconcile to the same Home Depot booking as the
+          // parent record they were linked to.
+          booking_id: extracted.booking_id || duplicateClient?.booking_id || null,
           store_number: extracted.store_number || null,
           region: extracted.region || null,
           project_photo_urls: photoUrls,
