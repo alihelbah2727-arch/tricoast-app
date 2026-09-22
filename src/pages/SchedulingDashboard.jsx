@@ -24,7 +24,6 @@ import SendScopeDialog from '@/components/quote/SendScopeDialog';
 import StatusPill from '@/components/StatusPill';
 import { getScopeDesc, getItemTrade } from '@/lib/getScopeDesc';
 import SchedulingReadinessBadge from '@/components/scheduling/SchedulingReadinessBadge';
-import CapacityPlanningDashboard from '@/components/scheduling/CapacityPlanningDashboard';
 import GanttChart from '@/components/scheduling/GanttChart';
 import UnifiedScopeMaterialsView from '@/components/scheduling/UnifiedScopeMaterialsView';
 import JobDetailDrawer from '@/components/scheduling/JobDetailDrawer';
@@ -397,7 +396,6 @@ export default function SchedulingDashboard() {
   const [viewMode, setViewMode] = useState('p1_verified');
   const [actionFilter, setActionFilter] = useState('all');
   const [viewTab, setViewTab] = useState('list');
-  const [capacityExpanded, setCapacityExpanded] = useState(false);
   const [addOnFilter, setAddOnFilter] = useState(false);
   const [generalLabourSendQuote, setGeneralLabourSendQuote] = useState(null);
   const [detailQuote, setDetailQuote] = useState(null);
@@ -921,17 +919,6 @@ export default function SchedulingDashboard() {
           )}
 
           {!loadingQuotes && quotes.length > 0 && (
-            <div className="mb-8">
-              <button onClick={() => setCapacityExpanded(e => !e)} className="flex items-center gap-2 mb-3 w-full text-left group">
-                <Zap className="w-4 h-4 text-amber-500" />
-                <h2 className="text-sm font-bold text-foreground">Capacity Planning</h2>
-                {capacityExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground ml-1" /> : <ChevronRight className="w-4 h-4 text-muted-foreground ml-1" />}
-              </button>
-              {capacityExpanded && <CapacityPlanningDashboard quotes={quotes} />}
-            </div>
-          )}
-
-          {!loadingQuotes && quotes.length > 0 && (
             <div className="mb-6">
               {/* Unified Filter Bar - Full Width */}
               <Card className="p-3">
@@ -953,12 +940,6 @@ export default function SchedulingDashboard() {
                   addOnFilter={addOnFilter} setOnAddOnFilter={setAddOnFilter}
                   addOnCount={addOnCount}
                   search={search} setSearch={setSearch}
-                  regions={allRegions} districts={allDistricts} stores={allStores}
-                  regionFilter={regionFilter} setRegionFilter={setRegionFilter}
-                  districtFilter={districtFilter} setDistrictFilter={setDistrictFilter}
-                  storeFilter={storeFilter} setStoreFilter={setStoreFilter}
-                  consultants={allConsultants}
-                  consultantFilter={consultantFilter} setConsultantFilter={setConsultantFilter}
                   sortMode={sortMode} setSortMode={setSortMode}
                 />
               </Card>

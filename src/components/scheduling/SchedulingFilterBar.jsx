@@ -1,14 +1,14 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { Input } from '@/components/ui/input';
 import {
-  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem,
+  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent,
   DropdownMenuCheckboxItem, DropdownMenuRadioGroup, DropdownMenuRadioItem,
   DropdownMenuLabel, DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import {
   Search, LayoutList, CalendarDays, Calendar, Eye, Clock,
-  CalendarCheck, CheckCircle2, BadgeCheck, Boxes, MapPin,
-  SlidersHorizontal, Check, ArrowUpDown, User,
+  CalendarCheck, CheckCircle2, BadgeCheck,
+  SlidersHorizontal, Check, ArrowUpDown,
 } from 'lucide-react';
 import { QUOTE_SORT_OPTIONS as SORT_OPTIONS } from '@/lib/quoteSortOptions';
 
@@ -66,20 +66,11 @@ export default function SchedulingFilterBar({
   addOnFilter, setOnAddOnFilter,
   addOnCount,
   search, setSearch,
-  regions, districts, stores,
-  regionFilter, setRegionFilter,
-  districtFilter, setDistrictFilter,
-  storeFilter, setStoreFilter,
-  consultants,
-  consultantFilter, setConsultantFilter,
   sortMode, setSortMode,
 }) {
   const scopeLabel = viewMode === 'p1_verified' ? 'P1 Verified' : 'All Sold';
   const sortLabel = SORT_OPTIONS.find(o => o.value === sortMode)?.label || 'Sort';
-  const activeCount = (regionFilter !== 'All' ? 1 : 0) + (districtFilter !== 'All' ? 1 : 0) + (storeFilter !== 'All' ? 1 : 0) + (consultantFilter !== 'All' ? 1 : 0);
-  const activeFilters = (addOnFilter ? 1 : 0) + activeCount;
-
-  const locationLabel = activeCount === 0 ? 'All Locations' : [regionFilter, districtFilter, storeFilter].filter(v => v && v !== 'All').join(' · ');
+  const activeFilters = addOnFilter ? 1 : 0;
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -150,86 +141,10 @@ export default function SchedulingFilterBar({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      {/* Location dropdown */}
-      {(regions.length > 1 || districts.length > 1 || stores.length > 1) && (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button className={`flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-medium transition-colors max-w-[200px] ${activeCount > 0 ? 'border-primary/40 bg-primary/5 text-primary' : 'border-border bg-card text-muted-foreground hover:bg-muted'}`}>
-              <MapPin className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">{locationLabel}</span>
-              {activeCount > 0 && (
-                <button
-                  className="shrink-0 ml-0.5 hover:text-primary/70"
-                  onClick={(e) => { e.preventDefault(); e.stopPropagation(); setRegionFilter('All'); setDistrictFilter('All'); setStoreFilter('All'); }}
-                  title="Clear location"
-                >
-                  <span className="px-1 rounded bg-primary/15 text-[10px] font-semibold">{activeCount}</span>
-                </button>
-              )}
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
-            {regions.length > 1 && (
-              <>
-                <DropdownMenuLabel className="text-xs text-muted-foreground">Region</DropdownMenuLabel>
-                <DropdownMenuRadioGroup value={regionFilter} onValueChange={setRegionFilter}>
-                  {regions.map(r => <DropdownMenuRadioItem key={r} value={r} className="text-xs">{r === 'All' ? 'All Regions' : r}</DropdownMenuRadioItem>)}
-                </DropdownMenuRadioGroup>
-              </>
-            )}
-            {districts.length > 1 && (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuLabel className="text-xs text-muted-foreground">District</DropdownMenuLabel>
-                <DropdownMenuRadioGroup value={districtFilter} onValueChange={setDistrictFilter}>
-                  {districts.map(d => <DropdownMenuRadioItem key={d} value={d} className="text-xs">{d === 'All' ? 'All Districts' : d}</DropdownMenuRadioItem>)}
-                </DropdownMenuRadioGroup>
-              </>
-            )}
-            {stores.length > 1 && (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuLabel className="text-xs text-muted-foreground">Store</DropdownMenuLabel>
-                <DropdownMenuRadioGroup value={storeFilter} onValueChange={setStoreFilter}>
-                  {stores.map(s => <DropdownMenuRadioItem key={s} value={s} className="text-xs">{s === 'All' ? 'All Stores' : s}</DropdownMenuRadioItem>)}
-                </DropdownMenuRadioGroup>
-              </>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )}
-
-      {/* Consultant dropdown */}
-      {consultants.length > 1 && (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button className={`flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-medium transition-colors max-w-[200px] ${consultantFilter !== 'All' ? 'border-primary/40 bg-primary/5 text-primary' : 'border-border bg-card text-muted-foreground hover:bg-muted'}`}>
-              <User className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">{consultantFilter === 'All' ? 'All Consultants' : consultantFilter}</span>
-              {consultantFilter !== 'All' && (
-                <button
-                  className="shrink-0 ml-0.5 hover:text-primary/70"
-                  onClick={(e) => { e.preventDefault(); e.stopPropagation(); setConsultantFilter('All'); }}
-                  title="Clear consultant"
-                >
-                  <span className="px-1 rounded bg-primary/15 text-[10px] font-semibold">1</span>
-                </button>
-              )}
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56 max-h-[60vh] overflow-y-auto">
-            <DropdownMenuLabel className="text-xs text-muted-foreground">Consultant</DropdownMenuLabel>
-            <DropdownMenuRadioGroup value={consultantFilter} onValueChange={setConsultantFilter}>
-              {consultants.map(c => <DropdownMenuRadioItem key={c} value={c} className="text-xs">{c === 'All' ? 'All Consultants' : c}</DropdownMenuRadioItem>)}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )}
-
       {/* Active filter clear-all */}
       {activeFilters > 0 && (
         <button
-          onClick={() => { setOnAddOnFilter(false); setRegionFilter('All'); setDistrictFilter('All'); setStoreFilter('All'); setConsultantFilter('All'); setSearch(''); }}
+          onClick={() => { setOnAddOnFilter(false); setSearch(''); }}
           className="text-xs text-muted-foreground hover:text-primary px-1.5 h-8 flex items-center gap-1"
         >
           Clear all
