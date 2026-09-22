@@ -8,6 +8,7 @@ import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 import { format, subDays } from 'date-fns';
 import { isBlockedDate, getBlockedReason } from '@/lib/canadianHolidays';
+import { schedulingErrorMessage } from '@/lib/schedulingGates';
 
 const TRADE_COLORS = {
   Labour:     { bg: 'bg-slate-50',   text: 'text-slate-700',   border: 'border-slate-200' },
@@ -50,7 +51,10 @@ export default function TradeScheduleDialog({ open, onOpenChange, trade, quote, 
       const scheduleFlags = {};
       if (dateType === 'tentative') scheduleFlags.called_tentative_start = true;
       if (dateType === 'confirmed') scheduleFlags.called_confirmed_start = true;
-      await base44.entities.Quote.update(quote.id, { trade_start_dates: newDates, ...scheduleFlags });
+      await base44.functions.invoke('updateSchedulingStep', {
+        quote_id: quote.id,
+        fields: { trade_start_dates: newDates, ...scheduleFlags },
+      });
 
       const res = await base44.functions.invoke('notifyTradeScheduled', {
         quoteId: quote.id,
@@ -68,7 +72,7 @@ export default function TradeScheduleDialog({ open, onOpenChange, trade, quote, 
         toast.error(res.data?.error || 'Failed to send notifications');
       }
     } catch (e) {
-      toast.error(e.message || 'Something went wrong');
+      toast.error(schedulingErrorMessage(e, 'Something went wrong'));
     }
     setSaving(false);
   };

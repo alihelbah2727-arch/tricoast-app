@@ -16,6 +16,7 @@ const SCHEDULING_FIELDS = new Set([
   'scheduling_ready', 'scheduling_ready_checked_at', 'scheduling_ready_missing',
   'contractor_acceptance_verified', 'contractor_acceptance_verified_at', 'contractor_acceptance_verified_by',
   'project_manager_name', 'project_manager_email',
+  'trade_contractors',
 ]);
 
 export default async function (req) {

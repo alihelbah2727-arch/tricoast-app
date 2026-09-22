@@ -16,6 +16,7 @@ import StatusPill from '@/components/StatusPill';
 import LeadProgressBar from '@/components/leads/LeadProgressBar';
 import { HoverCard, HoverCardTrigger, HoverCardContent } from '@/components/ui/hover-card';
 import { toast } from 'sonner';
+import { getCriticalGates, schedulingErrorMessage } from '@/lib/schedulingGates';
 
 const ACTION_CONFIG = {
   quote_created:        { label: 'Quote Created',        color: 'bg-blue-100 text-blue-700' },
@@ -112,6 +113,9 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
     enabled: !!quoteId,
   });
 
+  // Critical scheduling gates: Payment 1 verified + Contract signed.
+  const schedulingGate = getCriticalGates({ quote, p1Verified: !!report?.payment_1_verified });
+
   const { data: actionPins = [] } = useQuery({
     queryKey: ['drawer-pins', quoteId],
     queryFn: () => base44.entities.ActionPin.filter({ quote_id: quoteId }),
@@ -127,13 +131,17 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
 
   const handleSavePM = async () => {
     setSavingPM(true);
-    await base44.entities.Quote.update(quoteId, {
-      project_manager_name: pmName,
-      project_manager_email: pmEmail,
-    });
-    queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+    try {
+      await base44.functions.invoke('updateSchedulingStep', {
+        quote_id: quoteId,
+        fields: { project_manager_name: pmName, project_manager_email: pmEmail },
+      });
+      queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+      setEditingPM(false);
+    } catch (e) {
+      toast.error(schedulingErrorMessage(e, 'Failed to assign PM'));
+    }
     setSavingPM(false);
-    setEditingPM(false);
   };
 
   const leadId = quote?.lead_id;
@@ -369,8 +377,11 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
                     ) : (
                       <span className="text-xs text-muted-foreground italic">Unassigned</span>
                     )}
-                    {(user?.role === 'admin' || user?.role === 'scheduling') && (
+                    {(user?.role === 'admin' || user?.role === 'scheduling') && schedulingGate.gatesMet && (
                       <button onClick={() => { setPmName(quote.project_manager_name || ''); setPmEmail(quote.project_manager_email || ''); setEditingPM(true); }} className="text-xs text-muted-foreground hover:text-primary transition-colors underline underline-offset-2">Edit</button>
+                    )}
+                    {(user?.role === 'admin' || user?.role === 'scheduling') && !schedulingGate.gatesMet && (
+                      <span className="text-xs text-amber-600" title={schedulingGate.reason}>🔒</span>
                     )}
                   </div>
                 )}
@@ -547,21 +558,22 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
                   type="date"
                   className="text-xs border border-input rounded px-2 py-1 bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed"
                   value={deliveryDate}
-                  disabled={user?.role !== 'admin' && user?.role !== 'scheduling'}
+                  disabled={!schedulingGate.gatesMet || (user?.role !== 'admin' && user?.role !== 'scheduling')}
+                  title={!schedulingGate.gatesMet ? schedulingGate.reason : undefined}
                   onChange={e => setDeliveryDate(e.target.value)}
                   onBlur={async () => {
                     if (deliveryDate === (quote?.customer_delivery_date || '')) return;
                     setSavingDelivery(true);
                     try {
-                      await base44.entities.Quote.update(quoteId, { customer_delivery_date: deliveryDate || null });
+                      await base44.functions.invoke('updateSchedulingStep', { quote_id: quoteId, fields: { customer_delivery_date: deliveryDate || null } });
                       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
                       if (deliveryDate) {
                         try { await base44.functions.invoke('notifyCustomerDeliveryDate', { quoteId, deliveryDate }); }
                         catch { /* notification is best-effort */ }
                       }
                       toast.success(deliveryDate ? 'Delivery date saved' : 'Delivery date cleared');
-                    } catch {
-                      toast.error('Failed to save delivery date');
+                    } catch (e) {
+                      toast.error(schedulingErrorMessage(e, 'Failed to save delivery date'));
                     }
                     setSavingDelivery(false);
                   }}
@@ -577,13 +589,14 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
                   type="date"
                   className="text-xs border border-input rounded px-2 py-1 bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed"
                   value={jobStartDate}
-                  disabled={!deliveryDate || (user?.role !== 'admin' && user?.role !== 'scheduling')}
+                  disabled={!schedulingGate.gatesMet || !deliveryDate || (user?.role !== 'admin' && user?.role !== 'scheduling')}
+                  title={!schedulingGate.gatesMet ? schedulingGate.reason : undefined}
                   onChange={e => setJobStartDate(e.target.value)}
                   onBlur={async () => {
                     if (jobStartDate === (quote?.job_start_date || '')) return;
                     setSavingJobStart(true);
                     try {
-                      await base44.entities.Quote.update(quoteId, { job_start_date: jobStartDate || null });
+                      await base44.functions.invoke('updateSchedulingStep', { quote_id: quoteId, fields: { job_start_date: jobStartDate || null } });
                       if (jobStartDate) {
                         try {
                           const res = await base44.functions.invoke('notifyJobStartDate', { quoteId, startDate: jobStartDate });
@@ -596,7 +609,7 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
                       }
                       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
                     } catch (e) {
-                      toast.error('Failed to save job start date');
+                      toast.error(schedulingErrorMessage(e, 'Failed to save job start date'));
                     }
                     setSavingJobStart(false);
                   }}

@@ -23,3 +23,9 @@ export function getCriticalGates({ quote, p1Verified }) {
 export function canPerformSchedulingAction({ quote, p1Verified }) {
   return getCriticalGates({ quote, p1Verified }).gatesMet;
 }
+
+// Extracts the guard's rejection message from a failed updateSchedulingStep call
+// so the UI can surface "Scheduling locked — ..." instead of a generic error.
+export function schedulingErrorMessage(e, fallback = 'Scheduling action failed') {
+  return e?.response?.data?.error || e?.message || fallback;
+}

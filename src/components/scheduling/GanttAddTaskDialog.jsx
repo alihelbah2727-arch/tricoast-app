@@ -9,6 +9,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { toWorkday, addWorkdays, formatDate, TRADES } from '@/lib/scheduleUtils';
 import { toast } from 'sonner';
+import { getCriticalGates } from '@/lib/schedulingGates';
 
 // Lets scheduling/admin/PM create a new ScheduleTask directly from the Gantt
 // for a selected job. Snaps the start to the next workday and derives the end
@@ -20,6 +21,16 @@ export default function GanttAddTaskDialog({ quote, nextSequence, onClose }) {
     queryFn: () => base44.entities.Subcontractor.list('-updated_date', 500),
     staleTime: 5 * 60 * 1000,
   });
+  const { data: gateReport = null } = useQuery({
+    queryKey: ['gantt-gate-report', quote?.id],
+    queryFn: async () => {
+      const reports = await base44.entities.QuoteReport.filter({ quote_id: quote.id });
+      return reports[0] || null;
+    },
+    enabled: !!quote?.id,
+    staleTime: 60000,
+  });
+  const gate = getCriticalGates({ quote, p1Verified: !!gateReport?.payment_1_verified });
   const contractorOptions = useMemo(() => {
     const set = new Set();
     subcontractors.forEach(s => { if (s.name) set.add(s.name); });
@@ -129,10 +140,13 @@ export default function GanttAddTaskDialog({ quote, nextSequence, onClose }) {
             <Checkbox checked={isMilestone} onCheckedChange={(v) => setIsMilestone(!!v)} />
             Milestone (point-in-time, no duration)
           </label>
+          {!gate.gatesMet && (
+            <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1.5">{gate.reason}</p>
+          )}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button onClick={handleCreate} disabled={saving}>
+          <Button onClick={handleCreate} disabled={saving || !gate.gatesMet} title={!gate.gatesMet ? gate.reason : undefined}>
             {saving ? 'Adding…' : 'Add task'}
           </Button>
         </DialogFooter>

@@ -12,6 +12,7 @@ import ScheduleTemplateGenerator from '@/components/scheduling/ScheduleTemplateG
 import { toast } from 'sonner';
 import { format, subDays } from 'date-fns';
 import { isBlockedDate, getBlockedReason } from '@/lib/canadianHolidays';
+import { schedulingErrorMessage } from '@/lib/schedulingGates';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 
@@ -227,7 +228,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
         updatePayload.trade_contractors = newTradeContractors;
       }
 
-      await base44.entities.Quote.update(quote.id, updatePayload);
+      await base44.functions.invoke('updateSchedulingStep', { quote_id: quote.id, fields: updatePayload });
       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
       queryClient.invalidateQueries({ queryKey: ['checklist-quotes'] });
 
@@ -336,7 +337,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
         onOpenChange(false);
       }
     } catch (e) {
-      toast.error(e.message || 'Something went wrong');
+      toast.error(schedulingErrorMessage(e, 'Something went wrong'));
     }
     setSaving(false);
   };
