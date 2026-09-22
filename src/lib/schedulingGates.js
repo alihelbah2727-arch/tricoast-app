@@ -1,37 +1,18 @@
-// Critical scheduling gate.
+// Critical scheduling gates.
 //
-// A job cannot be acted on in the Scheduling Hub until Payment 1 is verified
-// (QuoteReport.payment_1_verified). The contract-signed requirement was removed
-// by design — scheduling now unlocks as soon as P1 is verified.
+// A job cannot be acted on in the Scheduling Hub until BOTH critical gates are met:
+//   1. Payment 1 is verified (QuoteReport.payment_1_verified)
+//   2. The contract is signed (Quote.customer_signature_date)
 //
-// This is enforced on two layers:
+// These two conditions are enforced on two layers:
 //   - Client-side: UI surfaces call canPerformSchedulingAction() to disable actions.
-//   - Server-side: the `updateSchedulingStep` backend function re-checks the gate
+//   - Server-side: the `updateSchedulingStep` backend function re-checks the gates
 //     and rejects out-of-order writes, so no UI path (or direct API call) can skip ahead.
-
-export function isContractSigned(quote) {
-  return !!(quote?.customer_signature_date || quote?.customer_signature || quote?.signed_contract_url);
-}
-
-// A QuoteReport counts as "Payment 1 completed" — the scheduling unlock signal —
-// when the payment was actually collected, not merely when the admin
-// `payment_1_verified` checkbox happens to be set. Finance often records the
-// amount + date (or sets status to "Processed") without flipping the verify
-// checkbox, which left jobs locked even though P1 was already paid. A
-// "Declined" status never counts as completed.
-export function isP1Complete(r) {
-  if (!r) return false;
-  if (r.payment_1_status === 'Declined') return false;
-  return !!(
-    r.payment_1_verified ||
-    r.payment_1_status === 'Processed' ||
-    (Number(r.payment_1_amount) > 0 && r.payment_1_date)
-  );
-}
 
 export function getCriticalGates({ quote, p1Verified }) {
   const missing = [];
   if (!p1Verified) missing.push('Payment 1 verified');
+  if (!quote?.customer_signature_date) missing.push('Contract signed');
   return {
     gatesMet: missing.length === 0,
     missing,

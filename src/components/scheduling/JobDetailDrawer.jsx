@@ -16,8 +16,7 @@ import StatusPill from '@/components/StatusPill';
 import LeadProgressBar from '@/components/leads/LeadProgressBar';
 import { HoverCard, HoverCardTrigger, HoverCardContent } from '@/components/ui/hover-card';
 import { toast } from 'sonner';
-import { schedulingErrorMessage } from '@/lib/schedulingGates';
-import { useSchedulingGate } from '@/hooks/useSchedulingGate';
+import { getCriticalGates, schedulingErrorMessage } from '@/lib/schedulingGates';
 
 const ACTION_CONFIG = {
   quote_created:        { label: 'Quote Created',        color: 'bg-blue-100 text-blue-700' },
@@ -105,10 +104,17 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
     enabled: !!quoteId,
   });
 
-  // Scheduling gates (Payment 1 verified + Contract signed). Add-on/AFS
-  // children inherit the parent's P1 / add-on verification via the hook.
-  const { gate: schedulingGate, reports: allReports } = useSchedulingGate(quote);
-  const report = allReports[0] || null;
+  const { data: report } = useQuery({
+    queryKey: ['drawer-report', quoteId],
+    queryFn: async () => {
+      const r = await base44.entities.QuoteReport.filter({ quote_id: quoteId });
+      return r[0] || null;
+    },
+    enabled: !!quoteId,
+  });
+
+  // Critical scheduling gates: Payment 1 verified + Contract signed.
+  const schedulingGate = getCriticalGates({ quote, p1Verified: !!report?.payment_1_verified });
 
   const { data: actionPins = [] } = useQuery({
     queryKey: ['drawer-pins', quoteId],

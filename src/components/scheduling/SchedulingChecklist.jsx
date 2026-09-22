@@ -7,7 +7,6 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Search, CheckCircle2, Circle, ChevronDown, ChevronRight, ExternalLink } from 'lucide-react';
 import { toast } from 'sonner';
-import { isContractSigned } from '@/lib/schedulingGates';
 
 const CHECKLIST_STEPS = [
   { key: 'p1_verified',         label: 'P1 Payment Verified',              description: 'Finance has verified the first payment' },
@@ -41,7 +40,7 @@ function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems }) 
 
     return {
       p1_verified:       !!report?.payment_1_verified,
-      contract_signed:   isContractSigned(quote),
+      contract_signed:   !!quote.customer_signature_date,
       pm_assigned:       !!quote.project_manager_name,
       called_tentative:  !!quote.called_tentative_start,
       scope_sent:        !!hasScopeSent,
@@ -169,24 +168,7 @@ export default function SchedulingChecklist() {
 
   const reportMap = useMemo(() => {
     const m = {};
-    // Keep the latest report for display fields, but OR-merge the verification
-    // flags across ALL reports for the quote — a quote can carry multiple
-    // QuoteReport records and the verified flag may live on a non-last one.
-    reports.forEach(r => {
-      if (!r.quote_id) return;
-      const existing = m[r.quote_id];
-      if (!existing) {
-        m[r.quote_id] = { ...r };
-      } else {
-        m[r.quote_id] = {
-          ...r,
-          payment_1_verified: !!(r.payment_1_verified || existing.payment_1_verified),
-          payment_2_verified: !!(r.payment_2_verified || existing.payment_2_verified),
-          payment_3_verified: !!(r.payment_3_verified || existing.payment_3_verified),
-          addon_payment_verified: !!(r.addon_payment_verified || existing.addon_payment_verified),
-        };
-      }
-    });
+    reports.forEach(r => { if (r.quote_id) m[r.quote_id] = r; });
     return m;
   }, [reports]);
 
@@ -209,7 +191,7 @@ export default function SchedulingChecklist() {
     const hasTradeStart = q.trade_start_dates && Object.values(q.trade_start_dates).some(Boolean);
     const checks = [
       !!report?.payment_1_verified,
-      isContractSigned(q),
+      !!q.customer_signature_date,
       !!q.project_manager_name,
       !!q.called_tentative_start,
       hasScopeSent,

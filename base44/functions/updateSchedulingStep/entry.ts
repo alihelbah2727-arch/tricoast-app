@@ -1,9 +1,9 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 
 // The only Quote fields that count as "scheduling actions" and are therefore
-// gated behind the critical gate (Payment 1 verified). Writes to these fields
-// MUST go through this function so the gate is enforced server-side — no direct
-// Quote.update() from the client can bypass it.
+// gated behind the critical gates (Payment 1 verified + Contract signed).
+// Writes to these fields MUST go through this function so the gate is enforced
+// server-side — no direct Quote.update() from the client can bypass it.
 const SCHEDULING_FIELDS = new Set([
   'trade_start_dates',
   'job_start_date',
@@ -46,26 +46,14 @@ export default async function (req) {
       const quote = await base44.asServiceRole.entities.Quote.get(quote_id);
       if (!quote) return Response.json({ error: 'Quote not found' }, { status: 404 });
       const reports = await base44.asServiceRole.entities.QuoteReport.filter({ quote_id });
-      // P1 is "completed" when the payment was actually collected — the admin
-      // `payment_1_verified` checkbox, OR status "Processed", OR amount + date
-      // recorded — and NOT "Declined". The verify checkbox can lag the actual
-      // collection, which left jobs locked even after P1 was paid.
-      const p1Done = (r: any) => !!r && r.payment_1_status !== 'Declined' && (
-        r.payment_1_verified ||
-        r.payment_1_status === 'Processed' ||
-        (Number(r.payment_1_amount) > 0 && r.payment_1_date)
-      );
-      let p1Verified = (reports || []).some(p1Done);
-      // Add-on/AFS children inherit the parent's P1/addon verification — the child
-      // typically has no P1 of its own, so without inheritance its scheduling
-      // actions stay locked (403) even after the parent job is verified.
-      if (!p1Verified && quote.parent_quote_id) {
-        const parentReports = await base44.asServiceRole.entities.QuoteReport.filter({ quote_id: quote.parent_quote_id });
-        p1Verified = (parentReports || []).some(r => p1Done(r) || r.addon_payment_verified);
-      }
-      if (!p1Verified) {
+      const p1Verified = (reports || []).some(r => r.payment_1_verified);
+      const contractSigned = !!quote.customer_signature_date;
+      if (!p1Verified || !contractSigned) {
+        const missing = [];
+        if (!p1Verified) missing.push('Payment 1 verified');
+        if (!contractSigned) missing.push('Contract signed');
         return Response.json(
-          { error: 'Scheduling locked — complete first: Payment 1 verified', missing: ['Payment 1 verified'] },
+          { error: `Scheduling locked — complete first: ${missing.join(' + ')}`, missing },
           { status: 403 }
         );
       }

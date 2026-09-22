@@ -480,11 +480,8 @@ export default function SchedulingDataGrid({
                               </span>
                             );
                           }
-                          // P1 verified unlocks scheduling. The readiness checklist
-                          // (scope items / site photos / material ETAs) is advisory only —
-                          // shown alongside the Schedule button, never blocking it.
-                          return (
-                            <div className="flex items-center gap-1">
+                          if (q.scheduling_ready === true) {
+                            return (
                               <Button
                                 size="sm"
                                 variant="default"
@@ -495,11 +492,9 @@ export default function SchedulingDataGrid({
                                 <CalendarCheck className="w-3.5 h-3.5" />
                                 Schedule
                               </Button>
-                              {q.scheduling_ready === false && (
-                                <SchedulingReadinessBadge quote={q} onRefreshed={() => queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] })} />
-                              )}
-                            </div>
-                          );
+                            );
+                          }
+                          return <SchedulingReadinessBadge quote={q} onRefreshed={() => queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] })} />;
                         })()}
                         {canEditScopes && (
                           <Button size="sm" variant="ghost" className="h-7 w-7 p-0" title={!gate.gatesMet ? gate.reason : 'Scope Documents'} disabled={!gate.gatesMet} onClick={(e) => { e.stopPropagation(); onScopeOpen(q); }}>

@@ -2,8 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 
 /**
  * Checks if a "Sold" quote is ready for scheduling.
- * Verifies: scope line items and quote attachments (contract is no longer a gating requirement —
- * scheduling unlocks on Payment 1 verification alone).
+ * Verifies: signed contract, scope line items, and quote attachments.
  * Creates Notification records for the scheduling team or the sales rep.
  *
  * Can be called:
@@ -38,12 +37,14 @@ Deno.serve(async (req) => {
     const allOnlineHaveETA = onlineItems.length === 0 || onlineItems.every(m => !!m.eta);
 
     const checks = {
+      has_signed_contract: !!(quote.signed_contract_url || quote.customer_signature || quote.customer_printed_name),
       has_scope_items: serviceItems.length > 0,
       has_attachments: attachments.length > 0,
       online_materials_have_eta: allOnlineHaveETA,
     };
 
     const missing = [];
+    if (!checks.has_signed_contract) missing.push('signed contract');
     if (!checks.has_scope_items) missing.push('scope line items');
     if (!checks.has_attachments) missing.push('site photos or drawings');
     if (!checks.online_materials_have_eta) missing.push(`ETA missing for ${onlineItems.filter(m => !m.eta).length} online material(s)`);

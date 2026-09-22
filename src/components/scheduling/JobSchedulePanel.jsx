@@ -15,7 +15,7 @@ import {
 } from '@/lib/scheduleUtils';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { useSchedulingGate } from '@/hooks/useSchedulingGate';
+import { getCriticalGates } from '@/lib/schedulingGates';
 
 const TRADE_COLORS = {
   General: 'bg-slate-400',
@@ -31,7 +31,16 @@ export default function JobSchedulePanel({ quote, onSaved }) {
   const quoteId = quote?.id;
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const { gate } = useSchedulingGate(quote);
+  const { data: gateReport = null } = useQuery({
+    queryKey: ['job-schedule-gate-report', quoteId],
+    queryFn: async () => {
+      const reports = await base44.entities.QuoteReport.filter({ quote_id: quoteId });
+      return reports[0] || null;
+    },
+    enabled: !!quoteId,
+    staleTime: 60000,
+  });
+  const gate = getCriticalGates({ quote, p1Verified: !!gateReport?.payment_1_verified });
   const canEdit = (user?.role === 'admin' || user?.role === 'scheduling' || user?.role === 'project_manager') && gate.gatesMet;
 
   const { data: tasks = [], isLoading: tasksLoading } = useQuery({
