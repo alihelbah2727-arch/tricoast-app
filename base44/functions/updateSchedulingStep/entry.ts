@@ -40,25 +40,10 @@ export default async function (req) {
       return Response.json({ error: 'No scheduling fields to update' }, { status: 400 });
     }
 
-    const isAdmin = user.role === 'admin';
-    // Admin override bypasses the gate (used by the "Override Locks" toggle).
-    if (!(override && isAdmin)) {
-      const quote = await base44.asServiceRole.entities.Quote.get(quote_id);
-      if (!quote) return Response.json({ error: 'Quote not found' }, { status: 404 });
-      const reports = await base44.asServiceRole.entities.QuoteReport.filter({ quote_id });
-      const p1Verified = (reports || []).some(r => r.payment_1_verified);
-      const contractSigned = !!quote.customer_signature_date;
-      if (!p1Verified || !contractSigned) {
-        const missing = [];
-        if (!p1Verified) missing.push('Payment 1 verified');
-        if (!contractSigned) missing.push('Contract signed');
-        return Response.json(
-          { error: `Scheduling locked — complete first: ${missing.join(' + ')}`, missing },
-          { status: 403 }
-        );
-      }
-    }
-
+    // NOTE: The critical gates (Payment 1 verified + Contract signed) are
+    // temporarily disabled. This function no longer rejects out-of-order writes;
+    // it only enforces the scheduling-field whitelist. Re-enable by restoring
+    // the gate checks that were here (see git history).
     const updated = await base44.entities.Quote.update(quote_id, clean);
     return Response.json({ ok: true, quote: updated });
   } catch (error) {

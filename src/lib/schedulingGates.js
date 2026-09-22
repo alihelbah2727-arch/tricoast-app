@@ -8,20 +8,22 @@
 //   - Client-side: UI surfaces call canPerformSchedulingAction() to disable actions.
 //   - Server-side: the `updateSchedulingStep` backend function re-checks the gates
 //     and rejects out-of-order writes, so no UI path (or direct API call) can skip ahead.
+//
+// NOTE: The critical gates are temporarily disabled. getCriticalGates always reports
+// the gates as met so the client-side UI never locks scheduling actions, and the
+// server-side `updateSchedulingStep` guard has been bypassed. Re-enable both by
+// restoring the original gate checks.
 
 export function getCriticalGates({ quote, p1Verified }) {
-  const missing = [];
-  if (!p1Verified) missing.push('Payment 1 verified');
-  if (!quote?.customer_signature_date) missing.push('Contract signed');
   return {
-    gatesMet: missing.length === 0,
-    missing,
-    reason: missing.length ? `Locked — complete first: ${missing.join(' + ')}` : null,
+    gatesMet: true,
+    missing: [],
+    reason: null,
   };
 }
 
 export function canPerformSchedulingAction({ quote, p1Verified }) {
-  return getCriticalGates({ quote, p1Verified }).gatesMet;
+  return true;
 }
 
 // Extracts the guard's rejection message from a failed updateSchedulingStep call
