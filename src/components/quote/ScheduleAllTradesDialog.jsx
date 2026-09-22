@@ -5,8 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Combobox } from '@/components/ui/combobox';
-import { CalendarDays, Loader2, Bell, Package, UserCheck, Trash2, Send, CheckCircle, AlertTriangle, CalendarPlus } from 'lucide-react';
+import { CalendarDays, Loader2, Bell, Package, UserCheck, Trash2, Send, CheckCircle, CalendarPlus } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import ScheduleTemplateGenerator from '@/components/scheduling/ScheduleTemplateGenerator';
 import { toast } from 'sonner';
@@ -47,8 +46,6 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
   const [selectedTrades, setSelectedTrades] = useState(['Labour']);
   const [contractorAssignments, setContractorAssignments] = useState({});
   const [tradeDurations, setTradeDurations] = useState({});
-  const [showSendScopesPrompt, setShowSendScopesPrompt] = useState(false);
-  const [savedDates, setSavedDates] = useState(null);
   const [sendingScopeFor, setSendingScopeFor] = useState(null);
   const [scopesSent, setScopesSent] = useState({});
   // Scope version selected per trade (defaults to first version)
@@ -126,6 +123,19 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
     setTradeDurations(newDurations);
     setDateType(firstType);
   }, [open, quote?.trade_start_dates]);
+
+  // Resolve the contractor for a trade: prefer an explicit assignment made in
+  // this dialog, otherwise fall back to the contractor already assigned on the
+  // trade's service line items (set from the Scope Documents trade cards).
+  const getTradeContractor = (trade) => {
+    if (contractorAssignments[trade]) return contractorAssignments[trade];
+    const match = serviceLineItems.find(s => {
+      const cat = s.service_type || s.category || '';
+      const belongs = cat === trade || (trade === 'Labour' && !['Plumbing', 'Electrical', 'HVAC'].includes(cat));
+      return belongs && s.assigned_contractor_name;
+    });
+    return match?.assigned_contractor_name || '';
+  };
 
   // When applyAllDate changes, push it to all currently selected trades
   const handleApplyAllDate = (date) => {
@@ -278,7 +288,6 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       }
       toast.success(successMsg);
       onSaved?.(newDates);
-      setSavedDates(newDates);
 
       // Use the first trade's date for the tentative customer email
       const firstDate = tradeDates[selectedTrades[0]];
@@ -331,8 +340,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
         }
         onOpenChange(false);
       } else if (dateType === 'confirmed') {
-        // Prompt to send scopes to assigned contractors
-        setShowSendScopesPrompt(true);
+        // Keep the dialog open so the user can send scopes from the Send Scopes section below.
       } else {
         onOpenChange(false);
       }
@@ -343,7 +351,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
   };
 
   const handleSendScope = async (trade) => {
-    const contractorName = contractorAssignments[trade];
+    const contractorName = getTradeContractor(trade);
     if (!contractorName) return;
 
     const contractorObj = contractors.find(c => c.name === contractorName);
@@ -409,8 +417,6 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       setSelectedTrades(['Labour']);
       setContractorAssignments({});
       setTradeDurations({});
-      setShowSendScopesPrompt(false);
-      setSavedDates(null);
       setScopesSent({});
       setScopeVersions({});
       setIncludeGeneralLabour({});
@@ -420,153 +426,13 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
     onOpenChange(val);
   };
 
-  // For the prompt: separate trades into those with/without contractors
-  const tradesWithContractors = selectedTrades.filter(t => contractorAssignments[t]);
-  const tradesWithoutContractors = selectedTrades.filter(t => !contractorAssignments[t]);
-
-  if (showSendScopesPrompt) {
-    return (
-      <Dialog open={open} onOpenChange={handleOpenChange}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Send className="w-4 h-4 text-teal-600" />
-              Send Scopes to Subcontractors?
-            </DialogTitle>
-            {quote?.customer_name && (
-              <p className="text-sm text-muted-foreground">{quote.customer_name}{quote.quote_number ? ` · ${quote.quote_number}` : ''}</p>
-            )}
-          </DialogHeader>
-          <div className="py-2 space-y-3">
-            <p className="text-sm text-muted-foreground">
-              Confirmed start dates saved. Send scope documents to assigned subcontractors:
-            </p>
-
-            {/* Trades with contractors — ready to send */}
-            {tradesWithContractors.length > 0 && (
-              <div className="space-y-3">
-                {tradesWithContractors.map(trade => {
-                  const c = TRADE_COLORS[trade] || { bg: 'bg-slate-50', text: 'text-slate-700' };
-                  const sent = scopesSent[trade];
-                  const contractorObj = contractors.find(con => con.name === contractorAssignments[trade]);
-                  const contractorEmail = contractorObj?.email || contractorObj?.contacts?.[0]?.email || '';
-                  const selectedVersion = scopeVersions[trade] || SCOPE_VERSIONS[0];
-                  return (
-                    <div key={trade} className="rounded-lg border bg-white overflow-hidden">
-                      {/* Trade header row */}
-                      <div className="flex items-center justify-between px-3 py-2 border-b border-border/50">
-                        <div className="min-w-0">
-                          <span className={`text-xs font-semibold px-2 py-0.5 rounded ${c.bg} ${c.text}`}>{trade}</span>
-                          <span className="ml-2 text-xs text-muted-foreground">{contractorAssignments[trade]}</span>
-                          {contractorEmail && <div className="text-[10px] text-muted-foreground/70 mt-0.5">{contractorEmail}</div>}
-                        </div>
-                        {sent ? (
-                          <span className="flex items-center gap-1 text-xs text-teal-600 font-medium shrink-0 ml-2">
-                            <CheckCircle className="w-3.5 h-3.5" /> Sent
-                          </span>
-                        ) : (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="h-7 text-xs gap-1 shrink-0 ml-2"
-                            disabled={sendingScopeFor === trade}
-                            onClick={() => handleSendScope(trade)}
-                          >
-                            {sendingScopeFor === trade ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
-                            Send Scope
-                          </Button>
-                        )}
-                      </div>
-                      {/* Scope version checkboxes + extra toggles */}
-                      {!sent && (
-                        <div className="px-3 py-2 bg-muted/20 space-y-2">
-                          <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">Scope Version</p>
-                          <div className="grid grid-cols-2 gap-1">
-                            {SCOPE_VERSIONS.map(v => (
-                              <label key={v.label} className="flex items-center gap-1.5 cursor-pointer">
-                                <input
-                                  type="radio"
-                                  name={`scope-version-${trade}`}
-                                  checked={selectedVersion.label === v.label}
-                                  onChange={() => setScopeVersions(prev => ({ ...prev, [trade]: v }))}
-                                  className="accent-teal-600 w-3 h-3"
-                                />
-                                <span className={`text-[11px] ${selectedVersion.label === v.label ? 'text-teal-700 font-semibold' : 'text-muted-foreground'}`}>
-                                  {v.label}
-                                </span>
-                              </label>
-                            ))}
-                          </div>
-                          {/* Extra toggles */}
-                          <div className="flex flex-wrap gap-3 pt-1 border-t border-border/40">
-                            <label className="flex items-center gap-1.5 cursor-pointer">
-                              <input
-                                type="checkbox"
-                                checked={!!includeGeneralLabour[trade]}
-                                onChange={e => setIncludeGeneralLabour(prev => ({ ...prev, [trade]: e.target.checked }))}
-                                className="accent-teal-600 w-3 h-3"
-                              />
-                              <span className="text-[11px] text-muted-foreground">Include General Labour</span>
-                            </label>
-                            <label className="flex items-center gap-1.5 cursor-pointer">
-                              <input
-                                type="checkbox"
-                                checked={!!hideLineAmounts[trade]}
-                                onChange={e => setHideLineAmounts(prev => ({ ...prev, [trade]: e.target.checked }))}
-                                className="accent-teal-600 w-3 h-3"
-                              />
-                              <span className="text-[11px] text-muted-foreground">Line Amounts: Hidden</span>
-                            </label>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Trades without contractors — not yet sent warning */}
-            {tradesWithoutContractors.length > 0 && (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 space-y-1.5">
-                <p className="text-xs font-semibold text-amber-800 flex items-center gap-1.5">
-                  <AlertTriangle className="w-3.5 h-3.5" /> Scopes not yet sent — no contractor assigned:
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {tradesWithoutContractors.map(trade => {
-                    const c = TRADE_COLORS[trade] || { bg: 'bg-slate-50', text: 'text-slate-700' };
-                    return (
-                      <span key={trade} className={`text-xs font-semibold px-2 py-0.5 rounded border ${c.bg} ${c.text} border-amber-200`}>
-                        {trade}
-                      </span>
-                    );
-                  })}
-                </div>
-                <p className="text-[10px] text-amber-700">Assign a contractor in the scope panel to send these.</p>
-              </div>
-            )}
-
-            {tradesWithContractors.length === 0 && tradesWithoutContractors.length === 0 && (
-              <p className="text-xs text-muted-foreground italic">No trades selected.</p>
-            )}
-          </div>
-          <DialogFooter>
-            <Button size="sm" onClick={() => handleOpenChange(false)} className="bg-teal-600 hover:bg-teal-700 text-white border-0">
-              Done
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    );
-  }
-
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-w-xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
             <CalendarDays className="w-4 h-4 text-teal-600" />
-            Schedule Job Start
+            Schedule Job/Scopes
           </DialogTitle>
           {quote?.customer_name && (
             <p className="text-xs text-muted-foreground -mt-1">{quote.customer_name}{quote.quote_number ? ` · ${quote.quote_number}` : ''}</p>
@@ -662,66 +528,67 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
             </div>
           </div>
 
-          {/* Panel 2 — Per-trade scheduling */}
+          {/* Panel 2 — Send Scopes */}
           {selectedTrades.length > 0 && (
             <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3">
               <div className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                <UserCheck className="w-4 h-4 text-muted-foreground" />
-                Date, Subcontractor & Duration per Trade
+                <Send className="w-4 h-4 text-teal-600" />
+                Send Scopes
               </div>
+              <p className="text-[11px] text-muted-foreground -mt-1.5">
+                Send scope documents to each trade's assigned subcontractor. Assign contractors in the scope panel first.
+              </p>
               {selectedTrades.map(trade => {
-                const c = TRADE_COLORS[trade] || { bg: 'bg-slate-50', text: 'text-slate-700', border: 'border-slate-200' };
-                const tradeDate = tradeDates[trade] || '';
-                const tradeBlocked = getBlockedReason(tradeDate);
+                const c = TRADE_COLORS[trade] || { bg: 'bg-slate-50', text: 'text-slate-700' };
+                const sent = scopesSent[trade];
+                const contractorName = getTradeContractor(trade);
+                const contractorObj = contractors.find(con => con.name === contractorName);
+                const contractorEmail = contractorObj?.email || contractorObj?.contacts?.[0]?.email || '';
+                const selectedVersion = scopeVersions[trade] || SCOPE_VERSIONS[0];
                 return (
-                  <div key={trade} className={`rounded-lg border p-2.5 space-y-2 ${tradeBlocked ? 'border-red-200 bg-red-50/30' : 'border-slate-200 bg-slate-50/50'}`}>
-                    <div className="flex items-center justify-between">
-                      <span className={`text-xs font-semibold px-2 py-0.5 rounded ${c.bg} ${c.text}`}>{trade}</span>
-                      {tradeBlocked && (
-                        <span className="text-[11px] text-red-600 font-medium flex items-center gap-1">
-                          <AlertTriangle className="w-3 h-3" /> {tradeBlocked}
+                  <div key={trade} className="rounded-lg border border-slate-200 bg-slate-50/50 overflow-hidden">
+                    <div className="flex items-center justify-between px-3 py-2 border-b border-border/50">
+                      <div className="min-w-0">
+                        <span className={`text-xs font-semibold px-2 py-0.5 rounded ${c.bg} ${c.text}`}>{trade}</span>
+                        {contractorName
+                          ? <span className="ml-2 text-xs text-muted-foreground">{contractorName}</span>
+                          : <span className="ml-2 text-xs text-amber-600">No contractor assigned</span>}
+                        {contractorEmail && <div className="text-[10px] text-muted-foreground/70 mt-0.5">{contractorEmail}</div>}
+                      </div>
+                      {sent ? (
+                        <span className="flex items-center gap-1 text-xs text-teal-600 font-medium shrink-0 ml-2">
+                          <CheckCircle className="w-3.5 h-3.5" /> Sent
                         </span>
-                      )}
+                      ) : contractorName ? (
+                        <Button size="sm" variant="outline" className="h-7 text-xs gap-1 shrink-0 ml-2" disabled={sendingScopeFor === trade} onClick={() => handleSendScope(trade)}>
+                          {sendingScopeFor === trade ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
+                          Send Scope
+                        </Button>
+                      ) : null}
                     </div>
-                    <div className="flex gap-2">
-                      <Input
-                        type="date"
-                        value={tradeDate}
-                        onChange={e => handleTradeDate(trade, e.target.value)}
-                        className={`h-8 text-xs flex-1 ${tradeBlocked ? 'border-red-300' : ''}`}
-                        min={format(new Date(), 'yyyy-MM-dd')}
-                      />
-                      <Input
-                        type="time"
-                        value={tradeTimes[trade] || ''}
-                        onChange={e => setTradeTimes(prev => ({ ...prev, [trade]: e.target.value }))}
-                        className="h-8 text-xs w-28"
-                        placeholder="Time"
-                      />
-                    </div>
-                    <Combobox
-                      value={contractorAssignments[trade] || 'none'}
-                      onValueChange={(val) => handleContractorChange(trade, val === 'none' ? null : val)}
-                      placeholder="Subcontractor (optional)"
-                      searchPlaceholder="Search subcontractors..."
-                      emptyText="No subcontractors found."
-                      options={[
-                        { value: 'none', label: '— No subcontractor —' },
-                        ...contractors.map(con => ({ value: con.name, label: con.name })),
-                      ]}
-                      className="h-8 text-xs"
-                    />
-                    <div className="flex items-center gap-2">
-                      <Input
-                        type="number"
-                        min="1"
-                        placeholder="Duration (days)"
-                        value={tradeDurations[trade] || ''}
-                        onChange={e => setTradeDurations(prev => ({ ...prev, [trade]: e.target.value ? parseInt(e.target.value) : undefined }))}
-                        className="h-7 text-xs w-full"
-                      />
-                      <span className="text-xs text-muted-foreground whitespace-nowrap">days</span>
-                    </div>
+                    {!sent && contractorName && (
+                      <div className="px-3 py-2 bg-muted/20 space-y-2">
+                        <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">Scope Version</p>
+                        <div className="grid grid-cols-2 gap-1">
+                          {SCOPE_VERSIONS.map(v => (
+                            <label key={v.label} className="flex items-center gap-1.5 cursor-pointer">
+                              <input type="radio" name={`scope-version-${trade}`} checked={selectedVersion.label === v.label} onChange={() => setScopeVersions(prev => ({ ...prev, [trade]: v }))} className="accent-teal-600 w-3 h-3" />
+                              <span className={`text-[11px] ${selectedVersion.label === v.label ? 'text-teal-700 font-semibold' : 'text-muted-foreground'}`}>{v.label}</span>
+                            </label>
+                          ))}
+                        </div>
+                        <div className="flex flex-wrap gap-3 pt-1 border-t border-border/40">
+                          <label className="flex items-center gap-1.5 cursor-pointer">
+                            <input type="checkbox" checked={!!includeGeneralLabour[trade]} onChange={e => setIncludeGeneralLabour(prev => ({ ...prev, [trade]: e.target.checked }))} className="accent-teal-600 w-3 h-3" />
+                            <span className="text-[11px] text-muted-foreground">Include General Labour</span>
+                          </label>
+                          <label className="flex items-center gap-1.5 cursor-pointer">
+                            <input type="checkbox" checked={!!hideLineAmounts[trade]} onChange={e => setHideLineAmounts(prev => ({ ...prev, [trade]: e.target.checked }))} className="accent-teal-600 w-3 h-3" />
+                            <span className="text-[11px] text-muted-foreground">Line Amounts: Hidden</span>
+                          </label>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 );
               })}
