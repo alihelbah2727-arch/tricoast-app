@@ -1,8 +1,19 @@
 import React, { useMemo, useState } from 'react';
 import { Card } from '@/components/ui/card';
-import { CalendarClock, CheckCircle2, AlertTriangle, Package, TrendingUp, Clock, Flag } from 'lucide-react';
+import { CalendarClock, CheckCircle2, AlertTriangle, Package, TrendingUp, Clock, Flag, Layers } from 'lucide-react';
 import { format } from 'date-fns';
 import BriefingItemsSheet from '@/components/dashboard/BriefingItemsSheet';
+import { getProjectStage, STAGE_VALUES } from '@/lib/schedulingCascade';
+
+const STAGE_TONE = {
+  Tentative: 'bg-slate-100 text-slate-700 border-slate-200',
+  Confirmed: 'bg-blue-50 text-blue-700 border-blue-200',
+  Scheduled: 'bg-teal-50 text-teal-700 border-teal-200',
+  'In Progress': 'bg-amber-50 text-amber-700 border-amber-200',
+  'On Hold': 'bg-orange-50 text-orange-700 border-orange-200',
+  Completed: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  Cancelled: 'bg-rose-50 text-rose-700 border-rose-200',
+};
 
 export default function DailyBriefingOverview({ quotes, quoteReports, materialLineItems, materialOrders }) {
   const [sheet, setSheet] = useState(null);
@@ -48,6 +59,23 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
       .slice(0, 3)
       .map(([region, count]) => ({ region, count }));
 
+    // All-stages breakdown across every job (not just sold) using the same
+    // project-stage derivation as the cascading filters, so the briefing's
+    // stage counts match the Stage filter dropdown in the grid below.
+    const completedSet = new Set();
+    quotes.forEach(q => { if (q.status === 'Sold Paid in Full') completedSet.add(q.id); });
+    quoteReports.forEach(r => { if (r.payment_3_verified && r.quote_id) completedSet.add(r.quote_id); });
+
+    const stageCounts = Object.fromEntries(STAGE_VALUES.map(s => [s, 0]));
+    const stageLists = Object.fromEntries(STAGE_VALUES.map(s => [s, []]));
+    quotes.forEach(q => {
+      const st = getProjectStage(q, completedSet);
+      if (stageCounts[st] !== undefined) {
+        stageCounts[st]++;
+        stageLists[st].push(q);
+      }
+    });
+
     return {
       stats: {
         totalSold: soldQuotes.length,
@@ -60,6 +88,7 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
         docFlagged: docFlagged.length,
         scopeChanges: scopeChanges.length,
         topRegions,
+        stageCounts,
       },
       itemLists: {
         needsAction,
@@ -68,12 +97,19 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
         incompletePOs,
         docFlagged,
         scopeChanges,
+        stageLists,
       },
     };
-  }, [quotes, materialLineItems, materialOrders, today]);
+  }, [quotes, materialLineItems, materialOrders, today, quoteReports]);
 
   function openSheet(title, key, type) {
-    setSheet({ title, items: itemLists[key] || [], type });
+    let items = itemLists[key];
+    // Stage drilldowns live in the nested stageLists map.
+    if (key.startsWith('stageLists.')) {
+      const stage = key.split('.')[1];
+      items = (itemLists.stageLists && itemLists.stageLists[stage]) || [];
+    }
+    setSheet({ title, items: items || [], type });
   }
 
   return (
@@ -115,6 +151,36 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
               <span className="text-xs font-medium text-muted-foreground">Total Value</span>
             </div>
             <p className="text-xl font-bold text-primary">${stats.totalAllowance.toLocaleString('en-CA', { maximumFractionDigits: 0 })}</p>
+          </div>
+        </div>
+
+        {/* All Stages — breakdown of every job across the project lifecycle */}
+        <div className="p-3 rounded-lg bg-muted/30 mb-4">
+          <div className="flex items-center gap-1.5 mb-2">
+            <Layers className="w-3.5 h-3.5 text-muted-foreground" />
+            <p className="text-xs font-semibold text-muted-foreground">All Stages</p>
+            <span className="text-[11px] text-muted-foreground/70 ml-auto">{quotes.length} total job{quotes.length !== 1 ? 's' : ''}</span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {STAGE_VALUES.map(stage => {
+              const count = stats.stageCounts[stage] || 0;
+              return (
+                <button
+                  key={stage}
+                  type="button"
+                  onClick={() => openSheet(`${stage} Jobs`, `stageLists.${stage}`, 'quote')}
+                  disabled={count === 0}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-medium transition-colors ${
+                    count > 0
+                      ? `${STAGE_TONE[stage] || 'bg-muted text-foreground border-border'} hover:opacity-80`
+                      : 'bg-muted/20 text-muted-foreground/40 border-border/50 cursor-not-allowed'
+                  }`}
+                >
+                  <span>{stage}</span>
+                  <span className="px-1.5 rounded-full bg-white/70 text-[10px] font-bold">{count}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
