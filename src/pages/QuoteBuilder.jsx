@@ -1531,9 +1531,19 @@ export default function QuoteBuilder() {
           <AlertCircle className="w-4 h-4 shrink-0" />
           Documentation Incomplete
           </div>
-          <p className="text-red-600 text-xs">
-          No Drawing or Photo has been uploaded. Please attach at least one Drawing or Photo.
-          </p>
+          <div className="space-y-1">
+          {(() => {
+            const reasons = documentationIncompleteReason(existingAttachments, materialItems);
+            const map = {
+              'missing Drawing/Photo attachment': 'No Drawing or Photo has been uploaded — please attach at least one Drawing or Photo.',
+              'material line item missing SKU': "One or more finished material line items are missing a SKU — please add a SKU to each material.",
+            };
+            const list = reasons.length ? reasons : ['Documentation is incomplete — please review this quote.'];
+            return list.map((r, i) => (
+              <p key={i} className="text-red-600 text-xs">{map[r] || r}</p>
+            ));
+          })()}
+          </div>
           {isAdmin && (
             <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-1 border-t border-red-200">
               <div className="flex items-center gap-2">

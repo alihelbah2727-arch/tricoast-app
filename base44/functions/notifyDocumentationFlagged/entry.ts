@@ -26,13 +26,24 @@ Deno.serve(async (req) => {
 
     const quoteLabel = `${quote.quote_number} – ${quote.customer_name}`;
     const notesText = documentation_notes ? `\n\nNotes: ${documentation_notes}` : '';
-    const message = `Documentation flagged for quote ${quoteLabel}. Missing a drawing or photo attachment. Commission will NOT be paid until resolved or overridden by admin.${notesText}`;
+    const DOC_REASON_TEXT = {
+      'missing Drawing/Photo attachment': 'Missing a Drawing/Photo attachment',
+      'material line item missing SKU': "One or more finished material line items missing a SKU",
+    };
+    const friendlyReasons = (notes) => {
+      const m = notes ? notes.match(/Documentation incomplete:\s*(.*)\.$/) : null;
+      const list = m ? m[1].split(';').map(s => s.trim()).filter(Boolean) : [];
+      if (list.length === 0) return 'Missing a drawing or photo attachment';
+      return list.map(r => DOC_REASON_TEXT[r] || r).join('; ');
+    };
+    const reasonSummary = friendlyReasons(documentation_notes);
+    const message = `Documentation flagged for quote ${quoteLabel}. Missing: ${reasonSummary}. Commission will NOT be paid until resolved or overridden by admin.${notesText}`;
     const subject = `⚠️ Documentation Flagged — ${quoteLabel}`;
     const htmlBody = `
       <p>The following quote has been flagged for incomplete documentation:</p>
       <p><strong>Quote:</strong> ${quoteLabel}<br/>
       <strong>Sales Rep:</strong> ${quote.sales_rep_name || ''} (${quote.sales_rep_email || ''})<br/>
-      <strong>Reason:</strong> Missing a drawing or photo attachment.</p>
+      <strong>Reason(s):</strong> ${reasonSummary}.</p>
       <p style="color:#b45309;font-weight:600;">⚠️ Commission will NOT be paid until documentation is complete or an admin overrides this flag.</p>
       ${documentation_notes ? `<p><strong>Notes:</strong> ${documentation_notes}</p>` : ''}
     `;
