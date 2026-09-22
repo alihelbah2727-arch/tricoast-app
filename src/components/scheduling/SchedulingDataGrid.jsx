@@ -16,7 +16,6 @@ import UnifiedScopeMaterialsView from '@/components/scheduling/UnifiedScopeMater
 import ActionItemsPanel from '@/components/scheduling/ActionItemsPanel';
 import LeadProgressBar from '@/components/leads/LeadProgressBar';
 import SchedulingEmailActions from '@/components/scheduling/SchedulingEmailActions';
-import SendScopeInline from '@/components/scheduling/SendScopeInline';
 import PurchasingActionMenu from '@/components/purchasing/PurchasingActionMenu';
 import { getCriticalGates } from '@/lib/schedulingGates';
 
@@ -661,17 +660,16 @@ export default function SchedulingDataGrid({
                             <div className="flex-1">
                               <UnifiedScopeMaterialsView quote={q} />
                             </div>
-                            <div className="shrink-0 w-64 space-y-2">
-                              <SendScopeInline quote={q} />
+                            <div className="shrink-0 w-56 space-y-2">
                               {canEditScopes && (
                                 <Button
                                   size="sm"
-                                  variant="outline"
-                                  className="gap-1.5 h-8 text-xs w-full"
-                                  onClick={() => onScopeOpen(q)}
+                                  variant="default"
+                                  className="gap-1.5 h-8 text-xs w-full bg-teal-600 hover:bg-teal-700 text-white"
+                                  onClick={() => onScheduleOpen(q)}
                                 >
-                                  <HardHat className="w-3.5 h-3.5" />
-                                  Full Scope Documents
+                                  <CalendarCheck className="w-3.5 h-3.5" />
+                                  Schedule Job
                                 </Button>
                               )}
                             </div>
