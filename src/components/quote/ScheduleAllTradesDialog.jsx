@@ -621,16 +621,6 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                   <div key={trade} className="rounded-lg border border-slate-200 bg-slate-50/50 overflow-hidden">
                     <div className="flex items-center justify-between px-3 py-2 border-b border-border/50 gap-2">
                       <span className={`text-xs font-semibold px-2 py-0.5 rounded ${c.bg} ${c.text} shrink-0`}>{trade}</span>
-                      {sent ? (
-                        <span className="flex items-center gap-1 text-xs text-teal-600 font-medium shrink-0">
-                          <CheckCircle className="w-3.5 h-3.5" /> Sent
-                        </span>
-                      ) : (
-                        <Button size="sm" variant="outline" className="h-7 text-xs gap-1 shrink-0" disabled={!contractorName || sendingScopeFor === trade} onClick={() => handleSendScope(trade)}>
-                          {sendingScopeFor === trade ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
-                          Send Scope
-                        </Button>
-                      )}
                     </div>
                     <div className="px-3 py-2 border-b border-border/50">
                       <select
