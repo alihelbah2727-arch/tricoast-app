@@ -37,7 +37,13 @@ import ArrivedMaterialsReport from '@/pages/ArrivedMaterialsReport';
 import ProjectTimeline from '@/components/scheduling/ProjectTimeline';
 import SchedulingChecklist from '@/components/scheduling/SchedulingChecklist';
 import SchedulingFilterBar from '@/components/scheduling/SchedulingFilterBar';
+import CascadingFilterBar from '@/components/scheduling/CascadingFilterBar';
 import { sortQuotesByMode } from '@/lib/quoteSortOptions';
+import {
+  STAGE_VALUES, START_WEEK_OPTIONS, SCHED_STATUS_VALUES,
+  getProjectStage, matchesStartWeek, getTerritory, getAssignedContractors,
+  hasSchedulingConflict, hasUnassignedTrades, getSchedulingStatus,
+} from '@/lib/schedulingCascade';
 
 const CATEGORY_CONFIG = {
   Plumbing:   { icon: Droplets, color: 'bg-blue-50 text-blue-700 border-blue-200' },
@@ -398,8 +404,35 @@ export default function SchedulingDashboard() {
   const [detailAutoSchedule, setDetailAutoSchedule] = useState(false);
   const [scopePanelQuote, setScopePanelQuote] = useState(null);
   const [scopePanelAutoSchedule, setScopePanelAutoSchedule] = useState(false);
-  const [sortMode, setSortMode] = useState('updated_desc');
+  const [sortMode, setSortMode] = useState('start_asc');
   const [consultantFilter, setConsultantFilter] = useState('All');
+
+  // Cascading filters (Project Stage → Start Week → Territory → Additional).
+  // Defaults per spec: Tentative stage, "Within the Next 6 Weeks" start window,
+  // all territories. Each selected filter narrows the available options for the
+  // filters to its right.
+  const [cascadeStage, setCascadeStage] = useState('Tentative');
+  const [cascadeStartWeek, setCascadeStartWeek] = useState('next_6_weeks');
+  const [cascadeTerritory, setCascadeTerritory] = useState('all');
+  const [cascadePm, setCascadePm] = useState('all');
+  const [cascadeContractor, setCascadeContractor] = useState('all');
+  const [cascadeConsultant, setCascadeConsultant] = useState('all');
+  const [cascadeProjectType, setCascadeProjectType] = useState('all');
+  const [cascadeSchedStatus, setCascadeSchedStatus] = useState('all');
+  const [cascadeConflictsOnly, setCascadeConflictsOnly] = useState(false);
+  const [cascadeUnassignedTradesOnly, setCascadeUnassignedTradesOnly] = useState(false);
+  const resetCascade = () => {
+    setCascadeStage('Tentative');
+    setCascadeStartWeek('next_6_weeks');
+    setCascadeTerritory('all');
+    setCascadePm('all');
+    setCascadeContractor('all');
+    setCascadeConsultant('all');
+    setCascadeProjectType('all');
+    setCascadeSchedStatus('all');
+    setCascadeConflictsOnly(false);
+    setCascadeUnassignedTradesOnly(false);
+  };
 
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -514,10 +547,14 @@ export default function SchedulingDashboard() {
 
   const now = new Date();
   const filtered = statusQuotes.filter(q => {
+    const sl = search.toLowerCase();
     const matchSearch = !search ||
-      q.customer_name?.toLowerCase().includes(search.toLowerCase()) ||
-      q.quote_number?.toLowerCase().includes(search.toLowerCase()) ||
-      q.renovation_type?.toLowerCase().includes(search.toLowerCase());
+      q.customer_name?.toLowerCase().includes(sl) ||
+      q.quote_number?.toLowerCase().includes(sl) ||
+      q.renovation_type?.toLowerCase().includes(sl) ||
+      q.customer_address?.toLowerCase().includes(sl) ||
+      q.project_manager_name?.toLowerCase().includes(sl) ||
+      (getAssignedContractors(q).some(c => c.toLowerCase().includes(sl)));
     const matchRegion = regionFilter === 'All' || q.region === regionFilter;
     const matchStore = storeFilter === 'All' || q.store_name === storeFilter || q.store_number === storeFilter;
     const matchDistrict = districtFilter === 'All' || q.district === districtFilter;
@@ -537,6 +574,149 @@ export default function SchedulingDashboard() {
   // Apply the selected row sort. The grid's column-header click-sort still
   // refines on top of this default ordering.
   const sortedFiltered = useMemo(() => sortQuotesByMode(filtered, sortMode), [filtered, sortMode]);
+
+  // ── Cascading filters (Stage → Start Week → Territory → Additional) ──
+  // The cascade narrows the existing-filtered set. Each level's available
+  // options (and their counts) are derived from the set that survived the
+  // previous level, so empty buckets are hidden and counts reflect what's
+  // actually visible.
+  const completedSet = useMemo(() => {
+    const s = new Set();
+    quotes.forEach(q => { if (isCompleted(q)) s.add(q.id); });
+    return s;
+  }, [quotes, quoteReports]);
+
+  const stageCounts = useMemo(() => {
+    const counts = Object.fromEntries(STAGE_VALUES.map(s => [s, 0]));
+    filtered.forEach(q => { const st = getProjectStage(q, completedSet); if (counts[st] !== undefined) counts[st]++; });
+    return counts;
+  }, [filtered, completedSet]);
+  const cascadeStageOptions = useMemo(() => [
+    { value: 'all', label: 'All Stages', count: filtered.length },
+    ...STAGE_VALUES.map(s => ({ value: s, label: s, count: stageCounts[s] || 0 })),
+  ], [stageCounts, filtered.length]);
+
+  const afterStage = useMemo(() =>
+    cascadeStage === 'all' ? filtered : filtered.filter(q => getProjectStage(q, completedSet) === cascadeStage),
+  [filtered, cascadeStage, completedSet]);
+
+  const startWeekCounts = useMemo(() => {
+    const counts = {};
+    START_WEEK_OPTIONS.forEach(o => { if (o.value !== 'all') counts[o.value] = 0; });
+    afterStage.forEach(q => {
+      START_WEEK_OPTIONS.forEach(o => {
+        if (o.value !== 'all' && matchesStartWeek(q, o.value)) counts[o.value]++;
+      });
+    });
+    return counts;
+  }, [afterStage]);
+  const cascadeStartWeekOptions = useMemo(() => START_WEEK_OPTIONS.map(o => ({
+    value: o.value, label: o.label,
+    count: o.value === 'all' ? afterStage.length : (startWeekCounts[o.value] || 0),
+  })), [startWeekCounts, afterStage.length]);
+
+  const afterStartWeek = useMemo(() =>
+    cascadeStartWeek === 'all' ? afterStage : afterStage.filter(q => matchesStartWeek(q, cascadeStartWeek)),
+  [afterStage, cascadeStartWeek]);
+
+  const territoryCounts = useMemo(() => {
+    const counts = {};
+    afterStartWeek.forEach(q => { const t = getTerritory(q); counts[t] = (counts[t] || 0) + 1; });
+    return counts;
+  }, [afterStartWeek]);
+  const cascadeTerritoryOptions = useMemo(() => [
+    { value: 'all', label: 'All Territories', count: afterStartWeek.length },
+    ...Object.entries(territoryCounts)
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([value, count]) => ({ value, label: value === 'unassigned' ? 'Unassigned Territory' : value, count })),
+  ], [territoryCounts, afterStartWeek.length]);
+
+  const afterTerritory = useMemo(() =>
+    cascadeTerritory === 'all' ? afterStartWeek : afterStartWeek.filter(q => getTerritory(q) === cascadeTerritory),
+  [afterStartWeek, cascadeTerritory]);
+
+  const pmCounts = useMemo(() => {
+    const counts = {};
+    afterTerritory.forEach(q => { const v = q.project_manager_name || 'unassigned'; counts[v] = (counts[v] || 0) + 1; });
+    return counts;
+  }, [afterTerritory]);
+  const cascadePmOptions = useMemo(() => [
+    { value: 'all', label: 'All Project Managers', count: afterTerritory.length },
+    ...Object.entries(pmCounts).sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([value, count]) => ({ value, label: value === 'unassigned' ? 'Unassigned PM' : value, count })),
+  ], [pmCounts, afterTerritory.length]);
+
+  const contractorCounts = useMemo(() => {
+    const counts = {};
+    afterTerritory.forEach(q => getAssignedContractors(q).forEach(c => { counts[c] = (counts[c] || 0) + 1; }));
+    return counts;
+  }, [afterTerritory]);
+  const cascadeContractorOptions = useMemo(() => [
+    { value: 'all', label: 'All Contractors', count: afterTerritory.length },
+    ...Object.entries(contractorCounts).sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([value, count]) => ({ value, label: value, count })),
+  ], [contractorCounts, afterTerritory.length]);
+
+  const consultantCounts = useMemo(() => {
+    const counts = {};
+    afterTerritory.forEach(q => { const v = q.sales_rep_name || 'unassigned'; counts[v] = (counts[v] || 0) + 1; });
+    return counts;
+  }, [afterTerritory]);
+  const cascadeConsultantOptions = useMemo(() => [
+    { value: 'all', label: 'All Consultants', count: afterTerritory.length },
+    ...Object.entries(consultantCounts).sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([value, count]) => ({ value, label: value === 'unassigned' ? 'Unassigned Consultant' : value, count })),
+  ], [consultantCounts, afterTerritory.length]);
+
+  const projectTypeCounts = useMemo(() => {
+    const counts = {};
+    afterTerritory.forEach(q => { const v = q.renovation_type || 'unassigned'; counts[v] = (counts[v] || 0) + 1; });
+    return counts;
+  }, [afterTerritory]);
+  const cascadeProjectTypeOptions = useMemo(() => [
+    { value: 'all', label: 'All Project Types', count: afterTerritory.length },
+    ...Object.entries(projectTypeCounts).sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([value, count]) => ({ value, label: value === 'unassigned' ? 'Unassigned Type' : value, count })),
+  ], [projectTypeCounts, afterTerritory.length]);
+
+  const schedStatusCounts = useMemo(() => {
+    const counts = Object.fromEntries(SCHED_STATUS_VALUES.map(s => [s, 0]));
+    afterTerritory.forEach(q => { const s = getSchedulingStatus(q, completedSet); if (counts[s] !== undefined) counts[s]++; });
+    return counts;
+  }, [afterTerritory, completedSet]);
+  const cascadeSchedStatusOptions = useMemo(() => [
+    { value: 'all', label: 'All Scheduling Statuses', count: afterTerritory.length },
+    ...SCHED_STATUS_VALUES.map(s => ({ value: s, label: s, count: schedStatusCounts[s] || 0 })),
+  ], [schedStatusCounts, afterTerritory.length]);
+
+  const cascadeFiltered = useMemo(() => afterTerritory.filter(q => {
+    if (cascadePm !== 'all' && (q.project_manager_name || 'unassigned') !== cascadePm) return false;
+    if (cascadeContractor !== 'all' && !getAssignedContractors(q).includes(cascadeContractor)) return false;
+    if (cascadeConsultant !== 'all' && (q.sales_rep_name || 'unassigned') !== cascadeConsultant) return false;
+    if (cascadeProjectType !== 'all' && (q.renovation_type || 'unassigned') !== cascadeProjectType) return false;
+    if (cascadeSchedStatus !== 'all' && getSchedulingStatus(q, completedSet) !== cascadeSchedStatus) return false;
+    if (cascadeConflictsOnly && !hasSchedulingConflict(q)) return false;
+    if (cascadeUnassignedTradesOnly && !hasUnassignedTrades(q)) return false;
+    return true;
+  }), [afterTerritory, cascadePm, cascadeContractor, cascadeConsultant, cascadeProjectType, cascadeSchedStatus, cascadeConflictsOnly, cascadeUnassignedTradesOnly, completedSet]);
+
+  // Final displayed rows = the existing-sorted set narrowed to the cascade
+  // matches (preserves the row sort from the existing sort dropdown).
+  const cascadeFilteredIds = useMemo(() => new Set(cascadeFiltered.map(q => q.id)), [cascadeFiltered]);
+  const finalRows = useMemo(() => sortedFiltered.filter(q => cascadeFilteredIds.has(q.id)), [sortedFiltered, cascadeFilteredIds]);
+
+  // Spec default: open with Project Stage = Tentative and Start Week = "Within
+  // the Next 6 Weeks" — but only if that combined window actually has Tentative
+  // jobs. If it's empty on load, fall back to All Start Dates so the hub opens
+  // with jobs visible rather than an empty state.
+  useEffect(() => {
+    if (loadingQuotes) return;
+    const opt = cascadeStartWeekOptions.find(o => o.value === 'next_6_weeks');
+    if (cascadeStartWeek === 'next_6_weeks' && opt && opt.count === 0) {
+      setCascadeStartWeek('all');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadingQuotes]);
 
   const staleQuoteIds = useMemo(() => {
     if (actionFilter !== 'needs_action') return new Set();
@@ -839,11 +1019,34 @@ export default function SchedulingDashboard() {
                 </div>
               )}
 
+              {!loadingQuotes && quotes.length > 0 && (
+                <CascadingFilterBar
+                  stageOptions={cascadeStageOptions} stage={cascadeStage} setStage={setCascadeStage}
+                  startWeekOptions={cascadeStartWeekOptions} startWeek={cascadeStartWeek} setStartWeek={setCascadeStartWeek}
+                  territoryOptions={cascadeTerritoryOptions} territory={cascadeTerritory} setTerritory={setCascadeTerritory}
+                  pmOptions={cascadePmOptions} pm={cascadePm} setPm={setCascadePm}
+                  contractorOptions={cascadeContractorOptions} contractor={cascadeContractor} setContractor={setCascadeContractor}
+                  consultantOptions={cascadeConsultantOptions} consultant={cascadeConsultant} setConsultant={setCascadeConsultant}
+                  projectTypeOptions={cascadeProjectTypeOptions} projectType={cascadeProjectType} setProjectType={setCascadeProjectType}
+                  schedStatusOptions={cascadeSchedStatusOptions} schedStatus={cascadeSchedStatus} setSchedStatus={setCascadeSchedStatus}
+                  conflictsOnly={cascadeConflictsOnly} setConflictsOnly={setCascadeConflictsOnly}
+                  unassignedTradesOnly={cascadeUnassignedTradesOnly} setUnassignedTradesOnly={setCascadeUnassignedTradesOnly}
+                  matchCount={finalRows.length}
+                  onClear={resetCascade}
+                />
+              )}
+
               {isLoading ? (
                 <div className="flex justify-center py-20"><div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" /></div>
+              ) : finalRows.length === 0 ? (
+                <Card className="p-10 text-center">
+                  <Filter className="w-8 h-8 text-muted-foreground/30 mx-auto mb-3" />
+                  <p className="text-sm font-medium text-foreground">No jobs match the selected filters</p>
+                  <p className="text-xs text-muted-foreground mt-1">Try widening your filters or clearing them.</p>
+                </Card>
               ) : (
                 <SchedulingDataGrid
-                  rows={sortedFiltered}
+                  rows={finalRows}
                   allQuotes={quotes}
                   paymentUrgencyByQuote={paymentUrgencyByQuote}
                   payment1VerifiedByQuote={payment1VerifiedByQuote}

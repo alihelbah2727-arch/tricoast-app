@@ -1,0 +1,140 @@
+// Pure helpers for the Scheduling Hub cascading filters.
+// Derives a job's project stage, start-week bucket, territory and scheduling
+// status from existing Quote fields — no duplicate entities or grouping records.
+
+export const STAGE_VALUES = [
+  'Tentative', 'Confirmed', 'Scheduled', 'In Progress', 'On Hold', 'Completed', 'Cancelled',
+];
+
+export const START_WEEK_OPTIONS = [
+  { value: 'all', label: 'All Start Dates' },
+  { value: 'overdue', label: 'Overdue / Already Started' },
+  { value: 'this_week', label: 'Starting This Week' },
+  { value: 'week_1', label: 'Starting in 1 Week' },
+  { value: 'week_2', label: 'Starting in 2 Weeks' },
+  { value: 'week_3', label: 'Starting in 3 Weeks' },
+  { value: 'week_4', label: 'Starting in 4 Weeks' },
+  { value: 'week_5', label: 'Starting in 5 Weeks' },
+  { value: 'week_6', label: 'Starting in 6 Weeks' },
+  { value: 'more_6', label: 'More Than 6 Weeks Out' },
+  { value: 'none', label: 'No Start Date' },
+  { value: 'next_6_weeks', label: 'Within the Next 6 Weeks' },
+];
+
+export const SCHED_STATUS_VALUES = [
+  'Needs Action', 'Ready to Schedule', 'Scheduled', 'Completed',
+];
+
+// Monday-based start of week (local time). The app runs in the organization's
+// configured timezone (America/Toronto), so Date arithmetic lands on the right
+// calendar-day boundaries without an explicit TZ library.
+export function startOfWeek(date) {
+  const d = new Date(date);
+  d.setHours(0, 0, 0, 0);
+  const day = d.getDay(); // 0 = Sun … 6 = Sat
+  const diff = day === 0 ? -6 : 1 - day; // back up to Monday
+  d.setDate(d.getDate() + diff);
+  return d;
+}
+
+// Earliest known start date for a job — earliest of job_start_date and any
+// booked trade start date. Returns a 'YYYY-MM-DD' string or null.
+export function getJobStartDate(q) {
+  const candidates = [];
+  if (q.job_start_date) candidates.push(q.job_start_date);
+  const dates = q.trade_start_dates || {};
+  Object.values(dates).forEach(v => {
+    if (!v) return;
+    const d = typeof v === 'object' ? v.date : v;
+    if (d) candidates.push(d);
+  });
+  if (!candidates.length) return null;
+  candidates.sort();
+  return candidates[0];
+}
+
+// Single start-week bucket per job (a job appears in only one category).
+export function getStartWeekCategory(q, now = new Date()) {
+  const ds = getJobStartDate(q);
+  if (!ds) return 'none';
+  const d = new Date(ds + 'T12:00:00');
+  if (Number.isNaN(d.getTime())) return 'none';
+  const todayStart = new Date(now);
+  todayStart.setHours(0, 0, 0, 0);
+  if (d < todayStart) return 'overdue';
+  const weekDiff = Math.round(
+    (startOfWeek(d).getTime() - startOfWeek(now).getTime()) / (7 * 24 * 60 * 60 * 1000)
+  );
+  if (weekDiff <= 0) return 'this_week';
+  if (weekDiff >= 7) return 'more_6';
+  return `week_${weekDiff}`;
+}
+
+export function matchesStartWeek(q, value, now = new Date()) {
+  if (value === 'all') return true;
+  const cat = getStartWeekCategory(q, now);
+  if (value === 'next_6_weeks') {
+    return ['this_week', 'week_1', 'week_2', 'week_3', 'week_4', 'week_5', 'week_6'].includes(cat);
+  }
+  return cat === value;
+}
+
+// Project stage — one per job, derived from status, completion, start dates.
+export function getProjectStage(q, completedSet) {
+  if (q.status === 'Cancelled') return 'Cancelled';
+  if (completedSet?.has(q.id)) return 'Completed';
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  if (q.job_start_date) {
+    const jsd = new Date(q.job_start_date + 'T12:00:00');
+    if (!Number.isNaN(jsd.getTime()) && jsd <= today) return 'In Progress';
+    return 'Scheduled';
+  }
+  const dates = q.trade_start_dates || {};
+  const entries = Object.values(dates).filter(Boolean);
+  if (entries.length === 0) return 'On Hold';
+  const hasTentative = entries.some(e => typeof e === 'object' ? e?.type === 'tentative' : false);
+  const allConfirmed = entries.every(e => typeof e === 'object' ? e?.type === 'confirmed' : true);
+  if (allConfirmed && !hasTentative) return 'Confirmed';
+  return 'Tentative';
+}
+
+export function getTerritory(q) {
+  return q.region || 'unassigned';
+}
+
+// Assigned contractor names from the quote-level trade_contractors map.
+export function getAssignedContractors(q) {
+  const tc = q.trade_contractors || {};
+  return Array.from(new Set(Object.values(tc).filter(Boolean)));
+}
+
+export function hasSchedulingConflict(q) {
+  if (q.scope_change_for_scheduling) return true;
+  const ds = getJobStartDate(q);
+  if (!ds) return false;
+  const d = new Date(ds + 'T12:00:00');
+  if (Number.isNaN(d.getTime())) return false;
+  const days = (d.getTime() - Date.now()) / (1000 * 60 * 60 * 24);
+  // A start within the next two weeks whose contractor acceptance hasn't been
+  // verified is a scheduling conflict.
+  if (days <= 14 && !q.contractor_acceptance_verified) return true;
+  return false;
+}
+
+// Lightweight proxy for "unassigned trades": no contractor assigned to any
+// trade on the quote-level trade_contractors map yet.
+export function hasUnassignedTrades(q) {
+  const tc = q.trade_contractors || {};
+  const assigned = Object.values(tc).filter(Boolean);
+  return assigned.length === 0;
+}
+
+export function getSchedulingStatus(q, completedSet) {
+  if (completedSet?.has(q.id)) return 'Completed';
+  const dates = q.trade_start_dates || {};
+  const hasDates = Object.values(dates).some(v => v);
+  if (hasDates) return 'Scheduled';
+  if (q.scheduling_ready) return 'Ready to Schedule';
+  return 'Needs Action';
+}
