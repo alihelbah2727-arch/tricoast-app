@@ -67,14 +67,20 @@ const EMPTY_FORM = {
 };
 
 export default function Leads() {
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('All');
-  const [renoFilter, setRenoFilter] = useState('all');
-  const [repFilter, setRepFilter] = useState('all');
-  const [regionFilter, setRegionFilter] = useState('all');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
-  const [staleOnly, setStaleOnly] = useState(false);
+  // Persist search + filters to sessionStorage so navigating away and coming
+  // back (browser back / in-app navigation) restores the same view.
+  const FILTER_KEY = 'leadsFilters';
+  const storedFilters = useMemo(() => {
+    try { return JSON.parse(sessionStorage.getItem(FILTER_KEY) || '{}'); } catch { return {}; }
+  }, []);
+  const [search, setSearch] = useState(storedFilters.search || '');
+  const [statusFilter, setStatusFilter] = useState(storedFilters.statusFilter || 'All');
+  const [renoFilter, setRenoFilter] = useState(storedFilters.renoFilter || 'all');
+  const [repFilter, setRepFilter] = useState(storedFilters.repFilter || 'all');
+  const [regionFilter, setRegionFilter] = useState(storedFilters.regionFilter || 'all');
+  const [dateFrom, setDateFrom] = useState(storedFilters.dateFrom || '');
+  const [dateTo, setDateTo] = useState(storedFilters.dateTo || '');
+  const [staleOnly, setStaleOnly] = useState(!!storedFilters.staleOnly);
   const [currentUser, setCurrentUser] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [editingLead, setEditingLead] = useState(null);
@@ -110,6 +116,13 @@ export default function Leads() {
   useEffect(() => {
     base44.auth.me().then(setCurrentUser);
   }, []);
+
+  // Persist search + filters so the view is restored when returning to this page
+  useEffect(() => {
+    sessionStorage.setItem(FILTER_KEY, JSON.stringify({
+      search, statusFilter, renoFilter, repFilter, regionFilter, dateFrom, dateTo, staleOnly,
+    }));
+  }, [search, statusFilter, renoFilter, repFilter, regionFilter, dateFrom, dateTo, staleOnly]);
 
   const isAdmin = currentUser?.role === 'admin';
   const isDataAdmin = currentUser?.role === 'data_admin';
