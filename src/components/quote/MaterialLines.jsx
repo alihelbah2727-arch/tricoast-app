@@ -389,16 +389,16 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
               {/* Desktop row (lg+). On tablet the card row below is used instead. */}
               <div className={`hidden lg:grid items-center gap-2 px-2 py-1.5 ${!hidePrices ? 'grid-cols-[2fr_1fr_48px_64px_72px_72px_72px_28px_28px]' : 'grid-cols-[2fr_1fr_48px_64px_28px_28px]'}`}>
                 <div className="flex items-center gap-1 min-w-0">
-                  <MaterialSearch value={item.material} materials={finishedMaterials} onChange={v => updateRow(idx, 'material', v)} disabled={readOnly} />
-                  {!readOnly && (
+                  <MaterialSearch value={item.material} materials={finishedMaterials} onChange={v => updateRow(idx, 'material', v)} disabled={readOnly || isSold} />
+                  {!readOnly && !isSold && (
                     <button type="button" className="w-6 h-7 flex items-center justify-center rounded border border-input hover:bg-accent/20 text-muted-foreground shrink-0" title="Add new material" onClick={() => { setAddingFor(idx); setShowAddDialog(true); }}>
                       <Plus className="w-3 h-3" />
                     </button>
                   )}
                 </div>
-                <SkuInput value={item.sku || ''} onChange={v => updateRow(idx, 'sku', v)} disabled={readOnly} className="h-7 text-xs px-2" />
-                <Input type="number" min="1" className="h-7 text-xs text-center px-1" value={item.quantity} onChange={e => updateRow(idx, 'quantity', e.target.value === '' ? '' : (parseInt(e.target.value) || 1))} onBlur={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} />
-                <Select value={item.qty_unit || 'Each'} onValueChange={v => updateRow(idx, 'qty_unit', v)} disabled={readOnly}>
+                <SkuInput value={item.sku || ''} onChange={v => updateRow(idx, 'sku', v)} disabled={readOnly || isSold} className="h-7 text-xs px-2" />
+                <Input type="number" min="1" className="h-7 text-xs text-center px-1" value={item.quantity} onChange={e => updateRow(idx, 'quantity', e.target.value === '' ? '' : (parseInt(e.target.value) || 1))} onBlur={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly || isSold} />
+                <Select value={item.qty_unit || 'Each'} onValueChange={v => updateRow(idx, 'qty_unit', v)} disabled={readOnly || isSold}>
                   <SelectTrigger className="h-7 text-xs px-1 py-0 gap-1 border-0 bg-transparent focus:ring-0"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="Each">Each</SelectItem>
@@ -406,13 +406,13 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                     <SelectItem value="FT">FT</SelectItem>
                   </SelectContent>
                 </Select>
-                {!hidePrices && <Input className="h-7 text-xs text-right px-2" inputMode="decimal" value={item.material_allowance} onChange={e => updateRow(idx, 'material_allowance', e.target.value)} onBlur={e => updateRow(idx, 'material_allowance', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly} />}
-                {!hidePrices && <Input className="h-7 text-xs text-right px-2" inputMode="decimal" value={item.unit_price} onChange={e => updateRow(idx, 'unit_price', e.target.value)} onBlur={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly} />}
+                {!hidePrices && <Input className="h-7 text-xs text-right px-2" inputMode="decimal" value={item.material_allowance} onChange={e => updateRow(idx, 'material_allowance', e.target.value)} onBlur={e => updateRow(idx, 'material_allowance', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly || isSold} />}
+                {!hidePrices && <Input className="h-7 text-xs text-right px-2" inputMode="decimal" value={item.unit_price} onChange={e => updateRow(idx, 'unit_price', e.target.value)} onBlur={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly || isSold} />}
                 {!hidePrices && <div className="text-xs font-semibold text-right">${(item.retail || 0).toFixed(2)}</div>}
                 <button type="button" className="w-7 h-7 flex items-center justify-center rounded hover:bg-muted text-muted-foreground transition-colors shrink-0" onClick={() => toggleRow(rowKey)}>
                   <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
                 </button>
-                {!readOnly && (
+                {!readOnly && !isSold && (
                   <button type="button" className="w-7 h-7 flex items-center justify-center rounded hover:bg-red-50 text-muted-foreground hover:text-destructive transition-colors shrink-0" onClick={() => setConfirmDelete(idx)}>
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -425,8 +425,8 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                   <div className="flex-1 min-w-0">
                     <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Material</label>
                     <div className="flex items-center gap-1">
-                      <MaterialSearch value={item.material} materials={finishedMaterials} onChange={v => updateRow(idx, 'material', v)} disabled={readOnly} triggerClassName="h-11" />
-                      {!readOnly && (
+                      <MaterialSearch value={item.material} materials={finishedMaterials} onChange={v => updateRow(idx, 'material', v)} disabled={readOnly || isSold} triggerClassName="h-11" />
+                      {!readOnly && !isSold && (
                         <button type="button" className="w-11 h-11 flex items-center justify-center rounded border border-input hover:bg-accent/20 text-muted-foreground shrink-0" onClick={() => { setAddingFor(idx); setShowAddDialog(true); }}>
                           <Plus className="w-3 h-3" />
                         </button>
@@ -437,7 +437,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                     <button type="button" className="w-11 h-11 flex items-center justify-center rounded hover:bg-muted text-muted-foreground transition-colors" onClick={() => toggleRow(rowKey)}>
                       <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
                     </button>
-                    {!readOnly && (
+                    {!readOnly && !isSold && (
                       <button type="button" className="w-11 h-11 flex items-center justify-center rounded hover:bg-red-50 text-muted-foreground hover:text-destructive transition-colors" onClick={() => setConfirmDelete(idx)}>
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -447,12 +447,12 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                 <div className={`grid gap-2 ${!hidePrices ? 'grid-cols-4 md:grid-cols-2' : 'grid-cols-2'}`}>
                   <div>
                     <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">SKU</label>
-                    <SkuInput value={item.sku || ''} onChange={v => updateRow(idx, 'sku', v)} disabled={readOnly} className="h-11 text-xs px-2" />
+                    <SkuInput value={item.sku || ''} onChange={v => updateRow(idx, 'sku', v)} disabled={readOnly || isSold} className="h-11 text-xs px-2" />
                   </div>
                   <div>
                     <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Qty</label>
-                    <Input type="number" min="1" className="h-11 text-xs text-center px-1" value={item.quantity} onChange={e => updateRow(idx, 'quantity', e.target.value === '' ? '' : (parseInt(e.target.value) || 1))} onBlur={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} />
-                    <Select value={item.qty_unit || 'Each'} onValueChange={v => updateRow(idx, 'qty_unit', v)} disabled={readOnly}>
+                    <Input type="number" min="1" className="h-11 text-xs text-center px-1" value={item.quantity} onChange={e => updateRow(idx, 'quantity', e.target.value === '' ? '' : (parseInt(e.target.value) || 1))} onBlur={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly || isSold} />
+                    <Select value={item.qty_unit || 'Each'} onValueChange={v => updateRow(idx, 'qty_unit', v)} disabled={readOnly || isSold}>
                       <SelectTrigger className="h-11 text-xs px-2 mt-1 w-full"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="Each">Each</SelectItem>
@@ -464,13 +464,13 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                   {!hidePrices && (
                     <div>
                       <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Allowance</label>
-                      <Input className="h-11 text-xs px-2" inputMode="decimal" value={item.material_allowance} onChange={e => updateRow(idx, 'material_allowance', e.target.value)} onBlur={e => updateRow(idx, 'material_allowance', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly} />
+                      <Input className="h-11 text-xs px-2" inputMode="decimal" value={item.material_allowance} onChange={e => updateRow(idx, 'material_allowance', e.target.value)} onBlur={e => updateRow(idx, 'material_allowance', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly || isSold} />
                     </div>
                   )}
                   {!hidePrices && (
                     <div>
                       <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Unit $</label>
-                      <Input className="h-11 text-xs px-2" inputMode="decimal" value={item.unit_price} onChange={e => updateRow(idx, 'unit_price', e.target.value)} onBlur={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly} />
+                      <Input className="h-11 text-xs px-2" inputMode="decimal" value={item.unit_price} onChange={e => updateRow(idx, 'unit_price', e.target.value)} onBlur={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly || isSold} />
                     </div>
                   )}
                 </div>
@@ -500,7 +500,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                       <Select
                         value={item.source || 'N/A'}
                         onValueChange={v => updateRow(idx, 'source', v)}
-                        disabled={readOnly}
+                        disabled={readOnly || isSold}
                       >
                         <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
                         <SelectContent>
@@ -520,7 +520,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                           className="h-8 text-xs"
                           value={item.eta || ''}
                           onChange={e => handleEtaChange(idx, e.target.value)}
-                          disabled={readOnly}
+                          disabled={readOnly || isSold}
                         />
                       </div>
                     )}
@@ -536,11 +536,11 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                       <div>
                         <label className="text-xs text-muted-foreground mb-1 block">Store</label>
                         <Popover>
-                          <PopoverTrigger asChild disabled={readOnly}>
+                          <PopoverTrigger asChild disabled={readOnly || isSold}>
                             <Button
                               variant="outline"
                               className="h-8 w-full justify-between text-xs font-normal"
-                              disabled={readOnly}
+                              disabled={readOnly || isSold}
                             >
                               <span className="truncate">{item.store || 'Select store'}</span>
                               <ChevronDown className="h-3 w-3 opacity-50" />
@@ -615,9 +615,11 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
 
       {!readOnly && (
         <div className="mt-4 flex items-center gap-3 flex-wrap">
-          <Button variant="outline" size="sm" onClick={addRow} className="gap-2">
-            <Plus className="w-4 h-4" /> Add Material Line
-          </Button>
+          {!isSold && (
+            <Button variant="outline" size="sm" onClick={addRow} className="gap-2">
+              <Plus className="w-4 h-4" /> Add Material Line
+            </Button>
+          )}
           {parentQuote && quoteId && quoteId !== 'new' && isSold && (() => {
             const hasAfsDiffs = materialItems.some(m => {
               const afs = parseFloat(m.price_per_unit_sold) || 0;
