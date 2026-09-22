@@ -13,6 +13,22 @@ export function isContractSigned(quote) {
   return !!(quote?.customer_signature_date || quote?.customer_signature || quote?.signed_contract_url);
 }
 
+// A QuoteReport counts as "Payment 1 completed" — the scheduling unlock signal —
+// when the payment was actually collected, not merely when the admin
+// `payment_1_verified` checkbox happens to be set. Finance often records the
+// amount + date (or sets status to "Processed") without flipping the verify
+// checkbox, which left jobs locked even though P1 was already paid. A
+// "Declined" status never counts as completed.
+export function isP1Complete(r) {
+  if (!r) return false;
+  if (r.payment_1_status === 'Declined') return false;
+  return !!(
+    r.payment_1_verified ||
+    r.payment_1_status === 'Processed' ||
+    (Number(r.payment_1_amount) > 0 && r.payment_1_date)
+  );
+}
+
 export function getCriticalGates({ quote, p1Verified }) {
   const missing = [];
   if (!p1Verified) missing.push('Payment 1 verified');

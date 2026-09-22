@@ -46,13 +46,22 @@ export default async function (req) {
       const quote = await base44.asServiceRole.entities.Quote.get(quote_id);
       if (!quote) return Response.json({ error: 'Quote not found' }, { status: 404 });
       const reports = await base44.asServiceRole.entities.QuoteReport.filter({ quote_id });
-      let p1Verified = (reports || []).some(r => r.payment_1_verified);
+      // P1 is "completed" when the payment was actually collected — the admin
+      // `payment_1_verified` checkbox, OR status "Processed", OR amount + date
+      // recorded — and NOT "Declined". The verify checkbox can lag the actual
+      // collection, which left jobs locked even after P1 was paid.
+      const p1Done = (r: any) => !!r && r.payment_1_status !== 'Declined' && (
+        r.payment_1_verified ||
+        r.payment_1_status === 'Processed' ||
+        (Number(r.payment_1_amount) > 0 && r.payment_1_date)
+      );
+      let p1Verified = (reports || []).some(p1Done);
       // Add-on/AFS children inherit the parent's P1/addon verification — the child
       // typically has no P1 of its own, so without inheritance its scheduling
       // actions stay locked (403) even after the parent job is verified.
       if (!p1Verified && quote.parent_quote_id) {
         const parentReports = await base44.asServiceRole.entities.QuoteReport.filter({ quote_id: quote.parent_quote_id });
-        p1Verified = (parentReports || []).some(r => r.payment_1_verified || r.addon_payment_verified);
+        p1Verified = (parentReports || []).some(r => p1Done(r) || r.addon_payment_verified);
       }
       if (!p1Verified) {
         return Response.json(

@@ -38,6 +38,7 @@ import ProjectTimeline from '@/components/scheduling/ProjectTimeline';
 import SchedulingChecklist from '@/components/scheduling/SchedulingChecklist';
 import SchedulingFilterBar from '@/components/scheduling/SchedulingFilterBar';
 import { sortQuotesByMode } from '@/lib/quoteSortOptions';
+import { isP1Complete } from '@/lib/schedulingGates';
 
 const CATEGORY_CONFIG = {
   Plumbing:   { icon: Droplets, color: 'bg-blue-50 text-blue-700 border-blue-200' },
@@ -163,11 +164,11 @@ function MaterialsPulseTab({ quotes, quoteReports, materialLineItems, materialOr
     });
     quoteReports.forEach(r => {
       if (!r.quote_id) return;
-      // If any report for this quote has P1 verified, mark it verified
-      if (r.payment_1_verified) map[r.quote_id] = true;
+      // If any report for this quote has P1 completed (collected), mark it verified
+      if (isP1Complete(r)) map[r.quote_id] = true;
       else if (!(r.quote_id in map)) map[r.quote_id] = false;
-      // Parent's P1 or add-on payment verification covers its add-on children
-      if ((r.payment_1_verified || r.addon_payment_verified) && addonsByParent[r.quote_id]) {
+      // Parent's P1 completion or add-on payment verification covers its add-on children
+      if ((isP1Complete(r) || r.addon_payment_verified) && addonsByParent[r.quote_id]) {
         addonsByParent[r.quote_id].forEach(cid => { map[cid] = true; });
       }
     });
@@ -486,11 +487,11 @@ export default function SchedulingDashboard() {
     });
     quoteReports.forEach(r => {
       if (!r.quote_id) return;
-      // If any report for this quote has P1 verified, mark it verified
-      if (r.payment_1_verified) map[r.quote_id] = true;
+      // If any report for this quote has P1 completed (collected), mark it verified
+      if (isP1Complete(r)) map[r.quote_id] = true;
       else if (!(r.quote_id in map)) map[r.quote_id] = false;
-      // Parent's P1 or add-on payment verification covers its add-on children
-      if ((r.payment_1_verified || r.addon_payment_verified) && addonsByParent[r.quote_id]) {
+      // Parent's P1 completion or add-on payment verification covers its add-on children
+      if ((isP1Complete(r) || r.addon_payment_verified) && addonsByParent[r.quote_id]) {
         addonsByParent[r.quote_id].forEach(cid => { map[cid] = true; });
       }
     });

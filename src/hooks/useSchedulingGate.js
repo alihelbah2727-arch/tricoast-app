@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { getCriticalGates } from '@/lib/schedulingGates';
+import { getCriticalGates, isP1Complete } from '@/lib/schedulingGates';
 
 /**
  * Resolves the scheduling gate (Payment 1 verified) for a quote, inheriting the
@@ -34,8 +34,8 @@ export function useSchedulingGate(quote) {
     staleTime: 30000,
   });
 
-  const ownP1 = (reports || []).some(r => r.payment_1_verified);
-  const parentP1 = (parentReports || []).some(r => r.payment_1_verified || r.addon_payment_verified);
+  const ownP1 = (reports || []).some(r => isP1Complete(r));
+  const parentP1 = (parentReports || []).some(r => isP1Complete(r) || r.addon_payment_verified);
   const p1Verified = ownP1 || parentP1;
 
   const gate = getCriticalGates({ quote, p1Verified });
