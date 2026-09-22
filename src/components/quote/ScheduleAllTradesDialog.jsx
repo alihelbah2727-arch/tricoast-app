@@ -573,20 +573,16 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                       )}
                     </div>
                     <div className="px-3 py-2 border-b border-border/50">
-                      <Select
+                      <select
                         value={contractorName || 'none'}
-                        onValueChange={(val) => handleContractorChange(trade, val === 'none' ? null : val)}
+                        onChange={(e) => handleContractorChange(trade, e.target.value === 'none' ? null : e.target.value)}
+                        className="h-8 w-full text-xs border border-input rounded-md bg-white px-2 text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
                       >
-                        <SelectTrigger className="h-8 text-xs bg-white">
-                          <SelectValue placeholder="Subcontractor (optional)" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="none">— No subcontractor —</SelectItem>
-                          {contractors.map(con => (
-                            <SelectItem key={con.name} value={con.name}>{con.name}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                        <option value="none">— No subcontractor —</option>
+                        {contractors.map(con => (
+                          <option key={con.name} value={con.name}>{con.name}</option>
+                        ))}
+                      </select>
                       {contractorEmail && <div className="text-[10px] text-muted-foreground/70 mt-1">→ {contractorEmail}</div>}
                     </div>
                     {!sent && contractorName && (
