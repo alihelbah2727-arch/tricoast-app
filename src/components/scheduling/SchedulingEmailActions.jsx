@@ -28,6 +28,7 @@ import {
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import SendScopeDialog from '@/components/quote/SendScopeDialog';
+import { getCriticalGates } from '@/lib/schedulingGates';
 
 function getStartDate(quote) {
   const dates = quote.trade_start_dates || {};
@@ -181,6 +182,19 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
     const allArrived = gatingMaterialItems.length > 0 && gatingMaterialItems.every(m => m.received_on_site);
     return !!gatingMaterialOrder?.materials_arrived_date || allArrived;
   }, [gatingMaterialOrder, gatingMaterialItems]);
+
+  // Critical scheduling gates: Payment 1 verified + Contract signed.
+  const { data: gateReport = null } = useQuery({
+    queryKey: ['scheduling-gate-report', quote.id],
+    queryFn: async () => {
+      const reports = await base44.entities.QuoteReport.filter({ quote_id: quote.id });
+      return reports[0] || null;
+    },
+    enabled: !!quote.id,
+    staleTime: 30000,
+  });
+  const p1Verified = !!gateReport?.payment_1_verified;
+  const criticalGate = getCriticalGates({ quote, p1Verified });
 
   const mergedFromIds = quote.merged_from_quote_ids || [];
   const { data: sourceQuotes = [] } = useQuery({
@@ -346,9 +360,13 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
       const versions = { ...(quote.scope_sent_versions || {}) };
       const prior = Array.isArray(versions[tradeName]) ? versions[tradeName] : (versions[tradeName] ? [versions[tradeName]] : []);
       versions[tradeName] = [...prior, { option: optionLabel || '', sent_at: new Date().toISOString(), sent_to: sentTo || '' }];
-      await base44.entities.Quote.update(quote.id, {
-        scope_sent_trades: Array.from(current),
-        scope_sent_versions: versions,
+      await base44.functions.invoke('updateSchedulingStep', {
+        quote_id: quote.id,
+        fields: {
+          scope_sent_trades: Array.from(current),
+          scope_sent_versions: versions,
+        },
+        override: overrideActive,
       });
       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
       queryClient.invalidateQueries({ queryKey: ['quote', quote.id] });
@@ -416,9 +434,13 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
     if (!pm) return;
     setAssigningPm(true);
     try {
-      await base44.entities.Quote.update(quote.id, {
-        project_manager_name: pm.full_name || pm.email,
-        project_manager_email: pm.email,
+      await base44.functions.invoke('updateSchedulingStep', {
+        quote_id: quote.id,
+        fields: {
+          project_manager_name: pm.full_name || pm.email,
+          project_manager_email: pm.email,
+        },
+        override: overrideActive,
       });
       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
       toast.success(`Project Manager assigned: ${pm.full_name || pm.email}`);
@@ -466,7 +488,11 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
         updates[`${field}_at`] = null;
         updates[`${field}_by`] = null;
       }
-      await base44.entities.Quote.update(quote.id, updates);
+      await base44.functions.invoke('updateSchedulingStep', {
+        quote_id: quote.id,
+        fields: updates,
+        override: overrideActive,
+      });
       queryClient.invalidateQueries({ queryKey: ['quotes'] });
       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
       toast.success(currentValue ? `${label} unmarked` : `${label} marked as done`);
@@ -1060,12 +1086,15 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
           <Button
             size="sm"
             variant="outline"
-            className={`h-7 px-2 gap-1 text-xs font-medium ${overrideActive ? 'border-amber-400 text-amber-700 bg-amber-50' : anyCallDone ? 'border-teal-300 text-teal-700 bg-teal-50' : ''}`}
+            title={!criticalGate.gatesMet && !overrideActive ? criticalGate.reason : undefined}
+            className={`h-7 px-2 gap-1 text-xs font-medium ${!criticalGate.gatesMet && !overrideActive ? 'border-amber-300 text-amber-700 bg-amber-50' : overrideActive ? 'border-amber-400 text-amber-700 bg-amber-50' : anyCallDone ? 'border-teal-300 text-teal-700 bg-teal-50' : ''}`}
             disabled={isAnySending}
           >
             {isAnySending
               ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              : <CheckCircle2 className={`w-3.5 h-3.5 ${anyCallDone ? 'text-teal-600' : ''}`} />}
+              : !criticalGate.gatesMet && !overrideActive
+                ? <Lock className="w-3.5 h-3.5 text-amber-600" />
+                : <CheckCircle2 className={`w-3.5 h-3.5 ${anyCallDone ? 'text-teal-600' : ''}`} />}
             {!compact && (overrideActive ? 'Override' : 'Actions')}
             <ChevronDown className="w-3 h-3 opacity-60" />
           </Button>
@@ -1074,7 +1103,7 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
           <DropdownMenuLabel className="text-xs text-muted-foreground">Scheduling Actions</DropdownMenuLabel>
           <DropdownMenuSeparator />
           {actions.map(action => {
-            const isLocked = !overrideActive && !!action.lockedBy;
+            const isLocked = !overrideActive && (!!action.lockedBy || !criticalGate.gatesMet);
             const Icon = action.isLocked
               ? Lock
               : action.isCall
@@ -1086,7 +1115,7 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
                 disabled={action.disabled || isLocked || sending === action.key}
                 onClick={isLocked ? undefined : action.send}
                 className={`text-xs flex items-start gap-2 cursor-pointer h-auto py-2 ${isLocked ? 'opacity-50' : ''} ${action.isCall && action.done ? 'bg-teal-50/60' : action.sent ? 'bg-emerald-50/50' : action.done && !action.isCall ? 'bg-teal-50/40' : ''}`}
-                title={isLocked ? action.lockedBy : action.tooltip}
+                title={isLocked ? (!criticalGate.gatesMet ? criticalGate.reason : action.lockedBy) : action.tooltip}
               >
                 {sending === action.key
                   ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />

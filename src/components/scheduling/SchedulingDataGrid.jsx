@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import {
   ChevronDown, ChevronRight, CheckCircle2, Clock, AlertTriangle,
   Wrench, User, UserCog, MessageSquare, Eye, HardHat, ArrowUpDown, CalendarCheck, ExternalLink,
-  Package, CalendarClock, CalendarDays, Truck, FileText, ClipboardList, BadgeCheck, Loader2, ShieldAlert
+  Package, CalendarClock, CalendarDays, Truck, FileText, ClipboardList, BadgeCheck, Loader2, ShieldAlert, Lock
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
@@ -18,6 +18,7 @@ import LeadProgressBar from '@/components/leads/LeadProgressBar';
 import SchedulingEmailActions from '@/components/scheduling/SchedulingEmailActions';
 import SendScopeInline from '@/components/scheduling/SendScopeInline';
 import PurchasingActionMenu from '@/components/purchasing/PurchasingActionMenu';
+import { getCriticalGates } from '@/lib/schedulingGates';
 
 // Returns true if any start date on the quote is within 14 days
 function isWithin2Weeks(quote) {
@@ -130,7 +131,7 @@ export default function SchedulingDataGrid({
   const saveDeliveryDate = async (quoteId, value) => {
     setSavingDate(`deliver:${quoteId}`);
     try {
-      await base44.entities.Quote.update(quoteId, { customer_delivery_date: value || null });
+      await base44.functions.invoke('updateSchedulingStep', { quote_id: quoteId, fields: { customer_delivery_date: value || null } });
       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
       if (value) {
         try { await base44.functions.invoke('notifyCustomerDeliveryDate', { quoteId, deliveryDate: value }); }
@@ -156,7 +157,7 @@ export default function SchedulingDataGrid({
           updates.customer_delivery_date = start.toISOString().split('T')[0];
         }
       }
-      await base44.entities.Quote.update(quoteId, updates);
+      await base44.functions.invoke('updateSchedulingStep', { quote_id: quoteId, fields: updates });
       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
       toast.success(value ? 'Job start date saved' : 'Job start date cleared');
       // Fire start-date notification in the background so it doesn't block the UI
@@ -255,6 +256,7 @@ export default function SchedulingDataGrid({
                 ? materialLineItems.filter(m => m.quote_id === q.id && m.source === 'Online' && m.eta).map(m => m.eta).sort().pop()
                 : null;
               const hasScheduled = q.trade_start_dates && Object.values(q.trade_start_dates).some(v => v);
+              const gate = getCriticalGates({ quote: q, p1Verified: payment1VerifiedByQuote[q.id] });
               const rowClass = urgency ? URGENCY_ROW_CLASS[urgency.label] || '' : isStale ? 'border-l-4 border-l-amber-300' : '';
 
               return (
@@ -394,8 +396,8 @@ export default function SchedulingDataGrid({
                           type="date"
                           key={`${q.id}-s-${q.job_start_date || ''}`}
                           defaultValue={q.job_start_date || ''}
-                          disabled={!canEditScopes}
-                          title="Job start date"
+                          disabled={!canEditScopes || !gate.gatesMet}
+                          title={!gate.gatesMet ? gate.reason : 'Job start date'}
                           className="text-[11px] border border-input rounded px-1 py-0.5 w-full bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed"
                           onChange={(e) => {
                             if (e.target.value && e.target.value !== (q.job_start_date || '')) saveStartDate(q.id, e.target.value);
@@ -418,8 +420,8 @@ export default function SchedulingDataGrid({
                           type="date"
                           key={`${q.id}-d-${q.customer_delivery_date || ''}`}
                           defaultValue={q.customer_delivery_date || ''}
-                          disabled={!canEditScopes || !q.job_start_date}
-                          title={!q.job_start_date ? 'Enter a start date first' : 'Customer requested delivery date'}
+                          disabled={!canEditScopes || !q.job_start_date || !gate.gatesMet}
+                          title={!gate.gatesMet ? gate.reason : !q.job_start_date ? 'Enter a start date first' : 'Customer requested delivery date'}
                           className="text-[11px] border border-input rounded px-1 py-0.5 w-full bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed"
                           onChange={(e) => {
                             const existing = q.customer_delivery_date || '';
@@ -441,6 +443,17 @@ export default function SchedulingDataGrid({
                      <td className="px-2 py-2 text-right" onClick={e => e.stopPropagation()}>
                       <div className="flex items-center justify-end gap-1">
                         {(() => {
+                          if (!gate.gatesMet) {
+                            return (
+                              <span
+                                title={gate.reason}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 border border-amber-300 text-amber-700 cursor-not-allowed"
+                              >
+                                <Lock className="w-3.5 h-3.5" />
+                                Locked
+                              </span>
+                            );
+                          }
                           const within2Wks = isWithin2Weeks(q);
                           const hasContractors = Object.values(q.trade_contractors || {}).some(n => n && n.trim());
                           const needsAcceptanceCheck = within2Wks && hasContractors && !q.contractor_acceptance_verified;
@@ -472,7 +485,7 @@ export default function SchedulingDataGrid({
                           return <SchedulingReadinessBadge quote={q} onRefreshed={() => queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] })} />;
                         })()}
                         {canEditScopes && (
-                          <Button size="sm" variant="ghost" className="h-7 w-7 p-0" title="Scope Documents" onClick={(e) => { e.stopPropagation(); onScopeOpen(q); }}>
+                          <Button size="sm" variant="ghost" className="h-7 w-7 p-0" title={!gate.gatesMet ? gate.reason : 'Scope Documents'} disabled={!gate.gatesMet} onClick={(e) => { e.stopPropagation(); onScopeOpen(q); }}>
                             <HardHat className="w-3.5 h-3.5" />
                           </Button>
                         )}

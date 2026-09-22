@@ -1,11 +1,12 @@
 import React from 'react';
-import { CheckCircle2, Circle, ExternalLink, AlertTriangle, CalendarClock, Package, FileText, DollarSign, ShieldCheck, Loader2 } from 'lucide-react';
+import { CheckCircle2, Circle, ExternalLink, AlertTriangle, CalendarClock, Package, FileText, DollarSign, ShieldCheck, Loader2, Lock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { getCriticalGates } from '@/lib/schedulingGates';
 
 /**
  * Returns true if the job start date is within 14 days from now (or in the past).
@@ -112,6 +113,7 @@ export default function ActionItemsPanel({ quote, p1Verified, matEta, materialLi
   const [verifying, setVerifying] = React.useState(false);
 
   const items = getActionItems({ quote, p1Verified, matEta, materialLineItems, onScheduleOpen, onScopeOpen });
+  const gate = getCriticalGates({ quote, p1Verified });
   const doneCount = items.filter(i => i.done).length;
   const total = items.length;
   const pct = Math.round((doneCount / total) * 100);
@@ -120,10 +122,13 @@ export default function ActionItemsPanel({ quote, p1Verified, matEta, materialLi
     e.stopPropagation();
     setVerifying(true);
     try {
-      await base44.entities.Quote.update(quote.id, {
-        contractor_acceptance_verified: true,
-        contractor_acceptance_verified_at: new Date().toISOString(),
-        contractor_acceptance_verified_by: user?.email,
+      await base44.functions.invoke('updateSchedulingStep', {
+        quote_id: quote.id,
+        fields: {
+          contractor_acceptance_verified: true,
+          contractor_acceptance_verified_at: new Date().toISOString(),
+          contractor_acceptance_verified_by: user?.email,
+        },
       });
       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
       onQuoteUpdated?.();
@@ -164,11 +169,12 @@ export default function ActionItemsPanel({ quote, p1Verified, matEta, materialLi
             }
           };
 
-          const isClickable = item.id === 'notified' ||
+          const gateLocked = !item.done && !gate.gatesMet && item.id !== 'p1' && item.id !== 'contract';
+          const isClickable = !gateLocked && (item.id === 'notified' ||
             (item.id === 'contractor_acceptance' && !item.done) ||
             (!item.done && item.action === 'schedule' && onScheduleOpen) ||
             (!item.done && item.action === 'scope' && onScopeOpen) ||
-            (!item.done && item.linkTo);
+            (!item.done && item.linkTo));
 
           const showExternalLink = !item.done && item.linkTo && !(item.action === 'schedule' && onScheduleOpen) && !(item.action === 'scope' && onScopeOpen);
           const showInlineAction = !item.done && (
@@ -179,19 +185,22 @@ export default function ActionItemsPanel({ quote, p1Verified, matEta, materialLi
           const content = (
             <li
               key={item.id}
+              title={gateLocked ? gate.reason : undefined}
               className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs transition-colors
-                ${item.done ? 'text-muted-foreground' : item.critical ? 'bg-red-50 text-red-700' : 'bg-muted/50 text-foreground'}
+                ${gateLocked ? 'bg-amber-50 text-amber-700' : item.done ? 'text-muted-foreground' : item.critical ? 'bg-red-50 text-red-700' : 'bg-muted/50 text-foreground'}
                 ${isClickable ? 'cursor-pointer hover:bg-blue-50 hover:text-blue-800' : ''}
                 ${item.id === 'notified' ? 'hover:bg-amber-50 hover:text-amber-800' : ''}
                 ${item.id === 'contractor_acceptance' && !item.done ? 'hover:bg-orange-50 hover:text-orange-800 border border-orange-200' : ''}
               `}
               onClick={handleClick}
             >
-              {item.done
-                ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                : item.critical
-                  ? <AlertTriangle className="w-3.5 h-3.5 text-red-500 shrink-0" />
-                  : <Circle className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+              {gateLocked
+                ? <Lock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                : item.done
+                  ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                  : item.critical
+                    ? <AlertTriangle className="w-3.5 h-3.5 text-red-500 shrink-0" />
+                    : <Circle className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
               }
               <span className={`flex-1 ${item.done ? 'line-through opacity-60' : 'font-medium'}`}>{item.label}</span>
               {item.id === 'contractor_acceptance' && !item.done && (
