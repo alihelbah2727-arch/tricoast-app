@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
-import { CheckCircle2, AlertCircle, Clock, RefreshCw, FileSignature, Wrench, Image } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Clock, RefreshCw, Wrench, Image } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 
 const CHECK_CONFIG = [
-  { key: 'has_signed_contract', label: 'Signed Contract', icon: FileSignature },
   { key: 'has_scope_items',     label: 'Scope Line Items', icon: Wrench },
   { key: 'has_attachments',     label: 'Photos / Drawings', icon: Image },
 ];
