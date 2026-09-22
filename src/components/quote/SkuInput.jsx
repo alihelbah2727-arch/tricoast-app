@@ -43,12 +43,12 @@ export default function SkuInput({ value, onChange, disabled, className = 'h-7 t
       >
         <ChevronDown className="w-3 h-3" />
       </button>
-      {open && !disabled && (
+      {open && !disabled && containerRef.current && (
         <div
-          className="absolute z-50 bg-popover border border-border rounded-md shadow-lg min-w-[180px]"
+          className="fixed z-50 bg-popover border border-border rounded-md shadow-lg min-w-[180px]"
           style={{
-            top: containerRef.current?.getBoundingClientRect().bottom + 4,
-            left: 0,
+            top: containerRef.current.getBoundingClientRect().bottom + 4,
+            left: containerRef.current.getBoundingClientRect().left,
           }}
         >
           <button
