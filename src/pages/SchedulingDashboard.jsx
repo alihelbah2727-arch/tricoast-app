@@ -411,7 +411,7 @@ export default function SchedulingDashboard() {
   // Defaults per spec: Tentative stage, "Within the Next 6 Weeks" start window,
   // all territories. Each selected filter narrows the available options for the
   // filters to its right.
-  const [cascadeStage, setCascadeStage] = useState('Tentative');
+  const [cascadeStage, setCascadeStage] = useState('all');
   const [cascadeStartWeek, setCascadeStartWeek] = useState('next_6_weeks');
   const [cascadeTerritory, setCascadeTerritory] = useState('all');
   const [cascadePm, setCascadePm] = useState('all');
@@ -422,7 +422,7 @@ export default function SchedulingDashboard() {
   const [cascadeConflictsOnly, setCascadeConflictsOnly] = useState(false);
   const [cascadeUnassignedTradesOnly, setCascadeUnassignedTradesOnly] = useState(false);
   const resetCascade = () => {
-    setCascadeStage('Tentative');
+    setCascadeStage('all');
     setCascadeStartWeek('next_6_weeks');
     setCascadeTerritory('all');
     setCascadePm('all');
@@ -704,19 +704,6 @@ export default function SchedulingDashboard() {
   // matches (preserves the row sort from the existing sort dropdown).
   const cascadeFilteredIds = useMemo(() => new Set(cascadeFiltered.map(q => q.id)), [cascadeFiltered]);
   const finalRows = useMemo(() => sortedFiltered.filter(q => cascadeFilteredIds.has(q.id)), [sortedFiltered, cascadeFilteredIds]);
-
-  // Spec default: open with Project Stage = Tentative and Start Week = "Within
-  // the Next 6 Weeks" — but only if that combined window actually has Tentative
-  // jobs. If it's empty on load, fall back to All Start Dates so the hub opens
-  // with jobs visible rather than an empty state.
-  useEffect(() => {
-    if (loadingQuotes) return;
-    const opt = cascadeStartWeekOptions.find(o => o.value === 'next_6_weeks');
-    if (cascadeStartWeek === 'next_6_weeks' && opt && opt.count === 0) {
-      setCascadeStartWeek('all');
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loadingQuotes]);
 
   const staleQuoteIds = useMemo(() => {
     if (actionFilter !== 'needs_action') return new Set();
