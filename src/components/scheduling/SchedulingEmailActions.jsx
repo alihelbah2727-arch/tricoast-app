@@ -28,7 +28,7 @@ import {
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import SendScopeDialog from '@/components/quote/SendScopeDialog';
-import { getCriticalGates } from '@/lib/schedulingGates';
+import { useSchedulingGate } from '@/hooks/useSchedulingGate';
 
 function getStartDate(quote) {
   const dates = quote.trade_start_dates || {};
@@ -184,17 +184,10 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
   }, [gatingMaterialOrder, gatingMaterialItems]);
 
   // Critical scheduling gates: Payment 1 verified + Contract signed.
-  const { data: gateReports = [] } = useQuery({
-    queryKey: ['scheduling-gate-report', quote.id],
-    queryFn: async () => base44.entities.QuoteReport.filter({ quote_id: quote.id }),
-    enabled: !!quote.id,
-    staleTime: 30000,
-  });
-  // Check ALL reports for this quote — a quote can carry multiple QuoteReport
-  // records, and the verified flag may live on a non-first one. Reading only
-  // reports[0] left scheduling actions locked even after P1 was verified.
-  const p1Verified = (gateReports || []).some(r => r.payment_1_verified);
-  const criticalGate = getCriticalGates({ quote, p1Verified });
+  // Add-on/AFS child quotes inherit the parent's P1 / add-on payment
+  // verification — without it their actions stay locked after the parent is
+  // verified. See useSchedulingGate for the inheritance logic.
+  const { gate: criticalGate } = useSchedulingGate(quote);
 
   const mergedFromIds = quote.merged_from_quote_ids || [];
   const { data: sourceQuotes = [] } = useQuery({

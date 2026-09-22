@@ -16,7 +16,8 @@ import StatusPill from '@/components/StatusPill';
 import LeadProgressBar from '@/components/leads/LeadProgressBar';
 import { HoverCard, HoverCardTrigger, HoverCardContent } from '@/components/ui/hover-card';
 import { toast } from 'sonner';
-import { getCriticalGates, schedulingErrorMessage } from '@/lib/schedulingGates';
+import { schedulingErrorMessage } from '@/lib/schedulingGates';
+import { useSchedulingGate } from '@/hooks/useSchedulingGate';
 
 const ACTION_CONFIG = {
   quote_created:        { label: 'Quote Created',        color: 'bg-blue-100 text-blue-700' },
@@ -104,20 +105,10 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
     enabled: !!quoteId,
   });
 
-  const { data: allReports = [] } = useQuery({
-    queryKey: ['drawer-report', quoteId],
-    queryFn: async () => base44.entities.QuoteReport.filter({ quote_id: quoteId }),
-    enabled: !!quoteId,
-  });
-  // Keep the first report for payment display fields, but derive the P1 gate
-  // from ALL reports for this quote — a quote can carry multiple QuoteReport
-  // records (created by separate intake/finance flows), and the verified flag
-  // may live on a non-first one. Reading only reports[0] left actions locked
-  // even after P1 was verified.
+  // Scheduling gates (Payment 1 verified + Contract signed). Add-on/AFS
+  // children inherit the parent's P1 / add-on verification via the hook.
+  const { gate: schedulingGate, reports: allReports } = useSchedulingGate(quote);
   const report = allReports[0] || null;
-
-  // Critical scheduling gates: Payment 1 verified + Contract signed.
-  const schedulingGate = getCriticalGates({ quote, p1Verified: (allReports || []).some(r => r.payment_1_verified) });
 
   const { data: actionPins = [] } = useQuery({
     queryKey: ['drawer-pins', quoteId],
