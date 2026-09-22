@@ -11,6 +11,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Plus, Trash2, AlertCircle, Search, ChevronDown, Check } from 'lucide-react';
 import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
 import { generateQuoteNumber } from '@/lib/quoteUtils';
+import SkuInput from '@/components/quote/SkuInput';
 import { toast } from 'sonner';
 
 const isMaterialComplete = (item) =>
@@ -395,7 +396,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                     </button>
                   )}
                 </div>
-                <Input className="h-7 text-xs px-2" value={item.sku} onChange={e => updateRow(idx, 'sku', e.target.value)} placeholder="SKU" readOnly={readOnly} disabled={readOnly} />
+                <SkuInput value={item.sku || ''} onChange={v => updateRow(idx, 'sku', v)} disabled={readOnly} className="h-7 text-xs px-2" />
                 <Input type="number" min="1" className="h-7 text-xs text-center px-1" value={item.quantity} onChange={e => updateRow(idx, 'quantity', e.target.value === '' ? '' : (parseInt(e.target.value) || 1))} onBlur={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} />
                 <Select value={item.qty_unit || 'Each'} onValueChange={v => updateRow(idx, 'qty_unit', v)} disabled={readOnly}>
                   <SelectTrigger className="h-7 text-xs px-1 py-0 gap-1 border-0 bg-transparent focus:ring-0"><SelectValue /></SelectTrigger>
@@ -446,7 +447,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                 <div className={`grid gap-2 ${!hidePrices ? 'grid-cols-4 md:grid-cols-2' : 'grid-cols-2'}`}>
                   <div>
                     <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">SKU</label>
-                    <Input className="h-11 text-xs px-2" value={item.sku} onChange={e => updateRow(idx, 'sku', e.target.value)} placeholder="SKU" readOnly={readOnly} disabled={readOnly} />
+                    <SkuInput value={item.sku || ''} onChange={v => updateRow(idx, 'sku', v)} disabled={readOnly} className="h-11 text-xs px-2" />
                   </div>
                   <div>
                     <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Qty</label>
