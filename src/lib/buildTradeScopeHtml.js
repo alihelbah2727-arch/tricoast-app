@@ -45,6 +45,7 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
     mgmtFeeEnabled = false,
     contractor = null,
     contractorAssignedAt = null,
+    includeHidden = false,
   } = opts;
   const showFinancials = showPrices && !showMgmtFeeOnly;
   const showLineAmountsEffective = showFinancials && showLineAmounts;
@@ -62,7 +63,7 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
   // must do the same, otherwise its total diverges from what scheduling sees.
   const condoEnabled = (quote.scope_condo_charge_enabled ?? quote.condo_charge_enabled) ?? false;
 
-  const filteredItems = items.filter(s => s.line_item_name && !s.is_hidden_from_subcontractor);
+  const filteredItems = items.filter(s => s.line_item_name && (includeHidden || !s.is_hidden_from_subcontractor));
 
   const baseTotal = filteredItems.reduce((sum, s) => {
     return sum + getTradePrice(s, trade) * (s.quantity || 1);

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { CalendarDays, Loader2, Bell, Package, UserCheck, Trash2, Send, CheckCircle, CalendarPlus } from 'lucide-react';
+import { CalendarDays, Loader2, Bell, Package, UserCheck, Trash2, Send, CheckCircle, CalendarPlus, EyeOff, ChevronDown, ChevronRight } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import ScheduleTemplateGenerator from '@/components/scheduling/ScheduleTemplateGenerator';
 import { toast } from 'sonner';
@@ -56,6 +56,11 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
   // Per-trade extras
   const [includeGeneralLabour, setIncludeGeneralLabour] = useState({});
   const [hideLineAmounts, setHideLineAmounts] = useState({});
+  // Per-trade toggle to include normally-hidden-from-subcontractor line items
+  // in the scope document sent from this dialog.
+  const [includeHidden, setIncludeHidden] = useState({});
+  // Which trade cards have their hidden-items list expanded.
+  const [expandedHidden, setExpandedHidden] = useState({});
 
   const { data: contractors = [] } = useQuery({
     queryKey: ['subcontractors-schedule-dialog'],
@@ -435,6 +440,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       hideMgmtFeeFromItems: v.hideMgmtFeeFromItems,
       mgmtFeeEnabled: quote?.management_fee_enabled || false,
       contractor: contractorObj || null,
+      includeHidden: !!includeHidden[trade],
     });
 
     const tradeHtml = version.all
@@ -471,7 +477,8 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
         versionLabel: version.label,
       });
       setScopesSent(prev => ({ ...prev, [trade]: true }));
-      toast.success(`Scope sent to ${contractorName} (${trade})${installerName ? ` • Installer: ${installerName}` : ''}`);
+      const hiddenNote = includeHidden[trade] && serviceLineItems.filter(s => { const cat = s.service_type || s.category || ''; const belongs = cat === trade || (trade === 'Labour' && !['Plumbing','Electrical','HVAC'].includes(cat)); return belongs && s.is_hidden_from_subcontractor; }).length > 0 ? ' • incl. hidden items' : '';
+      toast.success(`Scope sent to ${contractorName} (${trade})${installerName ? ` • Installer: ${installerName}` : ''}${hiddenNote}`);
     } catch (e) {
       toast.error(`Failed to send scope for ${trade}`);
     }
@@ -492,6 +499,8 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       setScopeVersions({});
       setIncludeGeneralLabour({});
       setHideLineAmounts({});
+      setIncludeHidden({});
+      setExpandedHidden({});
       setPmEmail('');
     }
     onOpenChange(val);
@@ -617,6 +626,12 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                   contractors.find(con => con.name === contractorName);
                 const contractorEmail = contractorObj?.email || contractorObj?.contacts?.[0]?.email || '';
                 const selectedVersion = scopeVersions[trade] || SCOPE_VERSIONS[0];
+                const tradeScopeItems = serviceLineItems.filter(s => {
+                  const cat = s.service_type || s.category || '';
+                  return cat === trade || (trade === 'Labour' && !['Plumbing', 'Electrical', 'HVAC'].includes(cat));
+                });
+                const hiddenItems = tradeScopeItems.filter(s => s.is_hidden_from_subcontractor);
+                const hiddenExpanded = !!expandedHidden[trade];
                 return (
                   <div key={trade} className="rounded-lg border border-slate-200 bg-slate-50/50 overflow-hidden">
                     <div className="flex items-center justify-between px-3 py-2 border-b border-border/50 gap-2">
@@ -693,6 +708,39 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                             <span className="text-[11px] text-muted-foreground">Line Amounts: Hidden</span>
                           </label>
                         </div>
+                        {hiddenItems.length > 0 && (
+                          <div className="pt-2 mt-2 border-t border-border/40">
+                            <button
+                              type="button"
+                              onClick={() => setExpandedHidden(prev => ({ ...prev, [trade]: !prev[trade] }))}
+                              className="flex items-center gap-1.5 text-[11px] font-medium text-amber-700 hover:text-amber-800"
+                            >
+                              {hiddenExpanded ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+                              <EyeOff className="w-3 h-3" />
+                              {hiddenItems.length} hidden from subcontractor
+                            </button>
+                            {hiddenExpanded && (
+                              <ul className="mt-1.5 space-y-1 pl-5">
+                                {hiddenItems.map(s => (
+                                  <li key={s.id} className="text-[11px] text-muted-foreground leading-snug">
+                                    {s.line_item_name}
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                            <label className="flex items-center gap-1.5 cursor-pointer mt-1.5">
+                              <input
+                                type="checkbox"
+                                checked={!!includeHidden[trade]}
+                                onChange={e => setIncludeHidden(prev => ({ ...prev, [trade]: e.target.checked }))}
+                                className="accent-amber-600 w-3 h-3"
+                              />
+                              <span className="text-[11px] text-amber-700">
+                                Include hidden items in this scope send
+                              </span>
+                            </label>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
