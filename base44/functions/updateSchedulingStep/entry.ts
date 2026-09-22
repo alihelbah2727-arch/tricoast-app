@@ -47,7 +47,11 @@ export default async function (req) {
       if (!quote) return Response.json({ error: 'Quote not found' }, { status: 404 });
       const reports = await base44.asServiceRole.entities.QuoteReport.filter({ quote_id });
       const p1Verified = (reports || []).some(r => r.payment_1_verified);
-      const contractSigned = !!quote.customer_signature_date;
+      // "Contract signed" mirrors the rest of the app (Signed Contracts page): the
+      // customer e-signed (customer_signature_date / customer_signature) OR a signed
+      // contract PDF was uploaded/frozen (signed_contract_url). Checking only
+      // customer_signature_date left uploaded-contract jobs locked after P1 verified.
+      const contractSigned = !!(quote.customer_signature_date || quote.customer_signature || quote.signed_contract_url);
       if (!p1Verified || !contractSigned) {
         const missing = [];
         if (!p1Verified) missing.push('Payment 1 verified');
