@@ -108,6 +108,14 @@ export default function QuotePreview() {
     return map;
   }, [catalogData]);
 
+  // Canonical service-number format used by the dependency rules and the line
+  // items (10.10.XXX). The Services catalog also contains reversed-format
+  // duplicates (e.g. 101.10.10) for the same line-item names; without filtering
+  // those out, the line_item → service_number map below gets clobbered by the
+  // reversed entry, which breaks the dependent-item parent matching and hides
+  // real line items like pot lights from the preview.
+  const isCanonicalServiceNumber = (sn) => /^10\.10\.\d+$/.test(String(sn));
+
   const { data: reportData = [] } = useQuery({
     queryKey: ['quoteReport', id],
     queryFn: () => base44.entities.QuoteReport.filter({ quote_id: id }),
@@ -318,11 +326,15 @@ export default function QuotePreview() {
     setSavingFee(false);
   };
 
-  // Build reverse map: line_item_name → service_number
+  // Build reverse map: line_item_name → service_number. Only keep canonical
+  // 10.10.XXX entries so reversed-format catalog duplicates (101.10.10, …)
+  // don't overwrite the correct number for a given line-item name — otherwise
+  // the dependent-item fallback resolves to the wrong service number and real
+  // items like pot lights get hidden from the preview.
   const lineItemNameToServiceNumber = useMemo(() => {
     const map = {};
     catalogData.forEach(item => {
-      if (item.service_number != null && item.line_item) {
+      if (item.service_number != null && item.line_item && isCanonicalServiceNumber(item.service_number)) {
         map[item.line_item] = String(item.service_number);
       }
     });
@@ -345,13 +357,19 @@ export default function QuotePreview() {
     return map;
   }, [dependencyData]);
 
-  // Set of service_numbers present on this quote (used to decide whether a
-  // dependent child's required parent has been added).
+  // Set of service_numbers present on this quote. Resolves each line item's
+  // number via the catalog fallback when service_number wasn't persisted, so a
+  // parent (e.g. Electrical Permit) whose line item has no stored service_number
+  // is still recognised as present and its dependent children (pot lights, …)
+  // are not wrongly hidden from the preview.
   const quoteServiceNumbers = useMemo(() => {
     const set = new Set();
-    services.forEach(s => { if (s.service_number) set.add(String(s.service_number)); });
+    services.forEach(s => {
+      const sNum = s.service_number || lineItemNameToServiceNumber[s.line_item_name];
+      if (sNum) set.add(String(sNum));
+    });
     return set;
-  }, [services]);
+  }, [services, lineItemNameToServiceNumber]);
 
   // Returns true if a service line item is a dependent (child) that should be
   // hidden — only when none of its required parents are on the quote. Resolves the
