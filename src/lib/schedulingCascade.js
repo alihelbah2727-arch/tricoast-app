@@ -110,16 +110,46 @@ export function getAssignedContractors(q) {
 }
 
 export function hasSchedulingConflict(q) {
-  if (q.scope_change_for_scheduling) return true;
+  return getConflictReasons(q).length > 0;
+}
+
+// Returns the discrete, human-readable reasons a job is flagged as a scheduling
+// conflict. Kept in sync with the boolean check above — any job with at least
+// one reason here is a conflict. Surface these to the user when the Conflicts
+// cascading filter is active so they can see *what* the conflicts are.
+export function getConflictReasons(q, now = new Date()) {
+  const reasons = [];
+
+  if (q.scope_change_for_scheduling) {
+    reasons.push({
+      key: 'scope_change',
+      label: 'Scope changed after sold',
+      detail: q.scope_change_for_scheduling_note
+        ? `Latest scope change: "${q.scope_change_for_scheduling_note}"`
+        : 'After-sold notes were updated — scheduling must re-confirm the trade scope before booking trades.',
+    });
+  }
+
   const ds = getJobStartDate(q);
-  if (!ds) return false;
-  const d = new Date(ds + 'T12:00:00');
-  if (Number.isNaN(d.getTime())) return false;
-  const days = (d.getTime() - Date.now()) / (1000 * 60 * 60 * 24);
-  // A start within the next two weeks whose contractor acceptance hasn't been
-  // verified is a scheduling conflict.
-  if (days <= 14 && !q.contractor_acceptance_verified) return true;
-  return false;
+  if (ds) {
+    const d = new Date(ds + 'T12:00:00');
+    if (!Number.isNaN(d.getTime())) {
+      const days = (d.getTime() - now.getTime()) / (1000 * 60 * 60 * 24);
+      // A start within the next two weeks whose contractor acceptance hasn't
+      // been verified is a scheduling conflict.
+      if (days <= 14 && !q.contractor_acceptance_verified) {
+        const when = d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
+        const tense = days < 0 ? 'started on' : 'starts';
+        reasons.push({
+          key: 'acceptance_unverified',
+          label: 'Contractor acceptance not verified',
+          detail: `Job ${tense} ${when} — contractor acceptance must be verified before scheduling.`,
+        });
+      }
+    }
+  }
+
+  return reasons;
 }
 
 // Lightweight proxy for "unassigned trades": no contractor assigned to any

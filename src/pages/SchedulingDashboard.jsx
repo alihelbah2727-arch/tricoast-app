@@ -37,6 +37,7 @@ import ProjectTimeline from '@/components/scheduling/ProjectTimeline';
 import SchedulingChecklist from '@/components/scheduling/SchedulingChecklist';
 import SchedulingFilterBar from '@/components/scheduling/SchedulingFilterBar';
 import CascadingFilterBar from '@/components/scheduling/CascadingFilterBar';
+import ConflictsSummaryPanel from '@/components/scheduling/ConflictsSummaryPanel';
 import { sortQuotesByMode } from '@/lib/quoteSortOptions';
 import {
   STAGE_VALUES, START_WEEK_OPTIONS, SCHED_STATUS_VALUES,
@@ -1001,6 +1002,13 @@ export default function SchedulingDashboard() {
                   unassignedTradesOnly={cascadeUnassignedTradesOnly} setUnassignedTradesOnly={setCascadeUnassignedTradesOnly}
                   matchCount={finalRows.length}
                   onClear={resetCascade}
+                />
+              )}
+
+              {!loadingQuotes && cascadeConflictsOnly && finalRows.length > 0 && (
+                <ConflictsSummaryPanel
+                  rows={finalRows}
+                  onOpen={(q) => { setDetailAutoSchedule(false); setDetailQuote(q); }}
                 />
               )}
 
