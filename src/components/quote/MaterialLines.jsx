@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { useAuth } from '@/lib/AuthContext';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -114,8 +113,6 @@ function MaterialSearch({ value, materials, onChange, disabled, triggerClassName
 }
 
 export default function MaterialLines({ materialItems, setMaterialItems, hidePrices, quoteId, readOnly = false, parentQuote = null }) {
-  const { user } = useAuth();
-  const isAdmin = user?.role === 'admin' || user?.role === 'finance' || user?.role === 'contract_admin';
   const queryClient = useQueryClient();
   const isSold = parentQuote && ['Sold', 'Sold Paid in Full'].includes(parentQuote.status);
   const [showAddDialog, setShowAddDialog] = useState(false);
@@ -495,7 +492,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                         value={item.description}
                         onChange={e => updateRow(idx, 'description', e.target.value)}
                         placeholder="Description"
-                        readOnly={readOnly} disabled={readOnly || (isSold && !isAdmin)}
+                        readOnly={readOnly} disabled={readOnly}
                       />
                     </div>
                     <div>
@@ -594,7 +591,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                            const val = parseFloat(e.target.value) || 0;
                            updateRow(idx, 'price_per_unit_sold', val);
                           }}
-                          readOnly={readOnly} disabled={readOnly || (isSold && !isAdmin)}
+                          readOnly={readOnly} disabled={readOnly}
                         />
                       </div>
                       <div>
@@ -623,7 +620,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
               <Plus className="w-4 h-4" /> Add Material Line
             </Button>
           )}
-          {parentQuote && quoteId && quoteId !== 'new' && isSold && isAdmin && (() => {
+          {parentQuote && quoteId && quoteId !== 'new' && isSold && (() => {
             const hasAfsDiffs = materialItems.some(m => {
               const afs = parseFloat(m.price_per_unit_sold) || 0;
               if (afs <= 0) return false;
