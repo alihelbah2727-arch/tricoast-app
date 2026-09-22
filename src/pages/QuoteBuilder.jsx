@@ -1765,7 +1765,7 @@ export default function QuoteBuilder() {
           </CollapsibleTrigger>
           <CollapsibleContent>
             <div className="px-6 pb-6">
-              <ReportingPanel report={report} setReport={setReport} readOnly={isSold && !isAdmin} />
+              <ReportingPanel report={report} setReport={setReport} readOnly={isSold && !isAdmin} bookingId={lead?.booking_id || ''} />
             </div>
           </CollapsibleContent>
         </Collapsible>
