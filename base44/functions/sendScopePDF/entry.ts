@@ -42,6 +42,7 @@ Deno.serve(async (req) => {
     const tradeTitle = trade === 'Plumbing' ? 'Plumbing Scope'
       : trade === 'Electrical' ? 'Electrical Scope'
       : trade === 'HVAC' ? 'HVAC Scope'
+      : trade === 'Hidden Items' ? 'Hidden Line Items Scope'
       : 'Labour Scope of Work';
 
     // Build attachments list for Resend

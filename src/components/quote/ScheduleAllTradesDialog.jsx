@@ -14,6 +14,7 @@ import { isBlockedDate, getBlockedReason } from '@/lib/canadianHolidays';
 import { schedulingErrorMessage } from '@/lib/schedulingGates';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
+import { getItemTrade } from '@/lib/getScopeDesc';
 
 const SCOPE_VERSIONS = [
   { label: 'Totals & Mgmt Fee', showPrices: true, showLineAmounts: true, showTotals: true, showMgmtFeeOnly: false, hideMgmtFeeFromItems: false },
@@ -61,6 +62,11 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
   const [includeHidden, setIncludeHidden] = useState({});
   // Which trade cards have their hidden-items list expanded.
   const [expandedHidden, setExpandedHidden] = useState({});
+  // Standalone "Send hidden items to any subcontractor" action: the chosen
+  // subcontractor name + sending state. Lets scheduling send just the hidden
+  // line items to any active subcontractor, regardless of trade assignment.
+  const [hiddenSubName, setHiddenSubName] = useState('');
+  const [sendingHiddenScope, setSendingHiddenScope] = useState(false);
 
   const { data: contractors = [] } = useQuery({
     queryKey: ['subcontractors-schedule-dialog'],
@@ -485,6 +491,60 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
     setSendingScopeFor(null);
   };
 
+  // Standalone send: delivers ONLY the hidden-from-subcontractor line items
+  // (across all trades) to any active subcontractor the scheduler picks,
+  // regardless of that subcontractor's trade or the per-trade assignments.
+  const handleSendHiddenItems = async () => {
+    if (!hiddenSubName) return;
+    const contractorObj = activeContractors.find(con => con.name === hiddenSubName) ||
+      contractors.find(con => con.name === hiddenSubName);
+    const toEmail = contractorObj?.email || contractorObj?.contacts?.[0]?.email || '';
+    if (!toEmail) {
+      toast.error(`No email found for ${hiddenSubName}`);
+      return;
+    }
+    const allHidden = serviceLineItems.filter(s => s.is_hidden_from_subcontractor && s.line_item_name);
+    if (allHidden.length === 0) {
+      toast.error('No hidden line items to send');
+      return;
+    }
+    // Group hidden items by their actual trade so each group keeps its trade
+    // color, description, and per-trade scope pricing.
+    const byTrade = {};
+    allHidden.forEach(s => {
+      const t = getItemTrade(s) || 'Labour';
+      (byTrade[t] = byTrade[t] || []).push(s);
+    });
+    const htmlContent = Object.entries(byTrade).map(([trade, items]) =>
+      buildTradeScopeHtml(quote, items, trade, {
+        showPrices: true,
+        showLineAmounts: true,
+        showTotals: true,
+        showMgmtFeeOnly: false,
+        hideMgmtFeeFromItems: false,
+        mgmtFeeEnabled: quote?.management_fee_enabled || false,
+        contractor: contractorObj || null,
+        includeHidden: true,
+      })
+    ).join('<div style="page-break-before:always"></div>');
+
+    setSendingHiddenScope(true);
+    try {
+      await base44.functions.invoke('sendScopePDF', {
+        quoteId: quote.id,
+        trade: 'Hidden Items',
+        toEmail,
+        htmlContent,
+        versionLabel: 'Hidden Line Items',
+      });
+      toast.success(`Hidden items sent to ${hiddenSubName} (${allHidden.length} item${allHidden.length !== 1 ? 's' : ''})`);
+      setHiddenSubName('');
+    } catch (e) {
+      toast.error('Failed to send hidden items');
+    }
+    setSendingHiddenScope(false);
+  };
+
   const handleOpenChange = (val) => {
     if (!val) {
       setApplyAllDate(suggestedDate || '');
@@ -501,6 +561,8 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       setHideLineAmounts({});
       setIncludeHidden({});
       setExpandedHidden({});
+      setHiddenSubName('');
+      setSendingHiddenScope(false);
       setPmEmail('');
     }
     onOpenChange(val);
@@ -748,6 +810,46 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
               })}
             </div>
           )}
+
+          {/* Standalone send — hidden line items to any subcontractor */}
+          {(() => {
+            const allHidden = serviceLineItems.filter(s => s.is_hidden_from_subcontractor && s.line_item_name);
+            if (allHidden.length === 0) return null;
+            const chosenObj = activeContractors.find(con => con.name === hiddenSubName) ||
+              contractors.find(con => con.name === hiddenSubName);
+            const chosenEmail = chosenObj?.email || chosenObj?.contacts?.[0]?.email || '';
+            return (
+              <div className="rounded-xl border border-amber-300 bg-amber-50/40 p-3.5 space-y-2.5">
+                <div className="flex items-center gap-1.5 text-sm font-semibold text-amber-800">
+                  <EyeOff className="w-4 h-4" />
+                  Send Hidden Line Items
+                </div>
+                <p className="text-[11px] text-muted-foreground -mt-1">
+                  Sends only the {allHidden.length} line item{allHidden.length !== 1 ? 's' : ''} hidden from subcontractors to any active subcontractor, regardless of trade assignment.
+                </p>
+                <select
+                  value={hiddenSubName || 'none'}
+                  onChange={(e) => setHiddenSubName(e.target.value === 'none' ? '' : e.target.value)}
+                  className="h-9 w-full text-sm border border-input rounded-md bg-white px-2 text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+                >
+                  <option value="none">— Select a subcontractor —</option>
+                  {activeContractors.map(con => (
+                    <option key={con.name} value={con.name}>{con.name}</option>
+                  ))}
+                </select>
+                {chosenEmail && <div className="text-[10px] text-muted-foreground/70">→ {chosenEmail}</div>}
+                <Button
+                  size="sm"
+                  onClick={handleSendHiddenItems}
+                  disabled={!hiddenSubName || sendingHiddenScope}
+                  className="gap-2 bg-amber-600 hover:bg-amber-700 text-white border-0 w-full"
+                >
+                  {sendingHiddenScope ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                  {sendingHiddenScope ? 'Sending...' : `Send ${allHidden.length} Hidden Item${allHidden.length !== 1 ? 's' : ''}`}
+                </Button>
+              </div>
+            );
+          })()}
 
           {/* Panel 3 — Build template + notices */}
           <div className="rounded-xl border border-teal-200 bg-teal-50/40 p-3.5 space-y-3">
