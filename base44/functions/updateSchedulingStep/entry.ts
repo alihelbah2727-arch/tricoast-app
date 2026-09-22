@@ -46,12 +46,29 @@ export default async function (req) {
       const quote = await base44.asServiceRole.entities.Quote.get(quote_id);
       if (!quote) return Response.json({ error: 'Quote not found' }, { status: 404 });
       const reports = await base44.asServiceRole.entities.QuoteReport.filter({ quote_id });
-      const p1Verified = (reports || []).some(r => r.payment_1_verified);
+      let p1Verified = (reports || []).some(r => r.payment_1_verified);
       // "Contract signed" mirrors the rest of the app (Signed Contracts page): the
       // customer e-signed (customer_signature_date / customer_signature) OR a signed
       // contract PDF was uploaded/frozen (signed_contract_url). Checking only
       // customer_signature_date left uploaded-contract jobs locked after P1 verified.
-      const contractSigned = !!(quote.customer_signature_date || quote.customer_signature || quote.signed_contract_url);
+      let contractSigned = !!(quote.customer_signature_date || quote.customer_signature || quote.signed_contract_url);
+      // Add-on/AFS children inherit the parent's P1/addon verification AND the
+      // parent's signed contract — the child typically has neither of its own,
+      // so without inheritance its scheduling actions stay locked (403) even
+      // after the parent job is fully verified and under contract.
+      if ((!p1Verified || !contractSigned) && quote.parent_quote_id) {
+        const parentReports = await base44.asServiceRole.entities.QuoteReport.filter({ quote_id: quote.parent_quote_id });
+        if (!p1Verified) {
+          p1Verified = (parentReports || []).some(r => r.payment_1_verified || r.addon_payment_verified);
+        }
+        if (!contractSigned) {
+          const parents = await base44.asServiceRole.entities.Quote.filter({ id: quote.parent_quote_id });
+          const parent = parents && parents[0];
+          if (parent) {
+            contractSigned = !!(parent.customer_signature_date || parent.customer_signature || parent.signed_contract_url);
+          }
+        }
+      }
       if (!p1Verified || !contractSigned) {
         const missing = [];
         if (!p1Verified) missing.push('Payment 1 verified');

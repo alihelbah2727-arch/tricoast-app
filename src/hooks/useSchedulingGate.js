@@ -34,11 +34,35 @@ export function useSchedulingGate(quote) {
     staleTime: 30000,
   });
 
+  const { data: parentQuote = null } = useQuery({
+    queryKey: ['scheduling-gate-parent-quote', parentId],
+    queryFn: async () => {
+      const list = await base44.entities.Quote.filter({ id: parentId });
+      return list && list[0] ? list[0] : null;
+    },
+    enabled: !!parentId,
+    staleTime: 30000,
+  });
+
   const ownP1 = (reports || []).some(r => r.payment_1_verified);
   const parentP1 = (parentReports || []).some(r => r.payment_1_verified || r.addon_payment_verified);
   const p1Verified = ownP1 || parentP1;
 
-  const gate = getCriticalGates({ quote, p1Verified });
+  // Add-on/AFS children usually don't carry their own signed contract — the
+  // parent's signed contract covers the job. Inherit the parent's signature
+  // fields when the child has none so the contract gate doesn't keep actions
+  // locked after the parent contract is signed.
+  const hasOwnContract = !!(quote?.customer_signature_date || quote?.customer_signature || quote?.signed_contract_url);
+  const effectiveQuote = (!parentId || hasOwnContract)
+    ? quote
+    : {
+        ...quote,
+        customer_signature_date: parentQuote?.customer_signature_date || quote?.customer_signature_date,
+        customer_signature: parentQuote?.customer_signature || quote?.customer_signature,
+        signed_contract_url: parentQuote?.signed_contract_url || quote?.signed_contract_url,
+      };
+
+  const gate = getCriticalGates({ quote: effectiveQuote, p1Verified });
 
   return { gate, p1Verified, reports: reports || [] };
 }
