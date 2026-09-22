@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Combobox } from '@/components/ui/combobox';
 import { CalendarDays, Loader2, Bell, Package, UserCheck, Trash2, Send, CheckCircle, CalendarPlus } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import ScheduleTemplateGenerator from '@/components/scheduling/ScheduleTemplateGenerator';
@@ -454,11 +453,11 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
 
         <div className="space-y-3 py-1 max-h-[68vh] overflow-y-auto pr-1 -mr-1">
 
-          {/* Assign Project Manager — marks off the "Project Manager Assigned" scheduling action item */}
+          {/* Assign Territory Project Manager — marks off the "Project Manager Assigned" scheduling action item */}
           <div className="rounded-xl border border-teal-200 bg-teal-50/40 p-3.5">
             <div className="flex items-center gap-1.5 text-sm font-semibold text-teal-800 mb-2">
               <UserCheck className="w-4 h-4" />
-              Assign Project Manager
+              Assign Territory Project Manager
             </div>
             <Select
               value={pmEmail || 'none'}
@@ -574,18 +573,20 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                       )}
                     </div>
                     <div className="px-3 py-2 border-b border-border/50">
-                      <Combobox
+                      <Select
                         value={contractorName || 'none'}
                         onValueChange={(val) => handleContractorChange(trade, val === 'none' ? null : val)}
-                        placeholder="Subcontractor (optional)"
-                        searchPlaceholder="Search subcontractors..."
-                        emptyText="No subcontractors found."
-                        options={[
-                          { value: 'none', label: '— No subcontractor —' },
-                          ...contractors.map(con => ({ value: con.name, label: con.name })),
-                        ]}
-                        className="h-8 text-xs"
-                      />
+                      >
+                        <SelectTrigger className="h-8 text-xs bg-white">
+                          <SelectValue placeholder="Subcontractor (optional)" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none">— No subcontractor —</SelectItem>
+                          {contractors.map(con => (
+                            <SelectItem key={con.name} value={con.name}>{con.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       {contractorEmail && <div className="text-[10px] text-muted-foreground/70 mt-1">→ {contractorEmail}</div>}
                     </div>
                     {!sent && contractorName && (
