@@ -17,6 +17,7 @@ const SCHEDULING_FIELDS = new Set([
   'contractor_acceptance_verified', 'contractor_acceptance_verified_at', 'contractor_acceptance_verified_by',
   'project_manager_name', 'project_manager_email',
   'trade_contractors',
+  'job_installers',
 ]);
 
 export default async function (req) {

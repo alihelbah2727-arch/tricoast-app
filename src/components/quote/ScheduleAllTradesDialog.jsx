@@ -45,6 +45,9 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
   const [saving, setSaving] = useState(false);
   const [selectedTrades, setSelectedTrades] = useState(['Labour']);
   const [contractorAssignments, setContractorAssignments] = useState({});
+  // Per-trade installer picked from the chosen subcontractor's installers.
+  // Persisted to quote.job_installers at scope-send time ("attach when sending").
+  const [installerAssignments, setInstallerAssignments] = useState({});
   const [tradeDurations, setTradeDurations] = useState({});
   const [sendingScopeFor, setSendingScopeFor] = useState(null);
   const [scopesSent, setScopesSent] = useState({});
@@ -90,6 +93,14 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       setContractorAssignments({ ...(quote.trade_contractors || {}) });
     }
   }, [open, quote?.trade_contractors]);
+
+  // Seed the per-trade installer pickers from the quote's saved job_installers
+  // map so a previously-attached installer reappears when the dialog reopens.
+  useEffect(() => {
+    if (open && quote?.job_installers) {
+      setInstallerAssignments({ ...(quote.job_installers || {}) });
+    }
+  }, [open, quote?.job_installers]);
 
   // Also seed from contractors already assigned on each trade's service line
   // items (set from the Scope Documents trade cards) so the picker reflects the
@@ -175,6 +186,34 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       ...prev,
       [trade]: contractorName || null,
     }));
+    // Installers belong to the subcontractor — clearing the trade's installer
+    // when the subcontractor changes keeps the picker in sync.
+    setInstallerAssignments(prev => {
+      if (!prev[trade]) return prev;
+      const next = { ...prev };
+      delete next[trade];
+      return next;
+    });
+  };
+
+  const handleInstallerChange = (trade, installerName) => {
+    setInstallerAssignments(prev => ({
+      ...prev,
+      [trade]: installerName || null,
+    }));
+  };
+
+  // Resolve the installers available for a chosen subcontractor: prefer the
+  // `installers` array, falling back to the legacy single primary installer.
+  const getContractorInstallers = (contractorObj) => {
+    if (!contractorObj) return [];
+    const list = Array.isArray(contractorObj.installers) && contractorObj.installers.length
+      ? contractorObj.installers.filter(i => i && i.name)
+      : [];
+    if (contractorObj.installer_name && !list.some(i => i.name === contractorObj.installer_name)) {
+      list.unshift({ name: contractorObj.installer_name, trade: contractorObj.installer_trade, email: contractorObj.installer_email, phone: contractorObj.installer_phone });
+    }
+    return list;
   };
 
   const handleTradeDate = (trade, date) => {
@@ -405,6 +444,20 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
 
     setSendingScopeFor(trade);
     try {
+      // Attach the chosen installer to the job (quote.job_installers) at the
+      // moment the scope is sent, so the subcontractor's assigned installer is
+      // recorded against this trade.
+      const installerName = installerAssignments[trade] || '';
+      if (installerName) {
+        const newJobInstallers = { ...(quote?.job_installers || {}) };
+        newJobInstallers[trade] = installerName;
+        await base44.functions.invoke('updateSchedulingStep', {
+          quote_id: quote.id,
+          fields: { job_installers: newJobInstallers },
+        });
+        queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+      }
+
       await base44.functions.invoke('sendScopePDF', {
         quoteId: quote.id,
         trade,
@@ -413,7 +466,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
         versionLabel: version.label,
       });
       setScopesSent(prev => ({ ...prev, [trade]: true }));
-      toast.success(`Scope sent to ${contractorName} (${trade})`);
+      toast.success(`Scope sent to ${contractorName} (${trade})${installerName ? ` • Installer: ${installerName}` : ''}`);
     } catch (e) {
       toast.error(`Failed to send scope for ${trade}`);
     }
@@ -428,6 +481,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       setDateType('tentative');
       setSelectedTrades(['Labour']);
       setContractorAssignments({});
+      setInstallerAssignments({});
       setTradeDurations({});
       setScopesSent({});
       setScopeVersions({});
@@ -584,6 +638,43 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                         ))}
                       </select>
                       {contractorEmail && <div className="text-[10px] text-muted-foreground/70 mt-1">→ {contractorEmail}</div>}
+                      {contractorObj && (() => {
+                        const installers = getContractorInstallers(contractorObj);
+                        const selectedInstaller = installerAssignments[trade] || '';
+                        const installerObj = installers.find(i => i.name === selectedInstaller);
+                        if (installers.length === 0) {
+                          return (
+                            <div className="mt-2">
+                              <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide mb-1">Installer</p>
+                              <p className="text-[11px] text-muted-foreground/70 italic">No installers on file for {contractorObj.name}.</p>
+                            </div>
+                          );
+                        }
+                        return (
+                          <div className="mt-2">
+                            <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide mb-1">Installer</p>
+                            <select
+                              value={selectedInstaller || 'none'}
+                              onChange={(e) => handleInstallerChange(trade, e.target.value === 'none' ? null : e.target.value)}
+                              className="h-8 w-full text-xs border border-input rounded-md bg-white px-2 text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+                            >
+                              <option value="none">— No installer —</option>
+                              {installers.map(inst => (
+                                <option key={inst.name} value={inst.name}>
+                                  {inst.name}{inst.trade ? ` (${inst.trade})` : ''}
+                                </option>
+                              ))}
+                            </select>
+                            {installerObj && (installerObj.email || installerObj.phone) && (
+                              <div className="text-[10px] text-muted-foreground/70 mt-1">
+                                {installerObj.email && <span>{installerObj.email}</span>}
+                                {installerObj.email && installerObj.phone && <span> · </span>}
+                                {installerObj.phone && <span>{installerObj.phone}</span>}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </div>
                     {!sent && contractorName && (
                       <div className="px-3 py-2 bg-muted/20 space-y-2">
