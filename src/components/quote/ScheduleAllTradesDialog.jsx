@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Combobox } from '@/components/ui/combobox';
 import { CalendarDays, Loader2, Bell, Package, UserCheck, Trash2, Send, CheckCircle, CalendarPlus } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import ScheduleTemplateGenerator from '@/components/scheduling/ScheduleTemplateGenerator';
@@ -91,6 +92,26 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
     }
   }, [open, quote?.trade_contractors]);
 
+  // Also seed from contractors already assigned on each trade's service line
+  // items (set from the Scope Documents trade cards) so the picker reflects the
+  // real assignment even when trade_contractors was never persisted.
+  useEffect(() => {
+    if (!open || !serviceLineItems.length) return;
+    setContractorAssignments(prev => {
+      const next = { ...prev };
+      TRADES.forEach(trade => {
+        if (next[trade]) return;
+        const match = serviceLineItems.find(s => {
+          const cat = s.service_type || s.category || '';
+          const belongs = cat === trade || (trade === 'Labour' && !['Plumbing', 'Electrical', 'HVAC'].includes(cat));
+          return belongs && s.assigned_contractor_name;
+        });
+        if (match?.assigned_contractor_name) next[trade] = match.assigned_contractor_name;
+      });
+      return next;
+    });
+  }, [open, serviceLineItems]);
+
   // Re-hydrate the previously-booked schedule (trades, dates, times, durations,
   // date type) from the quote's saved trade_start_dates so reopening the dialog
   // keeps the data the user already booked instead of resetting it.
@@ -124,18 +145,10 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
     setDateType(firstType);
   }, [open, quote?.trade_start_dates]);
 
-  // Resolve the contractor for a trade: prefer an explicit assignment made in
-  // this dialog, otherwise fall back to the contractor already assigned on the
-  // trade's service line items (set from the Scope Documents trade cards).
-  const getTradeContractor = (trade) => {
-    if (contractorAssignments[trade]) return contractorAssignments[trade];
-    const match = serviceLineItems.find(s => {
-      const cat = s.service_type || s.category || '';
-      const belongs = cat === trade || (trade === 'Labour' && !['Plumbing', 'Electrical', 'HVAC'].includes(cat));
-      return belongs && s.assigned_contractor_name;
-    });
-    return match?.assigned_contractor_name || '';
-  };
+  // Resolve the contractor for a trade from the dialog's local assignments
+  // (seeded on open from the quote's trade_contractors + each trade's service
+  // line items, and editable via the per-trade subcontractor picker below).
+  const getTradeContractor = (trade) => contractorAssignments[trade] || '';
 
   // When applyAllDate changes, push it to all currently selected trades
   const handleApplyAllDate = (date) => {
@@ -547,24 +560,33 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                 const selectedVersion = scopeVersions[trade] || SCOPE_VERSIONS[0];
                 return (
                   <div key={trade} className="rounded-lg border border-slate-200 bg-slate-50/50 overflow-hidden">
-                    <div className="flex items-center justify-between px-3 py-2 border-b border-border/50">
-                      <div className="min-w-0">
-                        <span className={`text-xs font-semibold px-2 py-0.5 rounded ${c.bg} ${c.text}`}>{trade}</span>
-                        {contractorName
-                          ? <span className="ml-2 text-xs text-muted-foreground">{contractorName}</span>
-                          : <span className="ml-2 text-xs text-amber-600">No contractor assigned</span>}
-                        {contractorEmail && <div className="text-[10px] text-muted-foreground/70 mt-0.5">{contractorEmail}</div>}
-                      </div>
+                    <div className="flex items-center justify-between px-3 py-2 border-b border-border/50 gap-2">
+                      <span className={`text-xs font-semibold px-2 py-0.5 rounded ${c.bg} ${c.text} shrink-0`}>{trade}</span>
                       {sent ? (
-                        <span className="flex items-center gap-1 text-xs text-teal-600 font-medium shrink-0 ml-2">
+                        <span className="flex items-center gap-1 text-xs text-teal-600 font-medium shrink-0">
                           <CheckCircle className="w-3.5 h-3.5" /> Sent
                         </span>
-                      ) : contractorName ? (
-                        <Button size="sm" variant="outline" className="h-7 text-xs gap-1 shrink-0 ml-2" disabled={sendingScopeFor === trade} onClick={() => handleSendScope(trade)}>
+                      ) : (
+                        <Button size="sm" variant="outline" className="h-7 text-xs gap-1 shrink-0" disabled={!contractorName || sendingScopeFor === trade} onClick={() => handleSendScope(trade)}>
                           {sendingScopeFor === trade ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
                           Send Scope
                         </Button>
-                      ) : null}
+                      )}
+                    </div>
+                    <div className="px-3 py-2 border-b border-border/50">
+                      <Combobox
+                        value={contractorName || 'none'}
+                        onValueChange={(val) => handleContractorChange(trade, val === 'none' ? null : val)}
+                        placeholder="Subcontractor (optional)"
+                        searchPlaceholder="Search subcontractors..."
+                        emptyText="No subcontractors found."
+                        options={[
+                          { value: 'none', label: '— No subcontractor —' },
+                          ...contractors.map(con => ({ value: con.name, label: con.name })),
+                        ]}
+                        className="h-8 text-xs"
+                      />
+                      {contractorEmail && <div className="text-[10px] text-muted-foreground/70 mt-1">→ {contractorEmail}</div>}
                     </div>
                     {!sent && contractorName && (
                       <div className="px-3 py-2 bg-muted/20 space-y-2">
