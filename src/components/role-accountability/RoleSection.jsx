@@ -20,7 +20,7 @@ const HEALTH_STYLES = {
  * Each metric carries a tone (good / warn / bad / neutral) so management can
  * scan for roles falling behind at a glance.
  */
-export default function RoleSection({ title, icon: Icon, accent, userCount, health, healthLabel, metrics, children }) {
+export default function RoleSection({ title, icon: Icon, accent, userCount, health, healthLabel, metrics, onDrilldown, children }) {
   return (
     <Card className="overflow-hidden">
       <div className={`px-5 py-4 flex items-center justify-between gap-3 ${accent || 'bg-muted/40'}`}>
@@ -45,15 +45,22 @@ export default function RoleSection({ title, icon: Icon, accent, userCount, heal
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
           {metrics.map((m) => {
             const tone = TONE_STYLES[m.tone] || TONE_STYLES.neutral;
+            const hasDrilldown = m.drilldown && m.drilldown.length > 0 && onDrilldown;
+            const Tag = hasDrilldown ? 'button' : 'div';
             return (
-              <div key={m.key} className={`rounded-lg border p-3.5 ${tone.card}`}>
+              <Tag
+                key={m.key}
+                type={hasDrilldown ? 'button' : undefined}
+                onClick={hasDrilldown ? () => onDrilldown(m.label, m.type, m.drilldown) : undefined}
+                className={`rounded-lg border p-3.5 text-left transition-all ${tone.card} ${hasDrilldown ? 'cursor-pointer hover:ring-2 hover:ring-foreground/10 hover:shadow-sm' : ''}`}
+              >
                 <div className="flex items-center gap-1.5">
                   <span className={`w-1.5 h-1.5 rounded-full ${tone.dot}`} />
                   <p className="text-xs text-muted-foreground font-medium leading-tight">{m.label}</p>
                 </div>
                 <p className={`text-2xl font-bold mt-1.5 tabular-nums ${tone.value}`}>{m.value}</p>
                 {m.sub && <p className="text-[11px] text-muted-foreground mt-1 leading-tight">{m.sub}</p>}
-              </div>
+              </Tag>
             );
           })}
         </div>

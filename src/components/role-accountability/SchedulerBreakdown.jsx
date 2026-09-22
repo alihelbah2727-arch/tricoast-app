@@ -25,7 +25,7 @@ const CHIP = {
   neutral: 'border-slate-200 bg-white text-foreground',
 };
 
-export default function SchedulerBreakdown({ soldQuotes, nameByEmail }) {
+export default function SchedulerBreakdown({ soldQuotes, nameByEmail, onDrilldown }) {
   const resolveName = (email) => {
     if (!email) return '';
     return nameByEmail[email.toLowerCase()] || email;
@@ -56,27 +56,27 @@ export default function SchedulerBreakdown({ soldQuotes, nameByEmail }) {
         {groups.map(g => {
           const jobs = g.jobs;
           const total = jobs.length;
-          const tentativeDone = jobs.filter(q => q.called_tentative_start).length;
-          const confirmedDone = jobs.filter(q => q.called_confirmed_start).length;
-          const acceptanceDone = jobs.filter(q => q.contractor_acceptance_verified).length;
-          const unsentScopes = jobs.filter(q => {
+          const tentativePendingArr = jobs.filter(q => !q.called_tentative_start);
+          const confirmedPendingArr = jobs.filter(q => !q.called_confirmed_start);
+          const acceptancePendingArr = jobs.filter(q => !q.contractor_acceptance_verified);
+          const unsentArr = jobs.filter(q => {
             const assigned = Object.keys(q.trade_contractors || {}).length;
             const sent = (q.scope_sent_trades || []).length;
             return assigned > 0 && sent < assigned;
-          }).length;
-          const scopeChanges = jobs.filter(q => q.scope_change_for_scheduling).length;
+          });
+          const scopeChangesArr = jobs.filter(q => q.scope_change_for_scheduling);
           const isBacklog = g.name.startsWith('Unassigned');
           const metrics = isBacklog
             ? [
-                { key: 'total', label: 'Jobs Not Called', value: total, tone: total > 0 ? 'bad' : 'good' },
+                { key: 'total', label: 'Jobs Not Called', value: total, tone: total > 0 ? 'bad' : 'good', recs: jobs },
               ]
             : [
-                { key: 'total', label: 'Jobs Owned', value: total, tone: 'neutral' },
-                { key: 'tentative', label: 'Tentative Pending', value: total - tentativeDone, tone: (total - tentativeDone) > 0 ? 'warn' : 'good' },
-                { key: 'confirmed', label: 'Confirmed Pending', value: total - confirmedDone, tone: (total - confirmedDone) > 0 ? 'warn' : 'good' },
-                { key: 'acceptance', label: 'Acceptance Pending', value: total - acceptanceDone, tone: (total - acceptanceDone) > 0 ? 'warn' : 'good' },
-                { key: 'unsent', label: 'Unsent Scopes', value: unsentScopes, tone: unsentScopes > 0 ? 'bad' : 'good' },
-                { key: 'scopeChanges', label: 'Scope Change Flags', value: scopeChanges, tone: scopeChanges > 0 ? 'warn' : 'good' },
+                { key: 'total', label: 'Jobs Owned', value: total, tone: 'neutral', recs: jobs },
+                { key: 'tentative', label: 'Tentative Pending', value: tentativePendingArr.length, tone: tentativePendingArr.length > 0 ? 'warn' : 'good', recs: tentativePendingArr },
+                { key: 'confirmed', label: 'Confirmed Pending', value: confirmedPendingArr.length, tone: confirmedPendingArr.length > 0 ? 'warn' : 'good', recs: confirmedPendingArr },
+                { key: 'acceptance', label: 'Acceptance Pending', value: acceptancePendingArr.length, tone: acceptancePendingArr.length > 0 ? 'warn' : 'good', recs: acceptancePendingArr },
+                { key: 'unsent', label: 'Unsent Scopes', value: unsentArr.length, tone: unsentArr.length > 0 ? 'bad' : 'good', recs: unsentArr },
+                { key: 'scopeChanges', label: 'Scope Change Flags', value: scopeChangesArr.length, tone: scopeChangesArr.length > 0 ? 'warn' : 'good', recs: scopeChangesArr },
               ];
           const { health, label } = deriveHealth(metrics);
           return (
@@ -88,12 +88,21 @@ export default function SchedulerBreakdown({ soldQuotes, nameByEmail }) {
                 )}
               </div>
               <div className="grid grid-cols-3 gap-2">
-                {metrics.map(m => (
-                  <div key={m.key} className={`rounded-md border px-2.5 py-2 ${CHIP[m.tone] || CHIP.neutral}`}>
-                    <p className="text-[10px] font-medium leading-tight opacity-80">{m.label}</p>
-                    <p className="text-lg font-bold tabular-nums leading-tight mt-0.5">{m.value}</p>
-                  </div>
-                ))}
+                {metrics.map(m => {
+                  const clickable = onDrilldown && m.recs && m.recs.length > 0;
+                  const Tag = clickable ? 'button' : 'div';
+                  return (
+                    <Tag
+                      key={m.key}
+                      type={clickable ? 'button' : undefined}
+                      onClick={clickable ? () => onDrilldown(`${g.name} — ${m.label}`, 'quote', m.recs) : undefined}
+                      className={`rounded-md border px-2.5 py-2 text-left transition-all ${CHIP[m.tone] || CHIP.neutral} ${clickable ? 'cursor-pointer hover:ring-2 hover:ring-foreground/10' : ''}`}
+                    >
+                      <p className="text-[10px] font-medium leading-tight opacity-80">{m.label}</p>
+                      <p className="text-lg font-bold tabular-nums leading-tight mt-0.5">{m.value}</p>
+                    </Tag>
+                  );
+                })}
               </div>
             </div>
           );

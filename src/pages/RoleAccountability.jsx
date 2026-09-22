@@ -1,10 +1,15 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
-import { AlertTriangle, Users, PhoneCall, Package, HardHat, DollarSign, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, Users, PhoneCall, Package, HardHat, DollarSign, ShieldCheck, Download } from 'lucide-react';
 import RoleSection from '@/components/role-accountability/RoleSection';
 import SchedulerBreakdown from '@/components/role-accountability/SchedulerBreakdown';
+import MetricDrilldown from '@/components/role-accountability/MetricDrilldown';
+import PersonBreakdown from '@/components/role-accountability/PersonBreakdown';
+import { Button } from '@/components/ui/button';
+import DateRangeFilter, { getDateBounds } from '@/components/shared/DateRangeFilter';
+import { exportToExcel } from '@/lib/exportExcel';
 
 const AUTHORIZED_ROLES = ['admin', 'sales_manager', 'data_admin', 'finance', 'contract_admin'];
 
@@ -27,6 +32,12 @@ function deriveHealth(metrics) {
 export default function RoleAccountability() {
   const { user } = useAuth();
   const isAuthorized = AUTHORIZED_ROLES.includes(user?.role);
+  const [drilldown, setDrilldown] = useState(null);
+  const [dateRange, setDateRange] = useState('all');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const openDrilldown = (title, type, records) => setDrilldown({ title, type, records });
+  const closeDrilldown = () => setDrilldown(null);
 
   const { data: allUsers = [], isLoading } = useQuery({
     queryKey: ['role-accountability-users'],
@@ -35,42 +46,42 @@ export default function RoleAccountability() {
     staleTime: 120000,
   });
 
-  const { data: soldQuotes = [] } = useQuery({
+  const { data: soldQuotesRaw = [] } = useQuery({
     queryKey: ['role-accountability-sold'],
     queryFn: () => base44.entities.Quote.filter({ status: { $in: SOLD_STATUSES } }, '-quote_date', 2000),
     enabled: isAuthorized,
     staleTime: 120000,
   });
 
-  const { data: activeQuotes = [] } = useQuery({
+  const { data: activeQuotesRaw = [] } = useQuery({
     queryKey: ['role-accountability-active'],
     queryFn: () => base44.entities.Quote.filter({ status: { $in: ACTIVE_QUOTE_STATUSES } }, '-quote_date', 1000),
     enabled: isAuthorized,
     staleTime: 120000,
   });
 
-  const { data: materialOrders = [] } = useQuery({
+  const { data: materialOrdersRaw = [] } = useQuery({
     queryKey: ['role-accountability-pos'],
     queryFn: () => base44.entities.MaterialOrder.list('-created_date', 2000),
     enabled: isAuthorized,
     staleTime: 120000,
   });
 
-  const { data: pendingMaterialRequests = [] } = useQuery({
+  const { data: pendingMaterialRequestsRaw = [] } = useQuery({
     queryKey: ['role-accountability-material-requests'],
     queryFn: () => base44.entities.MaterialRequest.filter({ status: 'pending' }, '-created_date', 500),
     enabled: isAuthorized,
     staleTime: 120000,
   });
 
-  const { data: pendingCustomLines = [] } = useQuery({
+  const { data: pendingCustomLinesRaw = [] } = useQuery({
     queryKey: ['role-accountability-custom-lines'],
     queryFn: () => base44.entities.ServiceLineItem.filter({ approval_status: 'Pending' }, '-created_date', 500),
     enabled: isAuthorized,
     staleTime: 120000,
   });
 
-  const { data: openEscalations = [] } = useQuery({
+  const { data: openEscalationsRaw = [] } = useQuery({
     queryKey: ['role-accountability-escalations'],
     queryFn: () => base44.entities.Escalation.filter({ status: { $in: ['Open', 'In Progress'] } }, '-date_raised', 500),
     enabled: isAuthorized,
@@ -84,7 +95,7 @@ export default function RoleAccountability() {
     staleTime: 120000,
   });
 
-  const { data: roughLists = [] } = useQuery({
+  const { data: roughListsRaw = [] } = useQuery({
     queryKey: ['role-accountability-rough-lists'],
     queryFn: () => base44.entities.RoughMaterialList.list('-created_date', 1000),
     enabled: isAuthorized,
@@ -110,117 +121,262 @@ export default function RoleAccountability() {
     return map;
   }, [quoteReports]);
 
+  const idToEmail = useMemo(() => {
+    const map = {};
+    allUsers.forEach(u => { if (u.id) map[u.id] = u.email; });
+    return map;
+  }, [allUsers]);
+
+  const bounds = useMemo(
+    () => getDateBounds(dateRange, startDate, endDate),
+    [dateRange, startDate, endDate]
+  );
+  const inRange = useCallback((dateStr) => {
+    if (!dateStr) return false;
+    const d = new Date(typeof dateStr === 'string' && dateStr.includes('T') ? dateStr : dateStr + 'T00:00:00');
+    if (isNaN(d.getTime())) return false;
+    return d >= bounds.start && d <= bounds.end;
+  }, [bounds]);
+
+  // Period-scoped record sets. Default range ("all") keeps every record, so the
+  // initial view matches the prior all-time behavior; picking a preset narrows it.
+  const soldQuotes = useMemo(() => soldQuotesRaw.filter(q => inRange(q.sold_date || q.updated_date)), [soldQuotesRaw, inRange]);
+  const activeQuotes = useMemo(() => activeQuotesRaw.filter(q => inRange(q.quote_date || q.created_date)), [activeQuotesRaw, inRange]);
+  const materialOrders = useMemo(() => materialOrdersRaw.filter(po => inRange(po.order_date || po.created_date)), [materialOrdersRaw, inRange]);
+  const pendingMaterialRequests = useMemo(() => pendingMaterialRequestsRaw.filter(mr => inRange(mr.created_date)), [pendingMaterialRequestsRaw, inRange]);
+  const pendingCustomLines = useMemo(() => pendingCustomLinesRaw.filter(c => inRange(c.created_date)), [pendingCustomLinesRaw, inRange]);
+  const openEscalations = useMemo(() => openEscalationsRaw.filter(e => inRange(e.date_raised || e.created_date)), [openEscalationsRaw, inRange]);
+  const roughLists = useMemo(() => roughListsRaw.filter(l => inRange(l.created_date)), [roughListsRaw, inRange]);
+
+  const quoteById = useMemo(() => {
+    const map = {};
+    [...soldQuotes, ...activeQuotes].forEach(q => { if (q.id) map[q.id] = q; });
+    return map;
+  }, [soldQuotes, activeQuotes]);
+
   const today = new Date().toISOString().slice(0, 10);
 
   // --- Sales Rep metrics ---
   const salesMetrics = useMemo(() => {
-    const assignedActive = activeQuotes.filter(q => q.sales_rep_email).length;
-    const sold = soldQuotes.length;
-    const pendingApprovals = activeQuotes.filter(q => q.approval_status === 'pending_approval').length;
-    const staleSent = activeQuotes.filter(q => {
+    const assignedActiveArr = activeQuotes.filter(q => q.sales_rep_email);
+    const pendingApprovalsArr = activeQuotes.filter(q => q.approval_status === 'pending_approval');
+    const staleSentArr = activeQuotes.filter(q => {
       if (q.status !== 'Sent') return false;
       const d = daysAgo(q.quote_date);
       return d !== null && d > 30;
-    }).length;
+    });
     const metrics = [
-      { key: 'sold', label: 'Jobs Sold', value: sold, tone: 'good' },
-      { key: 'active', label: 'Active Quotes', value: assignedActive, tone: 'neutral', sub: 'New / Pending / Sent' },
-      { key: 'approvals', label: 'Awaiting Approval', value: pendingApprovals, tone: pendingApprovals > 0 ? 'warn' : 'neutral' },
-      { key: 'stale', label: 'Stale Sent (>30d)', value: staleSent, tone: staleSent > 0 ? 'bad' : 'neutral' },
+      { key: 'sold', label: 'Jobs Sold', value: soldQuotes.length, tone: 'good', type: 'quote', drilldown: soldQuotes },
+      { key: 'active', label: 'Active Quotes', value: assignedActiveArr.length, tone: 'neutral', sub: 'New / Pending / Sent', type: 'quote', drilldown: assignedActiveArr },
+      { key: 'approvals', label: 'Awaiting Approval', value: pendingApprovalsArr.length, tone: pendingApprovalsArr.length > 0 ? 'warn' : 'neutral', type: 'quote', drilldown: pendingApprovalsArr },
+      { key: 'stale', label: 'Stale Sent (>30d)', value: staleSentArr.length, tone: staleSentArr.length > 0 ? 'bad' : 'neutral', type: 'quote', drilldown: staleSentArr },
     ];
     return { metrics, ...deriveHealth(metrics) };
   }, [activeQuotes, soldQuotes]);
 
   // --- Scheduling metrics ---
   const schedulingMetrics = useMemo(() => {
-    const notCalled = soldQuotes.filter(q => !q.called_customer).length;
-    const noTentative = soldQuotes.filter(q => !q.called_tentative_start).length;
-    const noConfirmed = soldQuotes.filter(q => !q.called_confirmed_start).length;
-    const needAcceptance = soldQuotes.filter(q => {
+    const notCalledArr = soldQuotes.filter(q => !q.called_customer);
+    const noTentativeArr = soldQuotes.filter(q => !q.called_tentative_start);
+    const noConfirmedArr = soldQuotes.filter(q => !q.called_confirmed_start);
+    const needAcceptanceArr = soldQuotes.filter(q => {
       if (!q.job_start_date) return false;
       const days = daysAgo(q.job_start_date);
       return !q.contractor_acceptance_verified && days !== null && days <= 14 && days > -60;
-    }).length;
-    const scopeChanges = soldQuotes.filter(q => q.scope_change_for_scheduling).length;
-    const unsentScopes = soldQuotes.filter(q => {
+    });
+    const scopeChangesArr = soldQuotes.filter(q => q.scope_change_for_scheduling);
+    const unsentScopesArr = soldQuotes.filter(q => {
       const assigned = Object.keys(q.trade_contractors || {}).length;
       const sent = (q.scope_sent_trades || []).length;
       return assigned > 0 && sent < assigned;
-    }).length;
+    });
     const metrics = [
-      { key: 'notCalled', label: 'Customers Not Called', value: notCalled, tone: notCalled > 0 ? 'bad' : 'good' },
-      { key: 'noTentative', label: 'No Tentative Start', value: noTentative, tone: noTentative > 0 ? 'warn' : 'good' },
-      { key: 'noConfirmed', label: 'No Confirmed Start', value: noConfirmed, tone: noConfirmed > 0 ? 'warn' : 'good' },
-      { key: 'acceptance', label: 'Acceptance Unverified', value: needAcceptance, tone: needAcceptance > 0 ? 'bad' : 'good', sub: 'Within 2 weeks of start' },
-      { key: 'scopeChanges', label: 'Scope Change Flags', value: scopeChanges, tone: scopeChanges > 0 ? 'warn' : 'good' },
-      { key: 'unsentScopes', label: 'Unsent Trade Scopes', value: unsentScopes, tone: unsentScopes > 0 ? 'bad' : 'good' },
+      { key: 'notCalled', label: 'Customers Not Called', value: notCalledArr.length, tone: notCalledArr.length > 0 ? 'bad' : 'good', type: 'quote', drilldown: notCalledArr },
+      { key: 'noTentative', label: 'No Tentative Start', value: noTentativeArr.length, tone: noTentativeArr.length > 0 ? 'warn' : 'good', type: 'quote', drilldown: noTentativeArr },
+      { key: 'noConfirmed', label: 'No Confirmed Start', value: noConfirmedArr.length, tone: noConfirmedArr.length > 0 ? 'warn' : 'good', type: 'quote', drilldown: noConfirmedArr },
+      { key: 'acceptance', label: 'Acceptance Unverified', value: needAcceptanceArr.length, tone: needAcceptanceArr.length > 0 ? 'bad' : 'good', sub: 'Within 2 weeks of start', type: 'quote', drilldown: needAcceptanceArr },
+      { key: 'scopeChanges', label: 'Scope Change Flags', value: scopeChangesArr.length, tone: scopeChangesArr.length > 0 ? 'warn' : 'good', type: 'quote', drilldown: scopeChangesArr },
+      { key: 'unsentScopes', label: 'Unsent Trade Scopes', value: unsentScopesArr.length, tone: unsentScopesArr.length > 0 ? 'bad' : 'good', type: 'quote', drilldown: unsentScopesArr },
     ];
     return { metrics, ...deriveHealth(metrics) };
   }, [soldQuotes]);
 
   // --- Purchasing metrics ---
   const purchasingMetrics = useMemo(() => {
-    const pending = materialOrders.filter(po => po.po_status === 'Pending').length;
-    const awaitingApproval = materialOrders.filter(po => po.approval_status === 'pending_approval').length;
-    const overdue = materialOrders.filter(po => po.delivery_date && po.po_status !== 'Received' && po.delivery_date < today).length;
-    const mrPending = pendingMaterialRequests.length;
-    const creditClaims = materialOrders.filter(po => po.credit_claim_status && ['Pending', 'In Review'].includes(po.credit_claim_status)).length;
+    const pendingArr = materialOrders.filter(po => po.po_status === 'Pending');
+    const approvalArr = materialOrders.filter(po => po.approval_status === 'pending_approval');
+    const overdueArr = materialOrders.filter(po => po.delivery_date && po.po_status !== 'Received' && po.delivery_date < today);
+    const creditArr = materialOrders.filter(po => po.credit_claim_status && ['Pending', 'In Review'].includes(po.credit_claim_status));
     const metrics = [
-      { key: 'pending', label: 'POs Pending', value: pending, tone: pending > 0 ? 'warn' : 'good' },
-      { key: 'approval', label: 'Awaiting Approval', value: awaitingApproval, tone: awaitingApproval > 0 ? 'bad' : 'good' },
-      { key: 'overdue', label: 'Overdue Deliveries', value: overdue, tone: overdue > 0 ? 'bad' : 'good' },
-      { key: 'mr', label: 'Material Requests Open', value: mrPending, tone: mrPending > 0 ? 'warn' : 'good' },
-      { key: 'credit', label: 'Credit Claims Open', value: creditClaims, tone: creditClaims > 0 ? 'warn' : 'good' },
+      { key: 'pending', label: 'POs Pending', value: pendingArr.length, tone: pendingArr.length > 0 ? 'warn' : 'good', type: 'po', drilldown: pendingArr },
+      { key: 'approval', label: 'Awaiting Approval', value: approvalArr.length, tone: approvalArr.length > 0 ? 'bad' : 'good', type: 'po', drilldown: approvalArr },
+      { key: 'overdue', label: 'Overdue Deliveries', value: overdueArr.length, tone: overdueArr.length > 0 ? 'bad' : 'good', type: 'po', drilldown: overdueArr },
+      { key: 'mr', label: 'Material Requests Open', value: pendingMaterialRequests.length, tone: pendingMaterialRequests.length > 0 ? 'warn' : 'good', type: 'materialRequest', drilldown: pendingMaterialRequests },
+      { key: 'credit', label: 'Credit Claims Open', value: creditArr.length, tone: creditArr.length > 0 ? 'warn' : 'good', type: 'po', drilldown: creditArr },
     ];
     return { metrics, ...deriveHealth(metrics) };
   }, [materialOrders, pendingMaterialRequests, today]);
 
   // --- Project Manager metrics ---
   const pmMetrics = useMemo(() => {
-    const jobsAssigned = soldQuotes.filter(q => q.project_manager_email).length;
-    const noStart = soldQuotes.filter(q => !q.job_start_date).length;
-    const roughPending = roughLists.filter(l => l.status && l.status !== 'approved').length;
+    const assignedArr = soldQuotes.filter(q => q.project_manager_email);
+    const noStartArr = soldQuotes.filter(q => !q.job_start_date);
+    const roughPendingArr = roughLists.filter(l => l.status && l.status !== 'approved');
     const metrics = [
-      { key: 'assigned', label: 'Jobs Assigned', value: jobsAssigned, tone: 'good' },
-      { key: 'noStart', label: 'No Start Date', value: noStart, tone: noStart > 0 ? 'warn' : 'good' },
-      { key: 'mrSubmitted', label: 'Material Requests Open', value: pendingMaterialRequests.length, tone: pendingMaterialRequests.length > 0 ? 'warn' : 'good' },
-      { key: 'rough', label: 'Rough Lists Unapproved', value: roughPending, tone: roughPending > 0 ? 'warn' : 'good' },
+      { key: 'assigned', label: 'Jobs Assigned', value: assignedArr.length, tone: 'good', type: 'quote', drilldown: assignedArr },
+      { key: 'noStart', label: 'No Start Date', value: noStartArr.length, tone: noStartArr.length > 0 ? 'warn' : 'good', type: 'quote', drilldown: noStartArr },
+      { key: 'mrSubmitted', label: 'Material Requests Open', value: pendingMaterialRequests.length, tone: pendingMaterialRequests.length > 0 ? 'warn' : 'good', type: 'materialRequest', drilldown: pendingMaterialRequests },
+      { key: 'rough', label: 'Rough Lists Unapproved', value: roughPendingArr.length, tone: roughPendingArr.length > 0 ? 'warn' : 'good', type: 'roughList', drilldown: roughPendingArr },
     ];
     return { metrics, ...deriveHealth(metrics) };
   }, [soldQuotes, roughLists, pendingMaterialRequests]);
 
   // --- Finance metrics ---
   const financeMetrics = useMemo(() => {
-    let paymentsPending = 0;
-    Object.values(reportMap).forEach(r => {
-      if ((r.payment_1_amount || 0) > 0 && !r.payment_1_verified) paymentsPending += 1;
-      else if ((r.payment_2_amount || 0) > 0 && !r.payment_2_verified) paymentsPending += 1;
-      else if ((r.payment_3_amount || 0) > 0 && !r.payment_3_verified) paymentsPending += 1;
+    const pendingPaymentsReports = Object.values(reportMap).filter(r => {
+      if ((r.payment_1_amount || 0) > 0 && !r.payment_1_verified) return true;
+      if ((r.payment_2_amount || 0) > 0 && !r.payment_2_verified) return true;
+      if ((r.payment_3_amount || 0) > 0 && !r.payment_3_verified) return true;
+      return false;
     });
-    const commissionsUnpaid = soldQuotes.filter(q => !q.consultant_paid).length;
-    const poApprovals = materialOrders.filter(po => po.approval_status === 'pending_approval').length;
-    const creditToResolve = materialOrders.filter(po => po.credit_claim_status && ['Pending', 'In Review'].includes(po.credit_claim_status)).length;
+    const commissionsArr = soldQuotes.filter(q => !q.consultant_paid);
+    const poApprovalsArr = materialOrders.filter(po => po.approval_status === 'pending_approval');
+    const creditArr = materialOrders.filter(po => po.credit_claim_status && ['Pending', 'In Review'].includes(po.credit_claim_status));
     const metrics = [
-      { key: 'payments', label: 'Payments Unverified', value: paymentsPending, tone: paymentsPending > 0 ? 'bad' : 'good' },
-      { key: 'commissions', label: 'Commissions Unpaid', value: commissionsUnpaid, tone: commissionsUnpaid > 0 ? 'warn' : 'good' },
-      { key: 'poApproval', label: 'PO Approvals Pending', value: poApprovals, tone: poApprovals > 0 ? 'warn' : 'good' },
-      { key: 'credit', label: 'Credit Claims to Resolve', value: creditToResolve, tone: creditToResolve > 0 ? 'warn' : 'good' },
+      { key: 'payments', label: 'Payments Unverified', value: pendingPaymentsReports.length, tone: pendingPaymentsReports.length > 0 ? 'bad' : 'good', type: 'paymentReport', drilldown: pendingPaymentsReports },
+      { key: 'commissions', label: 'Commissions Unpaid', value: commissionsArr.length, tone: commissionsArr.length > 0 ? 'warn' : 'good', type: 'quote', drilldown: commissionsArr },
+      { key: 'poApproval', label: 'PO Approvals Pending', value: poApprovalsArr.length, tone: poApprovalsArr.length > 0 ? 'warn' : 'good', type: 'po', drilldown: poApprovalsArr },
+      { key: 'credit', label: 'Credit Claims to Resolve', value: creditArr.length, tone: creditArr.length > 0 ? 'warn' : 'good', type: 'po', drilldown: creditArr },
     ];
     return { metrics, ...deriveHealth(metrics) };
   }, [reportMap, soldQuotes, materialOrders]);
 
   // --- Admin / Sales Manager metrics ---
   const adminMetrics = useMemo(() => {
-    const customPending = pendingCustomLines.length;
-    const quoteApprovals = activeQuotes.filter(q => q.approval_status === 'pending_approval').length;
-    const escalations = openEscalations.length;
+    const quoteApprovalsArr = activeQuotes.filter(q => q.approval_status === 'pending_approval');
     const metrics = [
-      { key: 'custom', label: 'Custom Line Approvals', value: customPending, tone: customPending > 0 ? 'bad' : 'good' },
-      { key: 'quoteApproval', label: 'Quote Approvals Pending', value: quoteApprovals, tone: quoteApprovals > 0 ? 'warn' : 'good' },
-      { key: 'escalations', label: 'Open Escalations', value: escalations, tone: escalations > 0 ? 'warn' : 'good' },
+      { key: 'custom', label: 'Custom Line Approvals', value: pendingCustomLines.length, tone: pendingCustomLines.length > 0 ? 'bad' : 'good', type: 'customLine', drilldown: pendingCustomLines },
+      { key: 'quoteApproval', label: 'Quote Approvals Pending', value: quoteApprovalsArr.length, tone: quoteApprovalsArr.length > 0 ? 'warn' : 'good', type: 'quote', drilldown: quoteApprovalsArr },
+      { key: 'escalations', label: 'Open Escalations', value: openEscalations.length, tone: openEscalations.length > 0 ? 'warn' : 'good', type: 'escalation', drilldown: openEscalations },
     ];
     return { metrics, ...deriveHealth(metrics) };
   }, [pendingCustomLines, activeQuotes, openEscalations]);
+
+  // --- Per-person breakdowns (Sales, Purchasing, PM) + scheduling export rows ---
+  const salesPersonRows = useMemo(() => {
+    const groups = {};
+    const backlogSold = [], backlogActive = [];
+    const ensure = (email) => {
+      const key = (email || '').toLowerCase();
+      if (!key) return null;
+      if (!groups[key]) groups[key] = { name: nameByEmail[key] || email, sold: [], active: [] };
+      return groups[key];
+    };
+    soldQuotes.forEach(q => { const g = ensure(q.sales_rep_email); if (g) g.sold.push(q); else backlogSold.push(q); });
+    activeQuotes.forEach(q => { const g = ensure(q.sales_rep_email); if (g) g.active.push(q); else backlogActive.push(q); });
+    const owners = Object.values(groups).map(g => {
+      const approvals = g.active.filter(q => q.approval_status === 'pending_approval');
+      const stale = g.active.filter(q => q.status === 'Sent' && daysAgo(q.quote_date) > 30);
+      return { name: g.name, isBacklog: false, metrics: [
+        { key: 'sold', label: 'Jobs Sold', value: g.sold.length, tone: 'good', type: 'quote', recs: g.sold },
+        { key: 'active', label: 'Active Quotes', value: g.active.length, tone: 'neutral', type: 'quote', recs: g.active },
+        { key: 'approvals', label: 'Awaiting Approval', value: approvals.length, tone: approvals.length > 0 ? 'warn' : 'good', type: 'quote', recs: approvals },
+        { key: 'stale', label: 'Stale Sent', value: stale.length, tone: stale.length > 0 ? 'bad' : 'good', type: 'quote', recs: stale },
+      ] };
+    }).sort((a, b) => b.metrics[0].value - a.metrics[0].value);
+    if (backlogSold.length || backlogActive.length) {
+      owners.push({ name: 'Unassigned (no rep)', isBacklog: true, metrics: [
+        { key: 'sold', label: 'Unassigned Sold', value: backlogSold.length, tone: backlogSold.length > 0 ? 'bad' : 'neutral', type: 'quote', recs: backlogSold },
+        { key: 'active', label: 'Unassigned Active', value: backlogActive.length, tone: backlogActive.length > 0 ? 'warn' : 'neutral', type: 'quote', recs: backlogActive },
+      ] });
+    }
+    return owners;
+  }, [soldQuotes, activeQuotes, nameByEmail]);
+
+  const purchasingPersonRows = useMemo(() => {
+    const groups = {};
+    const backlog = [];
+    materialOrders.forEach(po => {
+      const email = idToEmail[po.created_by_id];
+      if (!email) { backlog.push(po); return; }
+      const key = email.toLowerCase();
+      if (!groups[key]) groups[key] = { name: nameByEmail[key] || email, pos: [] };
+      groups[key].pos.push(po);
+    });
+    const owners = Object.values(groups).map(g => {
+      const pos = g.pos;
+      const pending = pos.filter(po => po.po_status === 'Pending');
+      const approval = pos.filter(po => po.approval_status === 'pending_approval');
+      const overdue = pos.filter(po => po.delivery_date && po.po_status !== 'Received' && po.delivery_date < today);
+      const credit = pos.filter(po => po.credit_claim_status && ['Pending', 'In Review'].includes(po.credit_claim_status));
+      return { name: g.name, isBacklog: false, metrics: [
+        { key: 'created', label: 'POs Created', value: pos.length, tone: 'neutral', type: 'po', recs: pos },
+        { key: 'pending', label: 'POs Pending', value: pending.length, tone: pending.length > 0 ? 'warn' : 'good', type: 'po', recs: pending },
+        { key: 'approval', label: 'Awaiting Approval', value: approval.length, tone: approval.length > 0 ? 'bad' : 'good', type: 'po', recs: approval },
+        { key: 'overdue', label: 'Overdue', value: overdue.length, tone: overdue.length > 0 ? 'bad' : 'good', type: 'po', recs: overdue },
+        { key: 'credit', label: 'Credit Claims', value: credit.length, tone: credit.length > 0 ? 'warn' : 'good', type: 'po', recs: credit },
+      ] };
+    }).sort((a, b) => b.metrics[0].value - a.metrics[0].value);
+    if (backlog.length) {
+      owners.push({ name: 'Unassigned (no creator)', isBacklog: true, metrics: [
+        { key: 'created', label: 'Unassigned POs', value: backlog.length, tone: backlog.length > 0 ? 'warn' : 'neutral', type: 'po', recs: backlog },
+      ] });
+    }
+    return owners;
+  }, [materialOrders, idToEmail, nameByEmail, today]);
+
+  const pmPersonRows = useMemo(() => {
+    const groups = {};
+    const backlog = [];
+    const ensure = (email) => {
+      const key = (email || '').toLowerCase();
+      if (!key) return null;
+      if (!groups[key]) groups[key] = { key, name: nameByEmail[key] || email, jobs: [] };
+      return groups[key];
+    };
+    soldQuotes.forEach(q => { const g = ensure(q.project_manager_email); if (g) g.jobs.push(q); else backlog.push(q); });
+    const owners = Object.values(groups).map(g => {
+      const noStart = g.jobs.filter(q => !q.job_start_date);
+      const mrs = pendingMaterialRequests.filter(mr => (mr.requested_by_email || '').toLowerCase() === g.key);
+      return { name: g.name, isBacklog: false, metrics: [
+        { key: 'jobs', label: 'Jobs Owned', value: g.jobs.length, tone: 'neutral', type: 'quote', recs: g.jobs },
+        { key: 'noStart', label: 'No Start Date', value: noStart.length, tone: noStart.length > 0 ? 'warn' : 'good', type: 'quote', recs: noStart },
+        { key: 'mr', label: 'Material Requests', value: mrs.length, tone: mrs.length > 0 ? 'warn' : 'good', type: 'materialRequest', recs: mrs },
+      ] };
+    }).sort((a, b) => b.metrics[0].value - a.metrics[0].value);
+    if (backlog.length) {
+      owners.push({ name: 'Unassigned (no PM)', isBacklog: true, metrics: [
+        { key: 'jobs', label: 'Unassigned Jobs', value: backlog.length, tone: backlog.length > 0 ? 'warn' : 'neutral', type: 'quote', recs: backlog },
+      ] });
+    }
+    return owners;
+  }, [soldQuotes, pendingMaterialRequests, nameByEmail]);
+
+  // Scheduling per-person rows (owner = called_customer_by) — used for the
+  // Excel export's Per Person sheet; the on-screen scheduling breakdown is
+  // rendered by SchedulerBreakdown using the same soldQuotes set.
+  const schedulingExportRows = useMemo(() => {
+    const groups = {};
+    const backlog = [];
+    soldQuotes.forEach(q => {
+      const owner = (q.called_customer_by || '').toLowerCase();
+      if (!owner) { backlog.push(q); return; }
+      if (!groups[owner]) groups[owner] = { name: nameByEmail[owner] || q.called_customer_by, jobs: [] };
+      groups[owner].jobs.push(q);
+    });
+    const owners = Object.values(groups).map(g => {
+      const jobs = g.jobs;
+      return { name: g.name, metrics: [
+        { label: 'Jobs Owned', value: jobs.length },
+        { label: 'Tentative Pending', value: jobs.filter(q => !q.called_tentative_start).length },
+        { label: 'Confirmed Pending', value: jobs.filter(q => !q.called_confirmed_start).length },
+        { label: 'Acceptance Pending', value: jobs.filter(q => !q.contractor_acceptance_verified).length },
+        { label: 'Unsent Scopes', value: jobs.filter(q => { const a = Object.keys(q.trade_contractors || {}).length; const s = (q.scope_sent_trades || []).length; return a > 0 && s < a; }).length },
+      ] };
+    });
+    if (backlog.length) owners.push({ name: 'Unassigned', metrics: [{ label: 'Jobs Not Called', value: backlog.length }] });
+    return owners;
+  }, [soldQuotes, nameByEmail]);
 
   if (!isAuthorized) {
     return (
@@ -241,13 +397,34 @@ export default function RoleAccountability() {
   }
 
   const sections = [
-    { title: 'Sales Reps (Consultants)', icon: Users, accent: 'bg-blue-50', userCount: countRole('user') + countRole('sales_manager'), data: salesMetrics },
-    { title: 'Scheduling', icon: PhoneCall, accent: 'bg-amber-50', userCount: countRole('scheduling'), data: schedulingMetrics },
-    { title: 'Purchasing', icon: Package, accent: 'bg-emerald-50', userCount: countRole('po_orderer') + countRole('purchasing'), data: purchasingMetrics },
-    { title: 'Project Managers', icon: HardHat, accent: 'bg-violet-50', userCount: countRole('project_manager'), data: pmMetrics },
-    { title: 'Finance', icon: DollarSign, accent: 'bg-teal-50', userCount: countRole('finance') + countRole('contract_admin'), data: financeMetrics },
-    { title: 'Admin / Sales Manager', icon: ShieldCheck, accent: 'bg-rose-50', userCount: countRole('admin') + countRole('sales_manager'), data: adminMetrics },
+    { title: 'Sales Reps (Consultants)', icon: Users, accent: 'bg-blue-50', userCount: countRole('user') + countRole('sales_manager'), data: salesMetrics, breakdown: salesPersonRows, breakdownKind: 'person' },
+    { title: 'Scheduling', icon: PhoneCall, accent: 'bg-amber-50', userCount: countRole('scheduling'), data: schedulingMetrics, breakdownKind: 'scheduler' },
+    { title: 'Purchasing', icon: Package, accent: 'bg-emerald-50', userCount: countRole('po_orderer') + countRole('purchasing'), data: purchasingMetrics, breakdown: purchasingPersonRows, breakdownKind: 'person' },
+    { title: 'Project Managers', icon: HardHat, accent: 'bg-violet-50', userCount: countRole('project_manager'), data: pmMetrics, breakdown: pmPersonRows, breakdownKind: 'person' },
+    { title: 'Finance', icon: DollarSign, accent: 'bg-teal-50', userCount: countRole('finance') + countRole('contract_admin'), data: financeMetrics, breakdownKind: 'none' },
+    { title: 'Admin / Sales Manager', icon: ShieldCheck, accent: 'bg-rose-50', userCount: countRole('admin') + countRole('sales_manager'), data: adminMetrics, breakdownKind: 'none' },
   ];
+
+  const handleExport = () => {
+    const summaryRows = [];
+    sections.forEach(s => {
+      s.data.metrics.forEach(m => summaryRows.push([s.title, m.label, m.value, m.tone]));
+    });
+    const personRows = [];
+    const appendRole = (roleTitle, rows) => {
+      rows.forEach(r => {
+        r.metrics.forEach(m => personRows.push([roleTitle, r.name, m.label, m.value]));
+      });
+    };
+    appendRole('Sales Reps', salesPersonRows);
+    appendRole('Purchasing', purchasingPersonRows);
+    appendRole('Project Managers', pmPersonRows);
+    appendRole('Scheduling', schedulingExportRows);
+    exportToExcel('role-accountability', [
+      { name: 'Summary', headers: ['Role', 'Metric', 'Value', 'Tone'], rows: summaryRows },
+      { name: 'Per Person', headers: ['Role', 'Person', 'Metric', 'Value'], rows: personRows },
+    ]);
+  };
 
   const behindCount = sections.filter(s => s.data.health === 'behind').length;
   const attentionCount = sections.filter(s => s.data.health === 'attention').length;
@@ -264,6 +441,12 @@ export default function RoleAccountability() {
           <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-amber-500" />{attentionCount} need attention</span>
           <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-red-500" />{behindCount} behind</span>
         </div>
+        <div className="flex flex-wrap items-center gap-2 mt-4">
+          <button onClick={() => setDateRange('all')} className={`px-3 py-1 rounded-full text-xs font-medium transition-colors whitespace-nowrap ${dateRange === 'all' ? 'bg-primary text-primary-foreground' : 'bg-background border hover:bg-muted'}`}>All time</button>
+          <DateRangeFilter dateRange={dateRange} setDateRange={setDateRange} startDate={startDate} setStartDate={setStartDate} endDate={endDate} setEndDate={setEndDate} />
+          <div className="flex-1" />
+          <Button variant="outline" size="sm" onClick={handleExport} className="gap-1.5 h-8"><Download className="w-3.5 h-3.5" /> Export Excel</Button>
+        </div>
       </div>
 
       <div className="space-y-5">
@@ -277,13 +460,23 @@ export default function RoleAccountability() {
             health={s.data.health}
             healthLabel={s.data.label}
             metrics={s.data.metrics}
+            onDrilldown={openDrilldown}
           >
             {s.title === 'Scheduling' && (
-              <SchedulerBreakdown soldQuotes={soldQuotes} nameByEmail={nameByEmail} />
+              <SchedulerBreakdown soldQuotes={soldQuotes} nameByEmail={nameByEmail} onDrilldown={openDrilldown} />
+            )}
+            {s.breakdownKind === 'person' && s.breakdown && (
+              <PersonBreakdown rows={s.breakdown} onDrilldown={openDrilldown} />
             )}
           </RoleSection>
         ))}
-      </div>
-    </div>
-  );
+        </div>
+        <MetricDrilldown
+        drilldown={drilldown}
+        nameByEmail={nameByEmail}
+        quoteById={quoteById}
+        onClose={closeDrilldown}
+        />
+        </div>
+        );
 }
