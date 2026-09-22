@@ -59,8 +59,9 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
 
   const { data: contractors = [] } = useQuery({
     queryKey: ['subcontractors-schedule-dialog'],
-    queryFn: () => base44.entities.Subcontractor.filter({ is_active: true }, null, 200),
+    queryFn: () => base44.entities.Subcontractor.list(null, 500),
     enabled: open,
+    staleTime: 60000,
   });
 
   const { data: serviceLineItems = [] } = useQuery({
@@ -68,6 +69,10 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
     queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: quote.id }),
     enabled: !!quote?.id && open,
   });
+
+  // Active subcontractors only (excludes inactive + branch records). Mirrors the
+  // Scheduling > Subcontractors tab filtering so the picker shows the same list.
+  const activeContractors = contractors.filter(c => c.is_active !== false && !c.parent_subcontractor_id);
 
   // Project Managers — used by the "Assign Project Manager" field so a PM can
   // be assigned right from the Schedule Job Start panel, which marks off the
@@ -608,7 +613,8 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                 const c = TRADE_COLORS[trade] || { bg: 'bg-slate-50', text: 'text-slate-700' };
                 const sent = scopesSent[trade];
                 const contractorName = getTradeContractor(trade);
-                const contractorObj = contractors.find(con => con.name === contractorName);
+                const contractorObj = activeContractors.find(con => con.name === contractorName) ||
+                  contractors.find(con => con.name === contractorName);
                 const contractorEmail = contractorObj?.email || contractorObj?.contacts?.[0]?.email || '';
                 const selectedVersion = scopeVersions[trade] || SCOPE_VERSIONS[0];
                 return (
@@ -633,7 +639,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                         className="h-8 w-full text-xs border border-input rounded-md bg-white px-2 text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
                       >
                         <option value="none">— No subcontractor —</option>
-                        {contractors.map(con => (
+                        {activeContractors.map(con => (
                           <option key={con.name} value={con.name}>{con.name}</option>
                         ))}
                       </select>
