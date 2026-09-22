@@ -45,6 +45,7 @@ export default function SchedulingDataGrid({
   allQuotes = [],
   paymentUrgencyByQuote,
   payment1VerifiedByQuote,
+  gateContractByQuote,
   materialEtaByQuote,
   materialLineItems,
   staleQuoteIds,
@@ -268,7 +269,7 @@ export default function SchedulingDataGrid({
                 ? materialLineItems.filter(m => m.quote_id === q.id && m.source === 'Online' && m.eta).map(m => m.eta).sort().pop()
                 : null;
               const hasScheduled = q.trade_start_dates && Object.values(q.trade_start_dates).some(v => v);
-              const gate = getCriticalGates({ quote: q, p1Verified: payment1VerifiedByQuote[q.id] });
+              const gate = getCriticalGates({ quote: q, p1Verified: payment1VerifiedByQuote[q.id], contractSigned: gateContractByQuote?.[q.id] });
               const rowClass = urgency ? URGENCY_ROW_CLASS[urgency.label] || '' : isStale ? 'border-l-4 border-l-amber-300' : '';
 
               return (

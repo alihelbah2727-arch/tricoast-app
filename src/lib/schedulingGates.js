@@ -19,10 +19,14 @@ export function isContractSigned(quote) {
   return !!(quote?.customer_signature_date || quote?.customer_signature || quote?.signed_contract_url);
 }
 
-export function getCriticalGates({ quote, p1Verified }) {
+export function getCriticalGates({ quote, p1Verified, contractSigned }) {
   const missing = [];
   if (!p1Verified) missing.push('Payment 1 verified');
-  if (!isContractSigned(quote)) missing.push('Contract signed');
+  // Callers that already resolved "contract signed" with inheritance (e.g. the
+  // scheduling grid, which inherits the parent's signed contract for add-on
+  // children) pass it directly; otherwise derive it from the quote itself.
+  const cs = contractSigned !== undefined ? !!contractSigned : isContractSigned(quote);
+  if (!cs) missing.push('Contract signed');
   return {
     gatesMet: missing.length === 0,
     missing,
