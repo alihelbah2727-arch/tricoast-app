@@ -31,16 +31,16 @@ export default function JobSchedulePanel({ quote, onSaved }) {
   const quoteId = quote?.id;
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const { data: gateReport = null } = useQuery({
+  const { data: gateReports = [] } = useQuery({
     queryKey: ['job-schedule-gate-report', quoteId],
-    queryFn: async () => {
-      const reports = await base44.entities.QuoteReport.filter({ quote_id: quoteId });
-      return reports[0] || null;
-    },
+    queryFn: async () => base44.entities.QuoteReport.filter({ quote_id: quoteId }),
     enabled: !!quoteId,
     staleTime: 60000,
   });
-  const gate = getCriticalGates({ quote, p1Verified: !!gateReport?.payment_1_verified });
+  // Check ALL reports for this quote — the verified flag may live on a
+  // non-first report, so reading only reports[0] could leave the gate locked
+  // even after P1 was verified.
+  const gate = getCriticalGates({ quote, p1Verified: (gateReports || []).some(r => r.payment_1_verified) });
   const canEdit = (user?.role === 'admin' || user?.role === 'scheduling' || user?.role === 'project_manager') && gate.gatesMet;
 
   const { data: tasks = [], isLoading: tasksLoading } = useQuery({

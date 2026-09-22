@@ -184,16 +184,16 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
   }, [gatingMaterialOrder, gatingMaterialItems]);
 
   // Critical scheduling gates: Payment 1 verified + Contract signed.
-  const { data: gateReport = null } = useQuery({
+  const { data: gateReports = [] } = useQuery({
     queryKey: ['scheduling-gate-report', quote.id],
-    queryFn: async () => {
-      const reports = await base44.entities.QuoteReport.filter({ quote_id: quote.id });
-      return reports[0] || null;
-    },
+    queryFn: async () => base44.entities.QuoteReport.filter({ quote_id: quote.id }),
     enabled: !!quote.id,
     staleTime: 30000,
   });
-  const p1Verified = !!gateReport?.payment_1_verified;
+  // Check ALL reports for this quote — a quote can carry multiple QuoteReport
+  // records, and the verified flag may live on a non-first one. Reading only
+  // reports[0] left scheduling actions locked even after P1 was verified.
+  const p1Verified = (gateReports || []).some(r => r.payment_1_verified);
   const criticalGate = getCriticalGates({ quote, p1Verified });
 
   const mergedFromIds = quote.merged_from_quote_ids || [];

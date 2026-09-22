@@ -23,14 +23,14 @@ export default function GanttAddTaskDialog({ quote, nextSequence, onClose }) {
   });
   const { data: gateReport = null } = useQuery({
     queryKey: ['gantt-gate-report', quote?.id],
-    queryFn: async () => {
-      const reports = await base44.entities.QuoteReport.filter({ quote_id: quote.id });
-      return reports[0] || null;
-    },
+    queryFn: async () => base44.entities.QuoteReport.filter({ quote_id: quote.id }),
     enabled: !!quote?.id,
     staleTime: 60000,
   });
-  const gate = getCriticalGates({ quote, p1Verified: !!gateReport?.payment_1_verified });
+  // Check ALL reports for this quote — the verified flag may live on a
+  // non-first report, so reading only reports[0] could leave the gate locked
+  // even after P1 was verified.
+  const gate = getCriticalGates({ quote, p1Verified: (gateReport || []).some(r => r.payment_1_verified) });
   const contractorOptions = useMemo(() => {
     const set = new Set();
     subcontractors.forEach(s => { if (s.name) set.add(s.name); });

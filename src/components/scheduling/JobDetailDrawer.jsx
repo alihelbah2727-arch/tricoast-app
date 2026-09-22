@@ -104,17 +104,20 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
     enabled: !!quoteId,
   });
 
-  const { data: report } = useQuery({
+  const { data: allReports = [] } = useQuery({
     queryKey: ['drawer-report', quoteId],
-    queryFn: async () => {
-      const r = await base44.entities.QuoteReport.filter({ quote_id: quoteId });
-      return r[0] || null;
-    },
+    queryFn: async () => base44.entities.QuoteReport.filter({ quote_id: quoteId }),
     enabled: !!quoteId,
   });
+  // Keep the first report for payment display fields, but derive the P1 gate
+  // from ALL reports for this quote — a quote can carry multiple QuoteReport
+  // records (created by separate intake/finance flows), and the verified flag
+  // may live on a non-first one. Reading only reports[0] left actions locked
+  // even after P1 was verified.
+  const report = allReports[0] || null;
 
   // Critical scheduling gates: Payment 1 verified + Contract signed.
-  const schedulingGate = getCriticalGates({ quote, p1Verified: !!report?.payment_1_verified });
+  const schedulingGate = getCriticalGates({ quote, p1Verified: (allReports || []).some(r => r.payment_1_verified) });
 
   const { data: actionPins = [] } = useQuery({
     queryKey: ['drawer-pins', quoteId],
