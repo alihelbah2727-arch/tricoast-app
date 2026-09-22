@@ -1,32 +1,21 @@
-// Critical scheduling gates.
+// Critical scheduling gate.
 //
-// A job cannot be acted on in the Scheduling Hub until BOTH critical gates are met:
-//   1. Payment 1 is verified (QuoteReport.payment_1_verified)
-//   2. The contract is signed
+// A job cannot be acted on in the Scheduling Hub until Payment 1 is verified
+// (QuoteReport.payment_1_verified). The contract-signed requirement was removed
+// by design — scheduling now unlocks as soon as P1 is verified.
 //
-// "Contract signed" matches the definition used everywhere else in the app (e.g. the
-// Signed Contracts page): the customer signed through the portal (customer_signature_date
-// or customer_signature) OR a signed contract PDF was uploaded/frozen (signed_contract_url).
-// Checking only customer_signature_date left jobs locked when the contract was uploaded
-// rather than e-signed.
-//
-// These two conditions are enforced on two layers:
+// This is enforced on two layers:
 //   - Client-side: UI surfaces call canPerformSchedulingAction() to disable actions.
-//   - Server-side: the `updateSchedulingStep` backend function re-checks the gates
+//   - Server-side: the `updateSchedulingStep` backend function re-checks the gate
 //     and rejects out-of-order writes, so no UI path (or direct API call) can skip ahead.
 
 export function isContractSigned(quote) {
   return !!(quote?.customer_signature_date || quote?.customer_signature || quote?.signed_contract_url);
 }
 
-export function getCriticalGates({ quote, p1Verified, contractSigned }) {
+export function getCriticalGates({ quote, p1Verified }) {
   const missing = [];
   if (!p1Verified) missing.push('Payment 1 verified');
-  // Callers that already resolved "contract signed" with inheritance (e.g. the
-  // scheduling grid, which inherits the parent's signed contract for add-on
-  // children) pass it directly; otherwise derive it from the quote itself.
-  const cs = contractSigned !== undefined ? !!contractSigned : isContractSigned(quote);
-  if (!cs) missing.push('Contract signed');
   return {
     gatesMet: missing.length === 0,
     missing,

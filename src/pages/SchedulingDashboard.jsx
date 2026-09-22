@@ -625,24 +625,6 @@ export default function SchedulingDashboard() {
     return map;
     }, [quotes]);
 
-    // Boolean per-quote "contract signed for the scheduling gate" — the quote's
-    // own signature OR, for add-on children that carry no contract of their own,
-    // the parent's signed contract. Mirrors useSchedulingGate so the grid's
-    // "Locked" badge agrees with the action menus: once the parent job is under
-    // contract, its add-on children unlock too.
-    const gateContractByQuote = useMemo(() => {
-    const byId = {};
-    quotes.forEach(q => { byId[q.id] = q; });
-    const map = {};
-    quotes.forEach(q => {
-     const own = !!(q.customer_signature_date || q.customer_signature || q.signed_contract_url);
-     if (own) { map[q.id] = true; return; }
-     const parent = q.parent_quote_id ? byId[q.parent_quote_id] : null;
-     map[q.id] = !!(parent && (parent.customer_signature_date || parent.customer_signature || parent.signed_contract_url));
-    });
-    return map;
-    }, [quotes]);
-
   const { data: materialLineItems = [] } = useQuery({
     queryKey: ['scheduling-material-line-items'],
     queryFn: () => base44.entities.MaterialLineItem.list(null, 2000),
@@ -865,7 +847,6 @@ export default function SchedulingDashboard() {
                   allQuotes={quotes}
                   paymentUrgencyByQuote={paymentUrgencyByQuote}
                   payment1VerifiedByQuote={payment1VerifiedByQuote}
-                  gateContractByQuote={gateContractByQuote}
                   materialEtaByQuote={materialEtaByQuote}
                   materialLineItems={materialLineItems}
                   staleQuoteIds={staleQuoteIds}

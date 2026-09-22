@@ -1,9 +1,9 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 
 // The only Quote fields that count as "scheduling actions" and are therefore
-// gated behind the critical gates (Payment 1 verified + Contract signed).
-// Writes to these fields MUST go through this function so the gate is enforced
-// server-side — no direct Quote.update() from the client can bypass it.
+// gated behind the critical gate (Payment 1 verified). Writes to these fields
+// MUST go through this function so the gate is enforced server-side — no direct
+// Quote.update() from the client can bypass it.
 const SCHEDULING_FIELDS = new Set([
   'trade_start_dates',
   'job_start_date',
@@ -47,34 +47,16 @@ export default async function (req) {
       if (!quote) return Response.json({ error: 'Quote not found' }, { status: 404 });
       const reports = await base44.asServiceRole.entities.QuoteReport.filter({ quote_id });
       let p1Verified = (reports || []).some(r => r.payment_1_verified);
-      // "Contract signed" mirrors the rest of the app (Signed Contracts page): the
-      // customer e-signed (customer_signature_date / customer_signature) OR a signed
-      // contract PDF was uploaded/frozen (signed_contract_url). Checking only
-      // customer_signature_date left uploaded-contract jobs locked after P1 verified.
-      let contractSigned = !!(quote.customer_signature_date || quote.customer_signature || quote.signed_contract_url);
-      // Add-on/AFS children inherit the parent's P1/addon verification AND the
-      // parent's signed contract — the child typically has neither of its own,
-      // so without inheritance its scheduling actions stay locked (403) even
-      // after the parent job is fully verified and under contract.
-      if ((!p1Verified || !contractSigned) && quote.parent_quote_id) {
+      // Add-on/AFS children inherit the parent's P1/addon verification — the child
+      // typically has no P1 of its own, so without inheritance its scheduling
+      // actions stay locked (403) even after the parent job is verified.
+      if (!p1Verified && quote.parent_quote_id) {
         const parentReports = await base44.asServiceRole.entities.QuoteReport.filter({ quote_id: quote.parent_quote_id });
-        if (!p1Verified) {
-          p1Verified = (parentReports || []).some(r => r.payment_1_verified || r.addon_payment_verified);
-        }
-        if (!contractSigned) {
-          const parents = await base44.asServiceRole.entities.Quote.filter({ id: quote.parent_quote_id });
-          const parent = parents && parents[0];
-          if (parent) {
-            contractSigned = !!(parent.customer_signature_date || parent.customer_signature || parent.signed_contract_url);
-          }
-        }
+        p1Verified = (parentReports || []).some(r => r.payment_1_verified || r.addon_payment_verified);
       }
-      if (!p1Verified || !contractSigned) {
-        const missing = [];
-        if (!p1Verified) missing.push('Payment 1 verified');
-        if (!contractSigned) missing.push('Contract signed');
+      if (!p1Verified) {
         return Response.json(
-          { error: `Scheduling locked — complete first: ${missing.join(' + ')}`, missing },
+          { error: 'Scheduling locked — complete first: Payment 1 verified', missing: ['Payment 1 verified'] },
           { status: 403 }
         );
       }
