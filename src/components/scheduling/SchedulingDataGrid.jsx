@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
@@ -58,6 +58,7 @@ export default function SchedulingDataGrid({
   contractors,
   quoteReports = [],
   materialOrders = [],
+  sortMode,
 }) {
   // Fetch pending scope reviews
   const { data: scopeReviews = [] } = useQuery({
@@ -96,6 +97,15 @@ export default function SchedulingDataGrid({
   const [completingId, setCompletingId] = useState(null);
   const [confirmCompleteId, setConfirmCompleteId] = useState(null);
   const [sortDir, setSortDir] = useState('asc');
+
+  // The filter-bar Sort dropdown (sortMode) is the authoritative row order.
+  // Clear any sticky column-header sort whenever it changes so the dropdown
+  // is always reflected — otherwise a previously-clicked column silently
+  // overrides the dropdown and the table looks like it isn't sorting.
+  useEffect(() => {
+    setSortCol(null);
+    setSortDir('asc');
+  }, [sortMode]);
   const [acknowledgingScopeId, setAcknowledgingScopeId] = useState(null);
   const queryClient = useQueryClient();
   const now = new Date();
@@ -189,8 +199,10 @@ export default function SchedulingDataGrid({
     else { setSortCol(col); setSortDir('asc'); }
   };
 
-  const sorted = [...rows].sort((a, b) => {
-    if (!sortCol) return 0;
+  // When no column-header sort is active, use the parent's order verbatim
+  // (the filter-bar Sort dropdown is authoritative). Only re-sort when a
+  // column header has been clicked.
+  const sorted = sortCol ? [...rows].sort((a, b) => {
     let av = a[sortCol] ?? '';
     let bv = b[sortCol] ?? '';
     if (sortCol === 'urgency') {
@@ -207,7 +219,7 @@ export default function SchedulingDataGrid({
     return sortDir === 'asc'
       ? String(av).localeCompare(String(bv))
       : String(bv).localeCompare(String(av));
-  });
+  }) : rows;
 
   const SortTh = ({ col, label, className = '' }) => (
     <th

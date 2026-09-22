@@ -860,6 +860,7 @@ export default function SchedulingDashboard() {
                   contractors={contractors}
                   quoteReports={quoteReports}
                   materialOrders={materialOrders}
+                  sortMode={sortMode}
                 />
               )}
             </>
