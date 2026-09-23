@@ -288,7 +288,7 @@ export default function PurchasingTreeHub() {
   // Summary metrics (computed from ALL jobs, not filtered)
   const metrics = useMemo(() => {
     const starting6w = jobsFinal.filter(j => NEXT_6_WEEKS.includes(j.startWeek)).length;
-    const notReady = jobsFinal.filter(j => !j.readyForStart).length;
+    const notReady = jobsFinal.filter(j => !j.readyForStart && NEXT_6_WEEKS.includes(j.startWeek)).length;
     const overdueTasks = jobsFinal.filter(j => j.daysRemaining !== null && j.daysRemaining < 0 && !j.readyForStart).length;
     const pendingApproval = jobsFinal.reduce((s, j) => s + j.pendingApprovals, 0);
     const materialsAtRisk = jobsFinal.filter(j => j.exceptions > 0 && j.checklist.items.some(i => i.key === 'materials_not_received_before_start' && i.status === 'blocked')).length;
@@ -342,7 +342,7 @@ export default function PurchasingTreeHub() {
     setActiveMetric(m);
     setActiveQuickView(null);
     if (m) {
-      setFilters(f => ({ ...f, startWeek: m === 'starting_6w' ? 'next_6_weeks' : '', readiness: m === 'not_ready' ? 'not_ready' : '', needsApproval: m === 'pending_approval', overdueTasks: m === 'overdue_tasks' }));
+      setFilters(f => ({ ...f, startWeek: (m === 'starting_6w' || m === 'not_ready') ? 'next_6_weeks' : '', readiness: m === 'not_ready' ? 'not_ready' : '', needsApproval: m === 'pending_approval', overdueTasks: m === 'overdue_tasks' }));
     }
   }, []);
 
