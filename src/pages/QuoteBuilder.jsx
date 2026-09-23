@@ -434,7 +434,6 @@ export default function QuoteBuilder() {
       const soldStatus = ['Sold', 'Sold Paid in Full'].includes(quoteForSave.status);
       const docReasons = documentationIncompleteReason(existingAttachments, materialItems);
       const newDocStatus = !soldStatus ? 'pending' : (docReasons.length === 0 ? 'complete' : 'flagged');
-      const prevDocStatus = quoteForSave.documentation_status;
       const docNotes = docReasons.length ? `Documentation incomplete: ${docReasons.join('; ')}.` : '';
 
       const quoteData = {
@@ -550,14 +549,8 @@ export default function QuoteBuilder() {
       queryClient.setQueryData(['serviceLines', quoteId], savedServices);
       queryClient.setQueryData(['materialLines', quoteId], savedMaterials);
 
-      if (!isNew && soldStatus && newDocStatus === 'flagged' && prevDocStatus !== 'flagged') {
-        base44.functions.invoke('notifyDocumentationFlagged', {
-          quote_id: quoteId,
-          documentation_status: 'flagged',
-          documentation_notes: docNotes || quote.documentation_notes || '',
-        }).catch(() => {});
-      }
-
+      // Notification is emitted by the "Notify on Documentation Flagged" workflow,
+      // which fires on the Quote.update above when documentation_status -> flagged.
       setHasUnsavedChanges(false);
       if (!isAutoSave) hasEditsRef.current = false;
       if (!isAutoSave) toast.success('Quote saved successfully');
@@ -946,17 +939,16 @@ export default function QuoteBuilder() {
     const reasons = documentationIncompleteReason(existingAttachments, materialItems);
     const correctStatus = reasons.length === 0 ? 'complete' : 'flagged';
     if (quote.documentation_status === correctStatus) return;
-    const prevStatus = quote.documentation_status;
     const docNotes = reasons.length ? `Documentation incomplete: ${reasons.join('; ')}.` : '';
+    // Always update the local UI so the banner reflects the current state immediately.
     setQuote_raw(p => ({ ...p, documentation_status: correctStatus, documentation_notes: docNotes || p.documentation_notes || '' }));
-    base44.entities.Quote.update(id, { documentation_status: correctStatus, documentation_notes: docNotes || null }).catch(() => {});
-    queryClient.invalidateQueries({ queryKey: ['quote', id] });
-    if (correctStatus === 'flagged' && prevStatus !== 'flagged') {
-      base44.functions.invoke('notifyDocumentationFlagged', {
-        quote_id: id,
-        documentation_status: 'flagged',
-        documentation_notes: docNotes || quote.documentation_notes || '',
-      }).catch(() => {});
+    // Only persist to the DB when CLEARING a flag (-> complete). Writing -> flagged
+    // here would fire the "Notify on Documentation Flagged" workflow on every
+    // background refetch / automation-driven material change; the real flag
+    // notification is emitted once when the next save persists documentation_status.
+    if (correctStatus === 'complete') {
+      base44.entities.Quote.update(id, { documentation_status: 'complete', documentation_notes: docNotes || null }).catch(() => {});
+      queryClient.invalidateQueries({ queryKey: ['quote', id] });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [existingAttachments, materialItems, quote.status, id, isNew]);
