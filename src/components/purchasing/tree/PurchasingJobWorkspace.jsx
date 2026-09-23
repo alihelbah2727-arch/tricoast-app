@@ -183,7 +183,7 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
       {/* Sections */}
       <div className="space-y-2 overflow-y-auto pr-1">
         <JobOrdersPanel orders={orders} onEdit={(id) => openPo(`/material-order-edit/${id}`, `Edit PO · ${orders.find(o => o.id === id)?.order_number || ''}`)} />
-        <JobAttachmentsPanel orders={orders} />
+        <JobAttachmentsPanel orders={orders} quoteId={q.id} />
         {CHECKLIST_SECTIONS.map(section => (
           <Section key={section.key} section={section} checklist={checklist} canEdit={canEdit} onSave={onSaveOverride} />
         ))}
