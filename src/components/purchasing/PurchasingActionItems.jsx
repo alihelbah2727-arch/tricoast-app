@@ -1,374 +1,366 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { format, isToday, isPast, parseISO } from 'date-fns';
+import { useAuth } from '@/lib/AuthContext';
+import { format, parseISO, isPast } from 'date-fns';
 import {
   AlertTriangle, CheckCircle2, Clock, Package, Truck,
-  ChevronDown, ChevronRight, Zap, ExternalLink, ClipboardList,
-  Edit, CheckCheck, ArrowRight, Loader2, PencilLine, Sparkles
+  ChevronDown, ChevronRight, Zap, ClipboardList,
+  Edit, CheckCheck, ArrowRight, Loader2, PencilLine, Sparkles,
+  FileCheck, ShieldCheck, Send, X
 } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { computeEditedSoldQuotes } from '@/lib/editedSoldQuotes';
 import { getAddOnType } from '@/lib/quoteUtils';
-import { format as fmtDate, parseISO as fmtParseISO } from 'date-fns';
 
-const isMaterialComplete = (m) =>
+const APPROVAL_THRESHOLD = 5000;
+const canComplete = (m) =>
   m.material && m.material.trim() !== '' &&
   m.sku && m.sku.trim() !== '' &&
   ((m.unit_price || 0) > 0 || (m.material_allowance || 0) > 0);
+const money = (n) => '$' + Math.round(n || 0).toLocaleString('en-CA');
+const todayStr = () => new Date().toISOString().split('T')[0];
+const nowIso = () => new Date().toISOString();
 
-function ActionRow({ icon: Icon, iconBg, iconColor, label, sub, linkTo, onClick, badge, badgeColor, actions = [] }) {
+function ActionRow({ icon: Icon, iconBg, iconColor, label, sub, badge, badgeColor, actions = [], expandable }) {
   return (
-    <div className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-muted/40 transition-colors group">
-      <div className={`p-1.5 rounded-md ${iconBg} shrink-0`}>
-        <Icon className={`w-3.5 h-3.5 ${iconColor}`} />
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-xs font-medium text-foreground truncate">{label}</p>
-        {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
-      </div>
-      {badge && (
-        <span className={`text-xs font-semibold px-1.5 py-0.5 rounded-full shrink-0 ${badgeColor}`}>{badge}</span>
-      )}
-      <div className="flex gap-1 shrink-0 items-center">
-        {actions.map((action, i) =>
-          action.to ? (
-            <Link key={i} to={action.to}>
-              <button className={`flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors ${action.className || 'bg-muted hover:bg-muted/80 text-foreground'}`}>
-                {action.icon && <action.icon className="w-3 h-3" />}
-                {action.label}
+    <div className="px-3 py-2 rounded-lg hover:bg-muted/40 transition-colors">
+      <div className="flex items-center gap-2">
+        <div className={`p-1.5 rounded-md ${iconBg} shrink-0`}>
+          <Icon className={`w-3.5 h-3.5 ${iconColor}`} />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-xs font-medium text-foreground truncate">{label}</p>
+          {sub && <p className="text-xs text-muted-foreground truncate">{sub}</p>}
+        </div>
+        {badge && <span className={`text-xs font-semibold px-1.5 py-0.5 rounded-full shrink-0 ${badgeColor}`}>{badge}</span>}
+        <div className="flex gap-1 shrink-0 items-center flex-wrap justify-end">
+          {actions.map((a, i) => a.to ? (
+            <Link key={i} to={a.to}>
+              <button className={`flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors ${a.className || 'bg-muted hover:bg-muted/80 text-foreground'}`}>
+                {a.icon && <a.icon className="w-3 h-3" />}{a.label}
               </button>
             </Link>
           ) : (
-            <button
-              key={i}
-              onClick={e => { e.stopPropagation(); action.onClick?.(); }}
-              disabled={action.loading}
-              className={`flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors disabled:opacity-50 ${action.className || 'bg-muted hover:bg-muted/80 text-foreground'}`}
-            >
-              {action.loading ? <Loader2 className="w-3 h-3 animate-spin" /> : action.icon && <action.icon className="w-3 h-3" />}
-              {action.label}
+            <button key={i} onClick={(e) => { e.stopPropagation(); a.onClick?.(); }} disabled={a.loading}
+              className={`flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors disabled:opacity-50 ${a.className || 'bg-muted hover:bg-muted/80 text-foreground'}`}>
+              {a.loading ? <Loader2 className="w-3 h-3 animate-spin" /> : a.icon && <a.icon className="w-3 h-3" />}{a.label}
             </button>
-          )
-        )}
+          ))}
+        </div>
       </div>
+      {expandable}
     </div>
   );
 }
 
 export default function PurchasingActionItems({ onTabChange }) {
-  const [open, setOpen] = useState(true);
-  const [tab, setTab] = useState('urgent');
-  const [markingArrived, setMarkingArrived] = useState(null);
-  const navigate = useNavigate();
+  const { user } = useAuth();
   const queryClient = useQueryClient();
+  const [open, setOpen] = useState(true);
+  const [tab, setTab] = useState('needs');
+  const [busy, setBusy] = useState(null);
+  const [reasonEditor, setReasonEditor] = useState(null); // { type, id }
+  const [reasonText, setReasonText] = useState('');
+
+  const canApprove = ['admin', 'finance', 'contract_admin'].includes(user?.role);
+  const canOrder = ['admin', 'po_orderer', 'project_manager'].includes(user?.role);
 
   const { data: orders = [] } = useQuery({
     queryKey: ['purchasing-action-orders'],
-    queryFn: () => base44.entities.MaterialOrder.list('-created_date', 500),
+    queryFn: () => base44.entities.MaterialOrder.list('-created_date', 1000),
     staleTime: 60000,
   });
-
   const { data: quotes = [] } = useQuery({
     queryKey: ['purchasing-action-quotes'],
     queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] } }, '-created_date', 2000),
     staleTime: 60000,
   });
-
-  const { data: leads = [] } = useQuery({
-    queryKey: ['purchasing-action-leads'],
-    queryFn: () => base44.entities.Lead.list(null, 500),
-    staleTime: 60000,
-  });
-
-  const leadByQuoteId = useMemo(() => {
-    const map = {};
-    leads.forEach(l => { if (l.id) map[l.id] = l; });
-    return map;
-  }, [leads]);
-
   const { data: materialLineItems = [] } = useQuery({
     queryKey: ['purchasing-action-materials'],
-    queryFn: () => base44.entities.MaterialLineItem.list('-created_date', 2000),
+    queryFn: () => base44.entities.MaterialLineItem.list('-created_date', 3000),
     staleTime: 60000,
   });
-
   const { data: materialLogs = [] } = useQuery({
     queryKey: ['purchasing-action-material-logs'],
     queryFn: () => base44.entities.MaterialLineItemLog.list('-created_date', 2000),
-    staleTime: 0,
-    refetchOnMount: true,
-    refetchOnWindowFocus: true,
+    staleTime: 0, refetchOnMount: true, refetchOnWindowFocus: true,
   });
-
-  // --- Compute action items ---
-
-  // 1. Overdue POs (sent/partial, past expected delivery)
-  const overduePos = useMemo(() =>
-    orders.filter(o =>
-      (o.status === 'sent' || o.status === 'partial') &&
-      o.expected_delivery_date &&
-      isPast(parseISO(o.expected_delivery_date))
-    ),
-    [orders]
-  );
-
-  // 2. POs still in draft (never sent)
-  const draftPos = useMemo(() =>
-    orders.filter(o => o.status === 'draft' || !o.status),
-    [orders]
-  );
-
-  // 3. Sold quotes with incomplete material info
-  const soldQuoteIds = useMemo(() => new Set(quotes.map(q => q.id)), [quotes]);
-  const quoteById = useMemo(() => {
-    const m = {};
-    quotes.forEach(q => { m[q.id] = q; });
-    return m;
-  }, [quotes]);
 
   const materialsByQuote = useMemo(() => {
     const m = {};
-    materialLineItems.forEach(item => {
-      if (!item.quote_id) return;
-      if (!m[item.quote_id]) m[item.quote_id] = [];
-      m[item.quote_id].push(item);
-    });
+    materialLineItems.forEach(i => { if (i.quote_id) (m[i.quote_id] = m[i.quote_id] || []).push(i); });
     return m;
   }, [materialLineItems]);
 
-  const incompleteMaterialQuotes = useMemo(() => {
-    return quotes.filter(q => {
-      const mats = materialsByQuote[q.id] || [];
-      return mats.length > 0 && mats.some(m => !isMaterialComplete(m));
-    });
-  }, [quotes, materialsByQuote]);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
 
-  // 4. Online materials missing ETA
-  const missingEtaQuotes = useMemo(() => {
-    return quotes.filter(q => {
-      const onlineItems = (materialsByQuote[q.id] || []).filter(m => m.source === 'Online');
-      return onlineItems.length > 0 && onlineItems.some(m => !m.eta);
-    });
-  }, [quotes, materialsByQuote]);
+  // Needs Action
+  const incompleteMaterialQuotes = useMemo(() => quotes.filter(q => {
+    const mats = materialsByQuote[q.id] || [];
+    return mats.length > 0 && mats.some(m => !canComplete(m));
+  }), [quotes, materialsByQuote]);
 
-  // 5. Materials not yet received (ordered/shipped)
-  const pendingDeliveries = useMemo(() =>
-    orders.filter(o => o.status === 'sent' || o.status === 'partial').slice(0, 8),
-    [orders]
-  );
+  const missingEtaQuotes = useMemo(() => quotes.filter(q => {
+    const online = (materialsByQuote[q.id] || []).filter(m => m.source === 'Online');
+    return online.length > 0 && online.some(m => !m.eta);
+  }), [quotes, materialsByQuote]);
 
-  // 6. Materials edited on a sold job since it was sold
-  const editedSoldQuotes = useMemo(
-    () => computeEditedSoldQuotes(quotes, materialLogs),
-    [quotes, materialLogs]
-  );
+  const draftPos = useMemo(() => orders.filter(o => !o.po_email_sent_date && (o.total_amount || 0) > 0), [orders]);
+  const editedSoldQuotes = useMemo(() => computeEditedSoldQuotes(quotes, materialLogs), [quotes, materialLogs]);
 
-  // 7. New Add-on / AFS quotes with no materials set up yet
-  const newAddOnQuotes = useMemo(() => {
-    return quotes.filter(q => {
-      const addOnType = getAddOnType(q);
-      if (!addOnType) return false;
-      const mats = materialsByQuote[q.id] || [];
-      return mats.length === 0;
-    });
-  }, [quotes, materialsByQuote]);
+  // Approvals
+  const approvalPendingPos = useMemo(() => orders.filter(o => o.approval_status === 'pending_approval'), [orders]);
+  const approvalNeededPos = useMemo(() => orders.filter(o =>
+    (o.total_amount || 0) >= APPROVAL_THRESHOLD && o.approval_status === 'not_required' && !o.po_email_sent_date
+  ), [orders]);
 
-  const markArrived = async (orderId) => {
-    setMarkingArrived(orderId);
-    try {
-      await base44.entities.MaterialOrder.update(orderId, { materials_arrived_date: new Date().toISOString().split('T')[0] });
-      queryClient.invalidateQueries({ queryKey: ['purchasing-action-orders'] });
-      queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
-      toast.success('Marked as arrived');
-    } catch { toast.error('Failed to update'); }
-    setMarkingArrived(null);
+  // Delivery
+  const awaitingDelivery = useMemo(() => orders.filter(o => o.po_email_sent_date && !o.materials_arrived_date), [orders]);
+  const overdueDelivery = useMemo(() => orders.filter(o =>
+    o.po_email_sent_date && !o.materials_arrived_date && o.delivery_date && isPast(parseISO(o.delivery_date))
+  ), [orders]);
+  const onlineConfirmOrders = useMemo(() => {
+    const withOnlineEta = new Set(materialLineItems.filter(m => m.source === 'Online' && m.eta).map(m => m.quote_id));
+    return orders.filter(o => withOnlineEta.has(o.quote_id) && !o.online_order_received);
+  }, [orders, materialLineItems]);
+
+  // New add-ons
+  const newAddOnQuotes = useMemo(() => quotes.filter(q => getAddOnType(q) && (materialsByQuote[q.id] || []).length === 0), [quotes, materialsByQuote]);
+
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: ['purchasing-action-orders'] });
+    queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
   };
 
-  const urgentItems = [
-    ...overduePos.map(o => ({
-      id: `overdue-${o.id}`,
-      icon: AlertTriangle,
-      iconBg: 'bg-red-50',
-      iconColor: 'text-red-600',
-      label: `Overdue PO — ${o.vendor_name || 'Unknown vendor'}`,
-      sub: `Expected ${format(parseISO(o.expected_delivery_date), 'MMM d')} · ${o.customer_name || o.quote_number || ''}`,
-      badge: 'Overdue',
-      badgeColor: 'bg-red-100 text-red-700',
-      actions: [
-        { label: 'Mark Arrived', icon: CheckCheck, loading: markingArrived === o.id, onClick: () => markArrived(o.id), className: 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' },
-        { label: 'View PO', icon: ArrowRight, to: `/material-order-edit/${o.id}`, className: 'bg-muted hover:bg-muted/80 text-foreground' },
-      ],
-    })),
+  // --- Inline actions ---
+  const markArrived = async (o) => {
+    setBusy(`arrived-${o.id}`);
+    try { await base44.entities.MaterialOrder.update(o.id, { materials_arrived_date: todayStr() }); toast.success('Marked as arrived'); invalidate(); }
+    catch { toast.error('Failed to update'); }
+    setBusy(null);
+  };
+
+  const submitForApproval = async (o) => {
+    setBusy(`submit-${o.id}`);
+    try {
+      await base44.entities.MaterialOrder.update(o.id, {
+        approval_status: 'pending_approval', approval_requested_by: user?.email, approval_requested_at: nowIso(),
+      });
+      toast.success('Submitted for approval'); invalidate();
+    } catch { toast.error('Failed to submit'); }
+    setBusy(null);
+  };
+
+  const approvePO = async (o) => {
+    setBusy(`approve-${o.id}`);
+    try {
+      await base44.entities.MaterialOrder.update(o.id, {
+        approval_status: 'approved', approved_by: user?.email, approved_at: nowIso(),
+      });
+      toast.success('PO approved'); invalidate();
+    } catch { toast.error('Failed to approve'); }
+    setBusy(null);
+  };
+
+  const saveReject = async (o) => {
+    if (!reasonText.trim()) return;
+    setBusy(`reject-${o.id}`);
+    try {
+      await base44.entities.MaterialOrder.update(o.id, {
+        approval_status: 'rejected', approved_by: user?.email, approved_at: nowIso(), approval_notes: reasonText.trim(),
+      });
+      toast.success('PO rejected'); setReasonEditor(null); setReasonText(''); invalidate();
+    } catch { toast.error('Failed to reject'); }
+    setBusy(null);
+  };
+
+  const confirmOnlineReceived = async (o) => {
+    setBusy(`online-${o.id}`);
+    try {
+      await base44.entities.MaterialOrder.update(o.id, {
+        online_order_received: true, online_order_not_received_reason: '', online_order_received_at: nowIso(),
+      });
+      toast.success('Online order confirmed received'); invalidate();
+    } catch { toast.error('Failed to update'); }
+    setBusy(null);
+  };
+
+  const saveNotReceived = async (o) => {
+    if (!reasonText.trim()) return;
+    setBusy(`notrecv-${o.id}`);
+    try {
+      await base44.entities.MaterialOrder.update(o.id, {
+        online_order_received: false, online_order_not_received_reason: reasonText.trim(), online_order_received_at: nowIso(),
+      });
+      toast.success('Not-received reason saved'); setReasonEditor(null); setReasonText(''); invalidate();
+    } catch { toast.error('Failed to update'); }
+    setBusy(null);
+  };
+
+  const reasonForm = (onSave, busyKey) => (
+    <div className="flex items-center gap-1.5 mt-1.5 pl-8">
+      <input
+        autoFocus value={reasonText} onChange={e => setReasonText(e.target.value)} placeholder="Reason (e.g. backorder, cancelled, wrong item)…"
+        className="h-7 text-xs rounded border border-input px-2 flex-1 min-w-[140px] bg-background"
+        onKeyDown={e => { if (e.key === 'Escape') { setReasonEditor(null); setReasonText(''); } }}
+      />
+      <button onClick={onSave} disabled={busy === busyKey || !reasonText.trim()}
+        className="px-2 py-1 rounded text-xs font-medium bg-destructive text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50">Save</button>
+      <button onClick={() => { setReasonEditor(null); setReasonText(''); }}
+        className="px-2 py-1 rounded text-xs font-medium bg-muted hover:bg-muted/80">Cancel</button>
+    </div>
+  );
+
+  // --- Build tab items ---
+  const needsItems = [
     ...incompleteMaterialQuotes.map(q => {
-      const mats = materialsByQuote[q.id] || [];
-      const incomplete = mats.filter(m => !isMaterialComplete(m)).length;
-      const lead = q.lead_id ? leadByQuoteId[q.lead_id] : null;
+      const n = (materialsByQuote[q.id] || []).filter(m => !canComplete(m)).length;
       return {
-        id: `incomplete-${q.id}`,
-        icon: Package,
-        iconBg: 'bg-amber-50',
-        iconColor: 'text-amber-600',
-        label: `Incomplete materials — ${q.customer_name}`,
-        sub: `${incomplete} item${incomplete !== 1 ? 's' : ''} missing info · ${q.quote_number}`,
-        badge: `${incomplete} missing`,
-        badgeColor: 'bg-amber-100 text-amber-700',
-        actions: [
-          { label: 'Fix Materials', icon: Edit, to: `/quote/${q.id}`, className: 'bg-amber-50 text-amber-700 hover:bg-amber-100' },
-        ],
+        key: `incomplete-${q.id}`, icon: Package, iconBg: 'bg-amber-50', iconColor: 'text-amber-600',
+        label: `Incomplete materials — ${q.customer_name}`, sub: `${n} item${n !== 1 ? 's' : ''} missing info · ${q.quote_number}`,
+        badge: `${n} missing`, badgeColor: 'bg-amber-100 text-amber-700',
+        actions: [{ label: 'Fix Materials', icon: Edit, to: `/quote/${q.id}`, className: 'bg-amber-50 text-amber-700 hover:bg-amber-100' }],
       };
     }),
     ...missingEtaQuotes.map(q => {
-      const online = (materialsByQuote[q.id] || []).filter(m => m.source === 'Online' && !m.eta);
+      const n = (materialsByQuote[q.id] || []).filter(m => m.source === 'Online' && !m.eta).length;
       return {
-        id: `eta-${q.id}`,
-        icon: Clock,
-        iconBg: 'bg-blue-50',
-        iconColor: 'text-blue-600',
-        label: `Missing ETAs — ${q.customer_name}`,
-        sub: `${online.length} online item${online.length !== 1 ? 's' : ''} need ETAs · ${q.quote_number}`,
-        badge: `${online.length} ETAs`,
-        badgeColor: 'bg-blue-100 text-blue-700',
-        actions: [
-          { label: 'Add ETAs', icon: Clock, to: `/quote/${q.id}`, className: 'bg-blue-50 text-blue-700 hover:bg-blue-100' },
-        ],
+        key: `eta-${q.id}`, icon: Clock, iconBg: 'bg-blue-50', iconColor: 'text-blue-600',
+        label: `Missing ETAs — ${q.customer_name}`, sub: `${n} online item${n !== 1 ? 's' : ''} need ETAs · ${q.quote_number}`,
+        badge: `${n} ETAs`, badgeColor: 'bg-blue-100 text-blue-700',
+        actions: [{ label: 'Add ETAs', icon: Clock, to: `/quote/${q.id}`, className: 'bg-blue-50 text-blue-700 hover:bg-blue-100' }],
       };
     }),
     ...draftPos.map(o => ({
-      id: `draft-${o.id}`,
-      icon: ClipboardList,
-      iconBg: 'bg-slate-50',
-      iconColor: 'text-slate-500',
-      label: `Draft PO not yet sent — ${o.vendor_name || 'Unknown vendor'}`,
-      sub: o.customer_name || o.quote_number || '',
-      badge: 'Draft',
-      badgeColor: 'bg-slate-100 text-slate-600',
-      actions: [
-        { label: 'Edit & Send', icon: Edit, to: `/material-order-edit/${o.id}`, className: 'bg-primary/10 text-primary hover:bg-primary/20' },
-      ],
+      key: `draft-${o.id}`, icon: ClipboardList, iconBg: 'bg-slate-50', iconColor: 'text-slate-500',
+      label: `PO not sent — ${o.vendor_name || o.customer_name || o.order_number}`,
+      sub: `${o.customer_name || o.order_number || ''}${o.total_amount ? ' · ' + money(o.total_amount) : ''}`,
+      badge: 'Not sent', badgeColor: 'bg-slate-100 text-slate-600',
+      actions: [{ label: 'Send PO', icon: Send, to: `/material-order-edit/${o.id}`, className: 'bg-primary/10 text-primary hover:bg-primary/20' }],
     })),
     ...editedSoldQuotes.map(({ quote: q, count, latest }) => ({
-      id: `edited-${q.id}`,
-      icon: PencilLine,
-      iconBg: 'bg-purple-50',
-      iconColor: 'text-purple-700',
+      key: `edited-${q.id}`, icon: PencilLine, iconBg: 'bg-purple-50', iconColor: 'text-purple-700',
       label: `Materials edited — ${q.customer_name}`,
-      sub: `${count} change${count !== 1 ? 's' : ''} since sold${latest ? ` · last ${fmtDate(fmtParseISO(latest), 'MMM d')}` : ''} · ${q.quote_number}`,
-      badge: `${count} edit${count !== 1 ? 's' : ''}`,
-      badgeColor: 'bg-purple-100 text-purple-700',
-      actions: [
-        { label: 'Review', icon: ArrowRight, to: `/material-order/${q.id}`, className: 'bg-purple-50 text-purple-700 hover:bg-purple-100' },
-      ],
+      sub: `${count} change${count !== 1 ? 's' : ''} since sold${latest ? ' · last ' + format(parseISO(latest), 'MMM d') : ''} · ${q.quote_number}`,
+      badge: `${count} edit${count !== 1 ? 's' : ''}`, badgeColor: 'bg-purple-100 text-purple-700',
+      actions: [{ label: 'Review', icon: ArrowRight, to: `/material-order/${q.id}`, className: 'bg-purple-50 text-purple-700 hover:bg-purple-100' }],
     })),
   ];
 
-  const newAddOnItems = newAddOnQuotes.map(q => {
-    const addOnType = getAddOnType(q);
-    const typeLabel = addOnType === 'afs' ? 'AFS' : addOnType === 'credit' ? 'Credit (CR)' : 'Add-on (A+)';
-    return {
-      id: `new-addon-${q.id}`,
-      icon: Sparkles,
-      iconBg: 'bg-orange-50',
-      iconColor: 'text-orange-600',
-      label: `New ${typeLabel} — ${q.customer_name}`,
-      sub: `No materials set up yet · ${q.quote_number}`,
-      badge: 'NEW',
-      badgeColor: 'bg-orange-100 text-orange-700',
+  const approvalItems = [
+    ...approvalPendingPos.map(o => ({
+      key: `pending-${o.id}`, icon: FileCheck, iconBg: 'bg-purple-50', iconColor: 'text-purple-600',
+      label: `PO awaiting approval — ${o.vendor_name || o.customer_name || o.order_number}`,
+      sub: `${o.order_number || ''} · ${money(o.total_amount)}`,
+      badge: 'Pending', badgeColor: 'bg-purple-100 text-purple-700',
       actions: [
-        { label: 'Set Up Materials', icon: ArrowRight, to: `/material-order-create?quoteId=${q.id}`, className: 'bg-orange-50 text-orange-700 hover:bg-orange-100' },
+        ...(canApprove ? [
+          { label: 'Approve', icon: CheckCircle2, loading: busy === `approve-${o.id}`, onClick: () => approvePO(o), className: 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' },
+          { label: 'Reject', icon: X, onClick: () => { setReasonEditor({ type: 'reject', id: o.id }); setReasonText(''); }, className: 'bg-red-50 text-red-700 hover:bg-red-100' },
+        ] : []),
+        { label: 'View', icon: ArrowRight, to: `/material-order-edit/${o.id}`, className: 'bg-muted hover:bg-muted/80 text-foreground' },
       ],
+      expandable: reasonEditor?.type === 'reject' && reasonEditor.id === o.id ? reasonForm(() => saveReject(o), `reject-${o.id}`) : null,
+    })),
+    ...approvalNeededPos.map(o => ({
+      key: `submit-${o.id}`, icon: ShieldCheck, iconBg: 'bg-amber-50', iconColor: 'text-amber-600',
+      label: `Submit for approval — ${o.vendor_name || o.customer_name || o.order_number}`,
+      sub: `${o.order_number || ''} · ${money(o.total_amount)} (≥ $5,000)`,
+      badge: 'Action needed', badgeColor: 'bg-amber-100 text-amber-700',
+      actions: canOrder ? [
+        { label: 'Submit', icon: ShieldCheck, loading: busy === `submit-${o.id}`, onClick: () => submitForApproval(o), className: 'bg-primary/10 text-primary hover:bg-primary/20' },
+        { label: 'View', icon: ArrowRight, to: `/material-order-edit/${o.id}`, className: 'bg-muted hover:bg-muted/80 text-foreground' },
+      ] : [{ label: 'View', icon: ArrowRight, to: `/material-order-edit/${o.id}`, className: 'bg-muted hover:bg-muted/80 text-foreground' }],
+    })),
+  ];
+
+  const deliveryItems = [
+    ...overdueDelivery.map(o => ({
+      key: `overdue-${o.id}`, icon: AlertTriangle, iconBg: 'bg-red-50', iconColor: 'text-red-600',
+      label: `Delivery overdue — ${o.vendor_name || o.customer_name || o.order_number}`,
+      sub: `Due ${format(parseISO(o.delivery_date), 'MMM d')} · ${o.customer_name || o.order_number || ''}`,
+      badge: 'Overdue', badgeColor: 'bg-red-100 text-red-700',
+      actions: [
+        { label: 'Mark Arrived', icon: CheckCheck, loading: busy === `arrived-${o.id}`, onClick: () => markArrived(o), className: 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' },
+        { label: 'View', icon: ArrowRight, to: `/material-order-edit/${o.id}`, className: 'bg-muted hover:bg-muted/80 text-foreground' },
+      ],
+    })),
+    ...awaitingDelivery.filter(o => !overdueDelivery.includes(o)).map(o => ({
+      key: `await-${o.id}`, icon: Truck, iconBg: 'bg-indigo-50', iconColor: 'text-indigo-600',
+      label: `Awaiting delivery — ${o.vendor_name || o.customer_name || o.order_number}`,
+      sub: `${o.customer_name || o.order_number || ''}${o.delivery_date ? ' · due ' + format(parseISO(o.delivery_date), 'MMM d') : ''}`,
+      actions: [
+        { label: 'Mark Arrived', icon: CheckCheck, loading: busy === `arrived-${o.id}`, onClick: () => markArrived(o), className: 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' },
+        { label: 'View', icon: ArrowRight, to: `/material-order-edit/${o.id}`, className: 'bg-muted hover:bg-muted/80 text-foreground' },
+      ],
+    })),
+    ...onlineConfirmOrders.map(o => ({
+      key: `online-${o.id}`, icon: CheckCircle2, iconBg: 'bg-teal-50', iconColor: 'text-teal-600',
+      label: `Confirm online order — ${o.customer_name || o.order_number}`,
+      sub: `Online ETA set · awaiting receipt confirmation${o.online_order_not_received_reason ? ' · ' + o.online_order_not_received_reason : ''}`,
+      badge: 'Confirm', badgeColor: 'bg-teal-100 text-teal-700',
+      actions: [
+        { label: 'Received', icon: CheckCircle2, loading: busy === `online-${o.id}`, onClick: () => confirmOnlineReceived(o), className: 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' },
+        { label: 'Not Received', icon: X, onClick: () => { setReasonEditor({ type: 'notreceived', id: o.id }); setReasonText(''); }, className: 'bg-red-50 text-red-700 hover:bg-red-100' },
+      ],
+      expandable: reasonEditor?.type === 'notreceived' && reasonEditor.id === o.id ? reasonForm(() => saveNotReceived(o), `notrecv-${o.id}`) : null,
+    })),
+  ];
+
+  const addOnItems = newAddOnQuotes.map(q => {
+    const t = getAddOnType(q);
+    const label = t === 'afs' ? 'AFS' : t === 'credit' ? 'Credit (CR)' : 'Add-on (A+)';
+    return {
+      key: `addon-${q.id}`, icon: Sparkles, iconBg: 'bg-orange-50', iconColor: 'text-orange-600',
+      label: `New ${label} — ${q.customer_name}`, sub: `No materials set up · ${q.quote_number}`,
+      badge: 'NEW', badgeColor: 'bg-orange-100 text-orange-700',
+      actions: [{ label: 'Set Up Materials', icon: ArrowRight, to: `/material-order-create?quoteId=${q.id}`, className: 'bg-orange-50 text-orange-700 hover:bg-orange-100' }],
     };
   });
 
-  const pendingItems = pendingDeliveries.map(o => ({
-    id: `pending-${o.id}`,
-    icon: Truck,
-    iconBg: 'bg-indigo-50',
-    iconColor: 'text-indigo-600',
-    label: `Awaiting delivery — ${o.vendor_name || 'Unknown vendor'}`,
-    sub: `${o.status === 'partial' ? 'Partial' : 'Sent'} · ${o.customer_name || o.quote_number || ''}${o.expected_delivery_date ? ` · Due ${format(parseISO(o.expected_delivery_date), 'MMM d')}` : ''}`,
-    actions: [
-      { label: 'Mark Arrived', icon: CheckCheck, loading: markingArrived === o.id, onClick: () => markArrived(o.id), className: 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' },
-      { label: 'View', icon: ArrowRight, to: `/material-order-edit/${o.id}`, className: 'bg-muted hover:bg-muted/80 text-foreground' },
-    ],
-  }));
-
-  const urgentCount = urgentItems.length;
-  const pendingCount = pendingItems.length;
-  const newAddOnCount = newAddOnItems.length;
+  const tabs = [
+    { id: 'needs', label: 'Needs Action', items: needsItems },
+    { id: 'approvals', label: 'Approvals', items: approvalItems },
+    { id: 'delivery', label: 'Delivery', items: deliveryItems },
+    { id: 'new-addons', label: 'New Add-ons', items: addOnItems },
+  ];
+  const total = tabs.reduce((s, t) => s + t.items.length, 0);
+  const activeTab = tabs.find(t => t.id === tab) || tabs[0];
 
   return (
     <div className="border rounded-xl bg-card shadow-sm mb-6">
-      {/* Header */}
-      <button
-        className="w-full flex items-center justify-between px-4 py-3 text-left"
-        onClick={() => setOpen(o => !o)}
-      >
+      <button className="w-full flex items-center justify-between px-4 py-3 text-left" onClick={() => setOpen(o => !o)}>
         <div className="flex items-center gap-2.5">
-          <div className="p-1.5 rounded-lg bg-primary/10">
-            <Zap className="w-4 h-4 text-primary" />
-          </div>
+          <div className="p-1.5 rounded-lg bg-primary/10"><Zap className="w-4 h-4 text-primary" /></div>
           <div>
             <p className="text-sm font-semibold text-foreground">Purchasing Action Items</p>
-            <p className="text-xs text-muted-foreground">Items requiring your attention</p>
+            <p className="text-xs text-muted-foreground">Inline actions — complete items without leaving the hub</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {urgentCount > 0 && (
-            <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-800 text-xs font-semibold">
-              {urgentCount} urgent
-            </span>
-          )}
-          {urgentCount === 0 && (
-            <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold">
-              All clear
-            </span>
-          )}
+          {total > 0
+            ? <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-800 text-xs font-semibold">{total} action{total !== 1 ? 's' : ''}</span>
+            : <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold">All clear</span>}
           {open ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
         </div>
       </button>
 
       {open && (
         <div className="border-t">
-          {/* Tabs */}
-          <div className="flex gap-0 border-b px-4">
-            <button
-              onClick={() => setTab('urgent')}
-              className={`px-4 py-2 text-xs font-medium border-b-2 transition-all -mb-px ${tab === 'urgent' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
-            >
-              Needs Action ({urgentCount})
-            </button>
-            <button
-              onClick={() => setTab('pending')}
-              className={`px-4 py-2 text-xs font-medium border-b-2 transition-all -mb-px ${tab === 'pending' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
-            >
-              Awaiting Delivery ({pendingCount})
-            </button>
-            <button
-              onClick={() => setTab('new-addons')}
-              className={`px-4 py-2 text-xs font-medium border-b-2 transition-all -mb-px ${tab === 'new-addons' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
-            >
-              New Add-ons ({newAddOnCount})
-            </button>
+          <div className="flex gap-0 border-b px-4 overflow-x-auto">
+            {tabs.map(t => (
+              <button key={t.id} onClick={() => setTab(t.id)}
+                className={`px-4 py-2 text-xs font-medium border-b-2 transition-all -mb-px whitespace-nowrap ${tab === t.id ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+                {t.label} ({t.items.length})
+              </button>
+            ))}
           </div>
-
-          <div className="px-2 py-2 max-h-64 overflow-y-auto">
-            {tab === 'urgent' && (
-              urgentItems.length === 0
-                ? <p className="text-xs text-muted-foreground text-center py-6">🎉 All caught up — no urgent purchasing actions!</p>
-                : urgentItems.map(item => <ActionRow key={item.id} {...item} />)
-            )}
-            {tab === 'pending' && (
-              pendingItems.length === 0
-                ? <p className="text-xs text-muted-foreground text-center py-6">No orders currently awaiting delivery.</p>
-                : pendingItems.map(item => <ActionRow key={item.id} {...item} />)
-            )}
-            {tab === 'new-addons' && (
-              newAddOnItems.length === 0
-                ? <p className="text-xs text-muted-foreground text-center py-6">No new add-on / AFS quotes awaiting material setup.</p>
-                : newAddOnItems.map(item => <ActionRow key={item.id} {...item} />)
-            )}
+          <div className="px-2 py-2 max-h-80 overflow-y-auto">
+            {activeTab.items.length === 0
+              ? <p className="text-xs text-muted-foreground text-center py-6">🎉 All caught up — nothing here right now.</p>
+              : activeTab.items.map(it => <ActionRow key={it.key} {...it} />)}
           </div>
         </div>
       )}
