@@ -417,7 +417,6 @@ export function generateQuoteHTML(quote, serviceItems, materialItems) {
       <tr>
         <th>Material</th>
         <th>Description</th>
-        <th style="text-align: right;">Qty</th>
         <th style="text-align: right;">Price / Allowance</th>
         <th style="text-align: right;">Total</th>
       </tr>
@@ -430,7 +429,6 @@ export function generateQuoteHTML(quote, serviceItems, materialItems) {
         <tr>
           <td>${m.material || ''}</td>
           <td>${m.description || ''}</td>
-          <td style="text-align: right;">${m.quantity || 1}</td>
           <td style="text-align: right;">${unitPrice > 0 ? '$' + unitPrice.toFixed(2) : '—'}</td>
           <td style="text-align: right; font-weight: 600;">$${total.toFixed(2)}</td>
         </tr>

@@ -39,7 +39,6 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
 
   const serviceRowsHtml = mainItems.map((s, i) => `
     <tr>
-      <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.quantity || 1}</td>
       <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;" colspan="2">${s.line_item_name}</td>
       <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${i === 0 ? formatCurrency(total) : ''}</td>
     </tr>
@@ -47,8 +46,8 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
 
   const scopeLinesHtml = scopeLines.length > 0 ? `
     <tr>
-      <td style="border:1px solid #999; padding:4px 6px; font-weight:bold;" colspan="1">Scope of Work:</td>
-      <td style="border:1px solid #999; padding:4px 6px;" colspan="3">
+      <td style="border:1px solid #999; padding:4px 6px; font-weight:bold;">Scope of Work:</td>
+      <td style="border:1px solid #999; padding:4px 6px;" colspan="2">
         ${scopeLines.map(l => `${l}<br/>`).join('')}
       </td>
     </tr>
@@ -56,7 +55,7 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
 
   // Empty filler rows
   const emptyRows = Array(Math.max(0, 4 - mainItems.length - (scopeLines.length > 0 ? 1 : 0))).fill(0).map(() =>
-    `<tr><td style="border:1px solid #999; padding:10px 6px;">&nbsp;</td><td style="border:1px solid #999;" colspan="2">&nbsp;</td><td style="border:1px solid #999;">&nbsp;</td></tr>`
+    `<tr><td style="border:1px solid #999; padding:10px 6px;" colspan="2">&nbsp;</td><td style="border:1px solid #999;">&nbsp;</td></tr>`
   ).join('');
 
   // Parse address
@@ -152,7 +151,6 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
   <!-- Line Items Table -->
   <table class="line-items" style="width:100%; margin-bottom:8px;">
     <tr>
-      <th style="width:70px;">Quantity</th>
       <th>Description</th>
       <th>Reason for Change</th>
       <th style="width:110px; text-align:right;">Amount</th>
@@ -347,7 +345,7 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
             ${subGrouped[scope].map(s => {
               const d = getDesc(s);
               const formattedDesc = formatDescForHTML(d);
-              return `<li style="margin-bottom:3px; font-size:11px; color:#333;">${formattedDesc}${s.quantity > 1 ? ` (×${s.quantity})` : ''}</li>`;
+              return `<li style="margin-bottom:3px; font-size:11px; color:#333;">${formattedDesc}</li>`;
             }).join('')}
           </ul>
         `).join('');
@@ -362,7 +360,7 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
         <ul style="margin:0 0 10px 0; padding-left:18px; list-style-type: disc;">
           ${items.map(s => {
             const d = getDesc(s);
-            return `<li style="margin-bottom:3px; font-size:11px; color:#333;">${formatDescForHTML(d) || s.line_item_name}${s.quantity > 1 ? ` (×${s.quantity})` : ''}</li>`;
+            return `<li style="margin-bottom:3px; font-size:11px; color:#333;">${formatDescForHTML(d) || s.line_item_name}</li>`;
           }).join('')}
         </ul>
       `;
@@ -372,13 +370,13 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
   let materialRowsHtml = '';
   if (isMerged && validMaterials.some(m => m.source_quote_id || m.source_renovation_type)) {
     materialRowsHtml = buildMergedGroups(validMaterials, sourceQuotes, quote).map(({ label: renoType, items }) =>
-      `<tr><td colspan="4" style="background:#f0f0f0; font-weight:bold; border-left:3px solid #F26522; padding-left:6px;">${renoType}</td></tr>` +
+      `<tr><td colspan="3" style="background:#f0f0f0; font-weight:bold; border-left:3px solid #F26522; padding-left:6px;">${renoType}</td></tr>` +
       items.map(m => {
         const qty = m.quantity || 1;
         const unitPrice = m.unit_price || 0;
         const allowance = m.material_allowance || 0;
         const priceValue = unitPrice > 0 ? formatCurrency(unitPrice * qty) + ' (Unit Price)' : formatCurrency(allowance * qty) + ' (Allowance)';
-        return `<tr><td>${qty}</td><td>${m.sku || ''}</td><td><strong>${m.material}</strong></td><td>${priceValue}</td></tr>`;
+        return `<tr><td>${m.sku || ''}</td><td><strong>${m.material}</strong></td><td>${priceValue}</td></tr>`;
       }).join('')
     ).join('');
   } else {
@@ -387,7 +385,7 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
       const unitPrice = m.unit_price || 0;
       const allowance = m.material_allowance || 0;
       const priceValue = unitPrice > 0 ? formatCurrency(unitPrice * qty) + ' (Unit Price)' : formatCurrency(allowance * qty) + ' (Allowance)';
-      return `<tr><td>${qty}</td><td>${m.sku || ''}</td><td><strong>${m.material}</strong></td><td>${priceValue}</td></tr>`;
+      return `<tr><td>${m.sku || ''}</td><td><strong>${m.material}</strong></td><td>${priceValue}</td></tr>`;
     }).join('');
   }
 
@@ -509,8 +507,8 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
   </div>
   <div class='section-title'>DESCRIPTION OF PRODUCTS AND SERVICES TO BE PROVIDED:</div>
   <table class='products-table'>
-    <tr><th style='width:70px;'>QTY.</th><th style='width:150px;'>SKU / MODEL #</th><th>DESCRIPTION</th><th style='width:140px;'>ALLOWANCE</th></tr>
-    ${materialRowsHtml || '<tr><td colspan="4" style="text-align:center;color:#888;">No materials listed.</td></tr>'}
+    <tr><th style='width:150px;'>SKU / MODEL #</th><th>DESCRIPTION</th><th style='width:140px;'>ALLOWANCE</th></tr>
+    ${materialRowsHtml || '<tr><td colspan="3" style="text-align:center;color:#888;">No materials listed.</td></tr>'}
   </table>
   <div class='section-title'>ADDITIONAL INFORMATION</div>
   <div style='border:1px solid #000;height:200px;'></div>
@@ -668,7 +666,7 @@ export const buildAlbertaContractHTML = (quote, services, materials, signatureDa
       });
       const innerHtml = [...new Set([...CONSTRUCTION_ORDER, ...Object.keys(subGrouped)])]
         .filter(key => subGrouped[key])
-        .map(scope => `<div style="font-weight:700;font-size:11px;margin:8px 0 3px 0;text-transform:uppercase;">${scope}</div><ul style="margin:0 0 8px 0;padding-left:18px;list-style-type:disc;">${subGrouped[scope].map(s => `<li style="margin-bottom:2px;font-size:10px;">${formatDescForHTML(getDesc(s)) || s.line_item_name}${s.quantity > 1 ? ` (×${s.quantity})` : ''}</li>`).join('')}</ul>`)
+        .map(scope => `<div style="font-weight:700;font-size:11px;margin:8px 0 3px 0;text-transform:uppercase;">${scope}</div><ul style="margin:0 0 8px 0;padding-left:18px;list-style-type:disc;">${subGrouped[scope].map(s => `<li style="margin-bottom:2px;font-size:10px;">${formatDescForHTML(getDesc(s)) || s.line_item_name}</li>`).join('')}</ul>`)
         .join('');
       return `<div style="font-weight:800;font-size:12px;margin:12px 0 4px 0;padding:4px 8px;background:#f0f0f0;border-left:4px solid #F26522;">${renoType.toUpperCase()}</div>${innerHtml}`;
     }).join('');
@@ -681,7 +679,7 @@ export const buildAlbertaContractHTML = (quote, services, materials, signatureDa
     });
     serviceDescHtml = Object.keys(grouped).map(scope => {
       const items = grouped[scope];
-      return `<div style="font-weight:700;font-size:11px;margin:8px 0 3px 0;text-transform:uppercase;">${scope}</div><ul style="margin:0 0 8px 0;padding-left:18px;list-style-type:disc;">${items.map(s => `<li style="margin-bottom:2px;font-size:10px;">${formatDescForHTML(getDesc(s)) || s.line_item_name}${s.quantity > 1 ? ` (×${s.quantity})` : ''}</li>`).join('')}</ul>`;
+      return `<div style="font-weight:700;font-size:11px;margin:8px 0 3px 0;text-transform:uppercase;">${scope}</div><ul style="margin:0 0 8px 0;padding-left:18px;list-style-type:disc;">${items.map(s => `<li style="margin-bottom:2px;font-size:10px;">${formatDescForHTML(getDesc(s)) || s.line_item_name}</li>`).join('')}</ul>`;
     }).join('');
   }
 
@@ -689,12 +687,12 @@ export const buildAlbertaContractHTML = (quote, services, materials, signatureDa
   let materialRowsHtml;
   if (isMergedAlberta && validMaterials.some(m => m.source_quote_id || m.source_renovation_type)) {
     materialRowsHtml = buildMergedGroups(validMaterials, sourceQuotes, quote).map(({ label: renoType, items }) =>
-      `<tr><td colspan="5" style="background:#f0f0f0;font-weight:bold;border-left:3px solid #F26522;padding-left:6px;">${renoType}</td></tr>` +
+      `<tr><td colspan="4" style="background:#f0f0f0;font-weight:bold;border-left:3px solid #F26522;padding-left:6px;">${renoType}</td></tr>` +
       items.map((m, i) => {
         const qty = m.quantity || 1;
         const allowance = m.material_allowance || 0;
         return `<tr style="background:${i%2===0?'white':'#fafafa'}">
-          <td style="border:1px solid #999;padding:3px 5px;text-align:center;">${qty}</td>
+          
           <td style="border:1px solid #999;padding:3px 5px;font-family:monospace;font-size:10px;">${m.sku||''}</td>
           <td style="border:1px solid #999;padding:3px 5px;">${m.material}</td>
           <td style="border:1px solid #999;padding:3px 5px;">${m.description||''}</td>
@@ -707,7 +705,7 @@ export const buildAlbertaContractHTML = (quote, services, materials, signatureDa
       const qty = m.quantity || 1;
       const allowance = m.material_allowance || 0;
       return `<tr style="background:${i%2===0?'white':'#fafafa'}">
-        <td style="border:1px solid #999;padding:3px 5px;text-align:center;">${qty}</td>
+        
         <td style="border:1px solid #999;padding:3px 5px;font-family:monospace;font-size:10px;">${m.sku||''}</td>
         <td style="border:1px solid #999;padding:3px 5px;">${m.material}</td>
         <td style="border:1px solid #999;padding:3px 5px;">${m.description||''}</td>
@@ -942,13 +940,13 @@ export const buildAlbertaContractHTML = (quote, services, materials, signatureDa
   <div style="font-weight:700;font-size:10px;margin-bottom:6px;">DETAILED DESCRIPTION OF PRODUCTS AND SERVICES TO BE PROVIDED:</div>
   <table style="width:100%;border-collapse:collapse;margin-bottom:10px;">
     <tr style="background:#222;color:#fff;">
-      <th style="border:1px solid #999;padding:5px 6px;font-size:10px;width:50px;">QTY</th>
+      
       <th style="border:1px solid #999;padding:5px 6px;font-size:10px;width:100px;">SKU / MODEL #</th>
       <th style="border:1px solid #999;padding:5px 6px;font-size:10px;width:130px;">STYLE</th>
       <th style="border:1px solid #999;padding:5px 6px;font-size:10px;">COLOUR &amp; DESCRIPTION</th>
       <th style="border:1px solid #999;padding:5px 6px;font-size:10px;width:100px;text-align:right;">AMOUNT $</th>
     </tr>
-    ${materialRowsHtml || Array(10).fill(0).map(() => `<tr><td style="border:1px solid #eee;padding:10px;">&nbsp;</td><td style="border:1px solid #eee;">&nbsp;</td><td style="border:1px solid #eee;">&nbsp;</td><td style="border:1px solid #eee;">&nbsp;</td><td style="border:1px solid #eee;">&nbsp;</td></tr>`).join('')}
+    ${materialRowsHtml || Array(10).fill(0).map(() => `<tr><td style="border:1px solid #eee;padding:10px;">&nbsp;</td><td style="border:1px solid #eee;">&nbsp;</td><td style="border:1px solid #eee;">&nbsp;</td><td style="border:1px solid #eee;">&nbsp;</td></tr>`).join('')}
   </table>
 
   <div style="border:1px solid #999;padding:6px;min-height:60px;margin-bottom:10px;font-size:10px;">
@@ -1084,14 +1082,14 @@ export const buildBCContractHTML = (quote, services, materials, signatureData = 
       items.map(s => {
         const d = getDesc(s);
         const label = d && d !== s.line_item_name ? formatDescForHTML(d) : s.line_item_name;
-        return `<tr><td style="border:1px solid #999;padding:4px 6px;font-size:10px;">${label}${s.quantity > 1 ? ` (×${s.quantity})` : ''}</td></tr>`;
+        return `<tr><td style="border:1px solid #999;padding:4px 6px;font-size:10px;">${label}</td></tr>`;
       }).join('')
     ).join('');
   } else {
     scopeRowsHtml = validServices.map(s => {
       const d = getDesc(s);
       const label = d && d !== s.line_item_name ? formatDescForHTML(d) : s.line_item_name;
-      return `<tr><td style="border:1px solid #999;padding:4px 6px;font-size:10px;">${label}${s.quantity > 1 ? ` (×${s.quantity})` : ''}</td></tr>`;
+      return `<tr><td style="border:1px solid #999;padding:4px 6px;font-size:10px;">${label}</td></tr>`;
     }).join('');
   }
 
@@ -1403,11 +1401,11 @@ if (hasMergedSources) {
     services.forEach(s => {
       const d = getDesc(s);
       const itemLines = d.split('\n').map(l => l.replace(/^[-•]\s*/, '').trim()).filter(Boolean);
-      lines.push(`• ${s.line_item_name}${itemLines.length ? ': ' + itemLines.join('; ') : ''}${s.quantity > 1 ? ` (×${s.quantity})` : ''}`);
+      lines.push(`• ${s.line_item_name}${itemLines.length ? ': ' + itemLines.join('; ') : ''}`);
     });
     materials.forEach(m => {
       const qty = m.quantity || 1;
-      lines.push(`• ${qty}x ${m.material}${m.sku ? ` (${m.sku})` : ''}${m.description ? ' — ' + m.description : ''}`);
+      lines.push(`• ${m.material}${m.sku ? ` (${m.sku})` : ''}${m.description ? ' — ' + m.description : ''}`);
     });
     return `【${renoType}】\n${lines.join('\n')}`;
   }).join('\n\n') || 'To be confirmed.';
@@ -1420,7 +1418,7 @@ if (hasMergedSources) {
   });
   validMaterials.forEach(m => {
     const qty = m.quantity || 1;
-    workLines.push(`• ${qty}x ${m.material}${m.sku ? ` (${m.sku})` : ''}${m.description ? ' — ' + m.description : ''}`);
+    workLines.push(`• ${m.material}${m.sku ? ` (${m.sku})` : ''}${m.description ? ' — ' + m.description : ''}`);
   });
   descriptionOfWork = workLines.join('\n') || 'To be confirmed.';
 }

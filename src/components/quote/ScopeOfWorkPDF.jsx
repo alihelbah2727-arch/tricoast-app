@@ -103,8 +103,7 @@ export default function ScopeOfWorkPDF({ quote, services, materials, sourceQuote
       const bullets = items.map(s => {
         const d = suppressDesc ? '' : getDesc(s);
         const desc = d ? d : '';
-        const qty = s.quantity > 1 ? ` (×${s.quantity})` : '';
-        return `<li>${desc || s.line_item_name}${qty}</li>`;
+        return `<li>${desc || s.line_item_name}</li>`;
       }).join('');
       return `
         <div class="scope-group">
