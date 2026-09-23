@@ -24,14 +24,14 @@ export default function PurchasingTreeFilters({
   return (
     <div className="space-y-2.5">
       {/* Search + quick views */}
-      <div className="flex flex-col lg:flex-row gap-2.5">
-        <div className="relative flex-1 min-w-[200px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+      <div className="flex flex-col gap-2.5">
+        <div className="relative w-full">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
           <Input
             placeholder="Search job #, customer, address, PO #, vendor…"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="pl-9 h-8 text-sm"
+            className="pl-10 h-9 text-sm"
           />
           {search && (
             <button onClick={() => setSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">

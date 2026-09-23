@@ -6,6 +6,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { CHECKLIST_SECTIONS, ITEM_STATUSES, readinessColor, daysUntilStart, getJobStartDate } from '@/lib/purchasingChecklist';
 import JobOrdersPanel from './JobOrdersPanel';
+import JobAttachmentsPanel from './JobAttachmentsPanel';
 
 const STATUS_META = {
   not_started: { label: 'Not Started', cls: 'bg-muted text-muted-foreground' },
@@ -179,6 +180,7 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
       {/* Sections */}
       <div className="space-y-2 overflow-y-auto pr-1">
         <JobOrdersPanel orders={orders} />
+        <JobAttachmentsPanel orders={orders} />
         {CHECKLIST_SECTIONS.map(section => (
           <Section key={section.key} section={section} checklist={checklist} canEdit={canEdit} onSave={onSaveOverride} />
         ))}
