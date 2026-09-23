@@ -1,0 +1,186 @@
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ChevronDown, ChevronRight, ExternalLink, CheckCircle2, Circle, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Button } from '@/components/ui/button';
+import { CHECKLIST_SECTIONS, ITEM_STATUSES, readinessColor, daysUntilStart, getJobStartDate } from '@/lib/purchasingChecklist';
+
+const STATUS_META = {
+  not_started: { label: 'Not Started', cls: 'bg-muted text-muted-foreground' },
+  in_progress: { label: 'In Progress', cls: 'bg-blue-50 text-blue-700 border border-blue-200' },
+  waiting: { label: 'Waiting', cls: 'bg-amber-50 text-amber-700 border border-amber-200' },
+  blocked: { label: 'Blocked', cls: 'bg-red-50 text-red-700 border border-red-200' },
+  complete: { label: 'Complete', cls: 'bg-emerald-50 text-emerald-700 border border-emerald-200' },
+  n_a: { label: 'N/A', cls: 'bg-slate-100 text-slate-500' },
+};
+
+function StatusPill({ status }) {
+  const m = STATUS_META[status] || STATUS_META.not_started;
+  return <span className={`text-[10px] font-medium rounded-full px-2 py-0.5 ${m.cls}`}>{m.label}</span>;
+}
+
+function ReadinessBar({ pct, readyForStart }) {
+  const c = readinessColor(pct);
+  const bar = { emerald: 'bg-emerald-500', blue: 'bg-blue-500', amber: 'bg-amber-500', red: 'bg-red-500' }[c];
+  return (
+    <div className="flex items-center gap-3">
+      <div className="flex-1 h-2.5 rounded-full bg-muted overflow-hidden">
+        <div className={`h-full ${bar} transition-all`} style={{ width: `${pct}%` }} />
+      </div>
+      <span className="text-sm font-bold w-10 text-right">{pct}%</span>
+      {readyForStart ? (
+        <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">
+          <ShieldCheck className="w-3.5 h-3.5" /> Ready for Start
+        </span>
+      ) : (
+        <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5">
+          <AlertTriangle className="w-3.5 h-3.5" /> Not Ready
+        </span>
+      )}
+    </div>
+  );
+}
+
+function ChecklistItem({ item, canEdit, onSave }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState({ status: item.status, assignee: item.assignee, dueDate: item.dueDate, notes: item.notes });
+
+  const save = () => {
+    onSave(item.key, draft);
+    setEditing(false);
+  };
+
+  return (
+    <div className="flex items-start gap-2.5 py-2 border-b border-border/40 last:border-0">
+      <div className="pt-0.5 shrink-0">
+        {item.status === 'complete' ? <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+          : item.exception && item.status === 'blocked' ? <AlertTriangle className="w-4 h-4 text-red-500" />
+          : <Circle className="w-4 h-4 text-muted-foreground/40" />}
+      </div>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className={`text-xs font-medium ${item.status === 'complete' ? 'text-foreground' : 'text-muted-foreground'}`}>{item.label}</span>
+          <StatusPill status={item.status} />
+          {item.auto && item.status === 'complete' && <span className="text-[9px] text-emerald-600">auto</span>}
+          {item.manual && !item.auto && <span className="text-[9px] text-amber-600">manual</span>}
+        </div>
+        <div className="text-[11px] text-muted-foreground mt-0.5 space-y-0.5">
+          {item.assignee && <div>Assigned to: {item.assignee}</div>}
+          {item.dueDate && <div>Due: {item.dueDate}</div>}
+          {item.completionDate && <div>Completed: {item.completionDate}</div>}
+          {item.notes && <div className="italic">"{item.notes}"</div>}
+          {item.lastUpdatedBy && <div className="text-[10px] opacity-70">Updated by {item.lastUpdatedBy}{item.lastUpdatedAt ? ` · ${new Date(item.lastUpdatedAt).toLocaleDateString()}` : ''}</div>}
+        </div>
+        {editing && (
+          <div className="mt-2 space-y-1.5 rounded-md border border-border p-2 bg-muted/20">
+            <div className="flex flex-wrap gap-2">
+              <select className="h-7 text-xs rounded border border-input px-1.5" value={draft.status} onChange={e => setDraft(d => ({ ...d, status: e.target.value }))}>
+                {ITEM_STATUSES.map(s => <option key={s} value={s}>{STATUS_META[s].label}</option>)}
+              </select>
+              <Input placeholder="Assignee" className="h-7 text-xs flex-1 min-w-[120px]" value={draft.assignee} onChange={e => setDraft(d => ({ ...d, assignee: e.target.value }))} />
+              <Input type="date" className="h-7 text-xs w-[150px]" value={draft.dueDate} onChange={e => setDraft(d => ({ ...d, dueDate: e.target.value }))} />
+            </div>
+            <Textarea placeholder="Notes…" className="text-xs min-h-[50px]" value={draft.notes} onChange={e => setDraft(d => ({ ...d, notes: e.target.value }))} />
+            <div className="flex gap-2">
+              <Button size="sm" className="h-7 text-xs" onClick={save}>Save</Button>
+              <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setEditing(false)}>Cancel</Button>
+            </div>
+          </div>
+        )}
+      </div>
+      {canEdit && !editing && (
+        <button onClick={() => { setDraft({ status: item.status, assignee: item.assignee, dueDate: item.dueDate, notes: item.notes }); setEditing(true); }} className="text-[11px] text-primary hover:underline shrink-0 pt-0.5">
+          Edit
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Section({ section, checklist, canEdit, onSave }) {
+  const [open, setOpen] = useState(section.key === 'readiness');
+  const items = checklist.items.filter(i => i.section === section.key);
+  const done = items.filter(i => i.status === 'complete' || i.status === 'n_a').length;
+  const blocked = items.filter(i => i.status === 'blocked').length;
+  return (
+    <div className="border border-border rounded-lg overflow-hidden">
+      <button className="w-full flex items-center gap-2 px-3 py-2 hover:bg-muted/30 transition-colors text-left" onClick={() => setOpen(o => !o)}>
+        {open ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+        <span className="font-semibold text-sm flex-1">{section.label}</span>
+        {blocked > 0 && <span className="text-[10px] text-red-700 bg-red-50 border border-red-200 rounded px-1.5 py-0.5">{blocked} blocked</span>}
+        <span className="text-xs text-muted-foreground">{done}/{items.length}</span>
+      </button>
+      {open && (
+        <div className="px-3 pb-2">
+          {items.map(item => (
+            <ChecklistItem key={item.key} item={item} canEdit={canEdit} onSave={onSave} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride }) {
+  const navigate = useNavigate();
+  if (!job) {
+    return (
+      <div className="h-full flex flex-col items-center justify-center text-center text-muted-foreground p-8">
+        <Circle className="w-10 h-10 text-muted-foreground/30 mb-3" />
+        <p className="text-sm">Select a job from the tree to see its purchasing checklist.</p>
+      </div>
+    );
+  }
+  const { quote: q, checklist } = job;
+  const start = getJobStartDate(q);
+  const days = daysUntilStart(q);
+  const contractors = (q.trade_contractors && Object.values(q.trade_contractors).filter(Boolean)) || [];
+
+  return (
+    <div className="flex flex-col h-full">
+      {/* Sticky header */}
+      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur border-b pb-3 mb-3 pt-1">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-xs text-muted-foreground">{q.quote_number || '—'}</span>
+              <h3 className="font-bold text-base truncate">{q.customer_name}</h3>
+            </div>
+            <div className="text-xs text-muted-foreground mt-0.5">
+              {q.renovation_type}{q.customer_address ? ` · ${q.customer_address}` : ''}
+            </div>
+          </div>
+          <Button size="sm" variant="outline" className="gap-1.5 shrink-0" onClick={() => navigate(`/material-order/${q.id}`)}>
+            <ExternalLink className="w-3.5 h-3.5" /> PO Page
+          </Button>
+        </div>
+        {/* Meta grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2.5 text-xs">
+          <div><span className="text-muted-foreground">Consultant:</span> <span className="font-medium">{q.sales_rep_name || '—'}</span></div>
+          <div><span className="text-muted-foreground">PM:</span> <span className="font-medium">{q.project_manager_name || '—'}</span></div>
+          <div><span className="text-muted-foreground">Contractor:</span> <span className="font-medium truncate">{contractors[0] || '—'}{contractors.length > 1 ? ` +${contractors.length - 1}` : ''}</span></div>
+          <div><span className="text-muted-foreground">Start:</span> <span className={`font-medium ${days !== null && days < 0 ? 'text-red-600' : ''}`}>{start || '—'}{days !== null ? ` (${days < 0 ? `${Math.abs(days)}d late` : `${days}d`})` : ''}</span></div>
+        </div>
+        <div className="mt-2.5">
+          <ReadinessBar pct={checklist.readinessPct} readyForStart={checklist.readyForStart} />
+        </div>
+      </div>
+
+      {/* Exceptions banner */}
+      {checklist.exceptions > 0 && (
+        <div className="flex items-center gap-2 bg-red-50 border border-red-200 rounded-lg px-3 py-2 mb-3">
+          <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
+          <span className="text-xs text-red-700 font-medium">{checklist.exceptions} blocking exception(s) — see Exceptions section.</span>
+        </div>
+      )}
+
+      {/* Sections */}
+      <div className="space-y-2 overflow-y-auto pr-1">
+        {CHECKLIST_SECTIONS.map(section => (
+          <Section key={section.key} section={section} checklist={checklist} canEdit={canEdit} onSave={onSaveOverride} />
+        ))}
+      </div>
+    </div>
+  );
+}

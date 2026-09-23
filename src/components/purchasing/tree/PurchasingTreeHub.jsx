@@ -1,0 +1,319 @@
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
+import { useToast } from '@/components/ui/use-toast';
+import { Loader2 } from 'lucide-react';
+import {
+  PURCHASING_STAGES, START_WEEK_TREE, NEXT_6_WEEKS,
+  getPurchasingStage, getStartWeek, getJobTerritory, daysUntilStart, buildChecklist,
+} from '@/lib/purchasingChecklist';
+import PurchasingSummary from './PurchasingSummary';
+import PurchasingTreeFilters from './PurchasingTreeFilters';
+import PurchasingTree from './PurchasingTree';
+import PurchasingJobWorkspace from './PurchasingJobWorkspace';
+
+const EXP_KEY = 'purchasing-tree-expanded';
+const SEL_KEY = 'purchasing-tree-selected';
+
+function countBadge(jobs) {
+  return {
+    total: jobs.length,
+    requiringAction: jobs.filter(j => !j.checklist.readyForStart).length,
+    overdueTasks: jobs.filter(j => j.daysRemaining !== null && j.daysRemaining < 0 && !j.checklist.readyForStart).length,
+    pendingApprovals: jobs.reduce((s, j) => s + j.pendingApprovals, 0),
+    complete: jobs.filter(j => j.checklist.readyForStart).length,
+  };
+}
+
+export default function PurchasingTreeHub() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const canEdit = ['admin', 'po_orderer', 'project_manager'].includes(user?.role);
+
+  // Data
+  const { data: quotes = [], isLoading } = useQuery({
+    queryKey: ['purchasing-tree-quotes'],
+    queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full', 'Cancelled'] } }, '-updated_date', 2000),
+    staleTime: 30000,
+  });
+  const { data: reports = [] } = useQuery({
+    queryKey: ['purchasing-tree-reports'], queryFn: () => base44.entities.QuoteReport.list(null, 2000), staleTime: 30000,
+  });
+  const { data: materialOrders = [] } = useQuery({
+    queryKey: ['purchasing-tree-orders'], queryFn: () => base44.entities.MaterialOrder.list(null, 2000), staleTime: 30000,
+  });
+  const { data: lineItems = [] } = useQuery({
+    queryKey: ['purchasing-tree-items'], queryFn: () => base44.entities.MaterialLineItem.list(null, 5000), staleTime: 30000,
+  });
+  const { data: roughLists = [] } = useQuery({
+    queryKey: ['purchasing-tree-rough'], queryFn: () => base44.entities.RoughMaterialList.list(null, 2000), staleTime: 30000,
+  });
+  const { data: returns = [] } = useQuery({
+    queryKey: ['purchasing-tree-returns'], queryFn: () => base44.entities.MaterialReturn.list(null, 2000), staleTime: 30000,
+  });
+
+  // Maps
+  const reportMap = useMemo(() => { const m = {}; reports.forEach(r => { if (r.quote_id) m[r.quote_id] = r; }); return m; }, [reports]);
+  const ordersByQuote = useMemo(() => { const m = {}; materialOrders.forEach(o => { (m[o.quote_id] = m[o.quote_id] || []).push(o); }); return m; }, [materialOrders]);
+  const itemsByQuote = useMemo(() => { const m = {}; lineItems.forEach(i => { (m[i.quote_id] = m[i.quote_id] || []).push(i); }); return m; }, [lineItems]);
+  const roughByQuote = useMemo(() => { const m = {}; roughLists.forEach(r => { (m[r.quote_id] = m[r.quote_id] || []).push(r); }); return m; }, [roughLists]);
+
+  // Per-job summaries
+  const jobs = useMemo(() => {
+    return quotes.map(q => {
+      const orders = ordersByQuote[q.id] || [];
+      const primary = orders[0];
+      const orderIds = orders.map(o => o.id);
+      const jobReturns = returns.filter(r => orderIds.includes(r.material_order_id));
+      const ctx = {
+        quote: q,
+        report: reportMap[q.id],
+        mo: primary,
+        lineItems: itemsByQuote[q.id] || [],
+        roughLists: roughByQuote[q.id] || [],
+        returns: jobReturns,
+      };
+      const checklist = buildChecklist(ctx);
+      const days = daysUntilStart(q);
+      const vendorNames = Array.from(new Set([
+        ...orders.map(o => o.vendor_name).filter(Boolean),
+        ...(itemsByQuote[q.id] || []).map(i => i.vendor_name).filter(Boolean),
+      ]));
+      return {
+        quote: q,
+        checklist,
+        readinessPct: checklist.readinessPct,
+        readyForStart: checklist.readyForStart,
+        outstandingTaskCount: checklist.outstandingTaskCount,
+        pendingApprovals: orders.filter(o => o.approval_status === 'pending_approval').length,
+        poTotal: orders.reduce((s, o) => s + (Number(o.total_amount) || 0), 0),
+        exceptions: checklist.exceptions,
+        daysRemaining: days,
+        startWeek: getStartWeek(q),
+        territory: getJobTerritory(q),
+        vendorNames,
+      };
+    });
+  }, [quotes, reports, materialOrders, lineItems, roughLists, returns, reportMap, ordersByQuote, itemsByQuote, roughByQuote, returns]);
+
+  // purchasingComplete set must be computed from the built checklists (readyForStart).
+  const completeSet = useMemo(() => new Set(jobs.filter(j => j.readyForStart).map(j => j.quote.id)), [jobs]);
+  const jobsFinal = useMemo(() => jobs.map(j => ({ ...j, stage: getPurchasingStage(j.quote, completeSet) })), [jobs, completeSet]);
+
+  // Filter state
+  const [filters, setFilters] = useState({ startWeek: 'next_6_weeks' });
+  const [search, setSearch] = useState('');
+  const [activeQuickView, setActiveQuickView] = useState(null);
+  const [activeMetric, setActiveMetric] = useState(null);
+  const [selectedJobId, setSelectedJobId] = useState(() => sessionStorage.getItem(SEL_KEY) || null);
+  const [expanded, setExpanded] = useState(() => {
+    try { return new Set(JSON.parse(sessionStorage.getItem(EXP_KEY) || '[]')); } catch { return new Set(); }
+  });
+
+  useEffect(() => { sessionStorage.setItem(EXP_KEY, JSON.stringify([...expanded])); }, [expanded]);
+  useEffect(() => { if (selectedJobId) sessionStorage.setItem(SEL_KEY, selectedJobId); }, [selectedJobId]);
+
+  // On first build, expand the stage nodes so the tree isn't fully collapsed.
+  useEffect(() => {
+    if (expanded.size === 0 && tree.length > 0) {
+      setExpanded(new Set(tree.map(s => `s:${s.name}`)));
+    }
+    // eslint-disable-next-line
+  }, [tree.length]);
+
+  const toggleNode = useCallback((key) => {
+    setExpanded(prev => { const n = new Set(prev); n.has(key) ? n.delete(key) : n.add(key); return n; });
+  }, []);
+
+  // Option lists for filters
+  const consultants = useMemo(() => Array.from(new Set(jobsFinal.map(j => j.quote.sales_rep_name).filter(Boolean))).sort(), [jobsFinal]);
+  const projectManagers = useMemo(() => Array.from(new Set(jobsFinal.map(j => j.quote.project_manager_name).filter(Boolean))).sort(), [jobsFinal]);
+  const contractors = useMemo(() => Array.from(new Set(jobsFinal.flatMap(j => Object.values(j.quote.trade_contractors || {}).filter(Boolean)))).sort(), [jobsFinal]);
+  const vendors = useMemo(() => Array.from(new Set(jobsFinal.flatMap(j => j.vendorNames))).sort(), [jobsFinal]);
+  const territories = useMemo(() => Array.from(new Set(jobsFinal.map(j => j.quote.region).filter(Boolean))).sort(), [jobsFinal]);
+
+  // Apply filters + search + quick view
+  const filteredJobs = useMemo(() => {
+    let result = jobsFinal;
+    const f = filters;
+    if (f.stage) result = result.filter(j => j.stage === f.stage);
+    if (f.startWeek) {
+      if (f.startWeek === 'next_6_weeks') result = result.filter(j => NEXT_6_WEEKS.includes(j.startWeek));
+      else result = result.filter(j => j.startWeek === f.startWeek);
+    }
+    if (f.territory) result = result.filter(j => j.territory === f.territory);
+    if (f.consultant) result = result.filter(j => j.quote.sales_rep_name === f.consultant);
+    if (f.projectManager) result = result.filter(j => j.quote.project_manager_name === f.projectManager);
+    if (f.contractor) result = result.filter(j => Object.values(j.quote.trade_contractors || {}).includes(f.contractor));
+    if (f.vendor) result = result.filter(j => j.vendorNames.includes(f.vendor));
+    if (f.readiness === 'ready') result = result.filter(j => j.readyForStart);
+    if (f.readiness === 'not_ready') result = result.filter(j => !j.readyForStart);
+    if (f.readiness === 'high') result = result.filter(j => j.readinessPct >= 75);
+    if (f.readiness === 'mid') result = result.filter(j => j.readinessPct >= 40 && j.readinessPct < 75);
+    if (f.readiness === 'low') result = result.filter(j => j.readinessPct < 40);
+    if (f.exceptionsOnly) result = result.filter(j => j.exceptions > 0);
+    if (f.needsApproval) result = result.filter(j => j.pendingApprovals > 0);
+    if (f.overdueTasks) result = result.filter(j => j.daysRemaining !== null && j.daysRemaining < 0 && !j.readyForStart);
+
+    if (search) {
+      const s = search.toLowerCase();
+      result = result.filter(j =>
+        (j.quote.quote_number || '').toLowerCase().includes(s) ||
+        (j.quote.customer_name || '').toLowerCase().includes(s) ||
+        (j.quote.customer_address || '').toLowerCase().includes(s) ||
+        j.vendorNames.some(v => v.toLowerCase().includes(s)) ||
+        (ordersByQuote[j.quote.id] || []).some(o => (o.order_number || '').toLowerCase().includes(s))
+      );
+    }
+
+    // Quick views
+    if (activeQuickView === 'my_tasks') result = result.filter(j => j.quote.project_manager_email === user?.email || j.quote.sales_rep_email === user?.email);
+    if (activeQuickView === 'urgent') result = result.filter(j => ['overdue', 'this_week'].includes(j.startWeek));
+    if (activeQuickView === 'two_weeks') result = result.filter(j => ['overdue', 'this_week', 'week_1', 'week_2'].includes(j.startWeek));
+    if (activeQuickView === 'waiting_approval') result = result.filter(j => j.pendingApprovals > 0);
+    if (activeQuickView === 'vendor_missing') result = result.filter(j => {
+      const item = j.checklist.items.find(i => i.key === 'vendor_confirmation_received');
+      return item && item.status !== 'complete';
+    });
+    if (activeQuickView === 'delivery_risk') result = result.filter(j => j.exceptions > 0 && j.checklist.items.some(i => i.key === 'materials_not_received_before_start' && i.status === 'blocked'));
+    if (activeQuickView === 'overdue') result = result.filter(j => j.daysRemaining !== null && j.daysRemaining < 0);
+    if (activeQuickView === 'complete') result = result.filter(j => j.readyForStart);
+
+    // Metric filters
+    if (activeMetric === 'starting_6w') result = result.filter(j => NEXT_6_WEEKS.includes(j.startWeek));
+    if (activeMetric === 'not_ready') result = result.filter(j => !j.readyForStart);
+    if (activeMetric === 'overdue_tasks') result = result.filter(j => j.daysRemaining !== null && j.daysRemaining < 0 && !j.readyForStart);
+    if (activeMetric === 'pending_approval') result = result.filter(j => j.pendingApprovals > 0);
+    if (activeMetric === 'materials_at_risk') result = result.filter(j => j.exceptions > 0 && j.checklist.items.some(i => i.key === 'materials_not_received_before_start' && i.status === 'blocked'));
+    if (activeMetric === 'deliveries_this_week') {
+      const now = new Date(); const sow = new Date(now); sow.setHours(0, 0, 0, 0); const day = sow.getDay(); sow.setDate(sow.getDate() - (day === 0 ? 6 : day - 1));
+      const eow = new Date(sow); eow.setDate(eow.getDate() + 6);
+      result = result.filter(j => { const dd = (ordersByQuote[j.quote.id] || []).map(o => o.delivery_date).filter(Boolean).sort()[0]; if (!dd) return false; const d = new Date(dd + 'T12:00:00'); return d >= sow && d <= eow; });
+    }
+
+    return result;
+  }, [jobsFinal, filters, search, activeQuickView, activeMetric, user, ordersByQuote]);
+
+  // Group into tree
+  const tree = useMemo(() => {
+    const byStage = {};
+    filteredJobs.forEach(j => {
+      (byStage[j.stage] = byStage[j.stage] || []).push(j);
+    });
+    return PURCHASING_STAGES.filter(s => byStage[s] && byStage[s].length).map(stage => {
+      const stageJobs = byStage[stage];
+      const byWeek = {};
+      stageJobs.forEach(j => { (byWeek[j.startWeek] = byWeek[j.startWeek] || []).push(j); });
+      const weeks = START_WEEK_TREE.filter(w => byWeek[w.value] && byWeek[w.value].length).map(week => {
+        const weekJobs = byWeek[week.value];
+        const byTerr = {};
+        weekJobs.forEach(j => { (byTerr[j.territory] = byTerr[j.territory] || []).push(j); });
+        const territories = Object.keys(byTerr).sort((a, b) => (a === 'unassigned') - (b === 'unassigned')).map(name => {
+          const jobs = byTerr[name].sort((a, b) => {
+            const da = a.daysRemaining ?? 9999; const db = b.daysRemaining ?? 9999;
+            if (da !== db) return da - db;
+            return b.outstandingTaskCount - a.outstandingTaskCount;
+          });
+          return { name, jobs, counts: countBadge(jobs) };
+        });
+        return { value: week.value, label: week.label, territories, counts: countBadge(weekJobs) };
+      });
+      return { name: stage, weeks, counts: countBadge(stageJobs) };
+    });
+  }, [filteredJobs]);
+
+  // Summary metrics (computed from ALL jobs, not filtered)
+  const metrics = useMemo(() => {
+    const starting6w = jobsFinal.filter(j => NEXT_6_WEEKS.includes(j.startWeek)).length;
+    const notReady = jobsFinal.filter(j => !j.readyForStart).length;
+    const overdueTasks = jobsFinal.filter(j => j.daysRemaining !== null && j.daysRemaining < 0 && !j.readyForStart).length;
+    const pendingApproval = jobsFinal.reduce((s, j) => s + j.pendingApprovals, 0);
+    const materialsAtRisk = jobsFinal.filter(j => j.exceptions > 0 && j.checklist.items.some(i => i.key === 'materials_not_received_before_start' && i.status === 'blocked')).length;
+    const now = new Date(); const sow = new Date(now); sow.setHours(0, 0, 0, 0); const day = sow.getDay(); sow.setDate(sow.getDate() - (day === 0 ? 6 : day - 1));
+    const eow = new Date(sow); eow.setDate(eow.getDate() + 6);
+    const deliveriesThisWeek = jobsFinal.filter(j => { const dd = (ordersByQuote[j.quote.id] || []).map(o => o.delivery_date).filter(Boolean).sort()[0]; if (!dd) return false; const d = new Date(dd + 'T12:00:00'); return d >= sow && d <= eow; }).length;
+    return { starting6w, notReady, overdueTasks, pendingApproval, materialsAtRisk, deliveriesThisWeek, activeMetric };
+  }, [jobsFinal, ordersByQuote]);
+
+  const selectedJob = useMemo(() => jobsFinal.find(j => j.quote.id === selectedJobId) || null, [jobsFinal, selectedJobId]);
+
+  // Auto-expand the path to the selected job
+  useEffect(() => {
+    if (!selectedJob) return;
+    setExpanded(prev => {
+      const n = new Set(prev);
+      n.add(`s:${selectedJob.stage}`);
+      n.add(`s:${selectedJob.stage}|w:${selectedJob.startWeek}`);
+      n.add(`s:${selectedJob.stage}|w:${selectedJob.startWeek}|t:${selectedJob.territory}`);
+      return n;
+    });
+  }, [selectedJob]);
+
+  const handleSaveOverride = useCallback(async (key, draft) => {
+    const job = selectedJob;
+    if (!job) return;
+    const orders = ordersByQuote[job.quote.id] || [];
+    const mo = orders[0];
+    if (!mo?.id) {
+      toast({ title: 'No purchase order for this job', description: 'Open the PO page to create one first.', variant: 'destructive' });
+      return;
+    }
+    const existing = mo.purchasing_checklist || {};
+    const next = { ...existing, [key]: { ...draft, last_updated_by: user?.email || '', last_updated_at: new Date().toISOString() } };
+    try {
+      await base44.entities.MaterialOrder.update(mo.id, { purchasing_checklist: next });
+      queryClient.invalidateQueries({ queryKey: ['purchasing-tree-orders'] });
+      toast({ title: 'Checklist item updated' });
+    } catch {
+      toast({ title: 'Could not update checklist item', variant: 'destructive' });
+    }
+  }, [selectedJob, ordersByQuote, user, queryClient, toast]);
+
+  const handleMetric = useCallback((m) => {
+    setActiveMetric(m);
+    setActiveQuickView(null);
+    if (m) {
+      setFilters(f => ({ ...f, startWeek: m === 'starting_6w' ? 'next_6_weeks' : '', readiness: m === 'not_ready' ? 'not_ready' : '', needsApproval: m === 'pending_approval', overdueTasks: m === 'overdue_tasks' }));
+    }
+  }, []);
+
+  if (isLoading) {
+    return <div className="flex justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
+  }
+
+  return (
+    <div className="space-y-3">
+      <PurchasingSummary metrics={metrics} onMetric={handleMetric} />
+      <PurchasingTreeFilters
+        filters={filters} setFilters={setFilters} search={search} setSearch={setSearch}
+        consultants={consultants} projectManagers={projectManagers} contractors={contractors}
+        vendors={vendors} territories={territories}
+        activeQuickView={activeQuickView} setActiveQuickView={(v) => { setActiveQuickView(v); setActiveMetric(null); }}
+      />
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] gap-3">
+        {/* Tree (left) */}
+        <div className="border border-border rounded-lg bg-card overflow-hidden flex flex-col" style={{ maxHeight: 'calc(100vh - 230px)' }}>
+          <div className="flex items-center justify-between px-3 py-2 border-b bg-muted/30">
+            <span className="text-sm font-semibold">Purchasing Tree</span>
+            <span className="text-xs text-muted-foreground">{filteredJobs.length} jobs</span>
+          </div>
+          <div className="overflow-y-auto p-1.5">
+            <PurchasingTree
+              stages={tree}
+              expanded={expanded}
+              toggleNode={toggleNode}
+              selectedJobId={selectedJobId}
+              onSelectJob={(job) => setSelectedJobId(job.quote.id)}
+            />
+          </div>
+        </div>
+        {/* Workspace (right) */}
+        <div className="border border-border rounded-lg bg-card p-3 overflow-hidden" style={{ maxHeight: 'calc(100vh - 230px)' }}>
+          <PurchasingJobWorkspace job={selectedJob} canEdit={canEdit} onSaveOverride={handleSaveOverride} />
+        </div>
+      </div>
+    </div>
+  );
+}

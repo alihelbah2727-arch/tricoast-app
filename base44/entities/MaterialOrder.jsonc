@@ -75,7 +75,7 @@
         "rejected"
       ],
       "default": "not_required",
-      "description": "Approval workflow status — required for POs >= $5,000"
+      "description": "Approval workflow status \u2014 required for POs >= $5,000"
     },
     "approval_requested_by": {
       "type": "string",
@@ -176,6 +176,48 @@
       "description": "Manual per-step overrides for the Purchasing Hub checklist. Keys are checklist step keys (p1_verified, po_sent, quotes_received, online_order_placed, rough_materials, rough_approved, final_order_sent, order_confirmation, materials_delivered); boolean values override the derived state for that step.",
       "additionalProperties": {
         "type": "boolean"
+      }
+    },
+    "purchasing_checklist": {
+      "type": "object",
+      "default": {},
+      "description": "Per-item manual state for the job-centred Purchasing Hub tree checklist. Keys are checklist item keys (see src/lib/purchasingChecklist.js CHECKLIST_SECTIONS). Values override the auto-derived status and carry manual metadata for items the system cannot verify automatically.",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_started",
+              "in_progress",
+              "waiting",
+              "blocked",
+              "complete",
+              "n_a"
+            ]
+          },
+          "assignee": {
+            "type": "string"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "completion_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "last_updated_by": {
+            "type": "string"
+          },
+          "last_updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       }
     },
     "comments": {
@@ -362,23 +404,14 @@
           }
         },
         {
-
           "user_condition": {
-
             "role": "finance"
-
           }
-
         },
-
         {
-
           "user_condition": {
-
             "role": "contract_admin"
-
           }
-
         }
       ]
     },
@@ -406,23 +439,14 @@
           }
         },
         {
-
           "user_condition": {
-
             "role": "finance"
-
           }
-
         },
-
         {
-
           "user_condition": {
-
             "role": "contract_admin"
-
           }
-
         }
       ]
     },

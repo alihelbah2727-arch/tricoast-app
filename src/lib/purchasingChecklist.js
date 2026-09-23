@@ -138,6 +138,8 @@ export function getJobTerritory(q) {
   return t && t !== 'unassigned' ? t : 'unassigned';
 }
 
+export { getJobStartDate };
+
 export function daysUntilStart(q) {
   const ds = getJobStartDate(q);
   if (!ds) return null;

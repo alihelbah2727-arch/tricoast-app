@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Package, ClipboardList, PackageSearch, CheckCircle2, Building2, ReceiptText, Plus, FileText, RotateCcw, History, CalendarClock, GitMerge, Hammer, PackagePlus } from 'lucide-react';
+import { Package, ClipboardList, PackageSearch, CheckCircle2, Building2, ReceiptText, Plus, FileText, RotateCcw, History, CalendarClock, GitMerge, Hammer, PackagePlus, ListTree } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/AuthContext';
 import MergePOsDialog from '@/components/materialorders/MergePOsDialog';
+import PurchasingTreeHub from '@/components/purchasing/tree/PurchasingTreeHub';
 import MaterialOrders from './MaterialOrders';
 import MaterialsStatus from './MaterialsStatus';
 import ArrivedMaterialsReport from './ArrivedMaterialsReport';
@@ -23,6 +24,7 @@ import PurchasingRoughMaterials from '@/components/purchasing/PurchasingRoughMat
 import PurchasingMaterialRequests from '@/components/purchasing/PurchasingMaterialRequests';
 
 const TABS = [
+  { id: 'tree',      label: 'Job Tree',              icon: ListTree,         desc: 'Job-centred purchasing workflow' },
   { id: 'orders',    label: 'Material Orders',       icon: Package,          desc: 'POs & allowances' },
   { id: 'pmreq',     label: 'PM Requests',           icon: PackagePlus,       desc: 'Material requests from project managers' },
   { id: 'rough',     label: 'Rough Materials',       icon: Hammer,           desc: 'Generate & manage rough materials' },
@@ -39,7 +41,7 @@ const TABS = [
 ];
 
 export default function PurchasingDashboard() {
-  const [activeTab, setActiveTab] = useState('orders');
+  const [activeTab, setActiveTab] = useState('tree');
   const [showMergeDialog, setShowMergeDialog] = useState(false);
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -103,6 +105,7 @@ export default function PurchasingDashboard() {
 
       {/* Tab Content */}
       <div>
+        {activeTab === 'tree'    && <PurchasingTreeHub />}
         {activeTab === 'orders'  && <MaterialOrders />}
         {activeTab === 'pmreq'   && <PurchasingMaterialRequests />}
         {activeTab === 'rough'   && <PurchasingRoughMaterials />}
