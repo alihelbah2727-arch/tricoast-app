@@ -1,8 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { Card } from '@/components/ui/card';
-import { CalendarClock, CheckCircle2, AlertTriangle, Package, TrendingUp, Clock, Flag } from 'lucide-react';
+import { CalendarClock, CheckCircle2, AlertTriangle, Package, TrendingUp, Clock, Flag, Users, ShieldAlert, CalendarDays } from 'lucide-react';
 import { format } from 'date-fns';
 import BriefingItemsSheet from '@/components/dashboard/BriefingItemsSheet';
+import {
+  matchesStartWeek, hasSchedulingConflict, hasUnassignedTrades, getJobStartDate,
+} from '@/lib/schedulingCascade';
 
 export default function DailyBriefingOverview({ quotes, quoteReports, materialLineItems, materialOrders }) {
   const [sheet, setSheet] = useState(null);
@@ -48,6 +51,24 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
       .slice(0, 3)
       .map(([region, count]) => ({ region, count }));
 
+    // New scheduling-cascade filter dimensions.
+    const startingNext6Weeks = soldQuotes.filter(q => matchesStartWeek(q, 'next_6_weeks'));
+    const startingThisWeek = soldQuotes.filter(q => matchesStartWeek(q, 'this_week'));
+    const overdueStart = soldQuotes.filter(q => matchesStartWeek(q, 'overdue'));
+    const conflicts = soldQuotes.filter(q => hasSchedulingConflict(q));
+    const unassignedTrades = soldQuotes.filter(q => hasUnassignedTrades(q));
+    const noStartDate = soldQuotes.filter(q => !getJobStartDate(q));
+
+    // Jobs starting within 2 weeks whose contractor acceptance hasn't been verified.
+    const acceptanceUnverified = soldQuotes.filter(q => {
+      const ds = getJobStartDate(q);
+      if (!ds) return false;
+      const d = new Date(ds + 'T12:00:00');
+      if (Number.isNaN(d.getTime())) return false;
+      const days = (d.getTime() - today.getTime()) / (1000 * 60 * 60 * 24);
+      return days <= 14 && !q.contractor_acceptance_verified;
+    });
+
     return {
       stats: {
         totalSold: soldQuotes.length,
@@ -60,6 +81,13 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
         docFlagged: docFlagged.length,
         scopeChanges: scopeChanges.length,
         topRegions,
+        startingNext6Weeks: startingNext6Weeks.length,
+        startingThisWeek: startingThisWeek.length,
+        overdueStart: overdueStart.length,
+        conflicts: conflicts.length,
+        unassignedTrades: unassignedTrades.length,
+        noStartDate: noStartDate.length,
+        acceptanceUnverified: acceptanceUnverified.length,
       },
       itemLists: {
         needsAction,
@@ -68,6 +96,13 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
         incompletePOs,
         docFlagged,
         scopeChanges,
+        startingNext6Weeks,
+        startingThisWeek,
+        overdueStart,
+        conflicts,
+        unassignedTrades,
+        noStartDate,
+        acceptanceUnverified,
       },
     };
   }, [quotes, materialLineItems, materialOrders, today]);
@@ -159,6 +194,52 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
                 <p className="text-sm text-muted-foreground italic">No jobs yet</p>
               )}
             </div>
+          </div>
+        </div>
+
+        {/* Scheduling Focus — new filter dimensions */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Starting Within 6 Weeks', 'startingNext6Weeks', 'quote')}>
+            <div className="flex items-center gap-2 mb-1">
+              <CalendarDays className="w-4 h-4 text-blue-600" />
+              <span className="text-xs font-medium text-muted-foreground">Starting ≤6w</span>
+            </div>
+            <p className="text-xl font-bold text-foreground">{stats.startingNext6Weeks}</p>
+          </div>
+          <div className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Starting This Week', 'startingThisWeek', 'quote')}>
+            <div className="flex items-center gap-2 mb-1">
+              <CalendarClock className="w-4 h-4 text-blue-600" />
+              <span className="text-xs font-medium text-muted-foreground">This Week</span>
+            </div>
+            <p className="text-xl font-bold text-blue-600">{stats.startingThisWeek}</p>
+          </div>
+          <div className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Overdue / Already Started', 'overdueStart', 'quote')}>
+            <div className="flex items-center gap-2 mb-1">
+              <AlertTriangle className="w-4 h-4 text-red-600" />
+              <span className="text-xs font-medium text-muted-foreground">Overdue Start</span>
+            </div>
+            <p className={`text-xl font-bold ${stats.overdueStart > 0 ? 'text-red-600' : 'text-emerald-600'}`}>{stats.overdueStart}</p>
+          </div>
+          <div className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Scheduling Conflicts', 'conflicts', 'quote')}>
+            <div className="flex items-center gap-2 mb-1">
+              <AlertTriangle className="w-4 h-4 text-orange-600" />
+              <span className="text-xs font-medium text-muted-foreground">Conflicts</span>
+            </div>
+            <p className={`text-xl font-bold ${stats.conflicts > 0 ? 'text-orange-600' : 'text-emerald-600'}`}>{stats.conflicts}</p>
+          </div>
+          <div className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Unassigned Trades', 'unassignedTrades', 'quote')}>
+            <div className="flex items-center gap-2 mb-1">
+              <Users className="w-4 h-4 text-amber-600" />
+              <span className="text-xs font-medium text-muted-foreground">Unassigned Trades</span>
+            </div>
+            <p className={`text-xl font-bold ${stats.unassignedTrades > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>{stats.unassignedTrades}</p>
+          </div>
+          <div className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Contractor Acceptance Pending', 'acceptanceUnverified', 'quote')}>
+            <div className="flex items-center gap-2 mb-1">
+              <ShieldAlert className="w-4 h-4 text-red-600" />
+              <span className="text-xs font-medium text-muted-foreground">Acceptance Pending</span>
+            </div>
+            <p className={`text-xl font-bold ${stats.acceptanceUnverified > 0 ? 'text-red-600' : 'text-emerald-600'}`}>{stats.acceptanceUnverified}</p>
           </div>
         </div>
       </Card>
