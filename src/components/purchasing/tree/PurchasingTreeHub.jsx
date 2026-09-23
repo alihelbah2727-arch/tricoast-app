@@ -398,7 +398,12 @@ export default function PurchasingTreeHub() {
         </div>
         {/* Workspace (right) */}
         <div className="border border-border rounded-lg bg-card p-3 overflow-hidden" style={{ maxHeight: 'calc(100vh - 230px)' }}>
-          <PurchasingJobWorkspace job={selectedJob} canEdit={canEdit} onSaveOverride={handleSaveOverride} />
+          <PurchasingJobWorkspace
+            job={selectedJob}
+            canEdit={canEdit}
+            onSaveOverride={handleSaveOverride}
+            orders={selectedJob ? (ordersByQuote[selectedJob.quote.id] || []) : []}
+          />
         </div>
       </div>
     </div>

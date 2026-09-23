@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { CHECKLIST_SECTIONS, ITEM_STATUSES, readinessColor, daysUntilStart, getJobStartDate } from '@/lib/purchasingChecklist';
+import JobOrdersPanel from './JobOrdersPanel';
 
 const STATUS_META = {
   not_started: { label: 'Not Started', cls: 'bg-muted text-muted-foreground' },
@@ -122,7 +123,7 @@ function Section({ section, checklist, canEdit, onSave }) {
   );
 }
 
-export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride }) {
+export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, orders }) {
   const navigate = useNavigate();
   if (!job) {
     return (
@@ -177,6 +178,7 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride })
 
       {/* Sections */}
       <div className="space-y-2 overflow-y-auto pr-1">
+        <JobOrdersPanel orders={orders} />
         {CHECKLIST_SECTIONS.map(section => (
           <Section key={section.key} section={section} checklist={checklist} canEdit={canEdit} onSave={onSaveOverride} />
         ))}
