@@ -18,9 +18,28 @@ export default async function(req) {
       || ['admin', 'sales_manager', 'data_admin', 'finance', 'scheduling', 'project_manager', 'po_orderer'].includes(user.role);
     if (!authorized) return Response.json({ error: 'Not authorized for this quote' }, { status: 403 });
 
+    // ── Sold-quote guard ─────────────────────────────────────────────────────────
+    // Once a quote is Sold, editing scope shifts the financials away from the signed
+    // contract. Block everyone except admin/finance (override). The override is always
+    // logged with the real caller so unattributed post-sold drift can't recur.
+    const soldStatuses = ['Sold', 'Sold Paid in Full'];
+    const isSold = soldStatuses.includes(parent.status);
+    const soldOverride = ['admin', 'finance'].includes(user.role);
+    if (isSold && !soldOverride) {
+      return Response.json({
+        error: `This quote is marked ${parent.status} and can no longer be edited. Ask Finance or an Admin to make any scope changes.`,
+        sold: true,
+      }, { status: 403 });
+    }
+
+    // Capture existing lines once — reused for the diff and the wipe.
+    const oldServices = await base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id: quoteId });
+    const oldMaterials = await base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id: quoteId });
+    const oldSvcNames = oldServices.map((s) => s.line_item_name || s.service || '').filter(Boolean);
+    const oldMatNames = oldMaterials.map((m) => m.material || m.name || '').filter(Boolean);
+
     // Services: wipe the old lines, then recreate (service role bypasses RLS so
     // lines created by another user/admin actually get deleted — no accumulation)
-    const oldServices = await base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id: quoteId });
     await Promise.all(oldServices.map((s) => base44.asServiceRole.entities.ServiceLineItem.delete(s.id).catch(() => {})));
     const savedServices = await Promise.all((Array.isArray(services) ? services : []).map((s) => {
       const { _key, id, created_date, updated_date, created_by, ...sData } = s;
@@ -30,12 +49,37 @@ export default async function(req) {
     }));
 
     // Materials: wipe + recreate
-    const oldMaterials = await base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id: quoteId });
     await Promise.all(oldMaterials.map((m) => base44.asServiceRole.entities.MaterialLineItem.delete(m.id).catch(() => {})));
     const savedMaterials = await Promise.all((Array.isArray(materials) ? materials : []).map((m) => {
       const { _key, id, created_date, updated_date, created_by, ...mData } = m;
       return base44.asServiceRole.entities.MaterialLineItem.create({ ...mData, quote_id: quoteId });
     }));
+
+    // ── Explicit audit log with the REAL caller ─────────────────────────────────
+    // The entity-event webhook (logQuoteActivity) logs under the service role because
+    // we write via asServiceRole, so this is the only record of who actually edited.
+    const newSvcNames = (Array.isArray(services) ? services : []).map((s) => s.line_item_name || s.service || '').filter(Boolean);
+    const newMatNames = (Array.isArray(materials) ? materials : []).map((m) => m.material || m.name || '').filter(Boolean);
+    const removedSvc = oldSvcNames.filter((n) => !newSvcNames.includes(n));
+    const addedSvc = newSvcNames.filter((n) => !oldSvcNames.includes(n));
+    const removedMat = oldMatNames.filter((n) => !newMatNames.includes(n));
+    const addedMat = newMatNames.filter((n) => !oldMatNames.includes(n));
+    const parts = [];
+    if (addedSvc.length) parts.push(`+${addedSvc.length} service line${addedSvc.length > 1 ? 's' : ''}`);
+    if (removedSvc.length) parts.push(`-${removedSvc.length} service line${removedSvc.length > 1 ? 's' : ''}`);
+    if (addedMat.length) parts.push(`+${addedMat.length} material${addedMat.length > 1 ? 's' : ''}`);
+    if (removedMat.length) parts.push(`-${removedMat.length} material${removedMat.length > 1 ? 's' : ''}`);
+    const summary = parts.length ? parts.join(', ') : 'no net line changes';
+    try {
+      await base44.asServiceRole.entities.QuoteActivityLog.create({
+        quote_id: quoteId,
+        quote_number: parent.quote_number || '',
+        actor_email: user.email,
+        actor_name: user.full_name || user.email,
+        action: isSold ? 'sold_quote_edited' : 'line_items_saved',
+        description: `${isSold ? 'Sold-quote override edit' : 'Line items saved'} by ${user.full_name || user.email} — ${summary}.`,
+      });
+    } catch (_) {}
 
     return Response.json({ success: true, savedServices, savedMaterials });
   } catch (error) {
