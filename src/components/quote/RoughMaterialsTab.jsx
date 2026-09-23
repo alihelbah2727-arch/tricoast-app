@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
-import { Hammer, ExternalLink, ArrowLeftRight, Save, Loader2, Send } from 'lucide-react';
+import { Hammer, ExternalLink, ArrowLeftRight, Save, Loader2, Send, Sparkles, RefreshCw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { formatCurrency } from '@/lib/quoteUtils';
@@ -19,11 +19,14 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId, customerName, 
   const [saving, setSaving] = useState(false);
   const [sendDialog, setSendDialog] = useState(null); // 'store' | 'shop' | null
   const [sendingRoughPO, setSendingRoughPO] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  const [polling, setPolling] = useState(false);
 
   const { data: roughLists = [], isLoading } = useQuery({
     queryKey: ['roughMaterialLists', quoteNumber],
     queryFn: () => base44.entities.RoughMaterialList.filter({ quote_number: quoteNumber }),
     enabled: !!quoteNumber,
+    refetchInterval: polling ? 4000 : false,
   });
 
   const latestList = roughLists.sort((a, b) => new Date(b.created_date) - new Date(a.created_date))[0];
@@ -32,7 +35,44 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId, customerName, 
     queryKey: ['roughMaterialItems', latestList?.id],
     queryFn: () => base44.entities.RoughMaterialItem.filter({ list_id: latestList.id }),
     enabled: !!latestList?.id,
+    refetchInterval: polling ? 4000 : false,
   });
+
+  // Stop polling once items arrive
+  useEffect(() => {
+    if (roughItems.length > 0 && polling) {
+      setPolling(false);
+      setGenerating(false);
+      toast.success(`${roughItems.length} rough material item${roughItems.length !== 1 ? 's' : ''} generated`);
+    }
+  }, [roughItems.length, polling]);
+
+  // Real-time subscription: start polling when a RoughMaterialList is created for this quote
+  useEffect(() => {
+    if (!quoteNumber) return;
+    const unsub = base44.entities.RoughMaterialList.subscribe((event) => {
+      if (event.type === 'create' && (event.data?.quote_number === quoteNumber || event.data?.quote_id === quoteId)) {
+        queryClient.invalidateQueries({ queryKey: ['roughMaterialLists', quoteNumber] });
+        setPolling(true);
+      }
+    });
+    return unsub;
+  }, [quoteNumber, quoteId, queryClient]);
+
+  const handleGenerate = async () => {
+    if (!quoteId) return;
+    setGenerating(true);
+    try {
+      await base44.functions.invoke('generateRoughMaterialsOnP1', { quote_id: quoteId });
+      toast.success('Rough materials generation started — this may take a moment');
+      setPolling(true);
+      // Safety: stop polling after 2 minutes regardless
+      setTimeout(() => { setPolling(false); setGenerating(false); }, 120000);
+    } catch {
+      toast.error('Failed to trigger rough materials generation');
+      setGenerating(false);
+    }
+  };
 
   const getVal = (item, field) => {
     if (edits[item.id] && edits[item.id][field] !== undefined) return edits[item.id][field];
@@ -134,21 +174,45 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId, customerName, 
     return <div className="flex justify-center py-8"><div className="w-6 h-6 border-2 border-muted border-t-primary rounded-full animate-spin" /></div>;
   }
 
-  if (!latestList) {
+  if (!latestList || (polling && roughItems.length === 0)) {
     return (
       <div className="text-center py-10 space-y-3">
         <div className="w-12 h-12 rounded-xl bg-amber-100 flex items-center justify-center mx-auto">
-          <Hammer className="w-6 h-6 text-amber-600" />
+          {generating || polling ? (
+            <Loader2 className="w-6 h-6 text-amber-600 animate-spin" />
+          ) : (
+            <Hammer className="w-6 h-6 text-amber-600" />
+          )}
         </div>
-        <p className="text-sm font-medium text-muted-foreground">No rough materials generated yet</p>
-        <Button
-          variant="outline"
-          size="sm"
-          className="gap-2 border-amber-300 text-amber-700 hover:bg-amber-50"
-          onClick={() => navigate(`/rough-materials-advisor?quote=${encodeURIComponent(quoteNumber)}`)}
-        >
-          <Hammer className="w-4 h-4" /> Generate Rough Materials
-        </Button>
+        {generating || polling ? (
+          <>
+            <p className="text-sm font-medium text-muted-foreground">Generating rough materials… this may take a minute.</p>
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-2"
+              onClick={() => {
+                queryClient.invalidateQueries({ queryKey: ['roughMaterialLists', quoteNumber] });
+                if (latestList) queryClient.invalidateQueries({ queryKey: ['roughMaterialItems', latestList.id] });
+              }}
+            >
+              <RefreshCw className="w-4 h-4" /> Refresh
+            </Button>
+          </>
+        ) : (
+          <>
+            <p className="text-sm font-medium text-muted-foreground">No rough materials generated yet</p>
+            <Button
+              size="sm"
+              className="gap-2"
+              onClick={handleGenerate}
+              disabled={generating}
+            >
+              {generating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+              {generating ? 'Generating…' : 'Generate Rough Materials'}
+            </Button>
+          </>
+        )}
       </div>
     );
   }
