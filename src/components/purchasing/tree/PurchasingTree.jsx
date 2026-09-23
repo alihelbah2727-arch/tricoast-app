@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
-import { ChevronRight, ChevronDown, Circle, AlertTriangle, Clock, FileClock, MapPin, Users } from 'lucide-react';
+import { ChevronRight, ChevronDown, Circle, AlertTriangle, Clock, FileClock, MapPin } from 'lucide-react';
 import { readinessColor } from '@/lib/purchasingChecklist';
 
 // Rolled-up summary badges for a tree node.
@@ -17,9 +17,6 @@ function Badges({ counts, nodeKey, onBadgeClick }) {
       {chip('requiringAction', counts.requiringAction > 0, `${counts.requiringAction} action`, 'text-amber-700 bg-amber-50 border border-amber-200')}
       {chip('overdueTasks', counts.overdueTasks > 0, `${counts.overdueTasks} overdue`, 'text-red-700 bg-red-50 border border-red-200')}
       {chip('pendingApprovals', counts.pendingApprovals > 0, `${counts.pendingApprovals} approvals`, 'text-purple-700 bg-purple-50 border border-purple-200')}
-      {chip('unassignedTrades', counts.unassignedTrades > 0, (
-        <span className="flex items-center gap-0.5"><Users className="w-2.5 h-2.5" />{counts.unassignedTrades} unassigned</span>
-      ), 'text-orange-700 bg-orange-50 border border-orange-200')}
       {chip('complete', counts.complete > 0, `${counts.complete} done`, 'text-emerald-700 bg-emerald-50 border border-emerald-200')}
     </div>
   );
