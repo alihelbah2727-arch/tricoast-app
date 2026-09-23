@@ -87,12 +87,13 @@ function JobRow({ job, depth, selected, onSelect, focused, rowKey }) {
       <span className="w-5 shrink-0" />
       <div className={`w-2 h-2 rounded-full shrink-0 ${overdue ? 'bg-red-500' : job.readyForStart ? 'bg-emerald-500' : 'bg-amber-400'}`} />
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
-          <span className="font-mono text-xs text-muted-foreground shrink-0">{job.quote.quote_number || '—'}</span>
+        <div className="flex items-center gap-2 min-w-0">
           <span className="font-medium truncate">{job.quote.customer_name}</span>
         </div>
         <div className="text-[11px] text-muted-foreground truncate">
-          {job.quote.renovation_type}{job.quote.customer_address ? ` · ${job.quote.customer_address}` : ''}
+          <span className="font-mono">{job.quote.quote_number || '—'}</span>
+          {job.quote.renovation_type ? ` · ${job.quote.renovation_type}` : ''}
+          {job.quote.customer_address ? ` · ${job.quote.customer_address}` : ''}
         </div>
       </div>
       <div className="flex items-center gap-1.5 shrink-0">
@@ -108,8 +109,8 @@ function JobRow({ job, depth, selected, onSelect, focused, rowKey }) {
           </span>
         )}
         {upd && (
-          <span className="text-[10px] text-muted-foreground hidden lg:inline" title={`Checklist updated ${new Date(job.lastChecklistUpdate).toLocaleString()}`}>
-            upd {upd}
+          <span className="text-[10px] text-muted-foreground hidden xl:inline" title={`Checklist updated ${new Date(job.lastChecklistUpdate).toLocaleString()}`}>
+           upd {upd}
           </span>
         )}
       </div>
