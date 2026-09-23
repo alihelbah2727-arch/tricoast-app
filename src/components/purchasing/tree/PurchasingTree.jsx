@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { ChevronRight, ChevronDown, Circle, AlertTriangle, Clock, FileClock, MapPin } from 'lucide-react';
 import { readinessColor } from '@/lib/purchasingChecklist';
 
@@ -23,12 +23,13 @@ function Badges({ counts }) {
   );
 }
 
-function NodeRow({ depth, icon, label, sublabel, counts, expanded, onToggle, selected, onSelect, accent }) {
+function NodeRow({ depth, icon, label, sublabel, counts, expanded, onToggle, selected, onSelect, accent, focused, rowKey }) {
   const pad = { paddingLeft: `${depth * 16 + 10}px` };
   return (
     <div
-      className={`flex items-center gap-2 py-1.5 pr-2 cursor-pointer rounded-md text-sm transition-colors ${selected ? 'bg-primary/10' : 'hover:bg-muted/40'}`}
+      className={`flex items-center gap-2 py-1.5 pr-2 cursor-pointer rounded-md text-sm transition-colors ${selected ? 'bg-primary/10' : 'hover:bg-muted/40'} ${focused ? 'ring-2 ring-primary/60' : ''}`}
       style={pad}
+      data-tree-key={rowKey}
       onClick={onSelect || onToggle}
     >
       <button onClick={(e) => { e.stopPropagation(); onToggle(); }} className="shrink-0 p-0.5 text-muted-foreground hover:text-foreground">
@@ -42,7 +43,7 @@ function NodeRow({ depth, icon, label, sublabel, counts, expanded, onToggle, sel
   );
 }
 
-function JobRow({ job, depth, selected, onSelect }) {
+function JobRow({ job, depth, selected, onSelect, focused, rowKey }) {
   const pad = { paddingLeft: `${depth * 16 + 10}px` };
   const c = readinessColor(job.readinessPct);
   const colorMap = { emerald: 'text-emerald-600', blue: 'text-blue-600', amber: 'text-amber-600', red: 'text-red-600' };
@@ -50,8 +51,9 @@ function JobRow({ job, depth, selected, onSelect }) {
   const overdue = days !== null && days < 0;
   return (
     <div
-      className={`flex items-center gap-2 py-1.5 pr-2 cursor-pointer rounded-md text-sm transition-colors ${selected ? 'bg-primary/15 border-l-2 border-primary' : 'hover:bg-muted/40'}`}
+      className={`flex items-center gap-2 py-1.5 pr-2 cursor-pointer rounded-md text-sm transition-colors ${selected ? 'bg-primary/15 border-l-2 border-primary' : 'hover:bg-muted/40'} ${focused ? 'ring-2 ring-primary/60' : ''}`}
       style={pad}
+      data-tree-key={rowKey}
       onClick={() => onSelect(job)}
     >
       <span className="w-5 shrink-0" />
@@ -83,11 +85,90 @@ function JobRow({ job, depth, selected, onSelect }) {
 }
 
 export default function PurchasingTree({ stages, expanded, toggleNode, selectedJobId, onSelectJob }) {
+  const [focusedKey, setFocusedKey] = useState(null);
+  const containerRef = useRef(null);
+
+  // Flat ordered list of visible nodes for keyboard navigation.
+  const flat = useMemo(() => {
+    const list = [];
+    stages.forEach(stage => {
+      const sk = `s:${stage.name}`;
+      list.push({ key: sk, type: 'stage', node: stage, parent: null });
+      if (expanded.has(sk)) {
+        stage.weeks.forEach(week => {
+          const wk = `${sk}|w:${week.value}`;
+          list.push({ key: wk, type: 'week', node: week, parent: sk });
+          if (expanded.has(wk)) {
+            week.territories.forEach(terr => {
+              const tk = `${wk}|t:${terr.name}`;
+              list.push({ key: tk, type: 'territory', node: terr, parent: wk });
+              if (expanded.has(tk)) {
+                terr.jobs.forEach(job => list.push({ key: job.quote.id, type: 'job', node: job, parent: tk }));
+              }
+            });
+          }
+        });
+      }
+    });
+    return list;
+  }, [stages, expanded]);
+
+  // Keep focused key valid; default to first node.
+  useEffect(() => {
+    if (flat.length === 0) { setFocusedKey(null); return; }
+    setFocusedKey(prev => (prev && flat.some(n => n.key === prev) ? prev : flat[0].key));
+  }, [flat]);
+
+  // Scroll the focused row into view.
+  useEffect(() => {
+    if (!focusedKey || !containerRef.current) return;
+    const el = containerRef.current.querySelector(`[data-tree-key="${CSS.escape(focusedKey)}"]`);
+    if (el) el.scrollIntoView({ block: 'nearest' });
+  }, [focusedKey]);
+
+  const focusBy = useCallback((dir) => {
+    setFocusedKey(prev => {
+      const idx = flat.findIndex(n => n.key === prev);
+      if (idx === -1) return flat[0]?.key || null;
+      return flat[Math.max(0, Math.min(flat.length - 1, idx + dir))]?.key || prev;
+    });
+  }, [flat]);
+
+  const handleKeyDown = useCallback((e) => {
+    if (flat.length === 0) return;
+    const cur = flat.find(n => n.key === focusedKey);
+    if (!cur) return;
+    const isExpandable = cur.type !== 'job';
+    const isExpanded = isExpandable && expanded.has(cur.key);
+
+    if (e.key === 'ArrowDown') { e.preventDefault(); focusBy(1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); focusBy(-1); }
+    else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      if (isExpandable && !isExpanded) toggleNode(cur.key);
+      else if (isExpandable && isExpanded) focusBy(1);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      if (isExpandable && isExpanded) toggleNode(cur.key);
+      else if (cur.parent) setFocusedKey(cur.parent);
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (cur.type === 'job') onSelectJob(cur.node);
+      else if (isExpandable) toggleNode(cur.key);
+    }
+  }, [flat, focusedKey, expanded, toggleNode, onSelectJob, focusBy]);
+
   if (stages.length === 0) {
     return <div className="text-center py-12 text-sm text-muted-foreground">No jobs match the current filters.</div>;
   }
   return (
-    <div className="space-y-0.5">
+    <div
+      ref={containerRef}
+      tabIndex={0}
+      role="tree"
+      onKeyDown={handleKeyDown}
+      className="space-y-0.5 outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-md"
+    >
       {stages.map(stage => {
         const stageKey = `s:${stage.name}`;
         return (
@@ -99,6 +180,8 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
               counts={stage.counts}
               expanded={expanded.has(stageKey)}
               onToggle={() => toggleNode(stageKey)}
+              focused={focusedKey === stageKey}
+              rowKey={stageKey}
             />
             {expanded.has(stageKey) && stage.weeks.map(week => {
               const weekKey = `${stageKey}|w:${week.value}`;
@@ -111,6 +194,8 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
                     counts={week.counts}
                     expanded={expanded.has(weekKey)}
                     onToggle={() => toggleNode(weekKey)}
+                    focused={focusedKey === weekKey}
+                    rowKey={weekKey}
                   />
                   {expanded.has(weekKey) && week.territories.map(terr => {
                     const terrKey = `${weekKey}|t:${terr.name}`;
@@ -123,6 +208,8 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
                           counts={terr.counts}
                           expanded={expanded.has(terrKey)}
                           onToggle={() => toggleNode(terrKey)}
+                          focused={focusedKey === terrKey}
+                          rowKey={terrKey}
                         />
                         {expanded.has(terrKey) && terr.jobs.map(job => (
                           <JobRow
@@ -131,6 +218,8 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
                             depth={3}
                             selected={selectedJobId === job.quote.id}
                             onSelect={onSelectJob}
+                            focused={focusedKey === job.quote.id}
+                            rowKey={job.quote.id}
                           />
                         ))}
                       </div>

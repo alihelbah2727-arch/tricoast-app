@@ -1,9 +1,9 @@
-import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2 } from 'lucide-react';
+import { Loader2, ChevronsDownUp, ChevronsUpDown } from 'lucide-react';
 import {
   PURCHASING_STAGES, START_WEEK_TREE, NEXT_6_WEEKS,
   getPurchasingStage, getStartWeek, getJobTerritory, daysUntilStart, buildChecklist,
@@ -115,6 +115,23 @@ export default function PurchasingTreeHub() {
   useEffect(() => { sessionStorage.setItem(EXP_KEY, JSON.stringify([...expanded])); }, [expanded]);
   useEffect(() => { if (selectedJobId) sessionStorage.setItem(SEL_KEY, selectedJobId); }, [selectedJobId]);
 
+  const filteredJobsRef = useRef([]);
+  // When searching, auto-expand every parent that still contains a matching job.
+  useEffect(() => {
+    if (!search) return;
+    const jobs = filteredJobsRef.current || [];
+    setExpanded(prev => {
+      const n = new Set(prev);
+      jobs.forEach(j => {
+        n.add(`s:${j.stage}`);
+        n.add(`s:${j.stage}|w:${j.startWeek}`);
+        n.add(`s:${j.stage}|w:${j.startWeek}|t:${j.territory}`);
+      });
+      return n;
+    });
+    // eslint-disable-next-line
+  }, [search]);
+
   const toggleNode = useCallback((key) => {
     setExpanded(prev => { const n = new Set(prev); n.has(key) ? n.delete(key) : n.add(key); return n; });
   }, []);
@@ -187,6 +204,7 @@ export default function PurchasingTreeHub() {
 
     return result;
   }, [jobsFinal, filters, search, activeQuickView, activeMetric, user, ordersByQuote]);
+  filteredJobsRef.current = filteredJobs;
 
   // Group into tree
   const tree = useMemo(() => {
@@ -223,6 +241,20 @@ export default function PurchasingTreeHub() {
     }
     // eslint-disable-next-line
   }, [tree.length]);
+
+  const allNodeKeys = useMemo(() => {
+    const keys = [];
+    tree.forEach(s => {
+      keys.push(`s:${s.name}`);
+      s.weeks.forEach(w => {
+        keys.push(`s:${s.name}|w:${w.value}`);
+        w.territories.forEach(t => keys.push(`s:${s.name}|w:${w.value}|t:${t.name}`));
+      });
+    });
+    return keys;
+  }, [tree]);
+  const expandAll = useCallback(() => setExpanded(new Set(allNodeKeys)), [allNodeKeys]);
+  const collapseAll = useCallback(() => setExpanded(new Set()), []);
 
   // Summary metrics (computed from ALL jobs, not filtered)
   const metrics = useMemo(() => {
@@ -296,7 +328,17 @@ export default function PurchasingTreeHub() {
         {/* Tree (left) */}
         <div className="border border-border rounded-lg bg-card overflow-hidden flex flex-col" style={{ maxHeight: 'calc(100vh - 230px)' }}>
           <div className="flex items-center justify-between px-3 py-2 border-b bg-muted/30">
-            <span className="text-sm font-semibold">Purchasing Tree</span>
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-semibold">Purchasing Tree</span>
+              <div className="flex items-center gap-1">
+                <button onClick={expandAll} title="Expand all" className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground">
+                  <ChevronsUpDown className="w-3.5 h-3.5" />
+                </button>
+                <button onClick={collapseAll} title="Collapse all" className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground">
+                  <ChevronsDownUp className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
             <span className="text-xs text-muted-foreground">{filteredJobs.length} jobs</span>
           </div>
           <div className="overflow-y-auto p-1.5">
