@@ -126,6 +126,7 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
               <span className="text-xs font-medium text-muted-foreground">Total Jobs</span>
             </div>
             <p className="text-xl font-bold text-foreground">{stats.totalSold}</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">All active sold jobs (excl. cancelled)</p>
           </div>
 
           <div className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Needs Action', 'needsAction', 'quote')}>
@@ -134,6 +135,7 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
               <span className="text-xs font-medium text-muted-foreground">Needs Action</span>
             </div>
             <p className={`text-xl font-bold ${stats.needsAction > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>{stats.needsAction}</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">Sold, not yet ready to schedule</p>
           </div>
 
           <div className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Ready to Schedule', 'readyToSchedule', 'quote')}>
@@ -142,6 +144,7 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
               <span className="text-xs font-medium text-muted-foreground">Ready to Schedule</span>
             </div>
             <p className="text-xl font-bold text-emerald-600">{stats.readyToSchedule}</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">scheduling_ready = true</p>
           </div>
 
           <div className="p-3 rounded-lg bg-white border shadow-sm">
@@ -150,6 +153,7 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
               <span className="text-xs font-medium text-muted-foreground">Total Value</span>
             </div>
             <p className="text-xl font-bold text-primary">${stats.totalAllowance.toLocaleString('en-CA', { maximumFractionDigits: 0 })}</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">Sum of all sold quote totals</p>
           </div>
         </div>
 
@@ -205,6 +209,7 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
               <span className="text-xs font-medium text-muted-foreground">Starting ≤6w</span>
             </div>
             <p className="text-xl font-bold text-foreground">{stats.startingNext6Weeks}</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">Jobs starting within the next 6 weeks</p>
           </div>
           <div className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Starting This Week', 'startingThisWeek', 'quote')}>
             <div className="flex items-center gap-2 mb-1">
@@ -212,6 +217,7 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
               <span className="text-xs font-medium text-muted-foreground">This Week</span>
             </div>
             <p className="text-xl font-bold text-blue-600">{stats.startingThisWeek}</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">Starts within current calendar week</p>
           </div>
           <div className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Overdue / Already Started', 'overdueStart', 'quote')}>
             <div className="flex items-center gap-2 mb-1">
@@ -219,6 +225,7 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
               <span className="text-xs font-medium text-muted-foreground">Overdue Start</span>
             </div>
             <p className={`text-xl font-bold ${stats.overdueStart > 0 ? 'text-red-600' : 'text-emerald-600'}`}>{stats.overdueStart}</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">Start date already passed</p>
           </div>
           <div className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Scheduling Conflicts', 'conflicts', 'quote')}>
             <div className="flex items-center gap-2 mb-1">
@@ -226,6 +233,7 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
               <span className="text-xs font-medium text-muted-foreground">Conflicts</span>
             </div>
             <p className={`text-xl font-bold ${stats.conflicts > 0 ? 'text-orange-600' : 'text-emerald-600'}`}>{stats.conflicts}</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">Scope change or unverified acceptance</p>
           </div>
           <div className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Unassigned Trades', 'unassignedTrades', 'quote')}>
             <div className="flex items-center gap-2 mb-1">
@@ -233,6 +241,7 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
               <span className="text-xs font-medium text-muted-foreground">Unassigned Trades</span>
             </div>
             <p className={`text-xl font-bold ${stats.unassignedTrades > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>{stats.unassignedTrades}</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">No contractor on any trade yet</p>
           </div>
           <div className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Contractor Acceptance Pending', 'acceptanceUnverified', 'quote')}>
             <div className="flex items-center gap-2 mb-1">
@@ -240,6 +249,7 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
               <span className="text-xs font-medium text-muted-foreground">Acceptance Pending</span>
             </div>
             <p className={`text-xl font-bold ${stats.acceptanceUnverified > 0 ? 'text-red-600' : 'text-emerald-600'}`}>{stats.acceptanceUnverified}</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">Starts ≤14d & acceptance unverified</p>
           </div>
         </div>
       </Card>
