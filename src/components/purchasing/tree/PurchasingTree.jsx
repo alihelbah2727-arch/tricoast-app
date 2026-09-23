@@ -23,11 +23,30 @@ function Badges({ counts }) {
   );
 }
 
-function NodeRow({ depth, icon, label, sublabel, counts, expanded, onToggle, selected, onSelect, accent, focused, rowKey }) {
+const ACCENT_BORDER = { red: 'border-red-500', amber: 'border-amber-500', emerald: 'border-emerald-500', blue: 'border-blue-500' };
+const PROGRESS_FILL = { emerald: 'bg-emerald-500', blue: 'bg-blue-500', amber: 'bg-amber-500', red: 'bg-red-500' };
+
+function MiniProgress({ pct }) {
+  const c = readinessColor(pct);
+  return (
+    <div className="w-14 h-1.5 rounded-full bg-muted shrink-0 overflow-hidden">
+      <div className={`h-full ${PROGRESS_FILL[c]}`} style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
+    </div>
+  );
+}
+
+function nodeAccent(counts) {
+  if (counts.overdueTasks > 0) return 'red';
+  if (counts.requiringAction > 0) return 'amber';
+  if (counts.total > 0 && counts.complete === counts.total) return 'emerald';
+  return 'blue';
+}
+
+function NodeRow({ depth, icon, label, sublabel, counts, expanded, onToggle, selected, onSelect, accent, focused, rowKey, progress, sticky, accentColor }) {
   const pad = { paddingLeft: `${depth * 16 + 10}px` };
   return (
     <div
-      className={`flex items-center gap-2 py-1.5 pr-2 cursor-pointer rounded-md text-sm transition-colors ${selected ? 'bg-primary/10' : 'hover:bg-muted/40'} ${focused ? 'ring-2 ring-primary/60' : ''}`}
+      className={`flex items-center gap-2 py-1.5 pr-2 cursor-pointer rounded-md text-sm transition-colors ${accentColor ? `border-l-2 ${ACCENT_BORDER[accentColor]}` : ''} ${sticky ? 'sticky top-0 z-20 bg-card border-b shadow-sm' : ''} ${selected ? 'bg-primary/10' : 'hover:bg-muted/40'} ${focused ? 'ring-2 ring-primary/60' : ''}`}
       style={pad}
       data-tree-key={rowKey}
       onClick={onSelect || onToggle}
@@ -38,6 +57,7 @@ function NodeRow({ depth, icon, label, sublabel, counts, expanded, onToggle, sel
       {icon}
       <span className="font-medium truncate flex-1 min-w-0">{label}</span>
       {sublabel && <span className="text-[11px] text-muted-foreground truncate hidden sm:inline">{sublabel}</span>}
+      {progress != null && <MiniProgress pct={progress} />}
       <Badges counts={counts} />
     </div>
   );
@@ -171,6 +191,7 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
     >
       {stages.map(stage => {
         const stageKey = `s:${stage.name}`;
+        const stageProgress = stage.counts.total ? Math.round(stage.counts.complete / stage.counts.total * 100) : 0;
         return (
           <div key={stage.name}>
             <NodeRow
@@ -182,6 +203,9 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
               onToggle={() => toggleNode(stageKey)}
               focused={focusedKey === stageKey}
               rowKey={stageKey}
+              progress={stageProgress}
+              sticky
+              accentColor={nodeAccent(stage.counts)}
             />
             {expanded.has(stageKey) && stage.weeks.map(week => {
               const weekKey = `${stageKey}|w:${week.value}`;
@@ -196,6 +220,7 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
                     onToggle={() => toggleNode(weekKey)}
                     focused={focusedKey === weekKey}
                     rowKey={weekKey}
+                    progress={week.counts.total ? Math.round(week.counts.complete / week.counts.total * 100) : 0}
                   />
                   {expanded.has(weekKey) && week.territories.map(terr => {
                     const terrKey = `${weekKey}|t:${terr.name}`;
@@ -210,6 +235,7 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
                           onToggle={() => toggleNode(terrKey)}
                           focused={focusedKey === terrKey}
                           rowKey={terrKey}
+                          progress={terr.counts.total ? Math.round(terr.counts.complete / terr.counts.total * 100) : 0}
                         />
                         {expanded.has(terrKey) && terr.jobs.map(job => (
                           <JobRow
