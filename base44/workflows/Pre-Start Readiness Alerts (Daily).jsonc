@@ -1,0 +1,44 @@
+{
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 8 * * *",
+      "one_time_date": null,
+      "timezone": "America/Toronto",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "name": "Pre-Start Readiness Alerts (Daily)",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "pre_start_readiness_alerts",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_alerts": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "notifyPreStartAlerts"
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Send pre-start readiness alerts",
+            "description": "28/21/14/10/7/5/0-day countdown"
+          }
+        }
+      }
+    ]
+  },
+  "description": "Daily countdown-to-start readiness alerts. For every active job with a firm start date, fires one escalating alert at 28/21/14/10/7/5/0 days out, listing blocking readiness items computed from live records. Deduped per (job, checkpoint) via PreStartAlertLog."
+}

@@ -1,0 +1,91 @@
+{
+  "name": "PreStartAlertLog",
+  "type": "object",
+  "description": "Audit + dedup record for the pre-start readiness alert workflow. One record per (quote, countdown threshold) the daily Pre-Start Readiness Alerts job actually emailed, so the same checkpoint (28/21/14/10/7/5/0 days out) is never sent twice for a job and scheduling can review what was flagged.",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Quote the alert was sent for"
+    },
+    "quote_number": {
+      "type": "string",
+      "description": "Snapshot of the quote number"
+    },
+    "customer_name": {
+      "type": "string",
+      "description": "Snapshot of the customer name"
+    },
+    "job_start_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Snapshot of the job start date"
+    },
+    "threshold_days": {
+      "type": "number",
+      "description": "Countdown checkpoint that triggered this alert (28, 21, 14, 10, 7, 5, or 0)"
+    },
+    "days_until": {
+      "type": "number",
+      "description": "Days from the alert run date to the job start date (0 on the start day, negative if past)"
+    },
+    "readiness_pct": {
+      "type": "number",
+      "default": 0,
+      "description": "Computed readiness % at alert time (completed blocking checks / total)"
+    },
+    "missing_items": {
+      "type": "string",
+      "description": "Comma-separated list of blocking readiness items at alert time"
+    },
+    "recipients": {
+      "type": "string",
+      "description": "Comma-separated recipient emails the alert was sent to"
+    },
+    "sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the alert was sent"
+    }
+  },
+  "required": [
+    "quote_id",
+    "threshold_days"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
