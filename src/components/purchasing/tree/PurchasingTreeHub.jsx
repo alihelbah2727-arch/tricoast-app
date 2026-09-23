@@ -115,14 +115,6 @@ export default function PurchasingTreeHub() {
   useEffect(() => { sessionStorage.setItem(EXP_KEY, JSON.stringify([...expanded])); }, [expanded]);
   useEffect(() => { if (selectedJobId) sessionStorage.setItem(SEL_KEY, selectedJobId); }, [selectedJobId]);
 
-  // On first build, expand the stage nodes so the tree isn't fully collapsed.
-  useEffect(() => {
-    if (expanded.size === 0 && tree.length > 0) {
-      setExpanded(new Set(tree.map(s => `s:${s.name}`)));
-    }
-    // eslint-disable-next-line
-  }, [tree.length]);
-
   const toggleNode = useCallback((key) => {
     setExpanded(prev => { const n = new Set(prev); n.has(key) ? n.delete(key) : n.add(key); return n; });
   }, []);
@@ -223,6 +215,14 @@ export default function PurchasingTreeHub() {
       return { name: stage, weeks, counts: countBadge(stageJobs) };
     });
   }, [filteredJobs]);
+
+  // On first build, expand the stage nodes so the tree isn't fully collapsed.
+  useEffect(() => {
+    if (expanded.size === 0 && tree.length > 0) {
+      setExpanded(new Set(tree.map(s => `s:${s.name}`)));
+    }
+    // eslint-disable-next-line
+  }, [tree.length]);
 
   // Summary metrics (computed from ALL jobs, not filtered)
   const metrics = useMemo(() => {
