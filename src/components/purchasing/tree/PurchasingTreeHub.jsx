@@ -359,7 +359,7 @@ export default function PurchasingTreeHub() {
         vendors={vendors} territories={territories}
         activeQuickView={activeQuickView} setActiveQuickView={(v) => { setActiveQuickView(v); setActiveMetric(null); }}
       />
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] gap-3">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)] gap-3">
         {/* Tree (left) */}
         <div className="border border-border rounded-lg bg-card overflow-hidden flex flex-col" style={{ maxHeight: 'calc(100vh - 230px)' }}>
           <div className="flex items-center justify-between px-3 py-2 border-b bg-muted/30">
