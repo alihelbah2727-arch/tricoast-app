@@ -158,7 +158,7 @@ export default function PurchasingTreeHub() {
   const projectManagers = useMemo(() => Array.from(new Set(jobsFinal.map(j => j.quote.project_manager_name).filter(Boolean))).sort(), [jobsFinal]);
   const contractors = useMemo(() => Array.from(new Set(jobsFinal.flatMap(j => Object.values(j.quote.trade_contractors || {}).filter(Boolean)))).sort(), [jobsFinal]);
   const vendors = useMemo(() => Array.from(new Set(jobsFinal.flatMap(j => j.vendorNames))).sort(), [jobsFinal]);
-  const territories = useMemo(() => Array.from(new Set(jobsFinal.map(j => j.quote.region).filter(Boolean))).sort(), [jobsFinal]);
+  const territories = useMemo(() => Array.from(new Set(jobsFinal.map(j => j.territory).filter(Boolean))).sort((a, b) => (a === 'unassigned') - (b === 'unassigned')), [jobsFinal]);
 
   // Apply filters + search + quick view
   const filteredJobs = useMemo(() => {
