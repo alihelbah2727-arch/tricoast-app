@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, ChevronsDownUp, ChevronsUpDown } from 'lucide-react';
+import { Loader2, ChevronsDownUp, ChevronsUpDown, X } from 'lucide-react';
 import {
   PURCHASING_STAGES, START_WEEK_TREE, NEXT_6_WEEKS,
   getPurchasingStage, getStartWeek, getJobTerritory, daysUntilStart, buildChecklist,
@@ -22,8 +22,17 @@ function countBadge(jobs) {
     requiringAction: jobs.filter(j => !j.checklist.readyForStart).length,
     overdueTasks: jobs.filter(j => j.daysRemaining !== null && j.daysRemaining < 0 && !j.checklist.readyForStart).length,
     pendingApprovals: jobs.reduce((s, j) => s + j.pendingApprovals, 0),
+    unassignedTrades: jobs.reduce((s, j) => s + (j.unassignedTrades || 0), 0),
     complete: jobs.filter(j => j.checklist.readyForStart).length,
   };
+}
+
+function parseNodeKey(key) {
+  const parts = key.split('|');
+  const stage = parts[0].replace(/^s:/, '');
+  const week = parts.find(p => p.startsWith('w:'))?.slice(2);
+  const terr = parts.find(p => p.startsWith('t:'))?.slice(2);
+  return { stage, week, terr };
 }
 
 export default function PurchasingTreeHub() {
@@ -81,6 +90,11 @@ export default function PurchasingTreeHub() {
         ...orders.map(o => o.vendor_name).filter(Boolean),
         ...(itemsByQuote[q.id] || []).map(i => i.vendor_name).filter(Boolean),
       ]));
+      const tradeStarts = Object.keys(q.trade_start_dates || {});
+      const tradeContractors = q.trade_contractors || {};
+      const unassignedTrades = tradeStarts.filter(t => !tradeContractors[t]).length;
+      const pc = primary?.purchasing_checklist || {};
+      const lastChecklistUpdate = Object.values(pc).map(v => v?.last_updated_at).filter(Boolean).sort().pop() || null;
       return {
         quote: q,
         checklist,
@@ -94,6 +108,8 @@ export default function PurchasingTreeHub() {
         startWeek: getStartWeek(q),
         territory: getJobTerritory(q),
         vendorNames,
+        unassignedTrades,
+        lastChecklistUpdate,
       };
     });
   }, [quotes, reports, materialOrders, lineItems, roughLists, returns, reportMap, ordersByQuote, itemsByQuote, roughByQuote, returns]);
@@ -107,6 +123,7 @@ export default function PurchasingTreeHub() {
   const [search, setSearch] = useState('');
   const [activeQuickView, setActiveQuickView] = useState(null);
   const [activeMetric, setActiveMetric] = useState(null);
+  const [drilldown, setDrilldown] = useState(null);
   const [selectedJobId, setSelectedJobId] = useState(() => sessionStorage.getItem(SEL_KEY) || null);
   const [expanded, setExpanded] = useState(() => {
     try { return new Set(JSON.parse(sessionStorage.getItem(EXP_KEY) || '[]')); } catch { return new Set(); }
@@ -202,8 +219,20 @@ export default function PurchasingTreeHub() {
       result = result.filter(j => { const dd = (ordersByQuote[j.quote.id] || []).map(o => o.delivery_date).filter(Boolean).sort()[0]; if (!dd) return false; const d = new Date(dd + 'T12:00:00'); return d >= sow && d <= eow; });
     }
 
+    // Badge drilldown: scope to the clicked node + category
+    if (drilldown) {
+      const { stage, week, terr } = parseNodeKey(drilldown.nodeKey);
+      result = result.filter(j => j.stage === stage && (!week || j.startWeek === week) && (!terr || j.territory === terr));
+      const cat = drilldown.category;
+      if (cat === 'requiringAction') result = result.filter(j => !j.readyForStart);
+      else if (cat === 'overdueTasks') result = result.filter(j => j.daysRemaining !== null && j.daysRemaining < 0 && !j.readyForStart);
+      else if (cat === 'pendingApprovals') result = result.filter(j => j.pendingApprovals > 0);
+      else if (cat === 'unassignedTrades') result = result.filter(j => (j.unassignedTrades || 0) > 0);
+      else if (cat === 'complete') result = result.filter(j => j.readyForStart);
+    }
+
     return result;
-  }, [jobsFinal, filters, search, activeQuickView, activeMetric, user, ordersByQuote]);
+  }, [jobsFinal, filters, search, activeQuickView, activeMetric, drilldown, user, ordersByQuote]);
   filteredJobsRef.current = filteredJobs;
 
   // Group into tree
@@ -283,6 +312,12 @@ export default function PurchasingTreeHub() {
     });
   }, [selectedJob]);
 
+  // Badge drilldown: expand the drilled node; clear when filters/search/views change.
+  useEffect(() => {
+    if (drilldown) setExpanded(prev => { const n = new Set(prev); n.add(drilldown.nodeKey); return n; });
+  }, [drilldown]);
+  useEffect(() => { setDrilldown(null); }, [filters, search, activeQuickView, activeMetric]);
+
   const handleSaveOverride = useCallback(async (key, draft) => {
     const job = selectedJob;
     if (!job) return;
@@ -339,7 +374,15 @@ export default function PurchasingTreeHub() {
                 </button>
               </div>
             </div>
-            <span className="text-xs text-muted-foreground">{filteredJobs.length} jobs</span>
+            <div className="flex items-center gap-2">
+              {drilldown && (
+                <button onClick={() => setDrilldown(null)} className="flex items-center gap-1 text-[11px] bg-primary/10 text-primary border border-primary/30 rounded px-1.5 py-0.5 hover:bg-primary/20">
+                  {drilldown.category} drilldown
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+              <span className="text-xs text-muted-foreground">{filteredJobs.length} jobs</span>
+            </div>
           </div>
           <div className="overflow-y-auto p-1.5">
             <PurchasingTree
@@ -348,6 +391,8 @@ export default function PurchasingTreeHub() {
               toggleNode={toggleNode}
               selectedJobId={selectedJobId}
               onSelectJob={(job) => setSelectedJobId(job.quote.id)}
+              onBadgeDrilldown={(nodeKey, category) => setDrilldown({ nodeKey, category })}
+              drilldownKey={drilldown?.nodeKey || null}
             />
           </div>
         </div>

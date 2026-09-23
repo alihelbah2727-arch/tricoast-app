@@ -1,24 +1,26 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
-import { ChevronRight, ChevronDown, Circle, AlertTriangle, Clock, FileClock, MapPin } from 'lucide-react';
+import { ChevronRight, ChevronDown, Circle, AlertTriangle, Clock, FileClock, MapPin, Users } from 'lucide-react';
 import { readinessColor } from '@/lib/purchasingChecklist';
 
 // Rolled-up summary badges for a tree node.
-function Badges({ counts }) {
+function Badges({ counts, nodeKey, onBadgeClick }) {
+  const chip = (cat, show, children, cls) => show ? (
+    <button
+      onClick={(e) => { e.stopPropagation(); onBadgeClick?.(nodeKey, cat); }}
+      title={`Filter to ${typeof children === 'string' ? children : 'these jobs'}`}
+      className={`text-[10px] rounded px-1.5 py-0.5 cursor-pointer hover:opacity-80 ${cls}`}
+    >{children}</button>
+  ) : null;
   return (
     <div className="flex items-center gap-1.5 flex-wrap justify-end">
       <span className="text-[10px] text-muted-foreground bg-muted/60 rounded px-1.5 py-0.5">{counts.total} jobs</span>
-      {counts.requiringAction > 0 && (
-        <span className="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5">{counts.requiringAction} action</span>
-      )}
-      {counts.overdueTasks > 0 && (
-        <span className="text-[10px] text-red-700 bg-red-50 border border-red-200 rounded px-1.5 py-0.5">{counts.overdueTasks} overdue</span>
-      )}
-      {counts.pendingApprovals > 0 && (
-        <span className="text-[10px] text-purple-700 bg-purple-50 border border-purple-200 rounded px-1.5 py-0.5">{counts.pendingApprovals} approvals</span>
-      )}
-      {counts.complete > 0 && (
-        <span className="text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-1.5 py-0.5">{counts.complete} done</span>
-      )}
+      {chip('requiringAction', counts.requiringAction > 0, `${counts.requiringAction} action`, 'text-amber-700 bg-amber-50 border border-amber-200')}
+      {chip('overdueTasks', counts.overdueTasks > 0, `${counts.overdueTasks} overdue`, 'text-red-700 bg-red-50 border border-red-200')}
+      {chip('pendingApprovals', counts.pendingApprovals > 0, `${counts.pendingApprovals} approvals`, 'text-purple-700 bg-purple-50 border border-purple-200')}
+      {chip('unassignedTrades', counts.unassignedTrades > 0, (
+        <span className="flex items-center gap-0.5"><Users className="w-2.5 h-2.5" />{counts.unassignedTrades} unassigned</span>
+      ), 'text-orange-700 bg-orange-50 border border-orange-200')}
+      {chip('complete', counts.complete > 0, `${counts.complete} done`, 'text-emerald-700 bg-emerald-50 border border-emerald-200')}
     </div>
   );
 }
@@ -42,11 +44,11 @@ function nodeAccent(counts) {
   return 'blue';
 }
 
-function NodeRow({ depth, icon, label, sublabel, counts, expanded, onToggle, selected, onSelect, accent, focused, rowKey, progress, sticky, accentColor }) {
+function NodeRow({ depth, icon, label, sublabel, counts, expanded, onToggle, selected, onSelect, accent, focused, rowKey, progress, sticky, accentColor, onBadgeClick, drilldownKey }) {
   const pad = { paddingLeft: `${depth * 16 + 10}px` };
   return (
     <div
-      className={`flex items-center gap-2 py-1.5 pr-2 cursor-pointer rounded-md text-sm transition-colors ${accentColor ? `border-l-2 ${ACCENT_BORDER[accentColor]}` : ''} ${sticky ? 'sticky top-0 z-20 bg-card border-b shadow-sm' : ''} ${selected ? 'bg-primary/10' : 'hover:bg-muted/40'} ${focused ? 'ring-2 ring-primary/60' : ''}`}
+      className={`flex items-center gap-2 py-1.5 pr-2 cursor-pointer rounded-md text-sm transition-colors ${accentColor ? `border-l-2 ${ACCENT_BORDER[accentColor]}` : ''} ${sticky ? 'sticky top-0 z-20 bg-card border-b shadow-sm' : ''} ${drilldownKey === rowKey ? 'bg-primary/5' : ''} ${selected ? 'bg-primary/10' : 'hover:bg-muted/40'} ${focused ? 'ring-2 ring-primary/60' : ''}`}
       style={pad}
       data-tree-key={rowKey}
       onClick={onSelect || onToggle}
@@ -58,7 +60,7 @@ function NodeRow({ depth, icon, label, sublabel, counts, expanded, onToggle, sel
       <span className="font-medium truncate flex-1 min-w-0">{label}</span>
       {sublabel && <span className="text-[11px] text-muted-foreground truncate hidden sm:inline">{sublabel}</span>}
       {progress != null && <MiniProgress pct={progress} />}
-      <Badges counts={counts} />
+      <Badges counts={counts} nodeKey={rowKey} onBadgeClick={onBadgeClick} />
     </div>
   );
 }
@@ -69,6 +71,15 @@ function JobRow({ job, depth, selected, onSelect, focused, rowKey }) {
   const colorMap = { emerald: 'text-emerald-600', blue: 'text-blue-600', amber: 'text-amber-600', red: 'text-red-600' };
   const days = job.daysRemaining;
   const overdue = days !== null && days < 0;
+  const relUpdated = (iso) => {
+    if (!iso) return null;
+    const d = new Date(iso); const diff = (Date.now() - d.getTime()) / 86400000;
+    if (diff < 1) return 'today';
+    if (diff < 2) return '1d ago';
+    if (diff < 30) return `${Math.floor(diff)}d ago`;
+    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  };
+  const upd = relUpdated(job.lastChecklistUpdate);
   return (
     <div
       className={`flex items-center gap-2 py-1.5 pr-2 cursor-pointer rounded-md text-sm transition-colors ${selected ? 'bg-primary/15 border-l-2 border-primary' : 'hover:bg-muted/40'} ${focused ? 'ring-2 ring-primary/60' : ''}`}
@@ -99,12 +110,17 @@ function JobRow({ job, depth, selected, onSelect, focused, rowKey }) {
             {overdue ? `${Math.abs(days)}d late` : `${days}d`}
           </span>
         )}
+        {upd && (
+          <span className="text-[10px] text-muted-foreground hidden lg:inline" title={`Checklist updated ${new Date(job.lastChecklistUpdate).toLocaleString()}`}>
+            upd {upd}
+          </span>
+        )}
       </div>
     </div>
   );
 }
 
-export default function PurchasingTree({ stages, expanded, toggleNode, selectedJobId, onSelectJob }) {
+export default function PurchasingTree({ stages, expanded, toggleNode, selectedJobId, onSelectJob, onBadgeDrilldown, drilldownKey }) {
   const [focusedKey, setFocusedKey] = useState(null);
   const containerRef = useRef(null);
 
@@ -206,6 +222,8 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
               progress={stageProgress}
               sticky
               accentColor={nodeAccent(stage.counts)}
+              onBadgeClick={onBadgeDrilldown}
+              drilldownKey={drilldownKey}
             />
             {expanded.has(stageKey) && stage.weeks.map(week => {
               const weekKey = `${stageKey}|w:${week.value}`;
@@ -221,6 +239,8 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
                     focused={focusedKey === weekKey}
                     rowKey={weekKey}
                     progress={week.counts.total ? Math.round(week.counts.complete / week.counts.total * 100) : 0}
+                    onBadgeClick={onBadgeDrilldown}
+                    drilldownKey={drilldownKey}
                   />
                   {expanded.has(weekKey) && week.territories.map(terr => {
                     const terrKey = `${weekKey}|t:${terr.name}`;
@@ -236,6 +256,8 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
                           focused={focusedKey === terrKey}
                           rowKey={terrKey}
                           progress={terr.counts.total ? Math.round(terr.counts.complete / terr.counts.total * 100) : 0}
+                          onBadgeClick={onBadgeDrilldown}
+                          drilldownKey={drilldownKey}
                         />
                         {expanded.has(terrKey) && terr.jobs.map(job => (
                           <JobRow
