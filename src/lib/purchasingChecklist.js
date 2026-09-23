@@ -8,7 +8,6 @@ import {
   getProjectStage as schedStage,
   getStartWeekCategory,
   getJobStartDate,
-  getTerritory,
   getAssignedContractors,
 } from '@/lib/schedulingCascade';
 
@@ -133,10 +132,7 @@ export function getStartWeek(q) {
   return getStartWeekCategory(q);
 }
 
-export function getJobTerritory(q) {
-  const t = getTerritory(q);
-  return t && t !== 'unassigned' ? t : 'unassigned';
-}
+export { getJobTerritory } from '@/lib/jobTerritory';
 
 export { getJobStartDate };
 
