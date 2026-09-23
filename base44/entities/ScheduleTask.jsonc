@@ -1,7 +1,7 @@
 {
   "name": "ScheduleTask",
   "type": "object",
-  "description": "A single task in a job's generated construction schedule, snapped to Monday\u2013Friday workdays. Moving a task reschedules its dependents. baseline_start_date/baseline_end_date capture the original plan for tracking-Gantt variance; is_milestone renders the task as a point-in-time diamond. A task with locked=true is never auto-rescheduled when an upstream task moves \u2014 its dates are preserved and it is excluded from downstream recalculation.",
+  "description": "A single task in a job's generated construction schedule, snapped to Monday\u2013Friday workdays. Moving a task reschedules its dependents. baseline_start_date/baseline_end_date capture the original plan for tracking-Gantt variance; is_milestone renders the task as a point-in-time diamond.",
   "properties": {
     "quote_id": {
       "type": "string",
@@ -73,11 +73,6 @@
     "same_day_with_prev": {
       "type": "boolean",
       "default": false
-    },
-    "locked": {
-      "type": "boolean",
-      "default": false,
-      "description": "When true, this task is manually locked and is NOT automatically rescheduled when an upstream task moves. Its own start/end dates are preserved, and downstream recalculation still uses its (unchanged) end_date as the anchor for its dependents."
     },
     "status": {
       "type": "string",

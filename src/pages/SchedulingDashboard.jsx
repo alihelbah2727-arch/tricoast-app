@@ -37,7 +37,6 @@ import ProjectTimeline from '@/components/scheduling/ProjectTimeline';
 import SchedulingChecklist from '@/components/scheduling/SchedulingChecklist';
 import SchedulingFilterBar from '@/components/scheduling/SchedulingFilterBar';
 import CascadingFilterBar from '@/components/scheduling/CascadingFilterBar';
-import SchedulingTreeView from '@/components/scheduling/tree/SchedulingTreeView';
 import ConflictsSummaryPanel from '@/components/scheduling/ConflictsSummaryPanel';
 import { sortQuotesByMode } from '@/lib/quoteSortOptions';
 import {
@@ -891,15 +890,161 @@ export default function SchedulingDashboard() {
 
       {/* ── Scheduling Tab ── */}
       {hubTab === 'scheduling' && (
-        <SchedulingTreeView
-          quotes={statusQuotes}
-          quoteReports={quoteReports}
-          materialLineItems={materialLineItems}
-          materialOrders={materialOrders}
-          contractors={contractors}
-          user={user}
-          onOpenFullJob={(q) => { setDetailAutoSchedule(false); setDetailQuote(q); }}
-        />
+        <div>
+          <div className="mb-4 flex items-center justify-between">
+            <p className="text-sm text-muted-foreground">{statusQuotes.length} project{statusQuotes.length !== 1 ? 's' : ''}</p>
+          </div>
+
+          {/* Daily Operations Briefing */}
+          {!loadingQuotes && quotes.length > 0 && (
+            <DailyBriefingOverview
+              quotes={quotes}
+              quoteReports={quoteReports}
+              materialLineItems={materialLineItems}
+              materialOrders={materialOrders}
+            />
+          )}
+
+          {/* Today's Overview */}
+          {!loadingQuotes && quotes.length > 0 && (
+            <DailyActivityOverview
+              quotes={statusQuotes}
+              quoteReports={quoteReports}
+              materialLineItems={materialLineItems}
+              payment1VerifiedByQuote={payment1VerifiedByQuote}
+              materialEtaByQuote={materialEtaByQuote}
+              onScopeOpen={(q) => { setScopePanelAutoSchedule(false); setScopePanelQuote(q); }}
+              onScheduleOpen={(q) => { setScopePanelAutoSchedule(true); setScopePanelQuote(q); }}
+              onFilterNeedsAction={() => { setActionFilter('needs_action'); setSearch(''); }}
+            />
+          )}
+
+          {!loadingQuotes && quotes.length > 0 && (
+            <div className="mb-6">
+              {/* Unified Filter Bar - Full Width */}
+              <Card className="p-3">
+                <SchedulingFilterBar
+                  viewTab={viewTab} setViewTab={setViewTab}
+                  actionFilter={actionFilter} setActionFilter={setActionFilter}
+                  counts={{
+                    all: visibleByView.length,
+                    needsAction: needsActionCount,
+                    readyToSchedule: readyToScheduleCount,
+                    actioned: actionedCount,
+                    completed: completedCount,
+                  }}
+                  viewMode={viewMode} setViewMode={setViewMode}
+                  viewModeCounts={{
+                    p1Verified: statusQuotes.filter(q => payment1VerifiedByQuote[q.id] === true).length,
+                    allSold: statusQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').length,
+                  }}
+                  addOnFilter={addOnFilter} setOnAddOnFilter={setAddOnFilter}
+                  addOnCount={addOnCount}
+                  search={search} setSearch={setSearch}
+                  sortMode={sortMode} setSortMode={setSortMode}
+                />
+              </Card>
+            </div>
+          )}
+
+          {viewTab === 'gantt' && !loadingQuotes && quotes.length > 0 && (
+            <div className="mb-8">
+              <div className="bg-card border rounded-xl p-4">
+                <GanttChart quotes={quotes.filter(q => q.status === 'Sold' && q.is_active !== false)} payment1ByQuote={payment1ByQuote} payment2ByQuote={payment2ByQuote} poOrderedByQuote={poOrderedByQuote} contractSignedByQuote={contractSignedByQuote} />
+              </div>
+            </div>
+          )}
+
+          {viewTab === 'calendar' && !loadingQuotes && quotes.length > 0 && (
+            <div className="mb-8">
+              <div className="bg-card border rounded-xl p-4"><TradeCalendarView quotes={quotes} /></div>
+            </div>
+          )}
+
+          {viewTab === 'list' && (
+            <>
+
+              {isScheduling && assignedDistricts.length > 0 && viewMode === 'p1_verified' && (
+                <div className="mb-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Your Districts</p>
+                    <Button variant="outline" size="sm" onClick={() => setShowDistrictFilter(!showDistrictFilter)} className="h-7 text-xs gap-1">
+                      <Filter className="w-3 h-3" />{showDistrictFilter ? 'Hide' : 'Select'} Districts
+                    </Button>
+                  </div>
+                  {showDistrictFilter && (
+                    <Card className="p-3">
+                      <div className="flex flex-wrap gap-2">
+                        {assignedDistricts.map(d => {
+                          const isActive = activeDistricts?.has(d);
+                          return (
+                            <button key={d} onClick={() => setActiveDistricts(prev => { const next = new Set(prev); if (next.has(d)) { next.delete(d); } else { next.add(d); } return next; })} className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-all ${isActive ? 'bg-teal-500 text-white border-teal-500' : 'bg-card text-muted-foreground border-border hover:border-teal-400'}`}>{d}</button>
+                          );
+                        })}
+                        <button onClick={() => setActiveDistricts(new Set(assignedDistricts))} className="px-3 py-1.5 rounded-full text-sm font-medium border border-dashed border-muted-foreground/40 text-muted-foreground hover:border-primary/60 transition-all">Show All</button>
+                      </div>
+                    </Card>
+                  )}
+                </div>
+              )}
+
+              {!loadingQuotes && quotes.length > 0 && (
+                <CascadingFilterBar
+                  stageOptions={cascadeStageOptions} stage={cascadeStage} setStage={setCascadeStage}
+                  startWeekOptions={cascadeStartWeekOptions} startWeek={cascadeStartWeek} setStartWeek={setCascadeStartWeek}
+                  territoryOptions={cascadeTerritoryOptions} territory={cascadeTerritory} setTerritory={setCascadeTerritory}
+                  pmOptions={cascadePmOptions} pm={cascadePm} setPm={setCascadePm}
+                  contractorOptions={cascadeContractorOptions} contractor={cascadeContractor} setContractor={setCascadeContractor}
+                  consultantOptions={cascadeConsultantOptions} consultant={cascadeConsultant} setConsultant={setCascadeConsultant}
+                  projectTypeOptions={cascadeProjectTypeOptions} projectType={cascadeProjectType} setProjectType={setCascadeProjectType}
+                  schedStatusOptions={cascadeSchedStatusOptions} schedStatus={cascadeSchedStatus} setSchedStatus={setCascadeSchedStatus}
+                  conflictsOnly={cascadeConflictsOnly} setConflictsOnly={setCascadeConflictsOnly}
+                  unassignedTradesOnly={cascadeUnassignedTradesOnly} setUnassignedTradesOnly={setCascadeUnassignedTradesOnly}
+                  matchCount={finalRows.length}
+                  onClear={resetCascade}
+                />
+              )}
+
+              {!loadingQuotes && cascadeConflictsOnly && finalRows.length > 0 && (
+                <ConflictsSummaryPanel
+                  rows={finalRows}
+                  onOpen={(q) => { setDetailAutoSchedule(false); setDetailQuote(q); }}
+                />
+              )}
+
+              {isLoading ? (
+                <div className="flex justify-center py-20"><div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" /></div>
+              ) : finalRows.length === 0 ? (
+                <Card className="p-10 text-center">
+                  <Filter className="w-8 h-8 text-muted-foreground/30 mx-auto mb-3" />
+                  <p className="text-sm font-medium text-foreground">No jobs match the selected filters</p>
+                  <p className="text-xs text-muted-foreground mt-1">Try widening your filters or clearing them.</p>
+                </Card>
+              ) : (
+                <SchedulingDataGrid
+                  rows={finalRows}
+                  allQuotes={quotes}
+                  paymentUrgencyByQuote={paymentUrgencyByQuote}
+                  payment1VerifiedByQuote={payment1VerifiedByQuote}
+                  materialEtaByQuote={materialEtaByQuote}
+                  materialLineItems={materialLineItems}
+                  staleQuoteIds={staleQuoteIds}
+                  canEditScopes={canEditScopes}
+                  servicesByQuote={servicesByQuote}
+                  onCommentOpen={(id, num) => openComments(id, num)}
+                  onDetailOpen={(q) => { setDetailAutoSchedule(false); setDetailQuote(q); }}
+                  onScopeOpen={(q) => { setScopePanelAutoSchedule(false); setScopePanelQuote(q); }}
+                  onScheduleOpen={(q) => { setScopePanelAutoSchedule(true); setScopePanelQuote(q); }}
+                  onSendGeneralLabour={(q) => setGeneralLabourSendQuote(q)}
+                  contractors={contractors}
+                  quoteReports={quoteReports}
+                  materialOrders={materialOrders}
+                  sortMode={sortMode}
+                />
+              )}
+            </>
+          )}
+        </div>
       )}
 
       {/* ── Checklist Tab ── */}
