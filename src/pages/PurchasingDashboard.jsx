@@ -21,19 +21,21 @@ import LatestMaterialEdits from '@/components/purchasing/LatestMaterialEdits';
 import PurchasingRoughMaterials from '@/components/purchasing/PurchasingRoughMaterials';
 import PurchasingMaterialRequests from '@/components/purchasing/PurchasingMaterialRequests';
 
-const TABS = [
-  { id: 'tree',      label: 'Job Tree',              icon: ListTree,         desc: 'Job-centred purchasing workflow' },
-  { id: 'orders',    label: 'Material Orders',       icon: Package,          desc: 'POs & allowances' },
-  { id: 'pmreq',     label: 'PM Requests',           icon: PackagePlus,       desc: 'Material requests from project managers' },
-  { id: 'rough',     label: 'Rough Materials',       icon: Hammer,           desc: 'Generate & manage rough materials' },
-  { id: 'edits',     label: 'Material Edits',         icon: History,          desc: 'Recent material changes on sold jobs' },
-  { id: 'sold',      label: 'Sold Quotes',            icon: FileText,         desc: 'Sold quote details' },
-  { id: 'po',        label: 'PO Tracking',            icon: ClipboardList,    desc: 'Order status' },
-  { id: 'status',    label: 'Materials Status',       icon: PackageSearch,    desc: 'Completeness check' },
-  { id: 'arrived',   label: 'Arrived Materials',      icon: CheckCircle2,     desc: 'On-site confirmations' },
-  { id: 'recon',     label: 'Invoice Reconciliation', icon: ReceiptText,      desc: 'PO vs invoice' },
-  { id: 'returns',   label: 'Returns',               icon: RotateCcw,        desc: 'Returned items & COGS credits' },
-  { id: 'vendors',   label: 'Vendors',               icon: Building2,        desc: 'Directory & PO gen' },
+const PRIMARY_TABS = [
+  { id: 'tree',      label: 'Job Tree',              icon: ListTree },
+  { id: 'orders',    label: 'Material Orders',       icon: Package },
+  { id: 'pmreq',     label: 'PM Requests',           icon: PackagePlus },
+  { id: 'rough',     label: 'Rough Materials',       icon: Hammer },
+  { id: 'edits',     label: 'Material Edits',         icon: History },
+  { id: 'sold',      label: 'Sold Quotes',            icon: FileText },
+  { id: 'po',        label: 'PO Tracking',            icon: ClipboardList },
+  { id: 'status',    label: 'Materials Status',       icon: PackageSearch },
+];
+const SECONDARY_TABS = [
+  { id: 'arrived',   label: 'Arrived Materials',      icon: CheckCircle2 },
+  { id: 'recon',     label: 'Invoice Reconciliation', icon: ReceiptText },
+  { id: 'returns',   label: 'Returns',               icon: RotateCcw },
+  { id: 'vendors',   label: 'Vendors',               icon: Building2 },
 ];
 
 export default function PurchasingDashboard() {
@@ -49,23 +51,44 @@ export default function PurchasingDashboard() {
     queryFn: () => base44.entities.MaterialOrder.list('-created_date', 2000),
   });
 
-  const active = TABS.find(t => t.id === activeTab);
+  const renderTabBar = (tabs) => (
+    <div className="flex gap-0 flex-wrap border-b">
+      {tabs.map(tab => {
+        const Icon = tab.icon;
+        const isActive = activeTab === tab.id;
+        return (
+          <button
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            className={`flex items-center gap-1.5 px-3 py-2 text-[13px] font-medium border-b-2 -mb-px transition-colors whitespace-nowrap ${
+              isActive
+                ? 'border-primary text-primary'
+                : 'border-transparent text-muted-foreground hover:text-foreground hover:border-muted-foreground/40'
+            }`}
+          >
+            <Icon className="w-3.5 h-3.5" />
+            {tab.label}
+          </button>
+        );
+      })}
+    </div>
+  );
 
   return (
-    <div className="space-y-0 -mt-1">
+    <div className="space-y-2 -mt-1">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Purchasing Hub</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">All purchasing tools in one place</p>
+          <h1 className="text-xl font-bold leading-tight">Purchasing Hub</h1>
+          <p className="text-xs text-muted-foreground">All purchasing tools in one place</p>
         </div>
         {(isAdmin || isPOOrderer) && (
           <div className="flex gap-2">
-            <Button variant="outline" className="gap-2" onClick={() => setShowMergeDialog(true)}>
-              <GitMerge className="w-4 h-4" /> Merge POs
+            <Button variant="outline" size="sm" className="gap-1.5 h-8" onClick={() => setShowMergeDialog(true)}>
+              <GitMerge className="w-3.5 h-3.5" /> Merge POs
             </Button>
-            <Button className="gap-2" onClick={() => navigate('/material-order-create')}>
-              <Plus className="w-4 h-4" /> Create PO
+            <Button size="sm" className="gap-1.5 h-8" onClick={() => navigate('/material-order-create')}>
+              <Plus className="w-3.5 h-3.5" /> Create PO
             </Button>
           </div>
         )}
@@ -77,30 +100,13 @@ export default function PurchasingDashboard() {
       {/* Action Items */}
       <PurchasingActionItems onTabChange={setActiveTab} />
 
-      {/* Tab Bar */}
-      <div className="flex gap-1 flex-wrap border-b mb-6 pb-0">
-        {TABS.map(tab => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors whitespace-nowrap ${
-                isActive
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-muted-foreground hover:text-foreground hover:border-muted-foreground/40'
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
+      {/* Primary Tab Bar */}
+      {renderTabBar(PRIMARY_TABS)}
+      {/* Secondary Tab Bar */}
+      {renderTabBar(SECONDARY_TABS)}
 
       {/* Tab Content */}
-      <div>
+      <div className="pt-1">
         {activeTab === 'tree'    && <PurchasingTreeHub />}
         {activeTab === 'orders'  && <MaterialOrders />}
         {activeTab === 'pmreq'   && <PurchasingMaterialRequests />}
@@ -111,7 +117,7 @@ export default function PurchasingDashboard() {
         {activeTab === 'status'  && <MaterialsStatus />}
         {activeTab === 'arrived' && <ArrivedMaterialsReport />}
         {activeTab === 'recon'   && <InvoiceReconciliation />}
-        {activeTab === 'returns'   && <MaterialReturns />}
+        {activeTab === 'returns' && <MaterialReturns />}
         {activeTab === 'vendors' && <PurchasingVendors />}
       </div>
 
