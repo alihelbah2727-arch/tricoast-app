@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { CHECKLIST_SECTIONS, ITEM_STATUSES, readinessColor, daysUntilStart, getJobStartDate } from '@/lib/purchasingChecklist';
 import JobOrdersPanel from './JobOrdersPanel';
 import JobAttachmentsPanel from './JobAttachmentsPanel';
+import PoIframeModal from './PoIframeModal';
 
 const STATUS_META = {
   not_started: { label: 'Not Started', cls: 'bg-muted text-muted-foreground' },
@@ -126,6 +127,8 @@ function Section({ section, checklist, canEdit, onSave }) {
 
 export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, orders }) {
   const navigate = useNavigate();
+  const [poIframe, setPoIframe] = useState(null);
+  const openPo = (path, title) => setPoIframe({ url: path, title });
   if (!job) {
     return (
       <div className="h-full flex flex-col items-center justify-center text-center text-muted-foreground p-8">
@@ -153,7 +156,7 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
               {q.renovation_type}{q.customer_address ? ` · ${q.customer_address}` : ''}
             </div>
           </div>
-          <Button size="sm" variant="outline" className="gap-1.5 shrink-0" onClick={() => navigate(`/material-order/${q.id}`)}>
+          <Button size="sm" variant="outline" className="gap-1.5 shrink-0" onClick={() => openPo(`/material-order/${q.id}`, `PO · ${q.customer_name}`)}>
             <ExternalLink className="w-3.5 h-3.5" /> PO Page
           </Button>
         </div>
@@ -179,12 +182,13 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
 
       {/* Sections */}
       <div className="space-y-2 overflow-y-auto pr-1">
-        <JobOrdersPanel orders={orders} />
+        <JobOrdersPanel orders={orders} onEdit={(id) => openPo(`/material-order-edit/${id}`, `Edit PO · ${orders.find(o => o.id === id)?.order_number || ''}`)} />
         <JobAttachmentsPanel orders={orders} />
         {CHECKLIST_SECTIONS.map(section => (
           <Section key={section.key} section={section} checklist={checklist} canEdit={canEdit} onSave={onSaveOverride} />
         ))}
       </div>
+      <PoIframeModal url={poIframe?.url} title={poIframe?.title} onClose={() => setPoIframe(null)} />
     </div>
   );
 }

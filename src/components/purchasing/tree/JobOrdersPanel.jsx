@@ -1,5 +1,4 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Package, ExternalLink, CheckCircle2, Clock, Truck, Store } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -98,8 +97,7 @@ function OrderCard({ order, onEdit }) {
   );
 }
 
-export default function JobOrdersPanel({ orders }) {
-  const navigate = useNavigate();
+export default function JobOrdersPanel({ orders, onEdit }) {
   if (!orders || orders.length === 0) {
     return (
       <div className="border border-dashed border-border rounded-lg p-3 text-center text-xs text-muted-foreground">
@@ -113,7 +111,7 @@ export default function JobOrdersPanel({ orders }) {
         <Package className="w-3.5 h-3.5" /> Purchase Orders ({orders.length})
       </div>
       {orders.map(o => (
-        <OrderCard key={o.id} order={o} onEdit={(id) => navigate(`/material-order-edit/${id}`)} />
+        <OrderCard key={o.id} order={o} onEdit={onEdit} />
       ))}
     </div>
   );
