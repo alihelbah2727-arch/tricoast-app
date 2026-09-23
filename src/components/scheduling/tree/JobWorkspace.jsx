@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import StatusPill from '@/components/StatusPill';
 import JobSchedulePanel from '@/components/scheduling/JobSchedulePanel';
 import JobMessagingThread from '@/components/scheduling/JobMessagingThread';
-import TradeCalendarView from '@/components/scheduling/TradeCalendarView';
+import JobTaskScheduler from '@/components/scheduling/tree/JobTaskScheduler';
 import {
   CalendarClock, CheckCircle2, AlertTriangle, HardHat, MessageSquare,
   ClipboardList, ListTree, Activity, ExternalLink, MapPin, User, Wrench, ShieldCheck,
@@ -177,7 +177,7 @@ export default function JobWorkspace({ quote, report, materialOrder, materialLin
 
         {tab === 'calendar' && (
           <div className="bg-card border rounded-xl p-3">
-            <TradeCalendarView quotes={[quote]} />
+            <JobTaskScheduler quote={quote} tasks={scheduleTasks} materialLineItems={materialLineItems} user={user} />
           </div>
         )}
 
