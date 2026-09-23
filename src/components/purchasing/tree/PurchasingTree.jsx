@@ -97,10 +97,10 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
               icon={<Circle className="w-3.5 h-3.5 text-muted-foreground" />}
               label={stage.name}
               counts={stage.counts}
-              expanded={!!expanded[stageKey]}
+              expanded={expanded.has(stageKey)}
               onToggle={() => toggleNode(stageKey)}
             />
-            {expanded[stageKey] && stage.weeks.map(week => {
+            {expanded.has(stageKey) && stage.weeks.map(week => {
               const weekKey = `${stageKey}|w:${week.value}`;
               return (
                 <div key={week.value}>
@@ -109,10 +109,10 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
                     icon={<Clock className="w-3.5 h-3.5 text-muted-foreground" />}
                     label={week.label}
                     counts={week.counts}
-                    expanded={!!expanded[weekKey]}
+                    expanded={expanded.has(weekKey)}
                     onToggle={() => toggleNode(weekKey)}
                   />
-                  {expanded[weekKey] && week.territories.map(terr => {
+                  {expanded.has(weekKey) && week.territories.map(terr => {
                     const terrKey = `${weekKey}|t:${terr.name}`;
                     return (
                       <div key={terr.name}>
@@ -121,10 +121,10 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
                           icon={<MapPin className="w-3.5 h-3.5 text-muted-foreground" />}
                           label={terr.name === 'unassigned' ? 'Unassigned Territory' : terr.name}
                           counts={terr.counts}
-                          expanded={!!expanded[terrKey]}
+                          expanded={expanded.has(terrKey)}
                           onToggle={() => toggleNode(terrKey)}
                         />
-                        {expanded[terrKey] && terr.jobs.map(job => (
+                        {expanded.has(terrKey) && terr.jobs.map(job => (
                           <JobRow
                             key={job.quote.id}
                             job={job}
