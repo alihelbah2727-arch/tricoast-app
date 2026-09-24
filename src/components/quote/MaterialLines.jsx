@@ -13,6 +13,7 @@ import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
 import { generateQuoteNumber } from '@/lib/quoteUtils';
 import SkuInput from '@/components/quote/SkuInput';
 import AfsConfiguratorPanel from '@/components/quote/AfsConfiguratorPanel';
+import MaterialAddonCreditDialog from '@/components/quote/MaterialAddonCreditDialog';
 
 const isMaterialComplete = (item) =>
   item.material && item.material.trim() !== '' &&
@@ -119,6 +120,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   const [newMaterialName, setNewMaterialName] = useState('');
   const [addingFor, setAddingFor] = useState(null);
   const [afsPanel, setAfsPanel] = useState(null); // { mode: 'create' | 'update' }
+  const [showAddonCredit, setShowAddonCredit] = useState(false);
   const [expandedRows, setExpandedRows] = useState(new Set());
   const [etaChangeDialog, setEtaChangeDialog] = useState(null); // { idx, oldEta, newEta, materialName }
   const [confirmDelete, setConfirmDelete] = useState(null); // idx to delete
@@ -579,8 +581,19 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
         mode={afsPanel?.mode || 'create'}
         existingAfsAddOn={existingAfsAddOn}
         sourceMaterialItems={materialItems}
+        onRequestMaterialAddon={() => { setAfsPanel(null); setShowAddonCredit(true); }}
         onSaved={() => {
           // Refresh the child add-on list so the new/updated add-on is reflected.
+          queryClient.invalidateQueries({ queryKey: ['childAddOnQuotes', quoteId] });
+          queryClient.invalidateQueries({ queryKey: ['quotes'] });
+        }}
+      />
+
+      <MaterialAddonCreditDialog
+        open={showAddonCredit}
+        onOpenChange={setShowAddonCredit}
+        parentQuote={parentQuote}
+        onSaved={() => {
           queryClient.invalidateQueries({ queryKey: ['childAddOnQuotes', quoteId] });
           queryClient.invalidateQueries({ queryKey: ['quotes'] });
         }}

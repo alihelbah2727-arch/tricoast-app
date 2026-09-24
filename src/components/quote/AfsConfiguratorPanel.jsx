@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Loader2, X, GitBranch, ArrowRight } from 'lucide-react';
+import { Loader2, X, GitBranch, ArrowRight, MinusCircle } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { toast } from 'sonner';
 import SkuInput from '@/components/quote/SkuInput';
@@ -69,6 +69,7 @@ export default function AfsConfiguratorPanel({
   existingAfsAddOn,
   sourceMaterialItems,
   onSaved,
+  onRequestMaterialAddon,
 }) {
   const isMobile = useIsMobile();
   const queryClient = useQueryClient();
@@ -287,15 +288,26 @@ export default function AfsConfiguratorPanel({
 
         {/* sticky action bar */}
         <div className="sticky bottom-0 px-4 py-3 border-t" style={{ background: C.white, borderColor: C.border }}>
-          <Button
-            onClick={handleCreate}
-            disabled={saving || loading || (!hasAfsDiffs && mode === 'create' && !existingAfsAddOn)}
-            className="w-full h-11 text-sm font-semibold gap-2"
-            style={{ background: C.emerald, color: C.white, borderRadius: 6 }}
-          >
-            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <GitBranch className="w-4 h-4" />}
-            {saving ? actionLabel : 'Confirm & Create AFS'}
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              onClick={handleCreate}
+              disabled={saving || loading || (!hasAfsDiffs && mode === 'create' && !existingAfsAddOn)}
+              className="flex-1 h-11 text-sm font-semibold gap-2"
+              style={{ background: C.emerald, color: C.white, borderRadius: 6 }}
+            >
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <GitBranch className="w-4 h-4" />}
+              {saving ? actionLabel : 'Confirm & Create AFS'}
+            </Button>
+            {onRequestMaterialAddon && (
+              <Button
+                variant="outline"
+                onClick={onRequestMaterialAddon}
+                className="h-11 px-3 text-sm font-semibold gap-1.5 border-amber-300 text-amber-700 hover:bg-amber-50"
+              >
+                <MinusCircle className="w-4 h-4" /> Add-on / Credit
+              </Button>
+            )}
+          </div>
         </div>
       </div>
     );
@@ -401,15 +413,26 @@ export default function AfsConfiguratorPanel({
               <div className="text-base font-semibold" style={{ color: C.emerald, fontFamily: 'Plus Jakarta Sans, Inter, sans-serif' }}>${(totals.total || 0).toFixed(2)}</div>
             </div>
           </div>
-          <Button
-            onClick={handleCreate}
-            disabled={saving || loading || (!hasAfsDiffs && mode === 'create' && !existingAfsAddOn)}
-            className="h-10 px-5 text-sm font-semibold gap-2"
-            style={{ background: C.emerald, color: C.white, borderRadius: 6 }}
-          >
-            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <GitBranch className="w-4 h-4" />}
-            {actionLabel}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              onClick={handleCreate}
+              disabled={saving || loading || (!hasAfsDiffs && mode === 'create' && !existingAfsAddOn)}
+              className="h-10 px-5 text-sm font-semibold gap-2"
+              style={{ background: C.emerald, color: C.white, borderRadius: 6 }}
+            >
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <GitBranch className="w-4 h-4" />}
+              {actionLabel}
+            </Button>
+            {onRequestMaterialAddon && (
+              <Button
+                variant="outline"
+                onClick={onRequestMaterialAddon}
+                className="h-10 px-4 text-sm font-semibold gap-1.5 border-amber-300 text-amber-700 hover:bg-amber-50"
+              >
+                <MinusCircle className="w-4 h-4" /> Create Add-on / Credit
+              </Button>
+            )}
+          </div>
         </div>
       </div>
     </div>
