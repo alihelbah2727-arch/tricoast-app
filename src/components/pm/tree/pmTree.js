@@ -7,7 +7,7 @@ import {
 } from '@/lib/purchasingChecklist';
 
 // PM stages, ordered earliest → latest in the project lifecycle.
-export const PM_STAGES = ['No Contract', 'Not Started', 'Upcoming', 'Active', 'Complete'];
+export const PM_STAGES = ['Not Started', 'Upcoming', 'Active', 'Complete'];
 
 const extractDate = (v) => (v && typeof v === 'object' ? v.date : v);
 
@@ -34,8 +34,7 @@ export function getPMStage(q, report, materials) {
   if (isComplete) return 'Complete';
   if (earliest && earliest <= new Date()) return 'Active';
   if (hasSchedule) return 'Upcoming';
-  if (hasContract) return 'Not Started';
-  return 'No Contract';
+  return 'Not Started';
 }
 
 export function getProgressPct(q, materials, report) {
