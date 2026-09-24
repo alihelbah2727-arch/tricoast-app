@@ -263,6 +263,11 @@ export default function ServiceCatalogSettings() {
       // Auto-fill empty French translation fields from their English counterparts via LLM
       const frOverrides = await translateEmptyFrench(form);
       const formData = { ...form, ...frOverrides };
+      // Numeric price/cost fields are edited as raw strings (so intermediate
+      // decimal input like "12." isn't truncated); coerce to numbers before persisting.
+      ['unit_price', 'labour', 'plumbing', 'electrical', 'hvac'].forEach(f => {
+        formData[f] = parseFloat(formData[f]) || 0;
+      });
       if (Object.keys(frOverrides).length > 0) setForm(formData);
 
       if (editing) {
@@ -858,7 +863,7 @@ export default function ServiceCatalogSettings() {
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground mb-1 block">Unit Price ($)</Label>
-                <Input type="number" min="0" step="0.01" value={form.unit_price} onChange={e => set('unit_price', parseFloat(e.target.value) || 0)} />
+                <Input type="number" min="0" step="0.01" value={form.unit_price} onChange={e => set('unit_price', e.target.value === '' ? '' : e.target.value)} />
               </div>
               <div className="col-span-2">
                 <Label className="text-xs text-muted-foreground mb-1 block">Description</Label>
@@ -920,7 +925,7 @@ export default function ServiceCatalogSettings() {
                   <React.Fragment key={field}>
                     <div>
                       <Label className="text-xs text-muted-foreground mb-1 block">{label} ($)</Label>
-                      <Input type="number" min="0" step="0.01" value={form[field]} onChange={e => set(field, parseFloat(e.target.value) || 0)} />
+                      <Input type="number" min="0" step="0.01" value={form[field]} onChange={e => set(field, e.target.value === '' ? '' : e.target.value)} />
                     </div>
                     <div>
                       <Label className="text-xs text-muted-foreground mb-1 block">{label} Description</Label>
