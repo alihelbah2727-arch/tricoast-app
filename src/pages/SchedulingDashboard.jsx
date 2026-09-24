@@ -389,9 +389,6 @@ function PurchasingTab() {
 export default function SchedulingDashboard() {
   const [hubTab, setHubTab] = useState('scheduling');
   const [search, setSearch] = useState('');
-  const [regionFilter, setRegionFilter] = useState('All');
-  const [storeFilter, setStoreFilter] = useState('All');
-  const [districtFilter, setDistrictFilter] = useState('All');
   const [activeDistricts, setActiveDistricts] = useState(null);
   const [showDistrictFilter, setShowDistrictFilter] = useState(false);
   const [statusTab, setStatusTab] = useState(['Sold', 'Sold Paid in Full']);
@@ -404,7 +401,6 @@ export default function SchedulingDashboard() {
   const [scopePanelQuote, setScopePanelQuote] = useState(null);
   const [scopePanelAutoSchedule, setScopePanelAutoSchedule] = useState(false);
   const [sortMode, setSortMode] = useState('start_asc');
-  const [consultantFilter, setConsultantFilter] = useState('All');
 
   // Cascading filters (Project Stage → Start Week → Territory → Additional).
   // Defaults per spec: Tentative stage, "Within the Next 6 Weeks" start window,
@@ -495,11 +491,6 @@ export default function SchedulingDashboard() {
     [quotes, statusTab, payment1VerifiedByQuote]
   );
 
-  const allRegions = useMemo(() => ['All', ...new Set(statusQuotes.map(q => q.region).filter(Boolean))].sort(), [statusQuotes]);
-  const allStores = useMemo(() => ['All', ...new Set(statusQuotes.map(q => q.store_name || q.store_number).filter(Boolean))].sort(), [statusQuotes]);
-  const allDistricts = useMemo(() => ['All', ...new Set(statusQuotes.map(q => q.district).filter(Boolean))].sort(), [statusQuotes]);
-  const allConsultants = useMemo(() => ['All', ...new Set(statusQuotes.map(q => q.sales_rep_name).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [statusQuotes]);
-
   const isActioned = (q) => {
     if (q.status === 'Sold Paid in Full') return true;
     const r = quoteReports.find(r => r.quote_id === q.id);
@@ -538,10 +529,6 @@ export default function SchedulingDashboard() {
       q.customer_address?.toLowerCase().includes(sl) ||
       q.project_manager_name?.toLowerCase().includes(sl) ||
       (getAssignedContractors(q).some(c => c.toLowerCase().includes(sl)));
-    const matchRegion = regionFilter === 'All' || q.region === regionFilter;
-    const matchStore = storeFilter === 'All' || q.store_name === storeFilter || q.store_number === storeFilter;
-    const matchDistrict = districtFilter === 'All' || q.district === districtFilter;
-    const matchConsultant = consultantFilter === 'All' || q.sales_rep_name === consultantFilter;
     const matchAction = actionFilter === 'all' ? true
       : actionFilter === 'needs_action' ? !isActioned(q)
       : actionFilter === 'actioned' ? (isActioned(q) && !isCompleted(q))
@@ -549,7 +536,7 @@ export default function SchedulingDashboard() {
       : isCompleted(q);
     const matchAssigned = !activeDistricts || activeDistricts.size === 0 || activeDistricts.has(q.district);
     const matchAddOn = !addOnFilter || !!q.parent_quote_id;
-    return matchSearch && matchRegion && matchStore && matchDistrict && matchConsultant && matchAction && matchAssigned && matchAddOn;
+    return matchSearch && matchAction && matchAssigned && matchAddOn;
   });
 
   // Apply the selected row sort. The grid's column-header click-sort still
