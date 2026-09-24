@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Card } from '@/components/ui/card';
-import { CalendarClock, CheckCircle2, AlertTriangle, TrendingUp, Clock, Users, ShieldAlert, CalendarDays } from 'lucide-react';
+import { CalendarClock, CheckCircle2, AlertTriangle, Clock, Users, ShieldAlert, CalendarDays } from 'lucide-react';
 import { format } from 'date-fns';
 import BriefingItemsSheet from '@/components/dashboard/BriefingItemsSheet';
 import {
@@ -119,7 +119,7 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
           <h3 className="text-base font-bold text-foreground">Daily Operations Briefing</h3>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
           <div className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('All Sold Jobs', 'needsAction', 'quote')}>
             <div className="flex items-center gap-2 mb-1">
               <CalendarClock className="w-4 h-4 text-blue-600" />
@@ -147,14 +147,6 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
             <p className="text-[10px] text-muted-foreground mt-0.5">scheduling_ready = true</p>
           </div>
 
-          <div className="p-3 rounded-lg bg-white border shadow-sm">
-            <div className="flex items-center gap-2 mb-1">
-              <TrendingUp className="w-4 h-4 text-primary" />
-              <span className="text-xs font-medium text-muted-foreground">Total Value</span>
-            </div>
-            <p className="text-xl font-bold text-primary">${stats.totalAllowance.toLocaleString('en-CA', { maximumFractionDigits: 0 })}</p>
-            <p className="text-[10px] text-muted-foreground mt-0.5">Sum of all sold quote totals</p>
-          </div>
         </div>
 
         {/* Scheduling Focus — new filter dimensions */}
