@@ -271,7 +271,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
       )}
 
       {/* Table header — desktop only (lg+). On tablet we use the card layout below. */}
-      <div className={`hidden lg:grid gap-x-2 text-xs font-medium text-muted-foreground uppercase tracking-wide px-2 pb-1 border-b ${!hidePrices ? 'grid-cols-[1.8fr_1.5fr_48px_64px_72px_72px_72px_28px_28px]' : 'grid-cols-[1.8fr_1.5fr_48px_64px_28px_28px]'}`}>
+      <div className={`hidden lg:grid gap-x-2 text-xs font-medium text-muted-foreground uppercase tracking-wide px-2 pb-1 border-b ${!hidePrices ? 'grid-cols-[2fr_1fr_48px_64px_72px_72px_72px_28px_28px]' : 'grid-cols-[2fr_1fr_48px_64px_28px_28px]'}`}>
         <span>Material</span>
         <span>SKU</span>
         <span className="text-center">Qty</span>
@@ -292,7 +292,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
           return (
             <div key={rowKey} className={!complete ? 'bg-amber-50/30' : ''}>
               {/* Desktop row (lg+). On tablet the card row below is used instead. */}
-              <div className={`hidden lg:grid items-center gap-2 px-2 py-1.5 ${!hidePrices ? 'grid-cols-[1.8fr_1.5fr_48px_64px_72px_72px_72px_28px_28px]' : 'grid-cols-[1.8fr_1.5fr_48px_64px_28px_28px]'}`}>
+              <div className={`hidden lg:grid items-center gap-2 px-2 py-1.5 ${!hidePrices ? 'grid-cols-[2fr_1fr_48px_64px_72px_72px_72px_28px_28px]' : 'grid-cols-[2fr_1fr_48px_64px_28px_28px]'}`}>
                 <div className="flex items-center gap-1 min-w-0">
                   <MaterialSearch value={item.material} materials={finishedMaterials} onChange={v => updateRow(idx, 'material', v)} disabled={readOnly || isSold} />
                   {!readOnly && !isSold && (
