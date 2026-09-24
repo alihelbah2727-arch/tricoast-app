@@ -349,10 +349,9 @@ export default function AfsConfiguratorPanel({
             <div className="text-sm py-16 text-center" style={{ color: C.textSecondary }}>No material lines on this quote.</div>
           ) : (
             <>
-              <div className="grid items-center gap-2 px-5 py-2 text-[10px] uppercase tracking-[0.05em] font-semibold border-b sticky top-0" style={{ color: C.textSecondary, background: C.white, borderColor: C.border, gridTemplateColumns: '1.4fr 1.3fr 1.1fr 0.6fr 0.5fr 0.6fr 0.7fr 0.7fr' }}>
+              <div className="grid items-center gap-2 px-5 py-2 text-[10px] uppercase tracking-[0.05em] font-semibold border-b sticky top-0" style={{ color: C.textSecondary, background: C.white, borderColor: C.border, gridTemplateColumns: '1.6fr 1.2fr 0.7fr 0.5fr 0.6fr 0.7fr 0.7fr' }}>
                 <span>Material Title</span>
                 <span>SKU</span>
-                <span>Description</span>
                 <span className="text-right">Allowance</span>
                 <span className="text-right">Qty</span>
                 <span className="text-right">Orig $</span>
@@ -363,19 +362,21 @@ export default function AfsConfiguratorPanel({
                 {rows.map((r, idx) => {
                   const diff = rowDiff(r);
                   return (
-                    <div key={r._key} className="grid items-center gap-2 px-5 py-2" style={{ borderColor: C.border, gridTemplateColumns: '1.4fr 1.3fr 1.1fr 0.6fr 0.5fr 0.6fr 0.7fr 0.7fr' }}>
-                      <Input value={r.material} onChange={e => updateRow(idx, 'material', e.target.value)} placeholder="Material" className="h-8 text-xs font-medium" style={{ borderColor: C.inputBorder }} />
-                      <SkuInput value={r.sku} onChange={v => updateRow(idx, 'sku', v)} className="h-8 text-xs" />
-                      <Input value={r.description} onChange={e => updateRow(idx, 'description', e.target.value)} placeholder="Description" className="h-8 text-xs" style={{ borderColor: C.inputBorder }} />
-                      <Input type="number" inputMode="decimal" value={r.material_allowance} onChange={e => updateRow(idx, 'material_allowance', e.target.value === '' ? '' : (parseFloat(e.target.value) || 0))} className="h-8 text-xs text-right" style={{ borderColor: C.inputBorder }} />
-                      <Input type="number" inputMode="decimal" value={r.quantity} onChange={e => updateRow(idx, 'quantity', e.target.value === '' ? '' : (parseFloat(e.target.value) || 0))} className="h-8 text-xs text-right" style={{ borderColor: C.inputBorder }} />
-                      <div className="text-xs text-right font-medium" style={{ color: C.textPrimary }}>{num(r.unit_price).toFixed(2)}</div>
-                      <Input type="number" inputMode="decimal" value={r.price_per_unit_sold} onChange={e => updateRow(idx, 'price_per_unit_sold', e.target.value === '' ? '' : (parseFloat(e.target.value) || 0))} className="h-8 text-xs text-right font-semibold" style={{ borderColor: C.emerald }} />
-                      <div className="text-right">
-                        <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold" style={{ background: C.amberBadgeBg, color: C.amberBadgeText }}>
-                          {diff >= 0 ? '+' : '-'}${Math.abs(diff).toFixed(2)}
-                        </span>
+                    <div key={r._key} className="px-5 py-2" style={{ borderColor: C.border }}>
+                      <div className="grid items-center gap-2" style={{ gridTemplateColumns: '1.6fr 1.2fr 0.7fr 0.5fr 0.6fr 0.7fr 0.7fr' }}>
+                        <Input value={r.material} onChange={e => updateRow(idx, 'material', e.target.value)} placeholder="Material" className="h-8 text-xs font-medium" style={{ borderColor: C.inputBorder }} />
+                        <SkuInput value={r.sku} onChange={v => updateRow(idx, 'sku', v)} className="h-8 text-xs" />
+                        <Input type="number" inputMode="decimal" value={r.material_allowance} onChange={e => updateRow(idx, 'material_allowance', e.target.value === '' ? '' : (parseFloat(e.target.value) || 0))} className="h-8 text-xs text-right" style={{ borderColor: C.inputBorder }} />
+                        <Input type="number" inputMode="decimal" value={r.quantity} onChange={e => updateRow(idx, 'quantity', e.target.value === '' ? '' : (parseFloat(e.target.value) || 0))} className="h-8 text-xs text-right" style={{ borderColor: C.inputBorder }} />
+                        <div className="text-xs text-right font-medium" style={{ color: C.textPrimary }}>{num(r.unit_price).toFixed(2)}</div>
+                        <Input type="number" inputMode="decimal" value={r.price_per_unit_sold} onChange={e => updateRow(idx, 'price_per_unit_sold', e.target.value === '' ? '' : (parseFloat(e.target.value) || 0))} className="h-8 text-xs text-right font-semibold" style={{ borderColor: C.emerald }} />
+                        <div className="text-right">
+                          <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold" style={{ background: C.amberBadgeBg, color: C.amberBadgeText }}>
+                            {diff >= 0 ? '+' : '-'}${Math.abs(diff).toFixed(2)}
+                          </span>
+                        </div>
                       </div>
+                      <Input value={r.description} onChange={e => updateRow(idx, 'description', e.target.value)} placeholder="Description" className="h-8 text-xs mt-1.5 w-full" style={{ borderColor: C.inputBorder }} />
                     </div>
                   );
                 })}
