@@ -1,12 +1,10 @@
 import React, { useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AlertCircle, Clock, CheckCircle2, Package } from 'lucide-react';
 import { isAfter, parseISO } from 'date-fns';
 import PurchasingActionMenu from '@/components/purchasing/PurchasingActionMenu';
 
 export default function MaterialOrderActivitySummary({ materials, quote, materialOrder }) {
-  const navigate = useNavigate();
   const summary = useMemo(() => {
     const today = new Date();
     let pendingOnlineOrders = 0;
@@ -82,12 +80,7 @@ export default function MaterialOrderActivitySummary({ materials, quote, materia
           {items.map((item, idx) => {
             const Icon = item.icon;
             return (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => navigate('/material-orders')}
-                className={`p-4 rounded-lg ${item.bgColor} text-left w-full hover:opacity-80 hover:shadow-sm transition-all cursor-pointer`}
-              >
+              <div key={idx} className={`p-4 rounded-lg ${item.bgColor}`}>
                 <div className="flex items-start gap-3">
                   <Icon className={`w-5 h-5 ${item.color} flex-shrink-0 mt-0.5`} />
                   <div className="flex-1 min-w-0">
@@ -95,7 +88,7 @@ export default function MaterialOrderActivitySummary({ materials, quote, materia
                     <p className={`text-2xl font-bold ${item.color}`}>{item.count}</p>
                   </div>
                 </div>
-              </button>
+              </div>
             );
           })}
         </div>
