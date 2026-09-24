@@ -244,14 +244,12 @@ export default function MaterialOrderEditTab({ quote }) {
               <Textarea value={hdPo?.finished_vendor_order_details || ''} onChange={e => setHdPo(p => ({ ...p, finished_vendor_order_details: e.target.value }))} placeholder="Paste or type any details from Home Depot..." rows={3} />
             </div>
             <SubOrderList section="finished" accentClass="border-border/60 bg-muted/20" />
-            {hdPo && (
-              <HDOrderAttachments
-                section="finished"
-                attachments={hdPo.hd_order_attachments || []}
-                onAdd={(url, name) => attachToPO('finished', url, name)}
-                onRemove={removeAttachment}
-              />
-            )}
+            <HDOrderAttachments
+              section="finished"
+              attachments={hdPo?.hd_order_attachments || []}
+              onAdd={(url, name) => attachToPO('finished', url, name)}
+              onRemove={removeAttachment}
+            />
           </div>
 
           {/* Rough */}
@@ -277,14 +275,12 @@ export default function MaterialOrderEditTab({ quote }) {
               <Textarea value={hdPo?.rough_vendor_order_details || ''} onChange={e => setHdPo(p => ({ ...p, rough_vendor_order_details: e.target.value }))} placeholder="Paste or type any details from Home Depot..." rows={3} />
             </div>
             <SubOrderList section="rough" accentClass="border-blue-200/60 bg-blue-50/20" />
-            {hdPo && (
-              <HDOrderAttachments
-                section="rough"
-                attachments={hdPo.hd_order_attachments || []}
-                onAdd={(url, name) => attachToPO('rough', url, name)}
-                onRemove={removeAttachment}
-              />
-            )}
+            <HDOrderAttachments
+              section="rough"
+              attachments={hdPo?.hd_order_attachments || []}
+              onAdd={(url, name) => attachToPO('rough', url, name)}
+              onRemove={removeAttachment}
+            />
           </div>
         </div>
       </Card>
