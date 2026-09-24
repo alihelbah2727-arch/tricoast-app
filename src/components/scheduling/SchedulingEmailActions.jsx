@@ -353,6 +353,30 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
     finally { setSendingGeneralLabour(false); }
   };
 
+  const toggleScopeTradeSentOverride = async (tradeName, markSent) => {
+    try {
+      const current = new Set(sentTrades);
+      if (markSent) current.add(tradeName); else current.delete(tradeName);
+      const versions = { ...(quote.scope_sent_versions || {}) };
+      if (markSent) {
+        const prior = Array.isArray(versions[tradeName]) ? versions[tradeName] : (versions[tradeName] ? [versions[tradeName]] : []);
+        versions[tradeName] = [...prior, { option: 'Manual Override', sent_at: new Date().toISOString(), sent_to: '' }];
+      } else {
+        delete versions[tradeName];
+      }
+      await base44.entities.Quote.update(quote.id, {
+        scope_sent_trades: Array.from(current),
+        scope_sent_versions: versions,
+      });
+      queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+      queryClient.invalidateQueries({ queryKey: ['quote', quote.id] });
+      toast.success(markSent ? `${tradeName} scope marked as sent (override)` : `${tradeName} scope unmarked`);
+    } catch (e) {
+      console.error('Failed to toggle scope send', e);
+      toast.error('Failed to update scope status');
+    }
+  };
+
   const markScopeTradeSent = async (tradeName, optionLabel, sentTo) => {
     try {
       const current = new Set(sentTrades);
@@ -1143,10 +1167,17 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
                             key={t}
                             type="button"
                             disabled={isLocked}
-                            title={isSent && sentList.length ? sentList.map((s, i) => `#${i + 1} ${s.option || 'Sent'}${s.sent_to ? ' → ' + s.sent_to : ''}${s.sent_at ? ' · ' + new Date(s.sent_at).toLocaleString() : ''}`).join('\n') : `Send ${t} scope`}
+                            title={overrideActive
+                              ? (isSent ? `Override: click to unmark ${t} scope as sent` : `Override: click to mark ${t} scope as sent (no email)`)
+                              : (isSent && sentList.length ? sentList.map((s, i) => `#${i + 1} ${s.option || 'Sent'}${s.sent_to ? ' → ' + s.sent_to : ''}${s.sent_at ? ' · ' + new Date(s.sent_at).toLocaleString() : ''}`).join('\n') : `Send ${t} scope`)}
                             onClick={(e) => {
                               e.stopPropagation();
                               if (isLocked) return;
+                              // Override mode: toggle the sent check directly without emailing.
+                              if (overrideActive) {
+                                toggleScopeTradeSentOverride(t, !isSent);
+                                return;
+                              }
                               setScopeTrade(t);
                               setSendScopeOpen(true);
                             }}
