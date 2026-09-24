@@ -596,7 +596,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-xl">
+      <DialogContent className="max-w-3xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
             <CalendarDays className="w-4 h-4 text-teal-600" />
