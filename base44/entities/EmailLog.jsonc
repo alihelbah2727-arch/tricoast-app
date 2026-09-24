@@ -32,6 +32,10 @@
     "quote_number": {
       "type": "string"
     },
+    "lead_id": {
+      "type": "string",
+      "description": "Reference to the Lead this email was sent from. Set on general emails sent directly from a lead so the lead's Email Thread can pull these communications alongside quote-linked emails."
+    },
     "customer_name": {
       "type": "string"
     },
