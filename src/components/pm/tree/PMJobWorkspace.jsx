@@ -13,6 +13,7 @@ import {
 import StatusPill from '@/components/StatusPill';
 import RoughMaterialsEditModal from '@/components/scheduling/RoughMaterialsEditModal';
 import JobDetailDrawer from '@/components/scheduling/JobDetailDrawer';
+import JobDiscussionPanel from '@/components/shared/JobDiscussionPanel';
 import { format, differenceInDays } from 'date-fns';
 
 const extractDate = (v) => (v && typeof v === 'object' ? v.date : v);
@@ -340,6 +341,8 @@ export default function PMJobWorkspace({ job, roughLists }) {
           <button onClick={() => setShowNote(true)} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"><Pencil className="w-3 h-3" /> Add note</button>
         )}
       </div>
+
+      <JobDiscussionPanel quoteId={quote.id} />
 
       {showRoughMaterials && (
         <RoughMaterialsEditModal quote={quote} open={showRoughMaterials} onClose={() => setShowRoughMaterials(false)} />

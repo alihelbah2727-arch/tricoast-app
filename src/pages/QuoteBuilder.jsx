@@ -980,14 +980,6 @@ export default function QuoteBuilder() {
       });
       queryClient.invalidateQueries({ queryKey: ['quote', id] });
       setQuote_raw(prev => ({ ...prev, approval_status: 'pending_approval', approval_requested_at: new Date().toISOString() }));
-      base44.functions.invoke('notifyQuoteApprovalRequest', {
-        quote_id: id,
-        quote_number: quote.quote_number,
-        customer_name: quote.customer_name,
-        sales_rep_name: quote.sales_rep_name,
-        sales_rep_email: quote.sales_rep_email,
-        region: quote.region,
-      }).catch(() => {});
       toast.success('Approval request sent to admins');
     } catch (e) {
       toast.error('Failed to request approval');

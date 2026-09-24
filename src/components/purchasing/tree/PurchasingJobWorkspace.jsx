@@ -8,6 +8,7 @@ import { CHECKLIST_SECTIONS, ITEM_STATUSES, readinessColor, daysUntilStart, getJ
 import JobOrdersPanel from './JobOrdersPanel';
 import JobAttachmentsPanel from './JobAttachmentsPanel';
 import PoIframeModal from './PoIframeModal';
+import JobDiscussionPanel from '@/components/shared/JobDiscussionPanel';
 
 const STATUS_META = {
   not_started: { label: 'Not Started', cls: 'bg-muted text-muted-foreground' },
@@ -187,6 +188,7 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
         ))}
         <JobOrdersPanel orders={orders} onEdit={(id) => openPo(`/material-order-edit/${id}`, `Edit PO · ${orders.find(o => o.id === id)?.order_number || ''}`)} />
         <JobAttachmentsPanel orders={orders} quoteId={q.id} />
+        <JobDiscussionPanel quoteId={q.id} />
       </div>
       <PoIframeModal url={poIframe?.url} title={poIframe?.title} onClose={() => setPoIframe(null)} />
     </div>
