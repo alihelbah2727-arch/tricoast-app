@@ -20,7 +20,8 @@ const HEALTH_STYLES = {
  * Each metric carries a tone (good / warn / bad / neutral) so management can
  * scan for roles falling behind at a glance.
  */
-export default function RoleSection({ title, icon: Icon, accent, userCount, health, healthLabel, metrics, onDrilldown, children }) {
+export default function RoleSection({ title, icon: Icon, accent, userCount, health, healthLabel, flags, metrics, onDrilldown, children }) {
+  const flagCount = (flags || []).length;
   return (
     <Card className="overflow-hidden">
       <div className={`px-5 py-4 flex items-center justify-between gap-3 ${accent || 'bg-muted/40'}`}>
@@ -36,11 +37,31 @@ export default function RoleSection({ title, icon: Icon, accent, userCount, heal
           </div>
         </div>
         {health && (
-          <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${HEALTH_STYLES[health]}`}>
-            {healthLabel}
-          </span>
+          <div className="text-right">
+            <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${HEALTH_STYLES[health]}`}>
+              {healthLabel}{flagCount > 0 ? ` · ${flagCount}` : ''}
+            </span>
+          </div>
         )}
       </div>
+      {flagCount > 0 && (
+        <div className="px-5 pt-3 flex flex-wrap gap-1.5">
+          {(flags || []).map((f, i) => (
+            <span
+              key={`${f.key}-${i}`}
+              className={`inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md border ${
+                f.tone === 'bad'
+                  ? 'bg-red-50 border-red-200 text-red-700'
+                  : 'bg-amber-50 border-amber-200 text-amber-700'
+              }`}
+              title={`${f.label}: ${f.value}`}
+            >
+              <span className={`w-1.5 h-1.5 rounded-full ${f.tone === 'bad' ? 'bg-red-500' : 'bg-amber-500'}`} />
+              {f.label} <span className="tabular-nums opacity-80">({f.value})</span>
+            </span>
+          ))}
+        </div>
+      )}
       <div className="p-5 space-y-4">
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
           {metrics.map((m) => {

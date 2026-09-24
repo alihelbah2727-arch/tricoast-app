@@ -24,9 +24,11 @@ function daysAgo(dateStr) {
 }
 
 function deriveHealth(metrics) {
-  if (metrics.some(m => m.tone === 'bad' && Number(m.value) > 0)) return { health: 'behind', label: 'Behind' };
-  if (metrics.some(m => m.tone === 'warn' && Number(m.value) > 0)) return { health: 'attention', label: 'Needs attention' };
-  return { health: 'on-track', label: 'On track' };
+  const bad = metrics.filter(m => m.tone === 'bad' && Number(m.value) > 0);
+  const warn = metrics.filter(m => m.tone === 'warn' && Number(m.value) > 0);
+  if (bad.length > 0) return { health: 'behind', label: 'Behind', flags: [...bad, ...warn] };
+  if (warn.length > 0) return { health: 'attention', label: 'Needs attention', flags: warn };
+  return { health: 'on-track', label: 'On track', flags: [] };
 }
 
 export default function RoleAccountability() {
@@ -436,10 +438,29 @@ export default function RoleAccountability() {
         <p className="text-sm text-muted-foreground mt-1">
           Cross-role completion report — shows whether each team is keeping up with its system responsibilities.
         </p>
-        <div className="flex items-center gap-4 mt-3 text-sm">
-          <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500" />{sections.length - behindCount - attentionCount} on track</span>
-          <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-amber-500" />{attentionCount} need attention</span>
-          <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-red-500" />{behindCount} behind</span>
+        <div className="space-y-2 mt-3 text-sm">
+          {behindCount > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="flex items-center gap-1.5 font-medium text-red-600"><span className="w-2 h-2 rounded-full bg-red-500" />Behind ({behindCount}):</span>
+              {sections.filter(s => s.data.health === 'behind').map(s => (
+                <span key={s.title} className="px-2 py-0.5 rounded-md bg-red-50 border border-red-200 text-red-700 text-xs font-medium">{s.title}</span>
+              ))}
+            </div>
+          )}
+          {attentionCount > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="flex items-center gap-1.5 font-medium text-amber-600"><span className="w-2 h-2 rounded-full bg-amber-500" />Needs attention ({attentionCount}):</span>
+              {sections.filter(s => s.data.health === 'attention').map(s => (
+                <span key={s.title} className="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-700 text-xs font-medium">{s.title}</span>
+              ))}
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="flex items-center gap-1.5 font-medium text-emerald-600"><span className="w-2 h-2 rounded-full bg-emerald-500" />On track ({sections.length - behindCount - attentionCount}):</span>
+            {sections.filter(s => s.data.health === 'on-track').map(s => (
+              <span key={s.title} className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium">{s.title}</span>
+            ))}
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 mt-4">
           <button onClick={() => setDateRange('all')} className={`px-3 py-1 rounded-full text-xs font-medium transition-colors whitespace-nowrap ${dateRange === 'all' ? 'bg-primary text-primary-foreground' : 'bg-background border hover:bg-muted'}`}>All time</button>
@@ -459,6 +480,7 @@ export default function RoleAccountability() {
             userCount={s.userCount}
             health={s.data.health}
             healthLabel={s.data.label}
+            flags={s.data.flags}
             metrics={s.data.metrics}
             onDrilldown={openDrilldown}
           >
