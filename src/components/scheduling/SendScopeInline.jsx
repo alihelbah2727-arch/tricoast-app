@@ -133,6 +133,30 @@ export default function SendScopeInline({ quote }) {
         subject: `${quote.quote_number} - ${selectedTrade} Scope (${option.label})`,
       });
       if (res.data?.success) {
+        // Persist the per-trade "scope sent" stamp on the quote so the
+        // Scheduling Actions menu reflects a green check for this trade.
+        try {
+          const current = new Set(quote.scope_sent_trades || []);
+          current.add(selectedTrade);
+          const versions = { ...(quote.scope_sent_versions || {}) };
+          const prior = Array.isArray(versions[selectedTrade])
+            ? versions[selectedTrade]
+            : (versions[selectedTrade] ? [versions[selectedTrade]] : []);
+          versions[selectedTrade] = [...prior, {
+            option: option.label || '',
+            sent_at: new Date().toISOString(),
+            sent_to: toEmail,
+          }];
+          await base44.entities.Quote.update(quote.id, {
+            scope_sent_trades: Array.from(current),
+            scope_sent_versions: versions,
+          });
+          queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+          queryClient.invalidateQueries({ queryKey: ['quote', quote.id] });
+          queryClient.invalidateQueries({ queryKey: ['quotes'] });
+        } catch (e) {
+          console.error('Failed to record scope send on quote', e);
+        }
         toast.success(`${selectedTrade} scope sent to ${toEmail}`);
         setEmail('');
       } else {
