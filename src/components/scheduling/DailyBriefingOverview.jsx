@@ -126,7 +126,7 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
               <span className="text-xs font-medium text-muted-foreground">Total Jobs</span>
             </div>
             <p className="text-xl font-bold text-foreground">{stats.totalSold}</p>
-            <p className="text-[10px] text-muted-foreground mt-0.5">All active sold jobs (excl. cancelled)</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">P1-verified sold jobs</p>
           </div>
 
           <div className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Needs Action', 'needsAction', 'quote')}>
