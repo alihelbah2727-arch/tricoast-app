@@ -2,9 +2,8 @@ import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Loader2 } from 'lucide-react';
-import ProjectManagerView from '@/components/scheduling/ProjectManagerView';
-import MaterialRequestsPanel from '@/components/scheduling/MaterialRequestsPanel';
 import PMBriefing from '@/components/dashboard/PMBriefing';
+import PMTreeHub from '@/components/pm/tree/PMTreeHub';
 
 export default function ProjectManagerDashboard() {
   const { data: quotes = [], isLoading: quotesLoading } = useQuery({
@@ -43,7 +42,7 @@ export default function ProjectManagerDashboard() {
       <div>
         <h1 className="text-2xl font-bold">Project Manager Dashboard</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Your assigned sold jobs, outstanding actions, and project progress at a glance.
+          Your assigned sold jobs organized by project stage, start week, and territory.
         </p>
       </div>
 
@@ -59,8 +58,7 @@ export default function ProjectManagerDashboard() {
             materialLineItems={materialLineItems}
             roughMaterialLists={roughMaterialLists}
           />
-          <MaterialRequestsPanel quotes={quotes} />
-          <ProjectManagerView
+          <PMTreeHub
             quotes={quotes}
             quoteReports={quoteReports}
             materialLineItems={materialLineItems}
