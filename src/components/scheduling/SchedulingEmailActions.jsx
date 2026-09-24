@@ -353,6 +353,30 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
     finally { setSendingGeneralLabour(false); }
   };
 
+  const markAllScopesSentOverride = async () => {
+    const trades = expectedTrades.length > 0 ? expectedTrades : SCOPE_TRADES;
+    try {
+      const current = new Set(sentTrades);
+      const versions = { ...(quote.scope_sent_versions || {}) };
+      const nowIso = new Date().toISOString();
+      for (const t of trades) {
+        current.add(t);
+        const prior = Array.isArray(versions[t]) ? versions[t] : (versions[t] ? [versions[t]] : []);
+        versions[t] = [...prior, { option: 'Manual Override', sent_at: nowIso, sent_to: '' }];
+      }
+      await base44.entities.Quote.update(quote.id, {
+        scope_sent_trades: Array.from(current),
+        scope_sent_versions: versions,
+      });
+      queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+      queryClient.invalidateQueries({ queryKey: ['quote', quote.id] });
+      toast.success(`All scope trades marked as sent (override)`);
+    } catch (e) {
+      console.error('Failed to mark all scopes sent', e);
+      toast.error('Failed to update scope status');
+    }
+  };
+
   const toggleScopeTradeSentOverride = async (tradeName, markSent) => {
     try {
       const current = new Set(sentTrades);
@@ -723,7 +747,7 @@ Email: admin@tricoastrenos.com<br/>
       sent: sentTrades.length > 0,
       done: allScopesSent,
       lockedBy: !tentativeDone ? 'Complete "Contact Customer — Tentative Start Date" first' : null,
-      send: () => setSendScopeOpen(true),
+      send: () => { if (overrideActive) { markAllScopesSentOverride(); return; } setSendScopeOpen(true); },
     },
     {
       key: 'assign_pm',
