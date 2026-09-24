@@ -296,7 +296,7 @@ export default function AfsConfiguratorPanel({
               style={{ background: C.emerald, color: C.white, borderRadius: 6 }}
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <GitBranch className="w-4 h-4" />}
-              {saving ? actionLabel : 'Confirm & Create AFS'}
+              {saving ? actionLabel : 'Material Add-on/Credit & AFS'}
             </Button>
             {onRequestMaterialAddon && (
               <Button
@@ -421,7 +421,7 @@ export default function AfsConfiguratorPanel({
               style={{ background: C.emerald, color: C.white, borderRadius: 6 }}
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <GitBranch className="w-4 h-4" />}
-              {actionLabel}
+              Material Add-on/Credit & AFS
             </Button>
             {onRequestMaterialAddon && (
               <Button
