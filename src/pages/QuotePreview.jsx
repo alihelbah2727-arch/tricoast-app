@@ -1206,7 +1206,7 @@ export default function QuotePreview() {
                     </div>
                     {valid.length > 1 && (
                       <div className="flex items-center justify-between mt-2 pt-2 border-t border-gray-300" style={{ fontSize: '13px', fontWeight: '800', color: '#1B2A4A' }}>
-                        <span>Combined Total</span>
+                        <span>{t('Combined Total')}</span>
                         <span style={{ color: '#F26522' }}>{formatCurrency(combinedTotal)}</span>
                       </div>
                     )}
@@ -1248,7 +1248,7 @@ export default function QuotePreview() {
         <Collapsible open={openSections.customer} onOpenChange={(val) => setOpenSections(p => ({ ...p, customer: val }))}>
           <CollapsibleTrigger asChild>
             <button className="w-full flex items-center justify-between py-3 px-4 bg-muted/50 rounded-lg hover:bg-muted transition-colors mb-4">
-              <span style={{ fontSize: '14px', fontWeight: '700', color: '#1B2A4A' }}>Customer & Consultant Info</span>
+              <span style={{ fontSize: '14px', fontWeight: '700', color: '#1B2A4A' }}>{t('Customer & Consultant Info')}</span>
               <ChevronDown className="w-4 h-4 transition-transform" style={{ transform: openSections.customer ? 'rotate(0deg)' : 'rotate(-90deg)' }} />
             </button>
           </CollapsibleTrigger>
@@ -1262,7 +1262,7 @@ export default function QuotePreview() {
                 {quote.customer_address && <p style={{ fontSize: '11px', color: '#555', marginTop: '4px' }}>{quote.customer_address}</p>}
               </div>
               <div style={{ background: '#f8f9fa', borderRadius: '8px', padding: '16px' }}>
-                <h3 style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.5px', color: '#888', marginBottom: '8px', fontWeight: '600' }}>Consultant</h3>
+                <h3 style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.5px', color: '#888', marginBottom: '8px', fontWeight: '600' }}>{t('Consultant')}</h3>
                 <p style={{ fontWeight: '600', fontSize: '13px', marginBottom: '4px' }}>{quote.sales_rep_name}</p>
                 {quote.sales_rep_email && <p style={{ fontSize: '11px', color: '#555' }}>{quote.sales_rep_email}</p>}
                 {quote.sales_rep_phone && <p style={{ fontSize: '11px', color: '#555' }}>{quote.sales_rep_phone}</p>}
@@ -1279,7 +1279,7 @@ export default function QuotePreview() {
         <Collapsible open={openSections.scope} onOpenChange={(val) => setOpenSections(p => ({ ...p, scope: val }))}>
           <CollapsibleTrigger asChild>
             <button className="w-full flex items-center justify-between py-3 px-4 bg-muted/50 rounded-lg hover:bg-muted transition-colors mb-4">
-              <span style={{ fontSize: '14px', fontWeight: '700', color: '#1B2A4A' }}>Scope of Work: {mergedRenoLabel}</span>
+              <span style={{ fontSize: '14px', fontWeight: '700', color: '#1B2A4A' }}>{t('Scope of Work')}: {t(mergedRenoLabel)}</span>
               <ChevronDown className="w-4 h-4 transition-transform" style={{ transform: openSections.scope ? 'rotate(0deg)' : 'rotate(-90deg)' }} />
             </button>
           </CollapsibleTrigger>
@@ -1300,19 +1300,19 @@ export default function QuotePreview() {
                       return (
                         <div key={key} style={{ marginBottom: '20px' }}>
                           <div style={{ background: '#F26522', color: 'white', padding: '6px 14px', borderRadius: '6px', fontSize: '13px', fontWeight: '800', marginBottom: '10px' }}>
-                            {label}
+                            {t(label)}
                           </div>
                           {[...new Set([...CONSTRUCTION_ORDER, ...Object.keys(renoGrouped)])].filter(key => renoGrouped[key]).map(scope => (
                             <div key={scope} style={{ marginBottom: '12px' }}>
                               <div style={{ background: '#1B2A4A', color: 'white', padding: '6px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
-                                {scope}
+                                {t(scope)}
                               </div>
                               <div style={{ border: '1px solid #e5e7eb', borderTop: 'none', borderRadius: '0 0 4px 4px', overflow: 'hidden' }}>
                                 {renoGrouped[scope].map((s, i) => (
                                   <div key={i} style={{ padding: '8px 12px', borderBottom: i < renoGrouped[scope].length - 1 ? '1px solid #f0f0f0' : 'none', background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
                                     {s.is_custom
-                                      ? formatDescription((s.description || s.line_item_name))
-                                      : getDesc(s) && formatDescription(getDesc(s))}
+                                      ? formatDescription(t(s.description || s.line_item_name))
+                                      : getDesc(s) && formatDescription(t(getDesc(s)))}
                                   </div>
                                 ))}
                               </div>
@@ -1327,14 +1327,14 @@ export default function QuotePreview() {
                   [...new Set([...CONSTRUCTION_ORDER, ...Object.keys(groupedServices)])].filter(key => groupedServices[key]).map(scope => (
                   <div key={scope} style={{ marginBottom: '16px' }}>
                   <div style={{ background: '#1B2A4A', color: 'white', padding: '6px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
-                  {scope}
+                  {t(scope)}
                   </div>
                   <div style={{ border: '1px solid #e5e7eb', borderTop: 'none', borderRadius: '0 0 4px 4px', overflow: 'hidden' }}>
                   {groupedServices[scope].map((s, i) => (
                   <div key={i} style={{ padding: '8px 12px', borderBottom: i < groupedServices[scope].length - 1 ? '1px solid #f0f0f0' : 'none', background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
                     {s.is_custom
-                      ? formatDescription((s.description || s.line_item_name))
-                      : getDesc(s) && formatDescription(getDesc(s))}
+                      ? formatDescription(t(s.description || s.line_item_name))
+                      : getDesc(s) && formatDescription(t(getDesc(s)))}
                   </div>
                   ))}
                   </div>
@@ -1351,7 +1351,7 @@ export default function QuotePreview() {
           <Collapsible open={openSections.materials} onOpenChange={(val) => setOpenSections(p => ({ ...p, materials: val }))}>
             <CollapsibleTrigger asChild>
               <button className="w-full flex items-center justify-between py-3 px-4 bg-muted/50 rounded-lg hover:bg-muted transition-colors mb-4">
-                <span style={{ fontSize: '14px', fontWeight: '700', color: '#1B2A4A' }}>Material Allowances</span>
+                <span style={{ fontSize: '14px', fontWeight: '700', color: '#1B2A4A' }}>{t('Material Allowances')}</span>
                 <ChevronDown className="w-4 h-4 transition-transform" style={{ transform: openSections.materials ? 'rotate(0deg)' : 'rotate(-90deg)' }} />
               </button>
             </CollapsibleTrigger>
@@ -1365,16 +1365,16 @@ export default function QuotePreview() {
                     return (
                       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                         <thead><tr>
-                          <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Material</th>
-                          <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Description</th>
+                          <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>{t('Material')}</th>
+                          <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>{t('Description')}</th>
                           
-                          <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>Price / Allowance</th>
+                          <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>{t('Price / Allowance')}</th>
                         </tr></thead>
                         <tbody>
                           {validMaterials.map((m, i) => (
                             <tr key={i} style={{ background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
-                              <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee' }}>{m.material}</td>
-                              <td style={{ padding: '8px 12px', fontSize: '11px', color: '#666', borderBottom: '1px solid #eee' }}>{m.description}</td>
+                              <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee' }}>{t(m.material)}</td>
+                              <td style={{ padding: '8px 12px', fontSize: '11px', color: '#666', borderBottom: '1px solid #eee' }}>{t(m.description)}</td>
                               
                               <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee' }}>{(m.unit_price || 0) !== 0 ? formatCurrency(m.unit_price) : ((m.material_allowance || 0) > 0 ? formatCurrency(m.material_allowance) : '—')}</td>
                             </tr>
@@ -1392,16 +1392,16 @@ export default function QuotePreview() {
                         <div style={{ background: '#F26522', color: 'white', padding: '5px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '800' }}>{label}</div>
                         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                           <thead><tr>
-                            <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Material</th>
-                            <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Description</th>
+                            <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>{t('Material')}</th>
+                            <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>{t('Description')}</th>
                             
-                            <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>Price / Allowance</th>
+                            <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>{t('Price / Allowance')}</th>
                           </tr></thead>
                           <tbody>
                             {chunkMats.map((m, i) => (
                               <tr key={i} style={{ background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
-                                <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee' }}>{m.material}</td>
-                                <td style={{ padding: '8px 12px', fontSize: '11px', color: '#666', borderBottom: '1px solid #eee' }}>{m.description}</td>
+                                <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee' }}>{t(m.material)}</td>
+                                <td style={{ padding: '8px 12px', fontSize: '11px', color: '#666', borderBottom: '1px solid #eee' }}>{t(m.description)}</td>
                                 
                                 <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee' }}>{(m.unit_price || 0) !== 0 ? formatCurrency(m.unit_price) : ((m.material_allowance || 0) > 0 ? formatCurrency(m.material_allowance) : '—')}</td>
                               </tr>
@@ -1421,7 +1421,7 @@ export default function QuotePreview() {
         <Collapsible open={openSections.totals} onOpenChange={(val) => setOpenSections(p => ({ ...p, totals: val }))}>
           <CollapsibleTrigger asChild>
             <button className="w-full flex items-center justify-between py-3 px-4 bg-muted/50 rounded-lg hover:bg-muted transition-colors mb-4">
-              <span style={{ fontSize: '14px', fontWeight: '700', color: '#1B2A4A' }}>Quote Totals</span>
+              <span style={{ fontSize: '14px', fontWeight: '700', color: '#1B2A4A' }}>{t('Quote Totals')}</span>
               <ChevronDown className="w-4 h-4 transition-transform" style={{ transform: openSections.totals ? 'rotate(0deg)' : 'rotate(-90deg)' }} />
             </button>
           </CollapsibleTrigger>
@@ -1445,38 +1445,38 @@ export default function QuotePreview() {
             <div style={{ maxWidth: '360px', marginLeft: 'auto' }}>
               {!isSalesRep && (
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #f0f0f0', fontSize: '12px' }}>
-                <span>Services Subtotal</span>
+                <span>{t('Services Subtotal')}</span>
                 <span style={{ fontWeight: '600' }}>{formatCurrency(freshTotals.serviceTotal)}</span>
               </div>
               )}
               {!isSalesRep && (
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #f0f0f0', fontSize: '12px' }}>
-                <span>Materials Subtotal</span>
+                <span>{t('Materials Subtotal')}</span>
                 <span style={{ fontWeight: '600' }}>{formatCurrency(freshTotals.materialTotal)}</span>
               </div>
               )}
               {freshTotals.managementFee > 0 && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #f0f0f0', fontSize: '12px' }}>
-                  <span>Management Fee (25%)</span>
+                  <span>{t('Management Fee (25%)')}</span>
                   <span style={{ fontWeight: '600' }}>{formatCurrency(freshTotals.managementFee)}</span>
                 </div>
               )}
 
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #f0f0f0', fontSize: '12px' }}>
-                <span>Subtotal (pre-tax)</span>
+                <span>{t('Subtotal (pre-tax)')}</span>
                 <span style={{ fontWeight: '600' }}>{formatCurrency(freshTotals.subtotal)}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #f0f0f0', fontSize: '12px' }}>
-                <span>{taxLabel} ({quote.tax_rate || 13}%)</span>
+                <span>{t(taxLabel)} ({quote.tax_rate || 13}%)</span>
                 <span style={{ fontWeight: '600' }}>{formatCurrency(freshTotals.taxAmount)}</span>
               </div>
               <div style={{ background: '#F26522', color: 'white', padding: '12px 16px', borderRadius: '8px', marginTop: '8px', display: 'flex', justifyContent: 'space-between', fontSize: '16px', fontWeight: '700' }}>
-                <span>TOTAL (incl. {taxLabel})</span>
+                <span>{t('TOTAL')} ({t('incl.')} {t(taxLabel)})</span>
                 <span>{formatCurrency(freshTotals.total)}</span>
               </div>
               {freshTotals.monthlyLoan > 0 && (
                 <div style={{ marginTop: '10px', padding: '10px 14px', background: '#f0f7ff', border: '1px solid #b3d4f5', borderRadius: '6px', fontSize: '12px', color: '#1B2A4A' }}>
-                  💳 Home Depot Project Loan: <strong>${freshTotals.monthlyLoan.toFixed(2)} per month for 60 months at 8.99% APR</strong> — <a href="https://www.financeit.ca/s/2XdDYg" target="_blank" rel="noopener noreferrer" style={{ color: '#F26522' }}>Apply here</a>
+                  💳 {t('Home Depot Project Loan')}: <strong>${freshTotals.monthlyLoan.toFixed(2)} {t('per month for 60 months at 8.99% APR')}</strong> — <a href="https://www.financeit.ca/s/2XdDYg" target="_blank" rel="noopener noreferrer" style={{ color: '#F26522' }}>{t('Apply here')}</a>
                 </div>
               )}
             </div>
@@ -1490,7 +1490,7 @@ export default function QuotePreview() {
           if (!hasOptional) return null;
           return (
             <div style={{ background: '#f0f8ff', border: '1px solid #b3d9ff', borderRadius: '8px', padding: '16px', marginTop: '8px' }}>
-              <h3 style={{ fontSize: '13px', fontWeight: '700', marginBottom: '10px', color: '#1B2A4A' }}>Optional Line Items</h3>
+              <h3 style={{ fontSize: '13px', fontWeight: '700', marginBottom: '10px', color: '#1B2A4A' }}>{t('Optional Line Items')}</h3>
               {optionalServices.length > 0 && (
                 <div style={{ marginBottom: quote.optional_line_items ? '12px' : '0' }}>
                   {optionalServices.map((s, i) => {
@@ -1498,7 +1498,7 @@ export default function QuotePreview() {
                     return (
                       <div key={s.id || i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 10px', borderBottom: i < optionalServices.length - 1 ? '1px solid #d9eeff' : 'none', fontSize: '11px' }}>
                         <div style={{ flex: 1 }}>
-                          <div style={{ color: '#555' }}>{s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name}</div>
+                          <div style={{ color: '#555' }}>{t(s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name)}</div>
                           {itemMonthly > 0 && (
                             <div style={{ fontSize: '10px', color: '#666', marginTop: '2px' }}>~${itemMonthly.toFixed(2)}/mo</div>
                           )}
@@ -1514,7 +1514,7 @@ export default function QuotePreview() {
                 </div>
               )}
               {quote.optional_line_items && (
-                <p style={{ fontSize: '11px', color: '#555', whiteSpace: 'pre-wrap' }}>{quote.optional_line_items}</p>
+                <p style={{ fontSize: '11px', color: '#555', whiteSpace: 'pre-wrap' }}>{t(quote.optional_line_items)}</p>
               )}
               {(() => {
                 const optTotal = optionalServices.reduce((sum, s) => sum + (s.unit_price || 0), 0);
@@ -1522,8 +1522,8 @@ export default function QuotePreview() {
                 if (optMonthly <= 0) return null;
                 return (
                   <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px solid #b3d9ff' }}>
-                    <p style={{ fontSize: '11px', color: '#1B2A4A', fontWeight: '600', marginBottom: '4px' }}>Project Monthly Loan Estimate</p>
-                    <p style={{ fontSize: '12px', color: '#1B2A4A', fontWeight: '700' }}>${optMonthly.toFixed(2)} per month for 60 months at 8.99% APR</p>
+                    <p style={{ fontSize: '11px', color: '#1B2A4A', fontWeight: '600', marginBottom: '4px' }}>{t('Project Monthly Loan Estimate')}</p>
+                    <p style={{ fontSize: '12px', color: '#1B2A4A', fontWeight: '700' }}>${optMonthly.toFixed(2)} {t('per month for 60 months at 8.99% APR')}</p>
                   </div>
                 );
               })()}
@@ -1539,7 +1539,7 @@ export default function QuotePreview() {
           const combinedTotal = valid.reduce((sum, sq) => sum + (sq.total || 0), 0);
           return (
             <div style={{ background: '#f8f9fa', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '14px 16px', marginTop: '24px' }}>
-              <p style={{ fontSize: '10px', fontWeight: '700', color: '#888', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '10px' }}>Job Breakdown</p>
+              <p style={{ fontSize: '10px', fontWeight: '700', color: '#888', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '10px' }}>{t('Job Breakdown')}</p>
               <div className="space-y-2">
                 {valid.map((sq) => {
                   const isDuplicate = typeCounts[sq.renovation_type] > 1;
@@ -1562,7 +1562,7 @@ export default function QuotePreview() {
               </div>
               {valid.length > 1 && (
                 <div className="flex items-center justify-between mt-3" style={{ fontSize: '14px', fontWeight: '800', color: '#1B2A4A' }}>
-                  <span>Combined Total (incl. tax)</span>
+                  <span>{t('Combined Total (incl. tax)')}</span>
                   <span style={{ color: '#F26522' }}>{formatCurrency(combinedTotal)}</span>
                 </div>
               )}
@@ -1573,26 +1573,26 @@ export default function QuotePreview() {
         {/* Notes */}
         {quote.notes && (
           <div style={{ background: '#fffbf0', border: '1px solid #ffd89b', borderRadius: '8px', padding: '16px', marginTop: '24px' }}>
-            <h3 style={{ fontSize: '12px', fontWeight: '600', marginBottom: '6px', color: '#1B2A4A' }}>Notes</h3>
-            <p style={{ fontSize: '11px', color: '#555', whiteSpace: 'pre-wrap' }}>{quote.notes}</p>
+            <h3 style={{ fontSize: '12px', fontWeight: '600', marginBottom: '6px', color: '#1B2A4A' }}>{t('Notes')}</h3>
+            <p style={{ fontSize: '11px', color: '#555', whiteSpace: 'pre-wrap' }}>{t(quote.notes)}</p>
           </div>
         )}
 
         {/* After Sold Notes */}
         {quote.after_sold_notes && (
           <div style={{ background: '#fffbeb', border: '1px solid #f59e0b', borderRadius: '8px', padding: '16px', marginTop: '16px' }}>
-            <h3 style={{ fontSize: '12px', fontWeight: '600', marginBottom: '6px', color: '#92400e' }}>After Sold Notes</h3>
-            <p style={{ fontSize: '11px', color: '#555', whiteSpace: 'pre-wrap' }}>{quote.after_sold_notes}</p>
+            <h3 style={{ fontSize: '12px', fontWeight: '600', marginBottom: '6px', color: '#92400e' }}>{t('After Sold Notes')}</h3>
+            <p style={{ fontSize: '11px', color: '#555', whiteSpace: 'pre-wrap' }}>{t(quote.after_sold_notes)}</p>
           </div>
         )}
 
         {/* Signatures */}
         {(quote.customer_signature || quote.rep_signature) && (
           <div style={{ marginTop: '32px', paddingTop: '20px', borderTop: '2px solid #eee' }}>
-            <h3 style={{ fontSize: '13px', fontWeight: '700', color: '#1B2A4A', marginBottom: '16px' }}>Contract Signatures</h3>
+            <h3 style={{ fontSize: '13px', fontWeight: '700', color: '#1B2A4A', marginBottom: '16px' }}>{t('Contract Signatures')}</h3>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
               <div style={{ background: '#f8f9fa', borderRadius: '8px', padding: '14px' }}>
-                <p style={{ fontSize: '10px', textTransform: 'uppercase', color: '#888', fontWeight: '600', marginBottom: '8px' }}>Customer Signature</p>
+                <p style={{ fontSize: '10px', textTransform: 'uppercase', color: '#888', fontWeight: '600', marginBottom: '8px' }}>{t('Customer Signature')}</p>
                 {quote.signed_contract_url ? (
                   <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '6px', padding: '10px' }}>
                     <p style={{ fontSize: '11px', color: '#15803d', fontWeight: '600', marginBottom: '4px' }}>✓ Manual signed contract uploaded</p>
@@ -1617,7 +1617,7 @@ export default function QuotePreview() {
                 )}
               </div>
               <div style={{ background: '#f8f9fa', borderRadius: '8px', padding: '14px' }}>
-                <p style={{ fontSize: '10px', textTransform: 'uppercase', color: '#888', fontWeight: '600', marginBottom: '8px' }}>Sales Rep Signature</p>
+                <p style={{ fontSize: '10px', textTransform: 'uppercase', color: '#888', fontWeight: '600', marginBottom: '8px' }}>{t('Sales Rep Signature')}</p>
                 {quote.rep_signature ? (
                   <>
                     <div style={{ border: '2px solid #1B2A4A', borderRadius: '6px', padding: '8px', background: '#eef1f7', display: 'inline-block' }}>
@@ -1636,10 +1636,10 @@ export default function QuotePreview() {
         {/* Footer */}
         <div style={{ marginTop: '40px', paddingTop: '16px', borderTop: '2px solid #eee', textAlign: 'center' }}>
           <p style={{ fontSize: '10px', color: '#999' }}>
-            Prices are valid for 30 days from the quote date.
+            {t('Prices are valid for 30 days from the quote date.')}
           </p>
           <p style={{ fontSize: '10px', color: '#ccc', marginTop: '4px' }}>
-            Tri Coast Renovations • Home Depot's National Renovator
+            {t('Tri Coast Renovations')} • {t("Home Depot's National Renovator")}
           </p>
         </div>
       </div>
