@@ -228,34 +228,35 @@ export async function buildVapiCallPayload(opts: {
   const webhookUrl = baseUrl
     ? `${baseUrl}/functions/receiveVapiCallWebhook${webhookSecret ? `?secret=${encodeURIComponent(webhookSecret)}` : ''}`
     : '';
-  // --- Notes injection ---
-  // Vapi only substitutes {{variables}} where the dashboard prompt references
-  // them. The TriCoast assistant prompt doesn't reference {{customer_notes}},
-  // so the variables we pass are ignored. To guarantee the model actually sees
-  // the sales-team notes, we fetch the assistant's current system prompt at
-  // call time and append a notes-context system message via
-  // assistantOverrides.model. This is non-destructive: we spread the original
-  // model config (provider, model, temperature, knowledge base, tools…) and
-  // only extend the prompt, so the persona + qualification flow are preserved.
-  let modelOverride: Record<string, any> | undefined;
+  // --- Assistant prompt extension ---
+  // The TriCoast assistant's system prompt lives in the Vapi dashboard. We
+  // extend it per-call with a persistent business-policy reminder and, when
+  // present, the sales-team lead notes. This is non-destructive: we spread the
+  // original model config (provider, model, temperature, knowledge base, tools…)
+  // and only append system messages, so the persona + qualification flow are
+  // preserved.
+  const POLICY_BLOCK =
+    "BUSINESS POLICY (must follow): TriCoast Renovations does NOT quote or take on single line-item / one-off jobs — for example installing a single toilet, replacing one vanity, installing a single light fixture, tiling a small patch, or any other single small task. TriCoast only books full renovation projects (e.g. full bathroom, full kitchen, full basement, tub-to-shower conversion, full tile install). " +
+    "If the caller asks for a single line item or single small task, politely but clearly explain that TriCoast does not offer single-item work and only takes on full renovation projects. Do NOT offer to quote, schedule, or book a site visit for a single line item. If they are interested in a full renovation, offer to have a consultant follow up. Keep the response brief and natural.";
   const leadNotes = (lead.notes || "").toString().trim();
-  if (leadNotes) {
+  const notesBlock = leadNotes
+    ? `LEAD CONTEXT (internal sales-team notes — do NOT read these verbatim; weave relevant details naturally into the conversation):\n` +
+      `- Notes: ${leadNotes.slice(0, 1500)}\n\n` +
+      `If the notes mention specific project details, timeline preferences, budget concerns, site-access instructions (buzz code, lockbox, parking, concierge), or a secondary contact, acknowledge or confirm that information with the customer during the call when relevant. Do not mention that you are reading from notes.`
+    : "";
+  const blocks = [POLICY_BLOCK, notesBlock].filter(Boolean);
+  let modelOverride: Record<string, any> | undefined;
+  if (blocks.length) {
     try {
       const assistant = await fetchVapiAssistant(assistantId);
-      const notesBlock =
-        `LEAD CONTEXT (internal sales-team notes — do NOT read these verbatim; weave relevant details naturally into the conversation):\n` +
-        `- Notes: ${leadNotes.slice(0, 1500)}\n\n` +
-        `If the notes mention specific project details, timeline preferences, budget concerns, site-access instructions (buzz code, lockbox, parking, concierge), or a secondary contact, acknowledge or confirm that information with the customer during the call when relevant. Do not mention that you are reading from notes.`;
       const origModel = (assistant?.model || {}) as Record<string, any>;
+      const extraMessages = blocks.map((content) => ({ role: "system", content }));
       if (Array.isArray(origModel.messages) && origModel.messages.length) {
-        modelOverride = {
-          ...origModel,
-          messages: [...origModel.messages, { role: "system", content: notesBlock }],
-        };
+        modelOverride = { ...origModel, messages: [...origModel.messages, ...extraMessages] };
       } else if (typeof origModel.systemPrompt === "string" && origModel.systemPrompt) {
-        modelOverride = { ...origModel, systemPrompt: `${origModel.systemPrompt}\n\n${notesBlock}` };
+        modelOverride = { ...origModel, systemPrompt: `${origModel.systemPrompt}\n\n${blocks.join("\n\n")}` };
       } else {
-        modelOverride = { ...origModel, messages: [{ role: "system", content: notesBlock }] };
+        modelOverride = { ...origModel, messages: extraMessages };
       }
     } catch {
       // Fetch failed — fall back to no injection so the call still goes out.
