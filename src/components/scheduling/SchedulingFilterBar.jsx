@@ -62,11 +62,13 @@ export default function SchedulingFilterBar({
   counts,
   addOnFilter, setOnAddOnFilter,
   addOnCount,
+  p1VerifiedFilter, setP1VerifiedFilter,
+  p1VerifiedCount,
   search, setSearch,
   sortMode, setSortMode,
 }) {
   const sortLabel = SORT_OPTIONS.find(o => o.value === sortMode)?.label || 'Sort';
-  const activeFilters = addOnFilter ? 1 : 0;
+  const activeFilters = (addOnFilter ? 1 : 0) + (p1VerifiedFilter ? 1 : 0);
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -120,10 +122,21 @@ export default function SchedulingFilterBar({
         {addOnFilter && <span className="px-1 rounded bg-indigo-200 text-indigo-900 text-[10px] font-semibold">{addOnCount}</span>}
       </button>
 
+      {/* P1 Verified Only toggle */}
+      <button
+        onClick={() => setP1VerifiedFilter(!p1VerifiedFilter)}
+        className={`flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-medium transition-colors ${p1VerifiedFilter ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-border bg-card text-muted-foreground hover:bg-muted'}`}
+        title="Show only jobs with Payment 1 verified"
+      >
+        <BadgeCheck className="w-3.5 h-3.5" />
+        <span className="hidden sm:inline">P1 Verified</span>
+        {p1VerifiedFilter && <span className="px-1 rounded bg-emerald-200 text-emerald-900 text-[10px] font-semibold">{p1VerifiedCount}</span>}
+      </button>
+
       {/* Active filter clear-all */}
       {activeFilters > 0 && (
         <button
-          onClick={() => { setOnAddOnFilter(false); setSearch(''); }}
+          onClick={() => { setOnAddOnFilter(false); setP1VerifiedFilter(false); setSearch(''); }}
           className="text-xs text-muted-foreground hover:text-primary px-1.5 h-8 flex items-center gap-1"
         >
           Clear all

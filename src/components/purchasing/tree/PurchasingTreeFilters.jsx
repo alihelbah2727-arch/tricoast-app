@@ -112,6 +112,10 @@ export default function PurchasingTreeFilters({
           <input type="checkbox" checked={filters.overdueTasks} onChange={e => set('overdueTasks', e.target.checked)} className="accent-primary" />
           Overdue tasks
         </label>
+        <label className="flex items-center gap-1.5 text-xs text-muted-foreground px-2">
+          <input type="checkbox" checked={filters.p1Verified} onChange={e => set('p1Verified', e.target.checked)} className="accent-primary" />
+          P1 Verified only
+        </label>
         {(Object.values(filters).some(Boolean) || search) && (
           <button onClick={() => { setFilters({}); setSearch(''); }} className="text-xs text-muted-foreground hover:text-foreground underline px-2">
             Clear all

@@ -12,6 +12,7 @@ import PurchasingSummary from './PurchasingSummary';
 import PurchasingTreeFilters from './PurchasingTreeFilters';
 import PurchasingTree from './PurchasingTree';
 import PurchasingJobWorkspace from './PurchasingJobWorkspace';
+import { computeP1VerifiedMap } from '@/lib/p1Verified';
 
 const EXP_KEY = 'purchasing-tree-expanded';
 const SEL_KEY = 'purchasing-tree-selected';
@@ -66,7 +67,9 @@ export default function PurchasingTreeHub() {
   // Maps
   const reportMap = useMemo(() => { const m = {}; reports.forEach(r => { if (r.quote_id) m[r.quote_id] = r; }); return m; }, [reports]);
   // All sold jobs are surfaced in the Purchasing Hub (P1 verification is no
-  // longer a hard gate).
+  // longer a hard gate). The P1 map is still computed so the optional
+  // "P1 Verified" filter can narrow the list on demand.
+  const p1Map = useMemo(() => computeP1VerifiedMap(quotes, reports), [quotes, reports]);
   const ordersByQuote = useMemo(() => { const m = {}; materialOrders.forEach(o => { (m[o.quote_id] = m[o.quote_id] || []).push(o); }); return m; }, [materialOrders]);
   const itemsByQuote = useMemo(() => { const m = {}; lineItems.forEach(i => { (m[i.quote_id] = m[i.quote_id] || []).push(i); }); return m; }, [lineItems]);
   const roughByQuote = useMemo(() => { const m = {}; roughLists.forEach(r => { (m[r.quote_id] = m[r.quote_id] || []).push(r); }); return m; }, [roughLists]);
@@ -121,7 +124,7 @@ export default function PurchasingTreeHub() {
   const jobsFinal = useMemo(() => jobs.map(j => ({ ...j, stage: getPurchasingStage(j.quote, completeSet) })), [jobs, completeSet]);
 
   // Filter state
-  const [filters, setFilters] = useState({ startWeek: 'next_6_weeks' });
+  const [filters, setFilters] = useState({ startWeek: 'next_6_weeks', p1Verified: false });
   const [search, setSearch] = useState('');
   const [activeQuickView, setActiveQuickView] = useState(null);
   const [activeMetric, setActiveMetric] = useState(null);
@@ -184,6 +187,7 @@ export default function PurchasingTreeHub() {
     if (f.exceptionsOnly) result = result.filter(j => j.exceptions > 0);
     if (f.needsApproval) result = result.filter(j => j.pendingApprovals > 0);
     if (f.overdueTasks) result = result.filter(j => j.daysRemaining !== null && j.daysRemaining < 0 && !j.readyForStart);
+    if (f.p1Verified) result = result.filter(j => p1Map[j.quote.id] === true);
 
     if (search) {
       const s = search.toLowerCase();
@@ -234,7 +238,7 @@ export default function PurchasingTreeHub() {
     }
 
     return result;
-  }, [jobsFinal, filters, search, activeQuickView, activeMetric, drilldown, user, ordersByQuote]);
+  }, [jobsFinal, filters, search, activeQuickView, activeMetric, drilldown, user, ordersByQuote, p1Map]);
   filteredJobsRef.current = filteredJobs;
 
   // Group into tree

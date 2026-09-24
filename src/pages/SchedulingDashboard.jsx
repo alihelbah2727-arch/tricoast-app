@@ -395,6 +395,7 @@ export default function SchedulingDashboard() {
   const [actionFilter, setActionFilter] = useState('all');
   const [viewTab, setViewTab] = useState('list');
   const [addOnFilter, setAddOnFilter] = useState(false);
+  const [p1VerifiedFilter, setP1VerifiedFilter] = useState(false);
   const [generalLabourSendQuote, setGeneralLabourSendQuote] = useState(null);
   const [detailQuote, setDetailQuote] = useState(null);
   const [detailAutoSchedule, setDetailAutoSchedule] = useState(false);
@@ -507,6 +508,7 @@ export default function SchedulingDashboard() {
   };
 
   const addOnCount = statusQuotes.filter(q => !!q.parent_quote_id).length;
+  const p1VerifiedCount = statusQuotes.filter(q => payment1VerifiedByQuote[q.id] === true).length;
 
   const visibleByView = statusQuotes;
   const needsActionCount = visibleByView.filter(q => !isActioned(q)).length;
@@ -537,7 +539,8 @@ export default function SchedulingDashboard() {
       : isCompleted(q);
     const matchAssigned = !activeDistricts || activeDistricts.size === 0 || activeDistricts.has(q.district);
     const matchAddOn = !addOnFilter || !!q.parent_quote_id;
-    return matchSearch && matchAction && matchAssigned && matchAddOn;
+    const matchP1 = !p1VerifiedFilter || payment1VerifiedByQuote[q.id] === true;
+    return matchSearch && matchAction && matchAssigned && matchAddOn && matchP1;
   });
 
   // Apply the selected row sort. The grid's column-header click-sort still
@@ -906,6 +909,8 @@ export default function SchedulingDashboard() {
                   }}
                   addOnFilter={addOnFilter} setOnAddOnFilter={setAddOnFilter}
                   addOnCount={addOnCount}
+                  p1VerifiedFilter={p1VerifiedFilter} setP1VerifiedFilter={setP1VerifiedFilter}
+                  p1VerifiedCount={p1VerifiedCount}
                   search={search} setSearch={setSearch}
                   sortMode={sortMode} setSortMode={setSortMode}
                 />
