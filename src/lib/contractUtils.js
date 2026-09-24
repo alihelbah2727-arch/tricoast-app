@@ -280,7 +280,7 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
   const payment3 = total * 0.20;
   const logoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/1ee799ab9_image.png';
   const address = quote.customer_address || '';
-  const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
+  const getDesc = (s) => s.scope_description || s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
 
   // Format description with bullet points for HTML output
   const formatDescForHTML = (desc) => {
@@ -631,7 +631,7 @@ export const buildAlbertaContractHTML = (quote, services, materials, signatureDa
   const repSig = quote.rep_signature || '';
   const repSigDate = quote.rep_signature_date || '';
 
-  const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
+  const getDesc = (s) => s.scope_description || s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
   const formatDescForHTML = (desc) => {
     if (!desc) return '';
     const lines = desc.split('\n');
@@ -1061,7 +1061,7 @@ export const buildBCContractHTML = (quote, services, materials, signatureData = 
   const repSig = quote.rep_signature || '';
   const repSigDate = quote.rep_signature_date || '';
 
-  const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
+  const getDesc = (s) => s.scope_description || s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
   const formatDescForHTML = (desc) => {
     if (!desc) return '';
     const lines = desc.split('\n');
