@@ -39,7 +39,7 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
 
   const serviceRowsHtml = mainItems.map((s, i) => `
     <tr>
-      <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;" colspan="2">${s.line_item_name}</td>
+      <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;" colspan="2">${getDesc(s) || s.line_item_name}</td>
       <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${i === 0 ? formatCurrency(total) : ''}</td>
     </tr>
   `).join('');
