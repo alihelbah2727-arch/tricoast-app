@@ -113,38 +113,20 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
     ...currentCustomerStub.filter(s => !customers.find(c => c.id === s.id) && !extraCustomers.find(c => c.id === s.id)),
   ];
 
-  const selectCustomer = async (custId) => {
+  const selectCustomer = (custId) => {
     const c = allCustomers.find(x => x.id === custId);
-    if (!c) return;
-    // Customer name should pull from the associated lead's name (source of truth).
-    let leadName = c.name;
-    let leadEmail = c.email || '';
-    let leadPhone = c.phone || '';
-    let leadAddress = c.address || '';
-    let leadRegion = c.region || '';
-    if (c.lead_id) {
-      try {
-        const leads = await base44.entities.Lead.filter({ id: c.lead_id });
-        const lead = leads?.[0];
-        if (lead) {
-          if (lead.customer_name) leadName = lead.customer_name;
-          if (lead.email) leadEmail = lead.email;
-          if (lead.phone) leadPhone = lead.phone;
-          if (lead.address) leadAddress = lead.address;
-          if (lead.region) leadRegion = lead.region;
-        }
-      } catch { /* fall back to customer record values */ }
+    if (c) {
+      setQuote(prev => ({
+        ...prev,
+        customer_id: c.id,
+        customer_name: c.name,
+        customer_email: c.email || '',
+        customer_phone: c.phone || '',
+        customer_address: c.address || '',
+        region: c.region || prev.region || '',
+        lead_id: c.lead_id || prev.lead_id || '',
+      }));
     }
-    setQuote(prev => ({
-      ...prev,
-      customer_id: c.id,
-      customer_name: leadName,
-      customer_email: leadEmail,
-      customer_phone: leadPhone,
-      customer_address: leadAddress,
-      region: leadRegion || prev.region || '',
-      lead_id: c.lead_id || prev.lead_id || '',
-    }));
   };
 
   const createCustomer = async () => {
