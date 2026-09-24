@@ -1401,7 +1401,7 @@ if (hasMergedSources) {
     services.forEach(s => {
       const d = getDesc(s);
       const itemLines = d.split('\n').map(l => l.replace(/^[-•]\s*/, '').trim()).filter(Boolean);
-      lines.push(`• ${s.line_item_name}${itemLines.length ? ': ' + itemLines.join('; ') : ''}`);
+      lines.push(`• ${itemLines.join('; ') || s.line_item_name}`);
     });
     materials.forEach(m => {
       const qty = m.quantity || 1;
@@ -1414,7 +1414,7 @@ if (hasMergedSources) {
   validServices.forEach(s => {
     const d = getDesc(s);
     const itemLines = d.split('\n').map(l => l.replace(/^[-•]\s*/, '').trim()).filter(Boolean);
-    workLines.push(`• ${s.line_item_name}${itemLines.length ? ': ' + itemLines.join('; ') : ''}`);
+    workLines.push(`• ${itemLines.join('; ') || s.line_item_name}`);
   });
   validMaterials.forEach(m => {
     const qty = m.quantity || 1;
