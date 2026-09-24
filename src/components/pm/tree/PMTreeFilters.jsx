@@ -61,7 +61,7 @@ export default function PMTreeFilters({
       <div className="flex flex-wrap gap-2">
         <select className={selectCls} value={filters.stage || ''} onChange={e => set('stage', e.target.value)}>
           <option value="">All Stages</option>
-          {['No Contract', 'Not Started', 'Upcoming', 'Active', 'Complete'].map(s => <option key={s} value={s}>{s}</option>)}
+          {['Not Started', 'Upcoming', 'Active', 'Complete'].map(s => <option key={s} value={s}>{s}</option>)}
         </select>
         <select className={selectCls} value={filters.startWeek || ''} onChange={e => set('startWeek', e.target.value)}>
           <option value="">All Start Weeks</option>
