@@ -395,7 +395,6 @@ export default function SchedulingDashboard() {
   const [activeDistricts, setActiveDistricts] = useState(null);
   const [showDistrictFilter, setShowDistrictFilter] = useState(false);
   const [statusTab, setStatusTab] = useState(['Sold', 'Sold Paid in Full']);
-  const [viewMode, setViewMode] = useState('p1_verified');
   const [actionFilter, setActionFilter] = useState('all');
   const [viewTab, setViewTab] = useState('list');
   const [addOnFilter, setAddOnFilter] = useState(false);
@@ -517,10 +516,7 @@ export default function SchedulingDashboard() {
 
   const addOnCount = statusQuotes.filter(q => !!q.parent_quote_id).length;
 
-  const visibleByView = statusQuotes.filter(q =>
-    (viewMode !== 'p1_verified' || payment1VerifiedByQuote[q.id] === true) &&
-    (viewMode !== 'all_sold' || q.status === 'Sold' || q.status === 'Sold Paid in Full')
-  );
+  const visibleByView = statusQuotes;
   const needsActionCount = visibleByView.filter(q => !isActioned(q)).length;
   const actionedCount = visibleByView.filter(q => isActioned(q) && !isCompleted(q)).length;
   const completedCount = visibleByView.filter(q => isCompleted(q)).length;
@@ -552,10 +548,8 @@ export default function SchedulingDashboard() {
       : actionFilter === 'ready_to_schedule' ? isReadyToSchedule(q)
       : isCompleted(q);
     const matchAssigned = !activeDistricts || activeDistricts.size === 0 || activeDistricts.has(q.district);
-    const matchAllSold = viewMode !== 'all_sold' || q.status === 'Sold' || q.status === 'Sold Paid in Full';
-    const matchP1 = viewMode !== 'p1_verified' || payment1VerifiedByQuote[q.id] === true;
     const matchAddOn = !addOnFilter || !!q.parent_quote_id;
-    return matchSearch && matchRegion && matchStore && matchDistrict && matchConsultant && matchAction && matchAssigned && matchAllSold && matchP1 && matchAddOn;
+    return matchSearch && matchRegion && matchStore && matchDistrict && matchConsultant && matchAction && matchAssigned && matchAddOn;
   });
 
   // Apply the selected row sort. The grid's column-header click-sort still
@@ -922,11 +916,6 @@ export default function SchedulingDashboard() {
                     actioned: actionedCount,
                     completed: completedCount,
                   }}
-                  viewMode={viewMode} setViewMode={setViewMode}
-                  viewModeCounts={{
-                    p1Verified: statusQuotes.filter(q => payment1VerifiedByQuote[q.id] === true).length,
-                    allSold: statusQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').length,
-                  }}
                   addOnFilter={addOnFilter} setOnAddOnFilter={setAddOnFilter}
                   addOnCount={addOnCount}
                   search={search} setSearch={setSearch}
@@ -953,7 +942,7 @@ export default function SchedulingDashboard() {
           {viewTab === 'list' && (
             <>
 
-              {isScheduling && assignedDistricts.length > 0 && viewMode === 'p1_verified' && (
+              {isScheduling && assignedDistricts.length > 0 && (
                 <div className="mb-4">
                   <div className="flex items-center justify-between mb-2">
                     <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Your Districts</p>

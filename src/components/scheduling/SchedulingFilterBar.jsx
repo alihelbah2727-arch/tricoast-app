@@ -2,13 +2,12 @@ import React from 'react';
 import { Input } from '@/components/ui/input';
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent,
-  DropdownMenuCheckboxItem, DropdownMenuRadioGroup, DropdownMenuRadioItem,
-  DropdownMenuLabel, DropdownMenuSeparator,
+  DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem,
 } from '@/components/ui/dropdown-menu';
 import {
   Search, LayoutList, CalendarDays, Calendar, Eye, Clock,
   CalendarCheck, CheckCircle2, BadgeCheck,
-  SlidersHorizontal, Check, ArrowUpDown,
+  SlidersHorizontal, ArrowUpDown,
 } from 'lucide-react';
 import { QUOTE_SORT_OPTIONS as SORT_OPTIONS } from '@/lib/quoteSortOptions';
 
@@ -61,14 +60,11 @@ export default function SchedulingFilterBar({
   viewTab, setViewTab,
   actionFilter, setActionFilter,
   counts,
-  viewMode, setViewMode,
-  viewModeCounts,
   addOnFilter, setOnAddOnFilter,
   addOnCount,
   search, setSearch,
   sortMode, setSortMode,
 }) {
-  const scopeLabel = viewMode === 'p1_verified' ? 'P1 Verified' : 'All Sold';
   const sortLabel = SORT_OPTIONS.find(o => o.value === sortMode)?.label || 'Sort';
   const activeFilters = addOnFilter ? 1 : 0;
 
@@ -114,32 +110,15 @@ export default function SchedulingFilterBar({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      {/* Scope dropdown */}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button className={`flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-medium transition-colors ${addOnFilter ? 'border-indigo-300 bg-indigo-50 text-indigo-800' : 'border-border bg-card text-muted-foreground hover:bg-muted'}`}>
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">{scopeLabel}</span>
-            {addOnFilter && <span className="px-1 rounded bg-indigo-200 text-indigo-900 text-[10px] font-semibold">Add-On</span>}
-            <Check className="w-3 h-3 opacity-50" />
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-56">
-          <DropdownMenuLabel className="text-xs text-muted-foreground">View Scope</DropdownMenuLabel>
-          <DropdownMenuRadioGroup value={viewMode} onValueChange={setViewMode}>
-            <DropdownMenuRadioItem value="p1_verified" className="text-xs">
-              P1 Verified <span className="ml-auto text-[10px] text-muted-foreground">{viewModeCounts.p1Verified}</span>
-            </DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="all_sold" className="text-xs">
-              All Sold Jobs <span className="ml-auto text-[10px] text-muted-foreground">{viewModeCounts.allSold}</span>
-            </DropdownMenuRadioItem>
-          </DropdownMenuRadioGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuCheckboxItem checked={addOnFilter} onCheckedChange={setOnAddOnFilter} className="text-xs">
-            Add-Ons Only <span className="ml-auto text-[10px] text-muted-foreground">{addOnCount}</span>
-          </DropdownMenuCheckboxItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      {/* Add-Ons Only toggle */}
+      <button
+        onClick={() => setOnAddOnFilter(!addOnFilter)}
+        className={`flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-medium transition-colors ${addOnFilter ? 'border-indigo-300 bg-indigo-50 text-indigo-800' : 'border-border bg-card text-muted-foreground hover:bg-muted'}`}
+      >
+        <SlidersHorizontal className="w-3.5 h-3.5" />
+        <span className="hidden sm:inline">Add-Ons</span>
+        {addOnFilter && <span className="px-1 rounded bg-indigo-200 text-indigo-900 text-[10px] font-semibold">{addOnCount}</span>}
+      </button>
 
       {/* Active filter clear-all */}
       {activeFilters > 0 && (
