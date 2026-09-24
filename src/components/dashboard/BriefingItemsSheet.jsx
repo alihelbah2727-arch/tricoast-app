@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Badge } from '@/components/ui/badge';
-import { ArrowRight } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { ArrowRight, Search } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 
 function fmt(n) {
@@ -14,11 +15,33 @@ function fmtDate(d) {
   try { return format(parseISO(d), 'MMM d, yyyy'); } catch { return d; }
 }
 
-export default function BriefingItemsSheet({ open, onClose, title, items = [], type }) {
+const QUOTE_TYPES = new Set(['quote', 'pendingQuotes', 'newQuotes', 'soldThisWeek', 'pendingApproval', 'flaggedQuotes', 'upcomingDates']);
+
+export default function BriefingItemsSheet({ open, onClose, title, items = [], type, onItemOpen }) {
   const navigate = useNavigate();
+  const [search, setSearch] = useState('');
+
+  // Live filter across the visible text fields of each card.
+  const filteredItems = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return items;
+    return items.filter(item => {
+      const haystack = [
+        item.customer_name, item.name, item.quote_number, item.lead_number, item.order_number,
+        item.sku, item.material, item.sales_rep_name, item.assigned_to_name,
+        item.renovation_type, item.region, item.status,
+      ].map(v => (v == null ? '' : String(v))).join(' ').toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [items, search]);
 
   function handleItemClick(item) {
-    if (type === 'quote' || type === 'pendingQuotes' || type === 'newQuotes' || type === 'soldThisWeek' || type === 'pendingApproval' || type === 'flaggedQuotes' || type === 'upcomingDates') {
+    if (onItemOpen && QUOTE_TYPES.has(type)) {
+      onItemOpen(item);
+      onClose();
+      return;
+    }
+    if (QUOTE_TYPES.has(type)) {
       navigate(`/quote/${item.id}`);
       onClose();
     } else if (type === 'lead' || type === 'newLeadsToday' || type === 'siteVisitsToday' || type === 'staleLeads' || type === 'inProgressLeads') {
@@ -39,15 +62,32 @@ export default function BriefingItemsSheet({ open, onClose, title, items = [], t
       <SheetContent side="right" className="w-full sm:max-w-md overflow-y-auto">
         <SheetHeader className="mb-4">
           <SheetTitle>{title}</SheetTitle>
-          <p className="text-sm text-muted-foreground">{items.length} item{items.length !== 1 ? 's' : ''}</p>
+          <p className="text-sm text-muted-foreground">{filteredItems.length} of {items.length} item{items.length !== 1 ? 's' : ''}</p>
         </SheetHeader>
+
+        {items.length > 0 && (
+          <div className="relative mb-4">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              autoFocus
+              placeholder="Search by name, #, region, rep…"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              className="pl-9 h-9 text-sm"
+            />
+          </div>
+        )}
 
         {items.length === 0 && (
           <p className="text-sm text-muted-foreground text-center py-8">No items to display.</p>
         )}
 
+        {items.length > 0 && filteredItems.length === 0 && (
+          <p className="text-sm text-muted-foreground text-center py-8">No matches for “{search}”.</p>
+        )}
+
         <div className="space-y-2">
-          {items.map((item, i) => (
+          {filteredItems.map((item, i) => (
             <div
               key={item.id || i}
               className="flex items-center justify-between p-3 rounded-lg border bg-card hover:bg-muted/40 cursor-pointer transition-colors group"
