@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Card } from '@/components/ui/card';
-import { CalendarClock, CheckCircle2, AlertTriangle, Package, TrendingUp, Clock, Flag, Users, ShieldAlert, CalendarDays } from 'lucide-react';
+import { CalendarClock, CheckCircle2, AlertTriangle, TrendingUp, Clock, Users, ShieldAlert, CalendarDays } from 'lucide-react';
 import { format } from 'date-fns';
 import BriefingItemsSheet from '@/components/dashboard/BriefingItemsSheet';
 import {
@@ -154,50 +154,6 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
             </div>
             <p className="text-xl font-bold text-primary">${stats.totalAllowance.toLocaleString('en-CA', { maximumFractionDigits: 0 })}</p>
             <p className="text-[10px] text-muted-foreground mt-0.5">Sum of all sold quote totals</p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="p-3 rounded-lg bg-muted/30">
-            <p className="text-xs font-semibold text-muted-foreground mb-2">Priority Focus</p>
-            <div className="space-y-1">
-              <div className="flex justify-between text-sm cursor-pointer hover:opacity-70" onClick={() => openSheet('Actioned Jobs', 'actioned', 'quote')}>
-                <span className="text-foreground">Actioned Jobs</span>
-                <span className="font-semibold text-emerald-600">{stats.actioned}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-foreground">Overdue Materials</span>
-                <span className={`font-semibold ${stats.overdueOnline > 0 ? 'text-red-600' : 'text-emerald-600'}`}>{stats.overdueOnline}</span>
-              </div>
-              <div className="flex justify-between text-sm cursor-pointer hover:opacity-70" onClick={() => openSheet('Incomplete POs', 'incompletePOs', 'materialOrder')}>
-                <span className="text-foreground">Incomplete POs</span>
-                <span className={`font-semibold ${stats.incompletePOs > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>{stats.incompletePOs}</span>
-              </div>
-              <div className="flex justify-between text-sm cursor-pointer hover:opacity-70" onClick={() => openSheet('Documentation Flagged', 'docFlagged', 'quote')}>
-                <span className="flex items-center gap-1 text-foreground"><Flag className="w-3 h-3 text-red-500" />Doc Flagged</span>
-                <span className={`font-semibold ${stats.docFlagged > 0 ? 'text-red-600' : 'text-emerald-600'}`}>{stats.docFlagged}</span>
-              </div>
-              <div className="flex justify-between text-sm cursor-pointer hover:opacity-70" onClick={() => openSheet('Scope Changes (After Sold Notes)', 'scopeChanges', 'quote')}>
-                <span className="flex items-center gap-1 text-foreground"><AlertTriangle className="w-3 h-3 text-orange-500" />Scope Changes</span>
-                <span className={`font-semibold ${stats.scopeChanges > 0 ? 'text-red-600' : 'text-emerald-600'}`}>{stats.scopeChanges}</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="p-3 rounded-lg bg-muted/30">
-            <p className="text-xs font-semibold text-muted-foreground mb-2">Top Regions by Volume</p>
-            <div className="space-y-1">
-              {stats.topRegions.length > 0 ? (
-                stats.topRegions.map((r, i) => (
-                  <div key={r.region} className="flex justify-between text-sm">
-                    <span className="text-foreground truncate max-w-[150px]">{i + 1}. {r.region}</span>
-                    <span className="font-semibold text-primary">{r.count} jobs</span>
-                  </div>
-                ))
-              ) : (
-                <p className="text-sm text-muted-foreground italic">No jobs yet</p>
-              )}
-            </div>
           </div>
         </div>
 
