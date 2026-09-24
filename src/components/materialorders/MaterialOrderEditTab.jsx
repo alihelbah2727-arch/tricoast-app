@@ -51,7 +51,7 @@ export default function MaterialOrderEditTab({ quote }) {
   const addSubOrder = async (section) => {
     const po = hdPo?.id ? hdPo : await ensureHdPo();
     const key = section === 'finished' ? 'finished_sub_orders' : 'rough_sub_orders';
-    const next = [...(po[key] || []), { order_number: '', confirmed_date: '', notes: '' }];
+    const next = [...(po[key] || []), { order_number: '', online_order: '', confirmed_date: '', notes: '' }];
     setHdPo({ ...po, [key]: next });
   };
 
@@ -157,6 +157,12 @@ export default function MaterialOrderEditTab({ quote }) {
                   value={sub.order_number || ''}
                   onChange={e => updateSubOrder(section, idx, 'order_number', e.target.value)}
                   placeholder="Sub-order number"
+                  className="h-8 text-sm flex-1"
+                />
+                <Input
+                  value={sub.online_order || ''}
+                  onChange={e => updateSubOrder(section, idx, 'online_order', e.target.value)}
+                  placeholder="Online order #"
                   className="h-8 text-sm flex-1"
                 />
                 <input

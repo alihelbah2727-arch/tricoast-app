@@ -220,6 +220,24 @@ export default function Layout() {
 
   const isReadOnlyActive = !!readOnlyState.active;
 
+  // When a page is opened embedded (e.g. a PO in the Purchasing job-tree iframe modal),
+  // render only the page content — no top nav header, back button, or app chrome.
+  const embedded = new URLSearchParams(location.search).get('embedded') === '1';
+
+  if (embedded) {
+    return (
+      <CommentSidebarProvider>
+        <div className="min-h-screen bg-background">
+          <main className="flex-1">
+            <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto pb-6">
+              <AnimatedOutlet />
+            </div>
+          </main>
+        </div>
+      </CommentSidebarProvider>
+    );
+  }
+
   return (
     <CommentSidebarProvider>
       <div className="min-h-screen bg-background flex flex-col">

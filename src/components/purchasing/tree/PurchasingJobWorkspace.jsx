@@ -128,7 +128,7 @@ function Section({ section, checklist, canEdit, onSave }) {
 export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, orders }) {
   const navigate = useNavigate();
   const [poIframe, setPoIframe] = useState(null);
-  const openPo = (path, title) => setPoIframe({ url: path, title });
+  const openPo = (path, title) => setPoIframe({ url: `${path}${path.includes('?') ? '&' : '?'}embedded=1`, title });
   if (!job) {
     return (
       <div className="h-full flex flex-col items-center justify-center text-center text-muted-foreground p-8">
