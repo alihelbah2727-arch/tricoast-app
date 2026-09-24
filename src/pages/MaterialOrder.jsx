@@ -29,7 +29,7 @@ const PO_TYPES = [
   { key: 'finished', label: 'Finished Materials PO', icon: Hammer, description: 'Material allowances & products from the quote' },
   { key: 'rough', label: 'Rough Materials PO', icon: Wrench, description: 'Plumbing, electrical & labour cost breakdown by service' },
   { key: 'vendor', label: 'Vendor POs', icon: Building2, description: 'Assign line items to vendors and generate separate POs per vendor' },
-  { key: 'edit', label: 'Edit Materials', icon: ClipboardList, description: 'Edit finished & rough line items and HD order info in place' },
+  { key: 'edit', label: 'HD Quotes', icon: ClipboardList, description: 'Record Home Depot order info, sub-orders & confirmations' },
 ];
 
 export default function MaterialOrder() {
@@ -604,7 +604,7 @@ export default function MaterialOrder() {
   }
 
   // ─── Shared Header ───────────────────────────────────────────────────────
-  const poLabel = poType === 'finished' ? 'Finished Materials PO' : poType === 'vendor' ? 'Vendor POs' : poType === 'edit' ? 'Edit Materials' : 'Rough Materials PO';
+  const poLabel = poType === 'finished' ? 'Finished Materials PO' : poType === 'vendor' ? 'Vendor POs' : poType === 'edit' ? 'HD Quotes' : 'Rough Materials PO';
 
   const PrintHeader = () => {
     const poStore = storeCatalog.find(s => s.store_number === targetStoreNumber);
@@ -846,7 +846,7 @@ export default function MaterialOrder() {
         <VendorPOView quote={quote} materials={materials} />
       )}
 
-      {/* ─── Edit Materials (inline) ─────────────────────────────────── */}
+      {/* ─── HD Quotes (inline) ─────────────────────────────────────── */}
       {poType === 'edit' && (
         <MaterialOrderEditTab quote={quote} materials={materials} storeCatalog={storeCatalog} />
       )}
