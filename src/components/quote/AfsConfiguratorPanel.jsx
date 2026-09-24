@@ -306,7 +306,7 @@ export default function AfsConfiguratorPanel({
     <div className="fixed inset-0 z-[60] flex justify-end" style={{ background: 'rgba(15,23,42,0.45)' }} onClick={onClose}>
       <div
         className="h-full flex flex-col shadow-2xl"
-        style={{ width: '640px', maxWidth: '92vw', background: C.white, borderLeft: `1px solid ${C.border}` }}
+        style={{ width: '880px', maxWidth: '94vw', background: C.white, borderLeft: `1px solid ${C.border}` }}
         onClick={e => e.stopPropagation()}
       >
         {/* Header: original vs add-on comparison */}
