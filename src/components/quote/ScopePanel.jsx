@@ -768,7 +768,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                   )}
                 </div>
                 <div className="flex items-center gap-2 shrink-0" onClick={e => e.stopPropagation()}>
-                  {!isScheduling && (
                   <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" disabled={items.length === 0}>
@@ -801,7 +800,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                     )}
                   </DropdownMenuContent>
                   </DropdownMenu>
-                  )}
                   {(isScheduling || user?.role === 'admin') && (
                     <Button
                       size="sm"
