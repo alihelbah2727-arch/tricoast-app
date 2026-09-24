@@ -996,7 +996,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                     <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
                       <div>
                         <p className="text-xs text-muted-foreground">Name</p>
-                        <p className="font-medium">{linkedCustomer.name || '—'}</p>
+                        <p className="font-medium">{lead.customer_name || linkedCustomer.name || '—'}</p>
                       </div>
                       <div>
                         <p className="text-xs text-muted-foreground">Region</p>
