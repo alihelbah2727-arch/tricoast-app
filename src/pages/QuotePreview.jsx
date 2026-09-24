@@ -7,13 +7,14 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { ArrowLeft, Printer, Send, FileSignature, Loader2, Download, ChevronDown, UserPlus, Eye, Upload, Edit, Check, X, Link2, Mail } from 'lucide-react';
+import { ArrowLeft, Printer, Send, FileSignature, Loader2, Download, ChevronDown, UserPlus, Eye, Upload, Edit, Check, X, Link2, Mail, Languages } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { formatCurrency, CONSTRUCTION_ORDER, calculateQuoteTotals } from '@/lib/quoteUtils';
 import { buildContractHTML } from '@/lib/contractUtils';
 import { buildMergedGroups } from '@/lib/mergedQuoteGroups';
 import { evaluateDocumentationStatus } from '@/lib/attachmentUtils';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
+import { translateQuoteToFrench, buildFrenchData } from '@/lib/quoteFrench';
 import { useToast } from '@/components/ui/use-toast';
 import { format } from 'date-fns';
 import { useAuth } from '@/lib/AuthContext';
@@ -152,6 +153,38 @@ export default function QuotePreview() {
     }).join(' + ');
   })();
 
+  const [frenchMode, setFrenchMode] = useState(false);
+  const [frenchMap, setFrenchMap] = useState({});
+  const [translatingFr, setTranslatingFr] = useState(false);
+
+  const t = (s) => {
+    if (s == null) return s;
+    const v = String(s);
+    return frenchMap[v.trim()] || s;
+  };
+
+  const handleToggleFrench = async () => {
+    if (frenchMode) { setFrenchMode(false); return; }
+    if (Object.keys(frenchMap).length > 0) { setFrenchMode(true); return; }
+    setTranslatingFr(true);
+    try {
+      const map = await translateQuoteToFrench({ quote, services, materials, sourceQuotes, mergedRenoLabel });
+      setFrenchMap(map);
+      setFrenchMode(true);
+      toast({ title: 'French translation ready' });
+    } catch {
+      toast({ title: 'French translation failed', variant: 'destructive' });
+    } finally {
+      setTranslatingFr(false);
+    }
+  };
+
+  // French-translated data copies for the document builders (scope / contract / scope PDF).
+  const frenchData = useMemo(
+    () => buildFrenchData({ quote, services, materials, sourceQuotes, mergedRenoLabel }, frenchMap),
+    [quote, services, materials, sourceQuotes, mergedRenoLabel, frenchMap]
+  );
+
   const [mgmtFeeEnabled, setMgmtFeeEnabled] = useState(null);
   const [savingFee, setSavingFee] = useState(false);
   const [sending, setSending] = useState(false);
@@ -242,7 +275,13 @@ export default function QuotePreview() {
       if (quote.signed_contract_url) {
         window.open(quote.signed_contract_url, '_blank');
       } else {
-        const html = buildContractHTML(quote, services, materials, null, sourceQuotes.filter(Boolean));
+        const html = buildContractHTML(
+          frenchMode ? frenchData.quote : quote,
+          frenchMode ? frenchData.services : services,
+          frenchMode ? frenchData.materials : materials,
+          null,
+          (frenchMode ? frenchData.sourceQuotes : sourceQuotes).filter(Boolean)
+        );
         const w = window.open('', '_blank');
         w.document.write(html);
         w.document.close();
@@ -451,10 +490,15 @@ export default function QuotePreview() {
     );
   };
 
-  const buildScopeHTML = (sourceQuotesOverride, opts = {}) => {
+  const buildScopeHTML = (sourceQuotesOverride, opts = {}, data = {}) => {
     const { hideTotals = false } = opts;
-    const mergedSources = sourceQuotesOverride || sourceQuotes.filter(Boolean);
-    const sortedServices = services
+    const Q = data.quote || quote;
+    const SV = data.services || services;
+    const MA = data.materials || materials;
+    const SQ = data.sourceQuotes || sourceQuotes;
+    const MRL = data.mergedRenoLabel || mergedRenoLabel;
+    const mergedSources = sourceQuotesOverride || SQ.filter(Boolean);
+    const sortedServices = SV
       .filter(s => {
         if (!s.line_item_name || s.line_item_name === 'Plumbing Minimum Labour Fee' || s.is_optional) return false;
         if (!s.category && !s.service_type && !s.is_custom) return false;
@@ -474,22 +518,22 @@ export default function QuotePreview() {
       grouped[key].push(s);
     });
 
-    const validMats = materials.filter(m => m.material);
+    const validMats = MA.filter(m => m.material);
 
     // If merged quote, group first by source_renovation_type, then by service type
-    const isMergedQuote = (quote.merged_from_quote_ids || []).length > 0;
+    const isMergedQuote = (Q.merged_from_quote_ids || []).length > 0;
     let serviceGroupsHtml = '';
     if (isMergedQuote) {
       const validSources = mergedSources.filter(Boolean);
       const renoLabelMap = {};
       validSources.forEach(sq => {
-        const rt = sq.renovation_type || quote.renovation_type || '';
+        const rt = sq.renovation_type || Q.renovation_type || '';
         if (rt && !(rt in renoLabelMap)) renoLabelMap[rt] = getMergedLabel(sq.id, rt);
       });
       const groupedByReno = {};
       const renoOrder = [];
       sortedServices.forEach(s => {
-        const key = s.source_renovation_type || quote.renovation_type || 'Other';
+        const key = s.source_renovation_type || Q.renovation_type || 'Other';
         if (!groupedByReno[key]) { groupedByReno[key] = []; renoOrder.push(key); }
         groupedByReno[key].push(s);
       });
@@ -523,7 +567,7 @@ export default function QuotePreview() {
 
     const allowancesHtml = (() => {
       if (validMats.length === 0) return '';
-      if ((quote.merged_from_quote_ids || []).length === 0) {
+      if ((Q.merged_from_quote_ids || []).length === 0) {
         // Single quote — flat list
         const items = validMats.map(m => {
           const effectivePrice = (m.unit_price || 0) !== 0 ? m.unit_price : (m.material_allowance || 0);
@@ -536,13 +580,13 @@ export default function QuotePreview() {
       // Merged quote — group materials by their source renovation type
       const renoLabelMap = {};
       mergedSources.forEach(sq => {
-        const rt = sq.renovation_type || quote.renovation_type || '';
+        const rt = sq.renovation_type || Q.renovation_type || '';
         if (rt && !(rt in renoLabelMap)) renoLabelMap[rt] = getMergedLabel(sq.id, rt);
       });
       const groupedByReno = {};
       const renoOrder = [];
       validMats.forEach(m => {
-        const key = m.source_renovation_type || quote.renovation_type || 'Other';
+        const key = m.source_renovation_type || Q.renovation_type || 'Other';
         if (!groupedByReno[key]) { groupedByReno[key] = []; renoOrder.push(key); }
         groupedByReno[key].push(m);
       });
@@ -560,20 +604,20 @@ export default function QuotePreview() {
       }).join('');
     })();
 
-    const notesHtml = quote.notes ? `<div style="margin:20px 0; padding:12px; border:1px solid #ddd; background:#f9f9f9; font-size:14px;"><strong>Notes:</strong><br>${quote.notes.replace(/\n/g, '<br>')}</div>` : '';
-    const afterSoldNotesHtml = quote.after_sold_notes ? `<div style="margin:20px 0; padding:12px; border:1px solid #f59e0b; background:#fffbeb; font-size:14px;"><strong>After Sold Notes:</strong><br>${quote.after_sold_notes.replace(/\n/g, '<br>')}</div>` : '';
+    const notesHtml = Q.notes ? `<div style="margin:20px 0; padding:12px; border:1px solid #ddd; background:#f9f9f9; font-size:14px;"><strong>${t('Notes')}:</strong><br>${Q.notes.replace(/\n/g, '<br>')}</div>` : '';
+    const afterSoldNotesHtml = Q.after_sold_notes ? `<div style="margin:20px 0; padding:12px; border:1px solid #f59e0b; background:#fffbeb; font-size:14px;"><strong>${t('After Sold Notes')}:</strong><br>${Q.after_sold_notes.replace(/\n/g, '<br>')}</div>` : '';
 
     // Always recalculate to ensure correct tax
     const freshTotals = getFreshTotals();
-    const taxRate = quote.tax_rate || 13;
-    const taxLabel = getTaxLabel(quote.region);
+    const taxRate = Q.tax_rate || 13;
+    const taxLabel = getTaxLabel(Q.region);
     const subtotal = freshTotals.subtotal;
     const taxAmount = freshTotals.taxAmount;
     const total = freshTotals.total;
     const monthly = freshTotals.monthlyLoan;
-    const quoteDate = quote.quote_date ? format(new Date(quote.quote_date), 'MMMM d, yyyy') : '';
+    const quoteDate = Q.quote_date ? format(new Date(Q.quote_date), 'MMMM d, yyyy') : '';
 
-    const optionalServiceItems = services.filter(s => s.is_optional && s.line_item_name);
+    const optionalServiceItems = SV.filter(s => s.is_optional && s.line_item_name);
     const optionalServicesListHtml = optionalServiceItems.length > 0
       ? optionalServiceItems.map(s => {
           const itemMonthly = s.unit_price > 0 ? s.unit_price * 0.00899 : 0;
@@ -582,13 +626,14 @@ export default function QuotePreview() {
       : '';
     const optionalTotal = optionalServiceItems.reduce((sum, s) => sum + (s.unit_price || 0), 0);
     const optionalMonthly = optionalTotal > 0 ? optionalTotal * 0.00899 : 0;
-    const optionalHtml = (optionalServiceItems.length > 0 || quote.optional_line_items)
-      ? `<div style="margin:20px 0; padding:12px; border:1px solid #a0c8f0; background:#f0f8ff; font-size:14px; border-radius:6px;"><strong>Optional Line Items</strong>${optionalServicesListHtml}${quote.optional_line_items ? `<br>${quote.optional_line_items.replace(/\n/g, '<br>')}` : ''}${optionalMonthly > 0 ? `<div style="margin-top:12px; padding-top:10px; border-top:1px solid #a0c8f0;"><div style="font-size:11px; color:#1B2A4A; font-weight:600; margin-bottom:4px;">Project Monthly Loan Estimate</div><div style="font-size:12px; color:#1B2A4A; font-weight:700;">$${optionalMonthly.toFixed(2)} per month for 60 months at 8.99% APR</div></div>` : ''}</div>`
+    const optionalHtml = (optionalServiceItems.length > 0 || Q.optional_line_items)
+      ? `<div style="margin:20px 0; padding:12px; border:1px solid #a0c8f0; background:#f0f8ff; font-size:14px; border-radius:6px;"><strong>${t('Optional Line Items')}</strong>${optionalServicesListHtml}${Q.optional_line_items ? `<br>${Q.optional_line_items.replace(/\n/g, '<br>')}` : ''}${optionalMonthly > 0 ? `<div style="margin-top:12px; padding-top:10px; border-top:1px solid #a0c8f0;"><div style="font-size:11px; color:#1B2A4A; font-weight:600; margin-bottom:4px;">${t('Project Monthly Loan Estimate')}</div><div style="font-size:12px; color:#1B2A4A; font-weight:700;">$${optionalMonthly.toFixed(2)} per month for 60 months at 8.99% APR</div></div>` : ''}</div>`
       : '';
 
     const mergedBreakdownHtml = (() => {
       if (mergedSources.length === 0) return '';
       const mbTypeCounts = mergedSources.reduce((acc, sq) => { acc[sq.renovation_type] = (acc[sq.renovation_type] || 0) + 1; return acc; }, {});
+
       const mbTypeIndexes = {};
       const rows = mergedSources.map(sq => {
       const isDup = mbTypeCounts[sq.renovation_type] > 1;
@@ -633,8 +678,8 @@ export default function QuotePreview() {
     <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/1ee799ab9_image.png" alt="Home Depot Home Services" style="height:54px; object-fit:contain;" />
   </div>
   <div style="text-align:right;">
-      <div style="font-size:16px; font-weight:800; color:#1B2A4A;">QUOTATION</div>
-      <div style="font-size:12px; color:#555; margin-top:2px;">${quote.quote_number || ''}</div>
+      <div style="font-size:16px; font-weight:800; color:#1B2A4A;">${t('QUOTATION')}</div>
+      <div style="font-size:12px; color:#555; margin-top:2px;">${Q.quote_number || ''}</div>
       <div style="font-size:11px; color:#888;">${quoteDate}</div>
 
     </div>
@@ -643,23 +688,23 @@ export default function QuotePreview() {
   <!-- Customer & Consultant -->
   <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;">
     <div style="background:#f6f7f8; border-radius:6px; padding:12px;">
-      <div style="font-size:9px; text-transform:uppercase; color:#999; font-weight:700; margin-bottom:4px;">Customer</div>
-      <div style="font-weight:700; font-size:12px;">${quote.customer_name || ''}</div>
-      ${quote.customer_address ? `<div style="font-size:11px; color:#555; margin-top:2px;">${quote.customer_address}</div>` : ''}
-      ${quote.customer_email ? `<div style="font-size:11px; color:#555;">${quote.customer_email}</div>` : ''}
-      ${quote.customer_phone ? `<div style="font-size:11px; color:#555;">${quote.customer_phone}</div>` : ''}
+      <div style="font-size:9px; text-transform:uppercase; color:#999; font-weight:700; margin-bottom:4px;">${t('Customer')}</div>
+      <div style="font-weight:700; font-size:12px;">${Q.customer_name || ''}</div>
+      ${Q.customer_address ? `<div style="font-size:11px; color:#555; margin-top:2px;">${Q.customer_address}</div>` : ''}
+      ${Q.customer_email ? `<div style="font-size:11px; color:#555;">${Q.customer_email}</div>` : ''}
+      ${Q.customer_phone ? `<div style="font-size:11px; color:#555;">${Q.customer_phone}</div>` : ''}
     </div>
     <div style="background:#f6f7f8; border-radius:6px; padding:12px;">
-      <div style="font-size:9px; text-transform:uppercase; color:#999; font-weight:700; margin-bottom:4px;">Consultant</div>
-      <div style="font-weight:700; font-size:12px;">${quote.sales_rep_name || ''}</div>
-      ${quote.sales_rep_email ? `<div style="font-size:11px; color:#555; margin-top:2px;">${quote.sales_rep_email}</div>` : ''}
-      ${quote.sales_rep_phone ? `<div style="font-size:11px; color:#555;">${quote.sales_rep_phone}</div>` : ''}
-      ${quote.store_name ? `<div style="font-size:11px; color:#555;">Store: ${quote.store_name} (${quote.store_number || ''})</div>` : ''}
+      <div style="font-size:9px; text-transform:uppercase; color:#999; font-weight:700; margin-bottom:4px;">${t('Consultant')}</div>
+      <div style="font-weight:700; font-size:12px;">${Q.sales_rep_name || ''}</div>
+      ${Q.sales_rep_email ? `<div style="font-size:11px; color:#555; margin-top:2px;">${Q.sales_rep_email}</div>` : ''}
+      ${Q.sales_rep_phone ? `<div style="font-size:11px; color:#555;">${Q.sales_rep_phone}</div>` : ''}
+      ${Q.store_name ? `<div style="font-size:11px; color:#555;">${t('Store')}: ${Q.store_name} (${Q.store_number || ''})</div>` : ''}
     </div>
   </div>
 
   <!-- Scope Title -->
-  <div style="text-align:center; font-weight:700; font-size:13px; margin:14px 0; padding:8px 0; border-top:1px solid #d9d9d9; border-bottom:1px solid #d9d9d9; color:#1B2A4A;">SCOPE OF WORK – ${mergedRenoLabel} – ${quoteDate}</div>
+  <div style="text-align:center; font-weight:700; font-size:13px; margin:14px 0; padding:8px 0; border-top:1px solid #d9d9d9; border-bottom:1px solid #d9d9d9; color:#1B2A4A;">${t('SCOPE OF WORK')} – ${MRL} – ${quoteDate}</div>
 
   ${serviceGroupsHtml}
   ${allowancesHtml}
@@ -668,23 +713,23 @@ export default function QuotePreview() {
 
   <!-- Totals -->
   ${!hideTotals ? `<div style="margin-top:16px; border-top:1px solid #d9d9d9; padding-top:12px; max-width:300px; margin-left:auto;">
-    <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f0f0f0;font-size:12px;"><span style="color:#666;">Subtotal (pre-tax)</span><span style="font-weight:600;">$${subtotal.toFixed(2)}</span></div>
+    <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f0f0f0;font-size:12px;"><span style="color:#666;">${t('Subtotal (pre-tax)')}</span><span style="font-weight:600;">$${subtotal.toFixed(2)}</span></div>
     <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f0f0f0;font-size:12px;"><span style="color:#666;">${taxLabel} (${taxRate}%)</span><span style="font-weight:600;">$${taxAmount.toFixed(2)}</span></div>
-    <div style="background:#F47920;color:white;padding:10px 14px;border-radius:6px;margin-top:8px;display:flex;justify-content:space-between;font-size:14px;font-weight:800;"><span>TOTAL (incl. ${taxLabel})</span><span>$${total.toFixed(2)}</span></div>
+    <div style="background:#F47920;color:white;padding:10px 14px;border-radius:6px;margin-top:8px;display:flex;justify-content:space-between;font-size:14px;font-weight:800;"><span>${t('TOTAL (incl. HST)').replace('HST', taxLabel)}</span><span>$${total.toFixed(2)}</span></div>
   </div>
   <div style="margin-top:10px;padding:10px 14px;background:#f0f7ff;border:1px solid #b3d4f5;border-radius:6px;font-size:11px;color:#1B2A4A;">💳 Home Depot Project Loan: <strong>$${monthly.toFixed(2)} per month for 60 months at 8.99% APR</strong> — <a href="https://www.financeit.ca/s/2XdDYg" target="_blank" rel="noopener noreferrer" style="color:#F26522;">Apply here</a></div>` : ''}
 
   ${notesHtml}
   ${afterSoldNotesHtml}
   ${optionalHtml}
-  <div style="margin-top:24px; padding-top:10px; border-top:1px solid #d9d9d9; font-size:10px; color:#999; text-align:center;">Prices valid for 30 days • Home Depot's National Renovator · Sent: ${format(new Date(), 'dd-MMM-yyyy').toUpperCase()}</div>
+  <div style="margin-top:24px; padding-top:10px; border-top:1px solid #d9d9d9; font-size:10px; color:#999; text-align:center;">${t('Prices valid for 30 days')} • Home Depot's National Renovator · Sent: ${format(new Date(), 'dd-MMM-yyyy').toUpperCase()}</div>
 </body>
 </html>`;
   };
 
   // Uploads the scope HTML and returns the file_url (used by Send Quote / Send Contract)
   const generateAndUploadScopeHTML = async () => {
-    const html = buildScopeHTML();
+    const html = buildScopeHTML(undefined, {}, frenchMode ? frenchData : {});
     const htmlFile = new File([new Blob([html], { type: 'text/html' })], `quote-${quote.quote_number}.html`, { type: 'text/html' });
     const { file_url } = await base44.integrations.Core.UploadFile({ file: htmlFile });
     return file_url;
@@ -839,7 +884,7 @@ export default function QuotePreview() {
   };
 
   const handleDownloadPDF = () => {
-    const html = buildScopeHTML();
+    const html = buildScopeHTML(undefined, {}, frenchMode ? frenchData : {});
     const blob = new Blob([html], { type: 'text/html' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -1023,8 +1068,8 @@ export default function QuotePreview() {
     <div>
       <div className="flex items-center justify-between mb-6">
         <div className="flex gap-2 flex-wrap items-center">
-          <ContractPDF quote={quoteWithPhone} services={services} materials={materials} report={report} sourceQuotes={sourceQuotes.filter(Boolean)} onPreview={(html) => handleOpenContractPreview(html)} />
-          <ScopeOfWorkPDF quote={quote} services={services} materials={materials} sourceQuotes={sourceQuotes} />
+          <ContractPDF quote={frenchMode ? frenchData.quote : quoteWithPhone} services={frenchMode ? frenchData.services : services} materials={frenchMode ? frenchData.materials : materials} report={report} sourceQuotes={(frenchMode ? frenchData.sourceQuotes : sourceQuotes).filter(Boolean)} onPreview={(html) => handleOpenContractPreview(html)} />
+          <ScopeOfWorkPDF quote={frenchMode ? frenchData.quote : quote} services={frenchMode ? frenchData.services : services} materials={frenchMode ? frenchData.materials : materials} sourceQuotes={frenchMode ? frenchData.sourceQuotes : sourceQuotes} />
           <Button variant="outline" onClick={() => setShowQuoteLinkDialog(true)} disabled={hasPendingCustomItems || sendBlocked} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : sendBlockedTitle}>
             <Download className="w-4 h-4" /> Send Quote Link
           </Button>
@@ -1037,13 +1082,23 @@ export default function QuotePreview() {
           </Button>
           {/* Invite Customer button hidden for now */}
           <Button onClick={() => {
-            const html = buildScopeHTML();
+            const html = buildScopeHTML(undefined, {}, frenchMode ? frenchData : {});
             const w = window.open('', '_blank');
             w.document.write(html);
             w.document.close();
             setTimeout(() => w.print(), 400);
           }} className="gap-2">
             <Printer className="w-4 h-4" /> Print / Download
+          </Button>
+          <Button
+            variant={frenchMode ? 'default' : 'outline'}
+            onClick={handleToggleFrench}
+            disabled={translatingFr}
+            className="gap-2"
+            title="Toggle French translation for the quote preview, scope & contract"
+          >
+            {translatingFr ? <Loader2 className="w-4 h-4 animate-spin" /> : <Languages className="w-4 h-4" />}
+            {translatingFr ? 'Translating…' : frenchMode ? 'French ✓' : 'Translate FR'}
           </Button>
           <Button variant="default" onClick={() => navigate(`/quote/${id}`)} className="gap-2">
             <Edit className="w-4 h-4" /> Edit Quote
@@ -1108,7 +1163,7 @@ export default function QuotePreview() {
             </div>
           </div>
           <div style={{ textAlign: 'right' }}>
-            <h2 style={{ fontSize: '16px', fontWeight: '700', color: '#1B2A4A' }}>QUOTATION</h2>
+            <h2 style={{ fontSize: '16px', fontWeight: '700', color: '#1B2A4A' }}>{t('QUOTATION')}</h2>
             <p style={{ fontSize: '12px', color: '#666' }}>{quote.quote_number}</p>
             <p style={{ fontSize: '11px', color: '#888' }}>
               {quote.quote_date ? format(new Date(quote.quote_date), 'MMMM d, yyyy') : ''}
@@ -1200,7 +1255,7 @@ export default function QuotePreview() {
           <CollapsibleContent>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '24px' }}>
               <div style={{ background: '#f8f9fa', borderRadius: '8px', padding: '16px' }}>
-                <h3 style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.5px', color: '#888', marginBottom: '8px', fontWeight: '600' }}>Customer</h3>
+                <h3 style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.5px', color: '#888', marginBottom: '8px', fontWeight: '600' }}>{t('Customer')}</h3>
                 <p style={{ fontWeight: '600', fontSize: '13px', marginBottom: '4px' }}>{quote.customer_name}</p>
                 {quote.customer_email && <p style={{ fontSize: '11px', color: '#555' }}>{quote.customer_email}</p>}
                 {quote.customer_phone && <p style={{ fontSize: '11px', color: '#555' }}>{quote.customer_phone}</p>}
