@@ -110,7 +110,7 @@ function EmailLogTab() {
     queryKey: ['emailLogs', user?.email, user?.role, dateRange],
     queryFn: () => {
       const query = {};
-      if (user?.role !== 'admin') {
+      if (user?.role !== 'admin' && user?.role !== 'data_admin') {
         query.$or = [
           { sent_by_email: user?.email },
           { recipient_email: user?.email },
@@ -134,7 +134,7 @@ function EmailLogTab() {
     queryFn: () => {
       const actionFilter = { $or: [{ action: 'sms_sent' }, { action: 'sms_failed' }] };
       const clauses = [actionFilter];
-      if (user?.role !== 'admin') clauses.push({ actor_email: user?.email });
+      if (user?.role !== 'admin' && user?.role !== 'data_admin') clauses.push({ actor_email: user?.email });
       if (dateRange !== 'all') {
         const since = subDays(new Date(), parseInt(dateRange)).toISOString();
         clauses.push({ created_date: { $gte: since } });
