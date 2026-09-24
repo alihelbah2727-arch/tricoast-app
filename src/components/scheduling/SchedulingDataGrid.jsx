@@ -303,7 +303,11 @@ export default function SchedulingDataGrid({
                     </td>
 
                     {/* Priority / Urgency */}
-                    <td className="px-2 py-2">
+                    <td className="px-2 py-2" title={urgency ? (
+                      urgency.label === 'CRITICAL' || urgency.label === 'Urgent'
+                        ? `${urgency.label}: ${urgency.days} days since P1 verified — no trade start dates set`
+                        : `Overdue: ${urgency.days} days since P1 verification email — scheduling not yet notified`
+                    ) : isStale ? 'Stale: no updates in over 48 hours' : ''}>
                       {urgency ? (
                         <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-medium ${urgency.color}`}>
                           {urgency.emoji} {urgency.label}
