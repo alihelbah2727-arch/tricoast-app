@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { CalendarDays, Loader2, Bell, Package, UserCheck, Trash2, Send, CheckCircle, CalendarPlus, EyeOff, ChevronDown, ChevronRight } from 'lucide-react';
+import { CalendarDays, Loader2, Bell, Package, UserCheck, Trash2, Send, CheckCircle, CalendarPlus, EyeOff, ChevronDown, ChevronRight, Eye } from 'lucide-react';
+import ScheduleScopePreview from '@/components/quote/ScheduleScopePreview';
 import { base44 } from '@/api/base44Client';
 import ScheduleTemplateGenerator from '@/components/scheduling/ScheduleTemplateGenerator';
 import { toast } from 'sonner';
@@ -67,6 +68,11 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
   // line items to any active subcontractor, regardless of trade assignment.
   const [hiddenSubName, setHiddenSubName] = useState('');
   const [sendingHiddenScope, setSendingHiddenScope] = useState(false);
+  // Per-trade scope preview ("Preview" button in the Send Scopes section).
+  // `previewTrade` holds the trade name being previewed; the preview modal
+  // renders the built scope HTML with Back / Print / Send actions.
+  const [previewTrade, setPreviewTrade] = useState(null);
+  const [previewHtml, setPreviewHtml] = useState('');
 
   const { data: contractors = [] } = useQuery({
     queryKey: ['subcontractors-schedule-dialog'],
@@ -417,25 +423,19 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
     setSaving(false);
   };
 
-  const handleSendScope = async (trade) => {
-    const contractorName = getTradeContractor(trade);
-    if (!contractorName) return;
-
-    const contractorObj = contractors.find(c => c.name === contractorName);
-    const toEmail = contractorObj?.email || contractorObj?.contacts?.[0]?.email || '';
-    if (!toEmail) {
-      toast.error(`No email found for ${contractorName}`);
-      return;
-    }
-
+  // Build the scope HTML for a trade given the current per-trade selections
+  // (version, line-amount visibility, include hidden items, include general
+  // labour). Shared by the Preview modal and the Send action so both render
+  // the exact same document.
+  const buildTradeScopeHtmlForTrade = (trade) => {
     const version = scopeVersions[trade] || SCOPE_VERSIONS[0];
-
-    // Build scope HTML client-side for the selected version
     const tradeItems = serviceLineItems.filter(s => {
       const cat = s.service_type || s.category || '';
       return cat === trade || (trade === 'Labour' && !['Plumbing', 'Electrical', 'HVAC'].includes(cat));
     });
-
+    const contractorName = getTradeContractor(trade);
+    const contractorObj = contractors.find(c => c.name === contractorName) ||
+      activeContractors.find(con => con.name === contractorName);
     const forceHideLineAmounts = hideLineAmounts[trade] || false;
 
     const buildHtml = (v) => buildTradeScopeHtml(quote, tradeItems, trade, {
@@ -457,7 +457,33 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       ? '<div style="page-break-before:always"></div>' + buildGeneralLabourScopeHtml(quote, serviceLineItems, [])
       : '';
 
-    const htmlContent = tradeHtml + generalLabourHtml;
+    return tradeHtml + generalLabourHtml;
+  };
+
+  const handlePreview = (trade) => {
+    const contractorName = getTradeContractor(trade);
+    if (!contractorName) {
+      toast.error('Assign a subcontractor first');
+      return;
+    }
+    setPreviewHtml(buildTradeScopeHtmlForTrade(trade));
+    setPreviewTrade(trade);
+  };
+
+  const handleSendScope = async (trade) => {
+    const contractorName = getTradeContractor(trade);
+    if (!contractorName) return;
+
+    const contractorObj = contractors.find(c => c.name === contractorName) ||
+      activeContractors.find(con => con.name === contractorName);
+    const toEmail = contractorObj?.email || contractorObj?.contacts?.[0]?.email || '';
+    if (!toEmail) {
+      toast.error(`No email found for ${contractorName}`);
+      return;
+    }
+
+    const version = scopeVersions[trade] || SCOPE_VERSIONS[0];
+    const htmlContent = buildTradeScopeHtmlForTrade(trade);
 
     setSendingScopeFor(trade);
     try {
@@ -803,6 +829,28 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                             </label>
                           </div>
                         )}
+                        <div className="flex gap-2 pt-2 mt-2 border-t border-border/40">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="h-8 text-xs gap-1.5 flex-1"
+                            onClick={() => handlePreview(trade)}
+                            disabled={!contractorName}
+                          >
+                            <Eye className="w-3.5 h-3.5" /> Preview
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            className="h-8 text-xs gap-1.5 flex-1 bg-teal-600 hover:bg-teal-700 text-white border-0"
+                            onClick={() => handleSendScope(trade)}
+                            disabled={sendingScopeFor === trade || !contractorName}
+                          >
+                            {sendingScopeFor === trade ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                            {sendingScopeFor === trade ? 'Sending...' : 'Send Scope'}
+                          </Button>
+                        </div>
                       </div>
                     )}
                   </div>
@@ -925,6 +973,21 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
           </Button>
         </DialogFooter>
       </DialogContent>
+
+      {previewTrade && (
+        <ScheduleScopePreview
+          trade={previewTrade}
+          html={previewHtml}
+          sending={sendingScopeFor === previewTrade}
+          onClose={() => { setPreviewTrade(null); setPreviewHtml(''); }}
+          onSend={() => {
+            const trade = previewTrade;
+            setPreviewTrade(null);
+            setPreviewHtml('');
+            handleSendScope(trade);
+          }}
+        />
+      )}
     </Dialog>
   );
 }
