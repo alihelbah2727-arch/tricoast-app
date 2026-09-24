@@ -1,5 +1,4 @@
 import React, { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
@@ -9,9 +8,7 @@ import BriefingItemsSheet from '@/components/dashboard/BriefingItemsSheet';
 import { computeEditedSoldQuotes } from '@/lib/editedSoldQuotes';
 
 export default function DailyBriefingSummary({ onGoToRequests }) {
-  const navigate = useNavigate();
   const [sheet, setSheet] = useState(null);
-  const goToMaterialOrders = () => navigate('/material-orders');
   
   const { data: quotes = [] } = useQuery({
     queryKey: ['quotes-briefing'],
@@ -181,7 +178,7 @@ export default function DailyBriefingSummary({ onGoToRequests }) {
 
           <div
             className={`p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-all ${stats.overduePOs > 0 ? 'border-red-200 hover:border-red-300' : 'hover:border-emerald-300'}`}
-            onClick={goToMaterialOrders}
+            onClick={() => openSheet('Overdue POs (Past Delivery)', 'overduePOs', 'materialOrder')}
           >
             <div className="flex items-center gap-2 mb-1">
               <AlertTriangle className="w-4 h-4 text-red-500" />
@@ -193,7 +190,7 @@ export default function DailyBriefingSummary({ onGoToRequests }) {
 
           <div
             className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:border-blue-300 hover:shadow-md transition-all"
-            onClick={goToMaterialOrders}
+            onClick={() => openSheet('POs Sent to Vendor', 'sentPOs', 'materialOrder')}
           >
             <div className="flex items-center gap-2 mb-1">
               <Send className="w-4 h-4 text-blue-600" />
@@ -251,15 +248,15 @@ export default function DailyBriefingSummary({ onGoToRequests }) {
           <div className="p-3 rounded-lg bg-muted/30">
             <p className="text-xs font-semibold text-muted-foreground mb-2">Today's Activity</p>
             <div className="space-y-1">
-              <div className="flex justify-between text-sm cursor-pointer hover:opacity-70" onClick={goToMaterialOrders}>
+              <div className="flex justify-between text-sm cursor-pointer hover:opacity-70" onClick={() => openSheet('Arrived Today', 'arrivedToday', 'materialOrder')}>
                 <span className="text-foreground">Arrived</span>
                 <span className="font-semibold text-emerald-600">{stats.arrivedToday} orders</span>
               </div>
-              <div className="flex justify-between text-sm cursor-pointer hover:opacity-70" onClick={goToMaterialOrders}>
+              <div className="flex justify-between text-sm cursor-pointer hover:opacity-70" onClick={() => openSheet('Pending Delivery', 'pendingDelivery', 'materialOrder')}>
                 <span className="text-foreground">Pending Delivery</span>
                 <span className="font-semibold text-amber-600">{stats.pendingDelivery} orders</span>
               </div>
-              <div className="flex justify-between text-sm cursor-pointer hover:opacity-70" onClick={goToMaterialOrders}>
+              <div className="flex justify-between text-sm cursor-pointer hover:opacity-70" onClick={() => openSheet('Incomplete POs', 'incompletePOs', 'materialOrder')}>
                 <span className="text-foreground">Incomplete</span>
                 <span className="font-semibold text-amber-600">{stats.incompletePOs} POs</span>
               </div>
