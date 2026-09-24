@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useAuth } from '@/lib/AuthContext';
 import QuoteEngagementDashboard from '@/pages/QuoteEngagementDashboard';
+import { useAllUsers } from '@/lib/useAllUsers';
 
 const TYPE_LABELS = { quote: 'Quote', contract: 'Contract', general: 'General', payment_verification: 'Payment Verification', scope: 'Scope of Work', onboarding: 'Onboarding', purchase_order: 'Purchase Order', inbound: 'Inbound Reply', sms: 'SMS' };
 const TYPE_COLORS = {
@@ -40,6 +41,16 @@ function EmailLogTab() {
 
   const [previewError, setPreviewError] = useState(null);
   const [replyLog, setReplyLog] = useState(null);
+  const [consultantFilter, setConsultantFilter] = useState('all');
+  const isConsultantRole = user?.role === 'user';
+  const { data: allUsers = [] } = useAllUsers(undefined, { enabled: !isConsultantRole });
+  const consultants = React.useMemo(
+    () => (allUsers || [])
+      .filter(u => u.role === 'user')
+      .map(u => ({ email: u.email, name: u.full_name || u.email }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+    [allUsers]
+  );
 
   const resolveQuoteId = async (log) => {
     if (log.quote_id) return log.quote_id;
@@ -177,6 +188,7 @@ function EmailLogTab() {
   const success = logs.filter(l => l.status === 'success').length;
 
   const filteredLogs = logs.filter(l => {
+    if (consultantFilter !== 'all' && l.sent_by_email !== consultantFilter) return false;
     if (typeFilter !== 'all' && l.type !== typeFilter) return false;
     if (statusFilter !== 'all' && l.status !== statusFilter) return false;
     if (search) {
@@ -279,6 +291,19 @@ function EmailLogTab() {
             <SelectItem value="failed">Failed</SelectItem>
           </SelectContent>
         </Select>
+        {!isConsultantRole && (
+          <Select value={consultantFilter} onValueChange={v => { setConsultantFilter(v); setPage(1); }}>
+            <SelectTrigger className="w-48">
+              <SelectValue placeholder="Consultant" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Consultants</SelectItem>
+              {consultants.map(c => (
+                <SelectItem key={c.email} value={c.email}>{c.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
       </div>
 
       {/* Table */}
