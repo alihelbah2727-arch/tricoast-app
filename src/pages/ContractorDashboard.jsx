@@ -29,10 +29,6 @@ import ContractorJobDetail from '@/components/contractors/ContractorJobDetail';
 import ContractorCalendarDrawer from '@/components/contractors/ContractorCalendarDrawer';
 import GanttChart from '@/components/scheduling/GanttChart';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import ContractorWorkFilters from '@/components/contractors/ContractorWorkFilters';
-import {
-  getStartWeekCategory, getSchedulingStatus, hasSchedulingConflict, START_WEEK_OPTIONS as SCHED_WEEK_OPTIONS,
-} from '@/lib/schedulingCascade';
 
 const SCOPE_COLORS = {
   Labour: { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200', dot: 'bg-amber-500' },
@@ -186,10 +182,6 @@ export default function ContractorDashboard() {
   const [search, setSearch] = useState('');
   const [tradeFilter, setTradeFilter] = useState('all');
   const [renoFilter, setRenoFilter] = useState('all');
-  const [startWeekFilter, setStartWeekFilter] = useState('all');
-  const [schedStatusFilter, setSchedStatusFilter] = useState('all');
-  const [acceptanceFilter, setAcceptanceFilter] = useState('all');
-  const [conflictsOnly, setConflictsOnly] = useState(false);
   const [selectedQuoteId, setSelectedQuoteId] = useState(null);
   const [calendarOpen, setCalendarOpen] = useState(false);
 
@@ -328,125 +320,22 @@ export default function ContractorDashboard() {
 
   const activeQuotes = quotes.filter(q => ['Sold', 'Sold Paid in Full'].includes(q.status));
 
-  // Per-quote attributes used by the cascading filters.
-  const quoteAttrs = useMemo(() => {
-    return activeQuotes.map(q => {
+  const visibleQuotes = useMemo(() => {
+    return activeQuotes.filter(q => {
+      const matchSearch = !search ||
+        q.customer_name?.toLowerCase().includes(search.toLowerCase()) ||
+        q.quote_number?.toLowerCase().includes(search.toLowerCase()) ||
+        q.customer_address?.toLowerCase().includes(search.toLowerCase());
       const tcTrades = Object.entries(q.trade_contractors || {})
         .filter(([, name]) => name && name.toLowerCase() === contractorNameNorm)
         .map(([trade]) => trade);
       const liTrades = assignedTradesByQuote[q.id] ? Array.from(assignedTradesByQuote[q.id]) : [];
-      const trades = Array.from(new Set([...tcTrades, ...liTrades]));
-      return {
-        q,
-        trades,
-        renoType: q.renovation_type || 'unassigned',
-        weekCat: getStartWeekCategory(q),
-        sStatus: getSchedulingStatus(q),
-        accepted: !!q.job_accepted_by_contractor,
-        conflict: hasSchedulingConflict(q),
-      };
+      const assignedTrades = Array.from(new Set([...tcTrades, ...liTrades]));
+      const matchTrade = tradeFilter === 'all' || assignedTrades.includes(tradeFilter);
+      const matchReno = renoFilter === 'all' || q.renovation_type === renoFilter;
+      return matchSearch && matchTrade && matchReno;
     });
-  }, [activeQuotes, assignedTradesByQuote, contractorNameNorm]);
-
-  const matchAttr = (a, { except }) => {
-    const f = (k) => except === k ? 'all' : null; // null = use active value
-    const trade = except === 'trade' ? 'all' : tradeFilter;
-    const reno = except === 'reno' ? 'all' : renoFilter;
-    const week = except === 'week' ? 'all' : startWeekFilter;
-    const status = except === 'status' ? 'all' : schedStatusFilter;
-    const accept = except === 'accept' ? 'all' : acceptanceFilter;
-    const conflict = except === 'conflict' ? false : conflictsOnly;
-    if (trade !== 'all' && !a.trades.includes(trade)) return false;
-    if (reno !== 'all' && a.renoType !== reno) return false;
-    if (week !== 'all' && a.weekCat !== week) return false;
-    if (status !== 'all' && a.sStatus !== status) return false;
-    if (accept !== 'all' && (accept === 'accepted' ? !a.accepted : a.accepted)) return false;
-    if (conflict && !a.conflict) return false;
-    return true;
-  };
-
-  const buildCounts = (dim, values) => {
-    const counts = {};
-    values.forEach(v => { counts[v] = 0; });
-    quoteAttrs.forEach(a => {
-      if (!matchAttr(a, { except: dim })) return;
-      if (dim === 'trade') a.trades.forEach(t => { if (counts[t] != null) counts[t]++; });
-      else if (dim === 'reno') { if (counts[a.renoType] != null) counts[a.renoType]++; }
-      else if (dim === 'week') { if (counts[a.weekCat] != null) counts[a.weekCat]++; }
-      else if (dim === 'status') { if (counts[a.sStatus] != null) counts[a.sStatus]++; }
-      else if (dim === 'accept') { const k = a.accepted ? 'accepted' : 'not_accepted'; if (counts[k] != null) counts[k]++; }
-    });
-    return counts;
-  };
-
-  const tradeOptions = useMemo(() => {
-    const known = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Carpentry', 'Countertops', 'Glass', 'Painting', 'Remediation', 'Tile', 'Multiple'];
-    const present = new Set();
-    quoteAttrs.forEach(a => a.trades.forEach(t => present.add(t)));
-    const counts = buildCounts('trade', known);
-    return [
-      { value: 'all', label: 'All Trades', count: quoteAttrs.filter(a => matchAttr(a, { except: 'trade' })).length },
-      ...known.filter(t => present.has(t)).map(t => ({ value: t, label: t, count: counts[t] || 0 })),
-    ];
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quoteAttrs, tradeFilter, renoFilter, startWeekFilter, schedStatusFilter, acceptanceFilter, conflictsOnly]);
-
-  const projectTypeOptions = useMemo(() => {
-    const present = Array.from(new Set(quoteAttrs.map(a => a.renoType)));
-    const counts = buildCounts('reno', present);
-    const labelFor = (v) => v === 'unassigned' ? 'Unassigned' : v;
-    return [
-      { value: 'all', label: 'All Project Types', count: quoteAttrs.filter(a => matchAttr(a, { except: 'reno' })).length },
-      ...present.map(v => ({ value: v, label: labelFor(v), count: counts[v] || 0 })),
-    ];
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quoteAttrs, tradeFilter, renoFilter, startWeekFilter, schedStatusFilter, acceptanceFilter, conflictsOnly]);
-
-  const startWeekOptions = useMemo(() => {
-    const ordered = ['overdue', 'this_week', 'week_1', 'week_2', 'week_3', 'week_4', 'week_5', 'week_6', 'more_6', 'none'];
-    const counts = buildCounts('week', ordered);
-    return [
-      { value: 'all', label: 'All Start Dates', count: quoteAttrs.filter(a => matchAttr(a, { except: 'week' })).length },
-      ...ordered.map(v => ({
-        value: v,
-        label: SCHED_WEEK_OPTIONS.find(o => o.value === v)?.label || v,
-        count: counts[v] || 0,
-      })),
-    ];
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quoteAttrs, tradeFilter, renoFilter, startWeekFilter, schedStatusFilter, acceptanceFilter, conflictsOnly]);
-
-  const schedStatusOptions = useMemo(() => {
-    const values = ['Needs Action', 'Ready to Schedule', 'Scheduled', 'Completed'];
-    const counts = buildCounts('status', values);
-    return [
-      { value: 'all', label: 'All Scheduling Statuses', count: quoteAttrs.filter(a => matchAttr(a, { except: 'status' })).length },
-      ...values.map(v => ({ value: v, label: v, count: counts[v] || 0 })),
-    ];
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quoteAttrs, tradeFilter, renoFilter, startWeekFilter, schedStatusFilter, acceptanceFilter, conflictsOnly]);
-
-  const acceptanceOptions = useMemo(() => {
-    const counts = buildCounts('accept', ['accepted', 'not_accepted']);
-    return [
-      { value: 'all', label: 'All Acceptance', count: quoteAttrs.filter(a => matchAttr(a, { except: 'accept' })).length },
-      { value: 'accepted', label: 'Accepted', count: counts.accepted || 0 },
-      { value: 'not_accepted', label: 'Not Yet Accepted', count: counts.not_accepted || 0 },
-    ];
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quoteAttrs, tradeFilter, renoFilter, startWeekFilter, schedStatusFilter, acceptanceFilter, conflictsOnly]);
-
-  const visibleQuotes = useMemo(() => {
-    return quoteAttrs
-      .filter(a => matchAttr(a, { except: null }))
-      .map(a => a.q)
-      .filter(q => {
-        return !search ||
-          q.customer_name?.toLowerCase().includes(search.toLowerCase()) ||
-          q.quote_number?.toLowerCase().includes(search.toLowerCase()) ||
-          q.customer_address?.toLowerCase().includes(search.toLowerCase());
-      });
-  }, [quoteAttrs, search, tradeFilter, renoFilter, startWeekFilter, schedStatusFilter, acceptanceFilter, conflictsOnly]);
+  }, [activeQuotes, search, tradeFilter, renoFilter, contractorLookupName]);
 
   const isLoading = loadingItems || loadingQuotes || loadingMaterials || loadingContractorItems || loadingContractorTasks;
 
@@ -584,28 +473,46 @@ export default function ContractorDashboard() {
             <InvoiceSubmission quotes={quotes} contractorEmail={contractorEmail} contractorName={contractorLookupName} />
           </Card>
 
-          {/* Search */}
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              placeholder="Search by customer, quote #, or address..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              className="pl-9"
-            />
+          {/* Search & Filters */}
+          <div className="flex flex-col sm:flex-row gap-2">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                placeholder="Search by customer, quote #, or address..."
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+            <Select value={tradeFilter} onValueChange={setTradeFilter}>
+              <SelectTrigger className="w-full sm:w-36 h-9 text-sm">
+                <SelectValue placeholder="All Trades" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Trades</SelectItem>
+                <SelectItem value="Labour">Labour</SelectItem>
+                <SelectItem value="Plumbing">Plumbing</SelectItem>
+                <SelectItem value="Electrical">Electrical</SelectItem>
+                <SelectItem value="HVAC">HVAC</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={renoFilter} onValueChange={setRenoFilter}>
+              <SelectTrigger className="w-full sm:w-48 h-9 text-sm">
+                <SelectValue placeholder="All Reno Types" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Reno Types</SelectItem>
+                {['3PC Bathroom','4 Piece Bathroom','Powder Room','Basement Bath New Build','Full Kitchen Renovation','Tub to Shower Conversion','Tile Install','Miscellaneous Fees'].map(t => (
+                  <SelectItem key={t} value={t}>{t}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {(search || tradeFilter !== 'all' || renoFilter !== 'all') && (
+              <Button variant="ghost" size="sm" onClick={() => { setSearch(''); setTradeFilter('all'); setRenoFilter('all'); }} className="gap-1 text-muted-foreground">
+                <X className="w-3.5 h-3.5" /> Clear
+              </Button>
+            )}
           </div>
-
-          {/* Cascading Filters */}
-          <ContractorWorkFilters
-            trade={tradeFilter} setTrade={setTradeFilter} tradeOptions={tradeOptions}
-            projectType={renoFilter} setProjectType={setRenoFilter} projectTypeOptions={projectTypeOptions}
-            startWeek={startWeekFilter} setStartWeek={setStartWeekFilter} startWeekOptions={startWeekOptions}
-            schedStatus={schedStatusFilter} setSchedStatus={setSchedStatusFilter} schedStatusOptions={schedStatusOptions}
-            acceptance={acceptanceFilter} setAcceptance={setAcceptanceFilter} acceptanceOptions={acceptanceOptions}
-            conflictsOnly={conflictsOnly} setConflictsOnly={setConflictsOnly}
-            matchCount={visibleQuotes.length}
-            onClear={() => { setTradeFilter('all'); setRenoFilter('all'); setStartWeekFilter('all'); setSchedStatusFilter('all'); setAcceptanceFilter('all'); setConflictsOnly(false); }}
-          />
 
           {/* Job Cards */}
           {visibleQuotes.length === 0 ? (
