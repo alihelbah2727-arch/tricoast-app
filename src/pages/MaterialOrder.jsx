@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, Printer, Package, Wrench, Hammer, MessageSquare, Loader2, Store, Building2, Send, RefreshCw, Sparkles } from 'lucide-react';
+import { ArrowLeft, Printer, Package, Wrench, Hammer, MessageSquare, Loader2, Store, Building2, Send, RefreshCw, Sparkles, ClipboardList } from 'lucide-react';
 import { generateFinishedPOHtml } from '@/lib/poHtmlUtils';
 import { getPOBrandHeaderHtml } from '@/lib/poBrands';
 import { formatCurrency } from '@/lib/quoteUtils';
@@ -23,11 +23,13 @@ import SendMaterialRow from '@/components/materialorders/SendMaterialRow';
 import SendRoughMaterialRow from '@/components/quote/SendRoughMaterialRow';
 import PreviouslySentPOs from '@/components/materialorders/PreviouslySentPOs';
 import SendPODialog from '@/components/materialorders/SendPODialog';
+import MaterialOrderEditTab from '@/components/materialorders/MaterialOrderEditTab';
 
 const PO_TYPES = [
   { key: 'finished', label: 'Finished Materials PO', icon: Hammer, description: 'Material allowances & products from the quote' },
   { key: 'rough', label: 'Rough Materials PO', icon: Wrench, description: 'Plumbing, electrical & labour cost breakdown by service' },
   { key: 'vendor', label: 'Vendor POs', icon: Building2, description: 'Assign line items to vendors and generate separate POs per vendor' },
+  { key: 'edit', label: 'Edit Materials', icon: ClipboardList, description: 'Edit finished & rough line items and HD order info in place' },
 ];
 
 export default function MaterialOrder() {
@@ -599,7 +601,7 @@ export default function MaterialOrder() {
   }
 
   // ─── Shared Header ───────────────────────────────────────────────────────
-  const poLabel = poType === 'finished' ? 'Finished Materials PO' : 'Rough Materials PO';
+  const poLabel = poType === 'finished' ? 'Finished Materials PO' : poType === 'vendor' ? 'Vendor POs' : poType === 'edit' ? 'Edit Materials' : 'Rough Materials PO';
 
   const PrintHeader = () => {
     const poStore = storeCatalog.find(s => s.store_number === targetStoreNumber);
@@ -647,21 +649,26 @@ export default function MaterialOrder() {
         </div>
         <div className="flex gap-2 flex-wrap items-center">
         <Button variant="outline" onClick={() => setPoType(null)}>Change Type</Button>
-          <Button variant="outline" onClick={() => setShowSendDialog(true)} className="gap-2">
-            <Send className="w-4 h-4" /> Send to Vendor
-          </Button>
+          {poType !== 'edit' && (
+            <Button variant="outline" onClick={() => setShowSendDialog(true)} className="gap-2">
+              <Send className="w-4 h-4" /> Send to Vendor
+            </Button>
+          )}
           {quote.created_by && (
             <Button variant="outline" onClick={() => setShowMessageDialog(true)} className="gap-2">
               <MessageSquare className="w-4 h-4" /> Message Creator
             </Button>
           )}
-          <Button onClick={handlePrint} className="gap-2">
-            <Printer className="w-4 h-4" /> Print / PDF
-          </Button>
+          {poType !== 'edit' && (
+            <Button onClick={handlePrint} className="gap-2">
+              <Printer className="w-4 h-4" /> Print / PDF
+            </Button>
+          )}
         </div>
       </div>
 
       {/* ─── Target Store Selector + Delivery Type ─────────────────────── */}
+      {poType !== 'edit' && (
       <div className="flex items-center gap-3 mb-4 flex-wrap">
         <Store className="w-4 h-4 text-muted-foreground shrink-0" />
         <label className="text-sm font-medium whitespace-nowrap">PO Store #</label>
@@ -693,6 +700,7 @@ export default function MaterialOrder() {
           </button>
         </div>
       </div>
+      )}
 
       {/* ─── Finished Materials PO ─────────────────────────────────────── */}
       {poType === 'finished' && (
@@ -830,6 +838,11 @@ export default function MaterialOrder() {
           {/* ─── Vendor POs ────────────────────────────────────────────────── */}
       {poType === 'vendor' && (
         <VendorPOView quote={quote} materials={materials} />
+      )}
+
+      {/* ─── Edit Materials (inline) ─────────────────────────────────── */}
+      {poType === 'edit' && (
+        <MaterialOrderEditTab quote={quote} materials={materials} storeCatalog={storeCatalog} />
       )}
 
       {/* ─── Rough Materials PO ────────────────────────────────────────── */}
