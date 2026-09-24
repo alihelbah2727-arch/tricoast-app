@@ -1098,7 +1098,7 @@ export default function QuotePreview() {
             title="Toggle French translation for the quote preview, scope & contract"
           >
             {translatingFr ? <Loader2 className="w-4 h-4 animate-spin" /> : <Languages className="w-4 h-4" />}
-            {translatingFr ? 'Translating…' : frenchMode ? 'French ✓' : 'Translate FR'}
+            {translatingFr ? 'Translating…' : frenchMode ? 'Back to English' : 'Translate FR'}
           </Button>
           <Button variant="default" onClick={() => navigate(`/quote/${id}`)} className="gap-2">
             <Edit className="w-4 h-4" /> Edit Quote
