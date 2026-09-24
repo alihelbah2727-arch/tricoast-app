@@ -1,6 +1,11 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+// Centralized SharePoint document generation + upload logic for SOLD quotes.
+// Target library: "Sale 3.0", nested by Consultant > Customer.
+// Shared by createSharePointCustomerFolder (per-quote, automation-triggered)
+// and exportSoldQuoteDocuments (admin backfill, paginated).
 
-const REGION_TO_SITE = {
+export const SHAREPOINT_LIBRARY_NAME = '3.0 Sales';
+
+export const REGION_TO_SITE: Record<string, string> = {
   'Ontario': 'TriCoastOntario',
   'British Columbia': 'TriCoastBritishColumbia',
   'Calgary': 'TriCoastCalgary',
@@ -11,44 +16,132 @@ const CONSTRUCTION_ORDER = [
   'Demolition', 'Rough Plumbing', 'Rough Electrical', 'Rough HVAC',
   'Insulation', 'Drywall', 'Flooring', 'Tile', 'Painting',
   'Cabinetry', 'Countertops', 'Finish Plumbing', 'Finish Electrical',
-  'Finish HVAC', 'Fixtures', 'Trim', 'Labour', 'Plumbing', 'Electrical', 'HVAC', 'Custom'
+  'Finish HVAC', 'Fixtures', 'Trim', 'Labour', 'Plumbing', 'Electrical', 'HVAC', 'Custom',
 ];
 
-function formatCurrency(val) {
+export function formatCurrency(val: number): string {
   return '$' + Number(val || 0).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+// SharePoint rejects folder/file names with these characters.
+export function sanitizeSharePointName(raw: string): string {
+  const cleaned = (raw || '')
+    .replace(/["*<>?\\/|#:~%&{}]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return cleaned || 'Unassigned';
+}
+
+// Resolve the "Sale 3.0" document library drive ID for a region's SharePoint site.
+export async function getSharePointDrive(accessToken: string, region: string): Promise<string> {
+  const siteName = REGION_TO_SITE[region];
+  if (!siteName) throw new Error(`No SharePoint site mapped for region: ${region}`);
+
+  const rootRes = await fetch('https://graph.microsoft.com/v1.0/sites/root', {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  const rootData = await rootRes.json();
+  const tenant = rootData.siteCollection?.hostname;
+  if (!tenant) throw new Error('Could not resolve SharePoint tenant');
+
+  const siteRes = await fetch(`https://graph.microsoft.com/v1.0/sites/${tenant}:/sites/${siteName}`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  const siteData = await siteRes.json();
+  if (!siteData.id) throw new Error(`Could not find site: ${siteName}`);
+
+  const drivesRes = await fetch(`https://graph.microsoft.com/v1.0/sites/${siteData.id}/drives`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  const drivesData = await drivesRes.json();
+  const drive = (drivesData.value || []).find((d: any) => d.name === SHAREPOINT_LIBRARY_NAME);
+  if (!drive) {
+    throw new Error(`Could not find "${SHAREPOINT_LIBRARY_NAME}" library in site: ${siteName}. Available: ${JSON.stringify(drivesData.value?.map((d: any) => d.name))}`);
+  }
+
+  return drive.id;
+}
+
+// Upload a file by path. Intermediate folders are auto-created by SharePoint.
+// Idempotent: a 409 / nameAlreadyExists is treated as success (re-runs are safe).
+export async function uploadFileToSharePoint(
+  accessToken: string,
+  driveId: string,
+  folderPath: string,
+  fileName: string,
+  fileBuffer: ArrayBuffer | Uint8Array,
+  mimeType: string,
+): Promise<any> {
+  const uploadRes = await fetch(
+    `https://graph.microsoft.com/v1.0/drives/${driveId}/root:/${encodeURIComponent(folderPath)}/${encodeURIComponent(fileName)}:/content`,
+    {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': mimeType },
+      body: fileBuffer,
+    },
+  );
+  if (!uploadRes.ok) {
+    const errText = await uploadRes.text();
+    if (uploadRes.status === 409 || errText.includes('nameAlreadyExists')) {
+      console.warn(`File already exists, skipping: ${fileName}`);
+      return { id: null, name: fileName, skipped: true };
+    }
+    throw new Error(`Failed to upload ${fileName}: ${errText}`);
+  }
+  return await uploadRes.json();
+}
+
+// Convert HTML to PDF via DocRaptor.
+export async function htmlToPdf(html: string, filename: string): Promise<ArrayBuffer> {
+  const apiKey = Deno.env.get('DOCRAPTOR_API_KEY');
+  const response = await fetch('https://docraptor.com/docs', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      user_credentials: apiKey,
+      doc: { document_content: html, name: filename, document_type: 'pdf', test: false },
+    }),
+  });
+  if (!response.ok) {
+    const err = await response.text();
+    throw new Error(`DocRaptor error: ${response.status} – ${err}`);
+  }
+  return await response.arrayBuffer();
 }
 
 // ── HTML Generators ──────────────────────────────────────────────────────────
 
-function buildScopeHtml(quote, services, materials) {
+export function buildScopeHtml(quote: any, services: any[], materials: any[]): string {
   const validServices = services
-    .filter(s => s.line_item_name)
+    .filter((s) => s.line_item_name)
     .sort((a, b) => {
       const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
       const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
       return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
     });
 
-  const grouped = {};
-  validServices.forEach(s => {
+  const grouped: Record<string, any[]> = {};
+  validServices.forEach((s) => {
     const key = s.service_type || s.category || 'Other';
     if (!grouped[key]) grouped[key] = [];
     grouped[key].push(s);
   });
 
-  const validMaterials = materials.filter(m => m.material && (m.unit_price > 0 || m.material_allowance > 0));
+  const validMaterials = materials.filter((m) => m.material && (m.unit_price > 0 || m.material_allowance > 0));
   const subtotal = quote.subtotal || 0;
   const taxAmount = quote.tax_amount || 0;
   const total = quote.total || 0;
   const taxRate = quote.tax_rate || 13;
   const monthlyPayment = total * 0.0233;
-  const quoteDate = quote.quote_date ? new Date(quote.quote_date).toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' }).toUpperCase() : '';
+  const quoteDate = quote.quote_date
+    ? new Date(quote.quote_date).toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' }).toUpperCase()
+    : '';
 
   const scopeGroupsHtml = CONSTRUCTION_ORDER
-    .filter(key => grouped[key])
-    .map(key => {
+    .filter((key) => grouped[key])
+    .map((key) => {
       const items = grouped[key];
-      const bullets = items.map(s => {
+      const bullets = items.map((s) => {
         const desc = s.description ? ` – <span style="color:#555;font-weight:400">${s.description}</span>` : '';
         const qty = s.quantity > 1 ? ` (×${s.quantity})` : '';
         return `<li><strong>${s.line_item_name}${qty}</strong>${desc}</li>`;
@@ -131,20 +224,19 @@ function buildScopeHtml(quote, services, materials) {
   </body></html>`;
 }
 
-function buildContractHtml(quote, services, materials) {
-  const validMaterials = materials.filter(m => m.material);
-  const validServices = services.filter(s => s.line_item_name);
+export function buildContractHtml(quote: any, services: any[], materials: any[]): string {
+  const validMaterials = materials.filter((m) => m.material);
+  const validServices = services.filter((s) => s.line_item_name);
   const subtotal = quote.subtotal || 0;
   const taxAmount = quote.tax_amount || 0;
   const total = quote.total || 0;
-  const taxRate = quote.tax_rate || 13;
   const payment1 = total * 0.40;
   const payment2 = total * 0.40;
   const payment3 = total * 0.20;
   const logoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png';
   const address = quote.customer_address || '';
 
-  const serviceDescHtml = validServices.map(s => `${s.line_item_name}${s.description ? ' – ' + s.description : ''}<br>`).join('');
+  const serviceDescHtml = validServices.map((s) => `${s.line_item_name}${s.description ? ' – ' + s.description : ''}<br>`).join('');
   const materialRowsHtml = validMaterials.map((m) => {
     const qty = m.quantity || 1;
     const unitPrice = m.unit_price || 0;
@@ -293,8 +385,8 @@ function buildContractHtml(quote, services, materials) {
   </body></html>`;
 }
 
-function buildFinishedMaterialsPOHtml(quote, materials) {
-  const validMaterials = materials.filter(m => m.material);
+export function buildFinishedMaterialsPOHtml(quote: any, materials: any[]): string {
+  const validMaterials = materials.filter((m) => m.material);
   const totalAllowance = validMaterials.reduce((s, m) => s + (m.total_allowance || 0), 0);
   const quoteDate = quote.quote_date ? new Date(quote.quote_date).toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' }) : '';
 
@@ -352,9 +444,10 @@ function buildFinishedMaterialsPOHtml(quote, materials) {
   </body></html>`;
 }
 
-function buildSummaryHtml(quote, customer) {
+export function buildSummaryHtml(quote: any, customer?: any): string {
   const quoteDate = quote.quote_date ? new Date(quote.quote_date).toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' }) : '';
   const soldDate = new Date().toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' });
+  const region = customer?.region || quote.region;
 
   return `<!DOCTYPE html><html><head><meta charset="utf-8">
   <style>
@@ -386,7 +479,7 @@ function buildSummaryHtml(quote, customer) {
     ${quote.customer_email ? `<div class="row"><span class="label">Email</span><span class="value">${quote.customer_email}</span></div>` : ''}
     ${quote.customer_phone ? `<div class="row"><span class="label">Phone</span><span class="value">${quote.customer_phone}</span></div>` : ''}
     ${quote.customer_address ? `<div class="row"><span class="label">Address</span><span class="value">${quote.customer_address}</span></div>` : ''}
-    ${customer?.region ? `<div class="row"><span class="label">Region</span><span class="value">${customer.region}</span></div>` : ''}
+    ${region ? `<div class="row"><span class="label">Region</span><span class="value">${region}</span></div>` : ''}
   </div>
 
   <div class="section">
@@ -411,184 +504,86 @@ function buildSummaryHtml(quote, customer) {
   </body></html>`;
 }
 
-// ── DocRaptor PDF Conversion ─────────────────────────────────────────────────
-
-async function htmlToPdf(html, filename) {
-  const apiKey = Deno.env.get('DOCRAPTOR_API_KEY');
-  const response = await fetch('https://docraptor.com/docs', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      user_credentials: apiKey,
-      doc: {
-        document_content: html,
-        name: filename,
-        document_type: 'pdf',
-        test: false,
-      },
-    }),
-  });
-
-  if (!response.ok) {
-    const err = await response.text();
-    throw new Error(`DocRaptor error: ${response.status} – ${err}`);
-  }
-
-  return await response.arrayBuffer();
+// Build the Consultant/Customer folder path (relative to the Sale 3.0 library root).
+export function buildQuoteFolderPath(quote: any): string {
+  const consultant = sanitizeSharePointName(quote.sales_rep_name || 'Unassigned');
+  const customer = sanitizeSharePointName(quote.customer_name || quote.quote_number || quote.id);
+  return `${consultant}/${customer}`;
 }
 
-// ── SharePoint Upload ────────────────────────────────────────────────────────
-
-async function getSharePointDrive(accessToken, region) {
-  const REGION_TO_SITE = {
-    'Ontario': 'TriCoastOntario',
-    'British Columbia': 'TriCoastBritishColumbia',
-    'Calgary': 'TriCoastCalgary',
-    'Edmonton': 'TriCoastEdmonton',
+// Generate all 4 sold-quote PDFs in parallel. Returns a map of fileName -> ArrayBuffer.
+export async function generateAllPdfs(
+  quote: any,
+  services: any[],
+  materials: any[],
+  customer: any,
+  quoteNum: string,
+): Promise<Record<string, ArrayBuffer>> {
+  const [summaryPdf, quotePdf, contractPdf, finishedMaterialsPdf] = await Promise.all([
+    htmlToPdf(buildSummaryHtml(quote, customer), `${quoteNum}-summary.pdf`),
+    htmlToPdf(buildScopeHtml(quote, services, materials), `${quoteNum}-quote.pdf`),
+    htmlToPdf(buildContractHtml(quote, services, materials), `${quoteNum}-contract.pdf`),
+    htmlToPdf(buildFinishedMaterialsPOHtml(quote, materials), `${quoteNum}-finished-materials-po.pdf`),
+  ]);
+  return {
+    [`${quoteNum}-summary.pdf`]: summaryPdf,
+    [`${quoteNum}-quote.pdf`]: quotePdf,
+    [`${quoteNum}-contract.pdf`]: contractPdf,
+    [`${quoteNum}-finished-materials-po.pdf`]: finishedMaterialsPdf,
   };
-
-  const siteName = REGION_TO_SITE[region];
-  if (!siteName) throw new Error(`No SharePoint site mapped for region: ${region}`);
-
-  const rootRes = await fetch('https://graph.microsoft.com/v1.0/sites/root', { headers: { Authorization: `Bearer ${accessToken}` } });
-  const rootData = await rootRes.json();
-  const tenant = rootData.siteCollection?.hostname;
-  if (!tenant) throw new Error('Could not resolve SharePoint tenant');
-
-  const siteRes = await fetch(`https://graph.microsoft.com/v1.0/sites/${tenant}:/sites/${siteName}`, { headers: { Authorization: `Bearer ${accessToken}` } });
-  const siteData = await siteRes.json();
-  if (!siteData.id) throw new Error(`Could not find site: ${siteName}`);
-
-  const drivesRes = await fetch(`https://graph.microsoft.com/v1.0/sites/${siteData.id}/drives`, { headers: { Authorization: `Bearer ${accessToken}` } });
-  const drivesData = await drivesRes.json();
-  const drive = (drivesData.value || []).find(d => d.name === 'Pricing Program');
-  if (!drive) throw new Error(`Could not find "Pricing Program" library in site: ${siteName}`);
-
-  return drive.id;
 }
 
-async function uploadFileToSharePoint(accessToken, driveId, folderPath, fileName, fileBuffer, mimeType) {
-  const encodedPath = encodeURIComponent(folderPath);
-  const uploadRes = await fetch(
-    `https://graph.microsoft.com/v1.0/drives/${driveId}/root:/${encodedPath}/${encodeURIComponent(fileName)}:/content`,
-    {
-      method: 'PUT',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': mimeType,
-      },
-      body: fileBuffer,
-    }
+// Upload all sold-quote documents (4 generated PDFs + signed contract + attachments) to a folder.
+export async function uploadSoldQuoteDocuments(
+  accessToken: string,
+  driveId: string,
+  folderPath: string,
+  quote: any,
+  pdfs: Record<string, ArrayBuffer>,
+  attachments: any[],
+  quoteNum: string,
+): Promise<{ pdfs: number; contract: boolean; attachments: number; errors: string[] }> {
+  const results = { pdfs: 0, contract: false, attachments: 0, errors: [] as string[] };
+
+  // Upload generated PDFs in parallel
+  await Promise.all(
+    Object.entries(pdfs).map(([fileName, buf]) =>
+      uploadFileToSharePoint(accessToken, driveId, folderPath, fileName, buf, 'application/pdf')
+        .then(() => { results.pdfs++; })
+        .catch((e) => { results.errors.push(`${fileName}: ${e.message}`); }),
+    ),
   );
-  if (!uploadRes.ok) {
-    const errText = await uploadRes.text();
-    // Idempotent re-runs: if the file already exists (nameAlreadyExists), treat as success
-    if (uploadRes.status === 409 || errText.includes('nameAlreadyExists')) {
-      console.warn(`File already exists, skipping: ${fileName}`);
-      return { id: null, name: fileName, skipped: true };
+
+  // Upload signed contract if available
+  if (quote.signed_contract_url) {
+    try {
+      const contractRes = await fetch(quote.signed_contract_url);
+      if (contractRes.ok) {
+        const contractBytes = await contractRes.arrayBuffer();
+        await uploadFileToSharePoint(accessToken, driveId, folderPath, `${quoteNum}-signed-contract.pdf`, contractBytes, 'application/pdf');
+        results.contract = true;
+      }
+    } catch (e: any) {
+      results.errors.push(`signed-contract: ${e.message}`);
     }
-    throw new Error(`Failed to upload ${fileName}: ${errText}`);
   }
-  return await uploadRes.json();
-}
 
-// ── Main Handler ─────────────────────────────────────────────────────────────
-
-Deno.serve(async (req) => {
-  try {
-    const base44 = createClientFromRequest(req);
-
-    const body = await req.json();
-    const quoteId = body.quote_id || body.data?.id || body.event?.entity_id;
-    const quoteStatus = body.data?.status;
-
-    if (!quoteId) {
-      return Response.json({ error: 'Missing quote_id' }, { status: 400 });
-    }
-
-    // Only proceed if quote is sold (when triggered by automation)
-    if (quoteStatus && quoteStatus !== 'Sold' && quoteStatus !== 'Sold Paid in Full') {
-      return Response.json({ skipped: true, reason: `Quote status is "${quoteStatus}", not Sold` });
-    }
-
-    // Fetch all required data in parallel
-    const [quotes, services, materials, attachments] = await Promise.all([
-      base44.asServiceRole.entities.Quote.filter({ id: quoteId }),
-      base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id: quoteId }),
-      base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id: quoteId }),
-      base44.asServiceRole.entities.QuoteAttachment.filter({ quote_id: quoteId }),
-    ]);
-
-    const quote = quotes[0];
-    if (!quote) return Response.json({ error: 'Quote not found' }, { status: 404 });
-
-    // Only process sold quotes
-    if (quote.status !== 'Sold' && quote.status !== 'Sold Paid in Full') {
-      return Response.json({ skipped: true, reason: `Quote status is "${quote.status}", not Sold` });
-    }
-
-    // Fetch customer for region info
-    let customer = null;
-    if (quote.customer_id) {
-      const customers = await base44.asServiceRole.entities.Customer.filter({ id: quote.customer_id });
-      customer = customers[0];
-    }
-
-    const region = customer?.region || quote.region;
-    if (!region) return Response.json({ error: 'Quote/customer has no region set' }, { status: 400 });
-
-    // Get SharePoint access token and drive
-    console.log(`Connecting to SharePoint for region: ${region}`);
-    const { accessToken } = await base44.asServiceRole.connectors.getConnection('share_point');
-    const driveId = await getSharePointDrive(accessToken, region);
-
-    const folderPath = (quote.customer_name || '')
-      .replace(/["*<>?\\/|#:~%&{}]/g, '')
-      .replace(/\s+/g, ' ')
-      .trim();
-    if (!folderPath) return Response.json({ error: 'Missing customer_name for folder path' }, { status: 400 });
-    const quoteNum = quote.quote_number || quoteId;
-
-    console.log(`Generating PDFs for quote: ${quoteNum}`);
-    // Generate all PDFs in parallel
-    const [summaryPdf, quotePdf, contractPdf, finishedMaterialsPdf] = await Promise.all([
-      htmlToPdf(buildSummaryHtml(quote, customer), `${quoteNum}-summary.pdf`),
-      htmlToPdf(buildScopeHtml(quote, services, materials), `${quoteNum}-quote.pdf`),
-      htmlToPdf(buildContractHtml(quote, services, materials), `${quoteNum}-contract.pdf`),
-      htmlToPdf(buildFinishedMaterialsPOHtml(quote, materials), `${quoteNum}-finished-materials-po.pdf`),
-    ]);
-
-    console.log(`Uploading PDFs to SharePoint folder: ${folderPath}`);
-    // Upload generated PDFs in parallel
-    await Promise.all([
-      uploadFileToSharePoint(accessToken, driveId, folderPath, `${quoteNum}-summary.pdf`, summaryPdf, 'application/pdf'),
-      uploadFileToSharePoint(accessToken, driveId, folderPath, `${quoteNum}-quote.pdf`, quotePdf, 'application/pdf'),
-      uploadFileToSharePoint(accessToken, driveId, folderPath, `${quoteNum}-contract.pdf`, contractPdf, 'application/pdf'),
-      uploadFileToSharePoint(accessToken, driveId, folderPath, `${quoteNum}-finished-materials-po.pdf`, finishedMaterialsPdf, 'application/pdf'),
-    ]);
-
-    // Upload existing attachments
-    for (const att of attachments) {
-      if (!att.file_url) continue;
+  // Upload attachments
+  for (const att of attachments) {
+    if (!att.file_url) continue;
+    try {
       const attRes = await fetch(att.file_url);
       if (attRes.ok) {
         const attBuffer = await attRes.arrayBuffer();
+        const fileName = att.file_name || `attachment-${att.id}`;
         const mimeType = att.file_type || 'application/octet-stream';
-        await uploadFileToSharePoint(accessToken, driveId, folderPath, att.file_name, attBuffer, mimeType);
-      } else {
-        console.warn(`Could not fetch attachment: ${att.file_name}`);
+        await uploadFileToSharePoint(accessToken, driveId, folderPath, fileName, attBuffer, mimeType);
+        results.attachments++;
       }
+    } catch (e: any) {
+      results.errors.push(`attachment ${att.file_name}: ${e.message}`);
     }
-
-    console.log(`Successfully uploaded ${4 + attachments.length} files for quote ${quoteNum}`);
-    return Response.json({
-      success: true,
-      files_uploaded: 4 + attachments.length,
-      folder: folderPath,
-      region,
-    });
-  } catch (error) {
-    console.error('uploadQuoteDocumentsToSharePoint error:', error.message, error.stack);
-    return Response.json({ error: error.message }, { status: 500 });
   }
-});
+
+  return results;
+}
