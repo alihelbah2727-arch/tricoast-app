@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
-import { ClipboardList, AlertTriangle, CheckCircle2, Package, TrendingUp, PencilLine, CalendarClock, Send, PackagePlus } from 'lucide-react';
+import { ClipboardList, AlertTriangle, CheckCircle2, Package, PencilLine, CalendarClock, Send, PackagePlus } from 'lucide-react';
 import { format, isToday, isPast, parseISO } from 'date-fns';
 import BriefingItemsSheet from '@/components/dashboard/BriefingItemsSheet';
 import { computeEditedSoldQuotes } from '@/lib/editedSoldQuotes';
@@ -52,10 +52,6 @@ export default function DailyBriefingSummary({ onGoToRequests }) {
       if (!materialsByQuote[m.quote_id]) materialsByQuote[m.quote_id] = [];
       materialsByQuote[m.quote_id].push(m);
     });
-
-    const totalAllowance = soldQuotes.reduce((sum, q) =>
-      sum + (materialsByQuote[q.id] || []).reduce((s, m) => s + (m.total_allowance || 0), 0), 0
-    );
 
     const overdueOnline = materials.filter(m => {
       if (m.source !== 'Online' || !m.eta) return false;
@@ -113,7 +109,6 @@ export default function DailyBriefingSummary({ onGoToRequests }) {
       stats: {
         pendingRequests: pendingRequests.length,
         totalOrders: soldQuotes.length,
-        totalAllowance,
         overdueOnline: overdueOnline.length,
         incompletePOs: incompletePOs.length,
         completePOs: completePOs.length,
@@ -178,14 +173,6 @@ export default function DailyBriefingSummary({ onGoToRequests }) {
             <p className={`text-xl font-bold ${stats.pendingRequests > 0 ? 'text-orange-700' : 'text-foreground'}`}>
               {stats.pendingRequests} pending
             </p>
-          </div>
-
-          <div className="p-3 rounded-lg bg-white border shadow-sm">
-            <div className="flex items-center gap-2 mb-1">
-              <TrendingUp className="w-4 h-4 text-primary" />
-              <span className="text-xs font-medium text-muted-foreground">Total Value</span>
-            </div>
-            <p className="text-xl font-bold text-primary">${stats.totalAllowance.toLocaleString('en-CA', { maximumFractionDigits: 0 })}</p>
           </div>
 
           <div
