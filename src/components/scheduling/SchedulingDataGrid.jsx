@@ -75,21 +75,6 @@ export default function SchedulingDataGrid({
     return map;
   }, [scopeReviews]);
 
-  // Fetch leads to get human-readable lead numbers
-  const { data: leads = [] } = useQuery({
-    queryKey: ['leads-for-scheduling-grid'],
-    queryFn: () => base44.entities.Lead.list('-created_date', 500),
-    staleTime: 60000,
-  });
-
-  // Create a map of lead ID to lead number (booking_id is the human-readable Lead #)
-  const leadNumberMap = React.useMemo(() => {
-    const map = {};
-    leads.forEach(lead => {
-      map[lead.id] = lead.booking_id || lead.id;
-    });
-    return map;
-  }, [leads]);
   const [expandedId, setExpandedId] = useState(null);
   const [togglingId, setTogglingId] = useState(null); // kept for compat but unused
   const [sortCol, setSortCol] = useState(null);
@@ -291,11 +276,6 @@ export default function SchedulingDataGrid({
                           {q.status === 'Sold' || q.status === 'Sold Paid in Full' ? 'Job' : 'Quote'} {q.quote_number || '—'}
                           <AddOnTypeBadge quote={q} />
                         </span>
-                        {q.lead_id && (
-                          <span className="text-xs text-muted-foreground break-all">
-                            Lead #{leadNumberMap[q.lead_id]?.split('-')[0] || q.lead_id}
-                          </span>
-                        )}
                       </div>
                     </td>
 
