@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Card } from '@/components/ui/card';
-import { CalendarClock, CheckCircle2, AlertTriangle, Clock, Users, ShieldAlert, CalendarDays } from 'lucide-react';
+import { CalendarClock, CheckCircle2, AlertTriangle, Clock, Users, CalendarDays } from 'lucide-react';
 import { format } from 'date-fns';
 import BriefingItemsSheet from '@/components/dashboard/BriefingItemsSheet';
 import {
@@ -150,7 +150,7 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
         </div>
 
         {/* Scheduling Focus — new filter dimensions */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Starting Within 6 Weeks', 'startingNext6Weeks', 'quote')}>
             <div className="flex items-center gap-2 mb-1">
               <CalendarDays className="w-4 h-4 text-blue-600" />
@@ -158,14 +158,6 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
             </div>
             <p className="text-xl font-bold text-foreground">{stats.startingNext6Weeks}</p>
             <p className="text-[10px] text-muted-foreground mt-0.5">Jobs starting within the next 6 weeks</p>
-          </div>
-          <div className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Starting This Week', 'startingThisWeek', 'quote')}>
-            <div className="flex items-center gap-2 mb-1">
-              <CalendarClock className="w-4 h-4 text-blue-600" />
-              <span className="text-xs font-medium text-muted-foreground">This Week</span>
-            </div>
-            <p className="text-xl font-bold text-blue-600">{stats.startingThisWeek}</p>
-            <p className="text-[10px] text-muted-foreground mt-0.5">Starts within current calendar week</p>
           </div>
           <div className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Overdue / Already Started', 'overdueStart', 'quote')}>
             <div className="flex items-center gap-2 mb-1">
@@ -190,14 +182,6 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
             </div>
             <p className={`text-xl font-bold ${stats.unassignedTrades > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>{stats.unassignedTrades}</p>
             <p className="text-[10px] text-muted-foreground mt-0.5">No contractor on any trade yet</p>
-          </div>
-          <div className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Contractor Acceptance Pending', 'acceptanceUnverified', 'quote')}>
-            <div className="flex items-center gap-2 mb-1">
-              <ShieldAlert className="w-4 h-4 text-red-600" />
-              <span className="text-xs font-medium text-muted-foreground">Acceptance Pending</span>
-            </div>
-            <p className={`text-xl font-bold ${stats.acceptanceUnverified > 0 ? 'text-red-600' : 'text-emerald-600'}`}>{stats.acceptanceUnverified}</p>
-            <p className="text-[10px] text-muted-foreground mt-0.5">Starts ≤14d & acceptance unverified</p>
           </div>
         </div>
       </Card>
