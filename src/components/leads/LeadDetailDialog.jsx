@@ -225,19 +225,16 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
     enabled: !!linkedCustomer?.id,
   });
 
-  // Fetch email logs for all customer quotes + emails sent directly from this lead
+  // Fetch email logs for all customer quotes
   const quoteIds = customerQuotes.map(q => q.id);
   const { data: allEmailLogs = [], isLoading: loadingEmails } = useQuery({
-    queryKey: ['leadEmailLogs', lead?.id, quoteIds.join(',')],
+    queryKey: ['leadEmailLogs', quoteIds.join(',')],
     queryFn: async () => {
-      const clauses = [];
-      if (quoteIds.length) clauses.push({ quote_id: { $in: quoteIds } });
-      if (lead?.id) clauses.push({ lead_id: lead.id });
-      if (!clauses.length) return [];
-      const results = await base44.entities.EmailLog.filter({ $or: clauses }, '-created_date', 200);
-      return results.sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
+      if (!quoteIds.length) return [];
+      const results = await Promise.all(quoteIds.map(qid => base44.entities.EmailLog.filter({ quote_id: qid }, '-created_date', 50)));
+      return results.flat().sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
     },
-    enabled: open && (quoteIds.length > 0 || !!lead?.id),
+    enabled: quoteIds.length > 0 && open,
   });
 
   const handlePhotoUpload = async (e) => {
@@ -500,7 +497,6 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
         from_name: currentUser?.full_name || currentUser?.email || 'Tri Coast OS',
         sent_by_email: currentUser?.email || 'system',
         cc: currentUser?.email ? [currentUser.email] : [],
-        lead_id: lead.id,
       });
       if (result?.data?.error) {
         const errMsg = result.data.error || 'Failed to send email';

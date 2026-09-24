@@ -7,7 +7,7 @@ import { isKillSwitchArmed } from '../../shared/killSwitch.ts';
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const { to, subject, body, attachment_url, attachment_name, from_name, sent_by_email, cc, lead_id } = await req.json();
+    const { to, subject, body, attachment_url, attachment_name, from_name, sent_by_email, cc } = await req.json();
 
     // Global Emergency Kill Switch — halt all outbound email when armed.
     if (await isKillSwitchArmed(base44)) {
@@ -66,7 +66,6 @@ Deno.serve(async (req) => {
         recipients: recipients.join(', '),
         subject,
         sent_by_email: sent_by_email || 'system',
-        lead_id: lead_id || undefined,
         status: 'failed',
         error_details: errorText,
       });
@@ -78,9 +77,8 @@ Deno.serve(async (req) => {
       recipients: recipients.join(', '),
       subject,
       sent_by_email: sent_by_email || 'system',
-      lead_id: lead_id || undefined,
       status: 'success',
-      });
+    });
 
     return Response.json({ success: true });
   } catch (error) {
