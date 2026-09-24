@@ -48,9 +48,11 @@ export default function MaterialOrderEditTab({ quote }) {
     setHdPo(p => ({ ...p, [key]: updated }));
   };
 
-  const addSubOrder = (section) => {
+  const addSubOrder = async (section) => {
+    const po = hdPo?.id ? hdPo : await ensureHdPo();
     const key = section === 'finished' ? 'finished_sub_orders' : 'rough_sub_orders';
-    setHdPo(p => ({ ...p, [key]: [...(p[key] || []), { order_number: '', confirmed_date: '', notes: '' }] }));
+    const next = [...(po[key] || []), { order_number: '', confirmed_date: '', notes: '' }];
+    setHdPo({ ...po, [key]: next });
   };
 
   const removeSubOrder = (section, idx) => {
@@ -235,7 +237,7 @@ export default function MaterialOrderEditTab({ quote }) {
               <Label className="text-xs text-muted-foreground mb-1.5 block">Order Details / Notes</Label>
               <Textarea value={hdPo?.finished_vendor_order_details || ''} onChange={e => setHdPo(p => ({ ...p, finished_vendor_order_details: e.target.value }))} placeholder="Paste or type any details from Home Depot..." rows={3} />
             </div>
-            {hdPo && <SubOrderList section="finished" accentClass="border-border/60 bg-muted/20" />}
+            <SubOrderList section="finished" accentClass="border-border/60 bg-muted/20" />
             {hdPo && (
               <HDOrderAttachments
                 section="finished"
@@ -268,7 +270,7 @@ export default function MaterialOrderEditTab({ quote }) {
               <Label className="text-xs text-muted-foreground mb-1.5 block">Order Details / Notes</Label>
               <Textarea value={hdPo?.rough_vendor_order_details || ''} onChange={e => setHdPo(p => ({ ...p, rough_vendor_order_details: e.target.value }))} placeholder="Paste or type any details from Home Depot..." rows={3} />
             </div>
-            {hdPo && <SubOrderList section="rough" accentClass="border-blue-200/60 bg-blue-50/20" />}
+            <SubOrderList section="rough" accentClass="border-blue-200/60 bg-blue-50/20" />
             {hdPo && (
               <HDOrderAttachments
                 section="rough"
