@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Loader2 } from 'lucide-react';
 import PMBriefing from '@/components/dashboard/PMBriefing';
 import PMTreeHub from '@/components/pm/tree/PMTreeHub';
+import { computeP1VerifiedMap } from '@/lib/p1Verified';
 
 export default function ProjectManagerDashboard() {
   const { data: quotes = [], isLoading: quotesLoading } = useQuery({
@@ -37,6 +38,15 @@ export default function ProjectManagerDashboard() {
 
   const loading = quotesLoading || reportsLoading || materialsLoading || roughListsLoading;
 
+  // Only P1-verified jobs are surfaced in the Project Manager Dashboard.
+  const p1Quotes = useMemo(
+    () => {
+      const map = computeP1VerifiedMap(quotes, quoteReports);
+      return quotes.filter(q => map[q.id] === true);
+    },
+    [quotes, quoteReports]
+  );
+
   return (
     <div className="space-y-6">
       <div>
@@ -53,13 +63,13 @@ export default function ProjectManagerDashboard() {
       ) : (
         <div className="space-y-6">
           <PMBriefing
-            quotes={quotes}
+            quotes={p1Quotes}
             quoteReports={quoteReports}
             materialLineItems={materialLineItems}
             roughMaterialLists={roughMaterialLists}
           />
           <PMTreeHub
-            quotes={quotes}
+            quotes={p1Quotes}
             quoteReports={quoteReports}
             materialLineItems={materialLineItems}
             roughMaterialLists={roughMaterialLists}

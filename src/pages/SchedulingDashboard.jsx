@@ -39,6 +39,7 @@ import SchedulingFilterBar from '@/components/scheduling/SchedulingFilterBar';
 import CascadingFilterBar from '@/components/scheduling/CascadingFilterBar';
 import ConflictsSummaryPanel from '@/components/scheduling/ConflictsSummaryPanel';
 import { sortQuotesByMode } from '@/lib/quoteSortOptions';
+import { computeP1VerifiedMap } from '@/lib/p1Verified';
 import {
   STAGE_VALUES, START_WEEK_OPTIONS, SCHED_STATUS_VALUES,
   getProjectStage, matchesStartWeek, getTerritory, getAssignedContractors,
@@ -468,9 +469,31 @@ export default function SchedulingDashboard() {
 
   const servicesByQuote = {};
 
+  const { data: quoteReports = [] } = useQuery({
+    queryKey: ['scheduling-quote-reports', 'v2-3000'],
+    queryFn: () => base44.entities.QuoteReport.list(null, 3000),
+    // Defer until quotes have loaded so the dashboard's initial mount fires
+    // a single read (quotes) instead of three simultaneous ones, which was
+    // the main trigger for "Rate limit exceeded" on this page.
+    enabled: fetchStage >= 1,
+    staleTime: 120000,
+    refetchOnWindowFocus: false,
+  });
+
+  // P1-verified map (with add-on propagation). Computed before statusQuotes so
+  // the dashboard only ever surfaces jobs whose Payment 1 has been verified.
+  const payment1VerifiedByQuote = useMemo(
+    () => computeP1VerifiedMap(quotes, quoteReports),
+    [quotes, quoteReports]
+  );
+
+  // Only P1-verified jobs are surfaced anywhere in the Scheduling Hub.
   const statusQuotes = useMemo(() =>
-    quotes.filter(q => Array.isArray(statusTab) ? statusTab.includes(q.status) : q.status === statusTab),
-    [quotes, statusTab]
+    quotes.filter(q =>
+      (Array.isArray(statusTab) ? statusTab.includes(q.status) : q.status === statusTab) &&
+      payment1VerifiedByQuote[q.id] === true
+    ),
+    [quotes, statusTab, payment1VerifiedByQuote]
   );
 
   const allRegions = useMemo(() => ['All', ...new Set(statusQuotes.map(q => q.region).filter(Boolean))].sort(), [statusQuotes]);
@@ -487,47 +510,12 @@ export default function SchedulingDashboard() {
     return vals.length > 0;
   };
 
-  const { data: quoteReports = [] } = useQuery({
-    queryKey: ['scheduling-quote-reports', 'v2-3000'],
-    queryFn: () => base44.entities.QuoteReport.list(null, 3000),
-    // Defer until quotes have loaded so the dashboard's initial mount fires
-    // a single read (quotes) instead of three simultaneous ones, which was
-    // the main trigger for "Rate limit exceeded" on this page.
-    enabled: fetchStage >= 1,
-    staleTime: 120000,
-    refetchOnWindowFocus: false,
-  });
-
   const isCompleted = (q) => {
     const r = quoteReports.find(r => r.quote_id === q.id);
     return !!(r?.payment_3_verified || q.status === 'Sold Paid in Full');
   };
 
   const addOnCount = statusQuotes.filter(q => !!q.parent_quote_id).length;
-
-  const payment1VerifiedByQuote = useMemo(() => {
-    const map = {};
-    // Add-on payment verification lives as addon_payment_verified on the PARENT
-    // quote's QuoteReport, so propagate the parent's verified state to its child
-    // add-on quotes for both the P1 badge and the P1 Verified filter.
-    const addonsByParent = {};
-    quotes.forEach(q => {
-      if (q.parent_quote_id) {
-        (addonsByParent[q.parent_quote_id] ||= []).push(q.id);
-      }
-    });
-    quoteReports.forEach(r => {
-      if (!r.quote_id) return;
-      // If any report for this quote has P1 verified, mark it verified
-      if (r.payment_1_verified) map[r.quote_id] = true;
-      else if (!(r.quote_id in map)) map[r.quote_id] = false;
-      // Parent's P1 or add-on payment verification covers its add-on children
-      if ((r.payment_1_verified || r.addon_payment_verified) && addonsByParent[r.quote_id]) {
-        addonsByParent[r.quote_id].forEach(cid => { map[cid] = true; });
-      }
-    });
-    return map;
-  }, [quoteReports, quotes]);
 
   const visibleByView = statusQuotes.filter(q =>
     (viewMode !== 'p1_verified' || payment1VerifiedByQuote[q.id] === true) &&
@@ -898,7 +886,7 @@ export default function SchedulingDashboard() {
           {/* Daily Operations Briefing */}
           {!loadingQuotes && quotes.length > 0 && (
             <DailyBriefingOverview
-              quotes={quotes}
+              quotes={statusQuotes}
               quoteReports={quoteReports}
               materialLineItems={materialLineItems}
               materialOrders={materialOrders}
