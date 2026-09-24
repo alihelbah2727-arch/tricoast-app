@@ -102,6 +102,18 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
   useEffect(() => { sessionStorage.setItem(EXP_KEY, JSON.stringify([...expanded])); }, [expanded]);
   useEffect(() => { if (selectedJobId) sessionStorage.setItem(SEL_KEY, selectedJobId); }, [selectedJobId]);
 
+  // "Ongoing Jobs" (my_jobs) restricts to P2-verified jobs, which by definition have
+  // already started — so future start-week buckets (week_1…week_6, more_6) are always
+  // empty under that scope. When the user picks a future week, auto-widen the scope
+  // to "Assigned — Not Started" so the upcoming jobs actually surface.
+  useEffect(() => {
+    const w = filters.startWeek;
+    const isFutureWeek = w && !['', 'next_6_weeks', 'overdue', 'this_week', 'none'].includes(w);
+    if (isFutureWeek && scope === 'my_jobs') {
+      setScope('my_jobs_all');
+    }
+  }, [filters.startWeek]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const toggleNode = useCallback((key) => {
     setExpanded(prev => { const n = new Set(prev); n.has(key) ? n.delete(key) : n.add(key); return n; });
   }, []);
