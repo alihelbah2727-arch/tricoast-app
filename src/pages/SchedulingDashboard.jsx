@@ -482,13 +482,14 @@ export default function SchedulingDashboard() {
     [quotes, quoteReports]
   );
 
-  // Only P1-verified jobs are surfaced anywhere in the Scheduling Hub.
+  // All sold jobs are surfaced in the Scheduling Hub (P1 verification is no
+  // longer a hard gate — the P1-verified map is still computed and surfaced as
+  // a badge/column, but unverified jobs remain visible).
   const statusQuotes = useMemo(() =>
     quotes.filter(q =>
-      (Array.isArray(statusTab) ? statusTab.includes(q.status) : q.status === statusTab) &&
-      payment1VerifiedByQuote[q.id] === true
+      (Array.isArray(statusTab) ? statusTab.includes(q.status) : q.status === statusTab)
     ),
-    [quotes, statusTab, payment1VerifiedByQuote]
+    [quotes, statusTab]
   );
 
   const isActioned = (q) => {

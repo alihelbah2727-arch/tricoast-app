@@ -12,7 +12,6 @@ import PurchasingSummary from './PurchasingSummary';
 import PurchasingTreeFilters from './PurchasingTreeFilters';
 import PurchasingTree from './PurchasingTree';
 import PurchasingJobWorkspace from './PurchasingJobWorkspace';
-import { computeP1VerifiedMap } from '@/lib/p1Verified';
 
 const EXP_KEY = 'purchasing-tree-expanded';
 const SEL_KEY = 'purchasing-tree-selected';
@@ -66,16 +65,15 @@ export default function PurchasingTreeHub() {
 
   // Maps
   const reportMap = useMemo(() => { const m = {}; reports.forEach(r => { if (r.quote_id) m[r.quote_id] = r; }); return m; }, [reports]);
-  // Only P1-verified jobs are surfaced in the Purchasing Hub.
-  const p1Map = useMemo(() => computeP1VerifiedMap(quotes, reports), [quotes, reports]);
-  const p1Quotes = useMemo(() => quotes.filter(q => p1Map[q.id] === true), [quotes, p1Map]);
+  // All sold jobs are surfaced in the Purchasing Hub (P1 verification is no
+  // longer a hard gate).
   const ordersByQuote = useMemo(() => { const m = {}; materialOrders.forEach(o => { (m[o.quote_id] = m[o.quote_id] || []).push(o); }); return m; }, [materialOrders]);
   const itemsByQuote = useMemo(() => { const m = {}; lineItems.forEach(i => { (m[i.quote_id] = m[i.quote_id] || []).push(i); }); return m; }, [lineItems]);
   const roughByQuote = useMemo(() => { const m = {}; roughLists.forEach(r => { (m[r.quote_id] = m[r.quote_id] || []).push(r); }); return m; }, [roughLists]);
 
   // Per-job summaries
   const jobs = useMemo(() => {
-    return p1Quotes.map(q => {
+    return quotes.map(q => {
       const orders = ordersByQuote[q.id] || [];
       const primary = orders[0];
       const orderIds = orders.map(o => o.id);
@@ -116,7 +114,7 @@ export default function PurchasingTreeHub() {
         lastChecklistUpdate,
       };
     });
-  }, [p1Quotes, reports, materialOrders, lineItems, roughLists, returns, reportMap, ordersByQuote, itemsByQuote, roughByQuote, returns]);
+  }, [quotes, reports, materialOrders, lineItems, roughLists, returns, reportMap, ordersByQuote, itemsByQuote, roughByQuote, returns]);
 
   // purchasingComplete set must be computed from the built checklists (readyForStart).
   const completeSet = useMemo(() => new Set(jobs.filter(j => j.readyForStart).map(j => j.quote.id)), [jobs]);
