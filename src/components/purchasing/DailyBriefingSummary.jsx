@@ -53,12 +53,6 @@ export default function DailyBriefingSummary({ onGoToRequests }) {
       materialsByQuote[m.quote_id].push(m);
     });
 
-    const overdueOnline = materials.filter(m => {
-      if (m.source !== 'Online' || !m.eta) return false;
-      const eta = new Date(m.eta);
-      return !isNaN(eta) && eta < today;
-    });
-
     const incompletePOs = materialOrders.filter(po => po.status === 'Incomplete');
     const completePOs = materialOrders.filter(po => po.status === 'Complete');
     // "Sent" = PO emailed to the vendor (po_email_sent_date stamped by the Send PO flows).
@@ -75,6 +69,13 @@ export default function DailyBriefingSummary({ onGoToRequests }) {
       if (!po.delivery_date || po.materials_arrived_date) return false;
       const delivery = new Date(po.delivery_date);
       return !isPast(delivery) && !isToday(delivery);
+    });
+
+    // POs whose delivery date has passed but materials have not arrived on site.
+    const overduePOs = materialOrders.filter(po => {
+      if (!po.delivery_date || po.materials_arrived_date) return false;
+      const delivery = new Date(po.delivery_date);
+      return !isNaN(delivery) && isPast(delivery);
     });
 
     const storeBreakdown = soldQuotes.reduce((acc, q) => {
@@ -109,7 +110,7 @@ export default function DailyBriefingSummary({ onGoToRequests }) {
       stats: {
         pendingRequests: pendingRequests.length,
         totalOrders: soldQuotes.length,
-        overdueOnline: overdueOnline.length,
+        overduePOs: overduePOs.length,
         incompletePOs: incompletePOs.length,
         completePOs: completePOs.length,
         sentPOs: sentPOs.length,
@@ -129,7 +130,7 @@ export default function DailyBriefingSummary({ onGoToRequests }) {
         arrivedToday,
         pendingDelivery,
         allSoldQuotes: soldQuotes,
-        overdueOnline,
+        overduePOs,
         editedSoldQuotes: editedSoldQuotes.map(e => e.quote),
         upcomingDelivery,
         upcomingStart,
@@ -176,14 +177,15 @@ export default function DailyBriefingSummary({ onGoToRequests }) {
           </div>
 
           <div
-            className={`p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-all ${stats.overdueOnline > 0 ? 'hover:border-red-300' : 'hover:border-emerald-300'}`}
-            onClick={() => openSheet('Overdue Online Orders', 'overdueOnline', 'overdueLineItem')}
+            className={`p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-all ${stats.overduePOs > 0 ? 'border-red-200 hover:border-red-300' : 'hover:border-emerald-300'}`}
+            onClick={() => openSheet('Overdue POs (Past Delivery)', 'overduePOs', 'materialOrder')}
           >
             <div className="flex items-center gap-2 mb-1">
               <AlertTriangle className="w-4 h-4 text-red-500" />
               <span className="text-xs font-medium text-muted-foreground">Overdue</span>
             </div>
-            <p className={`text-xl font-bold ${stats.overdueOnline > 0 ? 'text-red-600' : 'text-emerald-600'}`}>{stats.overdueOnline}</p>
+            <p className={`text-xl font-bold ${stats.overduePOs > 0 ? 'text-red-600' : 'text-emerald-600'}`}>{stats.overduePOs}</p>
+            <p className="text-[11px] mt-0.5 text-muted-foreground">past delivery, not arrived</p>
           </div>
 
           <div
