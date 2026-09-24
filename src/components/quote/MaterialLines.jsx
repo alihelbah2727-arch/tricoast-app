@@ -12,7 +12,7 @@ import { Plus, Trash2, AlertCircle, Search, ChevronDown, Check } from 'lucide-re
 import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
 import { generateQuoteNumber } from '@/lib/quoteUtils';
 import SkuInput from '@/components/quote/SkuInput';
-import { toast } from 'sonner';
+import AfsConfiguratorPanel from '@/components/quote/AfsConfiguratorPanel';
 
 const isMaterialComplete = (item) =>
   item.material && item.material.trim() !== '' &&
@@ -118,8 +118,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [newMaterialName, setNewMaterialName] = useState('');
   const [addingFor, setAddingFor] = useState(null);
-  const [creatingAddon, setCreatingAddon] = useState(false);
-  const afsCreatingRef = useRef(false);
+  const [afsPanel, setAfsPanel] = useState(null); // { mode: 'create' | 'update' }
   const [expandedRows, setExpandedRows] = useState(new Set());
   const [etaChangeDialog, setEtaChangeDialog] = useState(null); // { idx, oldEta, newEta, materialName }
   const [confirmDelete, setConfirmDelete] = useState(null); // idx to delete
@@ -208,100 +207,6 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   };
 
   const removeRow = (idx) => setMaterialItems(prev => prev.filter((_, i) => i !== idx));
-
-  const createAfsAddonQuote = async (updatedItems, mode = 'update') => {
-    if (!parentQuote || !quoteId || quoteId === 'new') return;
-
-    // Items the user is attempting to mark as AFS (any stated AFS unit price)
-    const candidateAfsItems = updatedItems.filter(item => {
-      const afsVal = parseFloat(item.price_per_unit_sold) || 0;
-      return afsVal > 0;
-    });
-
-    // Pre-flight: confirm every candidate has the pricing fields required to build the add-on
-    const missingFieldErrors = [];
-    candidateAfsItems.forEach((item, i) => {
-      const label = item.material || `Row ${i + 1}`;
-      const missing = [];
-      const afsVal = parseFloat(item.price_per_unit_sold) || 0;
-      if (!Number.isFinite(afsVal) || afsVal <= 0) missing.push('AFS unit price');
-      const qty = parseFloat(item.quantity);
-      if (!Number.isFinite(qty) || qty <= 0) missing.push('quantity');
-      if (!String(item.material || '').trim()) missing.push('material name');
-      // Note: an item with an AFS price but no original retail/allowance is a
-      // brand-new post-signing charge — that's a valid full-amount adjustment,
-      // not a missing field, so we don't block it here.
-      if (missing.length > 0) missingFieldErrors.push(`${label}: ${missing.join(', ')}`);
-    });
-
-    if (missingFieldErrors.length > 0) {
-      toast.error('Cannot create AFS add-on — missing pricing fields', {
-        description: missingFieldErrors.join(' · '),
-        duration: 8000,
-      });
-      return;
-    }
-
-    // Collect all items that have an AFS price set with a non-zero diff
-    const afsItems = candidateAfsItems.filter(item => {
-      const afsVal = parseFloat(item.price_per_unit_sold) || 0;
-      if (afsVal <= 0) return false;
-      const qty = item.quantity || 1;
-      const originalVal = (item.retail || 0) > 0 ? item.retail : (item.total_allowance || 0);
-      const diff = afsVal * qty - originalVal;
-      return diff !== 0;
-    });
-
-    // 'create' always spawns a fresh add-on (requires at least one adjustment);
-    // 'update' targets the existing add-on so edits/clears reflect in place.
-    if (afsItems.length === 0 && (mode === 'create' || !existingAfsAddOn)) {
-      toast.info('No AFS adjustments to capture — set an AFS unit price different from the original price.');
-      return;
-    }
-
-    // Prevent re-entrant calls — rapid clicks race the async dedup check and can create duplicate AFS add-ons
-    if (afsCreatingRef.current) return;
-    afsCreatingRef.current = true;
-    setCreatingAddon(mode);
-    try {
-      const result = await base44.functions.invoke('createAfsAddon', {
-        quoteId,
-        taxRate: parentQuote.tax_rate || 13,
-        mode,
-        addonId: mode === 'update' ? existingAfsAddOn?.id : undefined,
-        afsItems: afsItems.map(it => ({
-          material: it.material, sku: it.sku, quantity: it.quantity,
-          retail: it.retail, total_allowance: it.total_allowance,
-          price_per_unit_sold: it.price_per_unit_sold,
-        })),
-        parentQuote: {
-          customer_id: parentQuote.customer_id, customer_name: parentQuote.customer_name,
-          customer_email: parentQuote.customer_email, customer_phone: parentQuote.customer_phone,
-          customer_address: parentQuote.customer_address, store_number: parentQuote.store_number,
-          store_name: parentQuote.store_name, district: parentQuote.district, region: parentQuote.region,
-        },
-      });
-      const data = result?.data || result;
-      if (!data || data.error) throw new Error(data?.error || 'Failed');
-      // Invalidate the parent quote, the add-on quote (so the UI reflects the
-      // updated line items + totals immediately), and the child-add-on list.
-      queryClient.invalidateQueries({ queryKey: ['quotes'] });
-      queryClient.invalidateQueries({ queryKey: ['childAddOnQuotes', quoteId] });
-      queryClient.invalidateQueries({ queryKey: ['quote', data.addonId] });
-      queryClient.invalidateQueries({ queryKey: ['serviceLines', data.addonId] });
-      const summary = data.action === 'cleared'
-        ? 'AFS add-on contract cleared — all adjustments removed.'
-        : `AFS add-on contract ${data.action} (${afsItems.length} item${afsItems.length > 1 ? 's' : ''}) · Net: $${(data.total || 0).toFixed(2)}`;
-      toast.success(summary, {
-        action: { label: 'View', onClick: () => window.open(`/quote/${data.addonId}`, '_blank') },
-      });
-    } catch (e) {
-      toast.error('Failed to update AFS add-on contract');
-    } finally {
-      afsCreatingRef.current = false;
-      setCreatingAddon(null);
-    }
-  };
 
   const toggleRow = (key) => setExpandedRows(prev => {
     const next = new Set(prev);
@@ -581,20 +486,6 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                   {!hidePrices && isSold && (
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                       <div>
-                        <label className="text-xs text-muted-foreground mb-1 block">AFS Unit Price</label>
-                        <Input
-                          className="h-8 text-xs"
-                          inputMode="decimal"
-                          value={item.price_per_unit_sold}
-                          onChange={e => updateRow(idx, 'price_per_unit_sold', e.target.value)}
-                          onBlur={e => {
-                           const val = parseFloat(e.target.value) || 0;
-                           updateRow(idx, 'price_per_unit_sold', val);
-                          }}
-                          readOnly={readOnly} disabled={readOnly}
-                        />
-                      </div>
-                      <div>
                         <label className="text-xs text-muted-foreground mb-1 block">Total Allowance</label>
                         <div className="h-8 flex items-center text-xs font-semibold px-2">${(item.total_allowance || 0).toFixed(2)}</div>
                       </div>
@@ -620,46 +511,28 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
               <Plus className="w-4 h-4" /> Add Material Line
             </Button>
           )}
-          {parentQuote && quoteId && quoteId !== 'new' && isSold && (() => {
-            const hasAfsDiffs = materialItems.some(m => {
-              const afs = parseFloat(m.price_per_unit_sold) || 0;
-              if (afs <= 0) return false;
-              const qty = m.quantity || 1;
-              const originalVal = (m.retail || 0) > 0 ? m.retail : (m.total_allowance || 0);
-              return Math.abs(afs * qty - originalVal) > 0;
-            });
-            // Update reflects staged edits/clears on the latest existing add-on;
-            // Create spawns an additional add-on (kept available even after one exists).
-            const showUpdate = !!existingAfsAddOn;
-            const showCreate = hasAfsDiffs;
-            if (!showUpdate && !showCreate) return false;
-            return (
-              <div className="flex items-center gap-2 flex-wrap">
-                {showUpdate && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={!!creatingAddon}
-                    onClick={() => createAfsAddonQuote(materialItems, 'update')}
-                    className="gap-2 border-amber-400 text-amber-700 hover:bg-amber-50"
-                  >
-                    {creatingAddon === 'update' ? 'Updating AFS Add-on...' : 'Update AFS Add-on'}
-                  </Button>
-                )}
-                {showCreate && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={!!creatingAddon}
-                    onClick={() => createAfsAddonQuote(materialItems, 'create')}
-                    className="gap-2 border-emerald-400 text-emerald-700 hover:bg-emerald-50"
-                  >
-                    {creatingAddon === 'create' ? 'Creating AFS Add-on...' : existingAfsAddOn ? 'Create New AFS Add-on' : 'Create AFS Add-on Contract'}
-                  </Button>
-                )}
-              </div>
-            );
-          })()}
+          {parentQuote && quoteId && quoteId !== 'new' && isSold && (
+            <div className="flex items-center gap-2 flex-wrap">
+              {existingAfsAddOn && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setAfsPanel({ mode: 'update' })}
+                  className="gap-2 border-amber-400 text-amber-700 hover:bg-amber-50"
+                >
+                  Update AFS Add-on
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setAfsPanel({ mode: 'create' })}
+                className="gap-2 border-emerald-400 text-emerald-700 hover:bg-emerald-50"
+              >
+                {existingAfsAddOn ? 'Create New AFS Add-on' : 'Create AFS Add-on'}
+              </Button>
+            </div>
+          )}
         </div>
       )}
 
@@ -697,6 +570,21 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
           onConfirm={confirmEtaChange}
         />
       )}
+
+      <AfsConfiguratorPanel
+        open={!!afsPanel}
+        onClose={() => setAfsPanel(null)}
+        quoteId={quoteId}
+        parentQuote={parentQuote}
+        mode={afsPanel?.mode || 'create'}
+        existingAfsAddOn={existingAfsAddOn}
+        sourceMaterialItems={materialItems}
+        onSaved={() => {
+          // Refresh the child add-on list so the new/updated add-on is reflected.
+          queryClient.invalidateQueries({ queryKey: ['childAddOnQuotes', quoteId] });
+          queryClient.invalidateQueries({ queryKey: ['quotes'] });
+        }}
+      />
     </div>
   );
 }
