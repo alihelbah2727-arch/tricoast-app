@@ -75,7 +75,7 @@ export default function SalesDashboard() {
               Manager Overview
             </Button>
           )}
-          {isDataAdmin && (
+          {(isDataAdmin || isAdmin) && (
             <Button variant="outline" onClick={() => navigate('/lead-automation')} className="gap-2">
               <Zap className="w-4 h-4" />
               Lead Automation
