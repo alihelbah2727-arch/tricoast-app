@@ -228,7 +228,7 @@ export default function Vendors() {
   return (
     <div className="flex h-[calc(100vh-80px)] overflow-hidden gap-0">
       {/* Left: Subcontractor list */}
-      <div className="w-80 shrink-0 flex flex-col border-r bg-background overflow-hidden">
+      <div className="w-96 shrink-0 flex flex-col border-r bg-background overflow-hidden">
         <div className="p-4 border-b">
           <div className="flex items-center gap-2 mb-3">
             <div className="flex items-center gap-2 min-w-0 flex-1">
