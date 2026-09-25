@@ -257,7 +257,7 @@ export default function AfsConfiguratorPanel({
             const diff = rowDiff(r);
             return (
               <div key={r._key} className="rounded-md border p-3 space-y-2.5" style={{ background: C.white, borderColor: C.border, borderRadius: 6 }}>
-                <Input value={r.material} onChange={e => updateRow(idx, 'material', e.target.value)} placeholder="Material title" className="h-9 text-sm font-medium" style={{ borderColor: C.inputBorder }} />
+                <Input value={r.material} onChange={e => updateRow(idx, 'material', e.target.value)} placeholder="Material title" disabled className="h-9 text-sm font-medium opacity-60 cursor-not-allowed" style={{ borderColor: C.inputBorder, background: C.subtle }} />
                 <div className="grid grid-cols-2 gap-2">
                   <SkuInput value={r.sku} onChange={v => updateRow(idx, 'sku', v)} className="h-9 text-xs" />
                   <Input type="number" inputMode="decimal" value={r.quantity} onChange={e => updateRow(idx, 'quantity', e.target.value)} className="h-9 text-xs" style={{ borderColor: C.inputBorder }} />
@@ -378,7 +378,7 @@ export default function AfsConfiguratorPanel({
                   return (
                     <div key={r._key} className="px-5 py-2" style={{ borderColor: C.border }}>
                       <div className="grid items-center gap-2" style={{ gridTemplateColumns: '1.6fr 1.2fr 0.7fr 0.5fr 0.6fr 0.7fr 0.7fr' }}>
-                        <Input value={r.material} onChange={e => updateRow(idx, 'material', e.target.value)} placeholder="Material" className="h-8 text-xs font-medium" style={{ borderColor: C.inputBorder }} />
+                        <Input value={r.material} onChange={e => updateRow(idx, 'material', e.target.value)} placeholder="Material" disabled className="h-8 text-xs font-medium opacity-60 cursor-not-allowed" style={{ borderColor: C.inputBorder, background: C.subtle }} />
                         <SkuInput value={r.sku} onChange={v => updateRow(idx, 'sku', v)} className="h-8 text-xs" />
                         <Input type="number" inputMode="decimal" value={r.material_allowance} onChange={e => updateRow(idx, 'material_allowance', e.target.value)} className="h-8 text-xs text-right" style={{ borderColor: C.inputBorder }} />
                         <Input type="number" inputMode="decimal" value={r.quantity} onChange={e => updateRow(idx, 'quantity', e.target.value)} className="h-8 text-xs text-right" style={{ borderColor: C.inputBorder }} />
