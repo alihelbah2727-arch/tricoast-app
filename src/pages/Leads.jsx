@@ -217,6 +217,17 @@ export default function Leads() {
     return list.sort((a, b) => (a.full_name || '').localeCompare(b.full_name || ''));
   }, [allUsers, currentUser]);
 
+  // Everyone selectable in the "Assign To" dropdown — includes admins, so a
+  // lead can be handed to any user regardless of role. autoAssign still draws
+  // from salesReps (non-admins) to keep automatic routing on the sales team.
+  const assignableUsers = useMemo(() => {
+    const list = [...allUsers];
+    if (currentUser?.email && !list.some(u => u.email === currentUser.email)) {
+      list.push(currentUser);
+    }
+    return list.sort((a, b) => (a.full_name || '').localeCompare(b.full_name || ''));
+  }, [allUsers, currentUser]);
+
   // Rep capacity/availability rules (Lead Automation)
   const { data: repCapacityConfigs = [] } = useQuery({
     queryKey: ['rep-capacity-configs'],
@@ -1075,12 +1086,12 @@ export default function Leads() {
               <div>
                 <Label>Assign To (auto)</Label>
                 <Select value={form.assigned_to_email} onValueChange={v => {
-                  const rep = salesReps.find(r => r.email === v);
+                  const rep = assignableUsers.find(r => r.email === v);
                   setForm(p => ({ ...p, assigned_to_email: v, assigned_to_name: rep?.full_name || '' }));
                 }}>
                   <SelectTrigger><SelectValue placeholder="Sales rep" /></SelectTrigger>
                   <SelectContent>
-                    {salesReps.map(r => <SelectItem key={r.id} value={r.email}>{r.full_name}</SelectItem>)}
+                    {assignableUsers.map(r => <SelectItem key={r.id} value={r.email}>{r.full_name}</SelectItem>)}
                   </SelectContent>
                 </Select>
                 {form.assigned_to_email && (
