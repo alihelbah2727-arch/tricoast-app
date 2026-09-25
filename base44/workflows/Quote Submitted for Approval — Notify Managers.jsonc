@@ -1,16 +1,5 @@
 {
   "name": "Quote Submitted for Approval \u2014 Notify Managers",
-  "description": "",
-  "trigger": {
-    "condition": "${ ((.trigger.changed_fields | index(\"approval_status\") != null) and (.trigger.data.approval_status == \"pending_approval\")) }",
-    "config": {
-      "trigger_type": "entity",
-      "events": [
-        "update"
-      ],
-      "entity_name": "Quote"
-    }
-  },
   "definition": {
     "document": {
       "dsl": "1.0.0",
@@ -25,7 +14,7 @@
           "with": {
             "function_name": "notifyQuoteApprovalRequest",
             "args": {
-              "quote_id": "${ .trigger.entity_id }"
+              "quote_id": "${ .trigger.data.id }"
             }
           },
           "then": "end"
@@ -33,6 +22,17 @@
       }
     ]
   },
+  "trigger": {
+    "condition": "${ ((.trigger.changed_fields | index(\"approval_status\") != null) and (.trigger.data.approval_status == \"pending_approval\")) }",
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "update"
+      ],
+      "entity_name": "Quote"
+    }
+  },
+  "description": "",
   "x-base44-migrated-from-automation": {
     "legacy_payload_function": "notifyQuoteApprovalRequest"
   }
