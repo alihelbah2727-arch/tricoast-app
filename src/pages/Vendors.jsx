@@ -260,6 +260,17 @@ export default function Vendors() {
                 </div>
               </CardContent>
             </Card>
+            <Card className="border-amber-200 bg-amber-50/50">
+              <CardContent className="p-2.5">
+                <div className="flex items-center gap-2">
+                  <PowerOff className="w-4 h-4 text-amber-600" />
+                  <div>
+                    <p className="text-xs font-medium text-amber-700">Inactive</p>
+                    <p className="text-lg font-bold text-amber-700">{subcontractors.filter(s => !s.archived && s.is_active === false).length}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
             <Card className="border-indigo-200 bg-indigo-50/50">
               <CardContent className="p-2.5">
                 <div className="flex items-center gap-2">
