@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Combobox } from '@/components/ui/combobox';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
@@ -195,7 +196,7 @@ export default function Leads() {
   // Fetch stores for the form
   const { data: stores = [] } = useQuery({
     queryKey: ['stores'],
-    queryFn: () => base44.entities.StoreCatalog.list('store_number', 100),
+    queryFn: () => base44.entities.StoreCatalog.list('store_number', 2000),
   });
 
   // Fetch all users (for admin assignment). For non-admins RLS returns only
@@ -1062,12 +1063,14 @@ export default function Leads() {
               </div>
               <div>
                 <Label>Store {!isPrivateLead && '*'}</Label>
-                <Select value={form.store_number} onValueChange={handleStoreChange}>
-                  <SelectTrigger><SelectValue placeholder="Select store" /></SelectTrigger>
-                  <SelectContent>
-                    {stores.map(s => <SelectItem key={s.id} value={s.store_number}>{s.store_number} – {s.store_name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <Combobox
+                  value={form.store_number}
+                  onValueChange={handleStoreChange}
+                  options={stores.map(s => ({ value: s.store_number, label: `${s.store_number} – ${s.store_name}` }))}
+                  placeholder="Select store"
+                  searchPlaceholder="Search store number or name…"
+                  emptyText="No store found."
+                />
               </div>
               <div>
                 <Label>Assign To (auto)</Label>
