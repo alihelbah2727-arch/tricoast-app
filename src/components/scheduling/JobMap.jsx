@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import RouteLinesLayer from '@/components/scheduling/RouteLinesLayer';
 import RouteAlertsBanner from '@/components/scheduling/RouteAlertsBanner';
 import FindBestAppointmentDialog from '@/components/scheduling/FindBestAppointmentDialog';
+import AdHocRoutePanel from '@/components/scheduling/AdHocRoutePanel';
 
 const STATUS_COLORS = {
   New: '#64748b',
@@ -219,6 +220,7 @@ export default function JobMap({ events, data, isLoading }) {
   const [routeAlerts, setRouteAlerts] = useState([]);
   const [alertsDismissed, setAlertsDismissed] = useState(false);
   const [findApptOpen, setFindApptOpen] = useState(false);
+  const [adHocRoute, setAdHocRoute] = useState(null);
 
   const leadsNeedingVisit = useMemo(
     () => (data?.leads || []).filter((l) => l.address && ['New', 'Pending', 'In Progress'].includes(l.status) && !l.site_visit_date),
@@ -362,8 +364,12 @@ export default function JobMap({ events, data, isLoading }) {
       const primaryLink = (g.items.find((e) => e.link) || g.items[0])?.link;
       return { address: g.address, coord, color: pinColor(g), primaryLink, items };
     });
-  const fitPoints = pinned.map((g) => [g.coord.lat, g.coord.lng]);
+  const fitPoints = [
+    ...pinned.map((g) => [g.coord.lat, g.coord.lng]),
+    ...((adHocRoute?.stops || []).map((s) => [s.lat, s.lng])),
+  ];
   const pointsKey = fitPoints.map((p) => `${p[0]},${p[1]}`).join('|');
+  const allRoutes = adHocRoute ? [...routes, adHocRoute] : routes;
 
   if (isLoading) {
     return (
@@ -418,6 +424,8 @@ export default function JobMap({ events, data, isLoading }) {
         <RouteAlertsBanner alerts={routeAlerts} onDismiss={() => setAlertsDismissed(true)} />
       )}
 
+      <AdHocRoutePanel onAdHocRoute={setAdHocRoute} />
+
       <Card className="p-0 overflow-hidden">
         <div style={{ height: '70vh' }}>
           <MapContainer center={[43.6532, -79.3832]} zoom={6} scrollWheelZoom style={{ height: '100%', width: '100%' }}>
@@ -427,7 +435,8 @@ export default function JobMap({ events, data, isLoading }) {
             />
             <FitBounds points={fitPoints} pointsKey={pointsKey} />
             <PinClusters pinned={pinned} />
-            {showRoutes && <RouteLinesLayer routes={routes} />}
+            {showRoutes && <RouteLinesLayer routes={allRoutes} />}
+            {!showRoutes && adHocRoute && <RouteLinesLayer routes={[adHocRoute]} />}
           </MapContainer>
         </div>
       </Card>
