@@ -4,7 +4,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Building2, Plus, Search, Upload, ChevronRight, ChevronDown, GitBranch, ShieldCheck, AlertTriangle, CheckCircle, CornerDownRight, Trash2, Archive, ArchiveRestore, PowerOff, Filter, Users } from 'lucide-react';
+import { Building2, Plus, Search, Upload, Download, ChevronRight, ChevronDown, GitBranch, ShieldCheck, AlertTriangle, CheckCircle, CornerDownRight, Trash2, Archive, ArchiveRestore, PowerOff, Filter, Users } from 'lucide-react';
+import { exportSubcontractorsWithInstallers } from '@/lib/exportSubcontractors';
 import SubcontractorComplianceTracker from '@/components/subcontractors/SubcontractorComplianceTracker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent } from '@/components/ui/card';
@@ -238,6 +239,9 @@ export default function Vendors() {
               <Button size="sm" variant={view === 'compliance' ? 'default' : 'outline'} className="gap-1.5 h-8 text-xs" onClick={() => setView(v => v === 'compliance' ? 'list' : 'compliance')}>
                 <ShieldCheck className="w-3.5 h-3.5" /> Compliance
               </Button>
+              <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => exportSubcontractorsWithInstallers(subcontractors)}>
+                <Download className="w-3.5 h-3.5" /> Export
+              </Button>
               <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => setBulkDialog(true)}>
                 <Upload className="w-3.5 h-3.5" /> Bulk
               </Button>
@@ -347,13 +351,18 @@ export default function Vendors() {
             </Select>
           </div>
           <div className="flex gap-1">
-            {[['active','Active'],['inactive','Inactive'],['archived','Archived'],['all','All']].map(([val, label]) => (
+            {[
+              ['active','Active', subcontractors.filter(s => !s.archived && s.is_active !== false).length],
+              ['inactive','Inactive', subcontractors.filter(s => !s.archived && s.is_active === false).length],
+              ['archived','Archived', subcontractors.filter(s => s.archived).length],
+              ['all','All', subcontractors.length],
+            ].map(([val, label, count]) => (
               <button
                 key={val}
                 onClick={() => setStatusFilter(val)}
                 className={`flex-1 text-xs py-1 rounded font-medium transition-colors ${statusFilter === val ? 'bg-primary text-primary-foreground' : 'bg-muted/50 text-muted-foreground hover:bg-muted'}`}
               >
-                {label}
+                {label} <span className="opacity-70">({count})</span>
               </button>
             ))}
           </div>
