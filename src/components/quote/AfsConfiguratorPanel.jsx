@@ -32,7 +32,9 @@ const recompute = (row) => {
   const totalAllowance = qty * num(row.material_allowance);
   const effectivePrice = num(row.unit_price) > 0 ? num(row.unit_price) : num(row.material_allowance);
   const retail = qty * effectivePrice;
-  return { ...row, quantity: qty, total_allowance: totalAllowance, retail };
+  // Preserve the raw editable numeric values (strings while typing decimals);
+  // only the derived totals are recomputed from parsed values.
+  return { ...row, total_allowance: totalAllowance, retail };
 };
 
 const rowDiff = (row) => {
@@ -149,9 +151,9 @@ export default function AfsConfiguratorPanel({
     const afsItems = rows
       .filter(r => num(r.price_per_unit_sold) > 0 && Math.abs(rowDiff(r)) > 0)
       .map(r => ({
-        material: r.material, sku: r.sku, quantity: r.quantity,
-        retail: r.retail, total_allowance: r.total_allowance,
-        price_per_unit_sold: r.price_per_unit_sold,
+        material: r.material, sku: r.sku, quantity: num(r.quantity),
+        retail: num(r.retail), total_allowance: num(r.total_allowance),
+        price_per_unit_sold: num(r.price_per_unit_sold),
       }));
 
     if (afsItems.length === 0 && (mode === 'create' || !existingAfsAddOn)) {
@@ -162,10 +164,10 @@ export default function AfsConfiguratorPanel({
     // Archived material-line copy (all rows) for record-keeping on the add-on quote
     const materialLines = rows.map(r => ({
       material: r.material, sku: r.sku, description: r.description,
-      quantity: r.quantity, qty_unit: r.qty_unit,
-      material_allowance: r.material_allowance, unit_price: r.unit_price,
-      retail: r.retail, price_per_unit_sold: r.price_per_unit_sold,
-      total_allowance: r.total_allowance, store: r.store || '',
+      quantity: num(r.quantity), qty_unit: r.qty_unit,
+      material_allowance: num(r.material_allowance), unit_price: num(r.unit_price),
+      retail: num(r.retail), price_per_unit_sold: num(r.price_per_unit_sold),
+      total_allowance: num(r.total_allowance), store: r.store || '',
     }));
 
     savingRef.current = true;
@@ -258,13 +260,13 @@ export default function AfsConfiguratorPanel({
                 <Input value={r.material} onChange={e => updateRow(idx, 'material', e.target.value)} placeholder="Material title" className="h-9 text-sm font-medium" style={{ borderColor: C.inputBorder }} />
                 <div className="grid grid-cols-2 gap-2">
                   <SkuInput value={r.sku} onChange={v => updateRow(idx, 'sku', v)} className="h-9 text-xs" />
-                  <Input type="number" inputMode="decimal" value={r.quantity} onChange={e => updateRow(idx, 'quantity', e.target.value === '' ? '' : (parseFloat(e.target.value) || 0))} className="h-9 text-xs" style={{ borderColor: C.inputBorder }} />
+                  <Input type="number" inputMode="decimal" value={r.quantity} onChange={e => updateRow(idx, 'quantity', e.target.value)} className="h-9 text-xs" style={{ borderColor: C.inputBorder }} />
                 </div>
                 <Input value={r.description} onChange={e => updateRow(idx, 'description', e.target.value)} placeholder="Description" className="h-9 text-xs" style={{ borderColor: C.inputBorder }} />
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>Allowance</label>
-                    <Input type="number" inputMode="decimal" value={r.material_allowance} onChange={e => updateRow(idx, 'material_allowance', e.target.value === '' ? '' : (parseFloat(e.target.value) || 0))} className="h-9 text-xs" style={{ borderColor: C.inputBorder }} />
+                    <Input type="number" inputMode="decimal" value={r.material_allowance} onChange={e => updateRow(idx, 'material_allowance', e.target.value)} className="h-9 text-xs" style={{ borderColor: C.inputBorder }} />
                   </div>
                   <div>
                     <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>Orig $</label>
@@ -273,7 +275,7 @@ export default function AfsConfiguratorPanel({
                 </div>
                 <div>
                   <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.emerald }}>AFS Sold Unit Price</label>
-                  <Input type="number" inputMode="decimal" value={r.price_per_unit_sold} onChange={e => updateRow(idx, 'price_per_unit_sold', e.target.value === '' ? '' : (parseFloat(e.target.value) || 0))} className="h-9 text-sm font-semibold" style={{ borderColor: C.emerald }} />
+                  <Input type="number" inputMode="decimal" value={r.price_per_unit_sold} onChange={e => updateRow(idx, 'price_per_unit_sold', e.target.value)} className="h-9 text-sm font-semibold" style={{ borderColor: C.emerald }} />
                 </div>
                 <div className="flex items-center justify-between text-xs pt-1 border-t" style={{ borderColor: C.border }}>
                   <span style={{ color: C.textSecondary }}>Per-row delta</span>
@@ -378,10 +380,10 @@ export default function AfsConfiguratorPanel({
                       <div className="grid items-center gap-2" style={{ gridTemplateColumns: '1.6fr 1.2fr 0.7fr 0.5fr 0.6fr 0.7fr 0.7fr' }}>
                         <Input value={r.material} onChange={e => updateRow(idx, 'material', e.target.value)} placeholder="Material" className="h-8 text-xs font-medium" style={{ borderColor: C.inputBorder }} />
                         <SkuInput value={r.sku} onChange={v => updateRow(idx, 'sku', v)} className="h-8 text-xs" />
-                        <Input type="number" inputMode="decimal" value={r.material_allowance} onChange={e => updateRow(idx, 'material_allowance', e.target.value === '' ? '' : (parseFloat(e.target.value) || 0))} className="h-8 text-xs text-right" style={{ borderColor: C.inputBorder }} />
-                        <Input type="number" inputMode="decimal" value={r.quantity} onChange={e => updateRow(idx, 'quantity', e.target.value === '' ? '' : (parseFloat(e.target.value) || 0))} className="h-8 text-xs text-right" style={{ borderColor: C.inputBorder }} />
+                        <Input type="number" inputMode="decimal" value={r.material_allowance} onChange={e => updateRow(idx, 'material_allowance', e.target.value)} className="h-8 text-xs text-right" style={{ borderColor: C.inputBorder }} />
+                        <Input type="number" inputMode="decimal" value={r.quantity} onChange={e => updateRow(idx, 'quantity', e.target.value)} className="h-8 text-xs text-right" style={{ borderColor: C.inputBorder }} />
                         <div className="text-xs text-right font-medium" style={{ color: C.textPrimary }}>{num(r.unit_price).toFixed(2)}</div>
-                        <Input type="number" inputMode="decimal" value={r.price_per_unit_sold} onChange={e => updateRow(idx, 'price_per_unit_sold', e.target.value === '' ? '' : (parseFloat(e.target.value) || 0))} className="h-8 text-xs text-right font-semibold" style={{ borderColor: C.emerald }} />
+                        <Input type="number" inputMode="decimal" value={r.price_per_unit_sold} onChange={e => updateRow(idx, 'price_per_unit_sold', e.target.value)} className="h-8 text-xs text-right font-semibold" style={{ borderColor: C.emerald }} />
                         <div className="text-right">
                           <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold" style={{ background: C.amberBadgeBg, color: C.amberBadgeText }}>
                             {diff >= 0 ? '+' : '-'}${Math.abs(diff).toFixed(2)}
