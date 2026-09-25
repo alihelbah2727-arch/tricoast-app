@@ -299,7 +299,7 @@ export default function SubcontractorComplianceTracker({ subcontractors = [], on
           { scope: 'gap', key: 'incomplete',       label: 'Incomplete',        value: gapMetrics.incomplete,       cls: 'text-slate-600' },
           { scope: 'gap', key: 'expiredInsurance', label: 'Exp. Insurance',    value: gapMetrics.expiredInsurance, cls: 'text-red-700' },
           { scope: 'gap', key: 'missingWsib',      label: 'No WSIB',           value: gapMetrics.missingWsib,      cls: 'text-orange-700' },
-          { scope: 'gap', key: 'missingLicense',   label: 'No Licence',        value: gapMetrics.missingLicense,   cls: 'text-amber-700' },
+          { scope: 'gap', key: 'missingLicense',   label: 'No Business Licence', value: gapMetrics.missingLicense,   cls: 'text-amber-700' },
           { scope: 'status', key: 'expired',        label: 'Expired',           value: summary.expired,             cls: 'text-red-700' },
           { scope: 'status', key: 'expiring',      label: 'Expiring 30d',      value: summary.expiring,            cls: 'text-amber-700' },
           { scope: 'status', key: 'valid',         label: 'Valid',             value: summary.valid,               cls: 'text-emerald-700' },
