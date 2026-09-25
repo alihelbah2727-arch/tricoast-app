@@ -531,7 +531,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                 onClick={() => setAfsPanel({ mode: 'create' })}
                 className="gap-2 border-emerald-400 text-emerald-700 hover:bg-emerald-50"
               >
-                {existingAfsAddOn ? 'Create New AFS Add-on' : 'Create AFS Add-on'}
+                Material Add-On/Credit AFS
               </Button>
             </div>
           )}
