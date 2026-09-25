@@ -5,7 +5,7 @@ import * as XLSX from 'xlsx';
 // Includes expiry dates for liability insurance, WSIB, license and HD badge where available.
 export function exportSubcontractorsWithInstallers(subcontractors) {
   const rows = [];
-  subcontractors.forEach(s => {
+  subcontractors.filter(s => !s.archived).forEach(s => {
     const base = {
       'Subcontractor': s.name || '',
       'Trade': s.trade || '',
