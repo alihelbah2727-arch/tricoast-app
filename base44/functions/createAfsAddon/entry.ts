@@ -172,9 +172,20 @@ export default async function(req) {
     // allowance, unit price, AFS sold price). These are distinct from the
     // AFS adjustment ServiceLineItems above and do not double as adjustments.
     if (Array.isArray(materialLines) && materialLines.length > 0) {
+      // Only carry over the rows that represent an actual AFS adjustment
+      // (a positive AFS sold price AND a non-zero delta). The parent's
+      // unchanged materials must not appear in the add-on's Materials tab —
+      // only the adjustment belongs there.
+      const adjustedLines = materialLines.filter((ml) => {
+        const afsSold = num(ml.price_per_unit_sold);
+        if (afsSold <= 0) return false;
+        const qty = num(ml.quantity) || 1;
+        const originalVal = num(ml.retail) > 0 ? num(ml.retail) : num(ml.total_allowance);
+        return Math.abs(afsSold * qty - originalVal) > 0;
+      });
       const oldArchived = await base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id: addonId });
       await Promise.all(oldArchived.map((m) => base44.asServiceRole.entities.MaterialLineItem.delete(m.id).catch(() => {})));
-      await Promise.all(materialLines.map((ml) => base44.asServiceRole.entities.MaterialLineItem.create({
+      await Promise.all(adjustedLines.map((ml) => base44.asServiceRole.entities.MaterialLineItem.create({
         quote_id: addonId,
         material: ml.material || '',
         sku: ml.sku || '',
