@@ -263,15 +263,9 @@ export default function AfsConfiguratorPanel({
                   <Input type="number" inputMode="decimal" value={r.quantity} onChange={e => updateRow(idx, 'quantity', e.target.value)} className="h-9 text-xs" style={{ borderColor: C.inputBorder }} />
                 </div>
                 <Input value={r.description} onChange={e => updateRow(idx, 'description', e.target.value)} placeholder="Description" className="h-9 text-xs" style={{ borderColor: C.inputBorder }} />
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>Allowance</label>
-                    <Input type="number" inputMode="decimal" value={r.material_allowance} onChange={e => updateRow(idx, 'material_allowance', e.target.value)} className="h-9 text-xs" style={{ borderColor: C.inputBorder }} />
-                  </div>
-                  <div>
-                    <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>Orig $</label>
-                    <div className="h-9 flex items-center text-xs font-medium px-2 rounded-md border" style={{ borderColor: C.border, color: C.textPrimary }}>{num(r.unit_price).toFixed(2)}</div>
-                  </div>
+                <div>
+                  <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>Orig $</label>
+                  <div className="h-9 flex items-center text-xs font-medium px-2 rounded-md border" style={{ borderColor: C.border, color: C.textPrimary }}>{num(r.unit_price).toFixed(2)}</div>
                 </div>
                 <div>
                   <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.emerald }}>AFS Sold Unit Price</label>
@@ -363,10 +357,9 @@ export default function AfsConfiguratorPanel({
             <div className="text-sm py-16 text-center" style={{ color: C.textSecondary }}>No material lines on this quote.</div>
           ) : (
             <>
-              <div className="grid items-center gap-2 px-5 py-2 text-[10px] uppercase tracking-[0.05em] font-semibold border-b sticky top-0" style={{ color: C.textSecondary, background: C.white, borderColor: C.border, gridTemplateColumns: '1.6fr 1.2fr 0.7fr 0.5fr 0.6fr 0.7fr 0.7fr' }}>
+              <div className="grid items-center gap-2 px-5 py-2 text-[10px] uppercase tracking-[0.05em] font-semibold border-b sticky top-0" style={{ color: C.textSecondary, background: C.white, borderColor: C.border, gridTemplateColumns: '1.6fr 1.2fr 0.5fr 0.6fr 0.7fr 0.7fr' }}>
                 <span>Material Title</span>
                 <span>SKU</span>
-                <span className="text-right">Allowance</span>
                 <span className="text-right">Qty</span>
                 <span className="text-right">Orig $</span>
                 <span className="text-right">AFS Sold $</span>
@@ -377,10 +370,9 @@ export default function AfsConfiguratorPanel({
                   const diff = rowDiff(r);
                   return (
                     <div key={r._key} className="px-5 py-2" style={{ borderColor: C.border }}>
-                      <div className="grid items-center gap-2" style={{ gridTemplateColumns: '1.6fr 1.2fr 0.7fr 0.5fr 0.6fr 0.7fr 0.7fr' }}>
+                      <div className="grid items-center gap-2" style={{ gridTemplateColumns: '1.6fr 1.2fr 0.5fr 0.6fr 0.7fr 0.7fr' }}>
                         <Input value={r.material} onChange={e => updateRow(idx, 'material', e.target.value)} placeholder="Material" disabled className="h-8 text-xs font-medium opacity-60 cursor-not-allowed" style={{ borderColor: C.inputBorder, background: C.subtle }} />
                         <SkuInput value={r.sku} onChange={v => updateRow(idx, 'sku', v)} className="h-8 text-xs" />
-                        <Input type="number" inputMode="decimal" value={r.material_allowance} onChange={e => updateRow(idx, 'material_allowance', e.target.value)} className="h-8 text-xs text-right" style={{ borderColor: C.inputBorder }} />
                         <Input type="number" inputMode="decimal" value={r.quantity} onChange={e => updateRow(idx, 'quantity', e.target.value)} className="h-8 text-xs text-right" style={{ borderColor: C.inputBorder }} />
                         <div className="text-xs text-right font-medium" style={{ color: C.textPrimary }}>{num(r.unit_price).toFixed(2)}</div>
                         <Input type="number" inputMode="decimal" value={r.price_per_unit_sold} onChange={e => updateRow(idx, 'price_per_unit_sold', e.target.value)} className="h-8 text-xs text-right font-semibold" style={{ borderColor: C.emerald }} />
