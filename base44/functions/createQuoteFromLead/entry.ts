@@ -31,7 +31,23 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Lead not found' }, { status: 404 });
     }
 
-    // Guard: don't create duplicate quote (bypass with force=true)
+    // Robust backstop: never create a second quote for a lead that already has a
+    // SOLD contract — this is NOT bypassable by force, since force-creating over a
+    // sold quote is exactly what produces duplicate sold contracts sharing the same
+    // TC-{bookingId} number. Cancel the existing sold quote first to re-quote.
+    const existingSold = await base44.asServiceRole.entities.Quote.filter({
+      lead_id: lead_id,
+      status: { $in: ['Sold', 'Sold Paid in Full'] },
+    });
+    if (existingSold && existingSold.length > 0) {
+      return Response.json({
+        message: 'A sold quote already exists for this lead — cancel it before creating a new quote',
+        skipped: true,
+        quote_id: existingSold[0].id,
+      });
+    }
+
+    // Soft guard: don't create duplicate quote (bypass with force=true)
     if (lead.quote_created_from_site_visit && !force) {
       return Response.json({ message: 'Quote already created for this lead', skipped: true });
     }
