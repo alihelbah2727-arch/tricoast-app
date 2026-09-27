@@ -286,12 +286,18 @@ export default function QuoteBuilder() {
     staleTime: 0,
   });
 
-  const { data: existingMaterials = [] } = useQuery({
+  const { data: existingMaterialsRaw = [] } = useQuery({
     queryKey: ['materialLines', id],
     queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: id }),
     enabled: !isNew,
     staleTime: 0,
   });
+  // Hide AFS-archived snapshots — they are record-keeping for the AFS
+  // configurator, not real material lines for this quote's Materials tab.
+  const existingMaterials = useMemo(
+    () => existingMaterialsRaw.filter((m) => m.source !== 'AFS Archive'),
+    [existingMaterialsRaw]
+  );
 
   const { data: existingReport = [] } = useQuery({
     queryKey: ['quoteReport', id],

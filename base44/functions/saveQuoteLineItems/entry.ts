@@ -36,7 +36,7 @@ export default async function(req) {
     const oldServices = await base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id: quoteId });
     const oldMaterials = await base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id: quoteId });
     const oldSvcNames = oldServices.map((s) => s.line_item_name || s.service || '').filter(Boolean);
-    const oldMatNames = oldMaterials.map((m) => m.material || m.name || '').filter(Boolean);
+    const oldMatNames = oldMaterials.filter((m) => m.source !== 'AFS Archive').map((m) => m.material || m.name || '').filter(Boolean);
 
     // Services: wipe the old lines, then recreate (service role bypasses RLS so
     // lines created by another user/admin actually get deleted — no accumulation)
@@ -48,8 +48,10 @@ export default async function(req) {
       });
     }));
 
-    // Materials: wipe + recreate
-    await Promise.all(oldMaterials.map((m) => base44.asServiceRole.entities.MaterialLineItem.delete(m.id).catch(() => {})));
+    // Materials: wipe + recreate — but preserve AFS Archive snapshots (they are
+    // read-only record-keeping owned by the AFS configurator, not editable
+    // material lines for this quote).
+    await Promise.all(oldMaterials.filter((m) => m.source !== 'AFS Archive').map((m) => base44.asServiceRole.entities.MaterialLineItem.delete(m.id).catch(() => {})));
     const savedMaterials = await Promise.all((Array.isArray(materials) ? materials : []).map((m) => {
       const { _key, id, created_date, updated_date, created_by, ...mData } = m;
       return base44.asServiceRole.entities.MaterialLineItem.create({ ...mData, quote_id: quoteId });

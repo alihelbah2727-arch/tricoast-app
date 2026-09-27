@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { ChevronDown, ChevronUp, Check, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Check, X, Trash2 } from 'lucide-react';
 
 const num = (v) => parseFloat(v) || 0;
 
@@ -27,7 +27,7 @@ const rowDiff = (row) => {
 // expands an inline editor for the AFS sold unit price (+ qty + description).
 // Live-updates the parent row as the user types so panel totals refresh; Save
 // collapses the editor, Cancel restores the snapshot taken on expand.
-export default function AfsLineRow({ row, index, onUpdate, isMobile = false }) {
+export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = false }) {
   const [editing, setEditing] = useState(false);
   const snapshotRef = useRef(null);
 
@@ -90,15 +90,25 @@ export default function AfsLineRow({ row, index, onUpdate, isMobile = false }) {
         )}
       </div>
 
-      <div className="border-t" style={{ borderColor: C.border }}>
+      <div className="border-t flex items-stretch" style={{ borderColor: C.border }}>
         <button
           onClick={beginEdit}
-          className="w-full flex items-center justify-center gap-1.5 py-2 text-xs font-semibold transition-colors hover:bg-slate-50"
+          className="flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold transition-colors hover:bg-slate-50"
           style={{ color: C.emerald }}
         >
           <ChevronDown className="w-3.5 h-3.5" />
           Change
         </button>
+        {onDelete && (
+          <button
+            onClick={() => onDelete(index)}
+            className="flex items-center justify-center px-3 text-xs font-medium border-l transition-colors hover:bg-red-50 hover:text-destructive"
+            style={{ borderColor: C.border, color: C.textSecondary }}
+            title="Remove this AFS line"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+          </button>
+        )}
       </div>
     </div>
   );
@@ -116,13 +126,25 @@ export default function AfsLineRow({ row, index, onUpdate, isMobile = false }) {
               <div className="text-[11px] mt-0.5" style={{ color: C.textSecondary }}>SKU: {row.sku}</div>
             ) : null}
           </div>
-          <button
-            onClick={cancelEdit}
-            className="shrink-0 w-7 h-7 flex items-center justify-center rounded-md transition-colors hover:bg-slate-100"
-            style={{ color: C.textSecondary }}
-          >
-            <ChevronUp className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-1 shrink-0">
+            {onDelete && (
+              <button
+                onClick={() => onDelete(index)}
+                className="w-7 h-7 flex items-center justify-center rounded-md transition-colors hover:bg-red-50 text-muted-foreground hover:text-destructive"
+                style={{ color: C.textSecondary }}
+                title="Remove this AFS line"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            )}
+            <button
+              onClick={cancelEdit}
+              className="w-7 h-7 flex items-center justify-center rounded-md transition-colors hover:bg-slate-100"
+              style={{ color: C.textSecondary }}
+            >
+              <ChevronUp className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         <div>

@@ -8,7 +8,7 @@ export default async function(req) {
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await req.json();
-    const { quoteId, taxRate, afsItems, parentQuote, mode, addonId: targetAddonId } = body || {};
+    const { quoteId, taxRate, afsItems, parentQuote, mode, addonId: targetAddonId, materialLines } = body || {};
     if (!quoteId || quoteId === 'new') return Response.json({ error: 'quoteId required' }, { status: 400 });
 
     // Authorize: caller must be the parent quote's sales rep or an admin/manager/finance
@@ -164,6 +164,30 @@ export default async function(req) {
           approval_status: 'N/A',
         });
       }));
+    }
+
+    // Archive the AFS-configured material-line copy onto the add-on quote so the
+    // configurator can round-trip prior AFS prices on reopen. Tagged with
+    // source 'AFS Archive' so the Quote Builder's Materials tab hides them
+    // (they are record-keeping only — adjustments live in ServiceLineItems).
+    if (Array.isArray(materialLines) && materialLines.length > 0) {
+      const oldArchived = await base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id: addonId });
+      await Promise.all(oldArchived.map((m) => base44.asServiceRole.entities.MaterialLineItem.delete(m.id).catch(() => {})));
+      await Promise.all(materialLines.map((ml) => base44.asServiceRole.entities.MaterialLineItem.create({
+        quote_id: addonId,
+        material: ml.material || '',
+        sku: ml.sku || '',
+        description: ml.description || '',
+        quantity: num(ml.quantity) || 1,
+        qty_unit: ml.qty_unit || 'Each',
+        material_allowance: num(ml.material_allowance) || 0,
+        unit_price: num(ml.unit_price) || 0,
+        retail: num(ml.retail) || 0,
+        price_per_unit_sold: num(ml.price_per_unit_sold) || 0,
+        total_allowance: num(ml.total_allowance) || 0,
+        store: ml.store || '',
+        source: 'AFS Archive',
+      })));
     }
 
     // Alert PO orderers the first time an AFS Add-on is created (updates are

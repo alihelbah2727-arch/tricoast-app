@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Loader2, X, GitBranch, ArrowRight, MinusCircle } from 'lucide-react';
+import { Loader2, X, GitBranch, ArrowRight, MinusCircle, Plus, Trash2 } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { toast } from 'sonner';
 import SkuInput from '@/components/quote/SkuInput';
@@ -89,7 +89,8 @@ export default function AfsConfiguratorPanel({
       setLoading(true);
       try {
         // Update mode pre-fills from the existing add-on's archived material
-        // line copy when available, falling back to the parent material lines.
+        // line copy (tagged source 'AFS Archive') when available, falling back
+        // to the parent material lines.
         if (mode === 'update' && existingAfsAddOn?.id) {
           try {
             const archived = await base44.entities.MaterialLineItem.filter({ quote_id: existingAfsAddOn.id });
@@ -99,7 +100,16 @@ export default function AfsConfiguratorPanel({
             }
           } catch (e) { /* fall through to parent lines */ }
         }
-        if (!cancelled) setRows(cloneRows(sourceMaterialItems));
+        // Create mode: pre-fill from the parent's material lines, dropping
+        // incomplete / zero-value noise (e.g. customer-supplied $0 rows) so the
+        // configurator starts clean. Reps can add fresh rows for anything not
+        // on the original quote.
+        const filtered = (sourceMaterialItems || []).filter((it) => {
+          const name = String(it.material || '').trim();
+          const originalVal = num(it.retail) > 0 ? num(it.retail) : num(it.total_allowance);
+          return name && originalVal > 0;
+        });
+        if (!cancelled) setRows(cloneRows(filtered));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -125,6 +135,22 @@ export default function AfsConfiguratorPanel({
     });
   };
 
+  const addRow = () => {
+    setRows(prev => [...prev, recompute({
+      _key: `afs-new-${Date.now()}`,
+      material: '', sku: '', description: '',
+      quantity: 1, qty_unit: 'Each',
+      material_allowance: 0, unit_price: 0, retail: 0,
+      total_allowance: 0, price_per_unit_sold: 0, store: '',
+    })]);
+  };
+
+  const deleteRow = (idx) => {
+    setRows(prev => prev.filter((_, i) => i !== idx));
+  };
+
+  const [pendingClear, setPendingClear] = useState(null);
+
   const totals = useMemo(() => {
     const rate = num(parentQuote?.tax_rate) || 13;
     const subtotal = rows.reduce((sum, r) => sum + rowDiff(r), 0);
@@ -138,10 +164,7 @@ export default function AfsConfiguratorPanel({
     [sourceMaterialItems]
   );
 
-  const handleCreate = async () => {
-    if (!parentQuote || !quoteId || quoteId === 'new') return;
-    if (savingRef.current) return;
-
+  const buildPayload = () => {
     // Pre-flight: every row with an AFS sold price needs valid qty + material name + positive price
     const errors = [];
     rows.forEach((r, i) => {
@@ -153,10 +176,6 @@ export default function AfsConfiguratorPanel({
       if (!Number.isFinite(afs) || afs <= 0) missing.push('AFS sold unit price');
       if (missing.length) errors.push(`${r.material || `Row ${i + 1}`}: ${missing.join(', ')}`);
     });
-    if (errors.length) {
-      toast.error('Cannot create AFS add-on — missing fields', { description: errors.join(' · '), duration: 8000 });
-      return;
-    }
 
     const afsItems = rows
       .filter(r => num(r.price_per_unit_sold) > 0 && Math.abs(rowDiff(r)) > 0)
@@ -166,11 +185,21 @@ export default function AfsConfiguratorPanel({
         price_per_unit_sold: num(r.price_per_unit_sold),
       }));
 
-    if (afsItems.length === 0 && (mode === 'create' || !existingAfsAddOn)) {
-      toast.info('No AFS adjustments to capture — set an AFS sold unit price different from the original.');
-      return;
-    }
+    // Archived material-line copy (all rows) — tagged 'AFS Archive' on the
+    // add-on so the Quote Builder hides them from its Materials tab while the
+    // configurator can still round-trip prior AFS prices on reopen.
+    const materialLines = rows.map(r => ({
+      material: r.material, sku: r.sku, description: r.description,
+      quantity: num(r.quantity), qty_unit: r.qty_unit,
+      material_allowance: num(r.material_allowance), unit_price: num(r.unit_price),
+      retail: num(r.retail), price_per_unit_sold: num(r.price_per_unit_sold),
+      total_allowance: num(r.total_allowance), store: r.store || '',
+    }));
 
+    return { errors, afsItems, materialLines };
+  };
+
+  const runSave = async (afsItems, materialLines) => {
     savingRef.current = true;
     setSaving(true);
     try {
@@ -180,6 +209,7 @@ export default function AfsConfiguratorPanel({
         mode,
         addonId: mode === 'update' ? existingAfsAddOn?.id : undefined,
         afsItems,
+        materialLines,
         parentQuote: {
           customer_id: parentQuote.customer_id, customer_name: parentQuote.customer_name,
           customer_email: parentQuote.customer_email, customer_phone: parentQuote.customer_phone,
@@ -212,12 +242,74 @@ export default function AfsConfiguratorPanel({
     }
   };
 
+  const handleCreate = async () => {
+    if (!parentQuote || !quoteId || quoteId === 'new') return;
+    if (savingRef.current) return;
+
+    const { errors, afsItems, materialLines } = buildPayload();
+    if (errors.length) {
+      toast.error('Cannot create AFS add-on — missing fields', { description: errors.join(' · '), duration: 8000 });
+      return;
+    }
+
+    if (afsItems.length === 0 && (mode === 'create' || !existingAfsAddOn)) {
+      toast.info('No AFS adjustments to capture — set an AFS sold unit price different from the original.');
+      return;
+    }
+
+    // Clearing every adjustment on an existing add-on wipes it — confirm first.
+    if (afsItems.length === 0 && existingAfsAddOn) {
+      setPendingClear({ afsItems, materialLines });
+      return;
+    }
+
+    await runSave(afsItems, materialLines);
+  };
+
+  const confirmClear = async () => {
+    const p = pendingClear;
+    setPendingClear(null);
+    if (!p) return;
+    await runSave(p.afsItems, p.materialLines);
+  };
+
   if (!open) return null;
 
   const hasAfsDiffs = rows.some(r => num(r.price_per_unit_sold) > 0 && Math.abs(rowDiff(r)) > 0);
   const actionLabel = saving
     ? (mode === 'update' ? 'Updating AFS Add-on...' : 'Creating AFS Add-on...')
     : (mode === 'update' ? 'Update AFS Add-on' : 'Create AFS Add-on');
+
+  // Human-readable preview of the contract notes that will be written, mirroring
+  // the backend's notesLines so the rep sees the exact output before saving.
+  const notesPreview = rows
+    .filter((r) => num(r.price_per_unit_sold) > 0 && Math.abs(rowDiff(r)) > 0)
+    .map((r) => {
+      const originalVal = num(r.retail) > 0 ? num(r.retail) : num(r.total_allowance);
+      const afsTotal = num(r.price_per_unit_sold) * (num(r.quantity) || 1);
+      const diff = afsTotal - originalVal;
+      const sign = diff >= 0 ? '+' : '-';
+      return `${r.material || '—'} (${r.sku || 'N/A'}): Original $${originalVal.toFixed(2)} → AFS $${afsTotal.toFixed(2)} · Net ${sign}$${Math.abs(diff).toFixed(2)}`;
+    });
+
+  const clearConfirmCard = pendingClear && (
+    <div className="fixed inset-0 z-[70] flex items-center justify-center" style={{ background: 'rgba(15,23,42,0.5)' }}>
+      <div className="mx-4 w-full max-w-sm rounded-lg border shadow-xl p-5" style={{ background: C.white, borderColor: C.border }}>
+        <div className="text-sm font-semibold" style={{ color: C.textPrimary }}>Clear all AFS adjustments?</div>
+        <div className="text-xs mt-1.5" style={{ color: C.textSecondary }}>
+          Every AFS sold price has been removed. Saving will clear the existing add-on contract and remove all recorded adjustments.
+        </div>
+        <div className="flex gap-2 mt-4">
+          <Button variant="outline" onClick={() => setPendingClear(null)} className="flex-1 h-9 text-xs font-semibold" style={{ borderRadius: 6 }}>
+            Cancel
+          </Button>
+          <Button onClick={confirmClear} className="flex-1 h-9 text-xs font-semibold gap-1.5" style={{ background: '#dc2626', color: '#fff', borderRadius: 6 }}>
+            <Trash2 className="w-3.5 h-3.5" /> Clear add-on
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
 
   // ---- Mobile: full-viewport modal with stacked edit cards ----
   if (isMobile) {
@@ -252,10 +344,29 @@ export default function AfsConfiguratorPanel({
           {loading ? (
             <div className="flex items-center justify-center py-10"><Loader2 className="w-6 h-6 animate-spin" style={{ color: C.textSecondary }} /></div>
           ) : rows.length === 0 ? (
-            <div className="text-sm py-10 text-center" style={{ color: C.textSecondary }}>No material lines on this quote.</div>
+            <div className="text-sm py-10 text-center" style={{ color: C.textSecondary }}>No material lines on this quote — add one below.</div>
           ) : rows.map((r, idx) => (
-            <AfsLineRow key={r._key} row={r} index={idx} onUpdate={setRow} isMobile />
+            <AfsLineRow key={r._key} row={r} index={idx} onUpdate={setRow} onDelete={deleteRow} isMobile />
           ))}
+          {!loading && (
+            <button
+              onClick={addRow}
+              className="w-full flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold rounded-md border-2 border-dashed transition-colors"
+              style={{ borderColor: C.border, color: C.emerald }}
+            >
+              <Plus className="w-3.5 h-3.5" /> Add AFS line
+            </button>
+          )}
+          {!loading && notesPreview.length > 0 && (
+            <div className="mt-2 rounded-md border px-3 py-2.5" style={{ background: C.subtle, borderColor: C.border }}>
+              <div className="text-[10px] uppercase tracking-wide font-semibold mb-1.5" style={{ color: C.textSecondary }}>Contract notes preview</div>
+              <div className="space-y-1">
+                {notesPreview.map((line, i) => (
+                  <div key={i} className="text-[11px] leading-snug" style={{ color: C.textPrimary }}>{line}</div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* sticky action bar */}
@@ -268,7 +379,7 @@ export default function AfsConfiguratorPanel({
               style={{ background: C.emerald, color: C.white, borderRadius: 6 }}
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <GitBranch className="w-4 h-4" />}
-              {saving ? actionLabel : 'Create AFS'}
+              {actionLabel}
             </Button>
             {onRequestMaterialAddon && (
               <Button
@@ -281,6 +392,7 @@ export default function AfsConfiguratorPanel({
             )}
           </div>
         </div>
+        {clearConfirmCard}
       </div>
     );
   }
@@ -330,12 +442,38 @@ export default function AfsConfiguratorPanel({
           {loading ? (
             <div className="flex items-center justify-center py-16"><Loader2 className="w-6 h-6 animate-spin" style={{ color: C.textSecondary }} /></div>
           ) : rows.length === 0 ? (
-            <div className="text-sm py-16 text-center" style={{ color: C.textSecondary }}>No material lines on this quote.</div>
+            <div className="px-5 py-10">
+              <div className="text-sm py-6 text-center" style={{ color: C.textSecondary }}>No material lines on this quote — add one below.</div>
+              <button
+                onClick={addRow}
+                className="w-full flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold rounded-md border-2 border-dashed transition-colors"
+                style={{ borderColor: C.border, color: C.emerald }}
+              >
+                <Plus className="w-3.5 h-3.5" /> Add AFS line
+              </button>
+            </div>
           ) : (
             <div className="px-5 py-3 space-y-2.5">
               {rows.map((r, idx) => (
-                <AfsLineRow key={r._key} row={r} index={idx} onUpdate={setRow} />
+                <AfsLineRow key={r._key} row={r} index={idx} onUpdate={setRow} onDelete={deleteRow} />
               ))}
+              <button
+                onClick={addRow}
+                className="w-full flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold rounded-md border-2 border-dashed transition-colors hover:bg-slate-50"
+                style={{ borderColor: C.border, color: C.emerald }}
+              >
+                <Plus className="w-3.5 h-3.5" /> Add AFS line
+              </button>
+            </div>
+          )}
+          {!loading && notesPreview.length > 0 && (
+            <div className="mx-5 mb-3 rounded-md border px-3 py-2.5" style={{ background: C.subtle, borderColor: C.border }}>
+              <div className="text-[10px] uppercase tracking-wide font-semibold mb-1.5" style={{ color: C.textSecondary }}>Contract notes preview</div>
+              <div className="space-y-1">
+                {notesPreview.map((line, i) => (
+                  <div key={i} className="text-[11px] leading-snug" style={{ color: C.textPrimary }}>{line}</div>
+                ))}
+              </div>
             </div>
           )}
         </div>
@@ -364,7 +502,7 @@ export default function AfsConfiguratorPanel({
               style={{ background: C.emerald, color: C.white, borderRadius: 6 }}
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <GitBranch className="w-4 h-4" />}
-              Create AFS
+              {actionLabel}
             </Button>
             {onRequestMaterialAddon && (
               <Button
@@ -377,6 +515,7 @@ export default function AfsConfiguratorPanel({
             )}
           </div>
         </div>
+        {clearConfirmCard}
       </div>
     </div>
   );

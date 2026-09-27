@@ -40,10 +40,11 @@
       "enum": [
         "Stock",
         "Online",
-        "N/A"
+        "N/A",
+        "AFS Archive"
       ],
       "default": "N/A",
-      "description": "Where the material will be sourced from"
+      "description": "Where the material will be sourced from. 'AFS Archive' marks read-only snapshots stored on an AFS add-on quote so the configurator can round-trip prior prices; the Quote Builder hides these from its Materials tab."
     },
     "online_order_status": {
       "type": "string",
