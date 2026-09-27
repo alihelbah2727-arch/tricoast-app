@@ -307,6 +307,16 @@ Deno.serve(async (req) => {
         extracted.renovation_type = nullIfEmpty(extracted.renovation_type);
         extracted.service_name = nullIfEmpty(extracted.service_name);
 
+        // Normalize contact + booking fields so the narrow dedupe matches the
+        // HD API path, which stores email lowercased and booking_id trimmed.
+        // Without this, a customer reply whose email comes back from the LLM
+        // with different casing slips past the email-only safety net and spawns
+        // a sparse duplicate lead.
+        if (extracted.email) extracted.email = String(extracted.email).trim().toLowerCase();
+        if (extracted.booking_id) extracted.booking_id = String(extracted.booking_id).trim();
+        if (extracted.store_number) extracted.store_number = String(extracted.store_number).trim();
+        if (extracted.phone) extracted.phone = String(extracted.phone).trim();
+
         if (!extracted?.is_lead) {
           console.log(`Email "${subject}" does not appear to be a lead, skipping`);
           results.push({ messageId, skipped: true, reason: 'not_a_lead' });
