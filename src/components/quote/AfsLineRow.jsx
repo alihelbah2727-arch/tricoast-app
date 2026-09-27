@@ -126,6 +126,19 @@ export default function AfsLineRow({ row, index, onUpdate, isMobile = false }) {
         </div>
 
         <div>
+          <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
+            Material Title
+          </label>
+          <Input
+            value={row.material}
+            onChange={(e) => set('material', e.target.value)}
+            placeholder="Material title"
+            className="h-9 text-sm font-medium"
+            style={{ borderColor: C.inputBorder }}
+          />
+        </div>
+
+        <div>
           <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.emerald }}>
             AFS Sold Unit Price
           </label>

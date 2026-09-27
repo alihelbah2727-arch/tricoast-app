@@ -54,7 +54,7 @@ export default function MaterialSearch({ value, materials, onChange, disabled, t
         <Search className="w-3 h-3 text-muted-foreground shrink-0" />
       </div>
       {open && (
-        <div className="fixed z-50 bg-popover border border-border rounded-md shadow-lg min-w-[300px] max-w-[480px]"
+        <div className="fixed z-[100] bg-popover border border-border rounded-md shadow-lg min-w-[300px] max-w-[480px]"
           style={{
             top: containerRef.current?.getBoundingClientRect().bottom + 4,
             left: containerRef.current?.getBoundingClientRect().left,

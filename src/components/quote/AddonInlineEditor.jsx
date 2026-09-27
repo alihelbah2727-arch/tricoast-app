@@ -291,7 +291,7 @@ export default function AddonInlineEditor({ open, parentQuote, onClose, onSaved 
                 <div key={s._key} className="grid grid-cols-[110px_1fr_56px_90px_28px] gap-1.5 items-center">
                   <Select value={s.category} onValueChange={v => updateService(idx, 'category', v)}>
                     <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
-                    <SelectContent>{SERVICE_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                    <SelectContent className="z-[100]">{SERVICE_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
                   </Select>
                   <Input className="h-8 text-xs" value={s.line_item_name} onChange={e => updateService(idx, 'line_item_name', e.target.value)} placeholder="Line item name" />
                   <Input type="number" min="1" className="h-8 text-xs text-center" value={s.quantity} onChange={e => updateService(idx, 'quantity', e.target.value)} />
@@ -333,7 +333,7 @@ export default function AddonInlineEditor({ open, parentQuote, onClose, onSaved 
                       <label className="text-[10px] text-muted-foreground block mb-0.5">Unit</label>
                       <Select value={m.qty_unit || 'Each'} onValueChange={v => updateMaterial(idx, 'qty_unit', v)}>
                         <SelectTrigger className="h-8 text-xs px-1"><SelectValue /></SelectTrigger>
-                        <SelectContent>
+                        <SelectContent className="z-[100]">
                           <SelectItem value="Each">Each</SelectItem>
                           <SelectItem value="SQFT">SQFT</SelectItem>
                           <SelectItem value="FT">FT</SelectItem>
