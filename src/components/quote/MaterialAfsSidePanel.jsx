@@ -1,0 +1,232 @@
+import React, { useState, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { Button } from '@/components/ui/button';
+import { X, Plus, GitBranch, ArrowRight, MinusCircle, FileText, Pencil, ChevronDown, ChevronRight } from 'lucide-react';
+import AfsConfiguratorPanel from '@/components/quote/AfsConfiguratorPanel';
+import MaterialAddonCreditDialog from '@/components/quote/MaterialAddonCreditDialog';
+import AddonInlineEditor from '@/components/quote/AddonInlineEditor';
+
+const C = {
+  slate: '#0f172a',
+  white: '#ffffff',
+  subtle: '#f8fafc',
+  border: '#e2e8f0',
+  emerald: '#10b981',
+  amber: '#f59e0b',
+  amberBadgeBg: '#fef3c7',
+  amberBadgeText: '#92400e',
+  textPrimary: '#0f172a',
+  textSecondary: '#64748b',
+};
+
+/**
+ * Consolidated Material AFS side panel — the quick-action workspace for both
+ * AFS adjustments and customer Add-Ons. Replaces the two AFS buttons + the
+ * standalone AFS Configurator drawer entry point in the Materials section.
+ *
+ * Layout:
+ *   1. AFS Summary       — current AFS add-on total + Configure AFS (opens the
+ *                          existing AfsConfiguratorPanel, fully reused)
+ *   2. Add-Ons          — list existing add-ons (View/Edit) + inline "+ Create
+ *                          Add-On" full editor + "Credit / Add-on from Parent"
+ *   3. AFS / Material    — folded into the AFS Summary section's Configure action
+ */
+export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuote, sourceMaterialItems }) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [afsConfigOpen, setAfsConfigOpen] = useState(false);
+  const [showAddonEditor, setShowAddonEditor] = useState(false);
+  const [showCreditDialog, setShowCreditDialog] = useState(false);
+  const [addonsExpanded, setAddonsExpanded] = useState(true);
+
+  // All child quotes of this parent — AFS add-ons (renovation_type === 'AFS Add-on')
+  // are distinct from customer Add-Ons (everything else with a parent_quote_id).
+  const { data: childAddOns = [] } = useQuery({
+    queryKey: ['childAddOnQuotes', quoteId],
+    queryFn: () => base44.entities.Quote.filter({ parent_quote_id: quoteId }),
+    enabled: !!quoteId && quoteId !== 'new' && open,
+  });
+
+  const afsAddOns = useMemo(
+    () => (childAddOns || []).filter(a => a.renovation_type === 'AFS Add-on'),
+    [childAddOns]
+  );
+  const existingAfsAddOn = afsAddOns.length
+    ? afsAddOns.reduce((latest, a) => (new Date(a.created_date) > new Date(latest.created_date) ? a : latest))
+    : null;
+  const customerAddOns = useMemo(
+    () => (childAddOns || [])
+      .filter(a => a.renovation_type !== 'AFS Add-on')
+      .sort((a, b) => new Date(b.created_date) - new Date(a.created_date)),
+    [childAddOns]
+  );
+
+  const afsTotal = afsAddOns.reduce((sum, a) => sum + (a.total || 0), 0);
+  const addOnsTotal = customerAddOns.reduce((sum, a) => sum + (a.total || 0), 0);
+
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ['childAddOnQuotes', quoteId] });
+    queryClient.invalidateQueries({ queryKey: ['quotes'] });
+  };
+
+  if (!open) return null;
+
+  return (
+    <div className="fixed inset-0 z-[60] flex justify-end" style={{ background: 'rgba(15,23,42,0.45)' }} onClick={onClose}>
+      <div
+        className="h-full flex flex-col shadow-2xl"
+        style={{ width: '640px', maxWidth: '94vw', background: C.white, borderLeft: `1px solid ${C.border}` }}
+        onClick={e => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: C.border, background: C.slate }}>
+          <div>
+            <div className="text-[11px] uppercase tracking-[0.05em] font-semibold" style={{ color: '#94a3b8' }}>Material AFS</div>
+            <div className="text-base font-semibold" style={{ color: C.white, fontFamily: 'Plus Jakarta Sans, Inter, sans-serif' }}>
+              {parentQuote?.customer_name || '—'} · <span className="font-mono">{parentQuote?.quote_number || ''}</span>
+            </div>
+          </div>
+          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-md" style={{ color: '#cbd5e1' }}>
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto">
+          {/* 1. AFS Summary */}
+          <section className="px-5 py-4 border-b" style={{ borderColor: C.border, background: C.subtle }}>
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-xs uppercase tracking-wide font-semibold" style={{ color: C.textSecondary }}>AFS Summary</h3>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setAfsConfigOpen(true)}
+                className="gap-1.5 h-8"
+              >
+                <GitBranch className="w-3.5 h-3.5" />
+                {existingAfsAddOn ? 'Update AFS' : 'Configure AFS'}
+              </Button>
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="flex-1">
+                <div className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>Current AFS</div>
+                <div className="text-xl font-semibold" style={{ color: afsTotal < 0 ? C.amberBadgeText : C.textPrimary, fontFamily: 'Plus Jakarta Sans, Inter, sans-serif' }}>
+                  ${Math.abs(afsTotal).toFixed(2)}{afsTotal < 0 ? ' (credit)' : ''}
+                </div>
+              </div>
+              {existingAfsAddOn && (
+                <div className="text-right">
+                  <div className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>AFS Add-on</div>
+                  <button className="text-xs font-mono text-primary hover:underline" onClick={() => navigate(`/quote/${existingAfsAddOn.id}`)}>
+                    {existingAfsAddOn.quote_number}
+                  </button>
+                </div>
+              )}
+            </div>
+            {!existingAfsAddOn && (
+              <p className="text-xs mt-2" style={{ color: C.textSecondary }}>
+                No AFS adjustments yet. Click <strong>Configure AFS</strong> to capture price-after-signing adjustments against the original material lines.
+              </p>
+            )}
+          </section>
+
+          {/* 2. Add-Ons */}
+          <section className="px-5 py-4 border-b" style={{ borderColor: C.border }}>
+            <div className="flex items-center justify-between mb-3">
+              <button className="flex items-center gap-1.5" onClick={() => setAddonsExpanded(v => !v)}>
+                {addonsExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+                <h3 className="text-xs uppercase tracking-wide font-semibold" style={{ color: C.textSecondary }}>Add-Ons</h3>
+                <span className="text-xs text-muted-foreground">({customerAddOns.length})</span>
+              </button>
+              <div className="flex items-center gap-2">
+                <Button variant="ghost" size="sm" className="h-8 text-xs gap-1 text-amber-700 hover:bg-amber-50" onClick={() => setShowCreditDialog(true)}>
+                  <MinusCircle className="w-3.5 h-3.5" /> Credit from Parent
+                </Button>
+                <Button size="sm" className="h-8 gap-1.5" style={{ background: C.emerald, color: C.white }} onClick={() => setShowAddonEditor(v => !v)}>
+                  <Plus className="w-3.5 h-3.5" /> Create Add-On
+                </Button>
+              </div>
+            </div>
+
+            {addOnsTotal > 0 && (
+              <div className="mb-3 text-xs" style={{ color: C.textSecondary }}>
+                Add-ons subtotal: <strong style={{ color: C.textPrimary }}>${addOnsTotal.toFixed(2)}</strong>
+              </div>
+            )}
+
+            {showAddonEditor && (
+              <div className="mb-3">
+                <AddonInlineEditor
+                  open={showAddonEditor}
+                  parentQuote={parentQuote}
+                  onClose={() => setShowAddonEditor(false)}
+                  onSaved={() => { setShowAddonEditor(false); refresh(); }}
+                />
+              </div>
+            )}
+
+            {addonsExpanded && (
+              <div className="space-y-1.5">
+                {customerAddOns.length === 0 ? (
+                  <p className="text-xs py-3 text-center" style={{ color: C.textSecondary }}>No add-ons yet. Click <strong>Create Add-On</strong> to add a customer charge.</p>
+                ) : customerAddOns.map((a, i) => (
+                  <div key={a.id} className="flex items-center gap-3 p-2.5 rounded-md border" style={{ borderColor: C.border, background: C.white }}>
+                    <div className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold" style={{ background: C.amberBadgeBg, color: C.amberBadgeText }}>{i + 1}</div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-medium truncate" style={{ color: C.textPrimary }}>{a.quote_label || a.quote_number}</div>
+                      <div className="text-xs" style={{ color: C.textSecondary }}>
+                        <span className="font-mono">{a.quote_number}</span> · {a.status}
+                      </div>
+                    </div>
+                    <div className="text-sm font-semibold" style={{ color: C.textPrimary }}>${(a.total || 0).toFixed(2)}</div>
+                    <div className="flex items-center gap-1">
+                      <Button variant="ghost" size="sm" className="h-8 px-2 gap-1 text-xs" onClick={() => navigate(`/quote/${a.id}`)} title="View">
+                        <FileText className="w-3.5 h-3.5" /> View
+                      </Button>
+                      <Button variant="ghost" size="sm" className="h-8 px-2 gap-1 text-xs" onClick={() => navigate(`/quote/${a.id}`)} title="Edit">
+                        <Pencil className="w-3.5 h-3.5" /> Edit
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* 3. AFS / Material details — entry via Configure AFS above */}
+          <section className="px-5 py-4">
+            <h3 className="text-xs uppercase tracking-wide font-semibold mb-2" style={{ color: C.textSecondary }}>AFS / Material Details</h3>
+            <p className="text-xs" style={{ color: C.textSecondary }}>
+              AFS (price-after-signing) adjustments are managed in the AFS Configurator, which mirrors the original material lines and computes per-line deltas. Use <strong>Configure AFS</strong> above to open it.
+            </p>
+            <div className="mt-2 flex items-center gap-2 text-xs" style={{ color: C.textSecondary }}>
+              <ArrowRight className="w-3.5 h-3.5" />
+              <span>Customer Add-Ons are separate from AFS adjustments — they are new charges, not price corrections.</span>
+            </div>
+          </section>
+        </div>
+
+        {/* Existing AFS Configurator — reused as-is, opened from this panel */}
+        <AfsConfiguratorPanel
+          open={afsConfigOpen}
+          onClose={() => setAfsConfigOpen(false)}
+          quoteId={quoteId}
+          parentQuote={parentQuote}
+          mode={existingAfsAddOn ? 'update' : 'create'}
+          existingAfsAddOn={existingAfsAddOn}
+          sourceMaterialItems={sourceMaterialItems}
+          onSaved={refresh}
+        />
+
+        {/* Existing credit / add-on-from-parent flow — preserved */}
+        <MaterialAddonCreditDialog
+          open={showCreditDialog}
+          onOpenChange={setShowCreditDialog}
+          parentQuote={parentQuote}
+          onSaved={refresh}
+        />
+      </div>
+    </div>
+  );
+}

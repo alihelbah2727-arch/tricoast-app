@@ -12,106 +12,15 @@ import { Plus, Trash2, AlertCircle, Search, ChevronDown, Check } from 'lucide-re
 import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
 import { generateQuoteNumber } from '@/lib/quoteUtils';
 import SkuInput from '@/components/quote/SkuInput';
-import AfsConfiguratorPanel from '@/components/quote/AfsConfiguratorPanel';
-import MaterialAddonCreditDialog from '@/components/quote/MaterialAddonCreditDialog';
+import MaterialAfsSidePanel from '@/components/quote/MaterialAfsSidePanel';
+import MaterialSearch from '@/components/quote/MaterialSearch';
 
 const isMaterialComplete = (item) =>
   item.material && item.material.trim() !== '' &&
   item.sku && item.sku.trim() !== '' &&
   item.unit_price > 0;
 
-function MaterialSearch({ value, materials, onChange, disabled, triggerClassName = 'h-7' }) {
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState('');
-  const [focusedIndex, setFocusedIndex] = useState(-1);
-  const containerRef = useRef(null);
-  const listRef = useRef(null);
-
-  const filtered = materials.filter(m => {
-    if (!search) return true;
-    const s = search.toLowerCase();
-    return m.name.toLowerCase().includes(s)
-      || (m.sku || '').toLowerCase().includes(s)
-      || (m.description || '').toLowerCase().includes(s);
-  });
-
-  useEffect(() => {
-    const handler = (e) => {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
-        setOpen(false); setSearch(''); setFocusedIndex(-1);
-      }
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
-
-  useEffect(() => { setFocusedIndex(-1); }, [search, open]);
-
-  useEffect(() => {
-    if (focusedIndex >= 0 && listRef.current) {
-      const el = listRef.current.children[focusedIndex];
-      if (el) el.scrollIntoView({ block: 'nearest' });
-    }
-  }, [focusedIndex]);
-
-  const selectItem = (m) => { onChange(m.name); setOpen(false); setSearch(''); setFocusedIndex(-1); };
-
-  return (
-    <div ref={containerRef} className="relative flex-1">
-      <div
-        className={`${triggerClassName} flex items-center justify-between px-2 rounded-md border border-input bg-transparent text-xs gap-1.5 ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:bg-accent/10 transition-colors'}`}
-        onClick={() => { if (!disabled) { setOpen(o => !o); setSearch(''); } }}
-      >
-        <span className={`truncate flex-1 ${value ? 'text-foreground' : 'text-muted-foreground'}`}>
-          {value || 'Select material'}
-        </span>
-        <Search className="w-3 h-3 text-muted-foreground shrink-0" />
-      </div>
-      {open && (
-        <div className="fixed z-50 bg-popover border border-border rounded-md shadow-lg min-w-[300px] max-w-[480px]"
-          style={{
-            top: containerRef.current?.getBoundingClientRect().bottom + 4,
-            left: containerRef.current?.getBoundingClientRect().left,
-          }}>
-          <div className="p-2 border-b">
-            <Input
-              autoFocus
-              placeholder="Search by name, SKU..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              onKeyDown={e => {
-                if (e.key === 'ArrowDown') { e.preventDefault(); setFocusedIndex(prev => Math.min(prev + 1, filtered.length - 1)); }
-                else if (e.key === 'ArrowUp') { e.preventDefault(); setFocusedIndex(prev => Math.max(prev - 1, 0)); }
-                else if (e.key === 'Enter' && focusedIndex >= 0) { e.preventDefault(); if (filtered[focusedIndex]) selectItem(filtered[focusedIndex]); }
-                else if (e.key === 'Escape') { setOpen(false); setSearch(''); }
-              }}
-              className="h-8 text-sm"
-              onClick={e => e.stopPropagation()}
-            />
-          </div>
-          <div ref={listRef} className="max-h-52 overflow-y-auto" role="listbox">
-            {filtered.length === 0 ? (
-              <div className="px-3 py-2 text-sm text-muted-foreground">No materials found</div>
-            ) : (
-              filtered.map((m, index) => (
-                <div
-                  key={m.id}
-                  role="option"
-                  className={`px-3 py-2 text-sm cursor-pointer transition-colors ${value === m.name ? 'bg-accent/50 font-medium' : ''} ${index === focusedIndex ? 'bg-accent text-accent-foreground' : 'hover:bg-accent hover:text-accent-foreground'}`}
-                  onMouseEnter={() => setFocusedIndex(index)}
-                  onMouseDown={e => { e.preventDefault(); selectItem(m); }}
-                >
-                  <div className="font-medium">{m.name}</div>
-                  {m.sku && <div className="text-xs text-muted-foreground">SKU: {m.sku}</div>}
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
+// MaterialSearch is now imported from '@/components/quote/MaterialSearch' (extracted for reuse by the AFS side panel).
 
 export default function MaterialLines({ materialItems, setMaterialItems, hidePrices, quoteId, readOnly = false, parentQuote = null }) {
   const queryClient = useQueryClient();
@@ -119,8 +28,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [newMaterialName, setNewMaterialName] = useState('');
   const [addingFor, setAddingFor] = useState(null);
-  const [afsPanel, setAfsPanel] = useState(null); // { mode: 'create' | 'update' }
-  const [showAddonCredit, setShowAddonCredit] = useState(false);
+  const [showAfsPanel, setShowAfsPanel] = useState(false);
   const [expandedRows, setExpandedRows] = useState(new Set());
   const [etaChangeDialog, setEtaChangeDialog] = useState(null); // { idx, oldEta, newEta, materialName }
   const [confirmDelete, setConfirmDelete] = useState(null); // idx to delete
@@ -140,19 +48,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
     queryFn: () => base44.entities.StoreCatalog.list('store_name', 500),
   });
 
-  // Detect an AFS add-on already linked to this parent quote so the user can
-  // come back and update it in place (rather than recreating / going stale).
-  const { data: childAddOns = [] } = useQuery({
-    queryKey: ['childAddOnQuotes', quoteId],
-    queryFn: () => base44.entities.Quote.filter({ parent_quote_id: quoteId }),
-    enabled: !!quoteId && quoteId !== 'new',
-  });
-  // When multiple AFS add-ons exist, "Update" targets the most recently created
-  // one so the rep iterates on the active add-on rather than the oldest.
-  const afsAddOns = childAddOns.filter(a => a.renovation_type === 'AFS Add-on');
-  const existingAfsAddOn = afsAddOns.length
-    ? afsAddOns.reduce((latest, a) => (new Date(a.created_date) > new Date(latest.created_date) ? a : latest))
-    : null;
+  // AFS add-on + child add-on discovery now lives in the consolidated MaterialAfsSidePanel.
 
   // Tile Install quotes show ONLY the Tile Install master-pricing catalog
   // rows; that catalog is hidden for every other renovation type.
@@ -514,26 +410,14 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
             </Button>
           )}
           {parentQuote && quoteId && quoteId !== 'new' && isSold && (
-            <div className="flex items-center gap-2 flex-wrap">
-              {existingAfsAddOn && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setAfsPanel({ mode: 'update' })}
-                  className="gap-2 border-amber-400 text-amber-700 hover:bg-amber-50"
-                >
-                  Update AFS Add-on
-                </Button>
-              )}
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setAfsPanel({ mode: 'create' })}
-                className="gap-2 border-emerald-400 text-emerald-700 hover:bg-emerald-50"
-              >
-                Material Add-On/Credit AFS
-              </Button>
-            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowAfsPanel(true)}
+              className="gap-2 border-amber-400 text-amber-700 hover:bg-amber-50"
+            >
+              Material AFS
+            </Button>
           )}
         </div>
       )}
@@ -573,30 +457,12 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
         />
       )}
 
-      <AfsConfiguratorPanel
-        open={!!afsPanel}
-        onClose={() => setAfsPanel(null)}
+      <MaterialAfsSidePanel
+        open={showAfsPanel}
+        onClose={() => setShowAfsPanel(false)}
         quoteId={quoteId}
         parentQuote={parentQuote}
-        mode={afsPanel?.mode || 'create'}
-        existingAfsAddOn={existingAfsAddOn}
         sourceMaterialItems={materialItems}
-        onRequestMaterialAddon={() => { setAfsPanel(null); setShowAddonCredit(true); }}
-        onSaved={() => {
-          // Refresh the child add-on list so the new/updated add-on is reflected.
-          queryClient.invalidateQueries({ queryKey: ['childAddOnQuotes', quoteId] });
-          queryClient.invalidateQueries({ queryKey: ['quotes'] });
-        }}
-      />
-
-      <MaterialAddonCreditDialog
-        open={showAddonCredit}
-        onOpenChange={setShowAddonCredit}
-        parentQuote={parentQuote}
-        onSaved={() => {
-          queryClient.invalidateQueries({ queryKey: ['childAddOnQuotes', quoteId] });
-          queryClient.invalidateQueries({ queryKey: ['quotes'] });
-        }}
       />
     </div>
   );
