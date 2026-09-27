@@ -408,11 +408,15 @@ export default function Dashboard() {
   }, [isAdmin, isSalesRep, allLeadsForConversion, repLeads, activeLeads]);
 
   // Map lead_id → lead created date so the Job Search timeline can show a
-  // "Lead Created" milestone at the top (predates the quote).
+  // "Lead Created" milestone at the top (predates the quote). Index by both
+  // the Lead entity id and its booking_id, since quotes store either value in
+  // their lead_id field depending on intake path.
   const leadCreatedDateByQuote = useMemo(() => {
     const map = {};
     for (const l of leadsForCycle) {
-      if (l.id) map[l.id] = l.date_lead_captured || l.created_date || null;
+      const val = l.date_lead_captured || l.created_date || null;
+      if (l.id) map[l.id] = val;
+      if (l.booking_id) map[l.booking_id] = val;
     }
     return map;
   }, [leadsForCycle]);
