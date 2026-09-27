@@ -31,6 +31,7 @@ import AICallHistory from '@/components/leads/AICallHistory';
 import AICallHistorySummary from '@/components/leads/AICallHistorySummary';
 import LeadPrintReport from '@/components/leads/LeadPrintReport';
 import LeadEmailThread from '@/components/leads/LeadEmailThread';
+import { LEAD_TYPES, renovationTypesForLeadType } from '@/lib/leadTypeMap';
 
 const STATUS_COLORS = {
   New: 'bg-blue-50 text-blue-700',
@@ -103,6 +104,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
       district: lead.district || '',
       store_number: lead.store_number || '',
       store_name: lead.store_name || '',
+      lead_type: lead.lead_type || '',
       renovation_type: lead.renovation_type || '',
       project_type: lead.project_type || '',
       source: lead.source || '',
@@ -927,11 +929,33 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                   <Input value={editForm.store_name} onChange={e => setEditForm(p => ({ ...p, store_name: e.target.value }))} />
                 </div>
                 <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Lead Type</Label>
+                  <Select
+                    value={editForm.lead_type || ''}
+                    onValueChange={v => {
+                      const renoOptions = renovationTypesForLeadType(v);
+                      const currentReno = editForm.renovation_type;
+                      setEditForm(p => ({
+                        ...p,
+                        lead_type: v,
+                        renovation_type: renoOptions.includes(currentReno) ? currentReno : '',
+                      }));
+                    }}
+                  >
+                    <SelectTrigger className="w-full"><SelectValue placeholder="Select lead type..." /></SelectTrigger>
+                    <SelectContent>
+                      {LEAD_TYPES.map(t => (
+                        <SelectItem key={t} value={t}>{t}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
                   <Label className="text-xs text-muted-foreground mb-1.5 block">Renovation Type</Label>
                   <Select value={editForm.renovation_type || ''} onValueChange={v => setEditForm(p => ({ ...p, renovation_type: v }))}>
                     <SelectTrigger className="w-full"><SelectValue placeholder="Select..." /></SelectTrigger>
                     <SelectContent>
-                      {['3PC Bathroom','4 Piece Bathroom','Powder Room','Basement Bath New Build','Full Kitchen Renovation','Miscellaneous Fees','Tub to Shower Conversion','Tile Install'].map(r => (
+                      {renovationTypesForLeadType(editForm.lead_type).map(r => (
                         <SelectItem key={r} value={r}>{r}</SelectItem>
                       ))}
                     </SelectContent>

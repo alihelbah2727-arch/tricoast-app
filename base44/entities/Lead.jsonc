@@ -34,6 +34,22 @@
       "type": "string",
       "description": "Postal code"
     },
+    "lead_type": {
+      "type": "string",
+      "enum": [
+        "Bathroom",
+        "Cancelled Purchase Order",
+        "Revised Purchase Order",
+        "Purchase Order",
+        "Basement",
+        "Measure",
+        "Accessible Homes",
+        "INSTALL",
+        "Kitchen",
+        "Tiles"
+      ],
+      "description": "Top-level lead category. The renovation_type is a subcategory filtered by this lead type."
+    },
     "renovation_type": {
       "type": "string",
       "enum": [
@@ -47,7 +63,7 @@
         "Tub to Shower Conversion",
         "Tile Install"
       ],
-      "description": "Type of renovation interested in. 'Home Renos' is a general type that ties to Full Kitchen Renovation line items & pricing."
+      "description": "Type of renovation interested in. 'Home Renos' is a general type that ties to Full Kitchen Renovation line items & pricing. Subcategory of lead_type \u2014 the available options are filtered by the selected lead type."
     },
     "project_type": {
       "type": "string",
