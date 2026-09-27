@@ -407,6 +407,16 @@ export default function Dashboard() {
     return activeLeads;
   }, [isAdmin, isSalesRep, allLeadsForConversion, repLeads, activeLeads]);
 
+  // Map lead_id → lead created date so the Job Search timeline can show a
+  // "Lead Created" milestone at the top (predates the quote).
+  const leadCreatedDateByQuote = useMemo(() => {
+    const map = {};
+    for (const l of leadsForCycle) {
+      if (l.id) map[l.id] = l.date_lead_captured || l.created_date || null;
+    }
+    return map;
+  }, [leadsForCycle]);
+
   const avgCycleTimeDays = useMemo(() => {
     const cycles = filteredSold
       .filter(q => q.status === 'Sold Paid in Full')
@@ -1012,11 +1022,11 @@ export default function Dashboard() {
 
       {/* Sold Jobs Progress — admin/manager roles see all; sales rep sees only their own */}
       {(isAdmin || isSalesManager || isEstimator || isFinanceLike || isDataAdmin) && soldQuotes.length > 0 && (
-        <SoldJobsProgress soldQuotes={regionFilter(soldQuotes)} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} materialsArrivedByQuote={materialsArrivedByQuote} />
+        <SoldJobsProgress soldQuotes={regionFilter(soldQuotes)} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} materialsArrivedByQuote={materialsArrivedByQuote} leadCreatedDateByQuote={leadCreatedDateByQuote} />
       )}
       {/* Job Progress — consultants see only their own sold jobs */}
       {isSalesRep && repSoldQuotes.length > 0 && (
-        <SoldJobsProgress soldQuotes={repSoldQuotes} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} materialsArrivedByQuote={materialsArrivedByQuote} />
+        <SoldJobsProgress soldQuotes={repSoldQuotes} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} materialsArrivedByQuote={materialsArrivedByQuote} leadCreatedDateByQuote={leadCreatedDateByQuote} />
       )}
       </>)}
 

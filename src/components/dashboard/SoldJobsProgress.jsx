@@ -96,6 +96,12 @@ function getJobStage(quote, report) {
 
 const TIMELINE_STEPS = [
   {
+    key: 'lead_created',
+    label: 'Lead Created',
+    check: (q, r, od, ma) => true,
+    date:  (q, r, od, ma, lcd) => lcd?.[q.lead_id] || null,
+  },
+  {
     key: 'in_progress',
     label: 'In Progress',
     check: (q, r, od) => true,
@@ -223,7 +229,7 @@ function fmt(dateStr) {
   catch { return null; }
 }
 
-function StepsTooltip({ quote, report, onlineOrderDate, materialsArrived, anchorRect }) {
+function StepsTooltip({ quote, report, onlineOrderDate, materialsArrived, anchorRect, leadCreatedDateByQuote }) {
   if (!anchorRect) return null;
 
   // Position: fixed above the anchor, centered
@@ -241,9 +247,9 @@ function StepsTooltip({ quote, report, onlineOrderDate, materialsArrived, anchor
       <p className="text-xs font-semibold text-foreground mb-2.5 uppercase tracking-wide">Job Timeline</p>
       <ul className="space-y-1.5">
         {TIMELINE_STEPS.map((step, idx) => {
-          const done = step.check(quote, report, onlineOrderDate, materialsArrived);
-          const isCurrentStage = !done && TIMELINE_STEPS.slice(0, idx).every(s => s.check(quote, report, onlineOrderDate, materialsArrived));
-          const dateStr = done ? fmt(step.date(quote, report, onlineOrderDate, materialsArrived)) : null;
+          const done = step.check(quote, report, onlineOrderDate, materialsArrived, leadCreatedDateByQuote);
+          const isCurrentStage = !done && TIMELINE_STEPS.slice(0, idx).every(s => s.check(quote, report, onlineOrderDate, materialsArrived, leadCreatedDateByQuote));
+          const dateStr = done ? fmt(step.date(quote, report, onlineOrderDate, materialsArrived, leadCreatedDateByQuote)) : null;
           return (
             <li key={step.key} className="flex items-start gap-2 text-xs">
               <span className="mt-0.5 shrink-0">
@@ -274,7 +280,7 @@ function StepsTooltip({ quote, report, onlineOrderDate, materialsArrived, anchor
   );
 }
 
-function JobProgressRow({ quote, report, onlineOrderDate, materialsArrived, onClick, onViewDetails, onVocRequest }) {
+function JobProgressRow({ quote, report, onlineOrderDate, materialsArrived, onClick, onViewDetails, onVocRequest, leadCreatedDateByQuote }) {
   const stage = getJobStage(quote, report);
   const [anchorRect, setAnchorRect] = useState(null);
   const [vocLoading, setVocLoading] = useState(false);
@@ -376,7 +382,7 @@ function JobProgressRow({ quote, report, onlineOrderDate, materialsArrived, onCl
         </div>
       </div>
 
-      {anchorRect && <StepsTooltip quote={quote} report={report} onlineOrderDate={onlineOrderDate} materialsArrived={materialsArrived} anchorRect={anchorRect} />}
+      {anchorRect && <StepsTooltip quote={quote} report={report} onlineOrderDate={onlineOrderDate} materialsArrived={materialsArrived} anchorRect={anchorRect} leadCreatedDateByQuote={leadCreatedDateByQuote} />}
     </div>
   );
 }
@@ -392,7 +398,7 @@ const FILTER_GROUPS = [
   { key: 'finalizing',     label: 'Finalizing',         stageLabels: ['Awaiting Final Payment', 'Paid in Full', 'Completed'] },
 ];
 
-export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], onlineOrderDateByQuote = {}, materialsArrivedByQuote = {}, onQuoteUpdated }) {
+export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], onlineOrderDateByQuote = {}, materialsArrivedByQuote = {}, onQuoteUpdated, leadCreatedDateByQuote = {} }) {
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -597,7 +603,7 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
               </div>
               <div className="p-2 space-y-1">
                 {activeJobs.map(q => (
-                  <JobProgressRow key={q.id} quote={q} report={getReport(q)} onlineOrderDate={onlineOrderDateByQuote} materialsArrived={materialsArrivedByQuote} onClick={() => navigate(`/quote/${q.id}`)} onViewDetails={setDrawerQuote} onVocRequest={handleVocRequest} />
+                  <JobProgressRow key={q.id} quote={q} report={getReport(q)} onlineOrderDate={onlineOrderDateByQuote} materialsArrived={materialsArrivedByQuote} leadCreatedDateByQuote={leadCreatedDateByQuote} onClick={() => navigate(`/quote/${q.id}`)} onViewDetails={setDrawerQuote} onVocRequest={handleVocRequest} />
                 ))}
               </div>
             </div>
@@ -609,7 +615,7 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
               </div>
               <div className="p-2 space-y-1">
                 {completedJobs.slice(0, 5).map(q => (
-                  <JobProgressRow key={q.id} quote={q} report={getReport(q)} onlineOrderDate={onlineOrderDateByQuote} materialsArrived={materialsArrivedByQuote} onClick={() => navigate(`/quote/${q.id}`)} onViewDetails={setDrawerQuote} onVocRequest={handleVocRequest} />
+                  <JobProgressRow key={q.id} quote={q} report={getReport(q)} onlineOrderDate={onlineOrderDateByQuote} materialsArrived={materialsArrivedByQuote} leadCreatedDateByQuote={leadCreatedDateByQuote} onClick={() => navigate(`/quote/${q.id}`)} onViewDetails={setDrawerQuote} onVocRequest={handleVocRequest} />
                 ))}
                 {completedJobs.length > 5 && (
                   <p className="text-xs text-muted-foreground text-center py-2">+{completedJobs.length - 5} more</p>
