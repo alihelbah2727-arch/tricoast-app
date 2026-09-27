@@ -28,6 +28,7 @@ import SiteVisitTimeWindowDialog, { formatSiteVisitWindow } from '@/components/q
 import LeadsAnalytics from '@/components/leads/LeadsAnalytics';
 import RegionDashboard from '@/components/leads/RegionDashboard';
 import { BarChart2, MapPin } from 'lucide-react';
+import { LEAD_TYPES, renovationTypesForLeadType } from '@/lib/leadTypeMap';
 
 const DEFAULT_RENOVATION_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
 const SOURCES = ['Walk-in', 'Phone', 'Online', 'Home Depot', 'Referral', 'Other'];
@@ -51,6 +52,7 @@ const EMPTY_FORM = {
   email: '',
   phone: '',
   address: '',
+  lead_type: '',
   renovation_type: '',
   project_type: '',
   region: '',
@@ -483,6 +485,7 @@ export default function Leads() {
       email: lead.email || '',
       phone: lead.phone || '',
       address: lead.address || '',
+      lead_type: lead.lead_type || '',
       renovation_type: lead.renovation_type || '',
       project_type: lead.project_type || '',
       region: lead.region || '',
@@ -1046,11 +1049,30 @@ export default function Leads() {
                 <Input value={form.address} onChange={e => { setDuplicateWarning(null); setForm(p => ({ ...p, address: e.target.value })); }} placeholder="Full address" />
               </div>
               <div>
+                <Label>Lead Type</Label>
+                <Select
+                  value={form.lead_type || ''}
+                  onValueChange={v => {
+                    const renoOptions = renovationTypesForLeadType(v);
+                    setForm(p => ({
+                      ...p,
+                      lead_type: v,
+                      renovation_type: renoOptions.includes(p.renovation_type) ? p.renovation_type : '',
+                    }));
+                  }}
+                >
+                  <SelectTrigger><SelectValue placeholder="Select lead type" /></SelectTrigger>
+                  <SelectContent>
+                    {LEAD_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
                 <Label>Renovation Type</Label>
                 <Select value={form.renovation_type} onValueChange={handleRenoTypeChange}>
                   <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
                   <SelectContent>
-                    {RENOVATION_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                    {(form.lead_type ? renovationTypesForLeadType(form.lead_type) : RENOVATION_TYPES).map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
