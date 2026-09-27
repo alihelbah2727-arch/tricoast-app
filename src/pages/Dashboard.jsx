@@ -407,15 +407,33 @@ export default function Dashboard() {
     return activeLeads;
   }, [isAdmin, isSalesRep, allLeadsForConversion, repLeads, activeLeads]);
 
-  // Map lead_id → lead created date so the Job Search timeline can show a
-  // "Lead Created" milestone at the top (predates the quote).
+  // Sold jobs' leads — targeted fetch so the "Lead Created" timeline milestone
+  // can show the lead's created date even when the lead isn't in the broader
+  // per-role lead lists (e.g. beyond the 500-row limit, or roles that only load
+  // active leads).
+  const soldLeadIds = useMemo(() => {
+    const ids = new Set();
+    for (const q of [...(soldQuotes || []), ...(repSoldQuotes || [])]) {
+      if (q.lead_id) ids.add(q.lead_id);
+    }
+    return [...ids];
+  }, [soldQuotes, repSoldQuotes]);
+
+  const { data: soldLeads = [] } = useQuery({
+    queryKey: ['kpi-sold-leads', soldLeadIds],
+    queryFn: () => base44.entities.Lead.filter({ id: { $in: soldLeadIds } }),
+    enabled: soldLeadIds.length > 0,
+    staleTime: 300000,
+  });
+
+  // Map lead_id → lead created date for the Job Search timeline.
   const leadCreatedDateByQuote = useMemo(() => {
     const map = {};
-    for (const l of leadsForCycle) {
+    for (const l of [...leadsForCycle, ...(soldLeads || [])]) {
       if (l.id) map[l.id] = l.date_lead_captured || l.created_date || null;
     }
     return map;
-  }, [leadsForCycle]);
+  }, [leadsForCycle, soldLeads]);
 
   const avgCycleTimeDays = useMemo(() => {
     const cycles = filteredSold
