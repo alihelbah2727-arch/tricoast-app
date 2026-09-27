@@ -78,6 +78,7 @@ export default function Leads() {
   }, []);
   const [search, setSearch] = useState(storedFilters.search || '');
   const [statusFilter, setStatusFilter] = useState(storedFilters.statusFilter || 'All');
+  const [leadTypeFilter, setLeadTypeFilter] = useState(storedFilters.leadTypeFilter || 'all');
   const [renoFilter, setRenoFilter] = useState(storedFilters.renoFilter || 'all');
   const [repFilter, setRepFilter] = useState(storedFilters.repFilter || 'all');
   const [regionFilter, setRegionFilter] = useState(storedFilters.regionFilter || 'all');
@@ -123,9 +124,9 @@ export default function Leads() {
   // Persist search + filters so the view is restored when returning to this page
   useEffect(() => {
     sessionStorage.setItem(FILTER_KEY, JSON.stringify({
-      search, statusFilter, renoFilter, repFilter, regionFilter, dateFrom, dateTo, staleOnly,
+      search, statusFilter, leadTypeFilter, renoFilter, repFilter, regionFilter, dateFrom, dateTo, staleOnly,
     }));
-  }, [search, statusFilter, renoFilter, repFilter, regionFilter, dateFrom, dateTo, staleOnly]);
+  }, [search, statusFilter, leadTypeFilter, renoFilter, repFilter, regionFilter, dateFrom, dateTo, staleOnly]);
 
   const isAdmin = currentUser?.role === 'admin';
   const isDataAdmin = currentUser?.role === 'data_admin';
@@ -662,6 +663,7 @@ export default function Leads() {
 
   const matchesOtherFilters = (l) => {
     const matchStatus = statusFilter === 'All' || l.status === statusFilter;
+    const matchLeadType = leadTypeFilter === 'all' || l.lead_type === leadTypeFilter;
     const matchReno = renoFilter === 'all' || l.renovation_type === renoFilter;
     const matchRep = repFilter === 'all' || l.assigned_to_email === repFilter;
     const matchRegion = regionFilter === 'all' || l.region === regionFilter;
@@ -669,7 +671,7 @@ export default function Leads() {
     const leadDate = l.date_lead_captured || (l.created_date ? l.created_date.slice(0, 10) : null);
     const matchDateFrom = !dateFrom || (leadDate && leadDate >= dateFrom);
     const matchDateTo = !dateTo || (leadDate && leadDate <= dateTo);
-    return matchStatus && matchReno && matchRep && matchRegion && matchStale && matchDateFrom && matchDateTo;
+    return matchStatus && matchLeadType && matchReno && matchRep && matchRegion && matchStale && matchDateFrom && matchDateTo;
   };
 
   // Funnel filter from ERP & POS tab (?funnel=open|quoted_not_sold|lost)
@@ -841,7 +843,9 @@ export default function Leads() {
         dateFrom={dateFrom} setDateFrom={setDateFrom}
         dateTo={dateTo} setDateTo={setDateTo}
         staleOnly={staleOnly} setStaleOnly={setStaleOnly}
+        leadTypeFilter={leadTypeFilter} setLeadTypeFilter={setLeadTypeFilter}
         renovationTypes={RENOVATION_TYPES}
+        leadTypes={LEAD_TYPES}
         repOptions={repOptions}
         showAdminFilters={isAdmin || isDataAdmin}
         filteredCount={filtered.length}

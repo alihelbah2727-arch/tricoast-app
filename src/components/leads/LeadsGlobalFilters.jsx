@@ -17,15 +17,17 @@ export default function LeadsGlobalFilters({
   dateFrom, setDateFrom,
   dateTo, setDateTo,
   staleOnly, setStaleOnly,
+  leadTypeFilter, setLeadTypeFilter,
   renovationTypes = [],
+  leadTypes = [],
   repOptions = [], // array of [email, name]
   showAdminFilters = false,
   filteredCount,
 }) {
-  const filtersActive = search || statusFilter !== 'All' || renoFilter !== 'all' || repFilter !== 'all' || regionFilter !== 'all' || dateFrom || dateTo || staleOnly;
+  const filtersActive = search || statusFilter !== 'All' || renoFilter !== 'all' || leadTypeFilter !== 'all' || repFilter !== 'all' || regionFilter !== 'all' || dateFrom || dateTo || staleOnly;
 
   const clearAll = () => {
-    setSearch(''); setStatusFilter('All'); setRenoFilter('all'); setRepFilter('all');
+    setSearch(''); setStatusFilter('All'); setRenoFilter('all'); setLeadTypeFilter('all'); setRepFilter('all');
     setRegionFilter('all'); setDateFrom(''); setDateTo(''); setStaleOnly(false);
   };
 
@@ -47,6 +49,15 @@ export default function LeadsGlobalFilters({
             className="pl-9"
           />
         </div>
+        <Select value={leadTypeFilter} onValueChange={setLeadTypeFilter}>
+          <SelectTrigger className="w-full sm:w-44 h-9 text-sm">
+            <SelectValue placeholder="Lead Type" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Lead Types</SelectItem>
+            {leadTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+          </SelectContent>
+        </Select>
         <Select value={renoFilter} onValueChange={setRenoFilter}>
           <SelectTrigger className="w-full sm:w-48 h-9 text-sm">
             <SelectValue placeholder="Renovation Type" />
