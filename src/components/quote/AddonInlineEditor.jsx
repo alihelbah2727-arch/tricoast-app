@@ -5,24 +5,110 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Trash2, Loader2, Package, Wrench } from 'lucide-react';
+import { Plus, Trash2, Loader2, Package, Wrench, Search } from 'lucide-react';
 import { generateQuoteNumber } from '@/lib/quoteUtils';
+import { useServiceCatalog } from '@/lib/useServiceCatalog';
 import { toast } from 'sonner';
 import MaterialSearch from '@/components/quote/MaterialSearch';
 import SkuInput from '@/components/quote/SkuInput';
 import AttachmentsPanel from '@/components/quote/AttachmentsPanel';
 
-const SERVICE_CATEGORIES = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Custom'];
 const num = (v) => parseFloat(v) || 0;
 
 const newServiceRow = () => ({
   _key: Date.now() + Math.random(),
-  category: 'Labour',
+  service_type: '',
   line_item_name: '',
   description: '',
+  service_number: '',
   quantity: 1,
   unit_price: 0,
 });
+
+/**
+ * Searchable line-item picker scoped to the row's selected service_type.
+ * Mirrors the Quote Builder's line-item search but without dependency/permit logic.
+ */
+function LineItemSearch({ row, idx, items, onChange }) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const containerRef = useRef(null);
+
+  const filtered = items.filter(c => {
+    if (!search) return true;
+    const s = search.toLowerCase();
+    return (c.line_item || '').toLowerCase().includes(s)
+      || (c.description || '').toLowerCase().includes(s)
+      || (c.service_number?.toString() || '').includes(s);
+  });
+
+  useEffect(() => {
+    const handler = (e) => {
+      if (containerRef.current && !containerRef.current.contains(e.target)) {
+        setOpen(false); setSearch('');
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  const pick = (c) => {
+    onChange(idx, {
+      line_item_name: c.line_item,
+      description: c.description || '',
+      service_number: c.service_number ? String(c.service_number) : '',
+      unit_price: c.unit_price || 0,
+    });
+    setOpen(false); setSearch('');
+  };
+
+  return (
+    <div ref={containerRef} className="relative">
+      <div
+        className="h-8 flex items-center justify-between px-2 rounded-md border border-input bg-transparent text-xs cursor-pointer hover:bg-accent/10 transition-colors gap-1.5"
+        onClick={() => { if (row.service_type) { setOpen(o => !o); setSearch(''); } }}
+      >
+        <span className={`truncate flex-1 ${row.line_item_name ? 'text-foreground' : 'text-muted-foreground'}`}>
+          {row.line_item_name || (row.service_type ? 'Select line item' : 'Select service first')}
+        </span>
+        <Search className="w-3 h-3 text-muted-foreground shrink-0" />
+      </div>
+      {open && row.service_type && (
+        <div className="fixed z-[100] bg-popover border border-border rounded-md shadow-lg min-w-[300px] max-w-[480px]"
+          style={{
+            top: containerRef.current?.getBoundingClientRect().bottom + 4,
+            left: containerRef.current?.getBoundingClientRect().left,
+          }}>
+          <div className="p-2 border-b">
+            <Input
+              autoFocus
+              placeholder="Search line items..."
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              onClick={e => e.stopPropagation()}
+              className="h-8 text-sm"
+            />
+          </div>
+          <div className="max-h-52 overflow-y-auto" role="listbox">
+            {filtered.length === 0 ? (
+              <div className="px-3 py-2 text-sm text-muted-foreground">No items found</div>
+            ) : filtered.map(c => (
+              <div
+                key={c.id}
+                role="option"
+                className={`px-3 py-2 text-sm cursor-pointer ${row.line_item_name === c.line_item ? 'bg-accent/50 font-medium' : 'hover:bg-accent hover:text-accent-foreground'}`}
+                onMouseDown={e => { e.preventDefault(); pick(c); }}
+              >
+                <div className="font-medium">{c.line_item}</div>
+                {c.service_number && <div className="text-xs text-muted-foreground">#{c.service_number}</div>}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 const newMaterialRow = () => ({
   _key: Date.now() + Math.random(),
   material: '',
@@ -68,7 +154,10 @@ export default function AddonInlineEditor({ open, parentQuote, onClose, onSaved 
   const createdRef = useRef(false);
 
   const renovationType = parentQuote?.renovation_type || '';
+  const region = parentQuote?.region || '';
   const isTileInstallQuote = renovationType === 'Tile Install';
+
+  const { serviceTypes, lineItemsFor } = useServiceCatalog(renovationType, region);
 
   const { data: materials = [] } = useQuery({
     queryKey: ['materials', renovationType],
@@ -142,9 +231,22 @@ export default function AddonInlineEditor({ open, parentQuote, onClose, onSaved 
     onClose?.();
   };
 
-  const updateService = (idx, field, value) => setServiceItems(prev => {
+  const updateService = (idx, patch) => setServiceItems(prev => {
     const next = [...prev];
-    next[idx] = { ...next[idx], [field]: value };
+    next[idx] = { ...next[idx], ...patch };
+    return next;
+  });
+  const changeServiceType = (idx, serviceType) => setServiceItems(prev => {
+    const next = [...prev];
+    // Switching service type resets the line item (price/desc come from the new pick).
+    next[idx] = {
+      ...next[idx],
+      service_type: serviceType,
+      line_item_name: '',
+      description: '',
+      service_number: '',
+      unit_price: 0,
+    };
     return next;
   });
   const updateMaterial = (idx, field, value) => setMaterialItems(prev => {
@@ -183,19 +285,21 @@ export default function AddonInlineEditor({ open, parentQuote, onClose, onSaved 
       for (const s of validServices) {
         const qty = num(s.quantity) || 1;
         const up = num(s.unit_price);
+        const isCustom = !s.service_type || s.service_type === 'Custom';
         await base44.entities.ServiceLineItem.create({
           quote_id: newQuoteId,
-          category: s.category || 'Custom',
-          service_type: s.category || 'Custom',
+          category: s.service_type || 'Custom',
+          service_type: s.service_type || 'Custom',
           line_item_name: s.line_item_name,
           description: s.description || '',
           quantity: qty,
           unit_price: up,
           total_price: qty * up,
-          is_custom: true,
+          is_custom: isCustom,
           is_optional: false,
           approval_status: 'N/A',
           sort_order: 0,
+          service_number: s.service_number || '',
         });
       }
       for (const m of validMaterials) {
@@ -287,20 +391,28 @@ export default function AddonInlineEditor({ open, parentQuote, onClose, onSaved 
               </Button>
             </div>
             <div className="space-y-1.5">
-              {serviceItems.map((s, idx) => (
-                <div key={s._key} className="grid grid-cols-[110px_1fr_56px_90px_28px] gap-1.5 items-center">
-                  <Select value={s.category} onValueChange={v => updateService(idx, 'category', v)}>
-                    <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
-                    <SelectContent className="z-[100]">{SERVICE_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
-                  </Select>
-                  <Input className="h-8 text-xs" value={s.line_item_name} onChange={e => updateService(idx, 'line_item_name', e.target.value)} placeholder="Line item name" />
-                  <Input type="number" min="1" className="h-8 text-xs text-center" value={s.quantity} onChange={e => updateService(idx, 'quantity', e.target.value)} />
-                  <Input type="number" inputMode="decimal" className="h-8 text-xs text-right" value={s.unit_price} onChange={e => updateService(idx, 'unit_price', e.target.value)} placeholder="Unit $" />
-                  <button type="button" className="w-7 h-8 flex items-center justify-center rounded hover:bg-red-50 text-muted-foreground hover:text-destructive" onClick={() => setServiceItems(p => p.filter((_, i) => i !== idx))}>
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              ))}
+              {serviceItems.map((s, idx) => {
+                const isCustom = !s.service_type || s.service_type === 'Custom';
+                const items = s.service_type ? lineItemsFor(s.service_type) : [];
+                return (
+                  <div key={s._key} className="grid grid-cols-[130px_1fr_56px_90px_28px] gap-1.5 items-center">
+                    <Select value={s.service_type || ''} onValueChange={v => changeServiceType(idx, v)}>
+                      <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Service" /></SelectTrigger>
+                      <SelectContent className="z-[100]">{serviceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}</SelectContent>
+                    </Select>
+                    {isCustom ? (
+                      <Input className="h-8 text-xs" value={s.line_item_name} onChange={e => updateService(idx, { line_item_name: e.target.value })} placeholder="Line item name" />
+                    ) : (
+                      <LineItemSearch row={s} idx={idx} items={items} onChange={(i, patch) => updateService(i, patch)} />
+                    )}
+                    <Input type="number" min="1" className="h-8 text-xs text-center" value={s.quantity} onChange={e => updateService(idx, { quantity: e.target.value })} />
+                    <Input type="number" inputMode="decimal" className="h-8 text-xs text-right" value={s.unit_price} onChange={e => updateService(idx, { unit_price: e.target.value })} placeholder="Unit $" />
+                    <button type="button" className="w-7 h-8 flex items-center justify-center rounded hover:bg-red-50 text-muted-foreground hover:text-destructive" onClick={() => setServiceItems(p => p.filter((_, i) => i !== idx))}>
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                );
+              })}
               {serviceItems.length === 0 && <p className="text-xs text-muted-foreground">No service items.</p>}
             </div>
           </div>
