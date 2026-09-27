@@ -2,24 +2,124 @@ import React, { useState, useRef } from 'react';
 import { CheckCircle2, Clock, Circle } from 'lucide-react';
 
 const TIMELINE_STEPS = [
-  { key: 'in_progress',       label: 'In Progress',            check: (l, q, r, mo) => true },
-  { key: 'site_visit',        label: 'Site Visit Date',         check: (l, q, r, mo) => !!(l?.site_visit_date) },
-  { key: 'quote_created',     label: 'Quote Created',           check: (l, q, r, mo) => !!q },
-  { key: 'contract_signed',   label: 'Contract Signed',         check: (l, q, r, mo) => !!(q?.customer_signature_date || q?.customer_signature) },
-  { key: 'p1_verified',       label: 'Payment 1 Verified',      check: (l, q, r, mo) => !!r?.payment_1_verified },
-  { key: 'rough_materials_generated', label: 'Rough Materials Generated',  check: (l, q, r, mo) => !!r?.payment_1_verified },
-  { key: 'rough_materials_sent',      label: 'Sent to PM for Approval',    check: (l, q, r, mo) => !!r?.payment_1_verified && !!q?.project_manager_email },
-  { key: 'materials_ordered',         label: 'Materials Ordered',          check: (l, q, r, mo) => !!mo?.order_date || !!mo?.finished_vendor_order_date || !!mo?.rough_vendor_order_date },
-  { key: 'tentative_called',          label: 'Tentative Start Called',     check: (l, q, r, mo) => !!q?.called_tentative_start },
-  { key: 'trade_scheduled',   label: 'Tentative Dates Scheduled', check: (l, q, r, mo) => !!(q?.trade_start_dates && Object.values(q.trade_start_dates).some(v => v)) },
-  { key: 'online_materials_ordered', label: 'Online Materials Ordered', check: (l, q, r, mo, od) => !!(q && od && od[q.id]) || !!(q && mo?.order_date) },
-  { key: 'confirmed_called',  label: 'Start Date Confirmed',    check: (l, q, r, mo) => !!q?.called_confirmed_start },
-  { key: 'materials_onsite',  label: 'Materials On-Site',       check: (l, q, r, mo) => !!q?.materials_completion_notified || !!mo?.materials_arrived_date },
-  { key: 'actioned',          label: 'Actioned / In Progress',  check: (l, q, r, mo) => !!q?.scheduling_notified },
-  { key: 'p2_verified',       label: 'Payment 2 Verified',      check: (l, q, r, mo) => !!r?.payment_2_verified },
-  { key: 'p3_verified',       label: 'Payment 3 Verified',      check: (l, q, r, mo) => !!r?.payment_3_verified },
-  { key: 'paid_in_full',      label: 'Paid in Full',            check: (l, q, r, mo) => q?.status === 'Sold Paid in Full' },
-  { key: 'voc',               label: 'VOC',                     check: (l, q, r, mo) => q?.voc_review_status === 'approved' || q?.voc_review_status === 'declined' },
+  {
+    key: 'lead_created',
+    label: 'Lead Created',
+    check: (l, q, r, mo, od) => true,
+    date:  (l, q, r, mo, od) => l?.date_lead_captured || l?.created_date || null,
+  },
+  {
+    key: 'in_progress',
+    label: 'In Progress',
+    check: (l, q, r, mo, od) => true,
+    date:  (l, q, r, mo, od) => null,
+  },
+  {
+    key: 'site_visit',
+    label: 'Site Visit Date',
+    check: (l, q, r, mo, od) => !!(l?.site_visit_date),
+    date:  (l, q, r, mo, od) => l?.site_visit_date || null,
+  },
+  {
+    key: 'quote_created',
+    label: 'Quote Created',
+    check: (l, q, r, mo, od) => !!q,
+    date:  (l, q, r, mo, od) => q?.quote_date || null,
+  },
+  {
+    key: 'rep_signed',
+    label: 'Rep Signature',
+    check: (l, q, r, mo, od) => !!q?.rep_signature,
+    date:  (l, q, r, mo, od) => q?.rep_signature_date || null,
+  },
+  {
+    key: 'contract_signed',
+    label: 'Contract Signed',
+    check: (l, q, r, mo, od) => !!(q?.customer_signature_date || q?.customer_signature),
+    date:  (l, q, r, mo, od) => q?.customer_signature_date || null,
+  },
+  {
+    key: 'p1_verified',
+    label: 'Payment 1 Verified',
+    check: (l, q, r, mo, od) => !!r?.payment_1_verified,
+    date:  (l, q, r, mo, od) => r?.payment_1_date || null,
+  },
+  {
+    key: 'rough_materials_generated',
+    label: 'Rough Materials Generated',
+    check: (l, q, r, mo, od) => !!r?.payment_1_verified,
+    date:  (l, q, r, mo, od) => null,
+  },
+  {
+    key: 'rough_materials_sent',
+    label: 'Sent to PM for Approval',
+    check: (l, q, r, mo, od) => !!r?.payment_1_verified && !!q?.project_manager_email,
+    date:  (l, q, r, mo, od) => null,
+  },
+  {
+    key: 'tentative_called',
+    label: 'Tentative Start Called',
+    check: (l, q, r, mo, od) => !!q?.called_tentative_start,
+    date:  (l, q, r, mo, od) => null,
+  },
+  {
+    key: 'trade_scheduled',
+    label: 'Tentative Dates Scheduled',
+    check: (l, q, r, mo, od) => !!(q?.trade_start_dates && Object.values(q.trade_start_dates).some(v => v)),
+    date:  (l, q, r, mo, od) => {
+      if (!q?.trade_start_dates) return null;
+      const dates = Object.values(q.trade_start_dates).filter(Boolean).sort();
+      return dates[0] || null;
+    },
+  },
+  {
+    key: 'subcontractor_approved',
+    label: 'Job Approved by Subcontractor',
+    check: (l, q, r, mo, od) => !!q?.job_accepted_by_contractor,
+    date:  (l, q, r, mo, od) => q?.job_accepted_at || null,
+  },
+  {
+    key: 'online_materials_ordered',
+    label: 'Online Materials Ordered',
+    check: (l, q, r, mo, od) => !!(od && od[q?.id]),
+    date:  (l, q, r, mo, od) => (od && od[q?.id]) || null,
+  },
+  {
+    key: 'confirmed_called',
+    label: 'Start Date Confirmed',
+    check: (l, q, r, mo, od) => !!q?.called_confirmed_start,
+    date:  (l, q, r, mo, od) => null,
+  },
+  {
+    key: 'materials_onsite',
+    label: 'Materials On-Site',
+    check: (l, q, r, mo, od) => !!q?.materials_completion_notified || !!mo?.materials_arrived_date,
+    date:  (l, q, r, mo, od) => mo?.materials_arrived_date || null,
+  },
+  {
+    key: 'p2_verified',
+    label: 'Payment 2 Verified',
+    check: (l, q, r, mo, od) => !!r?.payment_2_verified,
+    date:  (l, q, r, mo, od) => r?.payment_2_date || null,
+  },
+  {
+    key: 'p3_paid_in_full',
+    label: 'Payment 3 / Paid in Full',
+    check: (l, q, r, mo, od) => !!r?.payment_3_verified || q?.status === 'Sold Paid in Full',
+    date:  (l, q, r, mo, od) => r?.payment_3_date || null,
+  },
+  {
+    key: 'completed',
+    label: 'Completed',
+    check: (l, q, r, mo, od) => q?.status === 'Sold Paid in Full' && q?.documentation_status === 'complete',
+    date:  (l, q, r, mo, od) => null,
+  },
+  {
+    key: 'voc',
+    label: 'VOC',
+    check: (l, q, r, mo, od) => q?.voc_review_status === 'approved' || q?.voc_review_status === 'declined',
+    date:  (l, q, r, mo, od) => q?.voc_review_responded_at || null,
+  },
 ];
 
 const LOST_STATUSES = ['Lost', 'No Opportunity', 'Cancelled'];
@@ -56,10 +156,16 @@ function getProgress(lead, quote, report, materialOrder) {
   return result;
 }
 
+function fmt(dateStr) {
+  if (!dateStr) return null;
+  try { return new Date(dateStr).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' }); }
+  catch { return null; }
+}
+
 function StepsTooltip({ lead, quote, report, materialOrder, onlineOrderDateByQuote, anchorRect }) {
   if (!anchorRect) return null;
 
-  const tooltipWidth = 220;
+  const tooltipWidth = 240;
   let left = anchorRect.left + anchorRect.width / 2 - tooltipWidth / 2;
   left = Math.max(8, Math.min(left, window.innerWidth - tooltipWidth - 8));
   const top = anchorRect.top - 8;
@@ -74,6 +180,7 @@ function StepsTooltip({ lead, quote, report, materialOrder, onlineOrderDateByQuo
         {TIMELINE_STEPS.map((step, idx) => {
           const done = step.check(lead, quote, report, materialOrder, onlineOrderDateByQuote);
           const isCurrentStage = !done && TIMELINE_STEPS.slice(0, idx).every(s => s.check(lead, quote, report, materialOrder, onlineOrderDateByQuote));
+          const dateStr = done ? fmt(step.date(lead, quote, report, materialOrder, onlineOrderDateByQuote)) : null;
           return (
             <li key={step.key} className="flex items-start gap-2 text-xs">
               <span className="mt-0.5 shrink-0">
@@ -84,12 +191,17 @@ function StepsTooltip({ lead, quote, report, materialOrder, onlineOrderDateByQuo
                     : <Circle className="w-3.5 h-3.5 text-muted-foreground/30" />
                 }
               </span>
-              <span className={
-                done ? 'text-muted-foreground line-through'
-                : isCurrentStage ? 'text-amber-700 font-semibold'
-                : 'text-muted-foreground/50'
-              }>
-                {step.label}
+              <span className="flex-1">
+                <span className={
+                  done ? 'text-muted-foreground line-through'
+                  : isCurrentStage ? 'text-amber-700 font-semibold'
+                  : 'text-muted-foreground/50'
+                }>
+                  {step.label}
+                </span>
+                {dateStr && (
+                  <span className="block text-[10px] text-emerald-600 font-medium mt-0.5">{dateStr}</span>
+                )}
               </span>
             </li>
           );
