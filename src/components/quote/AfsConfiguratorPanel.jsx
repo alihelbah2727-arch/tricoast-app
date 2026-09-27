@@ -171,15 +171,6 @@ export default function AfsConfiguratorPanel({
       return;
     }
 
-    // Archived material-line copy (all rows) for record-keeping on the add-on quote
-    const materialLines = rows.map(r => ({
-      material: r.material, sku: r.sku, description: r.description,
-      quantity: num(r.quantity), qty_unit: r.qty_unit,
-      material_allowance: num(r.material_allowance), unit_price: num(r.unit_price),
-      retail: num(r.retail), price_per_unit_sold: num(r.price_per_unit_sold),
-      total_allowance: num(r.total_allowance), store: r.store || '',
-    }));
-
     savingRef.current = true;
     setSaving(true);
     try {
@@ -189,7 +180,6 @@ export default function AfsConfiguratorPanel({
         mode,
         addonId: mode === 'update' ? existingAfsAddOn?.id : undefined,
         afsItems,
-        materialLines,
         parentQuote: {
           customer_id: parentQuote.customer_id, customer_name: parentQuote.customer_name,
           customer_email: parentQuote.customer_email, customer_phone: parentQuote.customer_phone,
