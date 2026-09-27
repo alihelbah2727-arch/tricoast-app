@@ -7,6 +7,7 @@ import { Loader2, X, GitBranch, ArrowRight, MinusCircle } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { toast } from 'sonner';
 import SkuInput from '@/components/quote/SkuInput';
+import AfsLineRow from '@/components/quote/AfsLineRow';
 
 // Design contract palette (enterprise AFS configurator)
 const C = {
@@ -111,6 +112,15 @@ export default function AfsConfiguratorPanel({
     setRows(prev => {
       const next = [...prev];
       next[idx] = recompute({ ...next[idx], [field]: value });
+      return next;
+    });
+  };
+
+  // Replace a full row object (used by AfsLineRow for live edits + cancel-restore).
+  const setRow = (idx, fullRow) => {
+    setRows(prev => {
+      const next = [...prev];
+      next[idx] = recompute(fullRow);
       return next;
     });
   };
@@ -253,33 +263,9 @@ export default function AfsConfiguratorPanel({
             <div className="flex items-center justify-center py-10"><Loader2 className="w-6 h-6 animate-spin" style={{ color: C.textSecondary }} /></div>
           ) : rows.length === 0 ? (
             <div className="text-sm py-10 text-center" style={{ color: C.textSecondary }}>No material lines on this quote.</div>
-          ) : rows.map((r, idx) => {
-            const diff = rowDiff(r);
-            return (
-              <div key={r._key} className="rounded-md border p-3 space-y-2.5" style={{ background: C.white, borderColor: C.border, borderRadius: 6 }}>
-                <Input value={r.material} onChange={e => updateRow(idx, 'material', e.target.value)} placeholder="Material title" disabled className="h-9 text-sm font-medium opacity-60 cursor-not-allowed" style={{ borderColor: C.inputBorder, background: C.subtle }} />
-                <div className="grid grid-cols-2 gap-2">
-                  <SkuInput value={r.sku} onChange={v => updateRow(idx, 'sku', v)} className="h-9 text-xs" />
-                  <Input type="number" inputMode="decimal" value={r.quantity} onChange={e => updateRow(idx, 'quantity', e.target.value)} className="h-9 text-xs" style={{ borderColor: C.inputBorder }} />
-                </div>
-                <Input value={r.description} onChange={e => updateRow(idx, 'description', e.target.value)} placeholder="Description" className="h-9 text-xs" style={{ borderColor: C.inputBorder }} />
-                <div>
-                  <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>Orig $</label>
-                  <div className="h-9 flex items-center text-xs font-medium px-2 rounded-md border" style={{ borderColor: C.border, color: C.textPrimary }}>{num(r.unit_price).toFixed(2)}</div>
-                </div>
-                <div>
-                  <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.emerald }}>AFS Sold Unit Price</label>
-                  <Input type="number" inputMode="decimal" value={r.price_per_unit_sold} onChange={e => updateRow(idx, 'price_per_unit_sold', e.target.value)} className="h-9 text-sm font-semibold" style={{ borderColor: C.emerald }} />
-                </div>
-                <div className="flex items-center justify-between text-xs pt-1 border-t" style={{ borderColor: C.border }}>
-                  <span style={{ color: C.textSecondary }}>Per-row delta</span>
-                  <span className="px-2 py-0.5 rounded-full font-semibold" style={{ background: C.amberBadgeBg, color: C.amberBadgeText }}>
-                    {diff >= 0 ? '+' : '-'}${Math.abs(diff).toFixed(2)}
-                  </span>
-                </div>
-              </div>
-            );
-          })}
+          ) : rows.map((r, idx) => (
+            <AfsLineRow key={r._key} row={r} index={idx} onUpdate={setRow} isMobile />
+          ))}
         </div>
 
         {/* sticky action bar */}
@@ -356,38 +342,11 @@ export default function AfsConfiguratorPanel({
           ) : rows.length === 0 ? (
             <div className="text-sm py-16 text-center" style={{ color: C.textSecondary }}>No material lines on this quote.</div>
           ) : (
-            <>
-              <div className="grid items-center gap-2 px-5 py-2 text-[10px] uppercase tracking-[0.05em] font-semibold border-b sticky top-0" style={{ color: C.textSecondary, background: C.white, borderColor: C.border, gridTemplateColumns: '1.6fr 1.2fr 0.5fr 0.6fr 0.7fr 0.7fr' }}>
-                <span>Material Title</span>
-                <span>SKU</span>
-                <span className="text-right">Qty</span>
-                <span className="text-right">Orig $</span>
-                <span className="text-right">AFS Sold $</span>
-                <span className="text-right">Delta</span>
-              </div>
-              <div className="divide-y" style={{ borderColor: C.border }}>
-                {rows.map((r, idx) => {
-                  const diff = rowDiff(r);
-                  return (
-                    <div key={r._key} className="px-5 py-2" style={{ borderColor: C.border }}>
-                      <div className="grid items-center gap-2" style={{ gridTemplateColumns: '1.6fr 1.2fr 0.5fr 0.6fr 0.7fr 0.7fr' }}>
-                        <Input value={r.material} onChange={e => updateRow(idx, 'material', e.target.value)} placeholder="Material" disabled className="h-8 text-xs font-medium opacity-60 cursor-not-allowed" style={{ borderColor: C.inputBorder, background: C.subtle }} />
-                        <SkuInput value={r.sku} onChange={v => updateRow(idx, 'sku', v)} className="h-8 text-xs" />
-                        <Input type="number" inputMode="decimal" value={r.quantity} onChange={e => updateRow(idx, 'quantity', e.target.value)} className="h-8 text-xs text-right" style={{ borderColor: C.inputBorder }} />
-                        <div className="text-xs text-right font-medium" style={{ color: C.textPrimary }}>{num(r.unit_price).toFixed(2)}</div>
-                        <Input type="number" inputMode="decimal" value={r.price_per_unit_sold} onChange={e => updateRow(idx, 'price_per_unit_sold', e.target.value)} className="h-8 text-xs text-right font-semibold" style={{ borderColor: C.emerald }} />
-                        <div className="text-right">
-                          <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold" style={{ background: C.amberBadgeBg, color: C.amberBadgeText }}>
-                            {diff >= 0 ? '+' : '-'}${Math.abs(diff).toFixed(2)}
-                          </span>
-                        </div>
-                      </div>
-                      <Input value={r.description} onChange={e => updateRow(idx, 'description', e.target.value)} placeholder="Description" className="h-8 text-xs mt-1.5 w-full" style={{ borderColor: C.inputBorder }} />
-                    </div>
-                  );
-                })}
-              </div>
-            </>
+            <div className="px-5 py-3 space-y-2.5">
+              {rows.map((r, idx) => (
+                <AfsLineRow key={r._key} row={r} index={idx} onUpdate={setRow} />
+              ))}
+            </div>
           )}
         </div>
 
