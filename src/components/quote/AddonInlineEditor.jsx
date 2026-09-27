@@ -65,7 +65,7 @@ function LineItemSearch({ row, idx, items, onChange }) {
   return (
     <div ref={containerRef} className="relative">
       <div
-        className="h-8 flex items-center justify-between px-2 rounded-md border border-input bg-transparent text-xs cursor-pointer hover:bg-accent/10 transition-colors gap-1.5"
+        className="h-8 min-w-0 flex items-center justify-between px-2 rounded-md border border-input bg-transparent text-xs cursor-pointer hover:bg-accent/10 transition-colors gap-1.5"
         onClick={() => { if (row.service_type) { setOpen(o => !o); setSearch(''); } }}
       >
         <span className={`truncate flex-1 ${row.line_item_name ? 'text-foreground' : 'text-muted-foreground'}`}>
@@ -74,7 +74,7 @@ function LineItemSearch({ row, idx, items, onChange }) {
         <Search className="w-3 h-3 text-muted-foreground shrink-0" />
       </div>
       {open && row.service_type && (
-        <div className="fixed z-[100] bg-popover border border-border rounded-md shadow-lg min-w-[300px] max-w-[480px]"
+        <div className="fixed z-[100] bg-popover border border-border rounded-md shadow-lg min-w-[260px] max-w-[min(90vw,420px)]"
           style={{
             top: containerRef.current?.getBoundingClientRect().bottom + 4,
             left: containerRef.current?.getBoundingClientRect().left,
@@ -395,7 +395,7 @@ export default function AddonInlineEditor({ open, parentQuote, onClose, onSaved 
                 const isCustom = !s.service_type || s.service_type === 'Custom';
                 const items = s.service_type ? lineItemsFor(s.service_type) : [];
                 return (
-                  <div key={s._key} className="grid grid-cols-[130px_1fr_56px_90px_28px] gap-1.5 items-center">
+                  <div key={s._key} className="grid grid-cols-[130px_minmax(0,1fr)_56px_90px_28px] gap-1.5 items-center">
                     <Select value={s.service_type || ''} onValueChange={v => changeServiceType(idx, v)}>
                       <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Service" /></SelectTrigger>
                       <SelectContent className="z-[100]">{serviceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}</SelectContent>
@@ -428,7 +428,7 @@ export default function AddonInlineEditor({ open, parentQuote, onClose, onSaved 
             <div className="space-y-2">
               {materialItems.map((m, idx) => (
                 <div key={m._key} className="border rounded-md p-2 space-y-1.5 bg-background">
-                  <div className="grid grid-cols-[1fr_140px_28px] gap-1.5 items-center">
+                  <div className="grid grid-cols-[minmax(0,1fr)_140px_28px] gap-1.5 items-center">
                     <MaterialSearch value={m.material} materials={finishedMaterials} onChange={v => updateMaterial(idx, 'material', v)} triggerClassName="h-8" />
                     <SkuInput value={m.sku || ''} onChange={v => updateMaterial(idx, 'sku', v)} className="h-8 text-xs" />
                     <button type="button" className="w-7 h-8 flex items-center justify-center rounded hover:bg-red-50 text-muted-foreground hover:text-destructive" onClick={() => setMaterialItems(p => p.filter((_, i) => i !== idx))}>
