@@ -44,10 +44,11 @@ const rowDiff = (row) => {
   return afsTotal - originalVal;
 };
 
-const cloneRows = (items) =>
+const cloneRows = (items, origin = 'parent') =>
   (items || []).map((it, i) => {
     const base = {
       _key: it._key || it.id || `afs-${i}-${Date.now()}`,
+      _origin: it._origin || origin,
       material: it.material || '',
       sku: it.sku || '',
       description: it.description || '',
@@ -117,7 +118,8 @@ export default function AfsConfiguratorPanel({
         }
         if (!cancelled) {
           setRows(loadedRows);
-          initialSnapshotRef.current = JSON.stringify(loadedRows);
+          setRemovedRows([]);
+          initialSnapshotRef.current = JSON.stringify({ rows: loadedRows, removed: [] });
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -147,6 +149,7 @@ export default function AfsConfiguratorPanel({
   const addRow = () => {
     setRows(prev => [...prev, recompute({
       _key: `afs-new-${Date.now()}`,
+      _origin: 'added',
       material: '', sku: '', description: '',
       quantity: 1, qty_unit: 'Each',
       material_allowance: 0, unit_price: 0, retail: 0,
@@ -154,19 +157,43 @@ export default function AfsConfiguratorPanel({
     })]);
   };
 
+  const [removedRows, setRemovedRows] = useState([]);
+
   const deleteRow = (idx) => {
-    setRows(prev => prev.filter((_, i) => i !== idx));
+    setRows(prev => {
+      const row = prev[idx];
+      if (row && row._origin === 'parent') {
+        // Removing an original material line → record it as a credit (removed).
+        setRemovedRows(r => [...r, { ...row }]);
+      }
+      return prev.filter((_, i) => i !== idx);
+    });
+  };
+
+  const restoreRemoved = (idx) => {
+    setRemovedRows(prev => {
+      const row = prev[idx];
+      if (row) setRows(r => [...r, recompute({ ...row, _origin: 'parent' })]);
+      return prev.filter((_, i) => i !== idx);
+    });
   };
 
   const [pendingClear, setPendingClear] = useState(null);
 
+  const removedDiff = (r) => {
+    const originalVal = num(r.retail) > 0 ? num(r.retail) : num(r.total_allowance);
+    return -originalVal; // full credit back to the customer
+  };
+
   const totals = useMemo(() => {
     const rate = num(parentQuote?.tax_rate) || 13;
-    const subtotal = rows.reduce((sum, r) => sum + rowDiff(r), 0);
+    const rowSubtotal = rows.reduce((sum, r) => sum + rowDiff(r), 0);
+    const removedSubtotal = removedRows.reduce((sum, r) => sum + removedDiff(r), 0);
+    const subtotal = rowSubtotal + removedSubtotal;
     const tax = subtotal * (rate / 100);
     const total = subtotal + tax;
     return { rate, subtotal, tax, total };
-  }, [rows, parentQuote?.tax_rate]);
+  }, [rows, removedRows, parentQuote?.tax_rate]);
 
   const originalTotal = useMemo(
     () => (sourceMaterialItems || []).reduce((s, r) => s + (num(r.retail) > 0 ? num(r.retail) : num(r.total_allowance)), 0),
@@ -186,8 +213,8 @@ export default function AfsConfiguratorPanel({
 
   // Unsaved-change signal: rows have diverged from the snapshot captured at load.
   const isDirty = useMemo(
-    () => JSON.stringify(rows) !== initialSnapshotRef.current,
-    [rows]
+    () => JSON.stringify({ rows, removed: removedRows }) !== initialSnapshotRef.current,
+    [rows, removedRows]
   );
 
   // Ctrl/Cmd+S anywhere in the panel triggers the primary save action.
@@ -227,7 +254,13 @@ export default function AfsConfiguratorPanel({
         material: r.material, sku: r.sku, quantity: num(r.quantity),
         retail: num(r.retail), total_allowance: num(r.total_allowance),
         price_per_unit_sold: num(r.price_per_unit_sold),
+        origin: r._origin || 'parent',
       }));
+
+    const removedItems = removedRows.map(r => ({
+      material: r.material, sku: r.sku, quantity: num(r.quantity),
+      retail: num(r.retail), total_allowance: num(r.total_allowance),
+    }));
 
     // Archived material-line copy (all rows) — tagged 'AFS Archive' on the
     // add-on so the Quote Builder hides them from its Materials tab while the
@@ -240,10 +273,10 @@ export default function AfsConfiguratorPanel({
       total_allowance: num(r.total_allowance), store: r.store || '',
     }));
 
-    return { errors, afsItems, materialLines };
+    return { errors, afsItems, materialLines, removedItems };
   };
 
-  const runSave = async (afsItems, materialLines) => {
+  const runSave = async (afsItems, materialLines, removedItems = []) => {
     savingRef.current = true;
     setSaving(true);
     try {
@@ -254,6 +287,7 @@ export default function AfsConfiguratorPanel({
         addonId: mode === 'update' ? existingAfsAddOn?.id : undefined,
         afsItems,
         materialLines,
+        removedItems,
         parentQuote: {
           customer_id: parentQuote.customer_id, customer_name: parentQuote.customer_name,
           customer_email: parentQuote.customer_email, customer_phone: parentQuote.customer_phone,
@@ -270,9 +304,10 @@ export default function AfsConfiguratorPanel({
       queryClient.invalidateQueries({ queryKey: ['serviceLines', data.addonId] });
       queryClient.invalidateQueries({ queryKey: ['materialLines', data.addonId] });
 
+      const itemCount = afsItems.length + (removedItems ? removedItems.length : 0);
       const summary = data.action === 'cleared'
         ? 'AFS add-on contract cleared — all adjustments removed.'
-        : `AFS add-on contract ${data.action} (${afsItems.length} item${afsItems.length > 1 ? 's' : ''}) · Net: $${(data.total || 0).toFixed(2)}`;
+        : `AFS add-on contract ${data.action} (${itemCount} change${itemCount > 1 ? 's' : ''}) · Net: $${(data.total || 0).toFixed(2)}`;
       toast.success(summary, {
         action: { label: 'View', onClick: () => window.open(`/quote/${data.addonId}`, '_blank') },
       });
@@ -290,51 +325,129 @@ export default function AfsConfiguratorPanel({
     if (!parentQuote || !quoteId || quoteId === 'new') return;
     if (savingRef.current) return;
 
-    const { errors, afsItems, materialLines } = buildPayload();
+    const { errors, afsItems, materialLines, removedItems } = buildPayload();
     if (errors.length) {
       toast.error('Cannot create AFS add-on — missing fields', { description: errors.join(' · '), duration: 8000 });
       return;
     }
 
-    if (afsItems.length === 0 && (mode === 'create' || !existingAfsAddOn)) {
-      toast.info('No AFS adjustments to capture — set an AFS sold unit price different from the original.');
+    if (afsItems.length === 0 && removedItems.length === 0 && (mode === 'create' || !existingAfsAddOn)) {
+      toast.info('No AFS adjustments to capture — set an AFS sold unit price, or remove a line.');
       return;
     }
 
     // Clearing every adjustment on an existing add-on wipes it — confirm first.
-    if (afsItems.length === 0 && existingAfsAddOn) {
+    if (afsItems.length === 0 && removedItems.length === 0 && existingAfsAddOn) {
       setPendingClear({ afsItems, materialLines });
       return;
     }
 
-    await runSave(afsItems, materialLines);
+    await runSave(afsItems, materialLines, removedItems);
   };
 
   const confirmClear = async () => {
     const p = pendingClear;
     setPendingClear(null);
     if (!p) return;
-    await runSave(p.afsItems, p.materialLines);
+    await runSave(p.afsItems, p.materialLines, []);
   };
+
+  // Structured preview of what the AFS add-on captures: price changes, additions,
+  // and removals. Mirrors the backend notes so the rep sees the exact output.
+  const preview = useMemo(() => {
+    const changes = rows
+      .filter((r) => r._origin !== 'added' && num(r.price_per_unit_sold) > 0 && Math.abs(rowDiff(r)) > 0)
+      .map((r) => {
+        const originalVal = num(r.retail) > 0 ? num(r.retail) : num(r.total_allowance);
+        const afsTotal = num(r.price_per_unit_sold) * (num(r.quantity) || 1);
+        const diff = afsTotal - originalVal;
+        const sign = diff >= 0 ? '+' : '-';
+        return { label: `${r.material || '—'} (${r.sku || 'N/A'})`, detail: `Original $${originalVal.toFixed(2)} → AFS $${afsTotal.toFixed(2)}`, net: `${sign}$${Math.abs(diff).toFixed(2)}`, diff };
+      });
+    const additions = rows
+      .filter((r) => r._origin === 'added' && num(r.price_per_unit_sold) > 0)
+      .map((r) => {
+        const afsTotal = num(r.price_per_unit_sold) * (num(r.quantity) || 1);
+        return { label: `${r.material || '—'} (${r.sku || 'N/A'})`, detail: `Added · Qty ${num(r.quantity).toFixed(2)} @ $${num(r.price_per_unit_sold).toFixed(2)}`, net: `+$${afsTotal.toFixed(2)}`, diff: afsTotal };
+      });
+    const removals = removedRows.map((r) => {
+      const originalVal = num(r.retail) > 0 ? num(r.retail) : num(r.total_allowance);
+      return { label: `${r.material || '—'} (${r.sku || 'N/A'})`, detail: `Removed · credit back`, net: `-$${originalVal.toFixed(2)}`, diff: -originalVal };
+    });
+    return { changes, additions, removals };
+  }, [rows, removedRows]);
+
+  const previewCount = preview.changes.length + preview.additions.length + preview.removals.length;
 
   if (!open) return null;
 
-  const hasAfsDiffs = rows.some(r => num(r.price_per_unit_sold) > 0 && Math.abs(rowDiff(r)) > 0);
+  const hasAfsDiffs = rows.some(r => num(r.price_per_unit_sold) > 0 && Math.abs(rowDiff(r)) > 0) || removedRows.length > 0;
+
+  // Structured "what changed" preview — shown in both mobile and desktop layouts.
+  const previewBlock = previewCount === 0 ? null : (
+    <div className="rounded-md border px-3 py-2.5" style={{ background: C.subtle, borderColor: C.border }}>
+      <div className="text-[10px] uppercase tracking-wide font-semibold mb-1.5" style={{ color: C.textSecondary }}>Contract notes preview · what changed</div>
+      <div className="space-y-2">
+        {preview.changes.length > 0 && (
+          <div>
+            <div className="text-[10px] font-semibold mb-0.5" style={{ color: C.amberBadgeText }}>Price changes ({preview.changes.length})</div>
+            {preview.changes.map((c, i) => (
+              <div key={`c${i}`} className="text-[11px] leading-snug flex justify-between gap-2" style={{ color: C.textPrimary }}>
+                <span className="min-w-0 truncate">{c.label} — {c.detail}</span>
+                <span className="shrink-0 font-semibold" style={{ color: c.diff >= 0 ? C.emerald : '#dc2626' }}>{c.net}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        {preview.additions.length > 0 && (
+          <div>
+            <div className="text-[10px] font-semibold mb-0.5" style={{ color: C.emerald }}>Added ({preview.additions.length})</div>
+            {preview.additions.map((a, i) => (
+              <div key={`a${i}`} className="text-[11px] leading-snug flex justify-between gap-2" style={{ color: C.textPrimary }}>
+                <span className="min-w-0 truncate">{a.label} — {a.detail}</span>
+                <span className="shrink-0 font-semibold" style={{ color: C.emerald }}>{a.net}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        {preview.removals.length > 0 && (
+          <div>
+            <div className="text-[10px] font-semibold mb-0.5" style={{ color: '#dc2626' }}>Removed ({preview.removals.length})</div>
+            {preview.removals.map((rm, i) => (
+              <div key={`r${i}`} className="text-[11px] leading-snug flex justify-between gap-2" style={{ color: C.textPrimary }}>
+                <span className="min-w-0 truncate">{rm.label} — {rm.detail}</span>
+                <span className="shrink-0 font-semibold" style={{ color: '#dc2626' }}>{rm.net}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  // Removed-items list with restore — shown alongside the editable rows.
+  const removedBlock = removedRows.length === 0 ? null : (
+    <div className="rounded-md border px-3 py-2.5" style={{ borderColor: '#fecaca', background: '#fef2f2' }}>
+      <div className="text-[10px] uppercase tracking-wide font-semibold mb-1.5" style={{ color: '#dc2626' }}>Removed ({removedRows.length}) — credited back</div>
+      <div className="space-y-1">
+        {removedRows.map((r, i) => {
+          const originalVal = num(r.retail) > 0 ? num(r.retail) : num(r.total_allowance);
+          return (
+            <div key={i} className="text-[11px] leading-snug flex items-center justify-between gap-2" style={{ color: C.textPrimary }}>
+              <span className="min-w-0 truncate">{r.material || '—'} ({r.sku || 'N/A'})</span>
+              <span className="shrink-0 flex items-center gap-2">
+                <span className="font-semibold" style={{ color: '#dc2626' }}>-${originalVal.toFixed(2)}</span>
+                <button onClick={() => restoreRemoved(i)} className="text-[10px] text-emerald-600 hover:underline">Restore</button>
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
   const actionLabel = saving
     ? (mode === 'update' ? 'Updating AFS Add-on...' : 'Creating AFS Add-on...')
     : (mode === 'update' ? 'Update AFS Add-on' : 'Create AFS Add-on');
-
-  // Human-readable preview of the contract notes that will be written, mirroring
-  // the backend's notesLines so the rep sees the exact output before saving.
-  const notesPreview = rows
-    .filter((r) => num(r.price_per_unit_sold) > 0 && Math.abs(rowDiff(r)) > 0)
-    .map((r) => {
-      const originalVal = num(r.retail) > 0 ? num(r.retail) : num(r.total_allowance);
-      const afsTotal = num(r.price_per_unit_sold) * (num(r.quantity) || 1);
-      const diff = afsTotal - originalVal;
-      const sign = diff >= 0 ? '+' : '-';
-      return `${r.material || '—'} (${r.sku || 'N/A'}): Original $${originalVal.toFixed(2)} → AFS $${afsTotal.toFixed(2)} · Net ${sign}$${Math.abs(diff).toFixed(2)}`;
-    });
 
   const clearConfirmCard = pendingClear && (
     <div className="fixed inset-0 z-[70] flex items-center justify-center" style={{ background: 'rgba(15,23,42,0.5)' }}>
@@ -429,16 +542,8 @@ export default function AfsConfiguratorPanel({
               </button>
             </>
           )}
-          {!loading && notesPreview.length > 0 && (
-            <div className="mt-2 rounded-md border px-3 py-2.5" style={{ background: C.subtle, borderColor: C.border }}>
-              <div className="text-[10px] uppercase tracking-wide font-semibold mb-1.5" style={{ color: C.textSecondary }}>Contract notes preview</div>
-              <div className="space-y-1">
-                {notesPreview.map((line, i) => (
-                  <div key={i} className="text-[11px] leading-snug" style={{ color: C.textPrimary }}>{line}</div>
-                ))}
-              </div>
-            </div>
-          )}
+          {!loading && removedBlock && <div className="mt-2">{removedBlock}</div>}
+          {!loading && previewBlock && <div className="mt-2">{previewBlock}</div>}
         </div>
 
         {/* sticky action bar */}
@@ -564,17 +669,11 @@ export default function AfsConfiguratorPanel({
                   <Plus className="w-3.5 h-3.5" /> Add AFS line
                 </button>
               </div>
+              {!loading && removedBlock && <div className="mt-2">{removedBlock}</div>}
             </>
           )}
-          {!loading && notesPreview.length > 0 && (
-            <div className="mx-5 mb-3 rounded-md border px-3 py-2.5" style={{ background: C.subtle, borderColor: C.border }}>
-              <div className="text-[10px] uppercase tracking-wide font-semibold mb-1.5" style={{ color: C.textSecondary }}>Contract notes preview</div>
-              <div className="space-y-1">
-                {notesPreview.map((line, i) => (
-                  <div key={i} className="text-[11px] leading-snug" style={{ color: C.textPrimary }}>{line}</div>
-                ))}
-              </div>
-            </div>
+          {!loading && previewBlock && (
+            <div className="mx-5 mb-3">{previewBlock}</div>
           )}
         </div>
 

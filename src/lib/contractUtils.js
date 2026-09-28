@@ -37,12 +37,14 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     return desc.split('\n').map(l => l.replace(/^[-•]\s*/, '').trim()).filter(Boolean);
   });
 
-  const serviceRowsHtml = mainItems.map((s, i) => `
+  const serviceRowsHtml = mainItems.map((s) => {
+    const lineAmt = Number(s.total_price != null ? s.total_price : (s.unit_price || 0));
+    return `
     <tr>
       <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;" colspan="2">${getDesc(s) || s.line_item_name}</td>
-      <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${i === 0 ? formatCurrency(total) : ''}</td>
-    </tr>
-  `).join('');
+      <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${formatCurrency(lineAmt)}</td>
+    </tr>`;
+  }).join('');
 
   const scopeLinesHtml = scopeLines.length > 0 ? `
     <tr>

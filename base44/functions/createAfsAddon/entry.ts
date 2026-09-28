@@ -8,7 +8,7 @@ export default async function(req) {
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await req.json();
-    const { quoteId, taxRate, afsItems, parentQuote, mode, addonId: targetAddonId, materialLines } = body || {};
+    const { quoteId, taxRate, afsItems, parentQuote, mode, addonId: targetAddonId, materialLines, removedItems } = body || {};
     if (!quoteId || quoteId === 'new') return Response.json({ error: 'quoteId required' }, { status: 400 });
 
     // Authorize: caller must be the parent quote's sales rep or an admin/manager/finance
@@ -20,6 +20,7 @@ export default async function(req) {
     if (!authorized) return Response.json({ error: 'Not authorized for this quote' }, { status: 403 });
 
     const items = Array.isArray(afsItems) ? afsItems : [];
+    const removed = Array.isArray(removedItems) ? removedItems : [];
     const rate = parseFloat(taxRate) || parent.tax_rate || 13;
     const num = (v) => parseFloat(v) || 0;
     const compute = (it) => {
@@ -29,15 +30,30 @@ export default async function(req) {
       const diff = afsTotal - originalVal;
       return { qty, originalVal, afsTotal, diff };
     };
+    const computeRemoved = (it) => {
+      const originalVal = num(it.retail) > 0 ? num(it.retail) : num(it.total_allowance);
+      return { originalVal, diff: -originalVal };
+    };
 
-    const totalDiff = items.reduce((sum, it) => sum + compute(it).diff, 0);
+    const itemsDiff = items.reduce((sum, it) => sum + compute(it).diff, 0);
+    const removedDiffTotal = removed.reduce((sum, it) => sum + computeRemoved(it).diff, 0);
+    const totalDiff = itemsDiff + removedDiffTotal;
     const taxAmount = totalDiff * (rate / 100);
     const total = totalDiff + taxAmount;
-    const notesLines = items.map((it) => {
+    const changeLines = items.filter((it) => (it.origin || 'parent') !== 'added').map((it) => {
       const { originalVal, afsTotal, diff } = compute(it);
       const sign = diff >= 0 ? '+' : '-';
       return `${it.material} (${it.sku || ''}): Original $${originalVal.toFixed(2)}, AFS $${afsTotal.toFixed(2)}, Diff ${sign}$${Math.abs(diff).toFixed(2)}`;
     });
+    const addedLines = items.filter((it) => it.origin === 'added').map((it) => {
+      const { afsTotal } = compute(it);
+      return `ADDED ${it.material} (${it.sku || ''}): $${afsTotal.toFixed(2)}`;
+    });
+    const removedLines = removed.map((it) => {
+      const { originalVal } = computeRemoved(it);
+      return `REMOVED ${it.material} (${it.sku || ''}): Credit -$${originalVal.toFixed(2)}`;
+    });
+    const notesLines = [...changeLines, ...addedLines, ...removedLines];
 
     // Resolve the target add-on:
     //   mode === 'create'                 → always create a brand-new add-on (allows multiple)
@@ -72,7 +88,7 @@ export default async function(req) {
     let createdQuote = null;
 
     if (existing) {
-      if (items.length === 0) {
+      if (items.length === 0 && removed.length === 0) {
         // User cleared every AFS adjustment — reflect that on the existing add-on.
         await base44.asServiceRole.entities.Quote.update(existing.id, {
           tax_rate: rate,
@@ -105,8 +121,8 @@ export default async function(req) {
         returnedTotal = total;
       }
     } else {
-      // Creating for the first time requires at least one adjustment.
-      if (items.length === 0) {
+      // Creating for the first time requires at least one adjustment or removal.
+      if (items.length === 0 && removed.length === 0) {
         return Response.json({ error: 'No AFS items provided' }, { status: 400 });
       }
       const pq = parentQuote || {};
@@ -150,12 +166,36 @@ export default async function(req) {
       await Promise.all(items.map((it) => {
         const { originalVal, afsTotal, diff } = compute(it);
         const sign = diff >= 0 ? '+' : '-';
+        const isAdded = it.origin === 'added';
+        const prefix = isAdded ? 'ADDED' : `${sign} AFS Adjustment`;
         return base44.asServiceRole.entities.ServiceLineItem.create({
           quote_id: addonId,
           category: 'AFS Adjustment',
           service_type: 'AFS Adjustment',
-          line_item_name: `${sign} AFS Adjustment — ${it.material}`,
-          description: `Price after signing adjustment for ${it.material} (SKU: ${it.sku || 'N/A'}). Original: $${originalVal.toFixed(2)}, AFS: $${afsTotal.toFixed(2)}. Net: ${sign}$${Math.abs(diff).toFixed(2)}.`,
+          line_item_name: `${prefix} — ${it.material}`,
+          description: isAdded
+            ? `Added after signing: ${it.material} (SKU: ${it.sku || 'N/A'}). Qty ${num(it.quantity) || 1} @ $${num(it.price_per_unit_sold).toFixed(2)}. Charge: $${afsTotal.toFixed(2)}.`
+            : `Price after signing adjustment for ${it.material} (SKU: ${it.sku || 'N/A'}). Original: $${originalVal.toFixed(2)}, AFS: $${afsTotal.toFixed(2)}. Net: ${sign}$${Math.abs(diff).toFixed(2)}.`,
+          quantity: 1,
+          unit_price: diff,
+          total_price: diff,
+          is_custom: false,
+          is_optional: false,
+          approval_status: 'N/A',
+        });
+      }));
+    }
+
+    // Removed material lines → credited back to the customer as negative adjustments.
+    if (removed.length > 0) {
+      await Promise.all(removed.map((it) => {
+        const { originalVal, diff } = computeRemoved(it);
+        return base44.asServiceRole.entities.ServiceLineItem.create({
+          quote_id: addonId,
+          category: 'AFS Adjustment',
+          service_type: 'AFS Adjustment',
+          line_item_name: `REMOVED — ${it.material}`,
+          description: `Removed after signing: ${it.material} (SKU: ${it.sku || 'N/A'}). Credit back to customer: -$${originalVal.toFixed(2)}.`,
           quantity: 1,
           unit_price: diff,
           total_price: diff,
@@ -198,7 +238,7 @@ export default async function(req) {
           addonQuote: createdQuote,
           parentQuote: parent,
           kind: 'afs',
-          summary: `AFS price adjustments applied:\n${notesLines.join('\n')}`,
+          summary: `AFS changes applied:\n${notesLines.join('\n')}`,
         });
       } catch (e) {
         console.error('sendAddonPoAlert (AFS) failed:', e?.message || e);
