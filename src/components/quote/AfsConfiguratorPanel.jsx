@@ -1,14 +1,13 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Loader2, X, GitBranch, ArrowRight, MinusCircle, Plus, Trash2, Search, ChevronDown, ChevronRight } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { toast } from 'sonner';
-import SkuInput from '@/components/quote/SkuInput';
 import AfsLineRow from '@/components/quote/AfsLineRow';
 import AfsServiceRow from '@/components/quote/AfsServiceRow';
+import { useServiceCatalog } from '@/lib/useServiceCatalog';
 
 // Design contract palette (enterprise AFS configurator)
 const C = {
@@ -122,6 +121,8 @@ export default function AfsConfiguratorPanel({
   // parent quote's renovation type so Tile Install quotes only surface their
   // own master-pricing rows).
   const renovationType = parentQuote?.renovation_type || '';
+  const region = parentQuote?.region || '';
+  const { catalog: serviceCatalog = [] } = useServiceCatalog(renovationType, region);
   const { data: catalogMaterials = [] } = useQuery({
     queryKey: ['materials', renovationType],
     queryFn: () => base44.entities.Material.filter({ material_type: 'Finished' }),
@@ -740,7 +741,7 @@ export default function AfsConfiguratorPanel({
           ) : visibleServiceRows.length === 0 ? (
             <p className="text-xs text-center py-6" style={{ color: C.textSecondary }}>No services match "{filter}".</p>
           ) : visibleServiceRows.map((r) => (
-            <AfsServiceRow key={r._key} row={r} index={serviceRows.indexOf(r)} onUpdate={setServiceRow} onDelete={deleteServiceRow} isMobile={isMobile || inline} initiallyEditing={r._key === newSvcKey} />
+            <AfsServiceRow key={r._key} row={r} index={serviceRows.indexOf(r)} onUpdate={setServiceRow} onDelete={deleteServiceRow} isMobile={isMobile || inline} initiallyEditing={r._key === newSvcKey} services={serviceCatalog} />
           ))}
           <button
             type="button"

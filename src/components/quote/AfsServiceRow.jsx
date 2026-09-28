@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { ChevronDown, ChevronUp, Check, X, Trash2, Wrench } from 'lucide-react';
+import ServiceItemSearch from '@/components/quote/ServiceItemSearch';
 
 const num = (v) => parseFloat(v) || 0;
 
@@ -25,7 +26,7 @@ const rowDiff = (row) => {
 // One service line, shown read-only with a "Change" button that expands an
 // inline editor for the AFS sold unit price (+ qty + name). Live-updates the
 // parent row; Save collapses, Cancel restores the snapshot.
-export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile = false, initiallyEditing = false }) {
+export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile = false, initiallyEditing = false, services = [] }) {
   const [editing, setEditing] = useState(initiallyEditing);
   const snapshotRef = useRef(null);
 
@@ -47,6 +48,23 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
     setEditing(false);
   };
   const set = (field, value) => onUpdate(index, { ...row, [field]: value });
+
+  // Picking a catalog service item fills name/number/description, and for
+  // added rows also seeds the original unit price + total (parent rows keep
+  // their locked contract price).
+  const pickService = (patch) => {
+    const next = {
+      ...row,
+      line_item_name: patch.line_item_name,
+      description: patch.description,
+      service_number: patch.service_number,
+    };
+    if (isAddon) {
+      next.unit_price = patch.unit_price;
+      next.total_price = (num(patch.unit_price) || 0) * (num(row.quantity) || 1);
+    }
+    onUpdate(index, next);
+  };
 
   // ---- Read-only summary row ----
   const readOnlyRow = (
@@ -159,14 +177,9 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
 
         <div>
           <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
-            Service Name
+            Service Item
           </label>
-          <Input
-            value={row.line_item_name}
-            onChange={(e) => set('line_item_name', e.target.value)}
-            placeholder="Service name"
-            className="h-9 text-sm font-medium"
-          />
+          <ServiceItemSearch value={row.line_item_name} items={services} onChange={pickService} />
         </div>
 
         {!isAddon && (
