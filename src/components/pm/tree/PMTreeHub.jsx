@@ -90,7 +90,12 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
 
   // Filter state
   const [filters, setFilters] = useState({ startWeek: 'next_6_weeks' });
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => {
+    try { return sessionStorage.getItem('pmSearch') || ''; } catch { return ''; }
+  });
+  useEffect(() => {
+    try { sessionStorage.setItem('pmSearch', search); } catch {}
+  }, [search]);
   const [activeQuickView, setActiveQuickView] = useState(null);
   const [activeMetric, setActiveMetric] = useState(null);
   const [drilldown, setDrilldown] = useState(null);

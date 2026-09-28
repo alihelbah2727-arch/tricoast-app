@@ -388,7 +388,12 @@ function PurchasingTab() {
 // ─── Main Hub ─────────────────────────────────────────────────────────────────
 export default function SchedulingDashboard() {
   const [hubTab, setHubTab] = useState('scheduling');
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => {
+    try { return sessionStorage.getItem('schedulingSearch') || ''; } catch { return ''; }
+  });
+  useEffect(() => {
+    try { sessionStorage.setItem('schedulingSearch', search); } catch {}
+  }, [search]);
   const [activeDistricts, setActiveDistricts] = useState(null);
   const [showDistrictFilter, setShowDistrictFilter] = useState(false);
   const [statusTab, setStatusTab] = useState(['Sold', 'Sold Paid in Full']);

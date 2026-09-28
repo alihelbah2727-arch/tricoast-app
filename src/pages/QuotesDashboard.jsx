@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -28,7 +28,12 @@ const QUOTE_STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', '
 
 
 export default function QuotesDashboard() {
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => {
+    try { return sessionStorage.getItem('quotesSearch') || ''; } catch { return ''; }
+  });
+  useEffect(() => {
+    try { sessionStorage.setItem('quotesSearch', search); } catch {}
+  }, [search]);
   const [statusFilter, setStatusFilter] = useState('All');
   const [regionFilter, setRegionFilter] = useState('All');
   const [salesRepFilter, setSalesRepFilter] = useState('All');

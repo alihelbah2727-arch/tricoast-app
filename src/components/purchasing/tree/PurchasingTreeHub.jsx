@@ -125,7 +125,12 @@ export default function PurchasingTreeHub() {
 
   // Filter state
   const [filters, setFilters] = useState({ startWeek: 'next_6_weeks', p1Verified: false });
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => {
+    try { return sessionStorage.getItem('purchasingSearch') || ''; } catch { return ''; }
+  });
+  useEffect(() => {
+    try { sessionStorage.setItem('purchasingSearch', search); } catch {}
+  }, [search]);
   const [activeQuickView, setActiveQuickView] = useState(null);
   const [activeMetric, setActiveMetric] = useState(null);
   const [drilldown, setDrilldown] = useState(null);
