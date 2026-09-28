@@ -14,6 +14,7 @@ import { CONSTRUCTION_ORDER, effectiveRenoType } from '@/lib/quoteUtils';
 import { regionMatches } from '@/lib/regionUtils';
 import { toast } from 'sonner';
 import LineItemWordingHover from '@/components/quote/LineItemWordingHover';
+import BulkAddServiceItemsDialog from '@/components/quote/BulkAddServiceItemsDialog';
 
 const ALL_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 const ALL_CATEGORIES = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Custom'];
@@ -33,6 +34,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   const [optionalServiceType, setOptionalServiceType] = useState('');
   const [optionalExpanded, setOptionalExpanded] = useState(true);
   const [expandedRows, setExpandedRows] = useState(new Set());
+  const [bulkAddOpen, setBulkAddOpen] = useState(false);
 
   const toggleBulkMode = () => {
     setBulkMode(v => !v);
@@ -576,6 +578,11 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
     }]);
   };
 
+  const addBulkItems = (rows) => {
+    if (!rows || rows.length === 0) return;
+    setServiceItems(prev => [...prev, ...rows]);
+  };
+
   const getFilteredCatalog = (serviceType) => {
     return safeCatalog.filter(c => {
       const matchServiceType = c.service_type === serviceType;
@@ -1008,6 +1015,9 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         <Button variant="ghost" onClick={addCustomOptionalItem} className="gap-2 text-muted-foreground border-dashed">
           <Plus className="w-4 h-4" /> Add Custom Optional Item
         </Button>
+        <Button variant="outline" onClick={() => setBulkAddOpen(true)} className="gap-2">
+          <CheckSquare className="w-4 h-4" /> Bulk Add Items
+        </Button>
       </div>
     );
   }
@@ -1380,6 +1390,9 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground border-dashed" onClick={addCustomOptionalItem}>
           <Plus className="w-4 h-4" /> Add Custom Optional
         </Button>
+        <Button variant="outline" size="sm" className="gap-2" onClick={() => setBulkAddOpen(true)}>
+          <CheckSquare className="w-4 h-4" /> Bulk Add Items
+        </Button>
       </div>}
 
       {/* Optional Items Section */}
@@ -1603,6 +1616,19 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         onConfirm={() => { removeRow(confirmDelete); setConfirmDelete(null); }}
         onCancel={() => setConfirmDelete(null)}
         itemName="this line item"
+      />
+
+      <BulkAddServiceItemsDialog
+        open={bulkAddOpen}
+        onOpenChange={setBulkAddOpen}
+        catalog={safeCatalog}
+        dependencies={dependencies}
+        salesRepPriceAdjustment={salesRepPriceAdjustment}
+        region={region}
+        effectiveReno={effectiveReno}
+        availableServiceTypes={availableServiceTypes}
+        existingItems={serviceItems}
+        onAdd={addBulkItems}
       />
 
       {/* Optional Items Gallery Dialog */}
