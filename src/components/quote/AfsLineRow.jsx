@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { ChevronDown, ChevronUp, Check, X, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, Check, X, Trash2, Package } from 'lucide-react';
 import SkuInput from '@/components/quote/SkuInput';
 
 const num = (v) => parseFloat(v) || 0;
@@ -34,6 +34,7 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
 
   const diff = rowDiff(row);
   const hasAfs = num(row.price_per_unit_sold) > 0;
+  const isCustomerSupplied = row.sku === 'Customer Supplied';
 
   const beginEdit = () => {
     snapshotRef.current = { ...row };
@@ -63,7 +64,13 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
               {row.material || '—'}
             </div>
             {row.sku ? (
-              <div className="text-[11px] mt-0.5" style={{ color: C.textSecondary }}>SKU: {row.sku}</div>
+              isCustomerSupplied ? (
+                <span className="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-teal-50 text-teal-800 border border-teal-200">
+                  <Package className="w-3 h-3" /> Customer Supplied
+                </span>
+              ) : (
+                <div className="text-[11px] mt-0.5" style={{ color: C.textSecondary }}>SKU: {row.sku}</div>
+              )
             ) : null}
             {row.description ? (
               <div className="text-[11px] mt-0.5 truncate" style={{ color: C.textSecondary }}>{row.description}</div>
@@ -116,7 +123,16 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
 
   // ---- Inline editor (expanded) ----
   const editorRow = (
-    <div className="rounded-md border-2" style={{ background: '#fff', borderColor: C.emerald, borderRadius: 6 }}>
+    <div
+      className="rounded-md border-2"
+      style={{ background: '#fff', borderColor: C.emerald, borderRadius: 6 }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && !e.shiftKey && !(e.target.tagName === 'TEXTAREA')) {
+          e.preventDefault();
+          saveEdit();
+        }
+      }}
+    >
       <div className="px-3 py-2.5 space-y-2.5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">

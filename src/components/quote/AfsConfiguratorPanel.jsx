@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Loader2, X, GitBranch, ArrowRight, MinusCircle, Plus, Trash2 } from 'lucide-react';
+import { Loader2, X, GitBranch, ArrowRight, MinusCircle, Plus, Trash2, Search } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { toast } from 'sonner';
 import SkuInput from '@/components/quote/SkuInput';
@@ -80,6 +80,9 @@ export default function AfsConfiguratorPanel({
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
+  const [filter, setFilter] = useState('');
+  const initialSnapshotRef = useRef('');
+  const handleCreateRef = useRef(null);
 
   // Initialize the working copy whenever the panel opens.
   useEffect(() => {
@@ -91,25 +94,31 @@ export default function AfsConfiguratorPanel({
         // Update mode pre-fills from the existing add-on's archived material
         // line copy (tagged source 'AFS Archive') when available, falling back
         // to the parent material lines.
+        let loadedRows = [];
         if (mode === 'update' && existingAfsAddOn?.id) {
           try {
             const archived = await base44.entities.MaterialLineItem.filter({ quote_id: existingAfsAddOn.id });
             if (!cancelled && archived && archived.length > 0) {
-              setRows(cloneRows(archived));
-              return;
+              loadedRows = cloneRows(archived);
             }
           } catch (e) { /* fall through to parent lines */ }
         }
-        // Create mode: pre-fill from the parent's material lines, dropping
-        // incomplete / zero-value noise (e.g. customer-supplied $0 rows) so the
-        // configurator starts clean. Reps can add fresh rows for anything not
-        // on the original quote.
-        const filtered = (sourceMaterialItems || []).filter((it) => {
-          const name = String(it.material || '').trim();
-          const originalVal = num(it.retail) > 0 ? num(it.retail) : num(it.total_allowance);
-          return name && originalVal > 0;
-        });
-        if (!cancelled) setRows(cloneRows(filtered));
+        if (loadedRows.length === 0) {
+          // Create mode: pre-fill from the parent's material lines, dropping
+          // incomplete / zero-value noise (e.g. customer-supplied $0 rows) so the
+          // configurator starts clean. Reps can add fresh rows for anything not
+          // on the original quote.
+          const filtered = (sourceMaterialItems || []).filter((it) => {
+            const name = String(it.material || '').trim();
+            const originalVal = num(it.retail) > 0 ? num(it.retail) : num(it.total_allowance);
+            return name && originalVal > 0;
+          });
+          loadedRows = cloneRows(filtered);
+        }
+        if (!cancelled) {
+          setRows(loadedRows);
+          initialSnapshotRef.current = JSON.stringify(loadedRows);
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -163,6 +172,41 @@ export default function AfsConfiguratorPanel({
     () => (sourceMaterialItems || []).reduce((s, r) => s + (num(r.retail) > 0 ? num(r.retail) : num(r.total_allowance)), 0),
     [sourceMaterialItems]
   );
+
+  // Search-filtered view of rows (totals always computed from the full set).
+  const visibleRows = useMemo(() => {
+    const q = filter.trim().toLowerCase();
+    if (!q) return rows;
+    return rows.filter((r) =>
+      String(r.material || '').toLowerCase().includes(q) ||
+      String(r.sku || '').toLowerCase().includes(q) ||
+      String(r.description || '').toLowerCase().includes(q)
+    );
+  }, [rows, filter]);
+
+  // Unsaved-change signal: rows have diverged from the snapshot captured at load.
+  const isDirty = useMemo(
+    () => JSON.stringify(rows) !== initialSnapshotRef.current,
+    [rows]
+  );
+
+  // Ctrl/Cmd+S anywhere in the panel triggers the primary save action.
+  useEffect(() => {
+    if (!open) return;
+    const handler = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        if (!savingRef.current) handleCreateRef.current && handleCreateRef.current();
+      }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [open]);
+
+    // Keep the latest handleCreate available to the Ctrl/Cmd+S handler without
+    // rebinding the listener every render (avoids stale-closure drift).
+    useEffect(() => { handleCreateRef.current = handleCreate; });
 
   const buildPayload = () => {
     // Pre-flight: every row with an AFS sold price needs valid qty + material name + positive price
@@ -332,8 +376,14 @@ export default function AfsConfiguratorPanel({
             <span className="px-2 py-0.5 rounded-full" style={{ background: C.amberBadgeBg, color: C.amberBadgeText }}>
               Δ Subtotal ${(totals.subtotal || 0).toFixed(2)}
             </span>
+            {isDirty && (
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full" style={{ background: C.amberBadgeBg }}>
+                <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: C.amber }} />
+                <span className="text-[10px] font-semibold" style={{ color: C.amberBadgeText }}>Unsaved</span>
+              </span>
+            )}
             <span className="ml-auto font-semibold" style={{ color: C.emerald }}>
-              Total ${(totals.total || 0).toFixed(2)}
+              Total ${(totals.subtotal || 0).toFixed(2)}
             </span>
           </div>
         </div>
@@ -344,17 +394,40 @@ export default function AfsConfiguratorPanel({
             <div className="flex items-center justify-center py-10"><Loader2 className="w-6 h-6 animate-spin" style={{ color: C.textSecondary }} /></div>
           ) : rows.length === 0 ? (
             <div className="text-sm py-10 text-center" style={{ color: C.textSecondary }}>No material lines on this quote — add one below.</div>
-          ) : rows.map((r, idx) => (
-            <AfsLineRow key={r._key} row={r} index={idx} onUpdate={setRow} onDelete={deleteRow} isMobile />
-          ))}
-          {!loading && (
-            <button
-              onClick={addRow}
-              className="w-full flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold rounded-md border-2 border-dashed transition-colors"
-              style={{ borderColor: C.border, color: C.emerald }}
-            >
-              <Plus className="w-3.5 h-3.5" /> Add AFS line
-            </button>
+          ) : (
+            <>
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: C.textSecondary }} />
+                <input
+                  value={filter}
+                  onChange={(e) => setFilter(e.target.value)}
+                  placeholder="Filter lines"
+                  className="w-full h-8 pl-8 pr-8 text-xs rounded-md border bg-white"
+                  style={{ borderColor: C.inputBorder, color: C.textPrimary }}
+                />
+                {filter && (
+                  <button
+                    onClick={() => setFilter('')}
+                    className="absolute right-2 top-1/2 -translate-y-1/2"
+                    style={{ color: C.textSecondary }}
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+              {visibleRows.length === 0 ? (
+                <div className="text-xs text-center py-6" style={{ color: C.textSecondary }}>No lines match "{filter}".</div>
+              ) : visibleRows.map((r) => (
+                <AfsLineRow key={r._key} row={r} index={rows.indexOf(r)} onUpdate={setRow} onDelete={deleteRow} isMobile />
+              ))}
+              <button
+                onClick={addRow}
+                className="w-full flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold rounded-md border-2 border-dashed transition-colors"
+                style={{ borderColor: C.border, color: C.emerald }}
+              >
+                <Plus className="w-3.5 h-3.5" /> Add AFS line
+              </button>
+            </>
           )}
           {!loading && notesPreview.length > 0 && (
             <div className="mt-2 rounded-md border px-3 py-2.5" style={{ background: C.subtle, borderColor: C.border }}>
@@ -426,12 +499,13 @@ export default function AfsConfiguratorPanel({
           <ArrowRight className="w-4 h-4" style={{ color: C.textSecondary }} />
           <div className="flex-1">
             <div className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>Cost Difference</div>
-            <div className="text-lg font-semibold" style={{ color: C.emerald, fontFamily: 'Plus Jakarta Sans, Inter, sans-serif' }}>${(totals.total || 0).toFixed(2)}</div>
-          </div>
-          <div className="flex-1 text-right">
-            <div className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>Delta</div>
-            <div className="inline-flex items-center px-2 py-0.5 rounded-full text-sm font-semibold" style={{ background: C.amberBadgeBg, color: C.amberBadgeText }}>
-              {totals.subtotal >= 0 ? '+' : '-'}${Math.abs(totals.subtotal).toFixed(2)}
+            <div className="inline-flex items-center gap-1.5">
+              <div className="text-lg font-semibold" style={{ color: C.emerald, fontFamily: 'Plus Jakarta Sans, Inter, sans-serif' }}>
+                {totals.subtotal >= 0 ? '+' : '-'}${Math.abs(totals.subtotal).toFixed(2)}
+              </div>
+              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full" style={{ background: C.amberBadgeBg, color: C.amberBadgeText }}>
+                pre-tax
+              </span>
             </div>
           </div>
         </div>
@@ -452,18 +526,45 @@ export default function AfsConfiguratorPanel({
               </button>
             </div>
           ) : (
-            <div className="px-5 py-3 space-y-2.5">
-              {rows.map((r, idx) => (
-                <AfsLineRow key={r._key} row={r} index={idx} onUpdate={setRow} onDelete={deleteRow} />
-              ))}
-              <button
-                onClick={addRow}
-                className="w-full flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold rounded-md border-2 border-dashed transition-colors hover:bg-slate-50"
-                style={{ borderColor: C.border, color: C.emerald }}
-              >
-                <Plus className="w-3.5 h-3.5" /> Add AFS line
-              </button>
-            </div>
+            <>
+              <div className="px-5 pt-3">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: C.textSecondary }} />
+                  <input
+                    value={filter}
+                    onChange={(e) => setFilter(e.target.value)}
+                    placeholder="Filter by name, SKU, or description"
+                    className="w-full h-8 pl-8 pr-8 text-xs rounded-md border bg-white"
+                    style={{ borderColor: C.inputBorder, color: C.textPrimary }}
+                  />
+                  {filter && (
+                    <button
+                      onClick={() => setFilter('')}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                      style={{ color: C.textSecondary }}
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+              <div className="px-5 py-3 space-y-2.5">
+                {visibleRows.length === 0 ? (
+                  <div className="text-xs text-center py-6" style={{ color: C.textSecondary }}>No lines match "{filter}".</div>
+                ) : (
+                  visibleRows.map((r) => (
+                    <AfsLineRow key={r._key} row={r} index={rows.indexOf(r)} onUpdate={setRow} onDelete={deleteRow} />
+                  ))
+                )}
+                <button
+                  onClick={addRow}
+                  className="w-full flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold rounded-md border-2 border-dashed transition-colors hover:bg-slate-50"
+                  style={{ borderColor: C.border, color: C.emerald }}
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add AFS line
+                </button>
+              </div>
+            </>
           )}
           {!loading && notesPreview.length > 0 && (
             <div className="mx-5 mb-3 rounded-md border px-3 py-2.5" style={{ background: C.subtle, borderColor: C.border }}>
@@ -481,13 +582,20 @@ export default function AfsConfiguratorPanel({
         <div className="px-5 py-3 border-t flex items-center gap-4" style={{ borderColor: C.border, background: C.subtle }}>
           <div className="flex-1 flex items-center gap-5 text-xs">
             <div>
-              <div className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>AFS Subtotal</div>
-              <div className="text-sm font-semibold" style={{ color: C.textPrimary }}>${(totals.subtotal || 0).toFixed(2)}</div>
+              <div className="flex items-center gap-1.5">
+                <div className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>Final Add-on Total</div>
+                <span className="text-[9px] font-medium px-1 py-0.5 rounded" style={{ background: '#e2e8f0', color: C.textSecondary }}>pre-tax</span>
+              </div>
+              <div className="text-base font-semibold" style={{ color: C.emerald, fontFamily: 'Plus Jakarta Sans, Inter, sans-serif' }}>
+                {totals.subtotal >= 0 ? '+' : '-'}${Math.abs(totals.subtotal).toFixed(2)}
+              </div>
             </div>
-            <div>
-              <div className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>Final Add-on Total</div>
-              <div className="text-base font-semibold" style={{ color: C.emerald, fontFamily: 'Plus Jakarta Sans, Inter, sans-serif' }}>${(totals.total || 0).toFixed(2)}</div>
-            </div>
+            {isDirty && (
+              <div className="flex items-center gap-1.5 px-2 py-1 rounded-full" style={{ background: C.amberBadgeBg }}>
+                <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: C.amber }} />
+                <span className="text-[10px] font-semibold" style={{ color: C.amberBadgeText }}>Unsaved changes</span>
+              </div>
+            )}
           </div>
           <div className="flex items-center gap-2">
             <Button
