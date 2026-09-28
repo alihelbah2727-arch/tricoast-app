@@ -430,8 +430,29 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
   // (version, line-amount visibility, include hidden items, include general
   // labour). Shared by the Preview modal and the Send action so both render
   // the exact same document.
+  // Per-trade selected scope versions (array of labels). Defaults to the first
+  // version when nothing is stored so the dialog opens with a sensible pick,
+  // but the user can unselect all and send General Labour alone.
+  const getSelectedLabels = (trade) => {
+    const sel = scopeVersions[trade];
+    return Array.isArray(sel) ? sel : (sel ? [sel] : [SCOPE_VERSIONS[0].label]);
+  };
+  const toggleScopeVersion = (trade, label) => {
+    setScopeVersions(prev => {
+      const cur = Array.isArray(prev[trade]) ? prev[trade] : (prev[trade] ? [prev[trade]] : []);
+      const next = cur.includes(label) ? cur.filter(l => l !== label) : [...cur, label];
+      return { ...prev, [trade]: next };
+    });
+  };
+  const versionLabelFor = (trade) => {
+    const sel = getSelectedLabels(trade);
+    if (sel.length === 0) return 'General Labour Only';
+    if (sel.includes('All Options')) return 'All Options';
+    return sel.join(', ');
+  };
+
   const buildTradeScopeHtmlForTrade = (trade) => {
-    const version = scopeVersions[trade] || SCOPE_VERSIONS[0];
+    const selectedLabels = getSelectedLabels(trade);
     const tradeItems = serviceLineItems.filter(s => {
       const cat = s.service_type || s.category || '';
       return cat === trade || (trade === 'Labour' && !['Plumbing', 'Electrical', 'HVAC'].includes(cat));
@@ -452,12 +473,14 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       includeHidden: !!includeHidden[trade],
     });
 
-    const tradeHtml = version.all
-      ? SCOPE_VERSIONS.filter(v => !v.all).map(buildHtml).join('<div style="page-break-before:always"></div>')
-      : buildHtml(version);
+    const versionsToBuild = selectedLabels.includes('All Options')
+      ? SCOPE_VERSIONS.filter(v => !v.all)
+      : SCOPE_VERSIONS.filter(v => !v.all && selectedLabels.includes(v.label));
+
+    const tradeHtml = versionsToBuild.map(buildHtml).join('<div style="page-break-before:always"></div>');
 
     const generalLabourHtml = includeGeneralLabour[trade]
-      ? '<div style="page-break-before:always"></div>' + buildGeneralLabourScopeHtml(quote, serviceLineItems, [])
+      ? (tradeHtml ? '<div style="page-break-before:always"></div>' : '') + buildGeneralLabourScopeHtml(quote, serviceLineItems, [])
       : '';
 
     return tradeHtml + generalLabourHtml;
@@ -468,6 +491,10 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
     const hasManualEmail = !!(manualEmails[trade] || '').trim();
     if (!contractorName && !hasManualEmail) {
       toast.error('Assign a subcontractor or enter an email first');
+      return;
+    }
+    if (getSelectedLabels(trade).length === 0 && !includeGeneralLabour[trade]) {
+      toast.error('Select at least one scope version or enable General Labour');
       return;
     }
     setPreviewHtml(buildTradeScopeHtmlForTrade(trade));
@@ -486,8 +513,11 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       toast.error(manualEmail ? 'Enter a valid email address' : `No email found for ${contractorName}`);
       return;
     }
+    if (getSelectedLabels(trade).length === 0 && !includeGeneralLabour[trade]) {
+      toast.error('Select at least one scope version or enable General Labour');
+      return;
+    }
 
-    const version = scopeVersions[trade] || SCOPE_VERSIONS[0];
     const htmlContent = buildTradeScopeHtmlForTrade(trade);
 
     setSendingScopeFor(trade);
@@ -511,7 +541,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
         trade,
         toEmail,
         htmlContent,
-        versionLabel: version.label,
+        versionLabel: versionLabelFor(trade),
         ccEmails: ccEmail,
       });
       setScopesSent(prev => ({ ...prev, [trade]: toEmail }));
@@ -723,7 +753,6 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                 const contractorEmail = contractorObj?.email || contractorObj?.contacts?.[0]?.email || '';
                 const hasManualEmail = !!(manualEmails[trade] || '').trim();
                 const hasRecipient = !!contractorName || hasManualEmail;
-                const selectedVersion = scopeVersions[trade] || SCOPE_VERSIONS[0];
                 const tradeScopeItems = serviceLineItems.filter(s => {
                   const cat = s.service_type || s.category || '';
                   return cat === trade || (trade === 'Labour' && !['Plumbing', 'Electrical', 'HVAC'].includes(cat));
@@ -812,20 +841,24 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                         <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
                         <div className="min-w-0">
                           <p className="text-xs font-semibold text-emerald-800 truncate">Scope sent to {sent}</p>
-                          <p className="text-[10px] text-emerald-700/80">{(scopeVersions[trade] || SCOPE_VERSIONS[0]).label}{(() => { const cc = (ccEmails[trade] || '').trim(); return cc ? ` · CC: ${cc}` : ''; })()}</p>
+                          <p className="text-[10px] text-emerald-700/80">{versionLabelFor(trade)}{(() => { const cc = (ccEmails[trade] || '').trim(); return cc ? ` · CC: ${cc}` : ''; })()}</p>
                         </div>
                       </div>
                       )}
                       {!sent && hasRecipient && (
                         <div className="px-3 py-2 bg-muted/20 space-y-2">
-                          <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">Scope Version</p>
+                          <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">Scope Versions (select one or more)</p>
                         <div className="grid grid-cols-2 gap-1">
-                          {SCOPE_VERSIONS.map(v => (
-                            <label key={v.label} className="flex items-center gap-1.5 cursor-pointer">
-                              <input type="radio" name={`scope-version-${trade}`} checked={selectedVersion.label === v.label} onChange={() => setScopeVersions(prev => ({ ...prev, [trade]: v }))} className="accent-teal-600 w-3 h-3" />
-                              <span className={`text-[11px] ${selectedVersion.label === v.label ? 'text-teal-700 font-semibold' : 'text-muted-foreground'}`}>{v.label}</span>
-                            </label>
-                          ))}
+                          {SCOPE_VERSIONS.map(v => {
+                            const labels = getSelectedLabels(trade);
+                            const checked = labels.includes(v.label);
+                            return (
+                              <label key={v.label} className="flex items-center gap-1.5 cursor-pointer">
+                                <input type="checkbox" checked={checked} onChange={() => toggleScopeVersion(trade, v.label)} className="accent-teal-600 w-3 h-3" />
+                                <span className={`text-[11px] ${checked ? 'text-teal-700 font-semibold' : 'text-muted-foreground'}`}>{v.label}</span>
+                              </label>
+                            );
+                          })}
                         </div>
                         <div className="flex flex-wrap gap-3 pt-1 border-t border-border/40">
                           <label className="flex items-center gap-1.5 cursor-pointer">
@@ -877,7 +910,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                             variant="outline"
                             className="h-8 text-xs gap-1.5 flex-1"
                             onClick={() => handlePreview(trade)}
-                            disabled={!hasRecipient}
+                            disabled={!hasRecipient || (getSelectedLabels(trade).length === 0 && !includeGeneralLabour[trade])}
                           >
                             <Eye className="w-3.5 h-3.5" /> Preview
                           </Button>
@@ -886,7 +919,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                             size="sm"
                             className="h-8 text-xs gap-1.5 flex-1 bg-teal-600 hover:bg-teal-700 text-white border-0"
                             onClick={() => handleSendScope(trade)}
-                            disabled={sendingScopeFor === trade || !hasRecipient}
+                            disabled={sendingScopeFor === trade || !hasRecipient || (getSelectedLabels(trade).length === 0 && !includeGeneralLabour[trade])}
                           >
                             {sendingScopeFor === trade ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
                             {sendingScopeFor === trade ? 'Sending...' : 'Send Scope'}
