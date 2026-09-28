@@ -257,6 +257,23 @@ export default function AfsConfiguratorPanel({
     })]);
   };
 
+  // Standalone material credit: an added row carrying a negative AFS price so
+  // the contract records a credit back to the customer (any amount, any reason —
+  // a return, a partial refund, a damaged allowance). Mirrors "Add Add-on Item".
+  const addCreditRow = () => {
+    const key = `afs-credit-${Date.now()}`;
+    setNewKey(key);
+    setRows(prev => [...prev, recompute({
+      _key: key,
+      _origin: 'added',
+      _credit: true,
+      material: '', sku: '', description: '',
+      quantity: 1, qty_unit: 'Each',
+      material_allowance: 0, unit_price: 0, retail: 0,
+      total_allowance: 0, price_per_unit_sold: 0, store: '',
+    })]);
+  };
+
   const [removedRows, setRemovedRows] = useState([]);
 
   const deleteRow = (idx) => {
@@ -398,11 +415,10 @@ export default function AfsConfiguratorPanel({
     const errors = [];
     rows.forEach((r, i) => {
       const afs = num(r.price_per_unit_sold);
-      if (afs <= 0) return; // rows without an AFS price are not adjustments
+      if (afs === 0) return; // rows without an AFS price are not adjustments
       const missing = [];
       if (!String(r.material || '').trim()) missing.push('material name');
       if (!Number.isFinite(num(r.quantity)) || num(r.quantity) <= 0) missing.push('quantity');
-      if (!Number.isFinite(afs) || afs <= 0) missing.push('AFS sold unit price');
       if (missing.length) errors.push(`${r.material || `Row ${i + 1}`}: ${missing.join(', ')}`);
     });
     serviceRows.forEach((r, i) => {
@@ -415,7 +431,7 @@ export default function AfsConfiguratorPanel({
     });
 
     const afsItems = rows
-      .filter(r => num(r.price_per_unit_sold) > 0 && Math.abs(rowDiff(r)) > 0)
+      .filter(r => num(r.price_per_unit_sold) !== 0 && Math.abs(rowDiff(r)) > 0)
       .map(r => ({
         material: r.material, sku: r.sku, quantity: num(r.quantity),
         retail: num(r.retail), total_allowance: num(r.total_allowance),
@@ -570,6 +586,12 @@ export default function AfsConfiguratorPanel({
         const afsTotal = num(r.price_per_unit_sold) * (num(r.quantity) || 1);
         return { label: `${r.material || '—'} (${r.sku || 'N/A'})`, detail: `Added · Qty ${num(r.quantity).toFixed(2)} @ $${num(r.price_per_unit_sold).toFixed(2)}`, net: `+$${afsTotal.toFixed(2)}`, diff: afsTotal };
       });
+    const credits = rows
+      .filter((r) => r._origin === 'added' && num(r.price_per_unit_sold) < 0)
+      .map((r) => {
+        const afsTotal = num(r.price_per_unit_sold) * (num(r.quantity) || 1);
+        return { label: `${r.material || '—'} (${r.sku || 'N/A'})`, detail: `Material credit · Qty ${num(r.quantity).toFixed(2)} @ $${Math.abs(num(r.price_per_unit_sold)).toFixed(2)}`, net: `-$${Math.abs(afsTotal).toFixed(2)}`, diff: afsTotal };
+      });
     const removals = removedRows.map((r) => {
       const originalVal = num(r.retail) > 0 ? num(r.retail) : num(r.total_allowance);
       return { label: `${r.material || '—'} (${r.sku || 'N/A'})`, detail: `Removed · credit back`, net: `-$${originalVal.toFixed(2)}`, diff: -originalVal };
@@ -585,14 +607,14 @@ export default function AfsConfiguratorPanel({
       const originalVal = num(r.total_price) > 0 ? num(r.total_price) : num(r.unit_price) * (num(r.quantity) || 1);
       return { label: `${r.line_item_name || '—'}`, detail: `Removed service · credit back`, net: `-$${originalVal.toFixed(2)}`, diff: -originalVal };
     });
-    return { changes, additions, removals, svcChanges, svcAdditions, svcRemovals };
+    return { changes, additions, credits, removals, svcChanges, svcAdditions, svcRemovals };
   }, [rows, removedRows, serviceRows, removedServiceRows]);
 
-  const previewCount = preview.changes.length + preview.additions.length + preview.removals.length + preview.svcChanges.length + preview.svcAdditions.length + preview.svcRemovals.length;
+  const previewCount = preview.changes.length + preview.additions.length + preview.credits.length + preview.removals.length + preview.svcChanges.length + preview.svcAdditions.length + preview.svcRemovals.length;
 
   if (!open) return null;
 
-  const hasAfsDiffs = rows.some(r => num(r.price_per_unit_sold) > 0 && Math.abs(rowDiff(r)) > 0) || removedRows.length > 0 || serviceRows.some(r => r._origin === 'added' && num(r.unit_price) > 0) || removedServiceRows.length > 0;
+  const hasAfsDiffs = rows.some(r => num(r.price_per_unit_sold) !== 0 && Math.abs(rowDiff(r)) > 0) || removedRows.length > 0 || serviceRows.some(r => r._origin === 'added' && num(r.unit_price) > 0) || removedServiceRows.length > 0;
 
   // Structured "what changed" preview — shown in both mobile and desktop layouts.
   const previewBlock = previewCount === 0 ? null : (
@@ -617,6 +639,17 @@ export default function AfsConfiguratorPanel({
               <div key={`a${i}`} className="text-[11px] leading-snug flex justify-between gap-2" style={{ color: C.textPrimary }}>
                 <span className="min-w-0 truncate">{a.label} — {a.detail}</span>
                 <span className="shrink-0 font-semibold" style={{ color: C.emerald }}>{a.net}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        {preview.credits.length > 0 && (
+          <div>
+            <div className="text-[10px] font-semibold mb-0.5" style={{ color: '#dc2626' }}>Material credits ({preview.credits.length})</div>
+            {preview.credits.map((c, i) => (
+              <div key={`cr${i}`} className="text-[11px] leading-snug flex justify-between gap-2" style={{ color: C.textPrimary }}>
+                <span className="min-w-0 truncate">{c.label} — {c.detail}</span>
+                <span className="shrink-0 font-semibold" style={{ color: '#dc2626' }}>{c.net}</span>
               </div>
             ))}
           </div>
@@ -781,6 +814,14 @@ export default function AfsConfiguratorPanel({
             style={{ borderColor: C.emerald, color: C.emerald, background: '#ecfdf5' }}
           >
             <Plus className="w-3.5 h-3.5" /> Add Add-on Item
+          </button>
+          <button
+            type="button"
+            onClick={addCreditRow}
+            className="w-full flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold rounded-md border-2 border-dashed transition-colors"
+            style={{ borderColor: '#dc2626', color: '#dc2626', background: '#fef2f2' }}
+          >
+            <MinusCircle className="w-3.5 h-3.5" /> Add Material Credit
           </button>
         </div>
       )}

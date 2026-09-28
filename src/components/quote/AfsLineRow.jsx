@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { ChevronDown, ChevronUp, Check, X, Trash2, Package } from 'lucide-react';
+import { ChevronDown, ChevronUp, Check, X, Trash2, Package, MinusCircle } from 'lucide-react';
 import SkuInput from '@/components/quote/SkuInput';
 import MaterialSearch from '@/components/quote/MaterialSearch';
 
@@ -37,6 +37,7 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
   const hasAfs = num(row.price_per_unit_sold) > 0;
   const isCustomerSupplied = row.sku === 'Customer Supplied';
   const isAddon = row._origin === 'added';
+  const isCredit = row._credit === true;
 
   // When a material is picked from the dropdown, auto-fill the catalog-derived
   // fields (sku, store, description, unit price) — same behavior as the Quote
@@ -88,9 +89,14 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
               <div className="text-sm font-semibold truncate" style={{ color: C.textPrimary }}>
                 {row.material || '—'}
               </div>
-              {isAddon && (
+              {isAddon && !isCredit && (
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
                   <Package className="w-3 h-3" /> Add-on
+                </span>
+              )}
+              {isCredit && (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-red-50 text-red-700 border border-red-200 shrink-0">
+                  <MinusCircle className="w-3 h-3" /> Credit
                 </span>
               )}
             </div>
@@ -122,10 +128,10 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
 
         {hasAfs && (
           <div className="mt-2 flex items-center gap-2">
-            <span className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>
-              AFS ${num(row.price_per_unit_sold).toFixed(2)} / unit
+            <span className="text-[10px] uppercase tracking-wide font-medium" style={{ color: isCredit ? '#dc2626' : C.textSecondary }}>
+              {isCredit ? `Credit $${Math.abs(num(row.price_per_unit_sold)).toFixed(2)} / unit` : `AFS $${num(row.price_per_unit_sold).toFixed(2)} / unit`}
             </span>
-            <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold" style={{ background: C.amberBadgeBg, color: C.amberBadgeText }}>
+            <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold" style={{ background: isCredit ? '#fee2e2' : C.amberBadgeBg, color: isCredit ? '#dc2626' : C.amberBadgeText }}>
               {diff >= 0 ? '+' : '-'}${Math.abs(diff).toFixed(2)}
             </span>
           </div>
@@ -222,18 +228,18 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
         </div>
 
         <div>
-          <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.emerald }}>
-            {isAddon ? 'Add-on Unit Price' : 'AFS Sold Unit Price'}
+          <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: isCredit ? '#dc2626' : C.emerald }}>
+            {isCredit ? 'Credit Amount' : (isAddon ? 'Add-on Unit Price' : 'AFS Sold Unit Price')}
           </label>
           <Input
             type="number"
             inputMode="decimal"
-            value={row.price_per_unit_sold}
-            onChange={(e) => set('price_per_unit_sold', e.target.value)}
+            value={isCredit ? Math.abs(num(row.price_per_unit_sold)) : row.price_per_unit_sold}
+            onChange={(e) => set('price_per_unit_sold', isCredit ? -Math.abs(parseFloat(e.target.value) || 0) : e.target.value)}
             placeholder="0.00"
             autoFocus
             className="h-9 text-sm font-semibold"
-            style={{ borderColor: C.emerald }}
+            style={{ borderColor: isCredit ? '#dc2626' : C.emerald }}
           />
         </div>
 
@@ -278,7 +284,7 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
 
         <div className="flex items-center justify-between pt-1 border-t" style={{ borderColor: C.border }}>
           <span className="text-[11px]" style={{ color: C.textSecondary }}>Per-row delta</span>
-          <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold" style={{ background: C.amberBadgeBg, color: C.amberBadgeText }}>
+          <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold" style={{ background: isCredit ? '#fee2e2' : C.amberBadgeBg, color: isCredit ? '#dc2626' : C.amberBadgeText }}>
             {diff >= 0 ? '+' : '-'}${Math.abs(diff).toFixed(2)}
           </span>
         </div>
