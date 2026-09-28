@@ -145,35 +145,44 @@ export default function AfsConfiguratorPanel({
     (async () => {
       setLoading(true);
       try {
-        // Update mode pre-fills from the existing add-on's archived material
-        // line copy (tagged source 'AFS Archive') when available, falling back
-        // to the parent material lines.
+        // Parent's current material lines — baseline for the create-mode pre-fill
+        // AND the update-mode removal diff (anything absent from the archive was
+        // credited back). Drop incomplete / zero-value noise (e.g. customer-
+        // supplied $0 rows) so the configurator starts clean.
+        const parentMaterials = (sourceMaterialItems || []).filter((it) => {
+          const name = String(it.material || '').trim();
+          const originalVal = num(it.retail) > 0 ? num(it.retail) : num(it.total_allowance);
+          return name && originalVal > 0;
+        });
+
         let loadedRows = [];
+        let deducedRemovedRows = [];
         if (mode === 'update' && existingAfsAddOn?.id) {
           try {
             const archived = await base44.entities.MaterialLineItem.filter({ quote_id: existingAfsAddOn.id });
             if (!cancelled && archived && archived.length > 0) {
               loadedRows = cloneRows(archived);
+              // Removed materials = parent lines absent from the archive (they were
+              // credited back at a prior save). Reconstructed from the parent's
+              // original price fields so the credit value stays accurate.
+              const archiveKeys = new Set(loadedRows.map((r) =>
+                `${String(r.material || '').trim().toLowerCase()}|${String(r.sku || '').trim().toLowerCase()}`
+              ));
+              deducedRemovedRows = cloneRows(parentMaterials.filter((p) =>
+                !archiveKeys.has(`${String(p.material || '').trim().toLowerCase()}|${String(p.sku || '').trim().toLowerCase()}`)
+              ));
             }
           } catch (e) { /* fall through to parent lines */ }
         }
-        if (loadedRows.length === 0) {
-          // Create mode: pre-fill from the parent's material lines, dropping
-          // incomplete / zero-value noise (e.g. customer-supplied $0 rows) so the
-          // configurator starts clean. Reps can add fresh rows for anything not
-          // on the original quote.
-          const filtered = (sourceMaterialItems || []).filter((it) => {
-            const name = String(it.material || '').trim();
-            const originalVal = num(it.retail) > 0 ? num(it.retail) : num(it.total_allowance);
-            return name && originalVal > 0;
-          });
-          loadedRows = cloneRows(filtered);
+        if (loadedRows.length === 0 && deducedRemovedRows.length === 0) {
+          loadedRows = cloneRows(parentMaterials);
         }
 
         // Services: pre-fill from the parent quote's service line items (non-optional,
         // excluding AFS archive/adjustment categories). In update mode, prefer the
         // archived service mirror stored on the add-on so prior AFS prices round-trip.
         let loadedServiceRows = [];
+        let deducedRemovedServiceRows = [];
         try {
           if (mode === 'update' && existingAfsAddOn?.id) {
             const archivedSvc = await base44.entities.ServiceLineItem.filter({ quote_id: existingAfsAddOn.id });
@@ -195,17 +204,29 @@ export default function AfsConfiguratorPanel({
               }
             }
           }
-          if (loadedServiceRows.length === 0) {
-            const parentSvc = await base44.entities.ServiceLineItem.filter({ quote_id: quoteId });
-            if (!cancelled) {
-              const svcFiltered = (parentSvc || []).filter((s) =>
-                !s.is_optional &&
-                s.service_type !== 'AFS Service Archive' &&
-                s.service_type !== 'AFS Service Adjustment' &&
-                s.category !== 'AFS Adjustment' &&
-                s.service_type !== 'AFS Adjustment'
-              );
+          // Fetch the parent's current services once — used both as the create-mode
+          // pre-fill and as the removal-diff baseline in update mode.
+          const parentSvc = await base44.entities.ServiceLineItem.filter({ quote_id: quoteId });
+          if (!cancelled) {
+            const svcFiltered = (parentSvc || []).filter((s) =>
+              !s.is_optional &&
+              s.service_type !== 'AFS Service Archive' &&
+              s.service_type !== 'AFS Service Adjustment' &&
+              s.category !== 'AFS Adjustment' &&
+              s.service_type !== 'AFS Adjustment'
+            );
+            if (loadedServiceRows.length === 0) {
               loadedServiceRows = cloneServiceRows(svcFiltered);
+            }
+            // Removed services = parent services absent from the loaded archive
+            // (they were credited back at a prior save).
+            if (mode === 'update' && existingAfsAddOn?.id && loadedServiceRows.length > 0) {
+              const svcKeys = new Set(loadedServiceRows.map((r) =>
+                `${String(r.line_item_name || '').trim().toLowerCase()}|${String(r.service_number || '').trim().toLowerCase()}`
+              ));
+              deducedRemovedServiceRows = cloneServiceRows(svcFiltered.filter((p) =>
+                !svcKeys.has(`${String(p.line_item_name || '').trim().toLowerCase()}|${String(p.service_number || '').trim().toLowerCase()}`)
+              ));
             }
           }
         } catch (e) { /* services optional */ }
@@ -213,9 +234,9 @@ export default function AfsConfiguratorPanel({
         if (!cancelled) {
           setRows(loadedRows);
           setServiceRows(loadedServiceRows);
-          setRemovedRows([]);
-          setRemovedServiceRows([]);
-          initialSnapshotRef.current = JSON.stringify({ rows: loadedRows, svc: loadedServiceRows, removed: [], removedSvc: [] });
+          setRemovedRows(deducedRemovedRows);
+          setRemovedServiceRows(deducedRemovedServiceRows);
+          initialSnapshotRef.current = JSON.stringify({ rows: loadedRows, svc: loadedServiceRows, removed: deducedRemovedRows, removedSvc: deducedRemovedServiceRows });
         }
       } finally {
         if (!cancelled) setLoading(false);
