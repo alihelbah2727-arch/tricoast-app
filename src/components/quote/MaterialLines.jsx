@@ -416,7 +416,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
               onClick={() => setShowAfsPanel(true)}
               className="gap-2 border-amber-400 text-amber-700 hover:bg-amber-50"
             >
-              Material AFS
+              Material AFS/Add-on/Credits
             </Button>
           )}
         </div>
