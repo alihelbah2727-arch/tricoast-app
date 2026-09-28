@@ -3,10 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
-import { X, Plus, GitBranch, ArrowRight, MinusCircle, FileText, Pencil, ChevronDown, ChevronRight, Trash2 } from 'lucide-react';
+import { X, GitBranch, ArrowRight, MinusCircle, FileText, ChevronDown, ChevronRight, Trash2 } from 'lucide-react';
 import AfsConfiguratorPanel from '@/components/quote/AfsConfiguratorPanel';
 import MaterialAddonCreditDialog from '@/components/quote/MaterialAddonCreditDialog';
-import AddonInlineEditor from '@/components/quote/AddonInlineEditor';
 
 const C = {
   slate: '#0f172a',
@@ -37,10 +36,8 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [afsConfigOpen, setAfsConfigOpen] = useState(false);
-  const [showAddonEditor, setShowAddonEditor] = useState(false);
   const [showCreditDialog, setShowCreditDialog] = useState(false);
   const [addonsExpanded, setAddonsExpanded] = useState(true);
-  const [editingAddOnId, setEditingAddOnId] = useState(null);
 
   // All child quotes of this parent — AFS add-ons (renovation_type === 'AFS Add-on')
   // are distinct from customer Add-Ons (everything else with a parent_quote_id).
@@ -170,9 +167,6 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
                 <Button variant="ghost" size="sm" className="h-8 text-xs gap-1 text-amber-700 hover:bg-amber-50" onClick={() => setShowCreditDialog(true)}>
                   <MinusCircle className="w-3.5 h-3.5" /> Credit from Parent
                 </Button>
-                <Button size="sm" className="h-8 gap-1.5" style={{ background: C.emerald, color: C.white }} onClick={() => setShowAddonEditor(v => !v)}>
-                  <Plus className="w-3.5 h-3.5" /> Create Add-On
-                </Button>
               </div>
             </div>
 
@@ -182,32 +176,12 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
               </div>
             )}
 
-            {showAddonEditor && (
-              <div className="mb-3">
-                <AddonInlineEditor
-                  open={showAddonEditor}
-                  parentQuote={parentQuote}
-                  onClose={() => setShowAddonEditor(false)}
-                  onSaved={() => { setShowAddonEditor(false); refresh(); }}
-                />
-              </div>
-            )}
-
             {addonsExpanded && (
               <div className="space-y-1.5">
                 {customerAddOns.length === 0 ? (
-                  <p className="text-xs py-3 text-center" style={{ color: C.textSecondary }}>No add-ons yet. Click <strong>Create Add-On</strong> to add a customer charge.</p>
+                  <p className="text-xs py-3 text-center" style={{ color: C.textSecondary }}>No add-ons yet.</p>
                 ) : customerAddOns.map((a, i) => (
-                  editingAddOnId === a.id ? (
-                    <AddonInlineEditor
-                      key={a.id}
-                      open={true}
-                      parentQuote={parentQuote}
-                      existingAddOn={a}
-                      onClose={() => setEditingAddOnId(null)}
-                      onSaved={() => { setEditingAddOnId(null); refresh(); }}
-                    />
-                  ) : deletingId === a.id ? (
+                  deletingId === a.id ? (
                     <div key={a.id} className="p-3 rounded-md border border-red-200 bg-red-50">
                       <div className="text-sm font-medium text-red-800 mb-2">Delete this add-on?</div>
                       <div className="text-xs text-red-700 mb-3">
@@ -236,9 +210,6 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
                       <div className="flex items-center gap-1">
                         <Button variant="ghost" size="sm" className="h-8 px-2 gap-1 text-xs" onClick={() => navigate(`/quote/${a.id}`)} title="View">
                           <FileText className="w-3.5 h-3.5" /> View
-                        </Button>
-                        <Button variant="ghost" size="sm" className="h-8 px-2 gap-1 text-xs" onClick={() => setEditingAddOnId(a.id)} title="Edit">
-                          <Pencil className="w-3.5 h-3.5" /> Edit
                         </Button>
                         <Button
                           variant="ghost"

@@ -21,20 +21,18 @@ const materialCreditAmount = (m) => {
 };
 
 /**
- * Reusable "Create Material Add-on or Credit" flow.
+ * Reusable "Credit Materials from Parent" flow.
  *
- * When opened, it creates a child add-on quote (copying the parent's service +
- * material line items), then presents the credit-back selection. The user can
- * select parent line items to credit back as negative amounts, or skip and
- * open the new add-on blank. Either way the user lands on the new add-on's
- * Quote Builder.
+ * When opened, it creates a child add-on quote (copying the parent's material
+ * line items), then presents the credit-back selection. The user selects which
+ * parent materials to credit back as negative amounts, then lands on the new
+ * add-on's Quote Builder.
  */
 export default function MaterialAddonCreditDialog({ open, onOpenChange, parentQuote, onSaved }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [creating, setCreating] = useState(false);
   const [newQuoteId, setNewQuoteId] = useState(null);
-  const [parentServices, setParentServices] = useState([]);
   const [parentMaterials, setParentMaterials] = useState([]);
   const [selected, setSelected] = useState(new Set());
   const [applying, setApplying] = useState(false);
@@ -74,12 +72,6 @@ export default function MaterialAddonCreditDialog({ open, onOpenChange, parentQu
         });
         if (cancelled) return;
 
-        const services = await base44.entities.ServiceLineItem.filter({ quote_id: id });
-        if (cancelled) return;
-        for (const s of services) {
-          const { id: sid, created_date: scd, updated_date: sud, created_by: scb, ...sRest } = s;
-          await base44.entities.ServiceLineItem.create({ ...sRest, quote_id: newQuote.id });
-        }
         const materials = await base44.entities.MaterialLineItem.filter({ quote_id: id });
         if (cancelled) return;
         for (const m of materials) {
@@ -88,11 +80,9 @@ export default function MaterialAddonCreditDialog({ open, onOpenChange, parentQu
         }
         if (cancelled) return;
 
-        const billableServices = services.filter(s => s.line_item_name && !s.is_optional && (s.unit_price || 0) > 0);
         const billableMaterials = materials.filter(m => m.material && materialCreditAmount(m) > 0);
 
         setNewQuoteId(newQuote.id);
-        setParentServices(billableServices);
         setParentMaterials(billableMaterials);
         setSelected(new Set());
       } catch (e) {
@@ -111,7 +101,6 @@ export default function MaterialAddonCreditDialog({ open, onOpenChange, parentQu
     if (!open) {
       createdRef.current = null;
       setNewQuoteId(null);
-      setParentServices([]);
       setParentMaterials([]);
       setSelected(new Set());
     }
@@ -131,24 +120,8 @@ export default function MaterialAddonCreditDialog({ open, onOpenChange, parentQu
     if (selected.size === 0) return;
     setApplying(true);
     try {
-      // Clear all copied line items first so only the chosen credits remain.
-      await Promise.all([
-        base44.entities.ServiceLineItem.deleteMany({ quote_id: newQuoteId }),
-        base44.entities.MaterialLineItem.deleteMany({ quote_id: newQuoteId }),
-      ]);
-      const toCreditServices = parentServices.filter(s => selected.has(`s:${s.id}`));
-      for (const s of toCreditServices) {
-        const { id: sid, created_date, updated_date, created_by, ...sRest } = s;
-        await base44.entities.ServiceLineItem.create({
-          ...sRest,
-          quote_id: newQuoteId,
-          unit_price: -(s.unit_price || 0),
-          total_price: -(s.unit_price || 0) * (s.quantity || 1),
-          line_item_name: `CREDIT — ${s.line_item_name}`,
-          is_custom: true,
-          approval_status: 'N/A',
-        });
-      }
+      // Clear all copied material lines first so only the chosen credits remain.
+      await base44.entities.MaterialLineItem.deleteMany({ quote_id: newQuoteId });
       const toCreditMaterials = parentMaterials.filter(m => selected.has(`m:${m.id}`));
       for (const m of toCreditMaterials) {
         const { id: mid, created_date, updated_date, created_by, ...mRest } = m;
@@ -164,7 +137,7 @@ export default function MaterialAddonCreditDialog({ open, onOpenChange, parentQu
           is_required: false,
         });
       }
-      toast.success('Add-on created with credits applied');
+      toast.success('Add-on created with material credits applied');
       finish(true);
     } catch (e) {
       toast.error('Failed to apply credits: ' + (e?.message || 'Unknown error'));
@@ -184,7 +157,7 @@ export default function MaterialAddonCreditDialog({ open, onOpenChange, parentQu
       <DialogContent className="max-w-2xl w-[95vw] flex flex-col max-h-[80vh]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
-            <MinusCircle className="w-4 h-4 text-amber-600" /> Create Material Add-on / Credit
+            <MinusCircle className="w-4 h-4 text-amber-600" /> Credit Materials from Parent
           </DialogTitle>
         </DialogHeader>
 
@@ -196,28 +169,12 @@ export default function MaterialAddonCreditDialog({ open, onOpenChange, parentQu
         ) : (
           <div className="flex flex-col flex-1 overflow-hidden py-2 space-y-3">
             <p className="text-sm text-muted-foreground">
-              Select any line items to credit back to the customer on this add-on contract. Credits will be added as negative amounts. Skip to open the add-on with the parent's full line items copied across.
+              Select parent materials to credit back to the customer on this add-on contract. Credits will be added as negative amounts. Skip to open the add-on with the parent's full materials copied across.
             </p>
-            {parentServices.length === 0 && parentMaterials.length === 0 ? (
-              <p className="text-sm text-muted-foreground py-8 text-center">No billable line items to credit. Skip to open the add-on and add items manually.</p>
+            {parentMaterials.length === 0 ? (
+              <p className="text-sm text-muted-foreground py-8 text-center">No billable materials to credit. Skip to open the add-on and add items manually.</p>
             ) : (
               <div className="border rounded-lg flex-1 overflow-y-auto divide-y">
-                {parentServices.map(s => {
-                  const key = `s:${s.id}`;
-                  const checked = selected.has(key);
-                  return (
-                    <label key={key} className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/40 cursor-pointer w-full overflow-hidden">
-                      <Checkbox checked={checked} onCheckedChange={() => toggle(key)} />
-                      <div className="flex-1 min-w-0">
-                        <div className="text-xs font-medium truncate">{s.line_item_name}</div>
-                        {s.description && <div className="text-[10px] text-muted-foreground truncate">{s.description}</div>}
-                      </div>
-                      <div className="text-xs font-semibold text-right shrink-0 text-red-600 min-w-[70px]">
-                        −${(s.unit_price * (s.quantity || 1)).toFixed(2)}
-                      </div>
-                    </label>
-                  );
-                })}
                 {parentMaterials.map(m => {
                   const key = `m:${m.id}`;
                   const checked = selected.has(key);
@@ -242,7 +199,7 @@ export default function MaterialAddonCreditDialog({ open, onOpenChange, parentQu
             )}
             {selected.size > 0 && (
               <p className="text-xs text-muted-foreground">
-                {selected.size} item{selected.size !== 1 ? 's' : ''} will be added as credits on the add-on contract.
+                {selected.size} material{selected.size !== 1 ? 's' : ''} will be added as credits on the add-on contract.
               </p>
             )}
           </div>
