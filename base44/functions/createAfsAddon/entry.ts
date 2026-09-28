@@ -38,7 +38,10 @@ export default async function(req) {
     };
     const computeService = (it) => {
       const qty = num(it.quantity) || 1;
-      const originalVal = num(it.total_price) > 0 ? num(it.total_price) : num(it.unit_price) * qty;
+      // Added services didn't exist on the original contract, so their full
+      // catalog price is the adjustment (original = 0). Parent services are no
+      // longer repriced via an AFS field — only removals reach here.
+      const originalVal = (it.origin === 'added') ? 0 : (num(it.total_price) > 0 ? num(it.total_price) : num(it.unit_price) * qty);
       const afsTotal = num(it.price_per_unit_sold) * qty;
       const diff = afsTotal - originalVal;
       return { qty, originalVal, afsTotal, diff };

@@ -44,11 +44,12 @@ const rowDiff = (row) => {
   return afsTotal - originalVal;
 };
 
+// Services no longer carry an AFS sold-unit price. Added services contribute
+// their full catalog unit price as a scope addition; parent services have no
+// adjustment (they can only be removed → credit).
 const serviceRowDiff = (row) => {
-  const qty = num(row.quantity) || 1;
-  const originalVal = num(row.total_price) > 0 ? num(row.total_price) : num(row.unit_price) * qty;
-  const afsTotal = num(row.price_per_unit_sold) * qty;
-  return afsTotal - originalVal;
+  if (row._origin === 'added') return num(row.unit_price) * (num(row.quantity) || 1);
+  return 0;
 };
 
 const removedServiceDiff = (r) => {
@@ -438,16 +439,18 @@ export default function AfsConfiguratorPanel({
       total_allowance: num(r.total_allowance), store: r.store || '',
     }));
 
-    // Service AFS items: only rows with an AFS unit price set and a real delta.
+    // Service AFS items: only added services (scope additions). Parent services
+    // have no AFS price field, so they never produce a price adjustment — only
+    // removals (handled separately as credits).
     const serviceAfsItems = serviceRows
-      .filter(r => num(r.price_per_unit_sold) > 0 && Math.abs(serviceRowDiff(r)) > 0)
+      .filter(r => r._origin === 'added' && num(r.unit_price) > 0)
       .map(r => ({
         line_item_name: r.line_item_name, service_number: r.service_number,
         category: r.category, description: r.description,
         quantity: num(r.quantity), unit_price: num(r.unit_price),
         total_price: num(r.total_price),
-        price_per_unit_sold: num(r.price_per_unit_sold),
-        origin: r._origin || 'parent',
+        price_per_unit_sold: num(r.unit_price),
+        origin: 'added',
       }));
 
     const removedServiceItems = removedServiceRows.map(r => ({
@@ -571,21 +574,12 @@ export default function AfsConfiguratorPanel({
       const originalVal = num(r.retail) > 0 ? num(r.retail) : num(r.total_allowance);
       return { label: `${r.material || '—'} (${r.sku || 'N/A'})`, detail: `Removed · credit back`, net: `-$${originalVal.toFixed(2)}`, diff: -originalVal };
     });
-    const svcChanges = serviceRows
-      .filter((r) => r._origin !== 'added' && num(r.price_per_unit_sold) > 0 && Math.abs(serviceRowDiff(r)) > 0)
-      .map((r) => {
-        const qty = num(r.quantity) || 1;
-        const originalVal = num(r.total_price) > 0 ? num(r.total_price) : num(r.unit_price) * qty;
-        const afsTotal = num(r.price_per_unit_sold) * qty;
-        const diff = afsTotal - originalVal;
-        const sign = diff >= 0 ? '+' : '-';
-        return { label: `${r.line_item_name || '—'} ${r.service_number ? `(${r.service_number})` : ''}`, detail: `Original $${originalVal.toFixed(2)} → AFS $${afsTotal.toFixed(2)}`, net: `${sign}$${Math.abs(diff).toFixed(2)}`, diff };
-      });
+    const svcChanges = [];
     const svcAdditions = serviceRows
-      .filter((r) => r._origin === 'added' && num(r.price_per_unit_sold) > 0)
+      .filter((r) => r._origin === 'added' && num(r.unit_price) > 0)
       .map((r) => {
-        const afsTotal = num(r.price_per_unit_sold) * (num(r.quantity) || 1);
-        return { label: `${r.line_item_name || '—'}`, detail: `Added service · Qty ${num(r.quantity).toFixed(2)} @ $${num(r.price_per_unit_sold).toFixed(2)}`, net: `+$${afsTotal.toFixed(2)}`, diff: afsTotal };
+        const addTotal = num(r.unit_price) * (num(r.quantity) || 1);
+        return { label: `${r.line_item_name || '—'}`, detail: `Added service · Qty ${num(r.quantity).toFixed(2)} @ $${num(r.unit_price).toFixed(2)}`, net: `+$${addTotal.toFixed(2)}`, diff: addTotal };
       });
     const svcRemovals = removedServiceRows.map((r) => {
       const originalVal = num(r.total_price) > 0 ? num(r.total_price) : num(r.unit_price) * (num(r.quantity) || 1);
@@ -598,7 +592,7 @@ export default function AfsConfiguratorPanel({
 
   if (!open) return null;
 
-  const hasAfsDiffs = rows.some(r => num(r.price_per_unit_sold) > 0 && Math.abs(rowDiff(r)) > 0) || removedRows.length > 0 || serviceRows.some(r => num(r.price_per_unit_sold) > 0 && Math.abs(serviceRowDiff(r)) > 0) || removedServiceRows.length > 0;
+  const hasAfsDiffs = rows.some(r => num(r.price_per_unit_sold) > 0 && Math.abs(rowDiff(r)) > 0) || removedRows.length > 0 || serviceRows.some(r => r._origin === 'added' && num(r.unit_price) > 0) || removedServiceRows.length > 0;
 
   // Structured "what changed" preview — shown in both mobile and desktop layouts.
   const previewBlock = previewCount === 0 ? null : (

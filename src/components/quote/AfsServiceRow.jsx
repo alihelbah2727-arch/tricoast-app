@@ -16,23 +16,24 @@ const C = {
   textSecondary: '#64748b',
 };
 
-const rowDiff = (row) => {
-  const qty = num(row.quantity) || 1;
-  const originalVal = num(row.total_price) > 0 ? num(row.total_price) : num(row.unit_price) * qty;
-  const afsTotal = num(row.price_per_unit_sold) * qty;
-  return afsTotal - originalVal;
+// Added services contribute their full catalog unit price as a scope addition.
+// Parent services have no AFS adjustment (no price field) — they can only be
+// removed (credit). Returns the per-row delta used by the panel totals.
+const rowValue = (row) => {
+  if (row._origin === 'added') return num(row.unit_price) * (num(row.quantity) || 1);
+  return 0;
 };
 
-// One service line, shown read-only with a "Change" button that expands an
-// inline editor for the AFS sold unit price (+ qty + name). Live-updates the
-// parent row; Save collapses, Cancel restores the snapshot.
+// One service line in the AFS configurator. Added rows are editable (name via
+// catalog picker + quantity; unit price is fixed from the catalog). Parent rows
+// are display-only with a delete (credit) action — services no longer carry an
+// AFS sold-unit-price field.
 export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile = false, initiallyEditing = false, services = [] }) {
   const [editing, setEditing] = useState(initiallyEditing);
   const snapshotRef = useRef(null);
 
-  const diff = rowDiff(row);
-  const hasAfs = num(row.price_per_unit_sold) > 0;
   const isAddon = row._origin === 'added';
+  const total = num(row.unit_price) * (num(row.quantity) || 1);
 
   const beginEdit = () => {
     snapshotRef.current = { ...row };
@@ -50,8 +51,8 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
   const set = (field, value) => onUpdate(index, { ...row, [field]: value });
 
   // Picking a catalog service item fills name/number/description, and for
-  // added rows also seeds the original unit price + total (parent rows keep
-  // their locked contract price).
+  // added rows also seeds the unit price + total (parent rows keep their
+  // locked contract price).
   const pickService = (patch) => {
     const next = {
       ...row,
@@ -95,38 +96,45 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
               Qty {num(row.quantity).toFixed(2)}
             </div>
             <div className="text-sm font-semibold mt-0.5" style={{ color: C.textPrimary }}>
-              ${(num(row.total_price) > 0 ? num(row.total_price) : num(row.unit_price) * num(row.quantity)).toFixed(2)}
+              ${(num(row.total_price) > 0 ? num(row.total_price) : total).toFixed(2)}
             </div>
           </div>
         </div>
 
-        {hasAfs && (
+        {isAddon && (
           <div className="mt-2 flex items-center gap-2">
             <span className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>
-              AFS ${num(row.price_per_unit_sold).toFixed(2)} / unit
+              Unit ${num(row.unit_price).toFixed(2)} / unit
             </span>
-            <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold" style={{ background: C.amberBadgeBg, color: C.amberBadgeText }}>
-              {diff >= 0 ? '+' : '-'}${Math.abs(diff).toFixed(2)}
+            <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold" style={{ background: '#dcfce7', color: '#166534' }}>
+              +${rowValue(row).toFixed(2)}
             </span>
           </div>
         )}
       </div>
 
       <div className="border-t flex items-stretch" style={{ borderColor: C.border }}>
-        <button
-          onClick={beginEdit}
-          className="flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold transition-colors hover:bg-slate-50"
-          style={{ color: C.emerald }}
-        >
-          <ChevronDown className="w-3.5 h-3.5" />
-          Change
-        </button>
+        {isAddon && (
+          <button
+            onClick={beginEdit}
+            className="flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold transition-colors hover:bg-slate-50"
+            style={{ color: C.emerald }}
+          >
+            <ChevronDown className="w-3.5 h-3.5" />
+            Change
+          </button>
+        )}
+        {!isAddon && (
+          <div className="flex-1 flex items-center justify-center py-2 text-[11px]" style={{ color: C.textSecondary }}>
+            No AFS adjustment — delete to credit back
+          </div>
+        )}
         {onDelete && (
           <button
             onClick={() => onDelete(index)}
-            className="flex items-center justify-center px-3 text-xs font-medium border-l transition-colors hover:bg-red-50 hover:text-destructive"
+            className={`flex items-center justify-center px-3 text-xs font-medium transition-colors hover:bg-red-50 hover:text-destructive ${isAddon ? 'border-l' : ''}`}
             style={{ borderColor: C.border, color: C.textSecondary }}
-            title="Remove this service AFS line"
+            title="Remove this service line"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
@@ -135,7 +143,7 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
     </div>
   );
 
-  // ---- Inline editor (expanded) ----
+  // ---- Inline editor (expanded) — added services only ----
   const editorRow = (
     <div
       className="rounded-md border-2"
@@ -160,7 +168,7 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
                 onClick={() => onDelete(index)}
                 className="w-7 h-7 flex items-center justify-center rounded-md transition-colors hover:bg-red-50 hover:text-destructive"
                 style={{ color: C.textSecondary }}
-                title="Remove this service AFS line"
+                title="Remove this service line"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -182,33 +190,15 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
           <ServiceItemSearch value={row.line_item_name} items={services} onChange={pickService} />
         </div>
 
-        {!isAddon && (
-          <div>
-            <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
-              Service # / Category
-            </label>
-            <Input
-              value={row.service_number}
-              onChange={(e) => set('service_number', e.target.value)}
-              placeholder="Service number"
-              className="h-9 text-xs font-mono"
-            />
-          </div>
-        )}
-
         <div>
-          <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.emerald }}>
-            {isAddon ? 'Service Unit Price' : 'AFS Sold Unit Price'}
+          <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
+            Service # / Category
           </label>
           <Input
-            type="number"
-            inputMode="decimal"
-            value={row.price_per_unit_sold}
-            onChange={(e) => set('price_per_unit_sold', e.target.value)}
-            placeholder="0.00"
-            autoFocus
-            className="h-9 text-sm font-semibold"
-            style={{ borderColor: C.emerald }}
+            value={row.service_number}
+            onChange={(e) => set('service_number', e.target.value)}
+            placeholder="Service number"
+            className="h-9 text-xs font-mono"
           />
         </div>
 
@@ -226,22 +216,20 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
               style={{ borderColor: C.inputBorder }}
             />
           </div>
-          {!isAddon && (
-            <div>
-              <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
-                Orig $ / unit
-              </label>
-              <div className="h-9 flex items-center text-xs font-medium px-2 rounded-md border" style={{ borderColor: C.border, color: C.textPrimary }}>
-                {num(row.unit_price).toFixed(2)}
-              </div>
+          <div>
+            <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
+              Unit Price
+            </label>
+            <div className="h-9 flex items-center text-xs font-medium px-2 rounded-md border" style={{ borderColor: C.border, color: C.textPrimary }}>
+              {num(row.unit_price).toFixed(2)}
             </div>
-          )}
+          </div>
         </div>
 
         <div className="flex items-center justify-between pt-1 border-t" style={{ borderColor: C.border }}>
-          <span className="text-[11px]" style={{ color: C.textSecondary }}>Per-row delta</span>
-          <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold" style={{ background: C.amberBadgeBg, color: C.amberBadgeText }}>
-            {diff >= 0 ? '+' : '-'}${Math.abs(diff).toFixed(2)}
+          <span className="text-[11px]" style={{ color: C.textSecondary }}>Addition total</span>
+          <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold" style={{ background: '#dcfce7', color: '#166534' }}>
+            +${rowValue(row).toFixed(2)}
           </span>
         </div>
 

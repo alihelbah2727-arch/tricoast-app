@@ -114,6 +114,9 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
             <div className="text-sm font-semibold mt-0.5" style={{ color: C.textPrimary }}>
               ${num(row.unit_price).toFixed(2)}
             </div>
+            <div className="text-[10px] mt-0.5" style={{ color: C.textSecondary }}>
+              Allowance ${num(row.material_allowance).toFixed(2)}
+            </div>
           </div>
         </div>
 
