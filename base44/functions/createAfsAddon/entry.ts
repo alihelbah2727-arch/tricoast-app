@@ -63,13 +63,9 @@ export default async function(req) {
       const sign = diff >= 0 ? '+' : '-';
       return `${it.material} (${it.sku || ''}): Original $${originalVal.toFixed(2)}, AFS $${afsTotal.toFixed(2)}, Diff ${sign}$${Math.abs(diff).toFixed(2)}`;
     });
-    const addedLines = items.filter((it) => it.origin === 'added' && num(it.price_per_unit_sold) >= 0).map((it) => {
+    const addedLines = items.filter((it) => it.origin === 'added').map((it) => {
       const { afsTotal } = compute(it);
       return `ADDED ${it.material} (${it.sku || ''}): $${afsTotal.toFixed(2)}`;
-    });
-    const creditLines = items.filter((it) => it.origin === 'added' && num(it.price_per_unit_sold) < 0).map((it) => {
-      const { afsTotal } = compute(it);
-      return `CREDIT ${it.material} (${it.sku || ''}): -$${Math.abs(afsTotal).toFixed(2)}`;
     });
     const removedLines = removed.map((it) => {
       const { originalVal } = computeRemoved(it);
@@ -88,7 +84,7 @@ export default async function(req) {
       const { originalVal } = computeServiceRemoved(it);
       return `REMOVED SERVICE ${it.line_item_name} (${it.service_number || ''}): Credit -$${originalVal.toFixed(2)}`;
     });
-    const notesLines = [...changeLines, ...addedLines, ...creditLines, ...removedLines, ...svcChangeLines, ...svcAddedLines, ...svcRemovedLines];
+    const notesLines = [...changeLines, ...addedLines, ...removedLines, ...svcChangeLines, ...svcAddedLines, ...svcRemovedLines];
 
     // Resolve the target add-on:
     //   mode === 'create'                 → always create a brand-new add-on (allows multiple)
@@ -201,14 +197,14 @@ export default async function(req) {
       await Promise.all(items.map((it) => {
         const { afsTotal, diff } = compute(it);
         const isAdded = it.origin === 'added';
-        const isCredit = isAdded && num(it.price_per_unit_sold) < 0;
-        const label = isCredit ? 'Material credit' : (isAdded ? 'Added after signing' : 'AFS price adjustment');
         return base44.asServiceRole.entities.ServiceLineItem.create({
           quote_id: addonId,
           category: 'AFS Adjustment',
           service_type: 'AFS Adjustment',
-          line_item_name: `${label} — ${it.material}`,
-          description: `${label} — ${it.material} (SKU: ${it.sku || 'N/A'})`,
+          line_item_name: isAdded ? `Added after signing — ${it.material}` : `AFS price adjustment — ${it.material}`,
+          description: isAdded
+            ? `Added after signing — ${it.material} (SKU: ${it.sku || 'N/A'})`
+            : `AFS price adjustment — ${it.material} (SKU: ${it.sku || 'N/A'})`,
           quantity: 1,
           unit_price: diff,
           total_price: diff,
