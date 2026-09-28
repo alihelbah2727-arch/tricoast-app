@@ -56,6 +56,24 @@ export default function Approvals() {
     queryFn: () => base44.entities.Quote.list('-created_date', 500),
   });
 
+  // Custom line items may belong to quotes that fall outside the 500 most-recently-updated
+  // quotes above (e.g. an old, already-approved quote). Backfill the specific quotes those
+  // lines reference so Customer / Sales Rep columns resolve instead of showing "—".
+  const customLineQuoteIds = useMemo(
+    () => [...new Set(allLines.map((l) => l.quote_id).filter(Boolean))],
+    [allLines]
+  );
+  const missingQuoteIds = useMemo(
+    () => customLineQuoteIds.filter((id) => !quotes.some((q) => q.id === id)),
+    [customLineQuoteIds, quotes]
+  );
+  const { data: extraQuotes = [] } = useQuery({
+    queryKey: ['customLineQuotes', missingQuoteIds],
+    queryFn: () => base44.entities.Quote.filter({ id: { $in: missingQuoteIds } }, null, 500),
+    enabled: missingQuoteIds.length > 0,
+  });
+  const allQuotes = useMemo(() => [...quotes, ...extraQuotes], [quotes, extraQuotes]);
+
   const { data: pendingQuotes = [] } = useQuery({
     queryKey: ['pendingQuotesCount'],
     queryFn: () => base44.entities.Quote.filter({ approval_status: 'pending_approval' }, '-approval_requested_at', 200),
@@ -265,7 +283,7 @@ export default function Approvals() {
     }
   };
 
-  const getQuoteInfo = (quoteId) => quotes.find(q => q.id === quoteId);
+  const getQuoteInfo = (quoteId) => allQuotes.find(q => q.id === quoteId);
 
   // Sales rep display: prefer the quote's rep name; fall back to a real email
   // (ignoring system service accounts like service+…@no-reply.base44.com) and
