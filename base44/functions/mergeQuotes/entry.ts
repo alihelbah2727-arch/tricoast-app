@@ -76,8 +76,12 @@ Deno.serve(async (req) => {
       const renoType = quotes[qi]?.renovation_type || '';
       const multiplier = renoType === 'Tile Install' ? 1 : 1.55;
       return sum + mats.reduce((s, m) => {
-        const unitVal = (m.unit_price || 0) > 0 ? (m.unit_price || 0) : (m.material_allowance || 0);
-        return s + unitVal * (m.quantity || 1) * multiplier;
+        const qty = m.quantity || 1;
+        const up = m.unit_price || 0;
+        if (up < 0) return s + up * qty; // credit — no markup
+        const unitVal = up > 0 ? up : (m.material_allowance || 0);
+        if (unitVal < 0) return s + unitVal * qty; // credit (negative allowance) — no markup
+        return s + unitVal * qty * multiplier;
       }, 0);
     }, 0);
 

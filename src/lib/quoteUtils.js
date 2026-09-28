@@ -105,11 +105,19 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
     let creditMaterialTotal = 0;
     for (const m of materialItems) {
       const qty = m.quantity || 1;
-      if ((m.unit_price || 0) < 0) {
-        creditMaterialTotal += (m.unit_price || 0) * qty;
+      const up = m.unit_price || 0;
+      if (up < 0) {
+        // Credit expressed as a negative unit_price — refund at raw cost, no markup.
+        creditMaterialTotal += up * qty;
       } else {
-        const unitVal = (m.unit_price || 0) > 0 ? (m.unit_price || 0) : (m.material_allowance || 0);
-        rawMaterialTotal += unitVal * qty;
+        const unitVal = up > 0 ? up : (m.material_allowance || 0);
+        if (unitVal < 0) {
+          // Credit expressed as a negative material_allowance/retail (unit_price 0)
+          // — also refund at raw cost, no 55% retail markup.
+          creditMaterialTotal += unitVal * qty;
+        } else {
+          rawMaterialTotal += unitVal * qty;
+        }
       }
     }
     const materialTotal = rawMaterialTotal * markupMultiplier + creditMaterialTotal;
