@@ -3,9 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
-import { X, GitBranch, ArrowRight, MinusCircle, FileText, ChevronDown, ChevronRight, Trash2 } from 'lucide-react';
+import { X, GitBranch, ArrowRight, FileText, ChevronDown, ChevronRight, Trash2 } from 'lucide-react';
 import AfsConfiguratorPanel from '@/components/quote/AfsConfiguratorPanel';
-import MaterialAddonCreditDialog from '@/components/quote/MaterialAddonCreditDialog';
 
 const C = {
   slate: '#0f172a',
@@ -36,7 +35,6 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [afsConfigOpen, setAfsConfigOpen] = useState(false);
-  const [showCreditDialog, setShowCreditDialog] = useState(false);
   const [addonsExpanded, setAddonsExpanded] = useState(true);
 
   // All child quotes of this parent — AFS add-ons (renovation_type === 'AFS Add-on')
@@ -145,15 +143,6 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
               <section className="px-5 py-4 border-b" style={{ borderColor: C.border, background: C.subtle }}>
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="text-xs uppercase tracking-wide font-semibold" style={{ color: C.textSecondary }}>AFS Summary</h3>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setAfsConfigOpen(true)}
-                    className="gap-1.5 h-8"
-                  >
-                    <GitBranch className="w-3.5 h-3.5" />
-                    {existingAfsAddOn ? 'Update AFS' : 'Configure AFS'}
-                  </Button>
                 </div>
                 <div className="flex items-center gap-3">
                   <div className="flex-1">
@@ -186,11 +175,15 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
                     <h3 className="text-xs uppercase tracking-wide font-semibold" style={{ color: C.textSecondary }}>Add-Ons</h3>
                     <span className="text-xs text-muted-foreground">({allAddOns.length})</span>
                   </button>
-                  <div className="flex items-center gap-2">
-                    <Button variant="ghost" size="sm" className="h-8 text-xs gap-1 text-amber-700 hover:bg-amber-50" onClick={() => setShowCreditDialog(true)}>
-                      <MinusCircle className="w-3.5 h-3.5" /> Credit from Parent
-                    </Button>
-                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setAfsConfigOpen(true)}
+                    className="gap-1.5 h-8"
+                  >
+                    <GitBranch className="w-3.5 h-3.5" />
+                    {existingAfsAddOn ? 'Update AFS' : 'Configure AFS'}
+                  </Button>
                 </div>
 
                 {addOnsTotal > 0 && (
@@ -279,13 +272,6 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
           )}
         </div>
 
-        {/* Existing credit / add-on-from-parent flow — preserved */}
-        <MaterialAddonCreditDialog
-          open={showCreditDialog}
-          onOpenChange={setShowCreditDialog}
-          parentQuote={parentQuote}
-          onSaved={refresh}
-        />
       </div>
     </div>
   );
