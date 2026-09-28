@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { ChevronDown, ChevronUp, Check, X, Trash2, Package } from 'lucide-react';
+import { ChevronDown, ChevronUp, Check, X, Trash2, Package, CircleDollarSign } from 'lucide-react';
 import SkuInput from '@/components/quote/SkuInput';
 import MaterialSearch from '@/components/quote/MaterialSearch';
 
@@ -141,12 +141,23 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
           <ChevronDown className="w-3.5 h-3.5" />
           Change
         </button>
-        {onDelete && (
+        {onDelete && !isAddon && (
+          <button
+            onClick={() => onDelete(index)}
+            className="flex items-center justify-center gap-1.5 px-3 text-xs font-semibold border-l transition-colors hover:bg-amber-50"
+            style={{ borderColor: C.border, color: C.amberBadgeText }}
+            title="Credit this material back to the customer"
+          >
+            <CircleDollarSign className="w-3.5 h-3.5" />
+            Credit
+          </button>
+        )}
+        {onDelete && isAddon && (
           <button
             onClick={() => onDelete(index)}
             className="flex items-center justify-center px-3 text-xs font-medium border-l transition-colors hover:bg-red-50 hover:text-destructive"
             style={{ borderColor: C.border, color: C.textSecondary }}
-            title="Remove this AFS line"
+            title="Remove this added line"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
@@ -181,11 +192,11 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
             {onDelete && (
               <button
                 onClick={() => onDelete(index)}
-                className="w-7 h-7 flex items-center justify-center rounded-md transition-colors hover:bg-red-50 text-muted-foreground hover:text-destructive"
-                style={{ color: C.textSecondary }}
-                title="Remove this AFS line"
+                className="w-7 h-7 flex items-center justify-center rounded-md transition-colors hover:bg-amber-50"
+                style={{ color: isAddon ? C.textSecondary : C.amberBadgeText }}
+                title={isAddon ? 'Remove this added line' : 'Credit this material back to the customer'}
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                {isAddon ? <Trash2 className="w-3.5 h-3.5" /> : <CircleDollarSign className="w-3.5 h-3.5" />}
               </button>
             )}
             <button
