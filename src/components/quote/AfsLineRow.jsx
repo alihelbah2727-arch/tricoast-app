@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { ChevronDown, ChevronUp, Check, X, Trash2 } from 'lucide-react';
+import SkuInput from '@/components/quote/SkuInput';
 
 const num = (v) => parseFloat(v) || 0;
 
@@ -164,12 +165,10 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
           <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
             SKU
           </label>
-          <Input
-            value={row.sku}
-            onChange={(e) => set('sku', e.target.value)}
-            placeholder="SKU"
+          <SkuInput
+            value={row.sku || ''}
+            onChange={(v) => set('sku', v)}
             className="h-9 text-xs font-mono"
-            style={{ borderColor: C.inputBorder }}
           />
         </div>
 
