@@ -8,7 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
 import {
   FileText, HardHat, Plus, Trash2, ChevronDown, ChevronRight,
-  Send, Upload, Image as ImageIcon, Loader2, UserCheck, Save, X, CalendarDays, AlertCircle, EyeOff, Download, CheckSquare, MessageSquare
+  Send, Upload, Image as ImageIcon, Loader2, UserCheck, Save, X, CalendarDays, AlertCircle, EyeOff, Download, CheckSquare, MessageSquare, Eye
 } from 'lucide-react';
 import JobCommunicationsPanel from '@/components/scheduling/JobCommunicationsPanel';
 import { DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
@@ -801,6 +801,18 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                     )}
                   </DropdownMenuContent>
                   </DropdownMenu>
+                  )}
+                  {(isScheduling || user?.role === 'admin') && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="gap-1.5 text-xs h-8"
+                      disabled={items.length === 0}
+                      onClick={() => { setAllOptionsTrade(trade); setAllOptionsOpen(true); }}
+                      title={`Preview all ${trade} scope versions and send`}
+                    >
+                      <Eye className="w-3.5 h-3.5" /> Preview
+                    </Button>
                   )}
                   {(isScheduling || user?.role === 'admin') && (
                     <Button
