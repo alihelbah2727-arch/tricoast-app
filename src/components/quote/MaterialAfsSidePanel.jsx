@@ -3,9 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
-import { X, GitBranch, ArrowRight, MinusCircle, FileText, ChevronDown, ChevronRight, Trash2 } from 'lucide-react';
+import { X, GitBranch, ArrowRight, FileText, ChevronDown, ChevronRight, Trash2 } from 'lucide-react';
 import AfsConfiguratorPanel from '@/components/quote/AfsConfiguratorPanel';
-import MaterialAddonCreditDialog from '@/components/quote/MaterialAddonCreditDialog';
 
 const C = {
   slate: '#0f172a',
@@ -29,14 +28,14 @@ const C = {
  *   1. AFS Summary       — current AFS add-on total + Configure AFS (opens the
  *                          existing AfsConfiguratorPanel, fully reused)
  *   2. Add-Ons          — list existing add-ons (View/Edit) + inline "+ Create
- *                          Add-On" full editor + "Credit / Add-on from Parent"
- *   3. AFS / Material    — folded into the AFS Summary section's Configure action
+ *                          Add-On" full editor
+ *   3. AFS / Material    — Configure AFS entry (opens AfsConfiguratorPanel, which
+ *                          includes the Add Material Credit flow)
  */
 export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuote, sourceMaterialItems }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [afsConfigOpen, setAfsConfigOpen] = useState(false);
-  const [showCreditDialog, setShowCreditDialog] = useState(false);
   const [addonsExpanded, setAddonsExpanded] = useState(true);
 
   // All child quotes of this parent — AFS add-ons (renovation_type === 'AFS Add-on')
@@ -171,17 +170,12 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
 
               {/* 2. Add-Ons */}
               <section className="px-5 py-4 border-b" style={{ borderColor: C.border }}>
-                <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center mb-3">
                   <button className="flex items-center gap-1.5" onClick={() => setAddonsExpanded(v => !v)}>
                     {addonsExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
                     <h3 className="text-xs uppercase tracking-wide font-semibold" style={{ color: C.textSecondary }}>Add-Ons</h3>
                     <span className="text-xs text-muted-foreground">({customerAddOns.length})</span>
                   </button>
-                  <div className="flex items-center gap-2">
-                    <Button variant="ghost" size="sm" className="h-8 text-xs gap-1 text-amber-700 hover:bg-amber-50" onClick={() => setShowCreditDialog(true)}>
-                      <MinusCircle className="w-3.5 h-3.5" /> Credit from Parent
-                    </Button>
-                  </div>
                 </div>
 
                 {addOnsTotal > 0 && (
@@ -248,12 +242,23 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
                 )}
               </section>
 
-              {/* 3. AFS / Material details — entry via Configure AFS above */}
+              {/* 3. AFS / Material details — entry via Configure AFS (includes Add Material Credit) */}
               <section className="px-5 py-4">
                 <h3 className="text-xs uppercase tracking-wide font-semibold mb-2" style={{ color: C.textSecondary }}>AFS / Material Details</h3>
                 <p className="text-xs" style={{ color: C.textSecondary }}>
-                  AFS (price-after-signing) adjustments are managed in the AFS Configurator, which mirrors the original material lines and computes per-line deltas. Use <strong>Configure AFS</strong> above to open it.
+                  AFS (price-after-signing) adjustments are managed in the AFS Configurator, which mirrors the original material lines and computes per-line deltas — including the <strong>Add Material Credit</strong> flow for crediting returned or adjusted materials.
                 </p>
+                <div className="mt-3">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setAfsConfigOpen(true)}
+                    className="gap-1.5 h-8"
+                  >
+                    <GitBranch className="w-3.5 h-3.5" />
+                    {existingAfsAddOn ? 'Update AFS' : 'Configure AFS'}
+                  </Button>
+                </div>
                 <div className="mt-2 flex items-center gap-2 text-xs" style={{ color: C.textSecondary }}>
                   <ArrowRight className="w-3.5 h-3.5" />
                   <span>Customer Add-Ons are separate from AFS adjustments — they are new charges, not price corrections.</span>
@@ -263,13 +268,6 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
           )}
         </div>
 
-        {/* Existing credit / add-on-from-parent flow — preserved */}
-        <MaterialAddonCreditDialog
-          open={showCreditDialog}
-          onOpenChange={setShowCreditDialog}
-          parentQuote={parentQuote}
-          onSaved={refresh}
-        />
       </div>
     </div>
   );
