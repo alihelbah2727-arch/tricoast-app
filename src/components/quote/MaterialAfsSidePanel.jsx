@@ -61,6 +61,15 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
     [childAddOns]
   );
 
+  // Combined list for the Add-ons dropdown — includes AFS add-ons so a created
+  // AFS shows up alongside customer add-ons. AFS rows are badged so the two
+  // kinds stay distinguishable.
+  const allAddOns = useMemo(
+    () => [...afsAddOns, ...customerAddOns]
+      .sort((a, b) => new Date(b.created_date) - new Date(a.created_date)),
+    [afsAddOns, customerAddOns]
+  );
+
   const afsTotal = afsAddOns.reduce((sum, a) => sum + (a.total || 0), 0);
   const addOnsTotal = customerAddOns.reduce((sum, a) => sum + (a.total || 0), 0);
 
@@ -175,7 +184,7 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
                   <button className="flex items-center gap-1.5" onClick={() => setAddonsExpanded(v => !v)}>
                     {addonsExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
                     <h3 className="text-xs uppercase tracking-wide font-semibold" style={{ color: C.textSecondary }}>Add-Ons</h3>
-                    <span className="text-xs text-muted-foreground">({customerAddOns.length})</span>
+                    <span className="text-xs text-muted-foreground">({allAddOns.length})</span>
                   </button>
                   <div className="flex items-center gap-2">
                     <Button variant="ghost" size="sm" className="h-8 text-xs gap-1 text-amber-700 hover:bg-amber-50" onClick={() => setShowCreditDialog(true)}>
@@ -192,9 +201,9 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
 
                 {addonsExpanded && (
                   <div className="space-y-1.5">
-                    {customerAddOns.length === 0 ? (
+                    {allAddOns.length === 0 ? (
                       <p className="text-xs py-3 text-center" style={{ color: C.textSecondary }}>No add-ons yet.</p>
-                    ) : customerAddOns.map((a, i) => (
+                    ) : allAddOns.map((a, i) => (
                       deletingId === a.id ? (
                         <div key={a.id} className="p-3 rounded-md border border-red-200 bg-red-50">
                           <div className="text-sm font-medium text-red-800 mb-2">Delete this add-on?</div>
@@ -215,7 +224,14 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
                         <div key={a.id} className="flex items-center gap-3 p-2.5 rounded-md border" style={{ borderColor: C.border, background: C.white }}>
                           <div className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold" style={{ background: C.amberBadgeBg, color: C.amberBadgeText }}>{i + 1}</div>
                           <div className="flex-1 min-w-0">
-                            <div className="text-sm font-medium truncate" style={{ color: C.textPrimary }}>{a.quote_label || a.quote_number}</div>
+                            <div className="flex items-center gap-1.5">
+                              <div className="text-sm font-medium truncate" style={{ color: C.textPrimary }}>{a.quote_label || a.quote_number}</div>
+                              {a.renovation_type === 'AFS Add-on' && (
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
+                                  <GitBranch className="w-3 h-3" /> AFS
+                                </span>
+                              )}
+                            </div>
                             <div className="text-xs" style={{ color: C.textSecondary }}>
                               <span className="font-mono">{a.quote_number}</span> · {a.status}
                             </div>
