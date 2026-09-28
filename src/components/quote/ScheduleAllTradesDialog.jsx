@@ -73,6 +73,9 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
   // renders the built scope HTML with Back / Print / Send actions.
   const [previewTrade, setPreviewTrade] = useState(null);
   const [previewHtml, setPreviewHtml] = useState('');
+  // Per-trade manual email + CC overrides for the Send Scopes section.
+  const [manualEmails, setManualEmails] = useState({});
+  const [ccEmails, setCcEmails] = useState({});
 
   const { data: contractors = [] } = useQuery({
     queryKey: ['subcontractors-schedule-dialog'],
@@ -476,9 +479,11 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
 
     const contractorObj = contractors.find(c => c.name === contractorName) ||
       activeContractors.find(con => con.name === contractorName);
-    const toEmail = contractorObj?.email || contractorObj?.contacts?.[0]?.email || '';
-    if (!toEmail) {
-      toast.error(`No email found for ${contractorName}`);
+    const manualEmail = (manualEmails[trade] || '').trim();
+    const ccEmail = (ccEmails[trade] || '').trim();
+    const toEmail = manualEmail || contractorObj?.email || contractorObj?.contacts?.[0]?.email || '';
+    if (!toEmail || !toEmail.includes('@')) {
+      toast.error(manualEmail ? 'Enter a valid email address' : `No email found for ${contractorName}`);
       return;
     }
 
@@ -507,10 +512,11 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
         toEmail,
         htmlContent,
         versionLabel: version.label,
+        ccEmails: ccEmail,
       });
-      setScopesSent(prev => ({ ...prev, [trade]: true }));
+      setScopesSent(prev => ({ ...prev, [trade]: toEmail }));
       const hiddenNote = includeHidden[trade] && serviceLineItems.filter(s => { const cat = s.service_type || s.category || ''; const belongs = cat === trade || (trade === 'Labour' && !['Plumbing','Electrical','HVAC'].includes(cat)); return belongs && s.is_hidden_from_subcontractor; }).length > 0 ? ' • incl. hidden items' : '';
-      toast.success(`Scope sent to ${contractorName} (${trade})${installerName ? ` • Installer: ${installerName}` : ''}${hiddenNote}`);
+      toast.success(`Scope sent to ${toEmail} (${trade})${installerName ? ` • Installer: ${installerName}` : ''}${hiddenNote}${ccEmail ? ` • CC: ${ccEmail}` : ''}`);
     } catch (e) {
       toast.error(`Failed to send scope for ${trade}`);
     }
@@ -590,6 +596,8 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       setHiddenSubName('');
       setSendingHiddenScope(false);
       setPmEmail('');
+      setManualEmails({});
+      setCcEmails({});
     }
     onOpenChange(val);
   };
@@ -774,8 +782,39 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                           </div>
                         );
                       })()}
-                    </div>
-                    {!sent && contractorName && (
+                      <div className="mt-2 space-y-1.5">
+                        <div>
+                          <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide mb-1">Email</p>
+                          <Input
+                            type="email"
+                            placeholder={contractorEmail ? `Default: ${contractorEmail}` : 'recipient@example.com'}
+                            value={manualEmails[trade] || ''}
+                            onChange={e => setManualEmails(prev => ({ ...prev, [trade]: e.target.value }))}
+                            className="h-8 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide mb-1">CC</p>
+                          <Input
+                            type="text"
+                            placeholder="cc@example.com, cc2@example.com"
+                            value={ccEmails[trade] || ''}
+                            onChange={e => setCcEmails(prev => ({ ...prev, [trade]: e.target.value }))}
+                            className="h-8 text-xs"
+                          />
+                        </div>
+                      </div>
+                      </div>
+                      {sent && (
+                      <div className="px-3 py-2.5 bg-emerald-50 border-b border-emerald-200 flex items-center gap-2">
+                        <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-emerald-800 truncate">Scope sent to {sent}</p>
+                          <p className="text-[10px] text-emerald-700/80">{(scopeVersions[trade] || SCOPE_VERSIONS[0]).label}{(() => { const cc = (ccEmails[trade] || '').trim(); return cc ? ` · CC: ${cc}` : ''; })()}</p>
+                        </div>
+                      </div>
+                      )}
+                      {!sent && contractorName && (
                       <div className="px-3 py-2 bg-muted/20 space-y-2">
                         <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">Scope Version</p>
                         <div className="grid grid-cols-2 gap-1">
