@@ -6,12 +6,34 @@ import { Card } from '@/components/ui/card';
 import { GitBranch, ExternalLink } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 
-// Surfaces the AFS add-on changes (material price adjustments, added/removed
-// materials, and service adjustments) for a job's parent quote inside the
-// Material Order page. AFS adjustments live as ServiceLineItems on the AFS
-// add-on child quote (category 'AFS Adjustment' / 'AFS Service Adjustment'),
-// so they never appear in the parent quote's own material-line query — this
-// section pulls them in so purchasing sees the configured AFS changes inline.
+// Surfaces the AFS material changes for a job inside the Material Order page.
+// AFS adjustments live as ServiceLineItems (category 'AFS Adjustment') on the
+// AFS add-on child quote; the full original→new pricing for each changed line
+// is mirrored on that same add-on as archived MaterialLineItems (source
+// 'AFS Archive'). We join the two so purchasing sees exactly which fields
+// changed — Material, SKU, Qty, Original price, New AFS price, and the diff.
+const CHANGE_TYPES = {
+  added: { label: 'Added', cls: 'bg-emerald-100 text-emerald-700' },
+  adjusted: { label: 'Price Change', cls: 'bg-blue-100 text-blue-700' },
+  removed: { label: 'Removed', cls: 'bg-red-100 text-red-700' },
+};
+
+function parseChange(line) {
+  // line_item_name patterns (from createAfsAddon):
+  //   "Added after signing — {material}"
+  //   "AFS price adjustment — {material}"
+  //   "Removed after signing — {material}"
+  const name = line.line_item_name || '';
+  let type = 'adjusted';
+  if (/^Added after signing/i.test(name)) type = 'added';
+  else if (/^Removed after signing/i.test(name)) type = 'removed';
+  const material = name.split('—').slice(1).join('—').trim() || name;
+  // description carries "(SKU: {sku})"
+  const skuMatch = (line.description || '').match(/SKU:\s*([^)\n]+)/i);
+  const sku = skuMatch ? skuMatch[1].trim() : '';
+  return { type, material, sku };
+}
+
 export default function AfsChangesSection({ quoteId }) {
   const { data: addons = [] } = useQuery({
     queryKey: ['afs-addons-for-material-order', quoteId],
@@ -26,13 +48,18 @@ export default function AfsChangesSection({ quoteId }) {
 
   const addonIds = addons.map((a) => a.id);
 
-  const { data: adjustmentByAddon = {} } = useQuery({
-    queryKey: ['afs-adjustments-for-material-order', addonIds],
+  const { data: detailByAddon = {} } = useQuery({
+    queryKey: ['afs-detail-for-material-order', addonIds],
     queryFn: async () => {
       const map = {};
       await Promise.all(addonIds.map(async (aid) => {
-        const lines = await base44.entities.ServiceLineItem.filter({ quote_id: aid });
-        map[aid] = (lines || []).filter((s) => s.category === 'AFS Adjustment');
+        const [services, materials] = await Promise.all([
+          base44.entities.ServiceLineItem.filter({ quote_id: aid }),
+          base44.entities.MaterialLineItem.filter({ quote_id: aid }),
+        ]);
+        const adjustments = (services || []).filter((s) => s.category === 'AFS Adjustment');
+        const archives = (materials || []).filter((m) => m.source === 'AFS Archive');
+        map[aid] = { adjustments, archives };
       }));
       return map;
     },
@@ -45,12 +72,31 @@ export default function AfsChangesSection({ quoteId }) {
 
   const rows = [];
   addons.forEach((a) => {
-    (adjustmentByAddon[a.id] || []).forEach((s) => {
+    const { adjustments = [], archives = [] } = detailByAddon[a.id] || {};
+    const archiveByName = {};
+    archives.forEach((m) => {
+      const key = (m.material || '').trim().toLowerCase();
+      if (key) archiveByName[key] = m;
+    });
+
+    adjustments.forEach((s) => {
+      const { type, material, sku } = parseChange(s);
+      const archive = archiveByName[material.trim().toLowerCase()];
+      const original = archive
+        ? Number(archive.retail) > 0 ? Number(archive.retail) : Number(archive.total_allowance || 0)
+        : (type === 'removed' ? Math.abs(Number(s.total_price || s.unit_price || 0)) : 0);
+      const newPrice = archive ? Number(archive.price_per_unit_sold || 0) : 0;
+      const qty = archive ? Number(archive.quantity || 1) : 1;
       rows.push({
         id: s.id,
         addonId: a.id,
         addonNumber: a.quote_number,
-        description: s.line_item_name || s.description || '—',
+        type,
+        material,
+        sku: sku || (archive && archive.sku) || '',
+        qty,
+        original,
+        newPrice,
         amount: Number(s.total_price || s.unit_price || 0),
       });
     });
@@ -68,7 +114,7 @@ export default function AfsChangesSection({ quoteId }) {
             <GitBranch className="w-4 h-4 text-amber-700" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-foreground">AFS Changes</h3>
+            <h3 className="text-sm font-semibold text-foreground">AFS Material Changes</h3>
             <p className="text-xs text-muted-foreground">
               {addons.length} AFS add-on{addons.length !== 1 ? 's' : ''} configured · {rows.length} material change{rows.length !== 1 ? 's' : ''}
             </p>
@@ -86,25 +132,40 @@ export default function AfsChangesSection({ quoteId }) {
         <table className="w-full text-xs">
           <thead>
             <tr className="text-muted-foreground border-b">
-              <th className="text-left font-medium py-1.5 pr-3">Material Change</th>
-              <th className="text-left font-medium py-1.5 pr-3">Add-on</th>
-              <th className="text-right font-medium py-1.5">Amount</th>
+              <th className="text-left font-medium py-1.5 pr-3">Type</th>
+              <th className="text-left font-medium py-1.5 pr-3">Material</th>
+              <th className="text-left font-medium py-1.5 pr-3">SKU</th>
+              <th className="text-center font-medium py-1.5 pr-3">Qty</th>
+              <th className="text-right font-medium py-1.5 pr-3">Original</th>
+              <th className="text-right font-medium py-1.5 pr-3">New AFS</th>
+              <th className="text-right font-medium py-1.5 pr-3">Add-on</th>
+              <th className="text-right font-medium py-1.5">Diff</th>
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
-              <tr key={r.id} className="border-b last:border-0">
-                <td className="py-1.5 pr-3 text-foreground">{r.description}</td>
-                <td className="py-1.5 pr-3">
-                  <Link to={`/quote/${r.addonId}`} className="inline-flex items-center gap-1 text-primary hover:underline">
-                    {r.addonNumber || 'Add-on'} <ExternalLink className="w-3 h-3" />
-                  </Link>
-                </td>
-                <td className={`py-1.5 text-right font-semibold ${r.amount >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>
-                  {r.amount >= 0 ? '+' : '-'}{formatCurrency(Math.abs(r.amount))}
-                </td>
-              </tr>
-            ))}
+            {rows.map((r) => {
+              const ct = CHANGE_TYPES[r.type] || CHANGE_TYPES.adjusted;
+              return (
+                <tr key={r.id} className="border-b last:border-0">
+                  <td className="py-1.5 pr-3">
+                    <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${ct.cls}`}>{ct.label}</span>
+                  </td>
+                  <td className="py-1.5 pr-3 text-foreground font-medium">{r.material || '—'}</td>
+                  <td className="py-1.5 pr-3 text-muted-foreground font-mono">{r.sku || '—'}</td>
+                  <td className="py-1.5 pr-3 text-center">{r.qty}</td>
+                  <td className="py-1.5 pr-3 text-right text-muted-foreground">{r.original > 0 ? formatCurrency(r.original) : '—'}</td>
+                  <td className="py-1.5 pr-3 text-right text-foreground">{r.newPrice > 0 ? formatCurrency(r.newPrice) : (r.type === 'removed' ? '—' : formatCurrency(0))}</td>
+                  <td className="py-1.5 pr-3 text-right">
+                    <Link to={`/quote/${r.addonId}`} className="inline-flex items-center gap-1 text-primary hover:underline whitespace-nowrap">
+                      {r.addonNumber || 'Add-on'} <ExternalLink className="w-3 h-3" />
+                    </Link>
+                  </td>
+                  <td className={`py-1.5 text-right font-semibold ${r.amount >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>
+                    {r.amount >= 0 ? '+' : '-'}{formatCurrency(Math.abs(r.amount))}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
