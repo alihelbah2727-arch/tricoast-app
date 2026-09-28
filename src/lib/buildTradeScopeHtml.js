@@ -63,7 +63,10 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
   // must do the same, otherwise its total diverges from what scheduling sees.
   const condoEnabled = (quote.scope_condo_charge_enabled ?? quote.condo_charge_enabled) ?? false;
 
-  const filteredItems = items.filter(s => s.line_item_name && (includeHidden || !s.is_hidden_from_subcontractor));
+  // Accept items that have either a line_item_name OR a description so custom
+  // scope-only line items (which the Scope Documents editor writes to
+  // `description` while `line_item_name` stays blank until save) still render.
+  const filteredItems = items.filter(s => (s.line_item_name || s.description) && (includeHidden || !s.is_hidden_from_subcontractor));
 
   const baseTotal = filteredItems.reduce((sum, s) => {
     return sum + getTradePrice(s, trade) * (s.quantity || 1);

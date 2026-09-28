@@ -52,7 +52,7 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
     }
   }, [open, defaultContractorName]);
 
-  const hiddenItems = items.filter(s => s.is_hidden_from_subcontractor && s.line_item_name);
+  const hiddenItems = items.filter(s => s.is_hidden_from_subcontractor && (s.line_item_name || s.description));
 
   const toggleVersion = (label) => {
     setSelectedVersions(prev =>
