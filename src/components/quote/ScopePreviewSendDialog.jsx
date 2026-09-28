@@ -7,7 +7,9 @@ import { Loader2, Send, Eye } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
+import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import ScheduleScopePreview from '@/components/quote/ScheduleScopePreview';
+import { ChevronDown, ChevronRight, EyeOff } from 'lucide-react';
 
 // Same scope-version configuration the Schedule Job/Scopes panel uses for its
 // per-trade Send Scopes section, so scheduling gets a consistent send flow from
@@ -20,13 +22,16 @@ const SCOPE_VERSIONS = [
   { label: 'All Options',       all: true },
 ];
 
-export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quote, items, contractors, defaultContractorName, onSent }) {
+export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quote, items, allServiceLineItems, contractors, defaultContractorName, onSent }) {
   const [version, setVersion] = useState(SCOPE_VERSIONS[0]);
   const [recipientType, setRecipientType] = useState('contractor');
   const [contractorName, setContractorName] = useState(defaultContractorName || '');
   const [manualEmail, setManualEmail] = useState('');
   const [ccEmail, setCcEmail] = useState('');
   const [hideLineAmounts, setHideLineAmounts] = useState(false);
+  const [includeGeneralLabour, setIncludeGeneralLabour] = useState(false);
+  const [includeHidden, setIncludeHidden] = useState(false);
+  const [hiddenExpanded, setHiddenExpanded] = useState(false);
   const [previewHtml, setPreviewHtml] = useState('');
   const [previewing, setPreviewing] = useState(false);
   const [sending, setSending] = useState(false);
@@ -39,10 +44,15 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
       setManualEmail('');
       setCcEmail('');
       setHideLineAmounts(false);
+      setIncludeGeneralLabour(false);
+      setIncludeHidden(false);
+      setHiddenExpanded(false);
       setPreviewHtml('');
       setPreviewing(false);
     }
   }, [open, defaultContractorName]);
+
+  const hiddenItems = items.filter(s => s.is_hidden_from_subcontractor && s.line_item_name);
 
   const tradeContractors = contractors.filter(c =>
     c.is_active !== false && !c.parent_subcontractor_id &&
@@ -62,10 +72,15 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
       hideMgmtFeeFromItems: ver.hideMgmtFeeFromItems,
       mgmtFeeEnabled: quote?.management_fee_enabled || false,
       contractor: contractorObj || null,
+      includeHidden: includeHidden,
     });
-    return v.all
+    const tradeHtml = v.all
       ? SCOPE_VERSIONS.filter(x => !x.all).map(buildOne).join('<div style="page-break-before:always"></div>')
       : buildOne(v);
+    const generalLabourHtml = includeGeneralLabour
+      ? '<div style="page-break-before:always"></div>' + buildGeneralLabourScopeHtml(quote, allServiceLineItems || items, [])
+      : '';
+    return tradeHtml + generalLabourHtml;
   };
 
   const handlePreview = () => {
@@ -189,15 +204,60 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
             />
           </div>
 
-          <label className="flex items-center gap-1.5 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={hideLineAmounts}
-              onChange={e => setHideLineAmounts(e.target.checked)}
-              className="accent-teal-600 w-3 h-3"
-            />
-            <span className="text-[11px] text-muted-foreground">Line Amounts: Hidden</span>
-          </label>
+          <div className="flex flex-wrap gap-3 pt-1 border-t border-border/40">
+            <label className="flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={includeGeneralLabour}
+                onChange={e => setIncludeGeneralLabour(e.target.checked)}
+                className="accent-teal-600 w-3 h-3"
+              />
+              <span className="text-[11px] text-muted-foreground">Include General Labour</span>
+            </label>
+            <label className="flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={hideLineAmounts}
+                onChange={e => setHideLineAmounts(e.target.checked)}
+                className="accent-teal-600 w-3 h-3"
+              />
+              <span className="text-[11px] text-muted-foreground">Line Amounts: Hidden</span>
+            </label>
+          </div>
+
+          {hiddenItems.length > 0 && (
+            <div className="pt-2 border-t border-border/40">
+              <button
+                type="button"
+                onClick={() => setHiddenExpanded(v => !v)}
+                className="flex items-center gap-1.5 text-[11px] font-medium text-amber-700 hover:text-amber-800"
+              >
+                {hiddenExpanded ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+                <EyeOff className="w-3 h-3" />
+                {hiddenItems.length} hidden from subcontractor
+              </button>
+              {hiddenExpanded && (
+                <ul className="mt-1.5 space-y-1 pl-5">
+                  {hiddenItems.map(s => (
+                    <li key={s.id} className="text-[11px] text-muted-foreground leading-snug">
+                      {s.line_item_name}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <label className="flex items-center gap-1.5 cursor-pointer mt-1.5">
+                <input
+                  type="checkbox"
+                  checked={includeHidden}
+                  onChange={e => setIncludeHidden(e.target.checked)}
+                  className="accent-amber-600 w-3 h-3"
+                />
+                <span className="text-[11px] text-amber-700">
+                  Include hidden items in this scope send
+                </span>
+              </label>
+            </div>
+          )}
         </div>
 
         <DialogFooter>
