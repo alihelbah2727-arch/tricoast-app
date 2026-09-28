@@ -3,11 +3,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Loader2, X, GitBranch, ArrowRight, MinusCircle, Plus, Trash2, Search } from 'lucide-react';
+import { Loader2, X, GitBranch, ArrowRight, MinusCircle, Plus, Trash2, Search, ChevronDown, ChevronRight } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { toast } from 'sonner';
 import SkuInput from '@/components/quote/SkuInput';
 import AfsLineRow from '@/components/quote/AfsLineRow';
+import AfsServiceRow from '@/components/quote/AfsServiceRow';
 
 // Design contract palette (enterprise AFS configurator)
 const C = {
@@ -44,6 +45,32 @@ const rowDiff = (row) => {
   return afsTotal - originalVal;
 };
 
+const serviceRowDiff = (row) => {
+  const qty = num(row.quantity) || 1;
+  const originalVal = num(row.total_price) > 0 ? num(row.total_price) : num(row.unit_price) * qty;
+  const afsTotal = num(row.price_per_unit_sold) * qty;
+  return afsTotal - originalVal;
+};
+
+const removedServiceDiff = (r) => {
+  const originalVal = num(r.total_price) > 0 ? num(r.total_price) : num(r.unit_price) * (num(r.quantity) || 1);
+  return -originalVal;
+};
+
+const cloneServiceRows = (items, origin = 'parent') =>
+  (items || []).map((it, i) => ({
+    _key: it._key || it.id || `afs-svc-${i}-${Date.now()}`,
+    _origin: it._origin || origin,
+    line_item_name: it.line_item_name || '',
+    service_number: it.service_number || '',
+    category: it.category || '',
+    description: it.description || '',
+    quantity: num(it.quantity) || 1,
+    unit_price: num(it.unit_price) || 0,
+    total_price: num(it.total_price) > 0 ? num(it.total_price) : num(it.unit_price) * (num(it.quantity) || 1),
+    price_per_unit_sold: num(it.price_per_unit_sold) || 0,
+  }));
+
 const cloneRows = (items, origin = 'parent') =>
   (items || []).map((it, i) => {
     const base = {
@@ -79,6 +106,10 @@ export default function AfsConfiguratorPanel({
   const isMobile = useIsMobile();
   const queryClient = useQueryClient();
   const [rows, setRows] = useState([]);
+  const [serviceRows, setServiceRows] = useState([]);
+  const [removedServiceRows, setRemovedServiceRows] = useState([]);
+  const [servicesExpanded, setServicesExpanded] = useState(true);
+  const [materialsExpanded, setMaterialsExpanded] = useState(true);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
@@ -136,10 +167,53 @@ export default function AfsConfiguratorPanel({
           });
           loadedRows = cloneRows(filtered);
         }
+
+        // Services: pre-fill from the parent quote's service line items (non-optional,
+        // excluding AFS archive/adjustment categories). In update mode, prefer the
+        // archived service mirror stored on the add-on so prior AFS prices round-trip.
+        let loadedServiceRows = [];
+        try {
+          if (mode === 'update' && existingAfsAddOn?.id) {
+            const archivedSvc = await base44.entities.ServiceLineItem.filter({ quote_id: existingAfsAddOn.id });
+            if (!cancelled) {
+              const svcArchive = (archivedSvc || []).filter((s) => s.service_type === 'AFS Service Archive');
+              if (svcArchive.length > 0) {
+                loadedServiceRows = svcArchive.map((s) => ({
+                  _key: s.id,
+                  _origin: s.contractor_notes === 'AFS_ADDED' ? 'added' : 'parent',
+                  line_item_name: s.line_item_name || '',
+                  service_number: s.service_number || '',
+                  category: s.category || '',
+                  description: s.description || '',
+                  quantity: num(s.quantity) || 1,
+                  unit_price: num(s.unit_price) || 0,
+                  total_price: num(s.total_price) || 0,
+                  price_per_unit_sold: num(s.approved_unit_price) || 0,
+                }));
+              }
+            }
+          }
+          if (loadedServiceRows.length === 0) {
+            const parentSvc = await base44.entities.ServiceLineItem.filter({ quote_id: quoteId });
+            if (!cancelled) {
+              const svcFiltered = (parentSvc || []).filter((s) =>
+                !s.is_optional &&
+                s.service_type !== 'AFS Service Archive' &&
+                s.service_type !== 'AFS Service Adjustment' &&
+                s.category !== 'AFS Adjustment' &&
+                s.service_type !== 'AFS Adjustment'
+              );
+              loadedServiceRows = cloneServiceRows(svcFiltered);
+            }
+          }
+        } catch (e) { /* services optional */ }
+
         if (!cancelled) {
           setRows(loadedRows);
+          setServiceRows(loadedServiceRows);
           setRemovedRows([]);
-          initialSnapshotRef.current = JSON.stringify({ rows: loadedRows, removed: [] });
+          setRemovedServiceRows([]);
+          initialSnapshotRef.current = JSON.stringify({ rows: loadedRows, svc: loadedServiceRows, removed: [], removedSvc: [] });
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -202,6 +276,45 @@ export default function AfsConfiguratorPanel({
     });
   };
 
+  // ---- Service row handlers ----
+  const setServiceRow = (idx, fullRow) => {
+    setServiceRows(prev => {
+      const next = [...prev];
+      next[idx] = fullRow;
+      return next;
+    });
+  };
+
+  const deleteServiceRow = (idx) => {
+    setServiceRows(prev => {
+      const row = prev[idx];
+      if (row && row._origin === 'parent') {
+        setRemovedServiceRows(r => [...r, { ...row }]);
+      }
+      return prev.filter((_, i) => i !== idx);
+    });
+  };
+
+  const restoreRemovedService = (idx) => {
+    setRemovedServiceRows(prev => {
+      const row = prev[idx];
+      if (row) setServiceRows(r => [...r, { ...row, _origin: 'parent' }]);
+      return prev.filter((_, i) => i !== idx);
+    });
+  };
+
+  const [newSvcKey, setNewSvcKey] = useState(null);
+  const addServiceRow = () => {
+    const key = `afs-svc-${Date.now()}`;
+    setNewSvcKey(key);
+    setServiceRows(prev => [...prev, {
+      _key: key,
+      _origin: 'added',
+      line_item_name: '', service_number: '', category: '', description: '',
+      quantity: 1, unit_price: 0, total_price: 0, price_per_unit_sold: 0,
+    }]);
+  };
+
   const [pendingClear, setPendingClear] = useState(null);
 
   const removedDiff = (r) => {
@@ -213,15 +326,24 @@ export default function AfsConfiguratorPanel({
     const rate = num(parentQuote?.tax_rate) || 13;
     const rowSubtotal = rows.reduce((sum, r) => sum + rowDiff(r), 0);
     const removedSubtotal = removedRows.reduce((sum, r) => sum + removedDiff(r), 0);
-    const subtotal = rowSubtotal + removedSubtotal;
+    const svcSubtotal = serviceRows.reduce((sum, r) => sum + serviceRowDiff(r), 0);
+    const removedSvcSubtotal = removedServiceRows.reduce((sum, r) => sum + removedServiceDiff(r), 0);
+    const subtotal = rowSubtotal + removedSubtotal + svcSubtotal + removedSvcSubtotal;
     const tax = subtotal * (rate / 100);
     const total = subtotal + tax;
     return { rate, subtotal, tax, total };
-  }, [rows, removedRows, parentQuote?.tax_rate]);
+  }, [rows, removedRows, serviceRows, removedServiceRows, parentQuote?.tax_rate]);
 
   const originalTotal = useMemo(
     () => (sourceMaterialItems || []).reduce((s, r) => s + (num(r.retail) > 0 ? num(r.retail) : num(r.total_allowance)), 0),
     [sourceMaterialItems]
+  );
+  const originalServiceTotal = useMemo(
+    () => serviceRows.reduce((s, r) => {
+      if (r._origin === 'added') return s;
+      return s + (num(r.total_price) > 0 ? num(r.total_price) : num(r.unit_price) * (num(r.quantity) || 1));
+    }, 0),
+    [serviceRows]
   );
 
   // Search-filtered view of rows (totals always computed from the full set).
@@ -235,10 +357,20 @@ export default function AfsConfiguratorPanel({
     );
   }, [rows, filter]);
 
+  const visibleServiceRows = useMemo(() => {
+    const q = filter.trim().toLowerCase();
+    if (!q) return serviceRows;
+    return serviceRows.filter((r) =>
+      String(r.line_item_name || '').toLowerCase().includes(q) ||
+      String(r.service_number || '').toLowerCase().includes(q) ||
+      String(r.description || '').toLowerCase().includes(q)
+    );
+  }, [serviceRows, filter]);
+
   // Unsaved-change signal: rows have diverged from the snapshot captured at load.
   const isDirty = useMemo(
-    () => JSON.stringify({ rows, removed: removedRows }) !== initialSnapshotRef.current,
-    [rows, removedRows]
+    () => JSON.stringify({ rows, svc: serviceRows, removed: removedRows, removedSvc: removedServiceRows }) !== initialSnapshotRef.current,
+    [rows, serviceRows, removedRows, removedServiceRows]
   );
 
   // Ctrl/Cmd+S anywhere in the panel triggers the primary save action.
@@ -271,6 +403,14 @@ export default function AfsConfiguratorPanel({
       if (!Number.isFinite(afs) || afs <= 0) missing.push('AFS sold unit price');
       if (missing.length) errors.push(`${r.material || `Row ${i + 1}`}: ${missing.join(', ')}`);
     });
+    serviceRows.forEach((r, i) => {
+      const afs = num(r.price_per_unit_sold);
+      if (afs <= 0) return;
+      const missing = [];
+      if (!String(r.line_item_name || '').trim()) missing.push('service name');
+      if (!Number.isFinite(num(r.quantity)) || num(r.quantity) <= 0) missing.push('quantity');
+      if (missing.length) errors.push(`Service ${r.line_item_name || `Row ${i + 1}`}: ${missing.join(', ')}`);
+    });
 
     const afsItems = rows
       .filter(r => num(r.price_per_unit_sold) > 0 && Math.abs(rowDiff(r)) > 0)
@@ -297,10 +437,38 @@ export default function AfsConfiguratorPanel({
       total_allowance: num(r.total_allowance), store: r.store || '',
     }));
 
-    return { errors, afsItems, materialLines, removedItems };
+    // Service AFS items: only rows with an AFS unit price set and a real delta.
+    const serviceAfsItems = serviceRows
+      .filter(r => num(r.price_per_unit_sold) > 0 && Math.abs(serviceRowDiff(r)) > 0)
+      .map(r => ({
+        line_item_name: r.line_item_name, service_number: r.service_number,
+        category: r.category, description: r.description,
+        quantity: num(r.quantity), unit_price: num(r.unit_price),
+        total_price: num(r.total_price),
+        price_per_unit_sold: num(r.price_per_unit_sold),
+        origin: r._origin || 'parent',
+      }));
+
+    const removedServiceItems = removedServiceRows.map(r => ({
+      line_item_name: r.line_item_name, service_number: r.service_number,
+      quantity: num(r.quantity), unit_price: num(r.unit_price),
+      total_price: num(r.total_price),
+    }));
+
+    // Archived service-line mirror (all rows) so the configurator can round-trip
+    // prior AFS service prices on reopen.
+    const serviceLines = serviceRows.map(r => ({
+      line_item_name: r.line_item_name, service_number: r.service_number,
+      category: r.category, description: r.description,
+      quantity: num(r.quantity), unit_price: num(r.unit_price),
+      total_price: num(r.total_price), price_per_unit_sold: num(r.price_per_unit_sold),
+      origin: r._origin || 'parent',
+    }));
+
+    return { errors, afsItems, materialLines, removedItems, serviceAfsItems, removedServiceItems, serviceLines };
   };
 
-  const runSave = async (afsItems, materialLines, removedItems = []) => {
+  const runSave = async (afsItems, materialLines, removedItems = [], serviceAfsItems = [], removedServiceItems = [], serviceLines = []) => {
     savingRef.current = true;
     setSaving(true);
     try {
@@ -312,6 +480,9 @@ export default function AfsConfiguratorPanel({
         afsItems,
         materialLines,
         removedItems,
+        serviceAfsItems,
+        removedServiceItems,
+        serviceLines,
         parentQuote: {
           customer_id: parentQuote.customer_id, customer_name: parentQuote.customer_name,
           customer_email: parentQuote.customer_email, customer_phone: parentQuote.customer_phone,
@@ -328,7 +499,7 @@ export default function AfsConfiguratorPanel({
       queryClient.invalidateQueries({ queryKey: ['serviceLines', data.addonId] });
       queryClient.invalidateQueries({ queryKey: ['materialLines', data.addonId] });
 
-      const itemCount = afsItems.length + (removedItems ? removedItems.length : 0);
+      const itemCount = afsItems.length + (removedItems ? removedItems.length : 0) + serviceAfsItems.length + (removedServiceItems ? removedServiceItems.length : 0);
       const summary = data.action === 'cleared'
         ? 'AFS add-on contract cleared — all adjustments removed.'
         : `AFS add-on contract ${data.action} (${itemCount} change${itemCount > 1 ? 's' : ''}) · Net: $${(data.total || 0).toFixed(2)}`;
@@ -349,31 +520,32 @@ export default function AfsConfiguratorPanel({
     if (!parentQuote || !quoteId || quoteId === 'new') return;
     if (savingRef.current) return;
 
-    const { errors, afsItems, materialLines, removedItems } = buildPayload();
+    const { errors, afsItems, materialLines, removedItems, serviceAfsItems, removedServiceItems, serviceLines } = buildPayload();
     if (errors.length) {
       toast.error('Cannot create AFS add-on — missing fields', { description: errors.join(' · '), duration: 8000 });
       return;
     }
 
-    if (afsItems.length === 0 && removedItems.length === 0 && (mode === 'create' || !existingAfsAddOn)) {
+    const hasServiceDiffs = serviceAfsItems.length > 0 || removedServiceItems.length > 0;
+    if (afsItems.length === 0 && removedItems.length === 0 && !hasServiceDiffs && (mode === 'create' || !existingAfsAddOn)) {
       toast.info('No AFS adjustments to capture — set an AFS sold unit price, or remove a line.');
       return;
     }
 
     // Clearing every adjustment on an existing add-on wipes it — confirm first.
-    if (afsItems.length === 0 && removedItems.length === 0 && existingAfsAddOn) {
-      setPendingClear({ afsItems, materialLines });
+    if (afsItems.length === 0 && removedItems.length === 0 && !hasServiceDiffs && existingAfsAddOn) {
+      setPendingClear({ afsItems, materialLines, serviceLines });
       return;
     }
 
-    await runSave(afsItems, materialLines, removedItems);
+    await runSave(afsItems, materialLines, removedItems, serviceAfsItems, removedServiceItems, serviceLines);
   };
 
   const confirmClear = async () => {
     const p = pendingClear;
     setPendingClear(null);
     if (!p) return;
-    await runSave(p.afsItems, p.materialLines, []);
+    await runSave(p.afsItems, p.materialLines, [], [], [], p.serviceLines || []);
   };
 
   // Structured preview of what the AFS add-on captures: price changes, additions,
@@ -398,14 +570,34 @@ export default function AfsConfiguratorPanel({
       const originalVal = num(r.retail) > 0 ? num(r.retail) : num(r.total_allowance);
       return { label: `${r.material || '—'} (${r.sku || 'N/A'})`, detail: `Removed · credit back`, net: `-$${originalVal.toFixed(2)}`, diff: -originalVal };
     });
-    return { changes, additions, removals };
-  }, [rows, removedRows]);
+    const svcChanges = serviceRows
+      .filter((r) => r._origin !== 'added' && num(r.price_per_unit_sold) > 0 && Math.abs(serviceRowDiff(r)) > 0)
+      .map((r) => {
+        const qty = num(r.quantity) || 1;
+        const originalVal = num(r.total_price) > 0 ? num(r.total_price) : num(r.unit_price) * qty;
+        const afsTotal = num(r.price_per_unit_sold) * qty;
+        const diff = afsTotal - originalVal;
+        const sign = diff >= 0 ? '+' : '-';
+        return { label: `${r.line_item_name || '—'} ${r.service_number ? `(${r.service_number})` : ''}`, detail: `Original $${originalVal.toFixed(2)} → AFS $${afsTotal.toFixed(2)}`, net: `${sign}$${Math.abs(diff).toFixed(2)}`, diff };
+      });
+    const svcAdditions = serviceRows
+      .filter((r) => r._origin === 'added' && num(r.price_per_unit_sold) > 0)
+      .map((r) => {
+        const afsTotal = num(r.price_per_unit_sold) * (num(r.quantity) || 1);
+        return { label: `${r.line_item_name || '—'}`, detail: `Added service · Qty ${num(r.quantity).toFixed(2)} @ $${num(r.price_per_unit_sold).toFixed(2)}`, net: `+$${afsTotal.toFixed(2)}`, diff: afsTotal };
+      });
+    const svcRemovals = removedServiceRows.map((r) => {
+      const originalVal = num(r.total_price) > 0 ? num(r.total_price) : num(r.unit_price) * (num(r.quantity) || 1);
+      return { label: `${r.line_item_name || '—'}`, detail: `Removed service · credit back`, net: `-$${originalVal.toFixed(2)}`, diff: -originalVal };
+    });
+    return { changes, additions, removals, svcChanges, svcAdditions, svcRemovals };
+  }, [rows, removedRows, serviceRows, removedServiceRows]);
 
-  const previewCount = preview.changes.length + preview.additions.length + preview.removals.length;
+  const previewCount = preview.changes.length + preview.additions.length + preview.removals.length + preview.svcChanges.length + preview.svcAdditions.length + preview.svcRemovals.length;
 
   if (!open) return null;
 
-  const hasAfsDiffs = rows.some(r => num(r.price_per_unit_sold) > 0 && Math.abs(rowDiff(r)) > 0) || removedRows.length > 0;
+  const hasAfsDiffs = rows.some(r => num(r.price_per_unit_sold) > 0 && Math.abs(rowDiff(r)) > 0) || removedRows.length > 0 || serviceRows.some(r => num(r.price_per_unit_sold) > 0 && Math.abs(serviceRowDiff(r)) > 0) || removedServiceRows.length > 0;
 
   // Structured "what changed" preview — shown in both mobile and desktop layouts.
   const previewBlock = previewCount === 0 ? null : (
@@ -445,6 +637,39 @@ export default function AfsConfiguratorPanel({
             ))}
           </div>
         )}
+        {preview.svcChanges.length > 0 && (
+          <div>
+            <div className="text-[10px] font-semibold mb-0.5" style={{ color: C.amberBadgeText }}>Service changes ({preview.svcChanges.length})</div>
+            {preview.svcChanges.map((c, i) => (
+              <div key={`sc${i}`} className="text-[11px] leading-snug flex justify-between gap-2" style={{ color: C.textPrimary }}>
+                <span className="min-w-0 truncate">{c.label} — {c.detail}</span>
+                <span className="shrink-0 font-semibold" style={{ color: c.diff >= 0 ? C.emerald : '#dc2626' }}>{c.net}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        {preview.svcAdditions.length > 0 && (
+          <div>
+            <div className="text-[10px] font-semibold mb-0.5" style={{ color: C.emerald }}>Services added ({preview.svcAdditions.length})</div>
+            {preview.svcAdditions.map((a, i) => (
+              <div key={`sa${i}`} className="text-[11px] leading-snug flex justify-between gap-2" style={{ color: C.textPrimary }}>
+                <span className="min-w-0 truncate">{a.label} — {a.detail}</span>
+                <span className="shrink-0 font-semibold" style={{ color: C.emerald }}>{a.net}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        {preview.svcRemovals.length > 0 && (
+          <div>
+            <div className="text-[10px] font-semibold mb-0.5" style={{ color: '#dc2626' }}>Services removed ({preview.svcRemovals.length})</div>
+            {preview.svcRemovals.map((rm, i) => (
+              <div key={`sr${i}`} className="text-[11px] leading-snug flex justify-between gap-2" style={{ color: C.textPrimary }}>
+                <span className="min-w-0 truncate">{rm.label} — {rm.detail}</span>
+                <span className="shrink-0 font-semibold" style={{ color: '#dc2626' }}>{rm.net}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -452,7 +677,7 @@ export default function AfsConfiguratorPanel({
   // Removed-items list with restore — shown alongside the editable rows.
   const removedBlock = removedRows.length === 0 ? null : (
     <div className="rounded-md border px-3 py-2.5" style={{ borderColor: '#fecaca', background: '#fef2f2' }}>
-      <div className="text-[10px] uppercase tracking-wide font-semibold mb-1.5" style={{ color: '#dc2626' }}>Removed ({removedRows.length}) — credited back</div>
+      <div className="text-[10px] uppercase tracking-wide font-semibold mb-1.5" style={{ color: '#dc2626' }}>Removed materials ({removedRows.length}) — credited back</div>
       <div className="space-y-1">
         {removedRows.map((r, i) => {
           const originalVal = num(r.retail) > 0 ? num(r.retail) : num(r.total_allowance);
@@ -469,9 +694,103 @@ export default function AfsConfiguratorPanel({
       </div>
     </div>
   );
+  const removedServiceBlock = removedServiceRows.length === 0 ? null : (
+    <div className="rounded-md border px-3 py-2.5" style={{ borderColor: '#fecaca', background: '#fef2f2' }}>
+      <div className="text-[10px] uppercase tracking-wide font-semibold mb-1.5" style={{ color: '#dc2626' }}>Removed services ({removedServiceRows.length}) — credited back</div>
+      <div className="space-y-1">
+        {removedServiceRows.map((r, i) => {
+          const originalVal = num(r.total_price) > 0 ? num(r.total_price) : num(r.unit_price) * (num(r.quantity) || 1);
+          return (
+            <div key={i} className="text-[11px] leading-snug flex items-center justify-between gap-2" style={{ color: C.textPrimary }}>
+              <span className="min-w-0 truncate">{r.line_item_name || '—'}</span>
+              <span className="shrink-0 flex items-center gap-2">
+                <span className="font-semibold" style={{ color: '#dc2626' }}>-${originalVal.toFixed(2)}</span>
+                <button onClick={() => restoreRemovedService(i)} className="text-[10px] text-emerald-600 hover:underline">Restore</button>
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
   const actionLabel = saving
     ? (mode === 'update' ? 'Updating AFS Add-on...' : 'Creating AFS Add-on...')
     : (mode === 'update' ? 'Update AFS Add-on' : 'Create AFS Add-on');
+
+  // Collapsible Services + Material sections — shared by both mobile/inline and desktop layouts.
+  const servicesSection = (
+    <div className="rounded-md border" style={{ borderColor: C.border, background: C.white }}>
+      <button
+        type="button"
+        onClick={() => setServicesExpanded(v => !v)}
+        className="w-full flex items-center justify-between px-3 py-2.5"
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          {servicesExpanded ? <ChevronDown className="w-4 h-4 shrink-0" style={{ color: C.textSecondary }} /> : <ChevronRight className="w-4 h-4 shrink-0" style={{ color: C.textSecondary }} />}
+          <span className="text-xs uppercase tracking-wide font-semibold" style={{ color: C.textPrimary }}>Services</span>
+          <span className="text-xs" style={{ color: C.textSecondary }}>({serviceRows.length})</span>
+          <span className="text-xs font-semibold truncate" style={{ color: C.emerald }}>${originalServiceTotal.toFixed(2)}</span>
+        </div>
+        <span className="text-[10px] shrink-0" style={{ color: C.textSecondary }}>{servicesExpanded ? 'Collapse' : 'Expand'}</span>
+      </button>
+      {servicesExpanded && (
+        <div className="px-3 pb-3 space-y-2.5 border-t" style={{ borderColor: C.border }}>
+          {serviceRows.length === 0 ? (
+            <p className="text-xs py-4 text-center" style={{ color: C.textSecondary }}>No services on this quote — add one below.</p>
+          ) : visibleServiceRows.length === 0 ? (
+            <p className="text-xs text-center py-6" style={{ color: C.textSecondary }}>No services match "{filter}".</p>
+          ) : visibleServiceRows.map((r) => (
+            <AfsServiceRow key={r._key} row={r} index={serviceRows.indexOf(r)} onUpdate={setServiceRow} onDelete={deleteServiceRow} isMobile={isMobile || inline} initiallyEditing={r._key === newSvcKey} />
+          ))}
+          <button
+            type="button"
+            onClick={addServiceRow}
+            className="w-full flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold rounded-md border-2 border-dashed transition-colors"
+            style={{ borderColor: C.emerald, color: C.emerald, background: '#ecfdf5' }}
+          >
+            <Plus className="w-3.5 h-3.5" /> Add Service
+          </button>
+        </div>
+      )}
+    </div>
+  );
+
+  const materialsSection = (
+    <div className="rounded-md border" style={{ borderColor: C.border, background: C.white }}>
+      <button
+        type="button"
+        onClick={() => setMaterialsExpanded(v => !v)}
+        className="w-full flex items-center justify-between px-3 py-2.5"
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          {materialsExpanded ? <ChevronDown className="w-4 h-4 shrink-0" style={{ color: C.textSecondary }} /> : <ChevronRight className="w-4 h-4 shrink-0" style={{ color: C.textSecondary }} />}
+          <span className="text-xs uppercase tracking-wide font-semibold" style={{ color: C.textPrimary }}>Material</span>
+          <span className="text-xs" style={{ color: C.textSecondary }}>({rows.length})</span>
+          <span className="text-xs font-semibold truncate" style={{ color: C.emerald }}>${originalTotal.toFixed(2)}</span>
+        </div>
+        <span className="text-[10px] shrink-0" style={{ color: C.textSecondary }}>{materialsExpanded ? 'Collapse' : 'Expand'}</span>
+      </button>
+      {materialsExpanded && (
+        <div className="px-3 pb-3 space-y-2.5 border-t" style={{ borderColor: C.border }}>
+          {rows.length === 0 ? (
+            <p className="text-xs py-4 text-center" style={{ color: C.textSecondary }}>No material lines on this quote — add one below.</p>
+          ) : visibleRows.length === 0 ? (
+            <p className="text-xs text-center py-6" style={{ color: C.textSecondary }}>No lines match "{filter}".</p>
+          ) : visibleRows.map((r) => (
+            <AfsLineRow key={r._key} row={r} index={rows.indexOf(r)} onUpdate={setRow} onDelete={deleteRow} isMobile={isMobile || inline} materials={materials} initiallyEditing={r._key === newKey} />
+          ))}
+          <button
+            type="button"
+            onClick={addAddonRow}
+            className="w-full flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold rounded-md border-2 border-dashed transition-colors"
+            style={{ borderColor: C.emerald, color: C.emerald, background: '#ecfdf5' }}
+          >
+            <Plus className="w-3.5 h-3.5" /> Add Add-on Item
+          </button>
+        </div>
+      )}
+    </div>
+  );
 
   const clearConfirmCard = pendingClear && (
     <div className="fixed inset-0 z-[70] flex items-center justify-center" style={{ background: 'rgba(15,23,42,0.5)' }}>
@@ -529,8 +848,6 @@ export default function AfsConfiguratorPanel({
         <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3" style={{ background: C.subtle }}>
           {loading ? (
             <div className="flex items-center justify-center py-10"><Loader2 className="w-6 h-6 animate-spin" style={{ color: C.textSecondary }} /></div>
-          ) : rows.length === 0 ? (
-            <div className="text-sm py-10 text-center" style={{ color: C.textSecondary }}>No material lines on this quote — add one below.</div>
           ) : (
             <>
               <div className="relative">
@@ -538,7 +855,7 @@ export default function AfsConfiguratorPanel({
                 <input
                   value={filter}
                   onChange={(e) => setFilter(e.target.value)}
-                  placeholder="Filter lines"
+                  placeholder="Filter services & materials"
                   className="w-full h-8 pl-8 pr-8 text-xs rounded-md border bg-white"
                   style={{ borderColor: C.inputBorder, color: C.textPrimary }}
                 />
@@ -552,21 +869,12 @@ export default function AfsConfiguratorPanel({
                   </button>
                 )}
               </div>
-              {visibleRows.length === 0 ? (
-                <div className="text-xs text-center py-6" style={{ color: C.textSecondary }}>No lines match "{filter}".</div>
-              ) : visibleRows.map((r) => (
-                <AfsLineRow key={r._key} row={r} index={rows.indexOf(r)} onUpdate={setRow} onDelete={deleteRow} isMobile materials={materials} initiallyEditing={r._key === newKey} />
-              ))}
-              <button
-                onClick={addAddonRow}
-                className="w-full flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold rounded-md border-2 border-dashed transition-colors"
-                style={{ borderColor: C.emerald, color: C.emerald, background: '#ecfdf5' }}
-              >
-                <Plus className="w-3.5 h-3.5" /> Add Add-on Item
-              </button>
+              {servicesSection}
+              {materialsSection}
             </>
           )}
           {!loading && removedBlock && <div className="mt-2">{removedBlock}</div>}
+          {!loading && removedServiceBlock && <div className="mt-2">{removedServiceBlock}</div>}
           {!loading && previewBlock && <div className="mt-2">{previewBlock}</div>}
         </div>
 
@@ -623,7 +931,7 @@ export default function AfsConfiguratorPanel({
         <div className="flex items-center gap-3 px-5 py-3 border-b" style={{ borderColor: C.border, background: C.subtle }}>
           <div className="flex-1">
             <div className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>Original Total</div>
-            <div className="text-lg font-semibold" style={{ color: C.textPrimary, fontFamily: 'Plus Jakarta Sans, Inter, sans-serif' }}>${(originalTotal || 0).toFixed(2)}</div>
+            <div className="text-lg font-semibold" style={{ color: C.textPrimary, fontFamily: 'Plus Jakarta Sans, Inter, sans-serif' }}>${((originalTotal || 0) + (originalServiceTotal || 0)).toFixed(2)}</div>
           </div>
           <ArrowRight className="w-4 h-4" style={{ color: C.textSecondary }} />
           <div className="flex-1">
@@ -643,17 +951,6 @@ export default function AfsConfiguratorPanel({
         <div className="flex-1 overflow-auto">
           {loading ? (
             <div className="flex items-center justify-center py-16"><Loader2 className="w-6 h-6 animate-spin" style={{ color: C.textSecondary }} /></div>
-          ) : rows.length === 0 ? (
-            <div className="px-5 py-10">
-              <div className="text-sm py-6 text-center" style={{ color: C.textSecondary }}>No material lines on this quote — add an add-on item below.</div>
-              <button
-                onClick={addAddonRow}
-                className="w-full flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold rounded-md border-2 border-dashed transition-colors hover:bg-emerald-50"
-                style={{ borderColor: C.emerald, color: C.emerald, background: '#ecfdf5' }}
-              >
-                <Plus className="w-3.5 h-3.5" /> Add Add-on Item
-              </button>
-            </div>
           ) : (
             <>
               <div className="px-5 pt-3">
@@ -662,7 +959,7 @@ export default function AfsConfiguratorPanel({
                   <input
                     value={filter}
                     onChange={(e) => setFilter(e.target.value)}
-                    placeholder="Filter by name, SKU, or description"
+                    placeholder="Filter services & materials"
                     className="w-full h-8 pl-8 pr-8 text-xs rounded-md border bg-white"
                     style={{ borderColor: C.inputBorder, color: C.textPrimary }}
                   />
@@ -678,22 +975,11 @@ export default function AfsConfiguratorPanel({
                 </div>
               </div>
               <div className="px-5 py-3 space-y-2.5">
-                {visibleRows.length === 0 ? (
-                  <div className="text-xs text-center py-6" style={{ color: C.textSecondary }}>No lines match "{filter}".</div>
-                ) : (
-                  visibleRows.map((r) => (
-                    <AfsLineRow key={r._key} row={r} index={rows.indexOf(r)} onUpdate={setRow} onDelete={deleteRow} materials={materials} initiallyEditing={r._key === newKey} />
-                  ))
-                )}
-                <button
-                  onClick={addAddonRow}
-                  className="w-full flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold rounded-md border-2 border-dashed transition-colors hover:bg-emerald-50"
-                  style={{ borderColor: C.emerald, color: C.emerald, background: '#ecfdf5' }}
-                >
-                  <Plus className="w-3.5 h-3.5" /> Add Add-on Item
-                </button>
+                {servicesSection}
+                {materialsSection}
+                {!loading && removedBlock && <div className="mt-2">{removedBlock}</div>}
+                {!loading && removedServiceBlock && <div className="mt-2">{removedServiceBlock}</div>}
               </div>
-              {!loading && removedBlock && <div className="mt-2">{removedBlock}</div>}
             </>
           )}
           {!loading && previewBlock && (

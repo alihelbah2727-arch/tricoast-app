@@ -8,7 +8,7 @@ export default async function(req) {
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await req.json();
-    const { quoteId, taxRate, afsItems, parentQuote, mode, addonId: targetAddonId, materialLines, removedItems } = body || {};
+    const { quoteId, taxRate, afsItems, parentQuote, mode, addonId: targetAddonId, materialLines, removedItems, serviceAfsItems, removedServiceItems, serviceLines } = body || {};
     if (!quoteId || quoteId === 'new') return Response.json({ error: 'quoteId required' }, { status: 400 });
 
     // Authorize: caller must be the parent quote's sales rep or an admin/manager/finance
@@ -21,6 +21,8 @@ export default async function(req) {
 
     const items = Array.isArray(afsItems) ? afsItems : [];
     const removed = Array.isArray(removedItems) ? removedItems : [];
+    const sItems = Array.isArray(serviceAfsItems) ? serviceAfsItems : [];
+    const sRemoved = Array.isArray(removedServiceItems) ? removedServiceItems : [];
     const rate = parseFloat(taxRate) || parent.tax_rate || 13;
     const num = (v) => parseFloat(v) || 0;
     const compute = (it) => {
@@ -34,10 +36,23 @@ export default async function(req) {
       const originalVal = num(it.retail) > 0 ? num(it.retail) : num(it.total_allowance);
       return { originalVal, diff: -originalVal };
     };
+    const computeService = (it) => {
+      const qty = num(it.quantity) || 1;
+      const originalVal = num(it.total_price) > 0 ? num(it.total_price) : num(it.unit_price) * qty;
+      const afsTotal = num(it.price_per_unit_sold) * qty;
+      const diff = afsTotal - originalVal;
+      return { qty, originalVal, afsTotal, diff };
+    };
+    const computeServiceRemoved = (it) => {
+      const originalVal = num(it.total_price) > 0 ? num(it.total_price) : num(it.unit_price) * (num(it.quantity) || 1);
+      return { originalVal, diff: -originalVal };
+    };
 
     const itemsDiff = items.reduce((sum, it) => sum + compute(it).diff, 0);
     const removedDiffTotal = removed.reduce((sum, it) => sum + computeRemoved(it).diff, 0);
-    const totalDiff = itemsDiff + removedDiffTotal;
+    const sItemsDiff = sItems.reduce((sum, it) => sum + computeService(it).diff, 0);
+    const sRemovedDiffTotal = sRemoved.reduce((sum, it) => sum + computeServiceRemoved(it).diff, 0);
+    const totalDiff = itemsDiff + removedDiffTotal + sItemsDiff + sRemovedDiffTotal;
     const taxAmount = totalDiff * (rate / 100);
     const total = totalDiff + taxAmount;
     const changeLines = items.filter((it) => (it.origin || 'parent') !== 'added').map((it) => {
@@ -53,7 +68,20 @@ export default async function(req) {
       const { originalVal } = computeRemoved(it);
       return `REMOVED ${it.material} (${it.sku || ''}): Credit -$${originalVal.toFixed(2)}`;
     });
-    const notesLines = [...changeLines, ...addedLines, ...removedLines];
+    const svcChangeLines = sItems.filter((it) => (it.origin || 'parent') !== 'added').map((it) => {
+      const { originalVal, afsTotal, diff } = computeService(it);
+      const sign = diff >= 0 ? '+' : '-';
+      return `${it.line_item_name} (${it.service_number || ''}): Original $${originalVal.toFixed(2)}, AFS $${afsTotal.toFixed(2)}, Diff ${sign}$${Math.abs(diff).toFixed(2)}`;
+    });
+    const svcAddedLines = sItems.filter((it) => it.origin === 'added').map((it) => {
+      const { afsTotal } = computeService(it);
+      return `ADDED SERVICE ${it.line_item_name} (${it.service_number || ''}): $${afsTotal.toFixed(2)}`;
+    });
+    const svcRemovedLines = sRemoved.map((it) => {
+      const { originalVal } = computeServiceRemoved(it);
+      return `REMOVED SERVICE ${it.line_item_name} (${it.service_number || ''}): Credit -$${originalVal.toFixed(2)}`;
+    });
+    const notesLines = [...changeLines, ...addedLines, ...removedLines, ...svcChangeLines, ...svcAddedLines, ...svcRemovedLines];
 
     // Resolve the target add-on:
     //   mode === 'create'                 → always create a brand-new add-on (allows multiple)
@@ -88,7 +116,7 @@ export default async function(req) {
     let createdQuote = null;
 
     if (existing) {
-      if (items.length === 0 && removed.length === 0) {
+      if (items.length === 0 && removed.length === 0 && sItems.length === 0 && sRemoved.length === 0) {
         // User cleared every AFS adjustment — reflect that on the existing add-on.
         await base44.asServiceRole.entities.Quote.update(existing.id, {
           tax_rate: rate,
@@ -122,7 +150,7 @@ export default async function(req) {
       }
     } else {
       // Creating for the first time requires at least one adjustment or removal.
-      if (items.length === 0 && removed.length === 0) {
+      if (items.length === 0 && removed.length === 0 && sItems.length === 0 && sRemoved.length === 0) {
         return Response.json({ error: 'No AFS items provided' }, { status: 400 });
       }
       const pq = parentQuote || {};
@@ -206,6 +234,51 @@ export default async function(req) {
       }));
     }
 
+    // Service AFS adjustments (price-after-signing changes to existing services, or added services).
+    if (sItems.length > 0) {
+      await Promise.all(sItems.map((it) => {
+        const { originalVal, afsTotal, diff } = computeService(it);
+        const sign = diff >= 0 ? '+' : '-';
+        const isAdded = it.origin === 'added';
+        const prefix = isAdded ? 'ADDED SERVICE' : `${sign} AFS Service`;
+        return base44.asServiceRole.entities.ServiceLineItem.create({
+          quote_id: addonId,
+          category: 'AFS Service Adjustment',
+          service_type: 'AFS Service Adjustment',
+          line_item_name: `${prefix} — ${it.line_item_name}`,
+          description: isAdded
+            ? `Added service after signing: ${it.line_item_name}. Qty ${num(it.quantity) || 1} @ $${num(it.price_per_unit_sold).toFixed(2)}. Charge: $${afsTotal.toFixed(2)}.`
+            : `Price after signing adjustment for service ${it.line_item_name}. Original: $${originalVal.toFixed(2)}, AFS: $${afsTotal.toFixed(2)}. Net: ${sign}$${Math.abs(diff).toFixed(2)}.`,
+          quantity: 1,
+          unit_price: diff,
+          total_price: diff,
+          is_custom: false,
+          is_optional: false,
+          approval_status: 'N/A',
+        });
+      }));
+    }
+
+    // Removed service lines → credited back to the customer.
+    if (sRemoved.length > 0) {
+      await Promise.all(sRemoved.map((it) => {
+        const { originalVal, diff } = computeServiceRemoved(it);
+        return base44.asServiceRole.entities.ServiceLineItem.create({
+          quote_id: addonId,
+          category: 'AFS Service Adjustment',
+          service_type: 'AFS Service Adjustment',
+          line_item_name: `REMOVED SERVICE — ${it.line_item_name}`,
+          description: `Removed service after signing: ${it.line_item_name}. Credit back to customer: -$${originalVal.toFixed(2)}.`,
+          quantity: 1,
+          unit_price: diff,
+          total_price: diff,
+          is_custom: false,
+          is_optional: false,
+          approval_status: 'N/A',
+        });
+      }));
+    }
+
     // Archive the AFS-configured material-line copy onto the add-on quote so the
     // configurator can round-trip prior AFS prices on reopen. Tagged with
     // source 'AFS Archive' so the Quote Builder's Materials tab hides them
@@ -227,6 +300,30 @@ export default async function(req) {
         total_allowance: num(ml.total_allowance) || 0,
         store: ml.store || '',
         source: 'AFS Archive',
+      })));
+    }
+
+    // Archive the AFS-configured service-line mirror onto the add-on quote so
+    // the configurator can round-trip prior AFS service prices on reopen. The
+    // AFS unit price is stored in approved_unit_price (the only spare numeric
+    // field on ServiceLineItem); added origin is flagged via contractor_notes.
+    if (Array.isArray(serviceLines) && serviceLines.length > 0) {
+      await Promise.all(serviceLines.map((sl) => base44.asServiceRole.entities.ServiceLineItem.create({
+        quote_id: addonId,
+        category: sl.category || 'Service',
+        service_type: 'AFS Service Archive',
+        line_item_name: sl.line_item_name || '',
+        service_number: sl.service_number || '',
+        description: sl.description || '',
+        quantity: num(sl.quantity) || 1,
+        unit_price: num(sl.unit_price) || 0,
+        total_price: num(sl.total_price) || 0,
+        approved_unit_price: num(sl.price_per_unit_sold) || 0,
+        contractor_notes: sl.origin === 'added' ? 'AFS_ADDED' : '',
+        is_custom: false,
+        is_optional: false,
+        is_hidden_from_subcontractor: true,
+        approval_status: 'N/A',
       })));
     }
 
