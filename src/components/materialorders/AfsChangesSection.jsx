@@ -32,9 +32,7 @@ export default function AfsChangesSection({ quoteId }) {
       const map = {};
       await Promise.all(addonIds.map(async (aid) => {
         const lines = await base44.entities.ServiceLineItem.filter({ quote_id: aid });
-        map[aid] = (lines || []).filter((s) =>
-          s.category === 'AFS Adjustment' || s.category === 'AFS Service Adjustment'
-        );
+        map[aid] = (lines || []).filter((s) => s.category === 'AFS Adjustment');
       }));
       return map;
     },
@@ -53,7 +51,6 @@ export default function AfsChangesSection({ quoteId }) {
         addonId: a.id,
         addonNumber: a.quote_number,
         description: s.line_item_name || s.description || '—',
-        isService: s.category === 'AFS Service Adjustment',
         amount: Number(s.total_price || s.unit_price || 0),
       });
     });
@@ -73,7 +70,7 @@ export default function AfsChangesSection({ quoteId }) {
           <div>
             <h3 className="text-sm font-semibold text-foreground">AFS Changes</h3>
             <p className="text-xs text-muted-foreground">
-              {addons.length} AFS add-on{addons.length !== 1 ? 's' : ''} configured · {rows.length} adjustment{rows.length !== 1 ? 's' : ''}
+              {addons.length} AFS add-on{addons.length !== 1 ? 's' : ''} configured · {rows.length} material change{rows.length !== 1 ? 's' : ''}
             </p>
           </div>
         </div>
@@ -89,8 +86,7 @@ export default function AfsChangesSection({ quoteId }) {
         <table className="w-full text-xs">
           <thead>
             <tr className="text-muted-foreground border-b">
-              <th className="text-left font-medium py-1.5 pr-3">Change</th>
-              <th className="text-left font-medium py-1.5 pr-3">Type</th>
+              <th className="text-left font-medium py-1.5 pr-3">Material Change</th>
               <th className="text-left font-medium py-1.5 pr-3">Add-on</th>
               <th className="text-right font-medium py-1.5">Amount</th>
             </tr>
@@ -99,11 +95,6 @@ export default function AfsChangesSection({ quoteId }) {
             {rows.map((r) => (
               <tr key={r.id} className="border-b last:border-0">
                 <td className="py-1.5 pr-3 text-foreground">{r.description}</td>
-                <td className="py-1.5 pr-3">
-                  <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${r.isService ? 'bg-violet-100 text-violet-700' : 'bg-amber-100 text-amber-800'}`}>
-                    {r.isService ? 'Service' : 'Material'}
-                  </span>
-                </td>
                 <td className="py-1.5 pr-3">
                   <Link to={`/quote/${r.addonId}`} className="inline-flex items-center gap-1 text-primary hover:underline">
                     {r.addonNumber || 'Add-on'} <ExternalLink className="w-3 h-3" />
