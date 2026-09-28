@@ -28,13 +28,14 @@ const rowDiff = (row) => {
 // expands an inline editor for the AFS sold unit price (+ qty + description).
 // Live-updates the parent row as the user types so panel totals refresh; Save
 // collapses the editor, Cancel restores the snapshot taken on expand.
-export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = false }) {
-  const [editing, setEditing] = useState(false);
+export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = false, initiallyEditing = false }) {
+  const [editing, setEditing] = useState(initiallyEditing);
   const snapshotRef = useRef(null);
 
   const diff = rowDiff(row);
   const hasAfs = num(row.price_per_unit_sold) > 0;
   const isCustomerSupplied = row.sku === 'Customer Supplied';
+  const isAddon = row._origin === 'added';
 
   const beginEdit = () => {
     snapshotRef.current = { ...row };
@@ -60,8 +61,15 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
       <div className="px-3 py-2.5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <div className="text-sm font-semibold truncate" style={{ color: C.textPrimary }}>
-              {row.material || '—'}
+            <div className="flex items-center gap-2">
+              <div className="text-sm font-semibold truncate" style={{ color: C.textPrimary }}>
+                {row.material || '—'}
+              </div>
+              {isAddon && (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                  <Package className="w-3 h-3" /> Add-on
+                </span>
+              )}
             </div>
             {row.sku ? (
               isCustomerSupplied ? (
@@ -190,7 +198,7 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
 
         <div>
           <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.emerald }}>
-            AFS Sold Unit Price
+            {isAddon ? 'Add-on Unit Price' : 'AFS Sold Unit Price'}
           </label>
           <Input
             type="number"
@@ -204,7 +212,7 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className={isAddon ? 'grid grid-cols-1 gap-2' : 'grid grid-cols-2 gap-2'}>
           <div>
             <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
               Quantity
@@ -218,14 +226,16 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
               style={{ borderColor: C.inputBorder }}
             />
           </div>
-          <div>
-            <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
-              Orig $ / unit
-            </label>
-            <div className="h-9 flex items-center text-xs font-medium px-2 rounded-md border" style={{ borderColor: C.border, color: C.textPrimary }}>
-              {num(row.unit_price).toFixed(2)}
+          {!isAddon && (
+            <div>
+              <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
+                Orig $ / unit
+              </label>
+              <div className="h-9 flex items-center text-xs font-medium px-2 rounded-md border" style={{ borderColor: C.border, color: C.textPrimary }}>
+                {num(row.unit_price).toFixed(2)}
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         <div>

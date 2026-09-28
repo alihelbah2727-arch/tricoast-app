@@ -146,9 +146,13 @@ export default function AfsConfiguratorPanel({
     });
   };
 
-  const addRow = () => {
+  const [newKey, setNewKey] = useState(null);
+
+  const addAddonRow = () => {
+    const key = `afs-addon-${Date.now()}`;
+    setNewKey(key);
     setRows(prev => [...prev, recompute({
-      _key: `afs-new-${Date.now()}`,
+      _key: key,
       _origin: 'added',
       material: '', sku: '', description: '',
       quantity: 1, qty_unit: 'Each',
@@ -531,14 +535,14 @@ export default function AfsConfiguratorPanel({
               {visibleRows.length === 0 ? (
                 <div className="text-xs text-center py-6" style={{ color: C.textSecondary }}>No lines match "{filter}".</div>
               ) : visibleRows.map((r) => (
-                <AfsLineRow key={r._key} row={r} index={rows.indexOf(r)} onUpdate={setRow} onDelete={deleteRow} isMobile />
+                <AfsLineRow key={r._key} row={r} index={rows.indexOf(r)} onUpdate={setRow} onDelete={deleteRow} isMobile initiallyEditing={r._key === newKey} />
               ))}
               <button
-                onClick={addRow}
+                onClick={addAddonRow}
                 className="w-full flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold rounded-md border-2 border-dashed transition-colors"
-                style={{ borderColor: C.border, color: C.emerald }}
+                style={{ borderColor: C.emerald, color: C.emerald, background: '#ecfdf5' }}
               >
-                <Plus className="w-3.5 h-3.5" /> Add AFS line
+                <Plus className="w-3.5 h-3.5" /> Add Add-on Item
               </button>
             </>
           )}
@@ -621,13 +625,13 @@ export default function AfsConfiguratorPanel({
             <div className="flex items-center justify-center py-16"><Loader2 className="w-6 h-6 animate-spin" style={{ color: C.textSecondary }} /></div>
           ) : rows.length === 0 ? (
             <div className="px-5 py-10">
-              <div className="text-sm py-6 text-center" style={{ color: C.textSecondary }}>No material lines on this quote — add one below.</div>
+              <div className="text-sm py-6 text-center" style={{ color: C.textSecondary }}>No material lines on this quote — add an add-on item below.</div>
               <button
-                onClick={addRow}
-                className="w-full flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold rounded-md border-2 border-dashed transition-colors"
-                style={{ borderColor: C.border, color: C.emerald }}
+                onClick={addAddonRow}
+                className="w-full flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold rounded-md border-2 border-dashed transition-colors hover:bg-emerald-50"
+                style={{ borderColor: C.emerald, color: C.emerald, background: '#ecfdf5' }}
               >
-                <Plus className="w-3.5 h-3.5" /> Add AFS line
+                <Plus className="w-3.5 h-3.5" /> Add Add-on Item
               </button>
             </div>
           ) : (
@@ -658,15 +662,15 @@ export default function AfsConfiguratorPanel({
                   <div className="text-xs text-center py-6" style={{ color: C.textSecondary }}>No lines match "{filter}".</div>
                 ) : (
                   visibleRows.map((r) => (
-                    <AfsLineRow key={r._key} row={r} index={rows.indexOf(r)} onUpdate={setRow} onDelete={deleteRow} />
+                    <AfsLineRow key={r._key} row={r} index={rows.indexOf(r)} onUpdate={setRow} onDelete={deleteRow} initiallyEditing={r._key === newKey} />
                   ))
                 )}
                 <button
-                  onClick={addRow}
-                  className="w-full flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold rounded-md border-2 border-dashed transition-colors hover:bg-slate-50"
-                  style={{ borderColor: C.border, color: C.emerald }}
+                  onClick={addAddonRow}
+                  className="w-full flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold rounded-md border-2 border-dashed transition-colors hover:bg-emerald-50"
+                  style={{ borderColor: C.emerald, color: C.emerald, background: '#ecfdf5' }}
                 >
-                  <Plus className="w-3.5 h-3.5" /> Add AFS line
+                  <Plus className="w-3.5 h-3.5" /> Add Add-on Item
                 </button>
               </div>
               {!loading && removedBlock && <div className="mt-2">{removedBlock}</div>}
