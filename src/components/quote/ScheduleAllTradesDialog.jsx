@@ -465,8 +465,9 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
 
   const handlePreview = (trade) => {
     const contractorName = getTradeContractor(trade);
-    if (!contractorName) {
-      toast.error('Assign a subcontractor first');
+    const hasManualEmail = !!(manualEmails[trade] || '').trim();
+    if (!contractorName && !hasManualEmail) {
+      toast.error('Assign a subcontractor or enter an email first');
       return;
     }
     setPreviewHtml(buildTradeScopeHtmlForTrade(trade));
@@ -475,7 +476,6 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
 
   const handleSendScope = async (trade) => {
     const contractorName = getTradeContractor(trade);
-    if (!contractorName) return;
 
     const contractorObj = contractors.find(c => c.name === contractorName) ||
       activeContractors.find(con => con.name === contractorName);
@@ -721,6 +721,8 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                 const contractorObj = activeContractors.find(con => con.name === contractorName) ||
                   contractors.find(con => con.name === contractorName);
                 const contractorEmail = contractorObj?.email || contractorObj?.contacts?.[0]?.email || '';
+                const hasManualEmail = !!(manualEmails[trade] || '').trim();
+                const hasRecipient = !!contractorName || hasManualEmail;
                 const selectedVersion = scopeVersions[trade] || SCOPE_VERSIONS[0];
                 const tradeScopeItems = serviceLineItems.filter(s => {
                   const cat = s.service_type || s.category || '';
@@ -814,9 +816,9 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                         </div>
                       </div>
                       )}
-                      {!sent && contractorName && (
-                      <div className="px-3 py-2 bg-muted/20 space-y-2">
-                        <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">Scope Version</p>
+                      {!sent && hasRecipient && (
+                        <div className="px-3 py-2 bg-muted/20 space-y-2">
+                          <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">Scope Version</p>
                         <div className="grid grid-cols-2 gap-1">
                           {SCOPE_VERSIONS.map(v => (
                             <label key={v.label} className="flex items-center gap-1.5 cursor-pointer">
@@ -875,7 +877,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                             variant="outline"
                             className="h-8 text-xs gap-1.5 flex-1"
                             onClick={() => handlePreview(trade)}
-                            disabled={!contractorName}
+                            disabled={!hasRecipient}
                           >
                             <Eye className="w-3.5 h-3.5" /> Preview
                           </Button>
@@ -884,7 +886,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                             size="sm"
                             className="h-8 text-xs gap-1.5 flex-1 bg-teal-600 hover:bg-teal-700 text-white border-0"
                             onClick={() => handleSendScope(trade)}
-                            disabled={sendingScopeFor === trade || !contractorName}
+                            disabled={sendingScopeFor === trade || !hasRecipient}
                           >
                             {sendingScopeFor === trade ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
                             {sendingScopeFor === trade ? 'Sending...' : 'Send Scope'}
