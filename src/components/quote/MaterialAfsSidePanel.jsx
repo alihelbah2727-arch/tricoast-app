@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
-import { X, Plus, GitBranch, ArrowRight, MinusCircle, FileText, Pencil, ChevronDown, ChevronRight } from 'lucide-react';
+import { X, Plus, GitBranch, ArrowRight, MinusCircle, FileText, Pencil, ChevronDown, ChevronRight, Trash2 } from 'lucide-react';
 import AfsConfiguratorPanel from '@/components/quote/AfsConfiguratorPanel';
 import MaterialAddonCreditDialog from '@/components/quote/MaterialAddonCreditDialog';
 import AddonInlineEditor from '@/components/quote/AddonInlineEditor';
@@ -70,6 +70,32 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['childAddOnQuotes', quoteId] });
     queryClient.invalidateQueries({ queryKey: ['quotes'] });
+  };
+
+  const [deletingId, setDeletingId] = useState(null);
+  const [busyId, setBusyId] = useState(null);
+
+  const handleDelete = async (addOn) => {
+    if (busyId) return;
+    setDeletingId(addOn.id);
+  };
+
+  const confirmDelete = async (addOn) => {
+    setBusyId(addOn.id);
+    try {
+      // Remove the add-on's child line items first, then the add-on quote itself.
+      await base44.entities.ServiceLineItem.deleteMany({ quote_id: addOn.id }).catch(() => {});
+      await base44.entities.MaterialLineItem.deleteMany({ quote_id: addOn.id }).catch(() => {});
+      const atts = await base44.entities.QuoteAttachment.filter({ quote_id: addOn.id }).catch(() => []);
+      await Promise.all((atts || []).map(a => base44.entities.QuoteAttachment.delete(a.id).catch(() => {})));
+      await base44.entities.Quote.delete(addOn.id);
+      refresh();
+    } catch (e) {
+      alert('Failed to delete add-on: ' + (e?.message || 'Unknown error'));
+    } finally {
+      setBusyId(null);
+      setDeletingId(null);
+    }
   };
 
   if (!open) return null;
@@ -181,6 +207,22 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
                       onClose={() => setEditingAddOnId(null)}
                       onSaved={() => { setEditingAddOnId(null); refresh(); }}
                     />
+                  ) : deletingId === a.id ? (
+                    <div key={a.id} className="p-3 rounded-md border border-red-200 bg-red-50">
+                      <div className="text-sm font-medium text-red-800 mb-2">Delete this add-on?</div>
+                      <div className="text-xs text-red-700 mb-3">
+                        <span className="font-mono">{a.quote_number}</span> — {(a.quote_label || 'Untitled')} · ${' '}
+                        {(a.total || 0).toFixed(2)}. This permanently removes the add-on quote and all its line items.
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Button size="sm" variant="destructive" className="h-8 text-xs" disabled={busyId === a.id} onClick={() => confirmDelete(a)}>
+                          {busyId === a.id ? 'Deleting…' : 'Yes, delete'}
+                        </Button>
+                        <Button size="sm" variant="ghost" className="h-8 text-xs" disabled={busyId === a.id} onClick={() => setDeletingId(null)}>
+                          Cancel
+                        </Button>
+                      </div>
+                    </div>
                   ) : (
                     <div key={a.id} className="flex items-center gap-3 p-2.5 rounded-md border" style={{ borderColor: C.border, background: C.white }}>
                       <div className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold" style={{ background: C.amberBadgeBg, color: C.amberBadgeText }}>{i + 1}</div>
@@ -197,6 +239,21 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
                         </Button>
                         <Button variant="ghost" size="sm" className="h-8 px-2 gap-1 text-xs" onClick={() => setEditingAddOnId(a.id)} title="Edit">
                           <Pencil className="w-3.5 h-3.5" /> Edit
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 px-2 gap-1 text-xs text-red-600 hover:bg-red-50"
+                          disabled={busyId === a.id}
+                          onClick={() => handleDelete(a)}
+                          title="Delete add-on"
+                        >
+                          {busyId === a.id ? (
+                            <span className="w-3.5 h-3.5 border-2 border-red-300 border-t-red-600 rounded-full animate-spin" />
+                          ) : (
+                            <Trash2 className="w-3.5 h-3.5" />
+                          )}
+                          Delete
                         </Button>
                       </div>
                     </div>
