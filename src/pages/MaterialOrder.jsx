@@ -24,6 +24,7 @@ import SendRoughMaterialRow from '@/components/quote/SendRoughMaterialRow';
 import PreviouslySentPOs from '@/components/materialorders/PreviouslySentPOs';
 import SendPODialog from '@/components/materialorders/SendPODialog';
 import MaterialOrderEditTab from '@/components/materialorders/MaterialOrderEditTab';
+import AfsChangesSection from '@/components/materialorders/AfsChangesSection';
 
 const PO_TYPES = [
   { key: 'finished', label: 'Finished Materials PO', icon: Hammer, description: 'Material allowances & products from the quote' },
@@ -707,6 +708,9 @@ export default function MaterialOrder() {
         </div>
       </div>
       )}
+
+      {/* ─── AFS Changes (add-on adjustments for this job) ─────────────── */}
+      {poType !== 'edit' && quote?.id && <AfsChangesSection quoteId={quote.id} />}
 
       {/* ─── Finished Materials PO ─────────────────────────────────────── */}
       {poType === 'finished' && (
