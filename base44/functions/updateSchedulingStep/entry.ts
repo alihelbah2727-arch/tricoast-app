@@ -8,6 +8,7 @@ const SCHEDULING_FIELDS = new Set([
   'trade_start_dates',
   'job_start_date',
   'customer_delivery_date',
+  'customer_delivery_time',
   'called_customer', 'called_customer_at', 'called_customer_by',
   'called_tentative_start', 'called_tentative_start_at', 'called_tentative_start_by',
   'called_confirmed_start', 'called_confirmed_start_at', 'called_confirmed_start_by',

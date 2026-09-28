@@ -17,6 +17,7 @@ import ActionItemsPanel from '@/components/scheduling/ActionItemsPanel';
 import LeadProgressBar from '@/components/leads/LeadProgressBar';
 import SchedulingEmailActions from '@/components/scheduling/SchedulingEmailActions';
 import PurchasingActionMenu from '@/components/purchasing/PurchasingActionMenu';
+import DeliveryTimePromptDialog from '@/components/scheduling/DeliveryTimePromptDialog';
 import { getCriticalGates } from '@/lib/schedulingGates';
 
 // Returns true if any start date on the quote is within 14 days
@@ -121,6 +122,7 @@ export default function SchedulingDataGrid({
   };
 
   const [savingDate, setSavingDate] = useState(null);
+  const [deliveryTimePrompt, setDeliveryTimePrompt] = useState(null); // { quoteId, startDate, deliveryDate }
 
   const saveDeliveryDate = async (quoteId, value) => {
     setSavingDate(`deliver:${quoteId}`);
@@ -157,11 +159,27 @@ export default function SchedulingDataGrid({
       // Fire start-date notification in the background so it doesn't block the UI
       if (value) {
         base44.functions.invoke('notifyJobStartDate', { quoteId, startDate: value }).catch(() => {});
+        const q = rows.find(r => r.id === quoteId);
+        const deliveryDate = updates.customer_delivery_date || q?.customer_delivery_date || '';
+        // Only prompt if no delivery time has been set yet for this job.
+        if (!q?.customer_delivery_time) {
+          setDeliveryTimePrompt({ quoteId, startDate: value, deliveryDate });
+        }
       }
     } catch (e) {
       toast.error('Failed to save job start date');
     }
     setSavingDate(null);
+  };
+
+  const saveDeliveryTime = async (quoteId, deliveryTime) => {
+    try {
+      await base44.functions.invoke('updateSchedulingStep', { quote_id: quoteId, fields: { customer_delivery_time: deliveryTime || null } });
+      queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+      toast.success(deliveryTime ? 'Delivery time saved' : 'Delivery time cleared');
+    } catch (e) {
+      toast.error('Failed to save delivery time');
+    }
   };
 
   const handleAcknowledgeScopeChange = async (q) => {
@@ -432,6 +450,11 @@ export default function SchedulingDataGrid({
                           <Loader2 className="absolute right-1 w-3.5 h-3.5 animate-spin text-muted-foreground pointer-events-none" />
                         )}
                       </div>
+                      {q.customer_delivery_time && (
+                        <div className="mt-0.5 text-[10px] text-muted-foreground flex items-center justify-center gap-0.5" title="Customer delivery time">
+                          <Clock className="w-2.5 h-2.5" /> {q.customer_delivery_time}
+                        </div>
+                      )}
                     </td>
 
                     {/* Actions */}
@@ -681,6 +704,15 @@ export default function SchedulingDataGrid({
           {rows.length} project{rows.length !== 1 ? 's' : ''} · Click a row to expand scope & materials
         </div>
       )}
+
+      <DeliveryTimePromptDialog
+        open={!!deliveryTimePrompt}
+        onOpenChange={(v) => !v && setDeliveryTimePrompt(null)}
+        quote={deliveryTimePrompt ? rows.find((r) => r.id === deliveryTimePrompt.quoteId) : null}
+        startDate={deliveryTimePrompt?.startDate || ''}
+        deliveryDate={deliveryTimePrompt?.deliveryDate || ''}
+        onSaved={(t) => deliveryTimePrompt && saveDeliveryTime(deliveryTimePrompt.quoteId, t)}
+      />
     </div>
   );
 }
