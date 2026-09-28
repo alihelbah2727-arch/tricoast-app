@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -84,6 +84,25 @@ export default function AfsConfiguratorPanel({
   const [filter, setFilter] = useState('');
   const initialSnapshotRef = useRef('');
   const handleCreateRef = useRef(null);
+
+  // Material catalog for the Material Title dropdown picker (mirrors the
+  // Quote Builder's MaterialLines: Finished materials, filtered by the
+  // parent quote's renovation type so Tile Install quotes only surface their
+  // own master-pricing rows).
+  const renovationType = parentQuote?.renovation_type || '';
+  const { data: catalogMaterials = [] } = useQuery({
+    queryKey: ['materials', renovationType],
+    queryFn: () => base44.entities.Material.filter({ material_type: 'Finished' }),
+    enabled: open,
+  });
+  const isTileInstallQuote = renovationType === 'Tile Install';
+  const materials = useMemo(
+    () => catalogMaterials.filter((m) => {
+      if (isTileInstallQuote) return m.renovation_type === 'Tile Install';
+      return !m.renovation_type || m.renovation_type !== 'Tile Install';
+    }),
+    [catalogMaterials, isTileInstallQuote]
+  );
 
   // Initialize the working copy whenever the panel opens.
   useEffect(() => {
@@ -535,7 +554,7 @@ export default function AfsConfiguratorPanel({
               {visibleRows.length === 0 ? (
                 <div className="text-xs text-center py-6" style={{ color: C.textSecondary }}>No lines match "{filter}".</div>
               ) : visibleRows.map((r) => (
-                <AfsLineRow key={r._key} row={r} index={rows.indexOf(r)} onUpdate={setRow} onDelete={deleteRow} isMobile initiallyEditing={r._key === newKey} />
+                <AfsLineRow key={r._key} row={r} index={rows.indexOf(r)} onUpdate={setRow} onDelete={deleteRow} isMobile materials={materials} initiallyEditing={r._key === newKey} />
               ))}
               <button
                 onClick={addAddonRow}
@@ -662,7 +681,7 @@ export default function AfsConfiguratorPanel({
                   <div className="text-xs text-center py-6" style={{ color: C.textSecondary }}>No lines match "{filter}".</div>
                 ) : (
                   visibleRows.map((r) => (
-                    <AfsLineRow key={r._key} row={r} index={rows.indexOf(r)} onUpdate={setRow} onDelete={deleteRow} initiallyEditing={r._key === newKey} />
+                    <AfsLineRow key={r._key} row={r} index={rows.indexOf(r)} onUpdate={setRow} onDelete={deleteRow} materials={materials} initiallyEditing={r._key === newKey} />
                   ))
                 )}
                 <button

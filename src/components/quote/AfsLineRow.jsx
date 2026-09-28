@@ -3,6 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { ChevronDown, ChevronUp, Check, X, Trash2, Package } from 'lucide-react';
 import SkuInput from '@/components/quote/SkuInput';
+import MaterialSearch from '@/components/quote/MaterialSearch';
 
 const num = (v) => parseFloat(v) || 0;
 
@@ -28,7 +29,7 @@ const rowDiff = (row) => {
 // expands an inline editor for the AFS sold unit price (+ qty + description).
 // Live-updates the parent row as the user types so panel totals refresh; Save
 // collapses the editor, Cancel restores the snapshot taken on expand.
-export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = false, initiallyEditing = false }) {
+export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = false, materials = [], initiallyEditing = false }) {
   const [editing, setEditing] = useState(initiallyEditing);
   const snapshotRef = useRef(null);
 
@@ -36,6 +37,28 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
   const hasAfs = num(row.price_per_unit_sold) > 0;
   const isCustomerSupplied = row.sku === 'Customer Supplied';
   const isAddon = row._origin === 'added';
+
+  // When a material is picked from the dropdown, auto-fill the catalog-derived
+  // fields (sku, store, description, unit price) — same behavior as the Quote
+  // Builder's MaterialLines. Free rows that aren't in the catalog keep their
+  // existing values untouched.
+  const selectMaterial = (name) => {
+    const selected = materials.find((m) => m.name === name);
+    if (selected) {
+      onUpdate(index, {
+        ...row,
+        material: name,
+        sku: selected.sku || row.sku || '',
+        store: selected.store || row.store || '',
+        description: selected.description || row.description || '',
+        unit_price: typeof selected.unit_price === 'number' && selected.unit_price > 0
+          ? selected.unit_price
+          : row.unit_price,
+      });
+    } else {
+      set('material', name);
+    }
+  };
 
   const beginEdit = () => {
     snapshotRef.current = { ...row };
@@ -176,12 +199,11 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
           <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
             Material Title
           </label>
-          <Input
+          <MaterialSearch
             value={row.material}
-            onChange={(e) => set('material', e.target.value)}
-            placeholder="Material title"
-            className="h-9 text-sm font-medium"
-            style={{ borderColor: C.inputBorder }}
+            materials={materials}
+            onChange={selectMaterial}
+            triggerClassName="h-9 text-sm font-medium"
           />
         </div>
 
