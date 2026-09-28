@@ -17,8 +17,11 @@ export default function QuoteDetailsFields({
   effectiveTaxRates, hasPendingCustomItems,
   handleTopCondoToggle,
   renoTypes, canadianRegions,
+  missingFields,
 }) {
   const [showSiteVisitTimePrompt, setShowSiteVisitTimePrompt] = useState(false);
+  const RING = 'ring-2 ring-destructive border-destructive bg-destructive/5';
+  const miss = (key) => (missingFields && missingFields.has(key)) ? RING : '';
   return (
     <>
       {/* Property Type & Condo Toggle */}
@@ -49,7 +52,7 @@ export default function QuoteDetailsFields({
               value={quote.buzz_code || ''}
               onChange={e => setQuote(p => ({ ...p, buzz_code: e.target.value }))}
               placeholder="e.g. 1234"
-              className="h-8 text-xs"
+              className={`h-8 text-xs ${miss('buzz_code')}`}
             />
           </div>
           <div className="flex items-center gap-2 h-8">
@@ -66,7 +69,7 @@ export default function QuoteDetailsFields({
                 value={quote.concierge_info || ''}
                 onChange={e => setQuote(p => ({ ...p, concierge_info: e.target.value }))}
                 placeholder="Name, phone, hours..."
-                className="h-8 text-xs"
+                className={`h-8 text-xs ${miss('concierge_info')}`}
               />
             </div>
           )}
@@ -80,7 +83,7 @@ export default function QuoteDetailsFields({
         </div>
         <div>
           <Label className="text-xs text-muted-foreground mb-1.5 block">Quote Date</Label>
-          <Input type="date" value={quote.quote_date} onChange={e => setQuote(p => ({ ...p, quote_date: e.target.value }))} readOnly={isSold && !isAdmin} disabled={isSold && !isAdmin} />
+          <Input type="date" value={quote.quote_date} onChange={e => setQuote(p => ({ ...p, quote_date: e.target.value }))} readOnly={isSold && !isAdmin} disabled={isSold && !isAdmin} className={miss('quote_date') || undefined} />
         </div>
         <div>
           <Label className="text-xs text-muted-foreground mb-1.5 block">Renovation Type</Label>
@@ -88,7 +91,7 @@ export default function QuoteDetailsFields({
             <Input value={quote.renovation_type} readOnly className="bg-muted/50" />
           ) : (
             <Select value={quote.renovation_type} onValueChange={v => setQuote(p => ({ ...p, renovation_type: v }))}>
-              <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
+              <SelectTrigger className={miss('renovation_type') || undefined}><SelectValue placeholder="Select type" /></SelectTrigger>
               <SelectContent>
                 {renoTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
               </SelectContent>
@@ -110,7 +113,7 @@ export default function QuoteDetailsFields({
             <Input value={quote.region || '—'} readOnly className="bg-muted/50" />
           ) : (
             <Select value={quote.region} onValueChange={v => setQuote(p => ({ ...p, region: v, tax_rate: effectiveTaxRates[v] ?? p.tax_rate }))}>
-              <SelectTrigger><SelectValue placeholder="Select region" /></SelectTrigger>
+              <SelectTrigger className={miss('region') || undefined}><SelectValue placeholder="Select region" /></SelectTrigger>
               <SelectContent>
                 {canadianRegions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
               </SelectContent>
@@ -124,12 +127,13 @@ export default function QuoteDetailsFields({
           <Label className="text-xs text-muted-foreground mb-1.5 block">Sales Rep Name</Label>
           {canEditRep ? (
             <RepAssignPicker
+              className={miss('sales_rep_name') || undefined}
               repName={quote.sales_rep_name}
               repEmail={quote.sales_rep_email}
               onSelect={(name, email, phone) => setQuote(p => ({ ...p, sales_rep_name: name, sales_rep_email: email, ...(phone ? { sales_rep_phone: phone } : {}) }))}
             />
           ) : (
-            <Input value={quote.sales_rep_name} readOnly disabled className="bg-muted/50" />
+            <Input value={quote.sales_rep_name} readOnly disabled className={`bg-muted/50 ${miss('sales_rep_name')}`} />
           )}
         </div>
         <div>
@@ -146,6 +150,7 @@ export default function QuoteDetailsFields({
               setReport(p => ({ ...p, site_visit_date: d, ...(d ? {} : { site_visit_time_window: '', site_visit_start_time: '', site_visit_end_time: '' }) }));
               if (d) setShowSiteVisitTimePrompt(true);
             }}
+            className={miss('site_visit_date') || undefined}
           />
           {report.site_visit_time_window && (
             <p className="text-[11px] text-muted-foreground mt-1">

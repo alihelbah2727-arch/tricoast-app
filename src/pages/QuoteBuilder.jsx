@@ -147,6 +147,7 @@ export default function QuoteBuilder() {
   const [saving, setSaving] = useState(false);
   const [hideprices, setHideprices] = useState(false);
   const [validationErrors, setValidationErrors] = useState([]);
+  const [missingFields, setMissingFields] = useState(() => new Set());
 
   const { openComments } = useCommentSidebar();
   const { registerGuard } = useNavigationGuard() || {};
@@ -394,30 +395,33 @@ export default function QuoteBuilder() {
   const saveQuote = useCallback(async (isAutoSave = false) => {
     if (savingLockRef.current) return false; // prevent concurrent saves (synchronous mutex)
     const errors = [];
-    if (!quote.customer_name) errors.push('Customer name is required');
-    if (!quote.renovation_type) errors.push('Renovation type is required');
-    if (!quote.quote_date) errors.push('Quote date is required');
-    if (!quote.sales_rep_name) errors.push('Sales rep name is required');
-    if (!quote.region) errors.push('Region is required');
+    const missing = new Set();
+    if (!quote.customer_name) { errors.push('Customer name is required'); missing.add('customer_name'); }
+    if (!quote.renovation_type) { errors.push('Renovation type is required'); missing.add('renovation_type'); }
+    if (!quote.quote_date) { errors.push('Quote date is required'); missing.add('quote_date'); }
+    if (!quote.sales_rep_name) { errors.push('Sales rep name is required'); missing.add('sales_rep_name'); }
+    if (!quote.region) { errors.push('Region is required'); missing.add('region'); }
     const isPrivateLead = quote.is_private_lead === true || (quote.lead_id || '').startsWith('PL-');
-    if (!quote.store_number && !isPrivateLead) errors.push('Store is required');
-    if (!quote.lead_id) errors.push('Lead ID is required');
-    if (!report.site_visit_date) errors.push('Site visit date is required');
+    if (!quote.store_number && !isPrivateLead) { errors.push('Store is required'); missing.add('store_number'); }
+    if (!quote.lead_id) { errors.push('Lead ID is required'); missing.add('lead_id'); }
+    if (!report.site_visit_date) { errors.push('Site visit date is required'); missing.add('site_visit_date'); }
     if (quote.condo_charge_enabled) {
-      if (!quote.buzz_code || !String(quote.buzz_code).trim()) errors.push('Buzz code is required for condo properties');
-      if (quote.has_concierge && (!quote.concierge_info || !String(quote.concierge_info).trim())) errors.push('Concierge info is required when the building has a concierge');
+      if (!quote.buzz_code || !String(quote.buzz_code).trim()) { errors.push('Buzz code is required for condo properties'); missing.add('buzz_code'); }
+      if (quote.has_concierge && (!quote.concierge_info || !String(quote.concierge_info).trim())) { errors.push('Concierge info is required when the building has a concierge'); missing.add('concierge_info'); }
     }
-    if (serviceItems.length === 0) errors.push('At least one service line item is required');
+    if (serviceItems.length === 0) { errors.push('At least one service line item is required'); missing.add('services'); }
 
     if (errors.length > 0) {
       // Background autosave skips validation pop-ups — just wait for required fields
       if (!isAutoSave) {
         setValidationErrors(errors);
+        setMissingFields(missing);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
       return false;
     }
     setValidationErrors([]);
+    setMissingFields(new Set());
 
     savingLockRef.current = true; // acquire mutex before the first await
     setSaving(true);
@@ -1643,11 +1647,12 @@ export default function QuoteBuilder() {
                 handleTopCondoToggle={handleTopCondoToggle}
                 renoTypes={RENO_TYPES}
                 canadianRegions={CANADIAN_REGIONS}
+                missingFields={missingFields}
               />
 
               <div className="border-t pt-6" data-tour="customer-section">
                 <h4 className="text-sm font-semibold text-foreground mb-4">Customer Information</h4>
-                <CustomerSection quote={quote} setQuote={setQuote} lead={lead} setLead={setLead} readOnly={isSold && !isAdmin} />
+                <CustomerSection quote={quote} setQuote={setQuote} lead={lead} setLead={setLead} readOnly={isSold && !isAdmin} missingFields={missingFields} />
               </div>
             </div>
           </CollapsibleContent>

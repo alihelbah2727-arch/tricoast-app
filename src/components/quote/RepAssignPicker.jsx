@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Combobox } from '@/components/ui/combobox';
 
-export default function RepAssignPicker({ repName, repEmail, onSelect }) {
+export default function RepAssignPicker({ repName, repEmail, onSelect, className = '' }) {
   const { data: employees = [] } = useQuery({
     queryKey: ['employees-sales'],
     queryFn: () => base44.entities.Employee.filter({ department: 'Sales', status: 'Active' }, 'full_name', 200),
@@ -24,6 +24,7 @@ export default function RepAssignPicker({ repName, repEmail, onSelect }) {
 
   return (
     <Combobox
+      className={className || undefined}
       options={options}
       value={repEmail || ''}
       onValueChange={(email) => {

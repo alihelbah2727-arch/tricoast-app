@@ -11,7 +11,9 @@ import { Switch } from '@/components/ui/switch';
 import { UserPlus, User, Lock } from 'lucide-react';
 import { toast } from 'sonner';
 
-export default function CustomerSection({ quote, setQuote, readOnly = false, lead = null, setLead }) {
+const RING = 'ring-2 ring-destructive border-destructive bg-destructive/5';
+export default function CustomerSection({ quote, setQuote, readOnly = false, lead = null, setLead, missingFields }) {
+  const miss = (key) => (missingFields && missingFields.has(key)) ? RING : '';
   const [showNewCustomer, setShowNewCustomer] = useState(false);
   const [newCust, setNewCust] = useState({ name: '', email: '', phone: '', address: '', region: '', lead_id: '' });
   const [isPrivateLead, setIsPrivateLead] = useState(false);
@@ -184,7 +186,7 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
              ) : (
                <>
                 <Combobox
-                    className="flex-1"
+                    className={`flex-1 ${miss('customer_name')}`}
                     options={allCustomers.map(c => ({ value: c.id, label: c.name }))}
                     value={quote.customer_id || ''}
                     onValueChange={selectCustomer}
@@ -222,9 +224,10 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
             <Input value={quote.store_number ? `${quote.store_number} – ${quote.store_name}` : ''} readOnly className="bg-muted/50" />
           ) : (
             <Combobox
-              options={[{ value: '__blank__', label: '— None —' }, ...stores.map(s => ({ value: s.store_number, label: `${s.store_number} – ${s.store_name}` }))]}
-              value={quote.store_number || ''}
-              onValueChange={val => {
+               className={miss('store_number') || undefined}
+               options={[{ value: '__blank__', label: '— None —' }, ...stores.map(s => ({ value: s.store_number, label: `${s.store_number} – ${s.store_name}` }))]}
+               value={quote.store_number || ''}
+               onValueChange={val => {
                 if (val === '__blank__') {
                   setQuote(p => ({ ...p, store_number: '', store_name: '', district: '' }));
                   return;
