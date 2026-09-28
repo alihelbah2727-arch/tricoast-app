@@ -24,6 +24,7 @@ import AttachmentLightbox from '@/components/quote/AttachmentLightbox';
 import TradeScheduleDialog from '@/components/quote/TradeScheduleDialog';
 import ScheduleAllTradesDialog from '@/components/quote/ScheduleAllTradesDialog';
 import AllOptionsDialog from '@/components/quote/AllOptionsDialog';
+import ScopePreviewSendDialog from '@/components/quote/ScopePreviewSendDialog';
 import { toast } from 'sonner';
 
 
@@ -127,6 +128,8 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
 
   const [allOptionsOpen, setAllOptionsOpen] = useState(false);
   const [allOptionsTrade, setAllOptionsTrade] = useState(null);
+  const [previewSendOpen, setPreviewSendOpen] = useState(false);
+  const [previewSendTrade, setPreviewSendTrade] = useState(null);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [scheduleTrade, setScheduleTrade] = useState(null);
   const [scheduleAllOpen, setScheduleAllOpen] = useState(autoOpenSchedule);
@@ -808,8 +811,8 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                       variant="outline"
                       className="gap-1.5 text-xs h-8"
                       disabled={items.length === 0}
-                      onClick={() => { setAllOptionsTrade(trade); setAllOptionsOpen(true); }}
-                      title={`Preview all ${trade} scope versions and send`}
+                      onClick={() => { setPreviewSendTrade(trade); setPreviewSendOpen(true); }}
+                      title={`Preview ${trade} scope versions and send`}
                     >
                       <Eye className="w-3.5 h-3.5" /> Preview
                     </Button>
@@ -1499,6 +1502,22 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
           contractors={contractors}
           items={getTradeItems(allOptionsTrade)}
           attachments={attachments}
+        />
+      )}
+
+      {previewSendTrade && (
+        <ScopePreviewSendDialog
+          open={previewSendOpen}
+          onOpenChange={setPreviewSendOpen}
+          trade={previewSendTrade}
+          quote={quote}
+          items={getTradeItems(previewSendTrade)}
+          contractors={contractors}
+          defaultContractorName={selectedContractors[previewSendTrade]?.name || ''}
+          onSent={({ toEmail, versionLabel }) => {
+            audit(previewSendTrade, 'sent', `Scope sent to ${toEmail} (${versionLabel})`);
+            recordScopeSent(previewSendTrade, versionLabel, toEmail);
+          }}
         />
       )}
     </div>
