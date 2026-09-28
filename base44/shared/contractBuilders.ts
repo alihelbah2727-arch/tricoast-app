@@ -77,11 +77,21 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     return desc.split('\n').map((l: string) => l.replace(/^[-•]\s*/, '').trim()).filter(Boolean);
   });
 
+  // AFS add-on adjustments: show each line's figure at the end of the row with
+  // negatives in brackets (accounting notation). Other add-ons keep the default
+  // (total on the first row only).
+  const isAfs = quote.renovation_type === 'AFS Add-on';
+  const fmtLineAmt = (v: any) => {
+    const n = Number(v || 0);
+    if (isAfs && n < 0) return `($${Math.abs(n).toFixed(2)})`;
+    return formatCurrency(n);
+  };
+
   const serviceRowsHtml = mainItems.map((s: any, i: number) => `
     <tr>
       <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.quantity || 1}</td>
       <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;" colspan="2">${s.line_item_name}</td>
-      <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${i === 0 ? formatCurrency(total) : ''}</td>
+      <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${i === 0 ? fmtLineAmt(total) : ''}</td>
     </tr>
   `).join('');
 

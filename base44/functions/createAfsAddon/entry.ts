@@ -195,18 +195,16 @@ export default async function(req) {
 
     if (items.length > 0) {
       await Promise.all(items.map((it) => {
-        const { originalVal, afsTotal, diff } = compute(it);
-        const sign = diff >= 0 ? '+' : '-';
+        const { afsTotal, diff } = compute(it);
         const isAdded = it.origin === 'added';
-        const prefix = isAdded ? 'ADDED' : `${sign} AFS Adjustment`;
         return base44.asServiceRole.entities.ServiceLineItem.create({
           quote_id: addonId,
           category: 'AFS Adjustment',
           service_type: 'AFS Adjustment',
-          line_item_name: `${prefix} — ${it.material}`,
+          line_item_name: isAdded ? `Added after signing — ${it.material}` : `AFS price adjustment — ${it.material}`,
           description: isAdded
-            ? `Added after signing: ${it.material} (SKU: ${it.sku || 'N/A'}). Qty ${num(it.quantity) || 1} @ $${num(it.price_per_unit_sold).toFixed(2)}. Charge: $${afsTotal.toFixed(2)}.`
-            : `Price after signing adjustment for ${it.material} (SKU: ${it.sku || 'N/A'}). Original: $${originalVal.toFixed(2)}, AFS: $${afsTotal.toFixed(2)}. Net: ${sign}$${Math.abs(diff).toFixed(2)}.`,
+            ? `Added after signing — ${it.material} (SKU: ${it.sku || 'N/A'})`
+            : `AFS price adjustment — ${it.material} (SKU: ${it.sku || 'N/A'})`,
           quantity: 1,
           unit_price: diff,
           total_price: diff,
@@ -220,13 +218,13 @@ export default async function(req) {
     // Removed material lines → credited back to the customer as negative adjustments.
     if (removed.length > 0) {
       await Promise.all(removed.map((it) => {
-        const { originalVal, diff } = computeRemoved(it);
+        const { diff } = computeRemoved(it);
         return base44.asServiceRole.entities.ServiceLineItem.create({
           quote_id: addonId,
           category: 'AFS Adjustment',
           service_type: 'AFS Adjustment',
-          line_item_name: `REMOVED — ${it.material}`,
-          description: `Removed after signing: ${it.material} (SKU: ${it.sku || 'N/A'}). Credit back to customer: -$${originalVal.toFixed(2)}.`,
+          line_item_name: `Removed after signing — ${it.material}`,
+          description: `Removed after signing — ${it.material} (SKU: ${it.sku || 'N/A'})`,
           quantity: 1,
           unit_price: diff,
           total_price: diff,
@@ -240,18 +238,16 @@ export default async function(req) {
     // Service AFS adjustments (price-after-signing changes to existing services, or added services).
     if (sItems.length > 0) {
       await Promise.all(sItems.map((it) => {
-        const { originalVal, afsTotal, diff } = computeService(it);
-        const sign = diff >= 0 ? '+' : '-';
+        const { diff } = computeService(it);
         const isAdded = it.origin === 'added';
-        const prefix = isAdded ? 'ADDED SERVICE' : `${sign} AFS Service`;
         return base44.asServiceRole.entities.ServiceLineItem.create({
           quote_id: addonId,
           category: 'AFS Service Adjustment',
           service_type: 'AFS Service Adjustment',
-          line_item_name: `${prefix} — ${it.line_item_name}`,
+          line_item_name: isAdded ? `Added service — ${it.line_item_name}` : `AFS service adjustment — ${it.line_item_name}`,
           description: isAdded
-            ? `Added service after signing: ${it.line_item_name}. Qty ${num(it.quantity) || 1} @ $${num(it.price_per_unit_sold).toFixed(2)}. Charge: $${afsTotal.toFixed(2)}.`
-            : `Price after signing adjustment for service ${it.line_item_name}. Original: $${originalVal.toFixed(2)}, AFS: $${afsTotal.toFixed(2)}. Net: ${sign}$${Math.abs(diff).toFixed(2)}.`,
+            ? `Added service — ${it.line_item_name}${it.service_number ? ` (#${it.service_number})` : ''}`
+            : `AFS service adjustment — ${it.line_item_name}${it.service_number ? ` (#${it.service_number})` : ''}`,
           quantity: 1,
           unit_price: diff,
           total_price: diff,
@@ -265,13 +261,13 @@ export default async function(req) {
     // Removed service lines → credited back to the customer.
     if (sRemoved.length > 0) {
       await Promise.all(sRemoved.map((it) => {
-        const { originalVal, diff } = computeServiceRemoved(it);
+        const { diff } = computeServiceRemoved(it);
         return base44.asServiceRole.entities.ServiceLineItem.create({
           quote_id: addonId,
           category: 'AFS Service Adjustment',
           service_type: 'AFS Service Adjustment',
-          line_item_name: `REMOVED SERVICE — ${it.line_item_name}`,
-          description: `Removed service after signing: ${it.line_item_name}. Credit back to customer: -$${originalVal.toFixed(2)}.`,
+          line_item_name: `Removed service — ${it.line_item_name}`,
+          description: `Removed service — ${it.line_item_name}${it.service_number ? ` (#${it.service_number})` : ''}`,
           quantity: 1,
           unit_price: diff,
           total_price: diff,
