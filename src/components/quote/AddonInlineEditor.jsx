@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Trash2, Loader2, Package, Wrench, Search } from 'lucide-react';
+import { Plus, Trash2, Loader2, Package, Wrench, Search, Pencil } from 'lucide-react';
 import { generateQuoteNumber } from '@/lib/quoteUtils';
 import { useServiceCatalog } from '@/lib/useServiceCatalog';
 import { toast } from 'sonner';
@@ -142,7 +142,8 @@ const STRIP_KEYS = new Set([
  * so attachments can upload against a real quote_id; cancelling deletes the
  * empty child so no orphans are left behind.
  */
-export default function AddonInlineEditor({ open, parentQuote, onClose, onSaved }) {
+export default function AddonInlineEditor({ open, parentQuote, onClose, onSaved, existingAddOn }) {
+  const isEditMode = !!existingAddOn;
   const queryClient = useQueryClient();
   const [creating, setCreating] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -170,40 +171,73 @@ export default function AddonInlineEditor({ open, parentQuote, onClose, onSaved 
     return !m.renovation_type || m.renovation_type !== 'Tile Install';
   });
 
-  // Create the child add-on quote immediately on open so attachments can upload
-  // against a real quote_id, mirroring MaterialAddonCreditDialog's pattern.
+  // On open: create a fresh child add-on (create mode) or load the existing
+  // add-on's line items (edit mode).
   useEffect(() => {
-    if (!open || !parentQuote) return;
+    if (!open) return;
+    if (!isEditMode && !parentQuote) return;
     if (createdRef.current) return;
     createdRef.current = true;
     let cancelled = false;
     (async () => {
       setCreating(true);
       try {
-        const rest = Object.fromEntries(
-          Object.entries(parentQuote).filter(([k]) => !STRIP_KEYS.has(k))
-        );
-        const newQuote = await base44.entities.Quote.create({
-          ...rest,
-          quote_label: 'New Add-on',
-          quote_number: generateQuoteNumber(),
-          parent_quote_id: parentQuote.id,
-          status: 'Pending',
-          quote_date: new Date().toISOString().split('T')[0],
-          approval_status: 'not_required',
-          service_total: 0, material_total: 0, management_fee: 0,
-          subtotal: 0, tax_amount: 0, total: 0, monthly_loan_estimate: 0, commission_amount: 0,
-          notes: '',
-        });
-        if (!cancelled) {
-          setNewQuoteId(newQuote.id);
-          setTitle('');
-          setNotes('');
-          setServiceItems([newServiceRow()]);
-          setMaterialItems([]);
+        if (isEditMode && existingAddOn) {
+          const q = existingAddOn;
+          const [svcs, mats] = await Promise.all([
+            base44.entities.ServiceLineItem.filter({ quote_id: q.id }),
+            base44.entities.MaterialLineItem.filter({ quote_id: q.id }),
+          ]);
+          if (cancelled) return;
+          setNewQuoteId(q.id);
+          setTitle(q.quote_label || '');
+          setNotes(q.notes || '');
+          setServiceItems(svcs.length ? svcs.map(s => ({
+            _key: Date.now() + Math.random(),
+            service_type: s.service_type || s.category || 'Custom',
+            line_item_name: s.line_item_name || '',
+            description: s.description || '',
+            service_number: s.service_number || '',
+            quantity: s.quantity ?? 1,
+            unit_price: s.unit_price ?? 0,
+          })) : [newServiceRow()]);
+          setMaterialItems(mats.map(m => ({
+            _key: Date.now() + Math.random(),
+            material: m.material || '',
+            sku: m.sku || '',
+            description: m.description || '',
+            quantity: m.quantity ?? 1,
+            qty_unit: m.qty_unit || 'Each',
+            unit_price: m.unit_price ?? 0,
+            material_allowance: m.material_allowance ?? 0,
+            store: m.store || '',
+          })));
+        } else {
+          const rest = Object.fromEntries(
+            Object.entries(parentQuote).filter(([k]) => !STRIP_KEYS.has(k))
+          );
+          const newQuote = await base44.entities.Quote.create({
+            ...rest,
+            quote_label: 'New Add-on',
+            quote_number: generateQuoteNumber(),
+            parent_quote_id: parentQuote.id,
+            status: 'Pending',
+            quote_date: new Date().toISOString().split('T')[0],
+            approval_status: 'not_required',
+            service_total: 0, material_total: 0, management_fee: 0,
+            subtotal: 0, tax_amount: 0, total: 0, monthly_loan_estimate: 0, commission_amount: 0,
+            notes: '',
+          });
+          if (!cancelled) {
+            setNewQuoteId(newQuote.id);
+            setTitle('');
+            setNotes('');
+            setServiceItems([newServiceRow()]);
+            setMaterialItems([]);
+          }
         }
       } catch (e) {
-        toast.error('Failed to start add-on: ' + (e?.message || 'Unknown error'));
+        toast.error(isEditMode ? 'Failed to load add-on: ' + (e?.message || 'Unknown error') : 'Failed to start add-on: ' + (e?.message || 'Unknown error'));
         onClose?.();
       } finally {
         if (!cancelled) setCreating(false);
@@ -211,11 +245,11 @@ export default function AddonInlineEditor({ open, parentQuote, onClose, onSaved 
     })();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, parentQuote?.id]);
+  }, [open, parentQuote?.id, isEditMode, existingAddOn?.id]);
 
   const resetAndClose = async () => {
-    // Delete the empty child quote + anything attached to it so we leave no orphans.
-    if (newQuoteId) {
+    // In edit mode the add-on already exists — just close, nothing to clean up.
+    if (!isEditMode && newQuoteId) {
       try {
         await base44.entities.ServiceLineItem.deleteMany({ quote_id: newQuoteId }).catch(() => {});
         await base44.entities.MaterialLineItem.deleteMany({ quote_id: newQuoteId }).catch(() => {});
@@ -338,7 +372,7 @@ export default function AddonInlineEditor({ open, parentQuote, onClose, onSaved 
 
       queryClient.invalidateQueries({ queryKey: ['childAddOnQuotes', parentQuote?.id] });
       queryClient.invalidateQueries({ queryKey: ['quotes'] });
-      toast.success('Add-on created');
+      toast.success(isEditMode ? 'Add-on updated' : 'Add-on created');
       createdRef.current = false;
       setNewQuoteId(null);
       onSaved?.(newQuoteId);
@@ -360,7 +394,8 @@ export default function AddonInlineEditor({ open, parentQuote, onClose, onSaved 
     <div className="border rounded-lg bg-muted/20 p-3 space-y-4">
       <div className="flex items-center justify-between gap-2">
         <h4 className="text-sm font-semibold flex items-center gap-2">
-          <Plus className="w-4 h-4 text-primary" /> New Add-On
+          {isEditMode ? <Pencil className="w-4 h-4 text-primary" /> : <Plus className="w-4 h-4 text-primary" />}
+          {isEditMode ? 'Edit Add-On' : 'New Add-On'}
         </h4>
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="sm" onClick={resetAndClose} disabled={saving || creating}>Cancel</Button>

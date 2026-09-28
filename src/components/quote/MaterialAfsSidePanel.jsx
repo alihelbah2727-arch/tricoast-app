@@ -40,6 +40,7 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
   const [showAddonEditor, setShowAddonEditor] = useState(false);
   const [showCreditDialog, setShowCreditDialog] = useState(false);
   const [addonsExpanded, setAddonsExpanded] = useState(true);
+  const [editingAddOnId, setEditingAddOnId] = useState(null);
 
   // All child quotes of this parent — AFS add-ons (renovation_type === 'AFS Add-on')
   // are distinct from customer Add-Ons (everything else with a parent_quote_id).
@@ -171,24 +172,35 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
                 {customerAddOns.length === 0 ? (
                   <p className="text-xs py-3 text-center" style={{ color: C.textSecondary }}>No add-ons yet. Click <strong>Create Add-On</strong> to add a customer charge.</p>
                 ) : customerAddOns.map((a, i) => (
-                  <div key={a.id} className="flex items-center gap-3 p-2.5 rounded-md border" style={{ borderColor: C.border, background: C.white }}>
-                    <div className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold" style={{ background: C.amberBadgeBg, color: C.amberBadgeText }}>{i + 1}</div>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium truncate" style={{ color: C.textPrimary }}>{a.quote_label || a.quote_number}</div>
-                      <div className="text-xs" style={{ color: C.textSecondary }}>
-                        <span className="font-mono">{a.quote_number}</span> · {a.status}
+                  editingAddOnId === a.id ? (
+                    <AddonInlineEditor
+                      key={a.id}
+                      open={true}
+                      parentQuote={parentQuote}
+                      existingAddOn={a}
+                      onClose={() => setEditingAddOnId(null)}
+                      onSaved={() => { setEditingAddOnId(null); refresh(); }}
+                    />
+                  ) : (
+                    <div key={a.id} className="flex items-center gap-3 p-2.5 rounded-md border" style={{ borderColor: C.border, background: C.white }}>
+                      <div className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold" style={{ background: C.amberBadgeBg, color: C.amberBadgeText }}>{i + 1}</div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm font-medium truncate" style={{ color: C.textPrimary }}>{a.quote_label || a.quote_number}</div>
+                        <div className="text-xs" style={{ color: C.textSecondary }}>
+                          <span className="font-mono">{a.quote_number}</span> · {a.status}
+                        </div>
+                      </div>
+                      <div className="text-sm font-semibold" style={{ color: C.textPrimary }}>${(a.total || 0).toFixed(2)}</div>
+                      <div className="flex items-center gap-1">
+                        <Button variant="ghost" size="sm" className="h-8 px-2 gap-1 text-xs" onClick={() => navigate(`/quote/${a.id}`)} title="View">
+                          <FileText className="w-3.5 h-3.5" /> View
+                        </Button>
+                        <Button variant="ghost" size="sm" className="h-8 px-2 gap-1 text-xs" onClick={() => setEditingAddOnId(a.id)} title="Edit">
+                          <Pencil className="w-3.5 h-3.5" /> Edit
+                        </Button>
                       </div>
                     </div>
-                    <div className="text-sm font-semibold" style={{ color: C.textPrimary }}>${(a.total || 0).toFixed(2)}</div>
-                    <div className="flex items-center gap-1">
-                      <Button variant="ghost" size="sm" className="h-8 px-2 gap-1 text-xs" onClick={() => navigate(`/quote/${a.id}`)} title="View">
-                        <FileText className="w-3.5 h-3.5" /> View
-                      </Button>
-                      <Button variant="ghost" size="sm" className="h-8 px-2 gap-1 text-xs" onClick={() => navigate(`/quote/${a.id}`)} title="Edit">
-                        <Pencil className="w-3.5 h-3.5" /> Edit
-                      </Button>
-                    </div>
-                  </div>
+                  )
                 ))}
               </div>
             )}
