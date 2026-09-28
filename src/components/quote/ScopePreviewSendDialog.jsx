@@ -23,7 +23,7 @@ const SCOPE_VERSIONS = [
 ];
 
 export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quote, items, allServiceLineItems, contractors, defaultContractorName, onSent }) {
-  const [version, setVersion] = useState(SCOPE_VERSIONS[0]);
+  const [selectedVersions, setSelectedVersions] = useState([SCOPE_VERSIONS[0].label]);
   const [recipientType, setRecipientType] = useState('contractor');
   const [contractorName, setContractorName] = useState(defaultContractorName || '');
   const [manualEmail, setManualEmail] = useState('');
@@ -38,7 +38,7 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
 
   useEffect(() => {
     if (open) {
-      setVersion(SCOPE_VERSIONS[0]);
+      setSelectedVersions([SCOPE_VERSIONS[0].label]);
       setRecipientType(defaultContractorName ? 'contractor' : 'manual');
       setContractorName(defaultContractorName || '');
       setManualEmail('');
@@ -54,6 +54,16 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
 
   const hiddenItems = items.filter(s => s.is_hidden_from_subcontractor && s.line_item_name);
 
+  const toggleVersion = (label) => {
+    setSelectedVersions(prev =>
+      prev.includes(label) ? prev.filter(l => l !== label) : [...prev, label]
+    );
+  };
+
+  const versionLabel = selectedVersions.includes('All Options')
+    ? 'All Options'
+    : (selectedVersions.length > 0 ? selectedVersions.join(', ') : 'General Labour Only');
+
   const tradeContractors = contractors.filter(c =>
     c.is_active !== false && !c.parent_subcontractor_id &&
     (c.trade === trade || c.trade === 'Multiple' || !c.trade)
@@ -63,7 +73,7 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
     ? (contractorObj?.email || contractorObj?.contacts?.[0]?.email || '')
     : manualEmail.trim();
 
-  const buildHtml = (v) => {
+  const buildHtml = () => {
     const buildOne = (ver) => buildTradeScopeHtml(quote, items, trade, {
       showPrices: ver.showPrices,
       showLineAmounts: hideLineAmounts ? false : ver.showLineAmounts,
@@ -74,25 +84,34 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
       contractor: contractorObj || null,
       includeHidden: includeHidden,
     });
-    const tradeHtml = v.all
-      ? SCOPE_VERSIONS.filter(x => !x.all).map(buildOne).join('<div style="page-break-before:always"></div>')
-      : buildOne(v);
+    const versionsToBuild = selectedVersions.includes('All Options')
+      ? SCOPE_VERSIONS.filter(x => !x.all)
+      : SCOPE_VERSIONS.filter(v => !v.all && selectedVersions.includes(v.label));
+    const tradeHtml = versionsToBuild.map(buildOne).join('<div style="page-break-before:always"></div>');
     const generalLabourHtml = includeGeneralLabour
-      ? '<div style="page-break-before:always"></div>' + buildGeneralLabourScopeHtml(quote, allServiceLineItems || items, [])
+      ? (tradeHtml ? '<div style="page-break-before:always"></div>' : '') + buildGeneralLabourScopeHtml(quote, allServiceLineItems || items, [])
       : '';
     return tradeHtml + generalLabourHtml;
   };
 
   const handlePreview = () => {
+    if (selectedVersions.length === 0 && !includeGeneralLabour) {
+      toast.error('Select at least one scope version or enable General Labour');
+      return;
+    }
     if (!toEmail) {
       toast.error('Assign a subcontractor or enter an email first');
       return;
     }
-    setPreviewHtml(buildHtml(version));
+    setPreviewHtml(buildHtml());
     setPreviewing(true);
   };
 
   const handleSend = async () => {
+    if (selectedVersions.length === 0 && !includeGeneralLabour) {
+      toast.error('Select at least one scope version or enable General Labour');
+      return;
+    }
     if (!toEmail || !toEmail.includes('@')) {
       toast.error(recipientType === 'manual'
         ? 'Enter a valid email address'
@@ -101,17 +120,17 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
     }
     setSending(true);
     try {
-      const htmlContent = buildHtml(version);
+      const htmlContent = buildHtml();
       await base44.functions.invoke('sendScopePDF', {
         quoteId: quote.id,
         trade,
         toEmail,
         htmlContent,
-        versionLabel: version.label,
+        versionLabel: versionLabel,
         ccEmails: ccEmail.trim(),
       });
-      toast.success(`Scope sent to ${toEmail} (${trade}) · ${version.label}${ccEmail.trim() ? ` · CC: ${ccEmail.trim()}` : ''}`);
-      onSent?.({ toEmail, versionLabel: version.label });
+      toast.success(`Scope sent to ${toEmail} (${trade}) · ${versionLabel}${ccEmail.trim() ? ` · CC: ${ccEmail.trim()}` : ''}`);
+      onSent?.({ toEmail, versionLabel });
       onOpenChange(false);
     } catch (e) {
       toast.error(`Failed to send scope for ${trade}`);
@@ -131,18 +150,17 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
 
         <div className="space-y-4 overflow-y-auto flex-1 pr-1">
           <div>
-            <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide mb-1.5">Scope Version</p>
+            <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide mb-1.5">Scope Versions (select one or more)</p>
             <div className="grid grid-cols-1 gap-1">
               {SCOPE_VERSIONS.map(v => (
                 <label key={v.label} className="flex items-center gap-1.5 cursor-pointer">
                   <input
-                    type="radio"
-                    name={`scope-version-${trade}`}
-                    checked={version.label === v.label}
-                    onChange={() => setVersion(v)}
+                    type="checkbox"
+                    checked={selectedVersions.includes(v.label)}
+                    onChange={() => toggleVersion(v.label)}
                     className="accent-teal-600 w-3 h-3"
                   />
-                  <span className={`text-xs ${version.label === v.label ? 'text-teal-700 font-semibold' : 'text-muted-foreground'}`}>{v.label}</span>
+                  <span className={`text-xs ${selectedVersions.includes(v.label) ? 'text-teal-700 font-semibold' : 'text-muted-foreground'}`}>{v.label}</span>
                 </label>
               ))}
             </div>
@@ -262,10 +280,10 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button variant="outline" onClick={handlePreview} disabled={!toEmail} className="gap-2">
+          <Button variant="outline" onClick={handlePreview} disabled={!toEmail || (selectedVersions.length === 0 && !includeGeneralLabour)} className="gap-2">
             <Eye className="w-4 h-4" /> Preview
           </Button>
-          <Button onClick={handleSend} disabled={sending || !toEmail} className="gap-2">
+          <Button onClick={handleSend} disabled={sending || !toEmail || (selectedVersions.length === 0 && !includeGeneralLabour)} className="gap-2">
             {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             {sending ? 'Sending...' : 'Send Scope'}
           </Button>
