@@ -149,6 +149,14 @@ export default function PurchasingActionItems({ onTabChange }) {
         approval_status: 'pending_approval', approval_requested_by: user?.email, approval_requested_at: nowIso(),
       });
       toast.success('Submitted for approval'); invalidate();
+      base44.functions.invoke('notifyPOApprovalRequest', {
+        po_id: o.id,
+        order_number: o.order_number,
+        customer_name: o.customer_name,
+        total_amount: o.total_amount,
+        submitter_email: user?.email,
+        submitter_name: user?.full_name,
+      }).catch(() => {});
     } catch { toast.error('Failed to submit'); }
     setBusy(null);
   };
@@ -160,6 +168,17 @@ export default function PurchasingActionItems({ onTabChange }) {
         approval_status: 'approved', approved_by: user?.email, approved_at: nowIso(),
       });
       toast.success('PO approved'); invalidate();
+      if (o.approval_requested_by && o.approval_requested_by !== user?.email) {
+        base44.functions.invoke('notifyApprovalDecision', {
+          requester_email: o.approval_requested_by,
+          decision: 'approved',
+          item_type: 'Purchase Order',
+          item_label: o.order_number || '',
+          customer_name: o.customer_name,
+          reviewed_by: user?.full_name || user?.email,
+          link_url: `${window.location.origin}/material-order/${o.id}`,
+        }).catch(() => {});
+      }
     } catch { toast.error('Failed to approve'); }
     setBusy(null);
   };

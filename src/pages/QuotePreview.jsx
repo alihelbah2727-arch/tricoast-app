@@ -217,6 +217,17 @@ export default function QuotePreview() {
     queryClient.invalidateQueries({ queryKey: ['quote', id] });
     setApprovingQuote(false);
     toast({ title: 'Quote approved successfully' });
+    if (quote?.sales_rep_email) {
+      base44.functions.invoke('notifyApprovalDecision', {
+        requester_email: quote.sales_rep_email,
+        decision: 'approved',
+        item_type: 'Quote',
+        item_label: quote.quote_number || '',
+        customer_name: quote.customer_name,
+        reviewed_by: user?.full_name || user?.email,
+        link_url: `${window.location.origin}/quote-preview/${id}`,
+      }).catch(() => {});
+    }
     navigate('/approvals');
   };
 
@@ -231,6 +242,18 @@ export default function QuotePreview() {
     setRejectingQuote(false);
     setShowRejectDialog(false);
     toast({ title: 'Quote rejected' });
+    if (quote?.sales_rep_email) {
+      base44.functions.invoke('notifyApprovalDecision', {
+        requester_email: quote.sales_rep_email,
+        decision: 'rejected',
+        item_type: 'Quote',
+        item_label: quote.quote_number || '',
+        customer_name: quote.customer_name,
+        notes: rejectNote,
+        reviewed_by: user?.full_name || user?.email,
+        link_url: `${window.location.origin}/quote-preview/${id}`,
+      }).catch(() => {});
+    }
     navigate('/approvals');
   };
 

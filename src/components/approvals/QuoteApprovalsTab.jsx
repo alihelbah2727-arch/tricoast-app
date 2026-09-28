@@ -79,6 +79,18 @@ export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
         approved_at: new Date().toISOString(),
       },
     });
+    if (rejectDialog?.sales_rep_email) {
+      base44.functions.invoke('notifyApprovalDecision', {
+        requester_email: rejectDialog.sales_rep_email,
+        decision: 'rejected',
+        item_type: 'Quote',
+        item_label: rejectDialog.quote_number || '',
+        customer_name: rejectDialog.customer_name,
+        notes: rejectNote,
+        reviewed_by: user?.full_name || user?.email,
+        link_url: `${window.location.origin}/approvals`,
+      }).catch(() => {});
+    }
     setRejectDialog(null);
     setRejectNote('');
   };

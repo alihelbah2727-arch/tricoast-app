@@ -36,6 +36,14 @@ export default function POApprovalBanner({ po, totalAmount, onUpdate, alwaysRequ
     await base44.entities.MaterialOrder.update(po.id, updates);
     onUpdate?.(updates);
     toast.success('PO submitted for approval');
+    base44.functions.invoke('notifyPOApprovalRequest', {
+      po_id: po.id,
+      order_number: po.order_number,
+      customer_name: po.customer_name,
+      total_amount: effectiveTotal,
+      submitter_email: user?.email,
+      submitter_name: user?.full_name,
+    }).catch(() => {});
     setSaving(false);
   };
 

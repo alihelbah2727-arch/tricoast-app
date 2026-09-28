@@ -65,6 +65,18 @@ export default function POPendingApprovals({ filter = 'All' }) {
     await base44.entities.MaterialOrder.update(po.id, updates);
     queryClient.invalidateQueries({ queryKey: ['po-pending-approvals'] });
     toast.success(action === 'approve' ? `PO ${po.order_number} approved` : `PO ${po.order_number} rejected`);
+    if (po.approval_requested_by) {
+      base44.functions.invoke('notifyApprovalDecision', {
+        requester_email: po.approval_requested_by,
+        decision: action === 'approve' ? 'approved' : 'rejected',
+        item_type: 'Purchase Order',
+        item_label: po.order_number || '',
+        customer_name: po.customer_name,
+        notes: updates.approval_notes,
+        reviewed_by: user?.full_name || user?.email,
+        link_url: `${window.location.origin}/material-order/${po.id}`,
+      }).catch(() => {});
+    }
     setState(po.id, { saving: false, showNotes: false, notes: '' });
   };
 

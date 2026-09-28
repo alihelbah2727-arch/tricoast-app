@@ -118,6 +118,16 @@ export default function Approvals() {
         } catch (e) {
           console.error('Failed to notify scheduling of scope approval:', e);
         }
+      } else if (status === 'Rejected' && review.requested_by_email) {
+        base44.functions.invoke('notifyApprovalDecision', {
+          requester_email: review.requested_by_email,
+          decision: 'rejected',
+          item_type: 'Scope Review',
+          item_label: review.trade || '',
+          customer_name: review.customer_name,
+          reviewed_by: user?.full_name || user?.email,
+          link_url: `${window.location.origin}/scheduling`,
+        }).catch(() => {});
       }
       refetchScopeReviews();
       if (scopeReviewDrawer?.review?.id === review.id) setScopeReviewDrawer(null);
@@ -319,6 +329,19 @@ export default function Approvals() {
         },
       });
       if (approveDialog?.quote_id) await recomputeQuoteTotals(approveDialog.quote_id);
+      const qInfo = getQuoteInfo(approveDialog.quote_id);
+      const requesterEmail = qInfo?.sales_rep_email || approveDialog.created_by;
+      if (requesterEmail) {
+        base44.functions.invoke('notifyApprovalDecision', {
+          requester_email: requesterEmail,
+          decision: 'approved',
+          item_type: 'Custom Line Item',
+          item_label: approveDialog.line_item_name || '',
+          customer_name: qInfo?.customer_name,
+          reviewed_by: user?.full_name || user?.email,
+          link_url: `${window.location.origin}/approvals`,
+        }).catch(() => {});
+      }
       toast({ title: 'Line item approved' });
       setApproveDialog(null);
     } catch {
@@ -339,6 +362,19 @@ export default function Approvals() {
         },
       });
       if (line?.quote_id) await recomputeQuoteTotals(line.quote_id);
+      const qInfo = getQuoteInfo(line.quote_id);
+      const requesterEmail = qInfo?.sales_rep_email || line.created_by;
+      if (requesterEmail) {
+        base44.functions.invoke('notifyApprovalDecision', {
+          requester_email: requesterEmail,
+          decision: 'rejected',
+          item_type: 'Custom Line Item',
+          item_label: line.line_item_name || '',
+          customer_name: qInfo?.customer_name,
+          reviewed_by: user?.full_name || user?.email,
+          link_url: `${window.location.origin}/approvals`,
+        }).catch(() => {});
+      }
       toast({ title: 'Line item rejected' });
     } catch {
       // Error toast handled by updateMutation.onError
