@@ -191,6 +191,18 @@ export default function PurchasingActionItems({ onTabChange }) {
         approval_status: 'rejected', approved_by: user?.email, approved_at: nowIso(), approval_notes: reasonText.trim(),
       });
       toast.success('PO rejected'); setReasonEditor(null); setReasonText(''); invalidate();
+      if (o.approval_requested_by && o.approval_requested_by !== user?.email) {
+        base44.functions.invoke('notifyApprovalDecision', {
+          requester_email: o.approval_requested_by,
+          decision: 'rejected',
+          item_type: 'Purchase Order',
+          item_label: o.order_number || '',
+          customer_name: o.customer_name,
+          notes: reasonText.trim(),
+          reviewed_by: user?.full_name || user?.email,
+          link_url: `${window.location.origin}/material-order/${o.id}`,
+        }).catch(() => {});
+      }
     } catch { toast.error('Failed to reject'); }
     setBusy(null);
   };
