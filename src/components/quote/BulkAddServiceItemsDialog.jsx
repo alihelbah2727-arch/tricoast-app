@@ -31,14 +31,22 @@ export default function BulkAddServiceItemsDialog({
   const [selected, setSelected] = useState(new Set()); // catalog item ids
   const listRef = useRef(null);
 
-  // Reset state whenever the dialog opens fresh
+  // Reset state whenever the dialog opens fresh — pre-select every catalog
+  // item for the current renovation type so the user can just review + add.
   useEffect(() => {
     if (open) {
       setServiceType('');
       setSearch('');
-      setSelected(new Set());
+      const preset = new Set();
+      catalog.forEach(c => {
+        if (!c.line_item) return;
+        const matchReno = !c.renovation_type || c.renovation_type === 'All' || !effectiveReno || c.renovation_type === effectiveReno;
+        const matchRegion = regionMatches(c.region, region);
+        if (matchReno && matchRegion) preset.add(c.id);
+      });
+      setSelected(preset);
     }
-  }, [open]);
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const filtered = useMemo(() => {
     return catalog.filter(c => {
