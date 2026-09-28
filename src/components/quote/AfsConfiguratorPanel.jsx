@@ -426,7 +426,7 @@ export default function AfsConfiguratorPanel({
           </div>
           <ArrowRight className="w-4 h-4" style={{ color: C.textSecondary }} />
           <div className="flex-1">
-            <div className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>Add-on Net</div>
+            <div className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>Cost Difference</div>
             <div className="text-lg font-semibold" style={{ color: C.emerald, fontFamily: 'Plus Jakarta Sans, Inter, sans-serif' }}>${(totals.total || 0).toFixed(2)}</div>
           </div>
           <div className="flex-1 text-right">
