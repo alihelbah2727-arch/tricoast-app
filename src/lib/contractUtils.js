@@ -37,8 +37,10 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     return desc.split('\n').map(l => l.replace(/^[-•]\s*/, '').trim()).filter(Boolean);
   });
 
-  // AFS add-on adjustments: show each line's figure at the end of the row with
-  // negatives in brackets (accounting notation). Other add-ons keep the default.
+  // AFS add-on adjustments: split Material Changes / Add-ons from Service Line
+  // Changes / Add-ons so the contract differentiates the two. Each line shows
+  // its own figure at the end of the row with negatives in brackets (accounting
+  // notation). Non-AFS add-ons keep the original single-table layout.
   const isAfs = quote.renovation_type === 'AFS Add-on';
   const fmtLineAmt = (v) => {
     const n = Number(v || 0);
@@ -46,14 +48,42 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     return formatCurrency(n);
   };
 
-  const serviceRowsHtml = mainItems.map((s) => {
+  const rowHtml = (s) => {
     const lineAmt = Number(s.total_price != null ? s.total_price : (s.unit_price || 0));
     return `
     <tr>
       <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;" colspan="2">${getDesc(s) || s.line_item_name}</td>
       <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${fmtLineAmt(lineAmt)}</td>
     </tr>`;
-  }).join('');
+  };
+
+  const isMaterialAdjustment = (s) => s.category === 'AFS Adjustment' || s.service_type === 'AFS Adjustment';
+  const materialItems = isAfs ? mainItems.filter(isMaterialAdjustment) : [];
+  const serviceItems = isAfs ? mainItems.filter((s) => !isMaterialAdjustment(s)) : mainItems;
+
+  const columnHeaderHtml = `
+    <tr>
+      <th>Description</th>
+      <th>Reason for Change</th>
+      <th style="width:110px; text-align:right;">Amount</th>
+    </tr>`;
+  const sectionHeaderHtml = (label) => `
+    <tr>
+      <th colspan="3" style="background:#4a5568; color:#fff; text-align:left; font-size:11px; letter-spacing:0.3px;">${label}</th>
+    </tr>`;
+
+  let lineItemsBodyHtml;
+  if (isAfs) {
+    const matSection = materialItems.length > 0
+      ? sectionHeaderHtml('MATERIAL CHANGES / ADD-ONS') + columnHeaderHtml + materialItems.map(rowHtml).join('')
+      : '';
+    const svcSection = serviceItems.length > 0
+      ? sectionHeaderHtml('SERVICE LINE CHANGES / ADD-ONS') + columnHeaderHtml + serviceItems.map(rowHtml).join('')
+      : '';
+    lineItemsBodyHtml = matSection + svcSection;
+  } else {
+    lineItemsBodyHtml = columnHeaderHtml + mainItems.map(rowHtml).join('');
+  }
 
   const scopeLinesHtml = scopeLines.length > 0 ? `
     <tr>
@@ -161,12 +191,7 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
 
   <!-- Line Items Table -->
   <table class="line-items" style="width:100%; margin-bottom:8px;">
-    <tr>
-      <th>Description</th>
-      <th>Reason for Change</th>
-      <th style="width:110px; text-align:right;">Amount</th>
-    </tr>
-    ${serviceRowsHtml}
+    ${lineItemsBodyHtml}
     ${scopeLinesHtml}
     ${emptyRows}
   </table>
