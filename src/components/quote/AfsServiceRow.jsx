@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { ChevronDown, ChevronUp, Check, X, Trash2, Wrench } from 'lucide-react';
+import { ChevronDown, ChevronUp, Check, X, Trash2, Wrench, CircleDollarSign } from 'lucide-react';
 import ServiceItemSearch from '@/components/quote/ServiceItemSearch';
 
 const num = (v) => parseFloat(v) || 0;
@@ -124,17 +124,23 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
             Change
           </button>
         )}
-        {!isAddon && (
-          <div className="flex-1 flex items-center justify-center py-2 text-[11px]" style={{ color: C.textSecondary }}>
-            No AFS adjustment — delete to credit back
-          </div>
-        )}
-        {onDelete && (
+        {onDelete && !isAddon && (
           <button
             onClick={() => onDelete(index)}
-            className={`flex items-center justify-center px-3 text-xs font-medium transition-colors hover:bg-red-50 hover:text-destructive ${isAddon ? 'border-l' : ''}`}
+            className="flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold transition-colors hover:bg-amber-50"
+            style={{ color: C.amberBadgeText }}
+            title="Credit this service back to the customer"
+          >
+            <CircleDollarSign className="w-3.5 h-3.5" />
+            Credit to Customer
+          </button>
+        )}
+        {onDelete && isAddon && (
+          <button
+            onClick={() => onDelete(index)}
+            className="flex items-center justify-center px-3 text-xs font-medium border-l transition-colors hover:bg-red-50 hover:text-destructive"
             style={{ borderColor: C.border, color: C.textSecondary }}
-            title="Remove this service line"
+            title="Remove this added service"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
@@ -168,7 +174,7 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
                 onClick={() => onDelete(index)}
                 className="w-7 h-7 flex items-center justify-center rounded-md transition-colors hover:bg-red-50 hover:text-destructive"
                 style={{ color: C.textSecondary }}
-                title="Remove this service line"
+                title="Remove this added service"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
