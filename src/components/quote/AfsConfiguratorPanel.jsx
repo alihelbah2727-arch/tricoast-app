@@ -332,7 +332,6 @@ export default function AfsConfiguratorPanel({
             <span className="px-2 py-0.5 rounded-full" style={{ background: C.amberBadgeBg, color: C.amberBadgeText }}>
               Δ Subtotal ${(totals.subtotal || 0).toFixed(2)}
             </span>
-            <span style={{ color: '#cbd5e1' }}>Tax ${(totals.tax || 0).toFixed(2)}</span>
             <span className="ml-auto font-semibold" style={{ color: C.emerald }}>
               Total ${(totals.total || 0).toFixed(2)}
             </span>
@@ -484,10 +483,6 @@ export default function AfsConfiguratorPanel({
             <div>
               <div className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>AFS Subtotal</div>
               <div className="text-sm font-semibold" style={{ color: C.textPrimary }}>${(totals.subtotal || 0).toFixed(2)}</div>
-            </div>
-            <div>
-              <div className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>Tax ({totals.rate}%)</div>
-              <div className="text-sm font-semibold" style={{ color: C.textPrimary }}>${(totals.tax || 0).toFixed(2)}</div>
             </div>
             <div>
               <div className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>Final Add-on Total</div>
