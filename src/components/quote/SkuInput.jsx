@@ -59,14 +59,14 @@ export default function SkuInput({ value, onChange, disabled, className = 'h-7 t
             <Package className="w-3.5 h-3.5 shrink-0" />
             <span>Customer Supplied</span>
           </button>
-          {value && !isCustomerSupplied && (
+          {value && (
             <button
               type="button"
               onMouseDown={e => { e.preventDefault(); onChange(''); setOpen(false); }}
               className="flex items-center gap-2 w-full px-2.5 py-2 text-xs text-left text-muted-foreground hover:bg-accent/10 border-t border-border"
             >
               <Package className="w-3.5 h-3.5 shrink-0 opacity-50" />
-              <span>Clear SKU</span>
+              <span>{isCustomerSupplied ? 'Enter custom SKU' : 'Clear SKU'}</span>
             </button>
           )}
         </div>
