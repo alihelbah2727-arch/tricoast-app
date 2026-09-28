@@ -412,10 +412,12 @@ export default function QuoteBuilder() {
     if (serviceItems.length === 0) { errors.push('At least one service line item is required'); missing.add('services'); }
 
     if (errors.length > 0) {
-      // Background autosave skips validation pop-ups — just wait for required fields
+      // Always surface which fields are missing (red rings). Manual save also
+      // shows the error banner + scrolls to top; autosave flags silently so
+      // the user still sees what's incomplete without a popup every tick.
+      setMissingFields(missing);
       if (!isAutoSave) {
         setValidationErrors(errors);
-        setMissingFields(missing);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
       return false;
@@ -1409,7 +1411,7 @@ export default function QuoteBuilder() {
 
           {/* Save Quote — primary CTA */}
           {!isPOOrderer && (
-            <Button data-tour="save-quote-btn" onClick={saveQuote} disabled={saving} className="gap-2">
+            <Button data-tour="save-quote-btn" onClick={() => saveQuote()} disabled={saving} className="gap-2">
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               {saving ? 'Saving...' : 'Save Quote'}
             </Button>
@@ -2197,7 +2199,7 @@ export default function QuoteBuilder() {
           <span className="text-xs text-muted-foreground">
             {hasUnsavedChanges ? '● Unsaved changes' : '✓ All saved'}
           </span>
-          <Button onClick={saveQuote} disabled={saving} className="gap-2">
+          <Button onClick={() => saveQuote()} disabled={saving} className="gap-2">
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             {saving ? 'Saving...' : 'Save Quote'}
           </Button>
