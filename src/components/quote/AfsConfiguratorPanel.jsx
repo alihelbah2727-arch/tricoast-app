@@ -151,8 +151,9 @@ export default function AfsConfiguratorPanel({
         // supplied $0 rows) so the configurator starts clean.
         const parentMaterials = (sourceMaterialItems || []).filter((it) => {
           const name = String(it.material || '').trim();
-          const originalVal = num(it.retail) > 0 ? num(it.retail) : num(it.total_allowance);
-          return name && originalVal > 0;
+          // Keep all named material lines — even $0 rows (e.g. customer-supplied
+          // items) so they remain visible and editable in the configurator.
+          return name;
         });
 
         let loadedRows = [];
