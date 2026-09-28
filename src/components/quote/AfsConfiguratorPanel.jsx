@@ -74,6 +74,7 @@ export default function AfsConfiguratorPanel({
   sourceMaterialItems,
   onSaved,
   onRequestMaterialAddon,
+  inline = false,
 }) {
   const isMobile = useIsMobile();
   const queryClient = useQueryClient();
@@ -491,10 +492,10 @@ export default function AfsConfiguratorPanel({
     </div>
   );
 
-  // ---- Mobile: full-viewport modal with stacked edit cards ----
-  if (isMobile) {
+  // ---- Mobile: full-viewport modal with stacked edit cards (also used inline) ----
+  if (isMobile || inline) {
     return (
-      <div className="fixed inset-0 z-[60] flex flex-col" style={{ background: C.white }}>
+      <div className={inline ? "flex flex-col h-full" : "fixed inset-0 z-[60] flex flex-col"} style={{ background: C.white }}>
         {/* sticky delta banner */}
         <div className="sticky top-0 z-10 px-4 pt-3 pb-3 border-b" style={{ background: C.slate, borderColor: C.slate }}>
           <div className="flex items-center justify-between">

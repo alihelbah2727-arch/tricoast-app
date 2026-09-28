@@ -117,147 +117,151 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto">
-          {/* 1. AFS Summary */}
-          <section className="px-5 py-4 border-b" style={{ borderColor: C.border, background: C.subtle }}>
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-xs uppercase tracking-wide font-semibold" style={{ color: C.textSecondary }}>AFS Summary</h3>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setAfsConfigOpen(true)}
-                className="gap-1.5 h-8"
-              >
-                <GitBranch className="w-3.5 h-3.5" />
-                {existingAfsAddOn ? 'Update AFS' : 'Configure AFS'}
-              </Button>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="flex-1">
-                <div className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>Current AFS</div>
-                <div className="text-xl font-semibold" style={{ color: afsTotal < 0 ? C.amberBadgeText : C.textPrimary, fontFamily: 'Plus Jakarta Sans, Inter, sans-serif' }}>
-                  ${Math.abs(afsTotal).toFixed(2)}{afsTotal < 0 ? ' (credit)' : ''}
+        <div className={`flex-1 ${afsConfigOpen ? 'overflow-hidden' : 'overflow-y-auto'}`}>
+          {afsConfigOpen ? (
+            <AfsConfiguratorPanel
+              inline
+              open={afsConfigOpen}
+              onClose={() => setAfsConfigOpen(false)}
+              quoteId={quoteId}
+              parentQuote={parentQuote}
+              mode={existingAfsAddOn ? 'update' : 'create'}
+              existingAfsAddOn={existingAfsAddOn}
+              sourceMaterialItems={sourceMaterialItems}
+              onSaved={(data) => { setAfsConfigOpen(false); refresh(); }}
+            />
+          ) : (
+            <>
+              {/* 1. AFS Summary */}
+              <section className="px-5 py-4 border-b" style={{ borderColor: C.border, background: C.subtle }}>
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-xs uppercase tracking-wide font-semibold" style={{ color: C.textSecondary }}>AFS Summary</h3>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setAfsConfigOpen(true)}
+                    className="gap-1.5 h-8"
+                  >
+                    <GitBranch className="w-3.5 h-3.5" />
+                    {existingAfsAddOn ? 'Update AFS' : 'Configure AFS'}
+                  </Button>
                 </div>
-              </div>
-              {existingAfsAddOn && (
-                <div className="text-right">
-                  <div className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>AFS Add-on</div>
-                  <button className="text-xs font-mono text-primary hover:underline" onClick={() => navigate(`/quote/${existingAfsAddOn.id}`)}>
-                    {existingAfsAddOn.quote_number}
+                <div className="flex items-center gap-3">
+                  <div className="flex-1">
+                    <div className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>Current AFS</div>
+                    <div className="text-xl font-semibold" style={{ color: afsTotal < 0 ? C.amberBadgeText : C.textPrimary, fontFamily: 'Plus Jakarta Sans, Inter, sans-serif' }}>
+                      ${Math.abs(afsTotal).toFixed(2)}{afsTotal < 0 ? ' (credit)' : ''}
+                    </div>
+                  </div>
+                  {existingAfsAddOn && (
+                    <div className="text-right">
+                      <div className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>AFS Add-on</div>
+                      <button className="text-xs font-mono text-primary hover:underline" onClick={() => navigate(`/quote/${existingAfsAddOn.id}`)}>
+                        {existingAfsAddOn.quote_number}
+                      </button>
+                    </div>
+                  )}
+                </div>
+                {!existingAfsAddOn && (
+                  <p className="text-xs mt-2" style={{ color: C.textSecondary }}>
+                    No AFS adjustments yet. Click <strong>Configure AFS</strong> to capture price-after-signing adjustments against the original material lines.
+                  </p>
+                )}
+              </section>
+
+              {/* 2. Add-Ons */}
+              <section className="px-5 py-4 border-b" style={{ borderColor: C.border }}>
+                <div className="flex items-center justify-between mb-3">
+                  <button className="flex items-center gap-1.5" onClick={() => setAddonsExpanded(v => !v)}>
+                    {addonsExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+                    <h3 className="text-xs uppercase tracking-wide font-semibold" style={{ color: C.textSecondary }}>Add-Ons</h3>
+                    <span className="text-xs text-muted-foreground">({customerAddOns.length})</span>
                   </button>
+                  <div className="flex items-center gap-2">
+                    <Button variant="ghost" size="sm" className="h-8 text-xs gap-1 text-amber-700 hover:bg-amber-50" onClick={() => setShowCreditDialog(true)}>
+                      <MinusCircle className="w-3.5 h-3.5" /> Credit from Parent
+                    </Button>
+                  </div>
                 </div>
-              )}
-            </div>
-            {!existingAfsAddOn && (
-              <p className="text-xs mt-2" style={{ color: C.textSecondary }}>
-                No AFS adjustments yet. Click <strong>Configure AFS</strong> to capture price-after-signing adjustments against the original material lines.
-              </p>
-            )}
-          </section>
 
-          {/* 2. Add-Ons */}
-          <section className="px-5 py-4 border-b" style={{ borderColor: C.border }}>
-            <div className="flex items-center justify-between mb-3">
-              <button className="flex items-center gap-1.5" onClick={() => setAddonsExpanded(v => !v)}>
-                {addonsExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
-                <h3 className="text-xs uppercase tracking-wide font-semibold" style={{ color: C.textSecondary }}>Add-Ons</h3>
-                <span className="text-xs text-muted-foreground">({customerAddOns.length})</span>
-              </button>
-              <div className="flex items-center gap-2">
-                <Button variant="ghost" size="sm" className="h-8 text-xs gap-1 text-amber-700 hover:bg-amber-50" onClick={() => setShowCreditDialog(true)}>
-                  <MinusCircle className="w-3.5 h-3.5" /> Credit from Parent
-                </Button>
-              </div>
-            </div>
+                {addOnsTotal > 0 && (
+                  <div className="mb-3 text-xs" style={{ color: C.textSecondary }}>
+                    Add-ons subtotal: <strong style={{ color: C.textPrimary }}>${addOnsTotal.toFixed(2)}</strong>
+                  </div>
+                )}
 
-            {addOnsTotal > 0 && (
-              <div className="mb-3 text-xs" style={{ color: C.textSecondary }}>
-                Add-ons subtotal: <strong style={{ color: C.textPrimary }}>${addOnsTotal.toFixed(2)}</strong>
-              </div>
-            )}
-
-            {addonsExpanded && (
-              <div className="space-y-1.5">
-                {customerAddOns.length === 0 ? (
-                  <p className="text-xs py-3 text-center" style={{ color: C.textSecondary }}>No add-ons yet.</p>
-                ) : customerAddOns.map((a, i) => (
-                  deletingId === a.id ? (
-                    <div key={a.id} className="p-3 rounded-md border border-red-200 bg-red-50">
-                      <div className="text-sm font-medium text-red-800 mb-2">Delete this add-on?</div>
-                      <div className="text-xs text-red-700 mb-3">
-                        <span className="font-mono">{a.quote_number}</span> — {(a.quote_label || 'Untitled')} · ${' '}
-                        {(a.total || 0).toFixed(2)}. This permanently removes the add-on quote and all its line items.
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Button size="sm" variant="destructive" className="h-8 text-xs" disabled={busyId === a.id} onClick={() => confirmDelete(a)}>
-                          {busyId === a.id ? 'Deleting…' : 'Yes, delete'}
-                        </Button>
-                        <Button size="sm" variant="ghost" className="h-8 text-xs" disabled={busyId === a.id} onClick={() => setDeletingId(null)}>
-                          Cancel
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div key={a.id} className="flex items-center gap-3 p-2.5 rounded-md border" style={{ borderColor: C.border, background: C.white }}>
-                      <div className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold" style={{ background: C.amberBadgeBg, color: C.amberBadgeText }}>{i + 1}</div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm font-medium truncate" style={{ color: C.textPrimary }}>{a.quote_label || a.quote_number}</div>
-                        <div className="text-xs" style={{ color: C.textSecondary }}>
-                          <span className="font-mono">{a.quote_number}</span> · {a.status}
+                {addonsExpanded && (
+                  <div className="space-y-1.5">
+                    {customerAddOns.length === 0 ? (
+                      <p className="text-xs py-3 text-center" style={{ color: C.textSecondary }}>No add-ons yet.</p>
+                    ) : customerAddOns.map((a, i) => (
+                      deletingId === a.id ? (
+                        <div key={a.id} className="p-3 rounded-md border border-red-200 bg-red-50">
+                          <div className="text-sm font-medium text-red-800 mb-2">Delete this add-on?</div>
+                          <div className="text-xs text-red-700 mb-3">
+                            <span className="font-mono">{a.quote_number}</span> — {(a.quote_label || 'Untitled')} · ${' '}
+                            {(a.total || 0).toFixed(2)}. This permanently removes the add-on quote and all its line items.
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Button size="sm" variant="destructive" className="h-8 text-xs" disabled={busyId === a.id} onClick={() => confirmDelete(a)}>
+                              {busyId === a.id ? 'Deleting…' : 'Yes, delete'}
+                            </Button>
+                            <Button size="sm" variant="ghost" className="h-8 text-xs" disabled={busyId === a.id} onClick={() => setDeletingId(null)}>
+                              Cancel
+                            </Button>
+                          </div>
                         </div>
-                      </div>
-                      <div className="text-sm font-semibold" style={{ color: C.textPrimary }}>${(a.total || 0).toFixed(2)}</div>
-                      <div className="flex items-center gap-1">
-                        <Button variant="ghost" size="sm" className="h-8 px-2 gap-1 text-xs" onClick={() => navigate(`/quote/${a.id}`)} title="View">
-                          <FileText className="w-3.5 h-3.5" /> View
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 px-2 gap-1 text-xs text-red-600 hover:bg-red-50"
-                          disabled={busyId === a.id}
-                          onClick={() => handleDelete(a)}
-                          title="Delete add-on"
-                        >
-                          {busyId === a.id ? (
-                            <span className="w-3.5 h-3.5 border-2 border-red-300 border-t-red-600 rounded-full animate-spin" />
-                          ) : (
-                            <Trash2 className="w-3.5 h-3.5" />
-                          )}
-                          Delete
-                        </Button>
-                      </div>
-                    </div>
-                  )
-                ))}
-              </div>
-            )}
-          </section>
+                      ) : (
+                        <div key={a.id} className="flex items-center gap-3 p-2.5 rounded-md border" style={{ borderColor: C.border, background: C.white }}>
+                          <div className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold" style={{ background: C.amberBadgeBg, color: C.amberBadgeText }}>{i + 1}</div>
+                          <div className="flex-1 min-w-0">
+                            <div className="text-sm font-medium truncate" style={{ color: C.textPrimary }}>{a.quote_label || a.quote_number}</div>
+                            <div className="text-xs" style={{ color: C.textSecondary }}>
+                              <span className="font-mono">{a.quote_number}</span> · {a.status}
+                            </div>
+                          </div>
+                          <div className="text-sm font-semibold" style={{ color: C.textPrimary }}>${(a.total || 0).toFixed(2)}</div>
+                          <div className="flex items-center gap-1">
+                            <Button variant="ghost" size="sm" className="h-8 px-2 gap-1 text-xs" onClick={() => navigate(`/quote/${a.id}`)} title="View">
+                              <FileText className="w-3.5 h-3.5" /> View
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 px-2 gap-1 text-xs text-red-600 hover:bg-red-50"
+                              disabled={busyId === a.id}
+                              onClick={() => handleDelete(a)}
+                              title="Delete add-on"
+                            >
+                              {busyId === a.id ? (
+                                <span className="w-3.5 h-3.5 border-2 border-red-300 border-t-red-600 rounded-full animate-spin" />
+                              ) : (
+                                <Trash2 className="w-3.5 h-3.5" />
+                              )}
+                              Delete
+                            </Button>
+                          </div>
+                        </div>
+                      )
+                    ))}
+                  </div>
+                )}
+              </section>
 
-          {/* 3. AFS / Material details — entry via Configure AFS above */}
-          <section className="px-5 py-4">
-            <h3 className="text-xs uppercase tracking-wide font-semibold mb-2" style={{ color: C.textSecondary }}>AFS / Material Details</h3>
-            <p className="text-xs" style={{ color: C.textSecondary }}>
-              AFS (price-after-signing) adjustments are managed in the AFS Configurator, which mirrors the original material lines and computes per-line deltas. Use <strong>Configure AFS</strong> above to open it.
-            </p>
-            <div className="mt-2 flex items-center gap-2 text-xs" style={{ color: C.textSecondary }}>
-              <ArrowRight className="w-3.5 h-3.5" />
-              <span>Customer Add-Ons are separate from AFS adjustments — they are new charges, not price corrections.</span>
-            </div>
-          </section>
+              {/* 3. AFS / Material details — entry via Configure AFS above */}
+              <section className="px-5 py-4">
+                <h3 className="text-xs uppercase tracking-wide font-semibold mb-2" style={{ color: C.textSecondary }}>AFS / Material Details</h3>
+                <p className="text-xs" style={{ color: C.textSecondary }}>
+                  AFS (price-after-signing) adjustments are managed in the AFS Configurator, which mirrors the original material lines and computes per-line deltas. Use <strong>Configure AFS</strong> above to open it.
+                </p>
+                <div className="mt-2 flex items-center gap-2 text-xs" style={{ color: C.textSecondary }}>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                  <span>Customer Add-Ons are separate from AFS adjustments — they are new charges, not price corrections.</span>
+                </div>
+              </section>
+            </>
+          )}
         </div>
-
-        {/* Existing AFS Configurator — reused as-is, opened from this panel */}
-        <AfsConfiguratorPanel
-          open={afsConfigOpen}
-          onClose={() => setAfsConfigOpen(false)}
-          quoteId={quoteId}
-          parentQuote={parentQuote}
-          mode={existingAfsAddOn ? 'update' : 'create'}
-          existingAfsAddOn={existingAfsAddOn}
-          sourceMaterialItems={sourceMaterialItems}
-          onSaved={refresh}
-        />
 
         {/* Existing credit / add-on-from-parent flow — preserved */}
         <MaterialAddonCreditDialog
