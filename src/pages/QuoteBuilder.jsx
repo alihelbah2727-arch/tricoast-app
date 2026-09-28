@@ -1661,7 +1661,7 @@ export default function QuoteBuilder() {
 
       <div id="section-services" className="scroll-mt-16" />
       {/* Services Section */}
-      <Card className="overflow-hidden" data-tour="services-section">
+      <Card className={`overflow-hidden ${missingFields.has('services') ? 'ring-2 ring-destructive' : ''}`} data-tour="services-section">
         <Collapsible open={servicesOpen} onOpenChange={setServicesOpen}>
           <CollapsibleTrigger className="w-full p-6 flex items-center justify-between hover:bg-muted/30 transition-colors">
             <div className="flex items-center gap-3">
@@ -1670,7 +1670,7 @@ export default function QuoteBuilder() {
               </div>
               <div className="text-left">
                 <h3 className="text-sm font-semibold">Services</h3>
-                <p className="text-xs text-muted-foreground">{serviceItems.length} line items</p>
+                <p className="text-xs text-muted-foreground">{serviceItems.length} line items{missingFields.has('services') ? ' — at least one line item is required' : ''}</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
