@@ -537,10 +537,17 @@ export default function SchedulingDashboard() {
     return !!(r?.payment_3_verified || q.status === 'Sold Paid in Full');
   };
 
-  const addOnCount = statusQuotes.filter(q => !!q.parent_quote_id).length;
-  const p1VerifiedCount = statusQuotes.filter(q => payment1VerifiedByQuote[q.id] === true).length;
+  // KPIs and briefing notifications for scheduling users are scoped to their
+  // selected districts (non-scheduling users have no activeDistricts → all jobs).
+  const districtScoped = useMemo(() => {
+    if (!activeDistricts || activeDistricts.size === 0) return statusQuotes;
+    return statusQuotes.filter(q => activeDistricts.has(q.district));
+  }, [statusQuotes, activeDistricts]);
 
-  const visibleByView = statusQuotes;
+  const addOnCount = districtScoped.filter(q => !!q.parent_quote_id).length;
+  const p1VerifiedCount = districtScoped.filter(q => payment1VerifiedByQuote[q.id] === true).length;
+
+  const visibleByView = districtScoped;
   const needsActionCount = visibleByView.filter(q => !isActioned(q)).length;
   const actionedCount = visibleByView.filter(q => isActioned(q) && !isCompleted(q)).length;
   const completedCount = visibleByView.filter(q => isCompleted(q)).length;
@@ -896,13 +903,13 @@ export default function SchedulingDashboard() {
       {hubTab === 'scheduling' && (
         <div>
           <div className="mb-4 flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">{statusQuotes.length} project{statusQuotes.length !== 1 ? 's' : ''}</p>
+            <p className="text-sm text-muted-foreground">{districtScoped.length} project{districtScoped.length !== 1 ? 's' : ''}</p>
           </div>
 
           {/* Daily Operations Briefing */}
           {!loadingQuotes && quotes.length > 0 && (
             <DailyBriefingOverview
-              quotes={statusQuotes}
+              quotes={districtScoped}
               quoteReports={quoteReports}
               materialLineItems={materialLineItems}
               materialOrders={materialOrders}
@@ -913,7 +920,7 @@ export default function SchedulingDashboard() {
           {/* Today's Overview */}
           {!loadingQuotes && quotes.length > 0 && (
             <DailyActivityOverview
-              quotes={statusQuotes}
+              quotes={districtScoped}
               quoteReports={quoteReports}
               materialLineItems={materialLineItems}
               payment1VerifiedByQuote={payment1VerifiedByQuote}
