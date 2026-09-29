@@ -14,7 +14,7 @@ import { toast } from 'sonner';
 import SignatureManagerDialog from '@/components/settings/SignatureManagerDialog';
 import EmailToInput from '@/components/ui/EmailToInput';
 import { useRecentToEmails } from '@/lib/useRecentToEmails';
-import { getSubcontractorEmail } from '@/lib/subcontractorContact';
+import { getSubcontractorEmail, getSubcontractorAllEmails } from '@/lib/subcontractorContact';
 
 const OTHER_TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
@@ -61,13 +61,19 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
   const selectedContractor = tradeContractors.find(c => c.id === selectedContractorId);
 
   const handleSend = async () => {
-    const toEmail = recipientType === 'contractor' ? getSubcontractorEmail(selectedContractor) : manualEmail;
+    // Collect recipients. For a subcontractor, fan the scope out to every
+    // contact on their profile (not just the legacy primary email). For a
+    // manual entry, parse comma/semicolon-separated addresses.
+    const allEmails = recipientType === 'contractor'
+      ? getSubcontractorAllEmails(selectedContractor)
+      : manualEmail.trim().split(/[,;]/).map(e => e.trim()).filter(e => e && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
 
-    if (!toEmail || !toEmail.includes('@')) {
+    if (allEmails.length === 0) {
       toast.error('Please provide a valid email address');
       return;
     }
-    recordTo([toEmail]);
+    const toEmailDisplay = allEmails.join(', ');
+    recordTo(allEmails);
 
     setSending(true);
     try {
@@ -80,7 +86,7 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
       const response = await base44.functions.invoke('sendScopePDF', {
         quoteId,
         trade,
-        toEmail,
+        toEmails: allEmails,
         attachQuotePdf: attachQuotePdf ?? false,
         photoAttachments: selectedUrls,
         htmlContent,
@@ -89,8 +95,9 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
       });
 
       if (response.data.success) {
-        toast.success(`Scope sent to ${toEmail}`);
-        onSent?.({ toEmail, trade });
+        const count = response.data.sentCount || allEmails.length;
+        toast.success(count === 1 ? `Scope sent to ${allEmails[0]}` : `Scope sent to ${count} contacts`);
+        onSent?.({ toEmail: toEmailDisplay, trade });
         onOpenChange(false);
       } else {
         toast.error(response.data.error || 'Failed to send scope');
