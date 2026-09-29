@@ -886,8 +886,8 @@ export default function AfsConfiguratorPanel({
                   </button>
                 )}
               </div>
-              {servicesSection}
               {materialsSection}
+              {servicesSection}
             </>
           )}
           {!loading && removedBlock && <div className="mt-2">{removedBlock}</div>}
@@ -992,8 +992,8 @@ export default function AfsConfiguratorPanel({
                 </div>
               </div>
               <div className="px-5 py-3 space-y-2.5">
-                {servicesSection}
                 {materialsSection}
+                {servicesSection}
                 {!loading && removedBlock && <div className="mt-2">{removedBlock}</div>}
                 {!loading && removedServiceBlock && <div className="mt-2">{removedServiceBlock}</div>}
               </div>
