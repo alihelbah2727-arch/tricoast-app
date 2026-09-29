@@ -1201,9 +1201,10 @@ export default function QuoteBuilder() {
       material_allowance: line.material_allowance ?? 0,
     })) || [];
 
-    // Update quote with template settings
+    // Update quote with template settings (including renovation type)
     setQuote_raw(prev => ({
       ...prev,
+      renovation_type: template.renovation_type || prev.renovation_type,
       management_fee_enabled: template.management_fee_enabled ?? false,
       materials_markup_pct: template.materials_markup_pct ?? 0,
     }));
