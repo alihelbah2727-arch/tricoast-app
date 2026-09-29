@@ -108,8 +108,8 @@ export default function AfsConfiguratorPanel({
   const [rows, setRows] = useState([]);
   const [serviceRows, setServiceRows] = useState([]);
   const [removedServiceRows, setRemovedServiceRows] = useState([]);
-  const [servicesExpanded, setServicesExpanded] = useState(true);
-  const [materialsExpanded, setMaterialsExpanded] = useState(true);
+  const [servicesExpanded, setServicesExpanded] = useState(false);
+  const [materialsExpanded, setMaterialsExpanded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
