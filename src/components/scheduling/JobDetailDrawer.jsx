@@ -922,14 +922,19 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
               ...(lead?.project_photos || []).map(p => ({ url: p.url, name: p.name || 'Lead Photo' })),
               ...(lead?.project_photo_urls || []).map(url => ({ url, name: 'Lead Photo' })),
             ];
-            const quotePhotos = attachments.map(a => ({ url: a.file_url || a.url, name: a.file_name || a.label || 'Attachment' }));
-            const poInfoFiles = hdOrderAttachments.map(a => ({ url: a.url, name: `PO Info · ${a.name || 'HD Order Doc'}` }));
+            const quotePhotos = attachments.map(a => ({ url: a.file_url || a.url, name: a.file_name || a.label || 'Attachment', type: a.attachment_type }));
+            const poInfoFiles = hdOrderAttachments.map(a => ({ url: a.url, name: `PO Info · ${a.name || 'HD Order Doc'}`, type: 'HD Order' }));
             const allPhotos = [...leadPhotos, ...quotePhotos, ...poInfoFiles].filter(p => p.url);
             if (allPhotos.length === 0) return null;
             return (
               <Section title={`Photos & Drawings (${allPhotos.length})`} icon={Image} defaultOpen={false}>
                 <div className="grid grid-cols-3 gap-2">
-                  {allPhotos.map((photo, idx) => (
+                  {allPhotos.map((photo, idx) => {
+                    const tag = photo.type === 'Drawing' ? { label: 'Drawing', Icon: PenLine, cls: 'bg-blue-600' } :
+                                photo.type === 'Material' ? { label: 'Material', Icon: Package, cls: 'bg-amber-600' } :
+                                photo.type === 'Photo' ? { label: 'Photo', Icon: Image, cls: 'bg-emerald-600' } :
+                                photo.type === 'HD Order' ? { label: 'HD', Icon: FileText, cls: 'bg-slate-600' } : null;
+                    return (
                     <a
                       key={idx}
                       href={photo.url}
@@ -948,11 +953,17 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
                         <ExternalLink className="w-4 h-4 text-muted-foreground" />
                         <span className="text-[10px] text-muted-foreground text-center truncate w-full">{photo.name}</span>
                       </div>
+                      {tag && (
+                        <span className={`absolute top-1 left-1 inline-flex items-center gap-0.5 px-1 py-0.5 rounded text-[9px] font-medium text-white ${tag.cls}`}>
+                          <tag.Icon className="w-2.5 h-2.5" />{tag.label}
+                        </span>
+                      )}
                       <div className="absolute bottom-0 inset-x-0 bg-black/50 text-white text-[10px] px-1.5 py-0.5 truncate opacity-0 group-hover:opacity-100 transition-opacity">
                         {photo.name}
                       </div>
                     </a>
-                  ))}
+                    );
+                  })}
                 </div>
               </Section>
             );

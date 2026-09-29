@@ -21,6 +21,7 @@ const TRADE_STYLES = {
 const ATT_TYPE_CONFIG = {
   Drawing: { label: 'Drawing', icon: PenLine, color: 'text-blue-600 bg-blue-50' },
   Photo: { label: 'Photo', icon: ImageIcon, color: 'text-emerald-600 bg-emerald-50' },
+  Material: { label: 'Material', icon: Package, color: 'text-amber-700 bg-amber-50' },
   Other: { label: 'Other', icon: FileText, color: 'text-slate-600 bg-slate-100' },
 };
 
@@ -228,10 +229,11 @@ export default function JobScopeAttachmentsViewer({ quote, open, onOpenChange })
                     const cfg = ATT_TYPE_CONFIG[att.attachment_type] || ATT_TYPE_CONFIG.Other;
                     const Icon = cfg.icon;
                     return (
-                      <div key={att.id} className="rounded-lg border border-border overflow-hidden bg-card flex flex-col">
+                      <div key={att.id} className="rounded-lg border border-border overflow-hidden bg-card flex flex-col" title={att.file_name}>
                         <button
                           onClick={() => setLightboxIndex(idx)}
                           className="aspect-video w-full bg-muted/30 flex items-center justify-center hover:bg-muted/60 transition-colors"
+                          title={att.file_name}
                         >
                           {isImageAtt(att) ? (
                             <img src={att.file_url} alt={att.file_name} className="w-full h-full object-cover" />

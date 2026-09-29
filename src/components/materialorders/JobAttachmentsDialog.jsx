@@ -4,19 +4,31 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useToast } from '@/components/ui/use-toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { FileText, Image, ExternalLink, Paperclip, Upload, Loader2, X } from 'lucide-react';
+import { FileText, Image, ExternalLink, Paperclip, Upload, Loader2, X, ImageIcon, PenLine, Package } from 'lucide-react';
+
+const ATT_TAG_META = {
+  Drawing: { label: 'Drawing', icon: PenLine, color: 'text-blue-700 bg-blue-50' },
+  Photo: { label: 'Photo', icon: ImageIcon, color: 'text-emerald-700 bg-emerald-50' },
+  Material: { label: 'Material', icon: Package, color: 'text-amber-700 bg-amber-50' },
+  'Home Depot Orders': { label: 'HD Order', icon: FileText, color: 'text-slate-700 bg-slate-100' },
+  Visualizer: { label: 'Visualizer', icon: FileText, color: 'text-slate-700 bg-slate-100' },
+  Other: { label: 'Other', icon: FileText, color: 'text-slate-700 bg-slate-100' },
+};
 
 function AttachmentItem({ att, onRemove }) {
   const isImage = att.file_type?.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|heic)$/i.test(att.file_name || '');
   const isPDF = att.file_type === 'application/pdf' || /\.pdf$/i.test(att.file_name || '');
+  const tagMeta = ATT_TAG_META[att.attachment_type] || ATT_TAG_META.Other;
+  const TagIcon = tagMeta.icon;
 
   return (
-    <div className="flex items-center gap-3 p-3 rounded-lg border hover:bg-muted/40 transition-colors group">
+    <div className="flex items-center gap-3 p-3 rounded-lg border hover:bg-muted/40 transition-colors group" title={att.file_name}>
       <a
         href={att.file_url}
         target="_blank"
         rel="noopener noreferrer"
         className="flex items-center gap-3 flex-1 min-w-0"
+        title={att.file_name}
       >
         {isImage ? (
           <div className="w-12 h-12 rounded-md overflow-hidden shrink-0 bg-muted">
@@ -30,7 +42,9 @@ function AttachmentItem({ att, onRemove }) {
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium truncate">{att.file_name}</p>
           <div className="flex flex-wrap gap-2 mt-0.5">
-            {att.attachment_type && <span className="text-xs text-muted-foreground">{att.attachment_type}</span>}
+            <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium ${tagMeta.color}`}>
+              <TagIcon className="w-3 h-3" />{tagMeta.label}
+            </span>
             {att.trade && <span className="text-xs bg-secondary/30 text-secondary-foreground px-1.5 py-0.5 rounded">{att.trade}</span>}
             {att.room_type && <span className="text-xs text-muted-foreground">{att.room_type}</span>}
             {att.stage && att.stage !== 'General' && <span className="text-xs text-muted-foreground">{att.stage}</span>}

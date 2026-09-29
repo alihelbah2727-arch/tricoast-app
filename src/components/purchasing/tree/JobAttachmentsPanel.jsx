@@ -10,12 +10,12 @@ function fmt(d) {
 }
 
 const QUOTE_TYPE_META = {
-  Drawing: { label: 'Drawing', icon: PenLine },
-  Photo: { label: 'Photo', icon: ImageIcon },
-  Material: { label: 'Material', icon: Package },
-  'Home Depot Orders': { label: 'HD Order', icon: FileText },
-  Visualizer: { label: 'Visualizer', icon: FileText },
-  Other: { label: 'Other', icon: FileText },
+  Drawing: { label: 'Drawing', icon: PenLine, color: 'text-blue-700 bg-blue-50' },
+  Photo: { label: 'Photo', icon: ImageIcon, color: 'text-emerald-700 bg-emerald-50' },
+  Material: { label: 'Material', icon: Package, color: 'text-amber-700 bg-amber-50' },
+  'Home Depot Orders': { label: 'HD Order', icon: FileText, color: 'text-slate-700 bg-slate-100' },
+  Visualizer: { label: 'Visualizer', icon: FileText, color: 'text-slate-700 bg-slate-100' },
+  Other: { label: 'Other', icon: FileText, color: 'text-slate-700 bg-slate-100' },
 };
 
 function AttachmentRow({ name, url, date, typeKey }) {
@@ -26,10 +26,14 @@ function AttachmentRow({ name, url, date, typeKey }) {
       href={url}
       target="_blank"
       rel="noreferrer"
+      title={name || 'attachment'}
       className="flex items-center gap-1.5 text-[11px] py-1 px-1.5 rounded hover:bg-muted/50 group"
     >
       <Icon className="w-3.5 h-3.5 text-primary shrink-0" />
       <span className="truncate flex-1">{name || 'attachment'}</span>
+      <span className={`inline-flex items-center gap-0.5 px-1 py-0.5 rounded text-[9px] font-medium shrink-0 ${meta.color}`}>
+        <Icon className="w-2.5 h-2.5" />{meta.label}
+      </span>
       {date && <span className="text-[10px] text-muted-foreground shrink-0">{fmt(date)}</span>}
       <ExternalLink className="w-3 h-3 text-muted-foreground opacity-0 group-hover:opacity-100 shrink-0" />
     </a>

@@ -450,11 +450,20 @@ export default function SchedulingDataGrid({
                           <Loader2 className="absolute right-1 w-3.5 h-3.5 animate-spin text-muted-foreground pointer-events-none" />
                         )}
                       </div>
-                      {q.customer_delivery_time && (
+                      {canEditScopes && q.job_start_date && gate.gatesMet ? (
+                        <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); setDeliveryTimePrompt({ quoteId: q.id, startDate: q.job_start_date, deliveryDate: q.customer_delivery_date || '' }); }}
+                          className="mt-0.5 text-[10px] flex items-center justify-center gap-0.5 text-muted-foreground hover:text-primary transition-colors"
+                          title="Adjust delivery time & instructions"
+                        >
+                          <Clock className="w-2.5 h-2.5" /> {q.customer_delivery_time || 'Set time'}
+                        </button>
+                      ) : q.customer_delivery_time ? (
                         <div className="mt-0.5 text-[10px] text-muted-foreground flex items-center justify-center gap-0.5" title="Customer delivery time">
                           <Clock className="w-2.5 h-2.5" /> {q.customer_delivery_time}
                         </div>
-                      )}
+                      ) : null}
                     </td>
 
                     {/* Actions */}

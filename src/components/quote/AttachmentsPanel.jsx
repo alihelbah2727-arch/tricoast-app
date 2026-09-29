@@ -227,7 +227,7 @@ export default function AttachmentsPanel({ quoteId, tempKey }) {
             const cfg = TYPE_CONFIG[typeKey];
             const Icon = cfg.icon;
             return (
-              <div key={att.id} className="flex items-center gap-3 p-3 rounded-lg border border-border/50 bg-muted/20">
+              <div key={att.id} className="flex items-center gap-3 p-3 rounded-lg border border-border/50 bg-muted/20" title={att.file_name}>
                 <button
                   className="shrink-0 hover:opacity-80 transition-opacity"
                   onClick={() => setLightboxIndex(attachments.indexOf(att))}

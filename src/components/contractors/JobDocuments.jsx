@@ -2,7 +2,14 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
-import { FileText, Download, ChevronDown, ChevronUp, Loader2, ExternalLink, Package, ShoppingCart } from 'lucide-react';
+import { FileText, Download, ChevronDown, ChevronUp, Loader2, ExternalLink, Package, ShoppingCart, ImageIcon, PenLine } from 'lucide-react';
+
+const ATT_TAG_META = {
+  Drawing: { label: 'Drawing', icon: PenLine, color: 'text-blue-700 bg-blue-50' },
+  Photo: { label: 'Photo', icon: ImageIcon, color: 'text-emerald-700 bg-emerald-50' },
+  Material: { label: 'Material', icon: Package, color: 'text-amber-700 bg-amber-50' },
+  Other: { label: 'Document', icon: FileText, color: 'text-slate-700 bg-slate-100' },
+};
 import { format } from 'date-fns';
 
 export default function JobDocuments({ quoteId, quoteNumber, contractorEmail }) {
@@ -83,6 +90,7 @@ export default function JobDocuments({ quoteId, quoteNumber, contractorEmail }) 
         label: a.file_name || 'Document',
         subtitle: a.created_date ? format(new Date(a.created_date), 'MMM d, yyyy') : 'Attachment',
         type: 'attachment',
+        attachment_type: a.attachment_type,
         url: a.file_url,
         html: null,
       });
@@ -111,8 +119,11 @@ export default function JobDocuments({ quoteId, quoteNumber, contractorEmail }) 
     Received: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   };
 
-  const renderDoc = (doc) => (
-    <div key={doc.id} className={`flex items-center justify-between px-3 py-2.5 rounded-lg border ${
+  const renderDoc = (doc) => {
+    const tagMeta = ATT_TAG_META[doc.attachment_type] || ATT_TAG_META.Other;
+    const TagIcon = tagMeta.icon;
+    return (
+    <div key={doc.id} title={doc.label} className={`flex items-center justify-between px-3 py-2.5 rounded-lg border ${
       doc.type === 'scope' ? 'bg-blue-50 text-blue-700 border-blue-200' :
       doc.type === 'contract' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
       'bg-slate-50 text-slate-700 border-slate-200'
@@ -121,7 +132,14 @@ export default function JobDocuments({ quoteId, quoteNumber, contractorEmail }) 
         <FileText className="w-4 h-4 shrink-0" />
         <div className="min-w-0">
           <p className="text-sm font-medium truncate">{doc.label}</p>
-          <p className="text-xs opacity-70">{doc.subtitle}</p>
+          <div className="flex items-center gap-1.5">
+            <p className="text-xs opacity-70">{doc.subtitle}</p>
+            {doc.type === 'attachment' && (
+              <span className={`inline-flex items-center gap-0.5 px-1 py-0.5 rounded text-[9px] font-medium ${tagMeta.color}`}>
+                <TagIcon className="w-2.5 h-2.5" />{tagMeta.label}
+              </span>
+            )}
+          </div>
         </div>
       </div>
       <div className="flex items-center gap-1.5 shrink-0 ml-2">
@@ -148,7 +166,8 @@ export default function JobDocuments({ quoteId, quoteNumber, contractorEmail }) 
         )}
       </div>
     </div>
-  );
+    );
+  };
 
   const totalDocs = docs.length + materialOrders.length;
 
