@@ -45,6 +45,13 @@ Deno.serve(async (req) => {
       : trade === 'Hidden Items' ? 'Hidden Line Items Scope'
       : 'Labour Scope of Work';
 
+    // Use the customer's last name in the subject so contractors can quickly
+    // identify the job among their emails.
+    const customerLastName = (quote.customer_name || '').trim().split(/\s+/).pop() || '';
+    const subjectLine = customerLastName
+      ? `${tradeTitle} – ${quote.quote_number || quoteId} – ${customerLastName}`
+      : `${tradeTitle} – ${quote.quote_number || quoteId}`;
+
     // Build attachments list for Resend
     const attachments = [];
 
@@ -161,7 +168,7 @@ ${scopeGroupsHtml}${materialsHtml}
       to: [toEmail],
       cc: buildSenderCc(user.email, [toEmail], ccList),
       reply_to: buildReplyTo('quote', quoteId, user.email) || user.email,
-      subject: `${tradeTitle} – ${quote.quote_number || quoteId}`,
+      subject: subjectLine,
       html: emailBody,
       attachments,
     };
@@ -182,7 +189,7 @@ ${scopeGroupsHtml}${materialsHtml}
         customer_name: quote.customer_name || '',
         recipient_email: toEmail,
         recipients: toEmail,
-        subject: `${tradeTitle} – ${quote.quote_number || quoteId}`,
+        subject: subjectLine,
         sent_by_email: user.email,
         status: 'failed',
         error_details: errorText,
@@ -197,7 +204,7 @@ ${scopeGroupsHtml}${materialsHtml}
       customer_name: quote.customer_name || '',
       recipient_email: toEmail,
       recipients: toEmail,
-      subject: `${tradeTitle} – ${quote.quote_number || quoteId}`,
+      subject: subjectLine,
       sent_by_email: user.email,
       status: 'success',
       details: JSON.stringify({ trade, versionLabel, htmlContent }),
