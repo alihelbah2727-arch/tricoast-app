@@ -6,6 +6,30 @@ import { filterRecipientsByNotificationRule } from '../../shared/notificationRul
 // scheduling + admins with one email per keystroke/file.
 const NOTIFY_COOLDOWN_MS = 15 * 60 * 1000; // 15 minutes
 
+const FROM_ADDRESS = 'Tri Coast Renovations <noreply@tricoast-os.com>';
+
+// Send via Resend directly — the platform Core.SendEmail integration is slow
+// and silently swallows failures. Every other working notify* function in this
+// app uses this Resend-direct path, so we match it for reliability.
+async function sendResendEmail(to: string, subject: string, html: string) {
+  const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
+  if (!RESEND_API_KEY) return { ok: false, error: 'RESEND_API_KEY not set' };
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: FROM_ADDRESS, to: [to], subject, html }),
+    });
+    if (!res.ok) {
+      const text = await res.text().catch(() => '');
+      return { ok: false, error: `Resend ${res.status}: ${text.slice(0, 200)}` };
+    }
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+}
+
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -48,16 +72,11 @@ export default async function(req) {
       signature = `notes::${noteText}`;
     }
 
-    // Always (re)flag the quote so scheduling dashboards surface the scope change.
-    await base44.asServiceRole.entities.Quote.update(quote_id, {
-      scope_change_for_scheduling: true,
-      scope_change_for_scheduling_at: nowIso,
-      scope_change_for_scheduling_by: user_email || quote.updated_by_id || '',
-      scope_change_for_scheduling_note: reasonText,
-    });
-
-    // --- Notification suppression ---------------------------------------------
-    // 1. Exact duplicate: same change as the last one we already notified about.
+    // --- Notification suppression (check BEFORE advancing the timestamp) -----
+    // The cooldown is anchored to the last *sent* notification's timestamp, so
+    // a trickle of uploads — each within 15 min of the previous — still gets a
+    // fresh email once 15 min have passed since the last real send (instead of
+    // the window resetting on every suppressed run and never sending again).
     const lastNotifiedSignature = quote.scope_change_for_scheduling_note || '';
     const lastNotifiedAt = quote.scope_change_for_scheduling_at
       ? new Date(quote.scope_change_for_scheduling_at).getTime()
@@ -67,11 +86,22 @@ export default async function(req) {
       : (quote.scope_change_for_scheduling_note || '').startsWith('📎')
         ? false // notes change after an attachment change is a real new change
         : lastNotifiedSignature === reasonText;
-
-    // 2. Cooldown: a scope-change notification was sent for this quote recently.
     const withinCooldown = lastNotifiedAt > 0 && (nowMs - lastNotifiedAt) < NOTIFY_COOLDOWN_MS;
+    const suppressed = sameAsLast || withinCooldown;
 
-    if (sameAsLast || withinCooldown) {
+    // Re-flag the quote so scheduling dashboards surface the scope change.
+    // When suppressed, keep the existing timestamp so the cooldown stays
+    // anchored to the last real send; only advance it when we actually notify.
+    await base44.asServiceRole.entities.Quote.update(quote_id, {
+      scope_change_for_scheduling: true,
+      scope_change_for_scheduling_at: suppressed
+        ? (quote.scope_change_for_scheduling_at || nowIso)
+        : nowIso,
+      scope_change_for_scheduling_by: user_email || quote.updated_by_id || '',
+      scope_change_for_scheduling_note: reasonText,
+    });
+
+    if (suppressed) {
       return Response.json({
         success: true,
         message: `Flag set; notification suppressed (${sameAsLast ? 'duplicate' : 'cooldown'}).`,
@@ -123,31 +153,44 @@ export default async function(req) {
       return Response.json({ success: true, message: 'Flag set; scope-change notification disabled by notification rules.', notified: 0 });
     }
 
-    await Promise.all([
-      ...eligibleRecipients.map(u =>
-        base44.asServiceRole.entities.Notification.create({
+    // Create in-app notifications + send emails (Resend-direct) + log each send.
+    const sendResults = await Promise.all(
+      eligibleRecipients.map(async (u) => {
+        await base44.asServiceRole.entities.Notification.create({
           user_email: u.email,
           quote_id,
           quote_number: qNum,
           type: 'scheduling',
           message,
           read: false,
-        })
-      ),
-      ...eligibleRecipients.map(u =>
-        base44.asServiceRole.integrations.Core.SendEmail({
-          from_name: 'Tri Coast OS',
-          to: u.email,
+        }).catch(() => null);
+
+        const result = await sendResendEmail(u.email, subject, emailBody);
+        await base44.asServiceRole.entities.EmailLog.create({
+          type: 'scope',
+          direction: 'outbound',
+          quote_id,
+          quote_number: qNum,
+          customer_name: customer,
+          recipient_email: u.email,
+          recipients: u.email,
           subject,
-          body: emailBody,
-        }).catch(() => null)
-      ),
-    ]);
+          sent_by_email: user_email || '',
+          status: result.ok ? 'success' : 'failed',
+          error_details: result.ok ? '' : result.error,
+          details: `Scope change notification (${source === 'attachment' ? 'Drawing/Photo added' : 'After Sold notes update'})`,
+        }).catch(() => null);
+        return result.ok;
+      })
+    );
+
+    const emailed = sendResults.filter(Boolean).length;
 
     return Response.json({
       success: true,
-      message: `Scheduling flagged for scope change on ${qNum} — ${eligibleRecipients.length} recipient(s).`,
+      message: `Scheduling flagged for scope change on ${qNum} — ${eligibleRecipients.length} recipient(s), ${emailed} email(s) sent.`,
       notified: eligibleRecipients.length,
+      emailed,
     });
   } catch (error) {
     console.error('flagSchedulingScopeChange error:', error);
