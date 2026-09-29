@@ -15,7 +15,7 @@ function fmtDate(d) {
   try { return format(parseISO(d), 'MMM d, yyyy'); } catch { return d; }
 }
 
-const QUOTE_TYPES = new Set(['quote', 'pendingQuotes', 'newQuotes', 'soldThisWeek', 'pendingApproval', 'flaggedQuotes', 'upcomingDates']);
+const QUOTE_TYPES = new Set(['quote', 'pendingQuotes', 'newQuotes', 'soldThisWeek', 'pendingApproval', 'flaggedQuotes', 'upcomingDates', 'scopeChanges']);
 
 export default function BriefingItemsSheet({ open, onClose, title, items = [], type, onItemOpen }) {
   const navigate = useNavigate();
@@ -127,6 +127,9 @@ export default function BriefingItemsSheet({ open, onClose, title, items = [], t
                       )}
                       {item.renovation_type && <span className="text-xs text-muted-foreground">{item.renovation_type}</span>}
                       {item.region && <span className="text-xs text-muted-foreground">{item.region}</span>}
+                      {type === 'scopeChanges' && item.scope_change_for_scheduling_at && (
+                        <span className="text-xs text-amber-700 font-medium">Flagged: {fmtDate(item.scope_change_for_scheduling_at)}</span>
+                      )}
                       {type === 'flaggedQuotes' && (
                         <span className="text-xs text-red-600 font-medium">⚠ Missing a drawing or photo attachment</span>
                       )}
@@ -139,6 +142,11 @@ export default function BriefingItemsSheet({ open, onClose, title, items = [], t
                     </>
                   )}
                 </div>
+                {type === 'scopeChanges' && item.scope_change_for_scheduling_note && (
+                  <p className="text-xs text-amber-700/90 italic mt-1 line-clamp-2">
+                    “{item.scope_change_for_scheduling_note}”
+                  </p>
+                )}
               </div>
               <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0 ml-2 group-hover:text-foreground transition-colors" />
             </div>

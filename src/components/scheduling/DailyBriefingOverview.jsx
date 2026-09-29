@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Card } from '@/components/ui/card';
-import { CalendarClock, CheckCircle2, AlertTriangle, Clock, Users, CalendarDays } from 'lucide-react';
+import { CalendarClock, CheckCircle2, AlertTriangle, Clock, Users, CalendarDays, RefreshCw } from 'lucide-react';
 import { format } from 'date-fns';
 import BriefingItemsSheet from '@/components/dashboard/BriefingItemsSheet';
 import {
@@ -150,7 +150,7 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
         </div>
 
         {/* Scheduling Focus — new filter dimensions */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           <div className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Starting Within 6 Weeks', 'startingNext6Weeks', 'quote')}>
             <div className="flex items-center gap-2 mb-1">
               <CalendarDays className="w-4 h-4 text-blue-600" />
@@ -182,6 +182,15 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
             </div>
             <p className={`text-xl font-bold ${stats.unassignedTrades > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>{stats.unassignedTrades}</p>
             <p className="text-[10px] text-muted-foreground mt-0.5">No contractor on any trade yet</p>
+          </div>
+
+          <div className="p-3 rounded-lg bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-300 shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Scope Changed', 'scopeChanges', 'scopeChanges')}>
+            <div className="flex items-center gap-2 mb-1">
+              <RefreshCw className="w-4 h-4 text-amber-600" />
+              <span className="text-xs font-semibold text-amber-800">Scope Changed</span>
+            </div>
+            <p className={`text-xl font-bold ${stats.scopeChanges > 0 ? 'text-amber-700' : 'text-emerald-600'}`}>{stats.scopeChanges}</p>
+            <p className="text-[10px] text-amber-700/80 mt-0.5">After Sold Notes or new Drawing/Photo</p>
           </div>
         </div>
       </Card>
