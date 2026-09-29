@@ -317,6 +317,28 @@ export default function QuotesDashboard() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['quotes'] }),
   });
 
+  const togglePinMutation = useMutation({
+    mutationFn: ({ quoteId, pinned }) => base44.entities.Quote.update(quoteId, {
+      pinned,
+      pinned_at: pinned ? new Date().toISOString() : null,
+    }),
+    onMutate: async ({ quoteId, pinned }) => {
+      await queryClient.cancelQueries({ queryKey: ['quotes'] });
+      const previousQuotes = queryClient.getQueriesData({ queryKey: ['quotes'] });
+      queryClient.setQueriesData({ queryKey: ['quotes'] }, (old) => {
+        if (!Array.isArray(old)) return old;
+        return old.map(q => (q.id === quoteId ? { ...q, pinned, pinned_at: pinned ? new Date().toISOString() : null } : q));
+      });
+      return { previousQuotes };
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.previousQuotes) {
+        context.previousQuotes.forEach(([key, val]) => queryClient.setQueryData(key, val));
+      }
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['quotes'] }),
+  });
+
   const updateStatusMutation = useMutation({
     mutationFn: async ({ quoteId, status, currentStatus }) => {
       // Prevent marking Sold without a signed contract
@@ -425,7 +447,18 @@ export default function QuotesDashboard() {
     };
     return matches
       .map(q => ({ q, k: sortKey(q) }))
-      .sort((a, b) => b.k - a.k)
+      .sort((a, b) => {
+        // Pinned quotes always rise to the top, ordered by most-recently-pinned first
+        const aP = a.q.pinned ? 1 : 0;
+        const bP = b.q.pinned ? 1 : 0;
+        if (aP !== bP) return bP - aP;
+        if (aP && bP) {
+          const aT = a.q.pinned_at ? new Date(a.q.pinned_at).getTime() : 0;
+          const bT = b.q.pinned_at ? new Date(b.q.pinned_at).getTime() : 0;
+          if (bT !== aT) return bT - aT;
+        }
+        return b.k - a.k;
+      })
       .map(x => x.q);
   }, [quotes, search, contractTypeFilter, privateLeadFilter, dateFrom, dateTo]);
 
@@ -667,14 +700,14 @@ export default function QuotesDashboard() {
                         </tr>
                         {/* Child quote rows */}
                         {isExpanded && customerQuotes.map(q => (
-                          <QuoteRow key={q.id} q={q} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} toggleActiveMutation={toggleActiveMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} setInactiveWarningQuote={setInactiveWarningQuote} reportMap={reportMap} indented selectable={isAdmin} selected={selectedQuoteIds.has(q.id)} onToggleSelect={toggleQuoteSelect} mergedTypes={mergedTypesMap[q.id]} />
+                          <QuoteRow key={q.id} q={q} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} toggleActiveMutation={toggleActiveMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} togglePinMutation={togglePinMutation} setInactiveWarningQuote={setInactiveWarningQuote} reportMap={reportMap} indented selectable={isAdmin} selected={selectedQuoteIds.has(q.id)} onToggleSelect={toggleQuoteSelect} mergedTypes={mergedTypesMap[q.id]} />
                         ))}
                       </React.Fragment>
                     );
                   })
                 ) : (
                   (showAllQuotes ? filtered : filtered.slice(0, 15)).map(q => (
-                    <QuoteRow key={q.id} q={q} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} toggleActiveMutation={toggleActiveMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} setInactiveWarningQuote={setInactiveWarningQuote} reportMap={reportMap} selectable={isAdmin} selected={selectedQuoteIds.has(q.id)} onToggleSelect={toggleQuoteSelect} mergedTypes={mergedTypesMap[q.id]} />
+                    <QuoteRow key={q.id} q={q} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} toggleActiveMutation={toggleActiveMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} togglePinMutation={togglePinMutation} setInactiveWarningQuote={setInactiveWarningQuote} reportMap={reportMap} selectable={isAdmin} selected={selectedQuoteIds.has(q.id)} onToggleSelect={toggleQuoteSelect} mergedTypes={mergedTypesMap[q.id]} />
                   ))
                 )}
               </tbody>

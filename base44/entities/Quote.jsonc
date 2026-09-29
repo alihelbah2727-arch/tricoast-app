@@ -345,6 +345,16 @@
       "type": "boolean",
       "default": true
     },
+    "pinned": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, the quote is pinned to the top of the Quotes list for quick access. Set by any user with read access; visible across the workspace."
+    },
+    "pinned_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when the quote was most recently pinned; used to order pinned quotes"
+    },
     "is_private": {
       "type": "boolean",
       "default": false,

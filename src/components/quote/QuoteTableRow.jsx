@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileText, Copy, Package, MoreHorizontal, Trash2, Eye, EyeOff } from 'lucide-react';
+import { FileText, Copy, Package, MoreHorizontal, Trash2, Eye, EyeOff, Pin, PinOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -31,7 +31,7 @@ export default function QuoteRow({
   q,
   isPurchaser, isDataAdmin, isAdmin, isSalesManager, isEstimator, isFinance, isSalesRep,
   navigate,
-  duplicateMutation, addOnMutation, toggleActiveMutation, deleteMutation, updateStatusMutation,
+  duplicateMutation, addOnMutation, toggleActiveMutation, deleteMutation, updateStatusMutation, togglePinMutation,
   setInactiveWarningQuote,
   reportMap,
   indented = false,
@@ -83,6 +83,9 @@ export default function QuoteRow({
               {['Sold', 'Sold Paid in Full'].includes(q.status) && (
                 <DropdownMenuItem onClick={() => addOnMutation.mutate(q)}><FileText className="w-4 h-4 mr-2" /> Add-on Contract</DropdownMenuItem>
               )}
+              <DropdownMenuItem onClick={() => togglePinMutation?.mutate({ quoteId: q.id, pinned: !q.pinned })}>
+                {q.pinned ? <><PinOff className="w-4 h-4 mr-2" /> Unpin</> : <><Pin className="w-4 h-4 mr-2" /> Pin to Top</>}
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => navigate(`/material-order/${q.id}`)}><Package className="w-4 h-4 mr-2" /> Material Order</DropdownMenuItem>
               {(isSalesRep || !['Sent', 'Sold', 'Sold Paid in Full'].includes(q.status) || q.is_active === false) && (
                 <DropdownMenuItem onClick={() => {
@@ -112,7 +115,10 @@ export default function QuoteRow({
         </td>
       )}
       <td className="px-2 py-3">
-        <div className="text-xs font-mono font-medium text-primary truncate">{q.quote_number}</div>
+        <div className="flex items-center gap-1">
+          {q.pinned && <Pin className="w-3 h-3 text-amber-500 fill-amber-400 shrink-0" />}
+          <div className="text-xs font-mono font-medium text-primary truncate">{q.quote_number}</div>
+        </div>
         {q.quote_label && <div className="text-xs font-medium text-primary bg-primary/10 px-1 py-0.5 rounded-full inline-block mt-0.5 truncate max-w-full">{q.quote_label}</div>}
         {q.lead_id && !/^[a-f0-9]{24}$/.test(q.lead_id) && <div className="text-xs text-muted-foreground font-mono">Lead: {q.lead_id}</div>}
       </td>
