@@ -63,6 +63,22 @@ export default function BulkAddServiceItemsDialog({
     });
   }, [catalog, serviceType, search, region, effectiveReno]);
 
+  // Group filtered items by service_type, ordered by construction sequence
+  const grouped = useMemo(() => {
+    const groups = new Map();
+    filtered.forEach(c => {
+      const st = c.service_type || 'Other';
+      if (!groups.has(st)) groups.set(st, []);
+      groups.get(st).push(c);
+    });
+    const order = [...CONSTRUCTION_ORDER, 'Other'];
+    return [...groups.entries()].sort((a, b) => {
+      const ai = order.indexOf(a[0]);
+      const bi = order.indexOf(b[0]);
+      return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
+    });
+  }, [filtered]);
+
   const allChecked = filtered.length > 0 && filtered.every(c => selected.has(c.id));
 
   const toggleAll = () => {
@@ -216,47 +232,69 @@ export default function BulkAddServiceItemsDialog({
           <span>{selectedCount} selected</span>
         </div>
 
-        <div ref={listRef} className="overflow-y-auto flex-1 space-y-1 mt-1 pr-1">
+        <div ref={listRef} className="overflow-y-auto flex-1 space-y-3 mt-1 pr-1">
           {filtered.length === 0 ? (
             <div className="text-center py-8 text-sm text-muted-foreground">No items found</div>
           ) : (
-            filtered.map(c => {
-              const checked = selected.has(c.id);
-              const alreadyAdded = existingItems.some(s =>
-                (c.service_number && String(s.service_number) === String(c.service_number)) ||
-                s.line_item_name === c.line_item
-              );
-              const dep = c.service_number ? dependencies.find(d => String(d.service_number) === String(c.service_number)) : null;
-              const permitName = dep ? (catalog.find(cc => String(cc.service_number) === String(dep.depends_on_service_number))?.line_item) : null;
+            grouped.map(([serviceType, items]) => {
+              const groupChecked = items.length > 0 && items.every(c => selected.has(c.id));
+              const toggleGroup = () => setSelected(prev => {
+                const next = new Set(prev);
+                if (groupChecked) items.forEach(c => next.delete(c.id));
+                else items.forEach(c => next.add(c.id));
+                return next;
+              });
               return (
-                <label
-                  key={c.id}
-                  className={`flex items-center gap-2.5 px-3 py-2 rounded-lg border text-sm transition-colors cursor-pointer ${
-                    alreadyAdded ? 'bg-muted/40 border-border opacity-60' :
-                    checked ? 'bg-primary/5 border-primary/40' : 'bg-white border-border hover:bg-muted/30'
-                  }`}
-                >
-                  <Checkbox
-                    checked={checked}
-                    onCheckedChange={() => { if (!alreadyAdded) toggleOne(c.id); }}
-                    disabled={alreadyAdded}
-                  />
-                  <div className="flex-1 min-w-0">
-                    <div className="font-medium truncate flex items-center gap-1.5">
-                      {c.line_item}
-                      {dep && !alreadyAdded && (
-                        <span className="inline-flex items-center gap-0.5 text-xs text-amber-700">
-                          <AlertTriangle className="w-3 h-3" /> needs "{permitName}"
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-xs text-muted-foreground truncate">{c.service_type}</div>
+                <div key={serviceType}>
+                  <div className="sticky top-0 z-10 flex items-center justify-between bg-muted/70 backdrop-blur px-2 py-1.5 rounded-t-md border-b text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                    <label className="flex items-center gap-1.5 cursor-pointer">
+                      <Checkbox checked={groupChecked} onCheckedChange={toggleGroup} />
+                      {serviceType}
+                    </label>
+                    <span className="text-[10px] font-medium normal-case tracking-normal">{items.length} item{items.length !== 1 ? 's' : ''}</span>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0 ml-2">
-                    {c.unit_price > 0 && <span className="text-xs font-semibold text-foreground">${c.unit_price.toFixed(2)}</span>}
-                    {alreadyAdded && <span className="text-xs text-muted-foreground">Added</span>}
+                  <div className="space-y-1 pt-1">
+                    {items.map(c => {
+                      const checked = selected.has(c.id);
+                      const alreadyAdded = existingItems.some(s =>
+                        (c.service_number && String(s.service_number) === String(c.service_number)) ||
+                        s.line_item_name === c.line_item
+                      );
+                      const dep = c.service_number ? dependencies.find(d => String(d.service_number) === String(c.service_number)) : null;
+                      const permitName = dep ? (catalog.find(cc => String(cc.service_number) === String(dep.depends_on_service_number))?.line_item) : null;
+                      return (
+                        <label
+                          key={c.id}
+                          className={`flex items-center gap-2.5 px-3 py-2 rounded-lg border text-sm transition-colors cursor-pointer ${
+                            alreadyAdded ? 'bg-muted/40 border-border opacity-60' :
+                            checked ? 'bg-primary/5 border-primary/40' : 'bg-white border-border hover:bg-muted/30'
+                          }`}
+                        >
+                          <Checkbox
+                            checked={checked}
+                            onCheckedChange={() => { if (!alreadyAdded) toggleOne(c.id); }}
+                            disabled={alreadyAdded}
+                          />
+                          <div className="flex-1 min-w-0">
+                            <div className="font-medium truncate flex items-center gap-1.5">
+                              {c.line_item}
+                              {dep && !alreadyAdded && (
+                                <span className="inline-flex items-center gap-0.5 text-xs text-amber-700">
+                                  <AlertTriangle className="w-3 h-3" /> needs "{permitName}"
+                                </span>
+                              )}
+                            </div>
+                            {c.description && <div className="text-xs text-muted-foreground truncate">{c.description}</div>}
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0 ml-2">
+                            {c.unit_price > 0 && <span className="text-xs font-semibold text-foreground">${c.unit_price.toFixed(2)}</span>}
+                            {alreadyAdded && <span className="text-xs text-muted-foreground">Added</span>}
+                          </div>
+                        </label>
+                      );
+                    })}
                   </div>
-                </label>
+                </div>
               );
             })
           )}
