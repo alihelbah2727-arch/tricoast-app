@@ -12,7 +12,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
-import { formatCurrency } from '@/lib/quoteUtils';
 import { useAuth } from '@/lib/AuthContext';
 import FinanceSmartSummary from '@/components/finance/FinanceSmartSummary';
 import FinancePulseMetrics from '@/components/finance/FinancePulseMetrics';
@@ -25,87 +24,7 @@ import SubcontractorInvoicesPanel from '@/components/finance/SubcontractorInvoic
 import CommissionDeductionsPanel from '@/components/finance/CommissionDeductionsPanel';
 import HighMaterialCostPanel from '@/components/finance/HighMaterialCostPanel';
 import { computeArchivedSet } from '@/lib/jobArchived';
-
-function ArchivedTab() {
-  const navigate = useNavigate();
-  const { data: quotes = [] } = useQuery({
-    queryKey: ['finance-archived-quotes'],
-    queryFn: async () => {
-      const [sold, soldPif] = await Promise.all([
-        base44.entities.Quote.filter({ status: 'Sold', is_active: true }, '-updated_date', 1000),
-        base44.entities.Quote.filter({ status: 'Sold Paid in Full', is_active: true }, '-updated_date', 1000),
-      ]);
-      return [...sold, ...soldPif];
-    },
-    staleTime: 60000,
-  });
-  const { data: reports = [] } = useQuery({
-    queryKey: ['finance-archived-reports'],
-    queryFn: () => base44.entities.QuoteReport.list('-created_date', 2000),
-    staleTime: 60000,
-  });
-  const reportMap = useMemo(() => { const m = {}; reports.forEach(r => { if (r.quote_id) m[r.quote_id] = r; }); return m; }, [reports]);
-  const archivedSet = useMemo(() => computeArchivedSet(quotes, reports), [quotes, reports]);
-  const archivedQuotes = useMemo(() => quotes.filter(q => archivedSet.has(q.id)), [quotes, archivedSet]);
-
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-semibold">Archived Jobs</h2>
-          <p className="text-sm text-muted-foreground">P3 verified / Sold Paid in Full — payment & commission reference (read only)</p>
-        </div>
-      </div>
-      {archivedQuotes.length === 0 ? (
-        <Card className="p-10 text-center">
-          <CheckCircle2 className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
-          <p className="text-sm font-medium text-foreground">No archived jobs</p>
-          <p className="text-xs text-muted-foreground mt-1">Jobs move here once Payment 3 is verified or they're marked Sold Paid in Full.</p>
-        </Card>
-      ) : (
-        <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-muted/40">
-                <tr>
-                  <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">Customer</th>
-                  <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">Quote #</th>
-                  <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">Type</th>
-                  <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground">Total</th>
-                  <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">Completed</th>
-                  <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground">Commission</th>
-                  <th className="px-4 py-3" />
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {archivedQuotes.map(q => {
-                  const r = reportMap[q.id] || {};
-                  const commission = (r.commission_paid_1 || 0) + (r.commission_paid_2 || 0) + (r.commission_paid_3 || 0);
-                  const completed = r.payment_3_date || q.sold_date || q.updated_date;
-                  return (
-                    <tr key={q.id} className="hover:bg-muted/20 transition-colors">
-                      <td className="px-4 py-2.5 font-medium">{q.customer_name}</td>
-                      <td className="px-4 py-2.5 text-muted-foreground font-mono text-xs">{q.quote_number || '—'}</td>
-                      <td className="px-4 py-2.5 text-muted-foreground">{q.renovation_type || '—'}</td>
-                      <td className="px-4 py-2.5 text-right font-semibold">{formatCurrency(q.total || 0)}</td>
-                      <td className="px-4 py-2.5 text-xs text-muted-foreground">{completed ? new Date(completed.includes('T') ? completed : completed + 'T12:00:00').toLocaleDateString() : '—'}</td>
-                      <td className="px-4 py-2.5 text-right text-emerald-600 font-medium">{formatCurrency(commission)}</td>
-                      <td className="px-4 py-2.5 text-right">
-                        <Button variant="ghost" size="sm" onClick={() => navigate(`/quote/${q.id}`)} className="h-7 text-xs gap-1">
-                          Open <ExternalLink className="w-3 h-3" />
-                        </Button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-      )}
-    </div>
-  );
-}
+import { formatCurrency } from '@/lib/quoteUtils';
 
 const FINANCE_HUB_TABS = [
   { id: 'overview', label: 'Overview', icon: BarChart2 },
@@ -544,21 +463,23 @@ function ContractsTab({ unsignedCount }) {
     },
     staleTime: 60000,
   });
-
   const { data: contractReports = [] } = useQuery({
     queryKey: ['finance-contracts-reports'],
-    queryFn: () => base44.entities.QuoteReport.list('-created_date', 1000),
+    queryFn: () => base44.entities.QuoteReport.list('-created_date', 2000),
     staleTime: 60000,
   });
-  const archivedContractsSet = useMemo(() => computeArchivedSet(soldQuotes, contractReports), [soldQuotes, contractReports]);
+  const contractArchivedSet = useMemo(() => computeArchivedSet(soldQuotes, contractReports), [soldQuotes, contractReports]);
+  // Archived (P3-verified / Sold Paid in Full) jobs are excluded from the active
+  // contracts list — they live in the dedicated Archived tab.
+  const activeSoldQuotes = useMemo(() => soldQuotes.filter(q => !contractArchivedSet.has(q.id)), [soldQuotes, contractArchivedSet]);
 
-  const filteredContracts = soldQuotes.filter(q => {
+  const filteredContracts = activeSoldQuotes.filter(q => {
     if (contractTypeFilter === 'Add-On') return !!q.parent_quote_id;
     if (contractTypeFilter === 'Regular') return !q.parent_quote_id;
     return true;
-  }).filter(q => !archivedContractsSet.has(q.id));
+  });
 
-  const addOnCount = soldQuotes.filter(q => !!q.parent_quote_id).length;
+  const addOnCount = activeSoldQuotes.filter(q => !!q.parent_quote_id).length;
 
   return (
     <div className="space-y-4">
@@ -587,7 +508,7 @@ function ContractsTab({ unsignedCount }) {
                 onClick={() => setContractTypeFilter(t)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${contractTypeFilter === t ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}
               >
-                {t === 'All' ? `All (${soldQuotes.length})` : t === 'Add-On' ? `Add-On (${addOnCount})` : `Regular (${soldQuotes.length - addOnCount})`}
+                {t === 'All' ? `All (${activeSoldQuotes.length})` : t === 'Add-On' ? `Add-On (${addOnCount})` : `Regular (${activeSoldQuotes.length - addOnCount})`}
               </button>
             ))}
           </div>
@@ -707,6 +628,90 @@ function ComplianceTab({ nonCompliantCount }) {
   );
 }
 
+function ArchivedTab() {
+  const navigate = useNavigate();
+  const { data: quotes = [] } = useQuery({
+    queryKey: ['finance-archived-quotes'],
+    queryFn: async () => {
+      const [sold, soldPif] = await Promise.all([
+        base44.entities.Quote.filter({ status: 'Sold' }, '-updated_date', 1000),
+        base44.entities.Quote.filter({ status: 'Sold Paid in Full' }, '-updated_date', 500),
+      ]);
+      return [...sold, ...soldPif];
+    },
+    staleTime: 60000,
+  });
+  const { data: reports = [] } = useQuery({
+    queryKey: ['finance-archived-reports'],
+    queryFn: () => base44.entities.QuoteReport.list('-created_date', 2000),
+    staleTime: 60000,
+  });
+  const archivedSet = useMemo(() => computeArchivedSet(quotes, reports), [quotes, reports]);
+  const reportMap = useMemo(() => { const m = {}; reports.forEach(r => { if (r.quote_id) m[r.quote_id] = r; }); return m; }, [reports]);
+  const archived = useMemo(() => quotes.filter(q => archivedSet.has(q.id)), [quotes, archivedSet]);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-lg font-semibold">Archived Jobs</h2>
+          <p className="text-sm text-muted-foreground">P3 verified / Sold Paid in Full — read only</p>
+        </div>
+      </div>
+      {archived.length === 0 ? (
+        <Card className="p-10 text-center">
+          <CheckCircle2 className="w-8 h-8 text-muted-foreground/30 mx-auto mb-3" />
+          <p className="text-sm font-medium">No archived jobs</p>
+        </Card>
+      ) : (
+        <Card className="overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/40">
+                <tr>
+                  <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">Customer</th>
+                  <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">Quote #</th>
+                  <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">Type</th>
+                  <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground">Total</th>
+                  <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">Payments</th>
+                  <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground">Commission</th>
+                  <th className="px-4 py-3" />
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {archived.map(q => {
+                  const r = reportMap[q.id];
+                  const paid = (r?.commission_paid_1 || 0) + (r?.commission_paid_2 || 0) + (r?.commission_paid_3 || 0);
+                  const pFlags = [r?.payment_1_verified, r?.payment_2_verified, r?.payment_3_verified];
+                  return (
+                    <tr key={q.id} className="hover:bg-muted/20 transition-colors">
+                      <td className="px-4 py-2.5 font-medium truncate max-w-[180px]">{q.customer_name}</td>
+                      <td className="px-4 py-2.5 text-muted-foreground">{q.quote_number || '—'}</td>
+                      <td className="px-4 py-2.5 text-muted-foreground">{q.renovation_type || '—'}</td>
+                      <td className="px-4 py-2.5 text-right font-semibold">{formatCurrency(q.total || 0)}</td>
+                      <td className="px-4 py-2.5">
+                        <div className="flex gap-1">
+                          {pFlags.map((v, i) => (
+                            <span key={i} className={`w-2 h-2 rounded-full ${v ? 'bg-emerald-500' : 'bg-muted'}`} title={`P${i + 1} ${v ? 'verified' : '—'}`} />
+                          ))}
+                        </div>
+                      </td>
+                      <td className="px-4 py-2.5 text-right text-emerald-600">{paid > 0 ? `$${paid.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—'}</td>
+                      <td className="px-4 py-2.5 text-right">
+                        <Button variant="ghost" size="sm" onClick={() => navigate(`/quote/${q.id}`)} className="h-7 text-xs gap-1">Open</Button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+}
+
 function ReportsTab() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -767,7 +772,7 @@ function ReportsTab() {
   );
 }
 
-const CONTRACT_ADMIN_ALLOWED_TABS = ['overview', 'payments', 'contracts', 'compliance', 'credits', 'quotes', 'archived'];
+const CONTRACT_ADMIN_ALLOWED_TABS = ['overview', 'payments', 'contracts', 'compliance', 'credits', 'quotes'];
 
 export default function FinanceHub() {
   const [activeTab, setActiveTab] = useState('overview');

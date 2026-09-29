@@ -40,7 +40,7 @@ import CascadingFilterBar from '@/components/scheduling/CascadingFilterBar';
 import ConflictsSummaryPanel from '@/components/scheduling/ConflictsSummaryPanel';
 import { sortQuotesByMode } from '@/lib/quoteSortOptions';
 import { computeP1VerifiedMap } from '@/lib/p1Verified';
-import { computeArchivedSet, partitionByArchived } from '@/lib/jobArchived';
+import { computeArchivedSet } from '@/lib/jobArchived';
 import {
   STAGE_VALUES, START_WEEK_OPTIONS, SCHED_STATUS_VALUES,
   getProjectStage, matchesStartWeek, getTerritory, getAssignedContractors,
@@ -1055,7 +1055,7 @@ export default function SchedulingDashboard() {
       {/* ── Materials Pulse Tab ── */}
       {hubTab === 'materials' && (
         <MaterialsHubTab
-          quotes={quotes}
+          quotes={quotes.filter(q => !archivedSet.has(q.id))}
           quoteReports={quoteReports}
           materialLineItems={materialLineItems}
           materialOrders={materialOrders}
