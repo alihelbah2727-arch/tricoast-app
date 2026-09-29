@@ -58,7 +58,20 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
   // contractors prop) — every active subcontractor is eligible to receive a
   // scope, regardless of the trade being sent.
   const tradeContractors = (contractors || []).filter(c => c.is_active !== false);
-  const selectedContractor = tradeContractors.find(c => c.id === selectedContractorId);
+  const passedSelectedContractor = tradeContractors.find(c => c.id === selectedContractorId);
+
+  // The passed-in contractor list can be a slim projection (e.g. the
+  // scheduling slide panel's batched data) that omits the `contacts` array,
+  // which would make the fan-out preview and the actual send resolve only the
+  // legacy primary email. Fetch the full record for the selected contractor
+  // so every contact on the profile is enumerated and reached.
+  const { data: fetchedContractor } = useQuery({
+    queryKey: ['subcontractor-full', selectedContractorId],
+    queryFn: () => base44.entities.Subcontractor.get(selectedContractorId),
+    enabled: !!selectedContractorId && open,
+    staleTime: 60_000,
+  });
+  const selectedContractor = fetchedContractor || passedSelectedContractor;
 
   const handleSend = async () => {
     // Collect recipients. For a subcontractor, fan the scope out to every
