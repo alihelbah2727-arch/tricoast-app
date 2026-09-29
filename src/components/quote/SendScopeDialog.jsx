@@ -14,7 +14,7 @@ import { toast } from 'sonner';
 import SignatureManagerDialog from '@/components/settings/SignatureManagerDialog';
 import EmailToInput from '@/components/ui/EmailToInput';
 import { useRecentToEmails } from '@/lib/useRecentToEmails';
-import { getSubcontractorEmail, getSubcontractorAllEmails } from '@/lib/subcontractorContact';
+import { getSubcontractorEmail, getSubcontractorAllEmails, getSubcontractorAllContacts } from '@/lib/subcontractorContact';
 
 const OTHER_TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
@@ -219,6 +219,34 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
                   options={tradeContractors.map(c => ({ value: c.id, label: `${c.name}${getSubcontractorEmail(c) ? ` (${getSubcontractorEmail(c)})` : ''}` }))}
                 />
               )}
+              {selectedContractor && (() => {
+                const contacts = getSubcontractorAllContacts(selectedContractor);
+                if (contacts.length === 0) {
+                  return (
+                    <p className="text-[11px] text-amber-600 mt-1.5">
+                      No contact emails on this subcontractor's profile.
+                    </p>
+                  );
+                }
+                return (
+                  <div className="mt-2 rounded-md border border-border/60 bg-muted/20 p-2 space-y-1">
+                    <p className="text-[11px] font-semibold text-muted-foreground">
+                      Will send to {contacts.length} {contacts.length === 1 ? 'contact' : 'contacts'}:
+                    </p>
+                    <ul className="space-y-1 max-h-28 overflow-y-auto">
+                      {contacts.map((ct, i) => (
+                        <li key={i} className="flex items-start gap-2 text-xs">
+                          <Check className="w-3.5 h-3.5 text-emerald-500 mt-0.5 shrink-0" />
+                          <span className="text-foreground">
+                            {ct.name && <span className="font-medium">{ct.name} </span>}
+                            <span className="text-muted-foreground">{'<'}{ct.email}{'>'}</span>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })()}
             </div>
           )}
 

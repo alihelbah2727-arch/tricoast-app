@@ -43,3 +43,36 @@ export function getSubcontractorAllEmails(c) {
   if (c.installer_email && c.installer_email.includes('@')) emails.add(c.installer_email.trim());
   return Array.from(emails);
 }
+
+/**
+ * Collect every named contact on a Subcontractor record, returning
+ * `{ name, email }` pairs (name falls back to the contact role/label or the
+ * subcontractor company name when the contact has no name). De-duplicated by
+ * email. Used by UI that wants to show the user exactly who will receive a
+ * fan-out send (names + emails), not just the addresses.
+ *
+ * @param {object} c - Subcontractor record
+ * @returns {{name: string, email: string}[]} de-duplicated list
+ */
+export function getSubcontractorAllContacts(c) {
+  if (!c) return [];
+  const seen = new Set();
+  const out = [];
+  const push = (name, email) => {
+    const e = (email || '').trim();
+    if (!e || !e.includes('@') || seen.has(e)) return;
+    seen.add(e);
+    out.push({ name: (name || '').trim(), email: e });
+  };
+  const contacts = Array.isArray(c.contacts) ? c.contacts : [];
+  for (const ct of contacts) {
+    push(ct?.name, ct?.email);
+  }
+  // Legacy primary contact / installer — keep them in the fan-out so the
+  // user sees everyone, but only when no contacts entry already carries
+  // the same email.
+  if (c.email) push(c.contact_person || c.installer_name, c.email);
+  if (c.installer_email) push(c.installer_name, c.installer_email);
+  // Give a name to any unnamed entry so the list isn't blank
+  return out.map((r, i) => r.name ? r : { ...r, name: `Contact ${i + 1}` });
+}
