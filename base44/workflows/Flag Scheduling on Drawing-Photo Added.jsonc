@@ -1,0 +1,43 @@
+{
+  "name": "Flag Scheduling on Drawing/Photo Added",
+  "description": "When a Drawing or Photo attachment is added to a Quote, flag scheduling that the job scope changed for that job",
+  "trigger": {
+    "condition": "${ ((.trigger.data.attachment_type == \"Drawing\" or .trigger.data.attachment_type == \"Photo\") and (.trigger.data.quote_id != null and .trigger.data.quote_id != \"\")) }",
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "create"
+      ],
+      "entity_name": "QuoteAttachment"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "flag_scheduling_scope_change_attachment",
+      "version": "1",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "flag_scope_change": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "flagSchedulingScopeChange",
+            "args": {
+              "quote_id": "${ .trigger.data.quote_id }",
+              "source": "attachment",
+              "attachment_type": "${ .trigger.data.attachment_type }",
+              "attachment_name": "${ .trigger.data.file_name }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Flag scheduling scope change (attachment)",
+            "description": "Set flag & notify scheduling users that a drawing/photo was added"
+          }
+        }
+      }
+    ]
+  }
+}

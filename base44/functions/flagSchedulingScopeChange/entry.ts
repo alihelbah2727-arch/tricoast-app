@@ -1,11 +1,23 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
 
+// Suppress repeat notifications within this window so chunked note-typing
+// (autosave fires every few seconds) and bulk photo uploads don't spam
+// scheduling + admins with one email per keystroke/file.
+const NOTIFY_COOLDOWN_MS = 15 * 60 * 1000; // 15 minutes
+
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
     const body = await req.json().catch(() => ({}));
-    const { quote_id, notes, user_email } = body;
+    const {
+      quote_id,
+      notes,
+      user_email,
+      source = 'notes',            // 'notes' | 'attachment'
+      attachment_type,             // 'Drawing' | 'Photo' (when source === 'attachment')
+      attachment_name,             // file name (when source === 'attachment')
+    } = body;
     if (!quote_id) return Response.json({ error: 'Missing quote_id' }, { status: 400 });
 
     let quote;
@@ -17,17 +29,58 @@ export default async function(req) {
     if (!quote) return Response.json({ error: 'Quote not found' }, { status: 404 });
 
     const nowIso = new Date().toISOString();
-    const noteText = (notes ?? '').toString();
+    const nowMs = Date.now();
 
-    // 1. Flag the quote so scheduling dashboards surface the scope change
+    // Build a human-readable "what changed" reason + a stable signature used
+    // for exact-duplicate suppression.
+    let reasonText;
+    let signature;
+    if (source === 'attachment') {
+      const aType = attachment_type || 'Attachment';
+      const aName = attachment_name || '(unnamed)';
+      reasonText = `📎 New ${aType} added: ${aName}`;
+      signature = `attachment::${aType}::${aName}`;
+    } else {
+      const noteText = (notes ?? '').toString();
+      reasonText = noteText
+        ? (noteText.length > 400 ? noteText.slice(0, 400) + '…' : noteText)
+        : '(no note content)';
+      signature = `notes::${noteText}`;
+    }
+
+    // Always (re)flag the quote so scheduling dashboards surface the scope change.
     await base44.asServiceRole.entities.Quote.update(quote_id, {
       scope_change_for_scheduling: true,
       scope_change_for_scheduling_at: nowIso,
       scope_change_for_scheduling_by: user_email || quote.updated_by_id || '',
-      scope_change_for_scheduling_note: noteText,
+      scope_change_for_scheduling_note: reasonText,
     });
 
-    // 2. Notify scheduling + admin users (in-app notification + email)
+    // --- Notification suppression ---------------------------------------------
+    // 1. Exact duplicate: same change as the last one we already notified about.
+    const lastNotifiedSignature = quote.scope_change_for_scheduling_note || '';
+    const lastNotifiedAt = quote.scope_change_for_scheduling_at
+      ? new Date(quote.scope_change_for_scheduling_at).getTime()
+      : 0;
+    const sameAsLast = source === 'attachment'
+      ? lastNotifiedSignature === reasonText
+      : (quote.scope_change_for_scheduling_note || '').startsWith('📎')
+        ? false // notes change after an attachment change is a real new change
+        : lastNotifiedSignature === reasonText;
+
+    // 2. Cooldown: a scope-change notification was sent for this quote recently.
+    const withinCooldown = lastNotifiedAt > 0 && (nowMs - lastNotifiedAt) < NOTIFY_COOLDOWN_MS;
+
+    if (sameAsLast || withinCooldown) {
+      return Response.json({
+        success: true,
+        message: `Flag set; notification suppressed (${sameAsLast ? 'duplicate' : 'cooldown'}).`,
+        notified: 0,
+        suppressed: true,
+      });
+    }
+
+    // --- Notify scheduling + admin users (in-app + email) ---------------------
     const [schedulers, admins] = await Promise.all([
       base44.asServiceRole.entities.User.filter({ role: 'scheduling' }),
       base44.asServiceRole.entities.User.filter({ role: 'admin' }),
@@ -38,10 +91,9 @@ export default async function(req) {
 
     const customer = quote.customer_name || '—';
     const qNum = quote.quote_number || quote_id;
-    const preview = noteText
-      ? (noteText.length > 400 ? noteText.slice(0, 400) + '…' : noteText)
-      : '(no note content)';
-    const message = `📋 Scope changed for ${customer} (Job ${qNum}). "After Sold" notes were updated:\n${preview}`;
+    const message = source === 'attachment'
+      ? `📋 Scope changed for ${customer} (Job ${qNum}). ${reasonText}`
+      : `📋 Scope changed for ${customer} (Job ${qNum}). "After Sold" notes were updated:\n${reasonText}`;
     const subject = `📋 Scope Changed — ${customer} (Job ${qNum})`;
     const emailBody = `
     <div style="font-family:Arial,sans-serif;max-width:650px;margin:0 auto;color:#1a1a1a;">
@@ -51,14 +103,14 @@ export default async function(req) {
       </div>
       <div style="background:#fff1f2;padding:14px 28px;border-bottom:2px solid #be123c;">
         <p style="margin:0;font-size:14px;color:#9f1239;">
-          <strong>Action Required:</strong> The "After Sold" notes for this job were updated. Please review the scope change before scheduling continues.
+          <strong>Action Required:</strong> ${source === 'attachment' ? 'A drawing or photo was added to this job. Please review the updated scope before scheduling continues.' : 'The "After Sold" notes for this job were updated. Please review the scope change before scheduling continues.'}
         </p>
       </div>
       <div style="background:white;padding:20px 28px;">
         <table style="width:100%;border-collapse:collapse;border:1px solid #e5e7eb;border-radius:6px;overflow:hidden;font-size:13px;">
           <tr><td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;background:#f1f5f9;color:#555;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;width:40%;">Job #</td><td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;font-weight:600;">${qNum}</td></tr>
           <tr><td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;background:#f1f5f9;color:#555;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;">Customer</td><td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;">${customer}</td></tr>
-          <tr><td style="padding:8px 12px;background:#f1f5f9;color:#555;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;vertical-align:top;">After Sold Notes</td><td style="padding:8px 12px;white-space:pre-wrap;">${preview}</td></tr>
+          <tr><td style="padding:8px 12px;background:#f1f5f9;color:#555;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;vertical-align:top;">${source === 'attachment' ? 'Attachment' : 'After Sold Notes'}</td><td style="padding:8px 12px;white-space:pre-wrap;">${reasonText}</td></tr>
         </table>
       </div>
       <div style="background:#f8f9fa;padding:14px 28px;border-radius:0 0 8px 8px;border-top:1px solid #e5e7eb;font-size:11px;color:#999;text-align:center;">
