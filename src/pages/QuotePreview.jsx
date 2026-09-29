@@ -64,12 +64,14 @@ export default function QuotePreview() {
 
   const { data: services = [] } = useQuery({
     queryKey: ['serviceLines', id],
-    queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: id }),
+    queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: id })
+      .then((rows) => rows.filter((s) => s.service_type !== 'AFS Service Archive')),
   });
 
   const { data: materials = [] } = useQuery({
     queryKey: ['materialLines', id],
-    queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: id }),
+    queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: id })
+      .then((rows) => rows.filter((m) => m.source !== 'AFS Archive')),
   });
 
   const { data: attachments = [] } = useQuery({

@@ -47,8 +47,11 @@ Deno.serve(async (req) => {
 
     const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
 
-    const validServices = services.filter(s => s.line_item_name);
-    const validMaterials = materials.filter(m => m.material);
+    // Exclude AFS Service Archive snapshots (parent-service mirrors stored on
+    // AFS add-on quotes for configurator round-tripping) — they are record-keeping
+    // only and must never appear on the rendered contract.
+    const validServices = services.filter(s => s.line_item_name && s.service_type !== 'AFS Service Archive');
+    const validMaterials = materials.filter(m => m.material && m.source !== 'AFS Archive');
 
     const serviceDescHtml = validServices.map(s => {
       const d = getDesc(s);
