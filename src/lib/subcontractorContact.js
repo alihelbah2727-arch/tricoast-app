@@ -21,3 +21,25 @@ export function getSubcontractorEmail(c) {
   if (c.installer_email && c.installer_email.includes('@')) return c.installer_email;
   return '';
 }
+
+/**
+ * Collect every email address on a Subcontractor record — the legacy `email`
+ * field, every entry in the `contacts` array, and the installer email. Used
+ * when an action (e.g. assigning a subcontractor in the scheduling scope
+ * panel) should fan out to ALL contacts on the profile, not just the primary
+ * one resolved by getSubcontractorEmail.
+ *
+ * @param {object} c - Subcontractor record
+ * @returns {string[]} de-duplicated list of valid email addresses
+ */
+export function getSubcontractorAllEmails(c) {
+  if (!c) return [];
+  const emails = new Set();
+  if (c.email && c.email.includes('@')) emails.add(c.email.trim());
+  const contacts = Array.isArray(c.contacts) ? c.contacts : [];
+  for (const ct of contacts) {
+    if (ct?.email && ct.email.includes('@')) emails.add(ct.email.trim());
+  }
+  if (c.installer_email && c.installer_email.includes('@')) emails.add(c.installer_email.trim());
+  return Array.from(emails);
+}
