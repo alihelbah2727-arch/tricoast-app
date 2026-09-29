@@ -34,7 +34,7 @@ const C = {
 export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuote, sourceMaterialItems }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [afsConfigOpen, setAfsConfigOpen] = useState(false);
+  const [afsConfigOpen, setAfsConfigOpen] = useState(true);
   const [addonsExpanded, setAddonsExpanded] = useState(true);
 
   // All child quotes of this parent — AFS add-ons (renovation_type === 'AFS Add-on')
