@@ -201,10 +201,10 @@ export default async function(req) {
           quote_id: addonId,
           category: 'AFS Adjustment',
           service_type: 'AFS Adjustment',
-          line_item_name: isAdded ? `Added after signing — ${it.material}` : `AFS price adjustment — ${it.material}`,
+          line_item_name: isAdded ? `Added after signing — ${it.material}` : `Price adjustment — ${it.material}`,
           description: isAdded
             ? `Added after signing — ${it.material} (SKU: ${it.sku || 'N/A'})`
-            : `AFS price adjustment — ${it.material} (SKU: ${it.sku || 'N/A'})`,
+            : `Price adjustment — ${it.material} (SKU: ${it.sku || 'N/A'})`,
           quantity: 1,
           unit_price: diff,
           total_price: diff,
@@ -246,10 +246,10 @@ export default async function(req) {
           quote_id: addonId,
           category: 'AFS Service Adjustment',
           service_type: 'AFS Service Adjustment',
-          line_item_name: isAdded ? `Added service — ${it.line_item_name}` : `AFS service adjustment — ${it.line_item_name}`,
+          line_item_name: isAdded ? `Added service — ${it.line_item_name}` : `Service adjustment — ${it.line_item_name}`,
           description: isAdded
             ? `Added service — ${it.line_item_name}${it.service_number ? ` (#${it.service_number})` : ''}`
-            : `AFS service adjustment — ${it.line_item_name}${it.service_number ? ` (#${it.service_number})` : ''}`,
+            : `Service adjustment — ${it.line_item_name}${it.service_number ? ` (#${it.service_number})` : ''}`,
           quantity: 1,
           unit_price: diff,
           total_price: diff,
