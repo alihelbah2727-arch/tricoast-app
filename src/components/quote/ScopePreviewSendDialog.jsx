@@ -23,7 +23,9 @@ const SCOPE_VERSIONS = [
   { label: 'All Options',       all: true },
 ];
 
-export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quote, items, allServiceLineItems, contractors, defaultContractorName, attachments = [], onSent }) {
+const OTHER_TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
+
+export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quote, items, allServiceLineItems, contractors, defaultContractorName, attachments = [], getTradeItems, onSent }) {
   const [selectedVersions, setSelectedVersions] = useState([SCOPE_VERSIONS[0].label]);
   const [recipientType, setRecipientType] = useState('contractor');
   const [contractorName, setContractorName] = useState(defaultContractorName || '');
@@ -31,6 +33,7 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
   const [ccEmail, setCcEmail] = useState('');
   const [hideLineAmounts, setHideLineAmounts] = useState(false);
   const [includeGeneralLabour, setIncludeGeneralLabour] = useState(false);
+  const [extraTrades, setExtraTrades] = useState({});
   const [includeHidden, setIncludeHidden] = useState(false);
   const [hiddenExpanded, setHiddenExpanded] = useState(false);
   const [previewHtml, setPreviewHtml] = useState('');
@@ -57,6 +60,7 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
       setCcEmail('');
       setHideLineAmounts(false);
       setIncludeGeneralLabour(false);
+      setExtraTrades({});
       setIncludeHidden(false);
       setHiddenExpanded(false);
       setPreviewHtml('');
@@ -104,12 +108,33 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
     const generalLabourHtml = includeGeneralLabour
       ? (tradeHtml ? '<div style="page-break-before:always"></div>' : '') + buildGeneralLabourScopeHtml(quote, allServiceLineItems || items, [])
       : '';
-    return tradeHtml + generalLabourHtml;
+    const extraHtml = Object.keys(extraTrades).filter(t => extraTrades[t]).map(t => {
+      const extraItems = getTradeItems ? getTradeItems(t) : [];
+      if (!extraItems || extraItems.length === 0) return '';
+      const buildExtra = (ver) => buildTradeScopeHtml(quote, extraItems, t, {
+        showPrices: ver.showPrices,
+        showLineAmounts: hideLineAmounts ? false : ver.showLineAmounts,
+        showTotals: ver.showTotals,
+        showMgmtFeeOnly: ver.showMgmtFeeOnly,
+        hideMgmtFeeFromItems: ver.hideMgmtFeeFromItems,
+        mgmtFeeEnabled: quote?.management_fee_enabled || false,
+        contractor: null,
+        includeHidden,
+      });
+      const versions = selectedVersions.includes('All Options')
+        ? SCOPE_VERSIONS.filter(x => !x.all)
+        : SCOPE_VERSIONS.filter(v => !v.all && selectedVersions.includes(v.label));
+      return versions.map(buildExtra).join('<div style="page-break-before:always"></div>');
+    }).filter(Boolean).join('<div style="page-break-before:always"></div>');
+    const extrasWithBreak = extraHtml
+      ? ((tradeHtml || generalLabourHtml ? '<div style="page-break-before:always"></div>' : '') + extraHtml)
+      : '';
+    return tradeHtml + generalLabourHtml + extrasWithBreak;
   };
 
   const handlePreview = () => {
-    if (selectedVersions.length === 0 && !includeGeneralLabour) {
-      toast.error('Select at least one scope version or enable General Labour');
+    if (selectedVersions.length === 0 && !includeGeneralLabour && !Object.values(extraTrades).some(Boolean)) {
+      toast.error('Select at least one scope version, General Labour, or another trade');
       return;
     }
     if (!toEmail) {
@@ -121,8 +146,8 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
   };
 
   const handleSend = async () => {
-    if (selectedVersions.length === 0 && !includeGeneralLabour) {
-      toast.error('Select at least one scope version or enable General Labour');
+    if (selectedVersions.length === 0 && !includeGeneralLabour && !Object.values(extraTrades).some(Boolean)) {
+      toast.error('Select at least one scope version, General Labour, or another trade');
       return;
     }
     if (!toEmail || !toEmail.includes('@')) {
@@ -260,6 +285,32 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
             </label>
           </div>
 
+          {getTradeItems && OTHER_TRADES.filter(t => t !== trade).length > 0 && (
+            <div className="pt-2 border-t border-border/40 space-y-1.5">
+              <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">Include Other Trade Scopes</p>
+              <p className="text-[10px] text-muted-foreground/80 -mt-0.5">Appended after the {trade} scope in the same email.</p>
+              <div className="flex flex-wrap gap-3">
+                {OTHER_TRADES.filter(t => t !== trade).map(t => {
+                  const checked = !!extraTrades[t];
+                  const extraCount = getTradeItems(t)?.length || 0;
+                  return (
+                    <label key={t} className="flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={e => setExtraTrades(prev => ({ ...prev, [t]: e.target.checked }))}
+                        className="accent-teal-600 w-3 h-3"
+                      />
+                      <span className={`text-[11px] ${checked ? 'text-teal-700 font-semibold' : 'text-muted-foreground'}`}>
+                        {t}{extraCount > 0 ? ` (${extraCount})` : ''}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {hiddenItems.length > 0 && (
             <div className="pt-2 border-t border-border/40">
               <button
@@ -354,10 +405,10 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button variant="outline" onClick={handlePreview} disabled={!toEmail || (selectedVersions.length === 0 && !includeGeneralLabour)} className="gap-2">
+          <Button variant="outline" onClick={handlePreview} disabled={!toEmail || (selectedVersions.length === 0 && !includeGeneralLabour && !Object.values(extraTrades).some(Boolean))} className="gap-2">
             <Eye className="w-4 h-4" /> Preview
           </Button>
-          <Button onClick={handleSend} disabled={sending || !toEmail || (selectedVersions.length === 0 && !includeGeneralLabour)} className="gap-2">
+          <Button onClick={handleSend} disabled={sending || !toEmail || (selectedVersions.length === 0 && !includeGeneralLabour && !Object.values(extraTrades).some(Boolean))} className="gap-2">
             {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             {sending ? 'Sending...' : 'Send Scope'}
           </Button>
