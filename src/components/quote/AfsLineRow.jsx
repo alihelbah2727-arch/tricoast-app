@@ -233,18 +233,15 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
         </div>
 
         <div>
-          <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.emerald }}>
-            {isAddon ? 'Add-on Unit Price' : 'AFS Sold Unit Price'}
+          <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
+            Description
           </label>
           <Input
-            type="number"
-            inputMode="decimal"
-            value={row.price_per_unit_sold}
-            onChange={(e) => set('price_per_unit_sold', e.target.value)}
-            placeholder="0.00"
-            autoFocus
-            className="h-9 text-sm font-semibold"
-            style={{ borderColor: C.emerald }}
+            value={row.description}
+            onChange={(e) => set('description', e.target.value)}
+            placeholder="Description"
+            className="h-9 text-xs"
+            style={{ borderColor: C.inputBorder }}
           />
         </div>
 
@@ -275,15 +272,18 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
         </div>
 
         <div>
-          <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
-            Description
+          <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.emerald }}>
+            {isAddon ? 'Add-on Unit Price' : 'AFS Sold Unit Price'}
           </label>
           <Input
-            value={row.description}
-            onChange={(e) => set('description', e.target.value)}
-            placeholder="Description"
-            className="h-9 text-xs"
-            style={{ borderColor: C.inputBorder }}
+            type="number"
+            inputMode="decimal"
+            value={row.price_per_unit_sold}
+            onChange={(e) => set('price_per_unit_sold', e.target.value)}
+            placeholder="0.00"
+            autoFocus
+            className="h-9 text-sm font-semibold"
+            style={{ borderColor: C.emerald }}
           />
         </div>
 
