@@ -137,6 +137,7 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
   const [scopeVersion, setScopeVersion] = useState('All Options');
   const [sendingScopeOption, setSendingScopeOption] = useState(null);
   const [savingContractor, setSavingContractor] = useState(false);
+  const [autoSendingContractor, setAutoSendingContractor] = useState(false);
   const [sendingGeneralLabour, setSendingGeneralLabour] = useState(false);
   const [scopeMessage, setScopeMessage] = useState('');
 
@@ -264,6 +265,52 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
       queryClient.invalidateQueries({ queryKey: ['service-line-items', quote.id] });
       queryClient.invalidateQueries({ queryKey: ['scope-line-items', quote.id] });
       toast.success(contractorName ? `${contractorName} assigned to ${scopeTrade}` : `${scopeTrade} contractor removed`);
+
+      // Auto-send the scope to every contact on the assigned subcontractor's
+      // profile immediately after assignment.
+      if (contractorName) {
+        const chosen = contractors.find(c => c.name === contractorName) || null;
+        const allEmails = getSubcontractorAllEmails(chosen);
+        if (allEmails.length === 0) {
+          toast.warning(`${contractorName} has no email contacts — scope not sent`);
+        } else {
+          const items = getTradeItems(scopeServices, scopeLineItems, scopeTrade);
+          const opt = activeScopeOption;
+          const htmlContent = buildTradeScopeHtml(quote, items, scopeTrade, {
+            showPrices: opt.priceMode === 'full',
+            showMgmtFeeOnly: opt.priceMode === 'mgmt_only',
+            showLineAmounts: opt.showLineAmounts ?? scopeShowLineAmounts,
+            showTotals: opt.showTotals,
+            hideMgmtFeeFromItems: opt.hideMgmtFee,
+            mgmtFeeEnabled: quote.management_fee_enabled,
+            contractor: chosen,
+            contractorAssignedAt: new Date().toISOString(),
+          });
+          setAutoSendingContractor(true);
+          try {
+            const res = await base44.functions.invoke('sendScopePDF', {
+              quoteId: quote.id,
+              trade: scopeTrade,
+              toEmails: allEmails,
+              attachQuotePdf: false,
+              photoAttachments: [],
+              htmlContent,
+            });
+            if (res.data?.success) {
+              const count = res.data.sentCount || allEmails.length;
+              toast.success(`Scope auto-sent to ${count} contact${count !== 1 ? 's' : ''} at ${contractorName}`);
+              markScopeTradeSent(scopeTrade, 'Auto-send on assign', allEmails.join(', '));
+            } else {
+              toast.error(res.data?.error || 'Failed to auto-send scope');
+            }
+          } catch (err) {
+            console.error('Auto-send scope error:', err);
+            toast.error('Failed to auto-send scope to subcontractor contacts');
+          } finally {
+            setAutoSendingContractor(false);
+          }
+        }
+      }
     } catch { toast.error('Failed to assign contractor'); }
     finally { setSavingContractor(false); }
   };
