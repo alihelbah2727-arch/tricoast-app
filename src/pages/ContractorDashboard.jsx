@@ -28,6 +28,7 @@ import JobRoughMaterials from '@/components/contractors/JobRoughMaterials';
 import ContractorJobDetail from '@/components/contractors/ContractorJobDetail';
 import ContractorCalendarDrawer from '@/components/contractors/ContractorCalendarDrawer';
 import GanttChart from '@/components/scheduling/GanttChart';
+import { computeArchivedSet } from '@/lib/jobArchived';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
 const SCOPE_COLORS = {
@@ -258,11 +259,23 @@ export default function ContractorDashboard() {
     staleTime: 60000,
   });
 
+  // QuoteReports are needed to detect P3-verified jobs (the archived trigger
+  // that isn't captured by the "Sold Paid in Full" status alone).
+  const { data: contractorReports = [] } = useQuery({
+    queryKey: ['contractorQuoteReports', contractorLookupName],
+    queryFn: () => base44.entities.QuoteReport.list('-created_date', 1000),
+    enabled: !!contractorLookupName,
+    staleTime: 60000,
+  });
+
   const quotes = allSoldQuotes.filter(q => {
     const tc = q.trade_contractors || {};
     const tcMatch = Object.values(tc).some(name => name && name.toLowerCase() === contractorNameNorm);
     return tcMatch || assignedQuoteIds.has(q.id);
   });
+
+  // Archived jobs (P3 verified / Sold Paid in Full; add-ons inherit parent).
+  const archivedSet = useMemo(() => computeArchivedSet(quotes, contractorReports), [quotes, contractorReports]);
 
   const quoteIds = quotes.map(q => q.id);
 
@@ -318,7 +331,8 @@ export default function ContractorDashboard() {
     queryClient.invalidateQueries({ queryKey: ['contractorMaterials'] });
   };
 
-  const activeQuotes = quotes.filter(q => ['Sold', 'Sold Paid in Full'].includes(q.status));
+  const activeQuotes = quotes.filter(q => ['Sold', 'Sold Paid in Full'].includes(q.status) && !archivedSet.has(q.id));
+  const archivedQuotesList = quotes.filter(q => archivedSet.has(q.id));
 
   const visibleQuotes = useMemo(() => {
     return activeQuotes.filter(q => {
@@ -450,6 +464,13 @@ export default function ContractorDashboard() {
           >
             <Calendar className="w-4 h-4 mr-1" /> Schedule Gantt
           </Button>
+          <Button
+            variant={mainTab === 'archived' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setMainTab(t => t === 'archived' ? 'active' : 'archived')}
+          >
+            <CheckCircle2 className="w-4 h-4 mr-1" /> Archived ({archivedQuotesList.length})
+          </Button>
         </div>
       </div>
 
@@ -465,6 +486,35 @@ export default function ContractorDashboard() {
             <span className="text-xs text-muted-foreground">· booked trade dates only</span>
           </div>
           <GanttChart quotes={quotes} />
+        </Card>
+      ) : mainTab === 'archived' ? (
+        <Card className="p-4">
+          <div className="flex items-center gap-2 mb-3">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            <h2 className="text-sm font-semibold">Archived Jobs</h2>
+            <span className="text-xs text-muted-foreground">· P3 verified / paid in full — read only</span>
+          </div>
+          {archivedQuotesList.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-8">No archived jobs assigned to you.</p>
+          ) : (
+            <div className="space-y-2">
+              {archivedQuotesList.map(q => (
+                <button key={q.id} onClick={() => setSelectedQuoteId(q.id)} className="w-full text-left flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg hover:bg-muted/40 transition-colors border">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-mono text-xs font-bold text-primary">{q.quote_number}</span>
+                      <span className="text-sm font-semibold truncate">{q.customer_name}</span>
+                      {q.parent_quote_id && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-semibold shrink-0">Add-On</span>}
+                    </div>
+                    <p className="text-xs text-muted-foreground">{q.renovation_type || '—'}{q.customer_address ? ` · ${q.customer_address}` : ''}</p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                    <CheckCircle2 className="w-3 h-3" /> {q.status === 'Sold Paid in Full' ? 'Paid in Full' : 'P3 Verified'}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
         </Card>
       ) : (
         <>

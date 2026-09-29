@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, FileText, GitMerge, EyeOff, Eye, PenLine, Activity, Hammer, Wand2, MoreVertical, LayoutTemplate, ChevronDown, ChevronRight, Layers, Loader2, MinusCircle, Trash2 } from 'lucide-react';
+import { Plus, Search, FileText, GitMerge, EyeOff, Eye, PenLine, Activity, Hammer, Wand2, MoreVertical, LayoutTemplate, ChevronDown, ChevronRight, Layers, Loader2, MinusCircle, Trash2, CheckCircle2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
@@ -20,6 +20,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import QuotesFilterBar from '@/components/quote/QuotesFilterBar';
 import { formatCurrency, generateQuoteNumber } from '@/lib/quoteUtils';
 import { evaluateDocumentationStatus } from '@/lib/attachmentUtils';
+import { computeArchivedSet } from '@/lib/jobArchived';
 import { toast } from 'sonner';
 
 const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full'];
@@ -43,6 +44,7 @@ export default function QuotesDashboard() {
   const [showNewQuotePrompt, setShowNewQuotePrompt] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState(null);
   const [showInactive, setShowInactive] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
   const [showAllQuotes, setShowAllQuotes] = useState(false);
   const [inactiveWarningQuote, setInactiveWarningQuote] = useState(null);
   const [groupByCustomer, setGroupByCustomer] = useState(false);
@@ -90,6 +92,11 @@ export default function QuotesDashboard() {
     reports.forEach(r => { map[r.quote_id] = r; });
     return map;
   }, [reports]);
+
+  // Archived jobs (P3 verified / Sold Paid in Full; add-ons inherit parent).
+  // Sales reps don't load QuoteReports, so for them only the status-based path
+  // applies — consistent with the rest of the dashboard's role-scoped data.
+  const archivedSet = useMemo(() => computeArchivedSet(quotes, reports), [quotes, reports]);
 
   const { data: quotes = [], isLoading } = useQuery({
     // NOTE: `search` is intentionally NOT in the queryKey — it is applied
@@ -432,7 +439,8 @@ export default function QuotesDashboard() {
       const quoteDate = q.quote_date || (q.created_date ? q.created_date.slice(0, 10) : null);
       const matchDateFrom = !dateFrom || (quoteDate && quoteDate >= dateFrom);
       const matchDateTo = !dateTo || (quoteDate && quoteDate <= dateTo);
-      return matchSearch && matchContractType && matchPrivate && matchDateFrom && matchDateTo;
+      const matchArchived = showArchived ? archivedSet.has(q.id) : !archivedSet.has(q.id);
+      return matchSearch && matchContractType && matchPrivate && matchDateFrom && matchDateTo && matchArchived;
     });
     // Precompute one sort timestamp per quote (O(n)) instead of constructing
     // two Dates per comparison (O(n log n)) on every keystroke. Also fixes a
@@ -460,7 +468,7 @@ export default function QuotesDashboard() {
         return b.k - a.k;
       })
       .map(x => x.q);
-  }, [quotes, search, contractTypeFilter, privateLeadFilter, dateFrom, dateTo]);
+  }, [quotes, search, contractTypeFilter, privateLeadFilter, dateFrom, dateTo, showArchived, archivedSet]);
 
   const groupedByCustomer = useMemo(() => {
     if (!groupByCustomer) return null;
@@ -525,6 +533,10 @@ export default function QuotesDashboard() {
               {showInactive ? 'Active Quotes' : 'Inactive Quotes'}
             </Button>
           )}
+          <Button variant="outline" onClick={() => setShowArchived(v => !v)} className={`gap-2 ${showArchived ? 'border-emerald-400 text-emerald-700 bg-emerald-50' : ''}`}>
+            <CheckCircle2 className="w-4 h-4" />
+            {showArchived ? 'Active Quotes' : 'Archived (P3)'}
+          </Button>
           <Button variant="outline" onClick={() => setGroupByCustomer(v => !v)} className={`gap-2 ${groupByCustomer ? 'border-indigo-400 text-indigo-700 bg-indigo-50' : ''}`}>
             <Layers className="w-4 h-4" />
             {groupByCustomer ? 'Ungroup' : 'Group by Customer'}

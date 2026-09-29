@@ -11,6 +11,7 @@ import PMTreeFilters from './PMTreeFilters';
 import PMJobWorkspace from './PMJobWorkspace';
 // Reuse the generic tree renderer (it only needs job objects with the right shape).
 import PurchasingTree from '@/components/purchasing/tree/PurchasingTree';
+import { computeArchivedSet } from '@/lib/jobArchived';
 
 const EXP_KEY = 'pm-tree-expanded';
 const SEL_KEY = 'pm-tree-selected';
@@ -23,10 +24,18 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
   const reportMap = useMemo(() => { const m = {}; quoteReports.forEach(r => { if (r.quote_id) m[r.quote_id] = r; }); return m; }, [quoteReports]);
   const itemsByQuote = useMemo(() => { const m = {}; materialLineItems.forEach(i => { (m[i.quote_id] = m[i.quote_id] || []).push(i); }); return m; }, [materialLineItems]);
 
-  // Sold, active jobs only.
+  // Archived set (P3 verified / Sold Paid in Full; add-ons inherit parent).
+  const archivedSet = useMemo(() => computeArchivedSet(quotes, quoteReports), [quotes, quoteReports]);
+
+  // Sold, active jobs only — archived jobs are excluded from the PM tree and
+  // surfaced in the dedicated "Archived" scope.
   const soldQuotes = useMemo(
-    () => quotes.filter(q => (q.status === 'Sold' || q.status === 'Sold Paid in Full') && q.is_active !== false),
-    [quotes]
+    () => quotes.filter(q => (q.status === 'Sold' || q.status === 'Sold Paid in Full') && q.is_active !== false && !archivedSet.has(q.id)),
+    [quotes, archivedSet]
+  );
+  const archivedQuotes = useMemo(
+    () => quotes.filter(q => (q.status === 'Sold' || q.status === 'Sold Paid in Full') && archivedSet.has(q.id)),
+    [quotes, archivedSet]
   );
 
   // PM assignment scope
@@ -346,8 +355,42 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
         >
           All Projects ({soldQuotes.length})
         </button>
+        <button
+          onClick={() => { setScope('archived'); setActiveQuickView(null); setActiveMetric(null); }}
+          className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all ${scope === 'archived' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-card border-border text-muted-foreground hover:border-emerald-400'}`}
+        >
+          Archived ({archivedQuotes.length})
+        </button>
       </div>
 
+      {scope === 'archived' ? (
+        <div className="border border-border rounded-lg bg-card overflow-hidden">
+          <div className="px-3 py-2 border-b bg-muted/30">
+            <span className="text-sm font-semibold">Archived Jobs</span>
+            <span className="text-xs text-muted-foreground ml-2">P3 verified / Sold Paid in Full — read only</span>
+          </div>
+          {archivedQuotes.length === 0 ? (
+            <div className="p-10 text-center text-sm text-muted-foreground">No archived jobs.</div>
+          ) : (
+            <div className="divide-y">
+              {archivedQuotes.map(q => (
+                <div key={q.id} className="flex items-center justify-between gap-3 px-3 py-2.5 hover:bg-muted/40 transition-colors">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-mono text-xs font-bold text-primary">{q.quote_number}</span>
+                      <span className="text-sm font-semibold truncate">{q.customer_name}</span>
+                      {q.parent_quote_id && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-semibold shrink-0">Add-On</span>}
+                    </div>
+                    <p className="text-xs text-muted-foreground">{q.renovation_type || '—'}{q.customer_address ? ` · ${q.customer_address}` : ''}</p>
+                  </div>
+                  <a href={`#/quote/${q.id}`} className="text-xs text-primary hover:underline shrink-0">Open</a>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : (
+      <>
       <PMTreeFilters
         filters={filters} setFilters={setFilters} search={search} setSearch={setSearch}
         consultants={consultants} projectManagers={projectManagers} territories={territories}
@@ -391,6 +434,8 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
           <PMJobWorkspace job={selectedJob} roughLists={roughMaterialLists} />
         </div>
       </div>
+      </>
+      )}
     </div>
   );
 }

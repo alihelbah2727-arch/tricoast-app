@@ -40,6 +40,7 @@ import CascadingFilterBar from '@/components/scheduling/CascadingFilterBar';
 import ConflictsSummaryPanel from '@/components/scheduling/ConflictsSummaryPanel';
 import { sortQuotesByMode } from '@/lib/quoteSortOptions';
 import { computeP1VerifiedMap } from '@/lib/p1Verified';
+import { computeArchivedSet, partitionByArchived } from '@/lib/jobArchived';
 import {
   STAGE_VALUES, START_WEEK_OPTIONS, SCHED_STATUS_VALUES,
   getProjectStage, matchesStartWeek, getTerritory, getAssignedContractors,
@@ -488,14 +489,30 @@ export default function SchedulingDashboard() {
     [quotes, quoteReports]
   );
 
+  // Archived set: jobs whose Payment 3 is verified OR status is "Sold Paid in
+  // Full" (add-ons inherit their parent's archived state). Archived jobs are
+  // hidden from every active hub tab and surfaced in the dedicated Archived tab.
+  const archivedSet = useMemo(
+    () => computeArchivedSet(quotes, quoteReports),
+    [quotes, quoteReports]
+  );
+
   // All sold jobs are surfaced in the Scheduling Hub (P1 verification is no
   // longer a hard gate — the P1-verified map is still computed and surfaced as
-  // a badge/column, but unverified jobs remain visible).
-  const statusQuotes = useMemo(() =>
-    quotes.filter(q =>
+  // a badge/column, but unverified jobs remain visible). Archived (P3-verified
+  // / Sold Paid in Full) jobs are excluded from the active lists.
+  const statusQuotes = useMemo(() => {
+    const matching = quotes.filter(q =>
       (Array.isArray(statusTab) ? statusTab.includes(q.status) : q.status === statusTab)
-    ),
-    [quotes, statusTab]
+    );
+    return matching.filter(q => !archivedSet.has(q.id));
+  }, [quotes, statusTab, archivedSet]);
+
+  // Archived jobs for the Archived hub tab (Sold / Sold Paid in Full that are
+  // archived). Kept separate so the active pipeline never carries them.
+  const archivedQuotes = useMemo(
+    () => quotes.filter(q => archivedSet.has(q.id) && (q.status === 'Sold' || q.status === 'Sold Paid in Full')),
+    [quotes, archivedSet]
   );
 
   const isActioned = (q) => {
@@ -819,6 +836,7 @@ export default function SchedulingDashboard() {
     { id: 'checklist', label: 'Checklist', icon: CheckCircle2 },
     { id: 'timeline', label: 'Timeline', icon: CalendarDays },
     { id: 'materials', label: 'Materials Pulse', icon: Package },
+    { id: 'archived', label: 'Archived', icon: CheckCircle2 },
   ];
 
   // Project Managers get a dedicated dashboard — they don't need the Scheduling tab.
@@ -926,14 +944,14 @@ export default function SchedulingDashboard() {
           {viewTab === 'gantt' && !loadingQuotes && quotes.length > 0 && (
             <div className="mb-8">
               <div className="bg-card border rounded-xl p-4">
-                <GanttChart quotes={quotes.filter(q => q.status === 'Sold' && q.is_active !== false)} payment1ByQuote={payment1ByQuote} payment2ByQuote={payment2ByQuote} poOrderedByQuote={poOrderedByQuote} contractSignedByQuote={contractSignedByQuote} />
+                <GanttChart quotes={quotes.filter(q => q.status === 'Sold' && q.is_active !== false && !archivedSet.has(q.id))} payment1ByQuote={payment1ByQuote} payment2ByQuote={payment2ByQuote} poOrderedByQuote={poOrderedByQuote} contractSignedByQuote={contractSignedByQuote} />
               </div>
             </div>
           )}
 
           {viewTab === 'calendar' && !loadingQuotes && quotes.length > 0 && (
             <div className="mb-8">
-              <div className="bg-card border rounded-xl p-4"><TradeCalendarView quotes={quotes} /></div>
+              <div className="bg-card border rounded-xl p-4"><TradeCalendarView quotes={quotes.filter(q => !archivedSet.has(q.id))} /></div>
             </div>
           )}
 
@@ -1042,6 +1060,54 @@ export default function SchedulingDashboard() {
           materialLineItems={materialLineItems}
           materialOrders={materialOrders}
         />
+      )}
+
+      {/* ── Archived Tab (P3-verified / Sold Paid in Full) ── */}
+      {hubTab === 'archived' && (
+        <div>
+          <div className="mb-4 flex items-center justify-between">
+            <p className="text-sm text-muted-foreground">{archivedQuotes.length} archived job{archivedQuotes.length !== 1 ? 's' : ''}</p>
+          </div>
+          {archivedQuotes.length === 0 ? (
+            <Card className="p-10 text-center">
+              <CheckCircle2 className="w-8 h-8 text-muted-foreground/30 mx-auto mb-3" />
+              <p className="text-sm font-medium text-foreground">No archived jobs</p>
+              <p className="text-xs text-muted-foreground mt-1">Jobs move here automatically once Payment 3 is verified or they're marked Sold Paid in Full.</p>
+            </Card>
+          ) : (
+            <div className="space-y-2">
+              {archivedQuotes.map(q => {
+                const report = quoteReports.find(r => r.quote_id === q.id);
+                const completedDate = report?.payment_3_date || q.sold_date || q.updated_date;
+                return (
+                  <Card key={q.id} className="p-4">
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-mono text-xs font-bold text-primary">{q.quote_number}</span>
+                          <span className="text-sm font-semibold text-foreground truncate">{q.customer_name}</span>
+                          {q.parent_quote_id && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-semibold shrink-0">Add-On</span>}
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          {q.renovation_type || '—'}{q.customer_address ? ` · ${q.customer_address}` : ''}
+                          {completedDate ? ` · completed ${format(new Date((completedDate.includes('T') ? completedDate : completedDate + 'T12:00:00')), 'MMM d, yyyy')}` : ''}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <CheckCircle2 className="w-3 h-3" /> {q.status === 'Sold Paid in Full' ? 'Paid in Full' : 'P3 Verified'}
+                        </span>
+                        <Link to={`/quote/${q.id}`}>
+                          <Button size="sm" variant="outline" className="h-7 text-xs gap-1"><ExternalLink className="w-3 h-3" />Open</Button>
+                        </Link>
+                      </div>
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </div>
       )}
 
       {detailQuote && <JobDetailDrawer quote={(quotes.find(q => q.id === detailQuote.id) || detailQuote)} autoOpenSchedule={detailAutoSchedule} onClose={() => { setDetailAutoSchedule(false); setDetailQuote(null); }} />}

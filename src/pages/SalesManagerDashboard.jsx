@@ -29,6 +29,7 @@ import QuoteComparisonAnalytics from '@/components/reporting/CompetingQuoteAnaly
 import LeadsAnalytics from '@/components/leads/LeadsAnalytics';
 import RegionDashboard from '@/components/leads/RegionDashboard';
 import DashboardAIBriefing from '@/components/dashboard/DashboardAIBriefing';
+import { computeArchivedSet } from '@/lib/jobArchived';
 
 const BAR_COLORS = ['#ea580c', '#1e3a5f', '#0d9488', '#7c3aed', '#db2777', '#ca8a04', '#16a34a'];
 
@@ -149,6 +150,12 @@ export default function SalesManagerDashboard() {
     queryFn: () => base44.entities.MaterialOrder.list('-created_date', 500),
     enabled: isAdmin,
   });
+
+  // Archived jobs (P3 verified / Sold Paid in Full; add-ons inherit parent).
+  const archivedSet = useMemo(
+    () => computeArchivedSet(allSoldQuotes, reports),
+    [allSoldQuotes, reports]
+  );
 
   const isSalesManagerWithRegions = user?.role === 'sales_manager' && user?.managed_regions?.length > 0;
 
@@ -356,7 +363,8 @@ export default function SalesManagerDashboard() {
     .filter(q => ['Sold', 'Sold Paid in Full'].includes(q.status))
     .filter(q => inManagerRegion(q.region))
     .filter(q => q.rep_signature && !q.customer_signature && !q.signed_contract_url)
-    .sort((a, b) => new Date(b.updated_date) - new Date(a.updated_date)), [quotes, isSalesManagerWithRegions, user]);
+    .filter(q => !archivedSet.has(q.id))
+    .sort((a, b) => new Date(b.updated_date) - new Date(a.updated_date)), [quotes, isSalesManagerWithRegions, user, archivedSet]);
 
   const dateRangeLabel = { '7d': 'Last 7 Days', mtd: 'MTD', qtd: 'QTD', ytd: 'YTD', month: 'This Month', quarter: 'This Quarter', year: 'This Year', all: 'All Time', custom: 'Custom' }[dateRange] || dateRange;
 
@@ -561,6 +569,7 @@ export default function SalesManagerDashboard() {
               { value: 'commissions', label: 'Commissions', icon: DollarSign },
               { value: 'compare', label: 'Compare Periods', icon: GitCompare },
               { value: 'competitor', label: 'Competitor Quotes', icon: Swords },
+              { value: 'archived', label: 'Archived', icon: CheckCircle2, badge: allSoldQuotes.filter(q => archivedSet.has(q.id)).length, badgeColor: 'bg-emerald-500' },
             ].map(tab => (
               <TabsTrigger
                 key={tab.value}
@@ -1155,6 +1164,65 @@ export default function SalesManagerDashboard() {
         {/* Competitor Quotes Tab */}
         <TabsContent value="competitor" className="mt-0">
           <QuoteComparisonAnalytics />
+        </TabsContent>
+
+        {/* Archived Tab */}
+        <TabsContent value="archived" className="mt-0">
+          {(() => {
+            const archivedQuotes = allSoldQuotes.filter(q => archivedSet.has(q.id));
+            return (
+              <Card className="overflow-hidden">
+                <div className="px-5 py-3.5 border-b flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    <h2 className="font-semibold text-sm">Archived Jobs</h2>
+                    <span className="text-xs text-muted-foreground">P3 verified / Sold Paid in Full — read only</span>
+                  </div>
+                  <span className="text-xs text-muted-foreground">{archivedQuotes.length} archived</span>
+                </div>
+                {archivedQuotes.length === 0 ? (
+                  <div className="p-10 text-center text-sm text-muted-foreground">No archived jobs for the selected filters.</div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead className="bg-muted/40">
+                        <tr>
+                          <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Customer</th>
+                          <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Quote #</th>
+                          <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Consultant</th>
+                          <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Region</th>
+                          <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground">Total</th>
+                          <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground">Commission</th>
+                          <th className="px-4 py-3" />
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y">
+                        {archivedQuotes.map(q => {
+                          const r = reports.find(r => r.quote_id === q.id);
+                          const commission = r ? (r.commission_paid_1 || 0) + (r.commission_paid_2 || 0) + (r.commission_paid_3 || 0) : 0;
+                          return (
+                            <tr key={q.id} className="hover:bg-muted/20 transition-colors">
+                              <td className="px-5 py-2.5 font-medium">{q.customer_name}</td>
+                              <td className="px-5 py-2.5 text-muted-foreground font-mono text-xs">{q.quote_number || '—'}</td>
+                              <td className="px-5 py-2.5 text-muted-foreground">{q.sales_rep_name || '—'}</td>
+                              <td className="px-5 py-2.5 text-muted-foreground">{q.region || '—'}</td>
+                              <td className="px-4 py-2.5 text-right font-semibold">{formatCurrency(q.total || 0)}</td>
+                              <td className="px-4 py-2.5 text-right text-emerald-600 font-medium">{formatCurrency(commission)}</td>
+                              <td className="px-4 py-2.5 text-right">
+                                <Button variant="ghost" size="sm" onClick={() => navigate(`/quote/${q.id}`)} className="h-7 text-xs gap-1">
+                                  Open <ArrowRight className="w-3 h-3" />
+                                </Button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </Card>
+            );
+          })()}
         </TabsContent>
       </Tabs>
     </div>

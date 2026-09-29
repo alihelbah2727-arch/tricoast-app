@@ -1,0 +1,70 @@
+// Shared helper: compute which quotes are "archived" (job complete).
+//
+// A job is archived when its Payment 3 has been verified OR its Quote status
+// is "Sold Paid in Full" — mirroring the isCompleted logic originally inlined
+// in SchedulingDashboard. Add-on (child) quotes inherit the archived state of
+// their parent so add-ons don't linger in active lists after the parent job
+// is paid in full.
+//
+// Archived jobs are hidden from the active/default lists on every job-listing
+// dashboard and surfaced in a dedicated "Archived" tab instead.
+//
+// Returns a Set<quoteId>. Every dashboard consumes this single map so the rule
+// never drifts between surfaces.
+
+export function computeArchivedSet(quotes = [], quoteReports = []) {
+  const archived = new Set();
+
+  // 1. Quotes whose status is already "Sold Paid in Full".
+  quotes.forEach(q => {
+    if (q.status === 'Sold Paid in Full') archived.add(q.id);
+  });
+
+  // 2. Quotes whose QuoteReport has Payment 3 verified.
+  quoteReports.forEach(r => {
+    if (r.quote_id && r.payment_3_verified) archived.add(r.quote_id);
+  });
+
+  // 3. Propagate to add-on children: parent archived ⇒ child archived.
+  const addonsByParent = {};
+  quotes.forEach(q => {
+    if (q.parent_quote_id) {
+      (addonsByParent[q.parent_quote_id] ||= []).push(q.id);
+    }
+  });
+  const propagate = (parentId) => {
+    const children = addonsByParent[parentId];
+    if (!children) return;
+    children.forEach(cid => {
+      if (!archived.has(cid)) {
+        archived.add(cid);
+        propagate(cid);
+      }
+    });
+  };
+  // Walk every archived parent (and chained add-ons) once.
+  Array.from(archived).forEach(propagate);
+
+  return archived;
+}
+
+// Convenience: split a quote list into active vs archived.
+export function partitionByArchived(quotes = [], archivedSet = new Set()) {
+  const active = [];
+  const archived = [];
+  quotes.forEach(q => {
+    if (archivedSet.has(q.id)) archived.push(q);
+    else active.push(q);
+  });
+  return { active, archived };
+}
+
+// Convenience: keep only active (non-archived) quotes.
+export function filterActiveQuotes(quotes = [], archivedSet = new Set()) {
+  return quotes.filter(q => !archivedSet.has(q.id));
+}
+
+// Convenience: keep only archived quotes.
+export function filterArchivedQuotes(quotes = [], archivedSet = new Set()) {
+  return quotes.filter(q => archivedSet.has(q.id));
+}

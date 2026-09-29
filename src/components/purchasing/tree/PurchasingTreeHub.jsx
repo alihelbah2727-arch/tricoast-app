@@ -13,6 +13,7 @@ import PurchasingTreeFilters from './PurchasingTreeFilters';
 import PurchasingTree from './PurchasingTree';
 import PurchasingJobWorkspace from './PurchasingJobWorkspace';
 import { computeP1VerifiedMap } from '@/lib/p1Verified';
+import { computeArchivedSet } from '@/lib/jobArchived';
 
 const EXP_KEY = 'purchasing-tree-expanded';
 const SEL_KEY = 'purchasing-tree-selected';
@@ -70,6 +71,8 @@ export default function PurchasingTreeHub() {
   // longer a hard gate). The P1 map is still computed so the optional
   // "P1 Verified" filter can narrow the list on demand.
   const p1Map = useMemo(() => computeP1VerifiedMap(quotes, reports), [quotes, reports]);
+  // Archived jobs (P3 verified / Sold Paid in Full, add-ons inherit parent).
+  const archivedSet = useMemo(() => computeArchivedSet(quotes, reports), [quotes, reports]);
   const ordersByQuote = useMemo(() => { const m = {}; materialOrders.forEach(o => { (m[o.quote_id] = m[o.quote_id] || []).push(o); }); return m; }, [materialOrders]);
   const itemsByQuote = useMemo(() => { const m = {}; lineItems.forEach(i => { (m[i.quote_id] = m[i.quote_id] || []).push(i); }); return m; }, [lineItems]);
   const roughByQuote = useMemo(() => { const m = {}; roughLists.forEach(r => { (m[r.quote_id] = m[r.quote_id] || []).push(r); }); return m; }, [roughLists]);
@@ -121,7 +124,10 @@ export default function PurchasingTreeHub() {
 
   // purchasingComplete set must be computed from the built checklists (readyForStart).
   const completeSet = useMemo(() => new Set(jobs.filter(j => j.readyForStart).map(j => j.quote.id)), [jobs]);
-  const jobsFinal = useMemo(() => jobs.map(j => ({ ...j, stage: getPurchasingStage(j.quote, completeSet) })), [jobs, completeSet]);
+  // Active jobs only — archived (P3-verified / Sold Paid in Full) jobs are
+  // excluded from the purchasing tree and surfaced in the Archived view instead.
+  const jobsFinal = useMemo(() => jobs.filter(j => !archivedSet.has(j.quote.id)).map(j => ({ ...j, stage: getPurchasingStage(j.quote, completeSet) })), [jobs, completeSet, archivedSet]);
+  const archivedJobs = useMemo(() => jobs.filter(j => archivedSet.has(j.quote.id)), [jobs, archivedSet]);
 
   // Filter state
   const [filters, setFilters] = useState({ startWeek: 'next_6_weeks', p1Verified: false });
@@ -135,6 +141,7 @@ export default function PurchasingTreeHub() {
   const [activeMetric, setActiveMetric] = useState(null);
   const [drilldown, setDrilldown] = useState(null);
   const [selectedJobId, setSelectedJobId] = useState(() => sessionStorage.getItem(SEL_KEY) || null);
+  const [viewMode, setViewMode] = useState('active'); // 'active' | 'archived'
   const [expanded, setExpanded] = useState(() => {
     try { return new Set(JSON.parse(sessionStorage.getItem(EXP_KEY) || '[]')); } catch { return new Set(); }
   });
@@ -364,6 +371,51 @@ export default function PurchasingTreeHub() {
   return (
     <div className="space-y-3">
       <PurchasingSummary metrics={metrics} onMetric={handleMetric} />
+
+      {/* Active / Archived view toggle */}
+      <div className="flex gap-2">
+        <button
+          onClick={() => setViewMode('active')}
+          className={`px-3.5 py-1.5 rounded-lg text-sm font-medium border transition-all ${viewMode === 'active' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
+        >
+          Active ({jobsFinal.length})
+        </button>
+        <button
+          onClick={() => setViewMode('archived')}
+          className={`px-3.5 py-1.5 rounded-lg text-sm font-medium border transition-all ${viewMode === 'archived' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
+        >
+          Archived ({archivedJobs.length})
+        </button>
+      </div>
+
+      {viewMode === 'archived' ? (
+        <div className="border border-border rounded-lg bg-card overflow-hidden">
+          <div className="px-3 py-2 border-b bg-muted/30">
+            <span className="text-sm font-semibold">Archived Jobs</span>
+            <span className="text-xs text-muted-foreground ml-2">P3 verified / Sold Paid in Full — read only</span>
+          </div>
+          {archivedJobs.length === 0 ? (
+            <div className="p-10 text-center text-sm text-muted-foreground">No archived jobs.</div>
+          ) : (
+            <div className="divide-y">
+              {archivedJobs.map(j => (
+                <div key={j.quote.id} className="flex items-center justify-between gap-3 px-3 py-2.5 hover:bg-muted/40 transition-colors">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-mono text-xs font-bold text-primary">{j.quote.quote_number}</span>
+                      <span className="text-sm font-semibold truncate">{j.quote.customer_name}</span>
+                      {j.quote.parent_quote_id && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-semibold shrink-0">Add-On</span>}
+                    </div>
+                    <p className="text-xs text-muted-foreground">{j.quote.renovation_type || '—'}{j.quote.customer_address ? ` · ${j.quote.customer_address}` : ''}</p>
+                  </div>
+                  <a href={`#/quote/${j.quote.id}`} className="text-xs text-primary hover:underline shrink-0">Open</a>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : (
+      <>
       <PurchasingTreeFilters
         filters={filters} setFilters={setFilters} search={search} setSearch={setSearch}
         consultants={consultants} projectManagers={projectManagers} contractors={contractors}
@@ -417,6 +469,8 @@ export default function PurchasingTreeHub() {
           />
         </div>
       </div>
+      </>
+      )}
     </div>
   );
 }
