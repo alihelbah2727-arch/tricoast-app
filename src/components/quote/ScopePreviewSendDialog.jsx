@@ -3,7 +3,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Loader2, Send, Eye } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Loader2, Send, Eye, FileText } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
@@ -22,7 +23,7 @@ const SCOPE_VERSIONS = [
   { label: 'All Options',       all: true },
 ];
 
-export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quote, items, allServiceLineItems, contractors, defaultContractorName, onSent }) {
+export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quote, items, allServiceLineItems, contractors, defaultContractorName, attachments = [], onSent }) {
   const [selectedVersions, setSelectedVersions] = useState([SCOPE_VERSIONS[0].label]);
   const [recipientType, setRecipientType] = useState('contractor');
   const [contractorName, setContractorName] = useState(defaultContractorName || '');
@@ -35,6 +36,17 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
   const [previewHtml, setPreviewHtml] = useState('');
   const [previewing, setPreviewing] = useState(false);
   const [sending, setSending] = useState(false);
+  const [selectedAttachmentIds, setSelectedAttachmentIds] = useState(new Set());
+
+  const photoAttachments = attachments;
+
+  const toggleAttachment = (id) => {
+    setSelectedAttachmentIds(prev => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (open) {
@@ -49,6 +61,7 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
       setHiddenExpanded(false);
       setPreviewHtml('');
       setPreviewing(false);
+      setSelectedAttachmentIds(new Set());
     }
   }, [open, defaultContractorName]);
 
@@ -121,6 +134,9 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
     setSending(true);
     try {
       const htmlContent = buildHtml();
+      const selectedUrls = photoAttachments
+        .filter(a => selectedAttachmentIds.has(a.id))
+        .map(a => ({ url: a.file_url, name: a.file_name, type: a.file_type || 'image/jpeg' }));
       await base44.functions.invoke('sendScopePDF', {
         quoteId: quote.id,
         trade,
@@ -128,8 +144,9 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
         htmlContent,
         versionLabel: versionLabel,
         ccEmails: ccEmail.trim(),
+        photoAttachments: selectedUrls,
       });
-      toast.success(`Scope sent to ${toEmail} (${trade}) · ${versionLabel}${ccEmail.trim() ? ` · CC: ${ccEmail.trim()}` : ''}`);
+      toast.success(`Scope sent to ${toEmail} (${trade}) · ${versionLabel}${ccEmail.trim() ? ` · CC: ${ccEmail.trim()}` : ''}${selectedUrls.length ? ` · ${selectedUrls.length} attachment(s)` : ''}`);
       onSent?.({ toEmail, versionLabel });
       onOpenChange(false);
     } catch (e) {
@@ -274,6 +291,63 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
                   Include hidden items in this scope send
                 </span>
               </label>
+            </div>
+          )}
+
+          {/* Photo / File Attachments */}
+          {photoAttachments.length > 0 && (
+            <div className="bg-muted/30 rounded-lg p-3 space-y-2 border border-border/50">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold text-foreground">Attach Photos & Files</p>
+                <div className="flex items-center gap-3">
+                  {selectedAttachmentIds.size > 0 && (
+                    <span className="text-xs text-primary font-medium">{selectedAttachmentIds.size} selected</span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedAttachmentIds(prev => {
+                      if (prev.size === photoAttachments.length) return new Set();
+                      return new Set(photoAttachments.map(a => a.id));
+                    })}
+                    className="text-xs text-primary hover:underline font-medium"
+                  >
+                    {selectedAttachmentIds.size === photoAttachments.length ? 'Clear all' : 'Select all'}
+                  </button>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {photoAttachments.map(att => {
+                  const isImage = att.file_type?.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|svg|heic|heif)$/i.test(att.file_name || '');
+                  const isPdf = att.file_type === 'application/pdf' || /\.pdf$/i.test(att.file_name || '');
+                  const checked = selectedAttachmentIds.has(att.id);
+                  return (
+                    <div
+                      key={att.id}
+                      onClick={() => toggleAttachment(att.id)}
+                      className={`relative cursor-pointer rounded-lg border-2 overflow-hidden transition-all ${checked ? 'border-primary' : 'border-border'}`}
+                    >
+                      {isImage ? (
+                        <img src={att.file_url} alt={att.file_name} className="w-full h-20 object-cover" />
+                      ) : (
+                        <div className="w-full h-20 bg-muted flex flex-col items-center justify-center gap-1">
+                          <FileText className="w-6 h-6 text-muted-foreground" />
+                          <span className="text-[10px] text-muted-foreground">{isPdf ? 'PDF' : 'File'}</span>
+                        </div>
+                      )}
+                      <div className={`absolute inset-0 transition-colors ${checked ? 'bg-primary/10' : ''}`} />
+                      <div className="absolute top-1.5 left-1.5">
+                        <Checkbox checked={checked} onCheckedChange={() => toggleAttachment(att.id)} onClick={e => e.stopPropagation()} />
+                      </div>
+                      {att.trade && (
+                        <span className="absolute top-1.5 right-1.5 text-[9px] bg-black/50 text-white px-1 py-0.5 rounded font-medium">
+                          {att.trade}
+                        </span>
+                      )}
+                      <div className="px-2 py-1 bg-background/90 text-xs truncate">{att.file_name}</div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
         </div>

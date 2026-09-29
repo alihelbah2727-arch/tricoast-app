@@ -1514,6 +1514,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
           items={(editItems[previewSendTrade] && editItems[previewSendTrade].length > 0) ? editItems[previewSendTrade] : getTradeItems(previewSendTrade)}
           allServiceLineItems={services}
           contractors={contractors}
+          attachments={attachments}
           defaultContractorName={selectedContractors[previewSendTrade]?.name || ''}
           onSent={({ toEmail, versionLabel }) => {
             audit(previewSendTrade, 'sent', `Scope sent to ${toEmail} (${versionLabel})`);
