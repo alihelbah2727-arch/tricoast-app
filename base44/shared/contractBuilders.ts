@@ -89,17 +89,35 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     return formatCurrency(n);
   };
 
-  const afsRowHtml = (s: any) => `
+  const colCount = isAfs ? 5 : 4;
+  const isRemovalRow = (s: any) => /^Removed after signing|^Removed service/.test((s.line_item_name || ''));
+  const afsRowHtml = (s: any) => {
+    const lineAmt = Number(s.total_price != null ? s.total_price : (s.unit_price || 0));
+    const hasNew = typeof s.approved_unit_price === 'number' && (s.approved_unit_price !== 0 || isRemovalRow(s));
+    const newPrice = hasNew ? Number(s.approved_unit_price) : null;
+    const originalPrice = hasNew ? (newPrice! - Number(s.unit_price || 0)) : null;
+    return `
     <tr>
       <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.quantity || 1}</td>
-      <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;" colspan="2">${s.line_item_name}</td>
-      <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${fmtLineAmt(Number(s.total_price != null ? s.total_price : (s.unit_price || 0)))}</td>
+      <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.line_item_name}</td>
+      <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${originalPrice != null ? formatCurrency(originalPrice) : '—'}</td>
+      <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${newPrice != null ? formatCurrency(newPrice) : '—'}</td>
+      <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${fmtLineAmt(lineAmt)}</td>
     </tr>`;
+  };
 
   const isMaterialAdjustment = (s: any) => s.category === 'AFS Adjustment' || s.service_type === 'AFS Adjustment';
   const materialItems = isAfs ? mainItems.filter(isMaterialAdjustment) : [];
   const serviceItems = isAfs ? mainItems.filter((s: any) => !isMaterialAdjustment(s)) : mainItems;
 
+  const afsColumnHeaderHtml = `
+    <tr>
+      <th style="width:50px;">Quantity</th>
+      <th>Description</th>
+      <th style="width:90px; text-align:right;">Original Price</th>
+      <th style="width:90px; text-align:right;">New Price</th>
+      <th style="width:90px; text-align:right;">Amount</th>
+    </tr>`;
   const columnHeaderHtml = `
     <tr>
       <th style="width:70px;">Quantity</th>
@@ -109,16 +127,16 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     </tr>`;
   const sectionHeaderHtml = (label: string) => `
     <tr>
-      <th colspan="4" style="background:#4a5568; color:#fff; text-align:left; font-size:11px; letter-spacing:0.3px;">${label}</th>
+      <th colspan="${colCount}" style="background:#4a5568; color:#fff; text-align:left; font-size:11px; letter-spacing:0.3px;">${label}</th>
     </tr>`;
 
   let lineItemsBodyHtml: string;
   if (isAfs) {
     const matSection = materialItems.length > 0
-      ? sectionHeaderHtml('MATERIAL CHANGES / ADD-ONS') + columnHeaderHtml + materialItems.map(afsRowHtml).join('')
+      ? sectionHeaderHtml('MATERIAL CHANGES / ADD-ONS') + afsColumnHeaderHtml + materialItems.map(afsRowHtml).join('')
       : '';
     const svcSection = serviceItems.length > 0
-      ? sectionHeaderHtml('SERVICE LINE CHANGES / ADD-ONS') + columnHeaderHtml + serviceItems.map(afsRowHtml).join('')
+      ? sectionHeaderHtml('SERVICE LINE CHANGES / ADD-ONS') + afsColumnHeaderHtml + serviceItems.map(afsRowHtml).join('')
       : '';
     lineItemsBodyHtml = matSection + svcSection;
   } else {
@@ -133,14 +151,14 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
   const scopeLinesHtml = scopeLines.length > 0 ? `
     <tr>
       <td style="border:1px solid #999; padding:4px 6px; font-weight:bold;" colspan="1">Scope of Work:</td>
-      <td style="border:1px solid #999; padding:4px 6px;" colspan="3">
+      <td style="border:1px solid #999; padding:4px 6px;" colspan="${colCount - 1}">
         ${scopeLines.map((l: string) => `${l}<br/>`).join('')}
       </td>
     </tr>
   ` : '';
 
   const emptyRows = Array(Math.max(0, 4 - mainItems.length - (scopeLines.length > 0 ? 1 : 0))).fill(0).map(() =>
-    `<tr><td style="border:1px solid #999; padding:10px 6px;">&nbsp;</td><td style="border:1px solid #999;" colspan="2">&nbsp;</td><td style="border:1px solid #999;">&nbsp;</td></tr>`
+    `<tr><td style="border:1px solid #999; padding:10px 6px;" colspan="${colCount}">&nbsp;</td></tr>`
   ).join('');
 
   const addressParts = (quote.customer_address || '').split(',').map((p: string) => p.trim());

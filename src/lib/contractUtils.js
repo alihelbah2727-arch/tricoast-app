@@ -57,10 +57,35 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     </tr>`;
   };
 
+  const colCount = isAfs ? 5 : 4;
+  const isRemovalRow = (s) => /^Removed after signing|^Removed service/.test((s.line_item_name || ''));
+  const afsRowHtml = (s) => {
+    const lineAmt = Number(s.total_price != null ? s.total_price : (s.unit_price || 0));
+    const hasNew = typeof s.approved_unit_price === 'number' && (s.approved_unit_price !== 0 || isRemovalRow(s));
+    const newPrice = hasNew ? Number(s.approved_unit_price) : null;
+    const originalPrice = hasNew ? (newPrice - Number(s.unit_price || 0)) : null;
+    return `
+    <tr>
+      <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.quantity || 1}</td>
+      <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.line_item_name}</td>
+      <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${originalPrice != null ? formatCurrency(originalPrice) : '—'}</td>
+      <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${newPrice != null ? formatCurrency(newPrice) : '—'}</td>
+      <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${fmtLineAmt(lineAmt)}</td>
+    </tr>`;
+  };
+
   const isMaterialAdjustment = (s) => s.category === 'AFS Adjustment' || s.service_type === 'AFS Adjustment';
   const materialItems = isAfs ? mainItems.filter(isMaterialAdjustment) : [];
   const serviceItems = isAfs ? mainItems.filter((s) => !isMaterialAdjustment(s)) : mainItems;
 
+  const afsColumnHeaderHtml = `
+    <tr>
+      <th style="width:50px;">Quantity</th>
+      <th>Description</th>
+      <th style="width:90px; text-align:right;">Original Price</th>
+      <th style="width:90px; text-align:right;">New Price</th>
+      <th style="width:90px; text-align:right;">Amount</th>
+    </tr>`;
   const columnHeaderHtml = `
     <tr>
       <th>Description</th>
@@ -69,16 +94,16 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     </tr>`;
   const sectionHeaderHtml = (label) => `
     <tr>
-      <th colspan="3" style="background:#4a5568; color:#fff; text-align:left; font-size:11px; letter-spacing:0.3px;">${label}</th>
+      <th colspan="${colCount}" style="background:#4a5568; color:#fff; text-align:left; font-size:11px; letter-spacing:0.3px;">${label}</th>
     </tr>`;
 
   let lineItemsBodyHtml;
   if (isAfs) {
     const matSection = materialItems.length > 0
-      ? sectionHeaderHtml('MATERIAL CHANGES / ADD-ONS') + columnHeaderHtml + materialItems.map(rowHtml).join('')
+      ? sectionHeaderHtml('MATERIAL CHANGES / ADD-ONS') + afsColumnHeaderHtml + materialItems.map(afsRowHtml).join('')
       : '';
     const svcSection = serviceItems.length > 0
-      ? sectionHeaderHtml('SERVICE LINE CHANGES / ADD-ONS') + columnHeaderHtml + serviceItems.map(rowHtml).join('')
+      ? sectionHeaderHtml('SERVICE LINE CHANGES / ADD-ONS') + afsColumnHeaderHtml + serviceItems.map(afsRowHtml).join('')
       : '';
     lineItemsBodyHtml = matSection + svcSection;
   } else {
@@ -88,7 +113,7 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
   const scopeLinesHtml = scopeLines.length > 0 ? `
     <tr>
       <td style="border:1px solid #999; padding:4px 6px; font-weight:bold;">Scope of Work:</td>
-      <td style="border:1px solid #999; padding:4px 6px;" colspan="2">
+      <td style="border:1px solid #999; padding:4px 6px;" colspan="${colCount - 1}">
         ${scopeLines.map(l => `${l}<br/>`).join('')}
       </td>
     </tr>
@@ -96,7 +121,7 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
 
   // Empty filler rows
   const emptyRows = Array(Math.max(0, 4 - mainItems.length - (scopeLines.length > 0 ? 1 : 0))).fill(0).map(() =>
-    `<tr><td style="border:1px solid #999; padding:10px 6px;" colspan="2">&nbsp;</td><td style="border:1px solid #999;">&nbsp;</td></tr>`
+    `<tr><td style="border:1px solid #999; padding:10px 6px;" colspan="${colCount}">&nbsp;</td></tr>`
   ).join('');
 
   // Parse address

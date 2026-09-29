@@ -208,6 +208,7 @@ export default async function(req) {
           quantity: 1,
           unit_price: diff,
           total_price: diff,
+          approved_unit_price: afsTotal,
           is_custom: false,
           is_optional: false,
           approval_status: 'N/A',
@@ -228,6 +229,7 @@ export default async function(req) {
           quantity: 1,
           unit_price: diff,
           total_price: diff,
+          approved_unit_price: 0,
           is_custom: false,
           is_optional: false,
           approval_status: 'N/A',
@@ -238,7 +240,7 @@ export default async function(req) {
     // Service AFS adjustments (price-after-signing changes to existing services, or added services).
     if (sItems.length > 0) {
       await Promise.all(sItems.map((it) => {
-        const { diff } = computeService(it);
+        const { afsTotal, diff } = computeService(it);
         const isAdded = it.origin === 'added';
         return base44.asServiceRole.entities.ServiceLineItem.create({
           quote_id: addonId,
@@ -251,6 +253,7 @@ export default async function(req) {
           quantity: 1,
           unit_price: diff,
           total_price: diff,
+          approved_unit_price: afsTotal,
           is_custom: false,
           is_optional: false,
           approval_status: 'N/A',
@@ -271,6 +274,7 @@ export default async function(req) {
           quantity: 1,
           unit_price: diff,
           total_price: diff,
+          approved_unit_price: 0,
           is_custom: false,
           is_optional: false,
           approval_status: 'N/A',
