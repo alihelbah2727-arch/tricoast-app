@@ -55,10 +55,17 @@ export default function MaterialSearch({ value, materials, onChange, disabled, t
       </div>
       {open && (
         <div className="fixed z-[100] bg-popover border border-border rounded-md shadow-lg min-w-[300px] max-w-[480px]"
-          style={{
-            top: containerRef.current?.getBoundingClientRect().bottom + 4,
-            left: containerRef.current?.getBoundingClientRect().left,
-          }}>
+          style={(() => {
+            const rect = containerRef.current?.getBoundingClientRect();
+            const DROPDOWN_HEIGHT = 280;
+            const spaceBelow = rect ? window.innerHeight - rect.bottom : 0;
+            const openUpward = rect ? spaceBelow < DROPDOWN_HEIGHT && rect.top > DROPDOWN_HEIGHT : false;
+            return {
+              top: openUpward ? Math.max(8, rect.top - DROPDOWN_HEIGHT - 4) : (rect ? rect.bottom + 4 : 0),
+              left: rect ? rect.left : 0,
+              maxHeight: DROPDOWN_HEIGHT,
+            };
+          })()}>
           <div className="p-2 border-b">
             <Input
               autoFocus
