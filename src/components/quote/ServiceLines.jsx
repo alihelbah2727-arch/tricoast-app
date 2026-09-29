@@ -187,7 +187,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
     return !!sNum && electricalPermitNums.has(String(sNum));
   };
   const electricalTotal = serviceItems
-    .filter(s => s.category === 'Electrical' && !s.is_optional && !isElectricalPermit(s))
+    .filter(s => s.category === 'Electrical' && !isElectricalPermit(s))
     .reduce((sum, s) => sum + (s.total_price || 0), 0);
   const showElectricalMinWarning = electricalTotal > 0 && electricalTotal < ELECTRICAL_MIN_AMOUNT;
 
@@ -195,9 +195,9 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   const PLUMBING_LABOUR_FEE = 350;
   const PLUMBING_MIN_LABOUR_FEE_NAME = 'Plumbing Minimum Labour Fee';
   const plumbingTotal = serviceItems
-    .filter(s => s.category === 'Plumbing' && !s.is_optional && s.line_item_name !== PLUMBING_MIN_LABOUR_FEE_NAME)
+    .filter(s => s.category === 'Plumbing' && s.line_item_name !== PLUMBING_MIN_LABOUR_FEE_NAME)
     .reduce((sum, s) => sum + (s.total_price || 0), 0);
-  const hasTubShowerAreaItem = serviceItems.some(s => !s.is_optional && s.line_item_name && (
+  const hasTubShowerAreaItem = serviceItems.some(s => s.line_item_name && (
     (s.service_type || '').toLowerCase().includes('tub') ||
     (s.category || '').toLowerCase().includes('tub') ||
     (s.line_item_name || '').toLowerCase().includes('tub/shower area')
@@ -1470,6 +1470,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
 
                     {/* Optional item — desktop */}
                     <div className="hidden sm:flex items-center gap-2 px-2 py-1.5">
+                      {bulkMode && <Checkbox checked={selectedIdxs.has(idx)} onCheckedChange={() => toggleSelect(idx)} />}
                       <div className="w-28 shrink-0">
                         {(item.is_custom || readOnly) ? <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
                           : <Select value={item.service_type || ''} onValueChange={v => updateRow(idx, 'service_type', v)}><SelectTrigger className="h-7 text-xs"><SelectValue placeholder="Service" /></SelectTrigger><SelectContent>{availableServiceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}</SelectContent></Select>}
@@ -1494,6 +1495,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                     {/* Optional item — mobile */}
                     <div className="sm:hidden px-3 py-2.5 space-y-2">
                       <div className="flex items-start gap-2">
+                        {bulkMode && <Checkbox checked={selectedIdxs.has(idx)} onCheckedChange={() => toggleSelect(idx)} className="mt-1" />}
                         <div className="flex-1 min-w-0 space-y-2">
                           <div>
                             <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Service</label>
@@ -1558,7 +1560,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                               placeholder="Description" readOnly={readOnly} disabled={readOnly}
                             />
                           </div>
-                          {item.is_custom && !item.is_optional && (
+                          {item.is_custom && (
                             <div className="flex items-end gap-2 flex-wrap">
                               <ApprovalPill status={item.approval_status} />
                               {canBypassApproval && item.approval_status === 'Approved' && (
