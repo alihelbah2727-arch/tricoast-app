@@ -203,7 +203,17 @@ export default function Layout() {
       if (group.type === 'dropdown') return group.items.filter(filterItem).length > 0;
       return filterItem(group);
     })
-    .map(group => group.type === 'dropdown' ? { ...group, items: group.items.filter(filterItem) } : group);
+    .map(group => {
+      if (group.type === 'dropdown' && group.label === 'Operations') {
+        if (isScheduling) {
+          return { type: 'link', path: '/scheduling', label: 'Scheduling Hub', icon: CalendarClock };
+        }
+        if (isProjectManager) {
+          return { type: 'link', path: '/project-manager', label: 'Project Manager Hub', icon: UserCog };
+        }
+      }
+      return group.type === 'dropdown' ? { ...group, items: group.items.filter(filterItem) } : group;
+    });
 
   const NavLink = ({ path, className, onClick, children }) => {
     const active = location.pathname === path;
