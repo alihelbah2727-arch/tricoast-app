@@ -84,9 +84,6 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
                 </span>
               )}
             </div>
-            {row.service_number ? (
-              <div className="text-[11px] mt-0.5" style={{ color: C.textSecondary }}>#{row.service_number}</div>
-            ) : null}
             {row.description ? (
               <div className="text-[11px] mt-0.5 truncate" style={{ color: C.textSecondary }}>{row.description}</div>
             ) : null}
@@ -194,18 +191,6 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
             Service Item
           </label>
           <ServiceItemSearch value={row.line_item_name} items={services} onChange={pickService} />
-        </div>
-
-        <div>
-          <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
-            Service # / Category
-          </label>
-          <Input
-            value={row.service_number}
-            onChange={(e) => set('service_number', e.target.value)}
-            placeholder="Service number"
-            className="h-9 text-xs font-mono"
-          />
         </div>
 
         <div className="grid grid-cols-2 gap-2">
