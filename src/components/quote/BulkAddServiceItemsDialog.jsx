@@ -31,37 +31,50 @@ export default function BulkAddServiceItemsDialog({
   const [selected, setSelected] = useState(new Set()); // catalog item ids
   const listRef = useRef(null);
 
+  // Deduplicate the catalog for the current renovation type so every unique
+  // line item appears once. We keep the quote's region's version when it
+  // exists, and fall back to another region's version otherwise — this way
+  // items that simply aren't sold in the quote's region (e.g. "Flooring" on a
+  // Full Kitchen Ontario quote, which only exists for NS/Victoria) still show
+  // up instead of disappearing, matching what the single-add catalog browser
+  // shows, without surfacing 4 regional copies of the same line item.
+  const dedupedCatalog = useMemo(() => {
+    const byLine = new Map();
+    catalog.forEach(c => {
+      if (!c.line_item) return;
+      const matchReno = !c.renovation_type || c.renovation_type === 'All' || !effectiveReno || c.renovation_type === effectiveReno;
+      if (!matchReno) return;
+      const existing = byLine.get(c.line_item);
+      if (!existing) {
+        byLine.set(c.line_item, c);
+      } else if (regionMatches(c.region, region) && !regionMatches(existing.region, region)) {
+        byLine.set(c.line_item, c);
+      }
+    });
+    return [...byLine.values()];
+  }, [catalog, effectiveReno, region]);
+
   // Reset state whenever the dialog opens fresh — pre-select every catalog
   // item for the current renovation type so the user can just review + add.
   useEffect(() => {
     if (open) {
       setServiceType('');
       setSearch('');
-      const preset = new Set();
-      catalog.forEach(c => {
-        if (!c.line_item) return;
-        const matchReno = !c.renovation_type || c.renovation_type === 'All' || !effectiveReno || c.renovation_type === effectiveReno;
-        const matchRegion = regionMatches(c.region, region);
-        if (matchReno && matchRegion) preset.add(c.id);
-      });
-      setSelected(preset);
+      setSelected(new Set(dedupedCatalog.map(c => c.id)));
     }
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const filtered = useMemo(() => {
-    return catalog.filter(c => {
-      if (!c.line_item) return false;
+    return dedupedCatalog.filter(c => {
       const matchType = !serviceType || c.service_type === serviceType;
-      const matchReno = !c.renovation_type || c.renovation_type === 'All' || !effectiveReno || c.renovation_type === effectiveReno;
-      const matchRegion = regionMatches(c.region, region);
-      if (!matchType || !matchReno || !matchRegion) return false;
+      if (!matchType) return false;
       if (!search) return true;
       const s = search.toLowerCase();
       return (c.line_item || '').toLowerCase().includes(s)
         || (c.description || '').toLowerCase().includes(s)
         || (c.service_number?.toString() || '').includes(s);
     });
-  }, [catalog, serviceType, search, region, effectiveReno]);
+  }, [dedupedCatalog, serviceType, search]);
 
   // Group filtered items by service_type, ordered by construction sequence
   const grouped = useMemo(() => {
