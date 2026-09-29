@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import {
   ChevronDown, ChevronRight, CheckCircle2, Clock, AlertTriangle,
   Wrench, User, UserCog, MessageSquare, Eye, HardHat, ArrowUpDown, CalendarCheck, ExternalLink,
-  Package, CalendarClock, CalendarDays, Truck, FileText, ClipboardList, BadgeCheck, Loader2, ShieldAlert, Lock
+  Package, CalendarClock, CalendarDays, Truck, FileText, ClipboardList, BadgeCheck, Loader2, ShieldAlert, Lock, PenLine
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
@@ -450,11 +450,17 @@ export default function SchedulingDataGrid({
                           <Loader2 className="absolute right-1 w-3.5 h-3.5 animate-spin text-muted-foreground pointer-events-none" />
                         )}
                       </div>
-                      {q.customer_delivery_time && (
-                        <div className="mt-0.5 text-[10px] text-muted-foreground flex items-center justify-center gap-0.5" title="Customer delivery time">
-                          <Clock className="w-2.5 h-2.5" /> {q.customer_delivery_time}
-                        </div>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => setDeliveryTimePrompt({ quoteId: q.id, startDate: q.job_start_date || '', deliveryDate: q.customer_delivery_date || '' })}
+                        disabled={!gate.gatesMet}
+                        title={!gate.gatesMet ? gate.reason : 'Adjust delivery time'}
+                        className="mt-0.5 text-[10px] flex items-center justify-center gap-0.5 text-muted-foreground hover:text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        <Clock className="w-2.5 h-2.5" />
+                        {q.customer_delivery_time || 'Set time'}
+                        <PenLine className="w-2 h-2 opacity-60" />
+                      </button>
                     </td>
 
                     {/* Actions */}
