@@ -60,10 +60,20 @@ export default function CredentialFormDialog({ open, onClose, onSave, credential
     }
   };
 
+  const computeStatus = (expiryDate, hasNoExpiry, credentialType) => {
+    if (hasNoExpiry) return 'No Expiry';
+    if (credentialType === 'Home Depot Badge') return 'Home Depot Badged';
+    if (!expiryDate) return 'Active';
+    const d = new Date(expiryDate + 'T00:00:00');
+    if (isNaN(d.getTime())) return 'Active';
+    const daysLeft = Math.ceil((d.getTime() - Date.now()) / 86400000);
+    if (daysLeft < 0) return 'Expired';
+    if (daysLeft <= 30) return 'Expiring Soon';
+    return 'Active';
+  };
+
   const handleSave = () => {
-    let status = 'Active';
-    if (form.has_no_expiry) status = 'No Expiry';
-    if (form.credential_type === 'Home Depot Badge') status = 'Home Depot Badged';
+    const status = computeStatus(form.expiry_date, form.has_no_expiry, form.credential_type);
     onSave({ ...form, document_url: docUrl, document_name: docName, status });
   };
 
