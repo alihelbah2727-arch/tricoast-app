@@ -325,7 +325,7 @@ export default function NotificationBell({ userEmail }) {
           </div>
 
           <button onClick={() => { setOpen(false); navigate('/messages'); }} className="block w-full px-4 py-2.5 text-center text-xs font-medium text-primary border-t border-gray-100 hover:bg-primary/5 transition-colors">
-            View all messages
+            View all notifications
           </button>
         </div>,
         document.body
