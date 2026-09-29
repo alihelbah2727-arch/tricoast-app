@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Clock, Loader2 } from 'lucide-react';
 
 // Prompts the scheduling user to set a delivery time-of-day right after they
@@ -17,16 +18,20 @@ const QUICK_OPTIONS = [
 
 export default function DeliveryTimePromptDialog({ open, onOpenChange, quote, startDate, deliveryDate, onSaved }) {
   const [time, setTime] = useState('');
+  const [instructions, setInstructions] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (open) setTime(quote?.customer_delivery_time || '');
+    if (open) {
+      setTime(quote?.customer_delivery_time || '');
+      setInstructions(quote?.customer_delivery_instructions || '');
+    }
   }, [open, quote]);
 
   const submit = async () => {
     setSaving(true);
     try {
-      onSaved?.(time || '');
+      onSaved?.(time || '', instructions || '');
       onOpenChange(false);
     } finally {
       setSaving(false);
@@ -72,6 +77,16 @@ export default function DeliveryTimePromptDialog({ open, onOpenChange, quote, st
           {time && !QUICK_OPTIONS.some((o) => o.value === time) && !/^\d{2}:\d{2}$/.test(time) && (
             <p className="text-xs text-muted-foreground">Current: {time}</p>
           )}
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="text-xs text-muted-foreground">Delivery instructions</label>
+          <Textarea
+            value={instructions}
+            onChange={(e) => setInstructions(e.target.value)}
+            placeholder="e.g. gate code, drop-off spot, contact on site"
+            rows={3}
+          />
         </div>
 
         <DialogFooter className="gap-2 sm:gap-2">

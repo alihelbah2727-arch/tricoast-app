@@ -593,8 +593,14 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
             </div>
             {/* Delivery Time (customer-requested) — shown under the delivery date */}
             {quote?.customer_delivery_time && (
-              <div className="flex items-center justify-end gap-1.5 -mt-1 mb-2 text-[11px] text-muted-foreground" title="Customer delivery time">
+              <div className="flex items-center justify-end gap-1.5 -mt-1 mb-1 text-[11px] text-muted-foreground" title="Customer delivery time">
                 <Clock className="w-3 h-3" /> {quote.customer_delivery_time}
+              </div>
+            )}
+            {/* Delivery instructions — shown under the delivery time */}
+            {quote?.customer_delivery_instructions && (
+              <div className="flex justify-end -mt-1 mb-2 text-[11px] text-muted-foreground" title="Customer delivery instructions">
+                <span className="text-right max-w-[80%]">{quote.customer_delivery_instructions}</span>
               </div>
             )}
             {/* Job Start Date */}

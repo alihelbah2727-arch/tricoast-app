@@ -276,6 +276,10 @@
       "type": "string",
       "description": "Customer-requested delivery time-of-day (e.g. '09:00', 'morning', '1:00 PM') captured by scheduling right after the job start date is set. Pair with customer_delivery_date for the full delivery window."
     },
+    "customer_delivery_instructions": {
+      "type": "string",
+      "description": "Free-text delivery instructions (e.g. gate code, drop-off spot, contact on site) captured by scheduling alongside the delivery time. Pair with customer_delivery_date + customer_delivery_time."
+    },
     "job_start_date": {
       "type": "string",
       "format": "date",
