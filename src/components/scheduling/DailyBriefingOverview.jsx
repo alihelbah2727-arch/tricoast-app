@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { CalendarClock, CheckCircle2, AlertTriangle, Clock, Users, CalendarDays, RefreshCw } from 'lucide-react';
 import { format } from 'date-fns';
@@ -111,6 +111,26 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
     setSheet({ title, items: itemLists[key] || [], type });
   }
 
+  // Flash the Scope Changed KPI whenever its count rises (a new scope change arrived).
+  const prevScopeCount = useRef(stats.scopeChanges);
+  const mounted = useRef(false);
+  const flashTimer = useRef(null);
+  const [flashScope, setFlashScope] = useState(false);
+  useEffect(() => {
+    if (!mounted.current) {
+      mounted.current = true;
+      prevScopeCount.current = stats.scopeChanges;
+      return;
+    }
+    if (stats.scopeChanges > prevScopeCount.current) {
+      setFlashScope(true);
+      if (flashTimer.current) clearTimeout(flashTimer.current);
+      flashTimer.current = setTimeout(() => setFlashScope(false), 3600);
+    }
+    prevScopeCount.current = stats.scopeChanges;
+  }, [stats.scopeChanges]);
+  useEffect(() => () => flashTimer.current && clearTimeout(flashTimer.current), []);
+
   return (
     <>
       <Card className="p-5 mb-6 border-primary/20 bg-gradient-to-r from-primary/5 to-secondary/5">
@@ -184,7 +204,7 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
             <p className="text-[10px] text-muted-foreground mt-0.5">No contractor on any trade yet</p>
           </div>
 
-          <div className="p-3 rounded-lg bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-300 shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Scope Changed', 'scopeChanges', 'scopeChanges')}>
+          <div className={`p-3 rounded-lg bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-300 shadow-sm cursor-pointer hover:shadow-md transition-shadow ${flashScope ? 'animate-kpi-flash' : ''}`} onClick={() => openSheet('Scope Changed', 'scopeChanges', 'scopeChanges')}>
             <div className="flex items-center gap-2 mb-1">
               <RefreshCw className="w-4 h-4 text-amber-600" />
               <span className="text-xs font-semibold text-amber-800">Scope Changed</span>

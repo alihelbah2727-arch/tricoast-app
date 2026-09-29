@@ -130,6 +130,11 @@
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: 0.48; transform: scale(0.72); }
 }
+@keyframes kpi-flash {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+  50% { transform: scale(1.04); box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.45); }
+}
+.animate-kpi-flash { animation: kpi-flash 0.7s ease-in-out 5; }
 
 @media print {
   aside,
