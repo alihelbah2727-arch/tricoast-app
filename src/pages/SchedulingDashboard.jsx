@@ -396,7 +396,7 @@ export default function SchedulingDashboard() {
     try { sessionStorage.setItem('schedulingSearch', search); } catch {}
   }, [search]);
   const [activeDistricts, setActiveDistricts] = useState(null);
-  const [showDistrictFilter, setShowDistrictFilter] = useState(false);
+  const [showDistrictFilter, setShowDistrictFilter] = useState(true);
   const [statusTab, setStatusTab] = useState(['Sold', 'Sold Paid in Full']);
   const [actionFilter, setActionFilter] = useState('all');
   const [viewTab, setViewTab] = useState('list');
@@ -448,6 +448,14 @@ export default function SchedulingDashboard() {
   useEffect(() => {
     if (user && isScheduling) setStatusTab(['Sold', 'Sold Paid in Full']);
   }, [user]);
+
+  // Auto-select all the scheduling user's assigned districts on load so every
+  // district chip is active and the panel is open by default.
+  useEffect(() => {
+    if (isScheduling && assignedDistricts.length > 0 && !activeDistricts) {
+      setActiveDistricts(new Set(assignedDistricts));
+    }
+  }, [isScheduling, assignedDistricts, activeDistricts]);
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['scheduling-quotes'],
