@@ -126,6 +126,9 @@ export default function Layout() {
       }
       if (u?.role === 'data_admin' && window.location.pathname === '/') navigate('/');
       if (u?.role === 'operations_manager' && window.location.pathname === '/') navigate('/operations-manager');
+      if (u?.role === 'po_orderer' && window.location.pathname === '/') navigate('/purchasing');
+      if (u?.role === 'scheduling' && window.location.pathname === '/') navigate('/scheduling');
+      if (u?.role === 'project_manager' && window.location.pathname === '/') navigate('/project-manager');
     });
   }, []);
 
@@ -175,15 +178,15 @@ export default function Layout() {
     if (item.hideFromSalesRep && isUser) return false;
     if (item.hideFromNonSalesAndAdmin && !isUser && !isAdmin && !isSalesManager) return false;
     if (item.adminOrEstimator && isUser && !isSalesManager && !isScheduling) return false;
-    if (isPOOrderer && item.path && !['/', '/messages', '/purchasing', '/material-orders', '/materials-status', '/subcontractors', '/vendors', '/rough-materials-advisor', '/profile', '/support'].includes(item.path)) return false;
-    if (isScheduling && item.path && !['/', '/messages', '/operations', '/scheduling', '/contractor-report', '/sales-reps', '/material-orders', '/customers', '/materials-status', '/profile', '/support', '/email-logs', '/quotes'].includes(item.path)) return false;
+    if (isPOOrderer && item.path && !['/messages', '/purchasing', '/material-orders', '/materials-status', '/subcontractors', '/vendors', '/rough-materials-advisor', '/profile', '/support'].includes(item.path)) return false;
+    if (isScheduling && item.path && !['/messages', '/operations', '/scheduling', '/contractor-report', '/sales-reps', '/material-orders', '/customers', '/materials-status', '/profile', '/support', '/email-logs', '/quotes'].includes(item.path)) return false;
     if (isContractor && item.path && !['/', '/contractor-dashboard', '/messages', '/profile', '/support'].includes(item.path)) return false;
     if (isSubcontractor && item.path && !['/', '/contractor-dashboard', '/messages', '/profile', '/support'].includes(item.path)) return false;
     if (isFinance && item.path && !['/', '/messages', '/finance', '/contractor-report', '/subcontractors', '/vendors', '/operations', '/profile', '/reporting', '/support', '/payment-summary', '/payment-alerts', '/payment-holds', '/signed-contracts', '/overdue-payments', '/subcontractor-payments', '/invoice-reconciliation', '/receipts', '/po-tracking', '/email-logs', '/system-docs', '/hr'].includes(item.path)) return false;
     if (isContractAdmin && item.path && !['/', '/messages', '/finance', '/contractor-report', '/subcontractors', '/vendors', '/operations', '/profile', '/support', '/payment-summary', '/payment-alerts', '/payment-holds', '/signed-contracts', '/overdue-payments', '/subcontractor-payments', '/invoice-reconciliation', '/receipts', '/po-tracking', '/email-logs', '/system-docs', '/hr'].includes(item.path)) return false;
     if (isDataAdmin && item.path && !['/subcontractors', '/vendors', '/leads', '/customers', '/hr', '/profile', '/operations', '/support', '/rough-materials-advisor', '/quote-engagement', '/scheduling', '/lead-automation', '/email-logs', '/sales', '/messages', '/'].includes(item.path)) return false;
     if (isSalesManager && item.path && !['/sales', '/leads', '/customers', '/quotes', '/quote-engagement', '/sales-reps', '/sales-manager', '/approvals', '/profile', '/support', '/email-logs', '/messages', '/master-calendar', '/ai-calling', '/'].includes(item.path)) return false;
-    if (isProjectManager && item.path && !['/', '/messages', '/master-calendar', '/project-manager', '/profile', '/support'].includes(item.path)) return false;
+    if (isProjectManager && item.path && !['/messages', '/master-calendar', '/project-manager', '/profile', '/support'].includes(item.path)) return false;
     if (isOperationsManager && item.path && !['/', '/messages', '/master-calendar', '/operations-manager', '/operations', '/scheduling', '/purchasing', '/project-manager', '/subcontractors', '/vendors', '/escalations', '/warranties', '/material-orders', '/materials-status', '/quote-engagement', '/contractor-report', '/system-docs', '/profile', '/support'].includes(item.path)) return false;
     if (isUser && !isSalesManager && !isContractor && !isSubcontractor && item.path && !['/', '/sales', '/leads', '/customers', '/quotes', '/messages', '/profile', '/support', '/email-logs'].includes(item.path)) return false;
     return true;
