@@ -9,6 +9,7 @@ import JobCommunicationsPanel from '@/components/scheduling/JobCommunicationsPan
 import JobSchedulePanel from '@/components/scheduling/JobSchedulePanel';
 import JobInvoicesPanel from '@/components/scheduling/JobInvoicesPanel';
 import MaterialRequestDialog from '@/components/quote/MaterialRequestDialog';
+import DeliveryTimePromptDialog from '@/components/scheduling/DeliveryTimePromptDialog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { formatCurrency, computeTradeCosts } from '@/lib/quoteUtils';
@@ -70,6 +71,7 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
   const [deliveryDate, setDeliveryDate] = useState(quote?.customer_delivery_date || '');
   const [savingDelivery, setSavingDelivery] = useState(false);
   const [showMaterialRequest, setShowMaterialRequest] = useState(false);
+  const [editingDeliveryTime, setEditingDeliveryTime] = useState(false);
 
   // Keep local scheduling fields in sync when the live quote prop updates
   // (e.g. after "Schedule Job Start" sets job_start_date on the server).
@@ -142,6 +144,24 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
       toast.error(schedulingErrorMessage(e, 'Failed to assign PM'));
     }
     setSavingPM(false);
+  };
+
+  const handleSaveDeliveryTime = async (time, instructions) => {
+    setSavingDelivery(true);
+    try {
+      await base44.functions.invoke('updateSchedulingStep', {
+        quote_id: quoteId,
+        fields: {
+          customer_delivery_time: time || null,
+          customer_delivery_instructions: instructions || null,
+        },
+      });
+      queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+      toast.success(time ? 'Delivery time saved' : 'Delivery time cleared');
+    } catch (e) {
+      toast.error(schedulingErrorMessage(e, 'Failed to save delivery time'));
+    }
+    setSavingDelivery(false);
   };
 
   const leadId = quote?.lead_id;
@@ -591,12 +611,26 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
                 {savingDelivery && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
               </div>
             </div>
-            {/* Delivery Time (customer-requested) — shown under the delivery date */}
-            {quote?.customer_delivery_time && (
-              <div className="flex items-center justify-end gap-1.5 -mt-1 mb-1 text-[11px] text-muted-foreground" title="Customer delivery time">
-                <Clock className="w-3 h-3" /> {quote.customer_delivery_time}
-              </div>
-            )}
+            {/* Delivery Time (customer-requested) — clickable to adjust */}
+            <div className="flex items-center justify-end gap-1.5 -mt-1 mb-1 text-[11px]">
+              {schedulingGate.gatesMet && (user?.role === 'admin' || user?.role === 'scheduling') ? (
+                <button
+                  type="button"
+                  onClick={() => setEditingDeliveryTime(true)}
+                  disabled={savingDelivery}
+                  title={schedulingGate.gatesMet ? 'Adjust delivery time' : schedulingGate.reason}
+                  className="inline-flex items-center gap-1 text-muted-foreground hover:text-primary transition-colors disabled:opacity-50"
+                >
+                  <Clock className="w-3 h-3" />
+                  {quote?.customer_delivery_time || 'Set time'}
+                  <PenLine className="w-2.5 h-2.5 opacity-60" />
+                </button>
+              ) : quote?.customer_delivery_time ? (
+                <span className="inline-flex items-center gap-1 text-muted-foreground" title="Customer delivery time">
+                  <Clock className="w-3 h-3" /> {quote.customer_delivery_time}
+                </span>
+              ) : null}
+            </div>
             {/* Delivery instructions — shown under the delivery time */}
             {quote?.customer_delivery_instructions && (
               <div className="flex justify-end -mt-1 mb-2 text-[11px] text-muted-foreground" title="Customer delivery instructions">
@@ -1019,6 +1053,15 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
         onClose={() => setShowMaterialRequest(false)}
         quote={quote}
         onSubmitted={() => queryClient.invalidateQueries({ queryKey: ['drawer-materials', quoteId] })}
+      />
+
+      <DeliveryTimePromptDialog
+        open={editingDeliveryTime}
+        onOpenChange={(v) => !v && setEditingDeliveryTime(false)}
+        quote={quote}
+        startDate={jobStartDate}
+        deliveryDate={deliveryDate || quote?.customer_delivery_date || ''}
+        onSaved={(t, instr) => handleSaveDeliveryTime(t, instr)}
       />
     </div>
   );
