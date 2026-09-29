@@ -15,17 +15,9 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { quoteId, trade, toEmail, toEmails, attachQuotePdf = false, photoAttachments = [], htmlContent, versionLabel, message = '', ccEmails = '' } = await req.json();
+    const { quoteId, trade, toEmail, attachQuotePdf = false, photoAttachments = [], htmlContent, versionLabel, message = '', ccEmails = '' } = await req.json();
 
-    // Build the recipient list. `toEmails` (array) takes precedence and lets a
-    // single call fan out to every contact on a subcontractor's profile (used by
-    // the scheduling auto-send-on-assign flow). The single `toEmail` string is
-    // kept for backward compatibility with the existing SendScopeDialog flow.
-    const recipients = Array.isArray(toEmails) && toEmails.length > 0
-      ? [...new Set(toEmails.map(e => String(e || '').trim()).filter(e => e && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)))]
-      : [String(toEmail || '').trim()].filter(e => e && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
-
-    if (!quoteId || !trade || recipients.length === 0 || !htmlContent) {
+    if (!quoteId || !trade || !toEmail || !htmlContent) {
       return Response.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
@@ -53,7 +45,7 @@ Deno.serve(async (req) => {
       : trade === 'Hidden Items' ? 'Hidden Line Items Scope'
       : 'Labour Scope of Work';
 
-    // Build attachments list for Resend (generated once, reused per recipient)
+    // Build attachments list for Resend
     const attachments = [];
 
     // Main scope PDF attachment via DocRaptor
@@ -150,7 +142,7 @@ ${scopeGroupsHtml}${materialsHtml}
       });
     }
 
-    // Build the email body once — it is identical for every recipient.
+    // Send via Resend
     const emailBody = `
       <div style="font-family:Arial,sans-serif;font-size:14px;color:#333;max-width:600px;margin:0 auto;padding:24px;">
         <div style="margin-bottom:20px;padding-bottom:16px;border-bottom:3px solid #F26522;">
@@ -164,8 +156,56 @@ ${scopeGroupsHtml}${materialsHtml}
         <p style="font-size:12px;color:#999;">Tri Coast Renovations &bull; 1-888-510-RENO (7366)</p>`}
       </div>`;
 
-    // --- Pre-fetch rough materials list (shared across all recipients) ---
-    let rmEmailBody = null;
+    const resendPayload = {
+      from: `${user.full_name ? user.full_name.replace(/[._]/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).trim() : 'Tri Coast Renovations'} <noreply@tricoast-os.com>`,
+      to: [toEmail],
+      cc: buildSenderCc(user.email, [toEmail], ccList),
+      reply_to: buildReplyTo('quote', quoteId, user.email) || user.email,
+      subject: `${tradeTitle} – ${quote.quote_number || quoteId}`,
+      html: emailBody,
+      attachments,
+    };
+
+    const resendRes = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(resendPayload),
+    });
+
+    if (!resendRes.ok) {
+      const errorText = await resendRes.text();
+      console.error('Resend error:', errorText);
+      await base44.asServiceRole.entities.EmailLog.create({
+        type: 'scope',
+        quote_id: quoteId,
+        quote_number: quote.quote_number || '',
+        customer_name: quote.customer_name || '',
+        recipient_email: toEmail,
+        recipients: toEmail,
+        subject: `${tradeTitle} – ${quote.quote_number || quoteId}`,
+        sent_by_email: user.email,
+        status: 'failed',
+        error_details: errorText,
+      });
+      return Response.json({ error: 'Failed to send email', details: errorText }, { status: 500 });
+    }
+
+    await base44.asServiceRole.entities.EmailLog.create({
+      type: 'scope',
+      quote_id: quoteId,
+      quote_number: quote.quote_number || '',
+      customer_name: quote.customer_name || '',
+      recipient_email: toEmail,
+      recipients: toEmail,
+      subject: `${tradeTitle} – ${quote.quote_number || quoteId}`,
+      sent_by_email: user.email,
+      status: 'success',
+      details: JSON.stringify({ trade, versionLabel, htmlContent }),
+    });
+
+    console.log(`Scope email sent to ${toEmail} for quote ${quote.quote_number}, trade: ${trade}`);
+
+    // --- Send RM list notification to subcontractor ---
     try {
       const roughLists = await base44.asServiceRole.entities.RoughMaterialList.filter({ quote_id: quoteId });
       const roughList = roughLists[0];
@@ -184,7 +224,7 @@ ${scopeGroupsHtml}${materialsHtml}
               ${item.notes ? `<td style="padding:7px 10px;border-bottom:1px solid #eee;font-size:12px;color:#888;">${escapeHtml(item.notes)}</td>` : '<td></td>'}
             </tr>`).join('');
 
-          rmEmailBody = `
+          const rmEmailBody = `
             <div style="font-family:Arial,sans-serif;font-size:14px;color:#333;max-width:680px;margin:0 auto;padding:24px;">
               <div style="margin-bottom:20px;padding-bottom:16px;border-bottom:3px solid #F26522;">
                 <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="Tri Coast Renovations" style="max-width:160px;height:auto;display:block;"/>
@@ -209,98 +249,30 @@ ${scopeGroupsHtml}${materialsHtml}
               <hr style="margin:24px 0;border:none;border-top:1px solid #eee;"/>
               <p style="font-size:12px;color:#999;">Tri Coast Renovations &bull; 1-888-510-RENO (7366)</p>
             </div>`;
-        }
-      }
-    } catch (rmError) {
-      console.error('RM list fetch error (non-fatal):', rmError.message);
-    }
 
-    // --- Per-recipient send loop ---
-    // The scope PDF and optional quote PDF are generated once above. Here we
-    // fan the email out to every recipient, each with its own Resend send +
-    // EmailLog record so the Communications thread reflects each contact.
-    const sendResults = [];
-    const senderFromName = user.full_name ? user.full_name.replace(/[._]/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).trim() : 'Tri Coast Renovations';
-    const rmSubject = `Rough Materials List — ${quote.quote_number} ${trade} Scope (${quote.customer_name || ''})`;
-
-    for (const recipientEmail of recipients) {
-      const resendPayload = {
-        from: `${senderFromName} <noreply@tricoast-os.com>`,
-        to: [recipientEmail],
-        cc: buildSenderCc(user.email, [recipientEmail], ccList),
-        reply_to: buildReplyTo('quote', quoteId, user.email) || user.email,
-        subject: `${tradeTitle} – ${quote.quote_number || quoteId}`,
-        html: emailBody,
-        attachments,
-      };
-
-      const resendRes = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(resendPayload),
-      });
-
-      if (!resendRes.ok) {
-        const errorText = await resendRes.text();
-        console.error('Resend error:', errorText);
-        await base44.asServiceRole.entities.EmailLog.create({
-          type: 'scope',
-          quote_id: quoteId,
-          quote_number: quote.quote_number || '',
-          customer_name: quote.customer_name || '',
-          recipient_email: recipientEmail,
-          recipients: recipientEmail,
-          subject: `${tradeTitle} – ${quote.quote_number || quoteId}`,
-          sent_by_email: user.email,
-          status: 'failed',
-          error_details: errorText,
-        });
-        sendResults.push({ email: recipientEmail, success: false, error: errorText });
-        continue;
-      }
-
-      await base44.asServiceRole.entities.EmailLog.create({
-        type: 'scope',
-        quote_id: quoteId,
-        quote_number: quote.quote_number || '',
-        customer_name: quote.customer_name || '',
-        recipient_email: recipientEmail,
-        recipients: recipientEmail,
-        subject: `${tradeTitle} – ${quote.quote_number || quoteId}`,
-        sent_by_email: user.email,
-        status: 'success',
-        details: JSON.stringify({ trade, versionLabel, htmlContent }),
-      });
-
-      console.log(`Scope email sent to ${recipientEmail} for quote ${quote.quote_number}, trade: ${trade}`);
-      sendResults.push({ email: recipientEmail, success: true });
-
-      // --- Send RM list notification to this recipient ---
-      if (rmEmailBody) {
-        try {
           const rmResendRes = await fetch('https://api.resend.com/emails', {
             method: 'POST',
             headers: { 'Authorization': `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
             body: JSON.stringify({
               from: 'Tri Coast Renovations <noreply@tricoast-os.com>',
-              to: [recipientEmail],
-              cc: buildSenderCc(user.email, [recipientEmail]),
+              to: [toEmail],
+              cc: buildSenderCc(user.email, [toEmail]),
               reply_to: buildReplyTo('quote', quoteId, user.email) || user.email,
-              subject: rmSubject,
+              subject: `Rough Materials List — ${quote.quote_number} ${trade} Scope (${quote.customer_name || ''})`,
               html: rmEmailBody,
             }),
           });
 
           if (rmResendRes.ok) {
-            console.log(`RM list sent to ${recipientEmail} for quote ${quote.quote_number}, trade: ${trade}`);
+            console.log(`RM list sent to ${toEmail} for quote ${quote.quote_number}, trade: ${trade}`);
             await base44.asServiceRole.entities.EmailLog.create({
               type: 'general',
               quote_id: quoteId,
               quote_number: quote.quote_number || '',
               customer_name: quote.customer_name || '',
-              recipient_email: recipientEmail,
-              recipients: recipientEmail,
-              subject: rmSubject,
+              recipient_email: toEmail,
+              recipients: toEmail,
+              subject: `Rough Materials List — ${quote.quote_number} ${trade} Scope (${quote.customer_name || ''})`,
               sent_by_email: user.email,
               status: 'success',
               details: 'RM list auto-sent with scope to subcontractor',
@@ -309,22 +281,14 @@ ${scopeGroupsHtml}${materialsHtml}
             const rmErr = await rmResendRes.text();
             console.error('Failed to send RM list email:', rmErr);
           }
-        } catch (rmError) {
-          console.error('RM list notification error (non-fatal):', rmError.message);
         }
       }
+    } catch (rmError) {
+      // Non-fatal — scope was already sent successfully
+      console.error('RM list notification error (non-fatal):', rmError.message);
     }
 
-    const successCount = sendResults.filter(r => r.success).length;
-    const failedCount = sendResults.length - successCount;
-    if (successCount === 0) {
-      return Response.json({ error: 'Failed to send email to any recipient' }, { status: 500 });
-    }
-
-    const message2 = recipients.length === 1
-      ? `Scope sent to ${recipients[0]}`
-      : `Scope sent to ${successCount} of ${recipients.length} recipient(s)`;
-    return Response.json({ success: true, sentCount: successCount, failedCount, recipients: sendResults, message: message2 });
+    return Response.json({ success: true, message: `Scope sent to ${toEmail}` });
   } catch (error) {
     console.error('Error sending scope PDF:', error);
     return Response.json({ error: error.message }, { status: 500 });

@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Send, Loader2, ChevronDown, UserCheck, Eye, EyeOff } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
-import { getSubcontractorEmail, getSubcontractorAllEmails } from '@/lib/subcontractorContact';
+import { getSubcontractorEmail } from '@/lib/subcontractorContact';
 import { toast } from 'sonner';
 
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
@@ -103,15 +103,8 @@ export default function SendScopeInline({ quote }) {
 
   const handleSend = async (option) => {
     const contractor = contractors.find(c => c.name === selectedContractorName) || null;
-    // Collect ALL contact emails from the subcontractor's profile, or use the
-    // manually-entered email if provided.
-    const manualEmails = email.trim()
-      ? email.trim().split(/[,;]/).map(e => e.trim()).filter(e => e && e.includes('@'))
-      : [];
-    const allEmails = manualEmails.length > 0
-      ? manualEmails
-      : getSubcontractorAllEmails(contractor);
-    if (allEmails.length === 0) {
+    const toEmail = email.trim() || getSubcontractorEmail(contractor);
+    if (!toEmail || !toEmail.includes('@')) {
       toast.error('Enter a valid email address or assign a contractor with an email');
       return;
     }
@@ -133,14 +126,13 @@ export default function SendScopeInline({ quote }) {
       const res = await base44.functions.invoke('sendScopePDF', {
         quoteId: quote.id,
         trade: selectedTrade,
-        toEmails: allEmails,
+        toEmail,
         attachQuotePdf: false,
         photoAttachments: [],
         htmlContent,
         subject: `${quote.quote_number} - ${selectedTrade} Scope (${option.label})`,
       });
       if (res.data?.success) {
-        const count = res.data.sentCount || allEmails.length;
         // Persist the per-trade "scope sent" stamp on the quote so the
         // Scheduling Actions menu reflects a green check for this trade.
         try {
@@ -153,7 +145,7 @@ export default function SendScopeInline({ quote }) {
           versions[selectedTrade] = [...prior, {
             option: option.label || '',
             sent_at: new Date().toISOString(),
-            sent_to: allEmails.join(', '),
+            sent_to: toEmail,
           }];
           await base44.entities.Quote.update(quote.id, {
             scope_sent_trades: Array.from(current),
@@ -165,7 +157,7 @@ export default function SendScopeInline({ quote }) {
         } catch (e) {
           console.error('Failed to record scope send on quote', e);
         }
-        toast.success(`${selectedTrade} scope sent to ${count} recipient${count !== 1 ? 's' : ''}`);
+        toast.success(`${selectedTrade} scope sent to ${toEmail}`);
         setEmail('');
       } else {
         toast.error(res.data?.error || 'Failed to send scope');

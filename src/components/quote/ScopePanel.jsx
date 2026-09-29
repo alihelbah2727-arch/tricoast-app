@@ -17,7 +17,6 @@ import { CONSTRUCTION_ORDER, formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
 import { getScopeDesc } from '@/lib/getScopeDesc';
-import { getSubcontractorAllEmails } from '@/lib/subcontractorContact';
 import SendScopeDialog from '@/components/quote/SendScopeDialog';
 import { logScopeAudit } from '@/lib/scopeAuditLog';
 import { isHeicFile, heicFileToPdf } from '@/lib/heicToPdf';
@@ -242,7 +241,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
   const [selectedContractors, setSelectedContractors] = useState({});
   const [contractorAssignedAt, setContractorAssignedAt] = useState({});
   const [savingContractor, setSavingContractor] = useState(null);
-  const [autoSending, setAutoSending] = useState(null); // trade being auto-sent to subcontractor contacts
   const [lightboxImages, setLightboxImages] = useState(null); // { images, index }
   const [photoSelectMode, setPhotoSelectMode] = useState({}); // trade -> boolean
   const [selectedPhotos, setSelectedPhotos] = useState({}); // trade -> Set of attachment ids
@@ -1131,7 +1129,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                   <div className="border-t pt-3">
                     <label className="text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1.5">
                       <UserCheck className="w-3.5 h-3.5" /> Assigned Contractor
-                      {(savingContractor === trade || autoSending === trade) && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
+                      {savingContractor === trade && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
                     </label>
                     <div className="space-y-1">
                     <select
@@ -1171,50 +1169,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                           setSavingContractor(null);
                           audit(trade, 'contractor_assigned', chosen ? `Assigned ${chosen.name} to ${trade}` : `Removed contractor from ${trade}`);
                           toast.success(chosen ? `${chosen.name} assigned to ${trade}` : `${trade} contractor removed`);
-
-                          // Auto-send the scope to every contact on the selected
-                          // subcontractor's profile (scheduling context only).
-                          if (chosen && isScheduling) {
-                            const allEmails = getSubcontractorAllEmails(chosen);
-                            if (allEmails.length === 0) {
-                              toast.warning(`${chosen.name} has no email contacts — scope not sent`);
-                            } else {
-                              const scopeHtml = buildTradeScopeHtml(quote, tradeItems, trade, {
-                                showPrices: priceMode === 'full',
-                                showMgmtFeeOnly: priceMode === 'mgmt_only',
-                                showLineAmounts: priceMode !== 'none' && showLineAmounts,
-                                showTotals: priceMode !== 'none' && showTotals,
-                                hideMgmtFeeFromItems,
-                                mgmtFeeEnabled: priceMode !== 'none' && localMgmtFeeEnabled,
-                                contractor: chosen,
-                                contractorAssignedAt: contractorAssignedAt[trade] || new Date().toISOString(),
-                              });
-                              setAutoSending(trade);
-                              try {
-                                const res = await base44.functions.invoke('sendScopePDF', {
-                                  quoteId: quote.id,
-                                  trade,
-                                  toEmails: allEmails,
-                                  htmlContent: scopeHtml,
-                                  attachQuotePdf: false,
-                                  photoAttachments: [],
-                                });
-                                if (res.data?.success) {
-                                  const count = res.data.sentCount || allEmails.length;
-                                  toast.success(`Scope sent to ${count} contact${count !== 1 ? 's' : ''} at ${chosen.name}`);
-                                  recordScopeSent(trade, 'Auto-send on assign', allEmails.join(', '));
-                                  audit(trade, 'sent', `Scope auto-sent to ${count} contact${count !== 1 ? 's' : ''} of ${chosen.name}`);
-                                } else {
-                                  toast.error(res.data?.error || 'Failed to auto-send scope');
-                                }
-                              } catch (err) {
-                                console.error('Auto-send scope error:', err);
-                                toast.error('Failed to auto-send scope to subcontractor contacts');
-                              } finally {
-                                setAutoSending(null);
-                              }
-                            }
-                          }
                         }
                       }}
                     >

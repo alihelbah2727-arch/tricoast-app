@@ -27,7 +27,6 @@ import {
 } from '@/components/ui/dialog';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
-import { getSubcontractorAllEmails } from '@/lib/subcontractorContact';
 import SendScopeDialog from '@/components/quote/SendScopeDialog';
 import { getCriticalGates } from '@/lib/schedulingGates';
 
@@ -137,7 +136,6 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
   const [scopeVersion, setScopeVersion] = useState('All Options');
   const [sendingScopeOption, setSendingScopeOption] = useState(null);
   const [savingContractor, setSavingContractor] = useState(false);
-  const [autoSendingContractor, setAutoSendingContractor] = useState(false);
   const [sendingGeneralLabour, setSendingGeneralLabour] = useState(false);
   const [scopeMessage, setScopeMessage] = useState('');
 
@@ -265,52 +263,6 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
       queryClient.invalidateQueries({ queryKey: ['service-line-items', quote.id] });
       queryClient.invalidateQueries({ queryKey: ['scope-line-items', quote.id] });
       toast.success(contractorName ? `${contractorName} assigned to ${scopeTrade}` : `${scopeTrade} contractor removed`);
-
-      // Auto-send the scope to every contact on the assigned subcontractor's
-      // profile immediately after assignment.
-      if (contractorName) {
-        const chosen = contractors.find(c => c.name === contractorName) || null;
-        const allEmails = getSubcontractorAllEmails(chosen);
-        if (allEmails.length === 0) {
-          toast.warning(`${contractorName} has no email contacts — scope not sent`);
-        } else {
-          const items = getTradeItems(scopeServices, scopeLineItems, scopeTrade);
-          const opt = activeScopeOption;
-          const htmlContent = buildTradeScopeHtml(quote, items, scopeTrade, {
-            showPrices: opt.priceMode === 'full',
-            showMgmtFeeOnly: opt.priceMode === 'mgmt_only',
-            showLineAmounts: opt.showLineAmounts ?? scopeShowLineAmounts,
-            showTotals: opt.showTotals,
-            hideMgmtFeeFromItems: opt.hideMgmtFee,
-            mgmtFeeEnabled: quote.management_fee_enabled,
-            contractor: chosen,
-            contractorAssignedAt: new Date().toISOString(),
-          });
-          setAutoSendingContractor(true);
-          try {
-            const res = await base44.functions.invoke('sendScopePDF', {
-              quoteId: quote.id,
-              trade: scopeTrade,
-              toEmails: allEmails,
-              attachQuotePdf: false,
-              photoAttachments: [],
-              htmlContent,
-            });
-            if (res.data?.success) {
-              const count = res.data.sentCount || allEmails.length;
-              toast.success(`Scope auto-sent to ${count} contact${count !== 1 ? 's' : ''} at ${contractorName}`);
-              markScopeTradeSent(scopeTrade, 'Auto-send on assign', allEmails.join(', '));
-            } else {
-              toast.error(res.data?.error || 'Failed to auto-send scope');
-            }
-          } catch (err) {
-            console.error('Auto-send scope error:', err);
-            toast.error('Failed to auto-send scope to subcontractor contacts');
-          } finally {
-            setAutoSendingContractor(false);
-          }
-        }
-      }
     } catch { toast.error('Failed to assign contractor'); }
     finally { setSavingContractor(false); }
   };
@@ -320,16 +272,8 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
       toast.error('Assign a contractor before sending scope');
       return;
     }
-    // Collect ALL contact emails from the assigned subcontractor's profile
-    // (contacts array + legacy email + installer email), de-duplicated. Falls
-    // back to a manually-entered email if the subcontractor has no contacts.
-    const manualEmails = scopeEmail.trim()
-      ? scopeEmail.trim().split(/[,;]/).map(e => e.trim()).filter(e => e && e.includes('@'))
-      : [];
-    const allEmails = manualEmails.length > 0
-      ? manualEmails
-      : getSubcontractorAllEmails(assignedContractor);
-    if (allEmails.length === 0) {
+    const toEmail = scopeEmail.trim() || assignedContractor?.email;
+    if (!toEmail || !toEmail.includes('@')) {
       toast.error('Enter a valid email address or assign a contractor with an email');
       return;
     }
@@ -349,7 +293,7 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
       const res = await base44.functions.invoke('sendScopePDF', {
         quoteId: quote.id,
         trade: scopeTrade,
-        toEmails: allEmails,
+        toEmail,
         attachQuotePdf: false,
         photoAttachments: [],
         htmlContent,
@@ -357,9 +301,8 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
         message: scopeMessage.trim() || undefined,
       });
       if (res.data?.success) {
-        const count = res.data.sentCount || allEmails.length;
-        toast.success(`${scopeTrade} scope sent to ${count} recipient${count !== 1 ? 's' : ''}`);
-        markScopeTradeSent(scopeTrade, option.label, allEmails.join(', '));
+        toast.success(`${scopeTrade} scope sent to ${toEmail}`);
+        markScopeTradeSent(scopeTrade, option.label, toEmail);
         setScopeEmail('');
         setSendScopeOpen(false);
       } else {
@@ -380,13 +323,8 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
       toast.error('Assign a contractor before sending scope');
       return;
     }
-    const manualEmails = scopeEmail.trim()
-      ? scopeEmail.trim().split(/[,;]/).map(e => e.trim()).filter(e => e && e.includes('@'))
-      : [];
-    const allEmails = manualEmails.length > 0
-      ? manualEmails
-      : getSubcontractorAllEmails(assignedContractor);
-    if (allEmails.length === 0) {
+    const toEmail = scopeEmail.trim() || assignedContractor?.email;
+    if (!toEmail || !toEmail.includes('@')) {
       toast.error('Enter a valid email address or assign a contractor with an email');
       return;
     }
@@ -396,7 +334,7 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
       const res = await base44.functions.invoke('sendScopePDF', {
         quoteId: quote.id,
         trade: 'Labour',
-        toEmails: allEmails,
+        toEmail,
         attachQuotePdf: false,
         photoAttachments: [],
         htmlContent,
@@ -404,9 +342,8 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
         message: scopeMessage.trim() || undefined,
       });
       if (res.data?.success) {
-        const count = res.data.sentCount || allEmails.length;
-        toast.success(`General Labour scope sent to ${count} recipient${count !== 1 ? 's' : ''}`);
-        markScopeTradeSent('Labour', 'General Labour', allEmails.join(', '));
+        toast.success(`General Labour scope sent to ${toEmail}`);
+        markScopeTradeSent('Labour', 'General Labour', toEmail);
         setScopeEmail('');
         setSendScopeOpen(false);
       } else {

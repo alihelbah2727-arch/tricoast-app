@@ -14,7 +14,7 @@ import { toast } from 'sonner';
 import SignatureManagerDialog from '@/components/settings/SignatureManagerDialog';
 import EmailToInput from '@/components/ui/EmailToInput';
 import { useRecentToEmails } from '@/lib/useRecentToEmails';
-import { getSubcontractorEmail, getSubcontractorAllEmails, getSubcontractorAllContacts } from '@/lib/subcontractorContact';
+import { getSubcontractorEmail } from '@/lib/subcontractorContact';
 
 const OTHER_TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
@@ -58,35 +58,16 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
   // contractors prop) — every active subcontractor is eligible to receive a
   // scope, regardless of the trade being sent.
   const tradeContractors = (contractors || []).filter(c => c.is_active !== false);
-  const passedSelectedContractor = tradeContractors.find(c => c.id === selectedContractorId);
-
-  // The passed-in contractor list can be a slim projection (e.g. the
-  // scheduling slide panel's batched data) that omits the `contacts` array,
-  // which would make the fan-out preview and the actual send resolve only the
-  // legacy primary email. Fetch the full record for the selected contractor
-  // so every contact on the profile is enumerated and reached.
-  const { data: fetchedContractor } = useQuery({
-    queryKey: ['subcontractor-full', selectedContractorId],
-    queryFn: () => base44.entities.Subcontractor.get(selectedContractorId),
-    enabled: !!selectedContractorId && open,
-    staleTime: 60_000,
-  });
-  const selectedContractor = fetchedContractor || passedSelectedContractor;
+  const selectedContractor = tradeContractors.find(c => c.id === selectedContractorId);
 
   const handleSend = async () => {
-    // Collect recipients. For a subcontractor, fan the scope out to every
-    // contact on their profile (not just the legacy primary email). For a
-    // manual entry, parse comma/semicolon-separated addresses.
-    const allEmails = recipientType === 'contractor'
-      ? getSubcontractorAllEmails(selectedContractor)
-      : manualEmail.trim().split(/[,;]/).map(e => e.trim()).filter(e => e && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
+    const toEmail = recipientType === 'contractor' ? getSubcontractorEmail(selectedContractor) : manualEmail;
 
-    if (allEmails.length === 0) {
+    if (!toEmail || !toEmail.includes('@')) {
       toast.error('Please provide a valid email address');
       return;
     }
-    const toEmailDisplay = allEmails.join(', ');
-    recordTo(allEmails);
+    recordTo([toEmail]);
 
     setSending(true);
     try {
@@ -99,7 +80,7 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
       const response = await base44.functions.invoke('sendScopePDF', {
         quoteId,
         trade,
-        toEmails: allEmails,
+        toEmail,
         attachQuotePdf: attachQuotePdf ?? false,
         photoAttachments: selectedUrls,
         htmlContent,
@@ -108,9 +89,8 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
       });
 
       if (response.data.success) {
-        const count = response.data.sentCount || allEmails.length;
-        toast.success(count === 1 ? `Scope sent to ${allEmails[0]}` : `Scope sent to ${count} contacts`);
-        onSent?.({ toEmail: toEmailDisplay, trade });
+        toast.success(`Scope sent to ${toEmail}`);
+        onSent?.({ toEmail, trade });
         onOpenChange(false);
       } else {
         toast.error(response.data.error || 'Failed to send scope');
@@ -232,34 +212,6 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
                   options={tradeContractors.map(c => ({ value: c.id, label: `${c.name}${getSubcontractorEmail(c) ? ` (${getSubcontractorEmail(c)})` : ''}` }))}
                 />
               )}
-              {selectedContractor && (() => {
-                const contacts = getSubcontractorAllContacts(selectedContractor);
-                if (contacts.length === 0) {
-                  return (
-                    <p className="text-[11px] text-amber-600 mt-1.5">
-                      No contact emails on this subcontractor's profile.
-                    </p>
-                  );
-                }
-                return (
-                  <div className="mt-2 rounded-md border border-border/60 bg-muted/20 p-2 space-y-1">
-                    <p className="text-[11px] font-semibold text-muted-foreground">
-                      Will send to {contacts.length} {contacts.length === 1 ? 'contact' : 'contacts'}:
-                    </p>
-                    <ul className="space-y-1 max-h-28 overflow-y-auto">
-                      {contacts.map((ct, i) => (
-                        <li key={i} className="flex items-start gap-2 text-xs">
-                          <Check className="w-3.5 h-3.5 text-emerald-500 mt-0.5 shrink-0" />
-                          <span className="text-foreground">
-                            {ct.name && <span className="font-medium">{ct.name} </span>}
-                            <span className="text-muted-foreground">{'<'}{ct.email}{'>'}</span>
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                );
-              })()}
             </div>
           )}
 
