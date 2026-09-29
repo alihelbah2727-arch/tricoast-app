@@ -148,16 +148,7 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     </tr>`).join('');
   }
 
-  const scopeLinesHtml = scopeLines.length > 0 ? `
-    <tr>
-      <td style="border:1px solid #999; padding:4px 6px; font-weight:bold;" colspan="1">Scope of Work:</td>
-      <td style="border:1px solid #999; padding:4px 6px;" colspan="${colCount - 1}">
-        ${scopeLines.map((l: string) => `${l}<br/>`).join('')}
-      </td>
-    </tr>
-  ` : '';
-
-  const emptyRows = Array(Math.max(0, 4 - mainItems.length - (scopeLines.length > 0 ? 1 : 0))).fill(0).map(() =>
+  const emptyRows = Array(Math.max(0, 4 - mainItems.length)).fill(0).map(() =>
     `<tr><td style="border:1px solid #999; padding:10px 6px;" colspan="${colCount}">&nbsp;</td></tr>`
   ).join('');
 
@@ -249,7 +240,6 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
 
   <table class="line-items" style="width:100%; margin-bottom:8px;">
     ${lineItemsBodyHtml}
-    ${scopeLinesHtml}
     ${emptyRows}
   </table>
 
