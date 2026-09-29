@@ -19,9 +19,11 @@ import { getSubcontractorEmail } from '@/lib/subcontractorContact';
 const OTHER_TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
 const EXTRA_TRADE_MODES = [
-  { label: 'Totals & Mgmt Fee', priceMode: 'full', showLineAmounts: true, showTotals: true },
-  { label: 'Totals Only', priceMode: 'full', showLineAmounts: false, showTotals: true },
-  { label: 'Mgmt Fee Only', priceMode: 'mgmt_only', showLineAmounts: false, showTotals: true },
+  { label: 'Totals & Mgmt Fee', priceMode: 'full',      showLineAmounts: true,  showTotals: true  },
+  { label: 'Totals Only',       priceMode: 'full',      showLineAmounts: false, showTotals: true  },
+  { label: 'Mgmt Fee Only',     priceMode: 'mgmt_only', showLineAmounts: false, showTotals: true  },
+  { label: 'No Pricing',        priceMode: 'none',      showLineAmounts: false, showTotals: false },
+  { label: 'All Options',       priceMode: 'full',      showLineAmounts: true,  showTotals: true  },
 ];
 
 export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, contractors, showAllContractors, getScopeHtml, getExtraScopeHtml, priceMode, hideMgmtFeeFromItems, attachQuotePdf, showLineAmounts, onShowLineAmountsChange, showTotals, onSent, versionOptions, selectedVersion, onVersionChange }) {

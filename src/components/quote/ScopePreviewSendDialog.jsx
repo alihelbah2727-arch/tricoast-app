@@ -121,9 +121,15 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
         contractor: null,
         includeHidden,
       });
-      const versions = selectedVersions.includes('All Options')
-        ? SCOPE_VERSIONS.filter(x => !x.all)
-        : SCOPE_VERSIONS.filter(v => !v.all && selectedVersions.includes(v.label));
+      // Each extra trade uses its own selected version (independent of the main trade).
+      const verLabel = extraTrades[t];
+      let versions;
+      if (verLabel === 'All Options') {
+        versions = SCOPE_VERSIONS.filter(x => !x.all);
+      } else {
+        const ver = SCOPE_VERSIONS.find(v => v.label === verLabel);
+        versions = ver && !ver.all ? [ver] : [SCOPE_VERSIONS[0]];
+      }
       return versions.map(buildExtra).join('<div style="page-break-before:always"></div>');
     }).filter(Boolean).join('<div style="page-break-before:always"></div>');
     const extrasWithBreak = extraHtml
@@ -288,23 +294,37 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
           {getTradeItems && OTHER_TRADES.filter(t => t !== trade).length > 0 && (
             <div className="pt-2 border-t border-border/40 space-y-1.5">
               <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">Include Other Trade Scopes</p>
-              <p className="text-[10px] text-muted-foreground/80 -mt-0.5">Appended after the {trade} scope in the same email.</p>
-              <div className="flex flex-wrap gap-3">
+              <p className="text-[10px] text-muted-foreground/80 -mt-0.5">Appended after the {trade} scope in the same email. Each trade uses its own version.</p>
+              <div className="space-y-2">
                 {OTHER_TRADES.filter(t => t !== trade).map(t => {
                   const checked = !!extraTrades[t];
                   const extraCount = getTradeItems(t)?.length || 0;
+                  const verLabel = extraTrades[t] || 'Totals & Mgmt Fee';
                   return (
-                    <label key={t} className="flex items-center gap-1.5 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={e => setExtraTrades(prev => ({ ...prev, [t]: e.target.checked }))}
-                        className="accent-teal-600 w-3 h-3"
-                      />
-                      <span className={`text-[11px] ${checked ? 'text-teal-700 font-semibold' : 'text-muted-foreground'}`}>
-                        {t}{extraCount > 0 ? ` (${extraCount})` : ''}
-                      </span>
-                    </label>
+                    <div key={t} className="space-y-1">
+                      <label className="flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={e => setExtraTrades(prev => ({ ...prev, [t]: e.target.checked ? 'Totals & Mgmt Fee' : false }))}
+                          className="accent-teal-600 w-3 h-3"
+                        />
+                        <span className={`text-[11px] ${checked ? 'text-teal-700 font-semibold' : 'text-muted-foreground'}`}>
+                          {t}{extraCount > 0 ? ` (${extraCount})` : ''}
+                        </span>
+                      </label>
+                      {checked && (
+                        <div className="ml-6">
+                          <select
+                            value={verLabel}
+                            onChange={e => setExtraTrades(prev => ({ ...prev, [t]: e.target.value }))}
+                            className="h-7 w-full text-[11px] border border-input rounded-md bg-transparent px-2"
+                          >
+                            {SCOPE_VERSIONS.map(v => <option key={v.label} value={v.label}>{v.label}</option>)}
+                          </select>
+                        </div>
+                      )}
+                    </div>
                   );
                 })}
               </div>
