@@ -922,11 +922,7 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
               ...(lead?.project_photos || []).map(p => ({ url: p.url, name: p.name || 'Lead Photo' })),
               ...(lead?.project_photo_urls || []).map(url => ({ url, name: 'Lead Photo' })),
             ];
-            const quotePhotos = attachments.map(a => ({
-              url: a.file_url || a.url,
-              name: a.file_name || a.label || 'Attachment',
-              tags: [a.attachment_type, a.trade, a.room_type, a.stage].filter(Boolean),
-            }));
+            const quotePhotos = attachments.map(a => ({ url: a.file_url || a.url, name: a.file_name || a.label || 'Attachment' }));
             const poInfoFiles = hdOrderAttachments.map(a => ({ url: a.url, name: `PO Info · ${a.name || 'HD Order Doc'}` }));
             const allPhotos = [...leadPhotos, ...quotePhotos, ...poInfoFiles].filter(p => p.url);
             if (allPhotos.length === 0) return null;
@@ -952,13 +948,6 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
                         <ExternalLink className="w-4 h-4 text-muted-foreground" />
                         <span className="text-[10px] text-muted-foreground text-center truncate w-full">{photo.name}</span>
                       </div>
-                      {photo.tags?.length > 0 && (
-                        <div className="absolute top-0 left-0 right-0 flex flex-wrap gap-0.5 p-1 pointer-events-none">
-                          {photo.tags.map(t => (
-                            <span key={t} className="px-1 py-0.5 rounded bg-black/65 text-white text-[9px] font-medium leading-none max-w-full truncate">{t}</span>
-                          ))}
-                        </div>
-                      )}
                       <div className="absolute bottom-0 inset-x-0 bg-black/50 text-white text-[10px] px-1.5 py-0.5 truncate opacity-0 group-hover:opacity-100 transition-opacity">
                         {photo.name}
                       </div>
