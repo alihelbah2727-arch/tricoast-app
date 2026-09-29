@@ -1123,6 +1123,17 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
           hideMgmtFeeFromItems: activeScopeOption.hideMgmtFee ?? false,
           mgmtFeeEnabled: quote.management_fee_enabled,
         })}
+        getExtraScopeHtml={(extraTrade, modeCfg) => {
+          const items = getTradeItems(scopeServices, scopeLineItems, extraTrade);
+          return buildTradeScopeHtml(quote, items, extraTrade, {
+            showPrices: modeCfg.priceMode === 'full',
+            showMgmtFeeOnly: modeCfg.priceMode === 'mgmt_only',
+            showLineAmounts: modeCfg.showLineAmounts,
+            showTotals: modeCfg.showTotals,
+            hideMgmtFeeFromItems: activeScopeOption.hideMgmtFee ?? false,
+            mgmtFeeEnabled: quote.management_fee_enabled,
+          });
+        }}
         onSent={({ toEmail }) => {
           markScopeTradeSent(scopeTrade, activeScopeOption.label, toEmail);
           setScopeEmail('');
