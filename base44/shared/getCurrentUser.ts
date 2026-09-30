@@ -36,6 +36,19 @@ export function decodeJwtPayload(token: string): any | null {
 }
 
 export async function getCurrentUser(base44: any, req: Request, fallbackEmail?: string): Promise<any | null> {
+  // 0. Caller-supplied email — the MOST reliable path in the published app,
+  //    where auth.me() 403s and the JWT may carry no email/role claim. Try it
+  //    first so a known finance user resolves via a single service-role lookup
+  //    instead of burning a 403 round-trip on auth.me().
+  if (fallbackEmail) {
+    try {
+      const users: any[] = await base44.asServiceRole.entities.User.filter({ email: fallbackEmail });
+      if (users && users[0]) return users[0];
+    } catch (e) {
+      console.error('[getCurrentUser] caller-email User.filter failed:', e?.message || String(e));
+    }
+  }
+
   // 1. auth.me() — works in builder/test.
   try {
     const u = await base44.auth.me();

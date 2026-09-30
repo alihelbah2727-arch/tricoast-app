@@ -42,7 +42,8 @@ export default async function (req) {
 
     const user = await getCurrentUser(base44, req, caller_email);
     const role = user?.role || null;
-    if (!role) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    const resolvedEmail = user?.email || caller_email || null;
+    if (!role) return Response.json({ error: `Unauthorized — could not resolve role (email=${resolvedEmail || 'none'})` }, { status: 401 });
 
     const isFinance = FINANCE_ROLES.has(role);
     const canPaidInFull = PAID_IN_FULL_ROLES.has(role);
@@ -78,7 +79,7 @@ export default async function (req) {
 
     if (Object.keys(cleanQuote).length === 0 && Object.keys(cleanReport).length === 0) {
       console.warn('[updateFinancialFields] 403 — no permitted fields for role', role, 'requested=', { quote_fields: Object.keys(quote_fields || {}), report_fields: Object.keys(report_fields || {}) });
-      return Response.json({ error: 'No permitted fields for your role' }, { status: 403 });
+      return Response.json({ error: `No permitted fields for role "${role}" (isFinance=${isFinance}). Requested report fields: ${Object.keys(report_fields || {}).join(', ') || 'none'}` }, { status: 403 });
     }
 
     // Write via the service role so the role whitelist above is the sole access
@@ -97,7 +98,7 @@ export default async function (req) {
       }
     }
 
-    return Response.json({ ok: true });
+    return Response.json({ ok: true, resolved: { role, email: resolvedEmail, isFinance, canPaidInFull, canComplete, wrote_quote: Object.keys(cleanQuote), wrote_report: Object.keys(cleanReport) } });
   } catch (error) {
     console.error('[updateFinancialFields] outer catch:', error?.message || String(error), error?.stack?.split('\n').slice(0,4).join(' | '));
     return Response.json({ error: error.message || 'Unknown error' }, { status: 500 });
