@@ -30,7 +30,13 @@ export function missingMaterialSku(materialItems = []) {
 // Returns the list of reasons a Sold quote's documentation is incomplete
 // (missing Drawing/Photo and/or a finished material line item missing a SKU).
 // Empty array => documentation complete.
-export function documentationIncompleteReason(attachments = [], materialItems = []) {
+//
+// Add-on/child quotes (AFS add-ons, regular add-ons, credit-back add-ons) are
+// post-signing adjustments that don't carry their own drawings/SKUs, so they
+// are exempt — pass `{ parent_quote_id }` (or any truthy `isChild`) to
+// short-circuit to an empty reasons list so they never count as incomplete.
+export function documentationIncompleteReason(attachments = [], materialItems = [], opts = {}) {
+  if (opts.parent_quote_id || opts.isChild) return [];
   const reasons = [];
   if (!hasDrawingOrPhoto(attachments)) reasons.push('missing Drawing/Photo attachment');
   if (missingMaterialSku(materialItems)) reasons.push('material line item missing SKU');
@@ -44,7 +50,10 @@ export function documentationIncompleteReason(attachments = [], materialItems = 
 // workflow and the commission block consistent regardless of which surface
 // (Quote Builder, Quotes Dashboard status dropdown, Quote Preview signed-
 // contract upload) sold the job.
-export function evaluateDocumentationStatus({ status, attachments, materials, prevNotes = '' }) {
+export function evaluateDocumentationStatus({ status, attachments, materials, prevNotes = '', parent_quote_id } = {}) {
+  // Add-on/child quotes skip the documentation check entirely — leave
+  // documentation_status untouched (never flagged, never forced complete).
+  if (parent_quote_id) return { documentation_status: 'pending', documentation_notes: prevNotes || '' };
   const soldStatus = ['Sold', 'Sold Paid in Full'].includes(status);
   if (!soldStatus) return { documentation_status: 'pending', documentation_notes: prevNotes || '' };
   const reasons = documentationIncompleteReason(attachments, materials);

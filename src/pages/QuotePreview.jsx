@@ -874,7 +874,10 @@ export default function QuotePreview() {
     // Evaluate documentation completeness on this Sold path too (Quote Builder
     // already does it in its save) so documentation_status / documentation_notes
     // are always set and the "Notify on Documentation Flagged" workflow fires.
-    const doc = evaluateDocumentationStatus({ status: 'Sold', attachments, materials, prevNotes: quote.documentation_notes });
+    // Add-on/child quotes (AFS, regular add-ons, credit-back add-ons) are
+    // exempt — they skip the check so documentation_status is never written.
+    const isChildQuote = !!quote.parent_quote_id;
+    const doc = isChildQuote ? null : evaluateDocumentationStatus({ status: 'Sold', attachments, materials, prevNotes: quote.documentation_notes });
     await base44.entities.Quote.update(id, {
       signed_contract_url: file_url,
       signed_contract_uploaded_by: uploaderName,
@@ -884,8 +887,7 @@ export default function QuotePreview() {
       rep_signature: file_url,
       rep_signature_date: today,
       status: 'Sold',
-      documentation_status: doc.documentation_status,
-      documentation_notes: doc.documentation_notes,
+      ...(doc ? { documentation_status: doc.documentation_status, documentation_notes: doc.documentation_notes } : {}),
     });
     
     // Create upload log entry

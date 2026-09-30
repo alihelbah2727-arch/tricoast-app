@@ -444,7 +444,11 @@ export default function QuoteBuilder() {
       }
 
       const soldStatus = ['Sold', 'Sold Paid in Full'].includes(quoteForSave.status);
-      const docReasons = documentationIncompleteReason(existingAttachments, materialItems);
+      // Add-on/child quotes (AFS, regular add-ons, credit-back add-ons) skip the
+      // documentation-completeness check entirely — they never carry their own
+      // drawings/SKUs, so they're never flagged and don't block commission.
+      const isChildQuote = !!quoteForSave.parent_quote_id;
+      const docReasons = isChildQuote ? [] : documentationIncompleteReason(existingAttachments, materialItems);
       const newDocStatus = !soldStatus ? 'pending' : (docReasons.length === 0 ? 'complete' : 'flagged');
       const docNotes = docReasons.length ? `Documentation incomplete: ${docReasons.join('; ')}.` : '';
 
@@ -460,10 +464,18 @@ export default function QuoteBuilder() {
         monthly_loan_estimate: totals.monthlyLoan,
         commission_slab: commission.slab,
         commission_amount: commission.amount,
-        documentation_status: newDocStatus,
-        documentation_notes: docNotes || quoteForSave.documentation_notes || '',
+        ...(isChildQuote ? {} : {
+          documentation_status: newDocStatus,
+          documentation_notes: docNotes || quoteForSave.documentation_notes || '',
+        }),
       };
 
+      // Add-on/child quotes don't write documentation_status/notes at all —
+      // strip any inherited values so the update leaves the DB value untouched.
+      if (isChildQuote) {
+        delete quoteData.documentation_status;
+        delete quoteData.documentation_notes;
+      }
       delete quoteData.id;
       delete quoteData.created_date;
       delete quoteData.updated_date;
@@ -936,8 +948,10 @@ export default function QuoteBuilder() {
   // Documentation completeness check — Drawing/Photo attachment AND no
   // finished material line item missing a SKU.
   const docsIncomplete = useMemo(() => {
-    return documentationIncompleteReason(existingAttachments, materialItems).length > 0;
-  }, [existingAttachments, materialItems]);
+    // Add-on/child quotes are exempt from the documentation check, so their
+    // commission is never blocked by missing drawings/SKUs.
+    return documentationIncompleteReason(existingAttachments, materialItems, { parent_quote_id: quote.parent_quote_id }).length > 0;
+  }, [existingAttachments, materialItems, quote.parent_quote_id]);
 
   const commissionBlocked = docsIncomplete && !quote.commission_override_by_finance;
 
@@ -946,6 +960,8 @@ export default function QuoteBuilder() {
   // to 'complete' the moment the gap is filled, without a manual re-save.
   useEffect(() => {
     if (isNew || !id) return;
+    // Add-on/child quotes skip documentation tracking entirely.
+    if (quote.parent_quote_id) return;
     const soldStatus = ['Sold', 'Sold Paid in Full'].includes(quote.status);
     if (!soldStatus) return;
     const reasons = documentationIncompleteReason(existingAttachments, materialItems);

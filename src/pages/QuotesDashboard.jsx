@@ -358,18 +358,20 @@ export default function QuotesDashboard() {
       const transitioningToSold = (status === 'Sold' || status === 'Sold Paid in Full') && currentStatus !== 'Sold' && currentStatus !== 'Sold Paid in Full';
       if (transitioningToSold) {
         updates.sold_date = new Date().toISOString().split('T')[0];
-        // Evaluate documentation completeness on the dashboard Sold path too —
-        // previously only Quote Builder did this, so quotes sold via the status
-        // dropdown were never flagged and the "Notify on Documentation Flagged"
-        // workflow stayed silent. documentation_notes is always populated now.
-        const [atts, mats] = await Promise.all([
-          base44.entities.QuoteAttachment.filter({ quote_id: quoteId }),
-          base44.entities.MaterialLineItem.filter({ quote_id: quoteId }),
-        ]);
         const existing = quotes.find(x => x.id === quoteId);
-        const doc = evaluateDocumentationStatus({ status, attachments: atts, materials: mats, prevNotes: existing?.documentation_notes });
-        updates.documentation_status = doc.documentation_status;
-        updates.documentation_notes = doc.documentation_notes;
+        // Add-on/child quotes (AFS, regular add-ons, credit-back add-ons) skip
+        // the documentation-completeness check — they never carry their own
+        // drawings/SKUs, so they're never flagged and don't trigger the
+        // "Notify on Documentation Flagged" workflow.
+        if (!existing?.parent_quote_id) {
+          const [atts, mats] = await Promise.all([
+            base44.entities.QuoteAttachment.filter({ quote_id: quoteId }),
+            base44.entities.MaterialLineItem.filter({ quote_id: quoteId }),
+          ]);
+          const doc = evaluateDocumentationStatus({ status, attachments: atts, materials: mats, prevNotes: existing?.documentation_notes });
+          updates.documentation_status = doc.documentation_status;
+          updates.documentation_notes = doc.documentation_notes;
+        }
       }
       return base44.entities.Quote.update(quoteId, updates);
     },
