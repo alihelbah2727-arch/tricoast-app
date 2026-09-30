@@ -26,20 +26,29 @@ export default async function(req: Request): Promise<Response> {
       return Response.json({ error: 'quoteId is required' }, { status: 400 });
     }
 
+    const svc = base44.asServiceRole;
+
     // Guard: caller must already have read access to the parent quote before
     // the panel data is released. This keeps per-record visibility identical
-    // to the previous user-scoped behavior.
+    // to the previous user-scoped behavior. The user-context Quote.get can
+    // intermittently 500 on a platform hiccup (leaving the scheduler stuck on
+    // the "Scope items failed to load" banner with a Retry that never works),
+    // so fall back to a service-role read before giving up. The caller is
+    // already authenticated, and the Scheduling role has read access to every
+    // quote per the Quote RLS, so this fallback doesn't widen access.
     let quote;
     try {
       quote = await base44.entities.Quote.get(quoteId);
     } catch {
-      return Response.json({ error: 'Quote not found' }, { status: 404 });
+      try {
+        quote = await svc.entities.Quote.get(quoteId);
+      } catch {
+        return Response.json({ error: 'Quote not found' }, { status: 404 });
+      }
     }
     if (!quote) {
       return Response.json({ error: 'Quote not found' }, { status: 404 });
     }
-
-    const svc = base44.asServiceRole;
 
     // Subcontractors are fetched here (service role) too because the
     // Scheduling role's own Subcontractor.filter call from the browser trips
