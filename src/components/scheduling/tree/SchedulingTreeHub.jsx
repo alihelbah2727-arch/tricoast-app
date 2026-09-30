@@ -21,6 +21,7 @@ import SchedulingSummary from './SchedulingSummary';
 import SchedulingTreeFilters from './SchedulingTreeFilters';
 import SchedulingTree from './SchedulingTree';
 import SchedulingJobWorkspace from './SchedulingJobWorkspace';
+import SavedViewsBar from './SavedViewsBar';
 import DailyBriefingOverview from '@/components/scheduling/DailyBriefingOverview';
 import ScopeSlidePanel from '@/components/scheduling/ScopeSlidePanel';
 import JobDetailDrawer from '@/components/scheduling/JobDetailDrawer';
@@ -164,6 +165,7 @@ export default function SchedulingTreeHub() {
   const [activeMetric, setActiveMetric] = useState(null);
   const [drilldown, setDrilldown] = useState(null);
   const [selectedJobId, setSelectedJobId] = useState(() => sessionStorage.getItem(SEL_KEY) || null);
+  const [activeSavedViewName, setActiveSavedViewName] = useState(null);
   const [workspaceView, setWorkspaceView] = useState('detail');
   const [viewMode, setViewMode] = useState('active'); // 'active' | 'archived'
   const [expanded, setExpanded] = useState(() => new Set());
@@ -492,6 +494,26 @@ export default function SchedulingTreeHub() {
     }
   }, []);
 
+  const loadingViewRef = useRef(false);
+  const loadSavedView = useCallback((view) => {
+    loadingViewRef.current = true;
+    setFilters(view.filters || { startWeek: 'next_6_weeks', territory: '', stage: '', projectManager: '', consultant: '', subcontractor: '' });
+    setSearch(view.search || '');
+    setActiveQuickView(view.active_quick_view || null);
+    setActiveMetric(view.active_metric || null);
+    if (view.extra && typeof view.extra.showSeparateAddOns === 'boolean') setShowSeparateAddOns(view.extra.showSeparateAddOns);
+    setActiveSavedViewName(view.name);
+    setTimeout(() => { loadingViewRef.current = false; }, 0);
+  }, []);
+
+  const savedViewSnapshot = useMemo(() => ({
+    filters, search, activeQuickView, activeMetric,
+    extra: { showSeparateAddOns },
+  }), [filters, search, activeQuickView, activeMetric, showSeparateAddOns]);
+
+  // Any manual filter change deselects the active saved view (it's no longer a perfect match).
+  useEffect(() => { if (!loadingViewRef.current) setActiveSavedViewName(null); }, [filters, search, activeQuickView, activeMetric, showSeparateAddOns]);
+
   const filteredQuotes = useMemo(() => filteredJobs.map(j => j.quote), [filteredJobs]);
 
   if (isLoading) {
@@ -607,6 +629,15 @@ export default function SchedulingTreeHub() {
               )}
             </div>
           )}
+
+          <div className="mt-3 flex items-center justify-between gap-2 flex-wrap">
+            <SavedViewsBar
+              scope="scheduling"
+              snapshot={savedViewSnapshot}
+              onLoad={loadSavedView}
+              activeName={activeSavedViewName}
+            />
+          </div>
 
           <div className="mt-3">
             <SchedulingTreeFilters
