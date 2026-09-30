@@ -121,7 +121,7 @@ function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verif
         <Button size="sm" variant="outline" onClick={onSchedule} className="gap-1.5"><CalendarClock className="w-3.5 h-3.5" /> Schedule</Button>
         <Button size="sm" variant="outline" onClick={onOpenFullDrawer} className="gap-1.5"><HardHat className="w-3.5 h-3.5" /> Full Details</Button>
         <Button size="sm" variant="outline" onClick={onSendScopes} className="gap-1.5"><Send className="w-3.5 h-3.5" /> Send Scopes</Button>
-        <SchedulingEmailActions quote={q} allQuotes={allQuotes} onScheduleOpen={onScheduleOpen} />
+        <SchedulingEmailActions quote={q} allQuotes={allQuotes} onScheduleOpen={onScheduleOpen} variant="stepper" />
       </div>
     </div>
   );

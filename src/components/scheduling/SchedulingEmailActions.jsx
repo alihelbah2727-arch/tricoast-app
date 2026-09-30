@@ -28,6 +28,7 @@ import {
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import SendScopeDialog from '@/components/quote/SendScopeDialog';
+import SchedulingProgressStepper from '@/components/scheduling/tree/SchedulingProgressStepper';
 import { getCriticalGates } from '@/lib/schedulingGates';
 
 function getStartDate(quote) {
@@ -105,7 +106,7 @@ function buildIsmEmailBody(weekQuotes, weekLabel) {
 const ISM_SETTING_KEY = 'ism_email_recipients';
 const SCOPE_TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
-export default function SchedulingEmailActions({ quote, allQuotes = [], compact = false, onScheduleOpen }) {
+export default function SchedulingEmailActions({ quote, allQuotes = [], compact = false, onScheduleOpen, variant = 'dropdown' }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
@@ -1019,6 +1020,7 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
 
   const anyCallDone = tentativeDone || confirmedDone;
   const isAnySending = !!sending;
+  const actionsByKey = Object.fromEntries(actions.map(a => [a.key, a]));
 
   return (
     <>
@@ -1140,6 +1142,34 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
         }}
       />
 
+      {variant === 'stepper' ? (
+        <SchedulingProgressStepper
+          actions={actions}
+          sending={sending}
+          overrideMode={overrideMode}
+          setOverrideMode={(v) => { setOverrideMode(v); toast.info(v ? 'Override enabled — prerequisite locks bypassed.' : 'Override disabled.'); }}
+          canOverride={canOverride}
+          criticalGate={criticalGate}
+          actionTimestamps={actionTimestamps}
+          scopeTrades={{
+            expectedTrades,
+            sentTrades,
+            sentVersions,
+            overrideActive,
+            onTradeClick: (trade, isSent) => {
+              if (overrideActive) { toggleScopeTradeSentOverride(trade, !isSent); return; }
+              setScopeTrade(trade);
+              setSendScopeOpen(true);
+            },
+          }}
+          notes={{ count: existingNotes.length, onOpen: () => setNotesOpen(true) }}
+          ism={{
+            disabled: ismRecipients.length === 0,
+            tooltip: ismRecipients.length === 0 ? 'No ISM recipients configured in Settings' : null,
+            onSend: () => actionsByKey.ism?.send?.(),
+          }}
+        />
+      ) : (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
@@ -1300,6 +1330,7 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
           )}
         </DropdownMenuContent>
       </DropdownMenu>
+      )}
     </>
   );
 }
