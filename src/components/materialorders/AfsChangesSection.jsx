@@ -105,9 +105,9 @@ export default function AfsChangesSection({ quoteId, onSendAfsPO }) {
   if (rows.length === 0) return null;
 
   const netTotal = rows.reduce((sum, r) => sum + r.amount, 0);
-  // Only materials with a positive new AFS price are actionable PO line items
-  // (removed items show $0 / negative and don't belong on an outgoing order).
-  const poRows = rows.filter((r) => r.newPrice > 0);
+  // Only materials with a positive AFS charge are actionable PO line items
+  // (removed items show negative/$0 and don't belong on an outgoing order).
+  const poRows = rows.filter((r) => r.amount > 0);
 
   return (
     <Card className="p-4 mb-4 border-amber-200 bg-amber-50/40">

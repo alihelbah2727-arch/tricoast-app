@@ -354,14 +354,18 @@ export default function MaterialOrder() {
     }
     setSendingAfsPO(true);
     try {
-      const itemsToSend = afsSendRows.map((r) => ({
-        material: r.material || '—',
-        sku: r.sku || '',
-        quantity: r.qty || 1,
-        qty_unit: 'Each',
-        unit_price: r.newPrice || 0,
-        description: r.type === 'added' ? 'Added after signing' : 'AFS price adjustment',
-      }));
+      const itemsToSend = afsSendRows.map((r) => {
+        const qty = r.qty || 1;
+        const total = Number(r.amount || 0);
+        return {
+          material: r.material || '—',
+          sku: r.sku || '',
+          quantity: qty,
+          qty_unit: 'Each',
+          unit_price: qty > 0 ? total / qty : 0,
+          description: r.type === 'added' ? 'Added after signing' : 'AFS price adjustment',
+        };
+      });
       const totalAmount = itemsToSend.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0);
 
       const poStoreInfo = selectedStore || (targetStoreNumber ? storeCatalog.find((s) => s.store_number === targetStoreNumber) : null);
@@ -1137,19 +1141,23 @@ export default function MaterialOrder() {
         poDetails={{
           quoteNumber: `${quote?.quote_number || ''} — AFS Material Changes`,
           customerName: quote?.customer_name,
-          total: afsSendRows.reduce((sum, r) => sum + (r.newPrice || 0) * (r.qty || 1), 0),
+          total: afsSendRows.reduce((sum, r) => sum + Number(r.amount || 0), 0),
           itemCount: afsSendRows.length,
         }}
         onBuildPreview={(selectedStore, selectedVendor, customerAddress) => {
           if (afsSendRows.length === 0) return '<p style="font-family:Arial;padding:24px;color:#888">No AFS materials to include in this PO.</p>';
-          const itemsToSend = afsSendRows.map((r) => ({
-            material: r.material || '—',
-            sku: r.sku || '',
-            quantity: r.qty || 1,
-            qty_unit: 'Each',
-            unit_price: r.newPrice || 0,
-            description: r.type === 'added' ? 'Added after signing' : 'AFS price adjustment',
-          }));
+          const itemsToSend = afsSendRows.map((r) => {
+            const qty = r.qty || 1;
+            const total = Number(r.amount || 0);
+            return {
+              material: r.material || '—',
+              sku: r.sku || '',
+              quantity: qty,
+              qty_unit: 'Each',
+              unit_price: qty > 0 ? total / qty : 0,
+              description: r.type === 'added' ? 'Added after signing' : 'AFS price adjustment',
+            };
+          });
           const quoteForPo = customerAddress != null ? { ...quote, customer_address: customerAddress } : quote;
           return generateFinishedPOHtml(quoteForPo, itemsToSend, selectedStore, deliveryType, lead?.lead_number, creatorUser?.full_name, selectedVendor);
         }}
