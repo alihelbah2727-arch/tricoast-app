@@ -1,17 +1,15 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
-  ExternalLink, Wrench, CalendarClock, HardHat, AlertTriangle,
+  Send, Wrench, CalendarClock, HardHat, AlertTriangle,
   CheckCircle2, Clock, MapPin, Package, ChevronRight,
 } from 'lucide-react';
 import StatusPill from '@/components/StatusPill';
 import ProjectTimeline from '@/components/scheduling/ProjectTimeline';
 import GanttChart from '@/components/scheduling/GanttChart';
 import TradeCalendarView from '@/components/scheduling/TradeCalendarView';
-import MaterialsStatusPanel from '@/components/scheduling/MaterialsStatusPanel';
 import DailyActivityOverview from '@/components/scheduling/DailyActivityOverview';
 import { getConflictReasons, getAssignedContractors } from '@/lib/schedulingCascade';
 
@@ -20,7 +18,6 @@ const VIEWS = [
   { id: 'timeline', label: 'Timeline' },
   { id: 'gantt', label: 'Gantt' },
   { id: 'calendar', label: 'Calendar' },
-  { id: 'materials', label: 'Materials' },
 ];
 
 function InfoRow({ label, value }) {
@@ -120,7 +117,7 @@ function JobDetail({ job, materialEtaByQuote, paymentUrgency, p1Verified, p2Veri
         <Button size="sm" variant="outline" onClick={onOpenScope} className="gap-1.5"><Wrench className="w-3.5 h-3.5" /> Scope</Button>
         <Button size="sm" variant="outline" onClick={onSchedule} className="gap-1.5"><CalendarClock className="w-3.5 h-3.5" /> Schedule</Button>
         <Button size="sm" variant="outline" onClick={onOpenFullDrawer} className="gap-1.5"><HardHat className="w-3.5 h-3.5" /> Full Details</Button>
-        <Link to={`/quote/${q.id}`}><Button size="sm" variant="ghost" className="gap-1.5"><ExternalLink className="w-3.5 h-3.5" /> Open Quote</Button></Link>
+        <Button size="sm" variant="outline" onClick={onOpenScope} className="gap-1.5"><Send className="w-3.5 h-3.5" /> Send Scopes</Button>
       </div>
     </div>
   );
@@ -194,8 +191,6 @@ export default function SchedulingJobWorkspace({
           <TradeCalendarView quotes={filteredQuotes} />
         </div>
       )}
-
-      {view === 'materials' && <MaterialsStatusPanel />}
     </div>
   );
 }
