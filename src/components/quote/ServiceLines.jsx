@@ -533,9 +533,9 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                 unit_price: permitPrice,
                 total_price: permitPrice,
                 is_custom: false,
-                is_optional: false,
+                is_optional: true,
                 approval_status: 'N/A',
-                sort_order: CONSTRUCTION_ORDER.indexOf(permitCatalogItem.service_type) + 1,
+                sort_order: 999,
                 service_number: permitServiceNum,
                 quote_id: '',
                 scope_labour_prices: {
