@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import SoldJobsProgress from '@/components/dashboard/SoldJobsProgress';
+import FinanceArchivedJobs from '@/components/finance/FinanceArchivedJobs';
 
 /**
  * Finance Job Search — mirrors the Dashboard's "Job Search" section exactly,
@@ -99,6 +100,7 @@ export default function FinanceJobSearch() {
         materialsArrivedByQuote={materialsArrivedByQuote}
         leadCreatedDateByQuote={leadCreatedDateByQuote}
       />
+      <FinanceArchivedJobs soldQuotes={soldQuotes} quoteReports={quoteReports} />
     </div>
   );
 }
