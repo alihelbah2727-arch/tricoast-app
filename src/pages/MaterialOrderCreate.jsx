@@ -142,6 +142,18 @@ export default function MaterialOrderCreate() {
         const q = await base44.entities.Quote.get(prefillQuoteId);
         if (!active) return;
         setLinkedQuote(q);
+        // When prefilled quote is an add-on / AFS, auto-link this new PO to the
+        // parent quote's primary MaterialOrder so it folds under the parent job.
+        let parentMaterialOrderId = '';
+        if (q.parent_quote_id) {
+          const parentOrders = materialOrders
+            .filter((o) => o.quote_id === q.parent_quote_id)
+            .sort((a, b) => new Date(a.created_date || 0) - new Date(b.created_date || 0));
+          if (parentOrders[0]) {
+            parentMaterialOrderId = parentOrders[0].id;
+            setSelectedRelatedPO(parentOrders[0]);
+          }
+        }
         setPO(p => ({
           ...p,
           quote_id: q.id,
@@ -153,13 +165,14 @@ export default function MaterialOrderCreate() {
           customer_address: q.customer_address || '',
           store_number: q.store_number || '',
           store_name: q.store_name || '',
+          parent_material_order_id: parentMaterialOrderId,
         }));
       } catch {
         toast.error('Failed to load linked quote');
       }
     })();
     return () => { active = false; };
-  }, [prefillQuoteId]);
+  }, [prefillQuoteId, materialOrders]);
 
   const [materials, setMaterials] = useState([]);
 

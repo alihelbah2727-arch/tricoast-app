@@ -331,6 +331,13 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
     setCreatingPO(true);
     const poMaterials = materials.filter(m => m.material);
     const totalAmount = poMaterials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
+    // Add-on / AFS POs link back to the parent quote's primary MaterialOrder so
+    // they fold under the parent job across every purchasing surface.
+    const parentMaterialOrder = quote.parent_quote_id
+      ? materialOrders
+          .filter((o) => o.quote_id === quote.parent_quote_id)
+          .sort((a, b) => new Date(a.created_date || 0) - new Date(b.created_date || 0))[0]
+      : null;
     const created = await base44.entities.MaterialOrder.create({
       order_number: quote.quote_number,
       customer_name: quote.customer_name || '',
@@ -342,6 +349,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
       total_amount: totalAmount,
       target_store_number: quote.store_number || '',
       target_store_name: quote.store_name || '',
+      parent_material_order_id: parentMaterialOrder?.id || '',
     });
     for (const m of poMaterials) {
       const { id: mid, created_date, updated_date, created_by, quote_id, ...mData } = m;
@@ -852,6 +860,8 @@ export default function MaterialOrders() {
   const [showAllSoldJobs, setShowAllSoldJobs] = useState(false);
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [subTab, setSubTab] = useState('jobs');
+  // Group add-on / AFS quotes under their parent quote card (default on).
+  const [groupByParent, setGroupByParent] = useState(true);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -1106,6 +1116,26 @@ export default function MaterialOrders() {
       .sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
   }, [quotes, groupedMaterials, showAllSoldJobs, payment1ByQuote]);
 
+  // Add-on quotes grouped by their parent quote id (for nested rendering).
+  const childAddonsByParent = useMemo(() => {
+    const m = {};
+    quotes.forEach((q) => {
+      if (getAddOnType(q) && q.parent_quote_id) {
+        (m[q.parent_quote_id] = m[q.parent_quote_id] || []).push(q);
+      }
+    });
+    return m;
+  }, [quotes]);
+
+  // Top-level jobs: when grouping, add-on quotes fold under their parent and are
+  // not rendered as standalone cards; flattening re-surfaces them.
+  const topLevelQuotes = useMemo(
+    () => (groupByParent ? filteredQuotes.filter((q) => !getAddOnType(q)) : filteredQuotes),
+    [filteredQuotes, groupByParent]
+  );
+  const paginatedTopQuotes = useMemo(() => topLevelQuotes.slice(0, page * PAGE_SIZE), [topLevelQuotes, page]);
+  const hasMoreTop = topLevelQuotes.length > page * PAGE_SIZE;
+
   const overdueIncompleteCount = useMemo(() => {
     const today = new Date(); today.setHours(0, 0, 0, 0);
     return materialOrders.filter(po => {
@@ -1156,10 +1186,10 @@ export default function MaterialOrders() {
   };
 
   const toggleSelectAll = () => {
-    if (selectedIds.size === paginatedQuotes.length) {
+    if (selectedIds.size === paginatedTopQuotes.length) {
       setSelectedIds(new Set());
     } else {
-      setSelectedIds(new Set(paginatedQuotes.map(q => q.id)));
+      setSelectedIds(new Set(paginatedTopQuotes.map(q => q.id)));
     }
   };
 
@@ -1523,40 +1553,78 @@ export default function MaterialOrders() {
         </Card>
       ) : (
         <>
-          {!isSalesRep && paginatedQuotes.length > 0 && (
-            <div className="flex items-center gap-2 mb-3 px-1">
-              <Checkbox checked={selectedIds.size === paginatedQuotes.length && paginatedQuotes.length > 0} onCheckedChange={toggleSelectAll} />
-              <span className="text-sm text-muted-foreground">Select all visible ({paginatedQuotes.length})</span>
-            </div>
-          )}
-          <div className="space-y-2">
-            {paginatedQuotes.map(quote => (
-              <QuoteMaterialCard
-                key={quote.id}
-                quote={quote}
-                materials={groupedMaterials[quote.id] || []}
-                selected={selectedIds.has(quote.id)}
-                onSelect={() => toggleSelect(quote.id)}
-                isSalesRep={isSalesRep}
-                isPurchasing={isPurchasing}
-                onQuoteStatusChange={updateQuoteStatus}
-                materialOrders={materialOrders}
-                allPoMaterials={materials}
-                vendorMap={vendorMap}
-                vendors={vendors}
-                stores={storeCatalog}
-                quoteReport={payment1ByQuote[quote.id]}
-                currentUser={user}
-                onSaveComments={saveComments}
-                quoteComments={quoteCommentsByQuote[quote.id] || []}
-                onCommentOpen={openComments}
-              />
-            ))}
+          <div className="flex items-center justify-between mb-3 px-1 gap-2">
+            {!isSalesRep && paginatedTopQuotes.length > 0 ? (
+              <div className="flex items-center gap-2">
+                <Checkbox checked={selectedIds.size === paginatedTopQuotes.length && paginatedTopQuotes.length > 0} onCheckedChange={toggleSelectAll} />
+                <span className="text-sm text-muted-foreground">Select all visible ({paginatedTopQuotes.length})</span>
+              </div>
+            ) : <span />}
+            <button
+              onClick={() => setGroupByParent(v => !v)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${groupByParent ? 'bg-primary/10 text-primary border-primary/30' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
+              title="When on, add-on / AFS quotes nest under their parent quote card"
+            >
+              {groupByParent ? '✓ ' : ''}Group add-ons under parent
+            </button>
           </div>
-          {hasMore && (
+          <div className="space-y-2">
+            {paginatedTopQuotes.map(quote => {
+              const childAddons = groupByParent
+                ? (childAddonsByParent[quote.id] || []).filter(cq => filteredQuotes.some(fq => fq.id === cq.id))
+                : [];
+              return (
+                <div key={quote.id} className="space-y-2">
+                  <QuoteMaterialCard
+                    quote={quote}
+                    materials={groupedMaterials[quote.id] || []}
+                    selected={selectedIds.has(quote.id)}
+                    onSelect={() => toggleSelect(quote.id)}
+                    isSalesRep={isSalesRep}
+                    isPurchasing={isPurchasing}
+                    onQuoteStatusChange={updateQuoteStatus}
+                    materialOrders={materialOrders}
+                    allPoMaterials={materials}
+                    vendorMap={vendorMap}
+                    vendors={vendors}
+                    stores={storeCatalog}
+                    quoteReport={payment1ByQuote[quote.id]}
+                    currentUser={user}
+                    onSaveComments={saveComments}
+                    quoteComments={quoteCommentsByQuote[quote.id] || []}
+                    onCommentOpen={openComments}
+                  />
+                  {childAddons.map(cq => (
+                    <div key={cq.id} className="ml-6 border-l-2 border-l-primary/30 pl-3">
+                      <QuoteMaterialCard
+                        quote={cq}
+                        materials={groupedMaterials[cq.id] || []}
+                        selected={selectedIds.has(cq.id)}
+                        onSelect={() => toggleSelect(cq.id)}
+                        isSalesRep={isSalesRep}
+                        isPurchasing={isPurchasing}
+                        onQuoteStatusChange={updateQuoteStatus}
+                        materialOrders={materialOrders}
+                        allPoMaterials={materials}
+                        vendorMap={vendorMap}
+                        vendors={vendors}
+                        stores={storeCatalog}
+                        quoteReport={payment1ByQuote[cq.id]}
+                        currentUser={user}
+                        onSaveComments={saveComments}
+                        quoteComments={quoteCommentsByQuote[cq.id] || []}
+                        onCommentOpen={openComments}
+                      />
+                    </div>
+                  ))}
+                </div>
+              );
+            })}
+          </div>
+          {hasMoreTop && (
             <div className="flex justify-center mt-6">
               <Button variant="outline" onClick={() => setPage(p => p + 1)}>
-                Load More ({filteredQuotes.length - paginatedQuotes.length} remaining)
+                Load More ({topLevelQuotes.length - paginatedTopQuotes.length} remaining)
               </Button>
             </div>
           )}

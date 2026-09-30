@@ -6,6 +6,7 @@ import { ClipboardList, AlertTriangle, CheckCircle2, Package, PencilLine, Calend
 import { format, isToday, isPast, parseISO } from 'date-fns';
 import BriefingItemsSheet from '@/components/dashboard/BriefingItemsSheet';
 import { computeEditedSoldQuotes } from '@/lib/editedSoldQuotes';
+import { getAddOnType } from '@/lib/quoteUtils';
 
 export default function DailyBriefingSummary({ onGoToRequests }) {
   const [sheet, setSheet] = useState(null);
@@ -46,6 +47,9 @@ export default function DailyBriefingSummary({ onGoToRequests }) {
 
   const { stats, itemLists } = useMemo(() => {
     const soldQuotes = quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
+    // Consolidated job count: a parent job and its add-ons/AFS count as one job,
+    // so add-on quotes (which fold under their parent) don't inflate the totals.
+    const parentSoldQuotes = soldQuotes.filter(q => !getAddOnType(q));
     
     const materialsByQuote = {};
     materials.forEach(m => {
@@ -78,7 +82,7 @@ export default function DailyBriefingSummary({ onGoToRequests }) {
       return !isNaN(delivery) && isPast(delivery);
     });
 
-    const storeBreakdown = soldQuotes.reduce((acc, q) => {
+    const storeBreakdown = parentSoldQuotes.reduce((acc, q) => {
       const key = q.store_name || 'Unknown Store';
       if (!acc[key]) acc[key] = { count: 0, total: 0 };
       acc[key].count += 1;
@@ -97,10 +101,10 @@ export default function DailyBriefingSummary({ onGoToRequests }) {
     // (today or in the future) — surfaced as a weekly purchasing flag.
     const pad = n => String(n).padStart(2, '0');
     const todayStr = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
-    const upcomingDelivery = soldQuotes
+    const upcomingDelivery = parentSoldQuotes
       .filter(q => (q.customer_delivery_date || '') >= todayStr)
       .sort((a, b) => (a.customer_delivery_date || '').localeCompare(b.customer_delivery_date || ''));
-    const upcomingStart = soldQuotes
+    const upcomingStart = parentSoldQuotes
       .filter(q => (q.job_start_date || '') >= todayStr)
       .sort((a, b) => (a.job_start_date || '').localeCompare(b.job_start_date || ''));
 
@@ -109,7 +113,7 @@ export default function DailyBriefingSummary({ onGoToRequests }) {
     return {
       stats: {
         pendingRequests: pendingRequests.length,
-        totalOrders: soldQuotes.length,
+        totalOrders: parentSoldQuotes.length,
         overduePOs: overduePOs.length,
         incompletePOs: incompletePOs.length,
         completePOs: completePOs.length,

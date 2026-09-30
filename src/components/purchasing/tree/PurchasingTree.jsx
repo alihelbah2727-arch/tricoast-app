@@ -1,6 +1,8 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
-import { ChevronRight, ChevronDown, Circle, AlertTriangle, Clock, FileClock, MapPin } from 'lucide-react';
+import { ChevronRight, ChevronDown, Circle, AlertTriangle, Clock, FileClock, MapPin, CornerDownRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { readinessColor } from '@/lib/purchasingChecklist';
+import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
 
 // Rolled-up summary badges for a tree node.
 function Badges({ counts, nodeKey, onBadgeClick }) {
@@ -89,11 +91,22 @@ function JobRow({ job, depth, selected, onSelect, focused, rowKey }) {
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 min-w-0">
           <span className="font-medium truncate">{job.quote.customer_name}</span>
+          {job.addOnType && <AddOnTypeBadge quote={job.quote} />}
         </div>
-        <div className="text-[11px] text-muted-foreground truncate">
+        <div className="text-[11px] text-muted-foreground truncate flex items-center gap-1">
           <span className="font-mono">{job.quote.quote_number || '—'}</span>
           {job.quote.renovation_type ? ` · ${job.quote.renovation_type}` : ''}
           {job.quote.customer_address ? ` · ${job.quote.customer_address}` : ''}
+          {job.parentQuoteNumber && (
+            <Link
+              to={`/quote/${job.quote.parent_quote_id}`}
+              onClick={(e) => e.stopPropagation()}
+              className="inline-flex items-center gap-0.5 text-primary/80 hover:text-primary hover:underline shrink-0"
+              title={`Parent quote ${job.parentQuoteNumber}`}
+            >
+              <CornerDownRight className="w-3 h-3" /> {job.parentQuoteNumber}
+            </Link>
+          )}
         </div>
       </div>
       <div className="flex items-center gap-1.5 shrink-0">

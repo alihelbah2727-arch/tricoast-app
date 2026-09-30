@@ -1,6 +1,7 @@
 import React from 'react';
 import { Package, ExternalLink, CheckCircle2, Clock, Truck, Store } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
 
 const PO_STATUS = {
   Pending: { label: 'Pending', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
@@ -25,7 +26,7 @@ function fmt(d) {
   catch { return d; }
 }
 
-function OrderCard({ order, onEdit }) {
+function OrderCard({ order, onEdit, indent = false, badgeQuote }) {
   const po = PO_STATUS[order.po_status] || PO_STATUS.Pending;
   const ap = APPROVAL[order.approval_status];
   const vendor = order.vendor_name || order.target_store_name || '—';
@@ -37,11 +38,12 @@ function OrderCard({ order, onEdit }) {
   ].filter(Boolean);
 
   return (
-    <div className="border border-border rounded-lg p-2.5 bg-card">
+    <div className={`border border-border rounded-lg p-2.5 bg-card ${indent ? 'ml-4 border-l-2 border-l-primary/40' : ''}`}>
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <Package className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
           <span className="font-mono text-xs truncate">{order.order_number || '—'}</span>
+          {badgeQuote && <AddOnTypeBadge quote={badgeQuote} />}
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           <Pill label={po.label} cls={po.cls} />
@@ -90,15 +92,18 @@ function OrderCard({ order, onEdit }) {
 
       <div className="mt-2 flex justify-end">
         <Button size="sm" variant="outline" className="h-7 text-xs gap-1.5" onClick={() => onEdit(order.id)}>
-          <ExternalLink className="w-3 h-3" /> Edit PO
+          <ExternalLink className="w-3.5 h-3.5" /> Edit PO
         </Button>
       </div>
     </div>
   );
 }
 
-export default function JobOrdersPanel({ orders, onEdit }) {
-  if (!orders || orders.length === 0) {
+export default function JobOrdersPanel({ orders, onEdit, childOrders = [], childQuoteByOrder = {} }) {
+  const hasParent = orders && orders.length > 0;
+  const hasChildren = childOrders && childOrders.length > 0;
+
+  if (!hasParent && !hasChildren) {
     return (
       <div className="border border-dashed border-border rounded-lg p-3 text-center text-xs text-muted-foreground">
         No purchase order yet — create one from the PO Page.
@@ -108,10 +113,39 @@ export default function JobOrdersPanel({ orders, onEdit }) {
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-        <Package className="w-3.5 h-3.5" /> Purchase Orders ({orders.length})
+        <Package className="w-3.5 h-3.5" /> Purchase Orders ({(orders?.length || 0) + (childOrders?.length || 0)})
+        {hasChildren > 0 && childOrders.length > 0 && (
+          <span className="text-[10px] normal-case tracking-normal text-muted-foreground/80">
+            · {childOrders.length} add-on
+          </span>
+        )}
       </div>
-      {orders.map(o => (
-        <OrderCard key={o.id} order={o} onEdit={onEdit} />
+      {(orders || []).map((o) => (
+        <div key={o.id} className="space-y-2">
+          <OrderCard order={o} onEdit={onEdit} />
+          {(childOrders || []).map((co) => {
+            // Group every child PO beneath its matched parent PO when the link is set;
+            // otherwise (parent has no explicit link yet) nest all children under the
+            // single parent PO so the add-on still surfaces inside the parent job.
+            const belongs = co.parent_material_order_id
+              ? co.parent_material_order_id === o.id
+              : orders.length === 1;
+            if (!belongs) return null;
+            return (
+              <OrderCard
+                key={co.id}
+                order={co}
+                onEdit={onEdit}
+                indent
+                badgeQuote={childQuoteByOrder[co.id]}
+              />
+            );
+          })}
+        </div>
+      ))}
+      {/* Child POs whose parent PO isn't in this job's order set (e.g. parent has no PO yet) */}
+      {!hasParent && hasChildren && (childOrders || []).map((co) => (
+        <OrderCard key={co.id} order={co} onEdit={onEdit} indent badgeQuote={childQuoteByOrder[co.id]} />
       ))}
     </div>
   );

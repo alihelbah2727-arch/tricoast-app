@@ -126,7 +126,7 @@ function Section({ section, checklist, canEdit, onSave }) {
   );
 }
 
-export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, orders }) {
+export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, orders, childOrders = [], childQuoteByOrder = {} }) {
   const navigate = useNavigate();
   const [poIframe, setPoIframe] = useState(null);
   const openPo = (path, title) => setPoIframe({ url: `${path}${path.includes('?') ? '&' : '?'}embedded=1`, title });
@@ -155,6 +155,11 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
             </div>
             <div className="text-xs text-muted-foreground mt-0.5">
               {q.renovation_type}{q.customer_address ? ` · ${q.customer_address}` : ''}
+              {childOrders.length > 0 && (
+                <span className="ml-2 inline-flex items-center gap-1 text-primary/80 font-medium">
+                  +{childOrders.length} add-on PO{childOrders.length !== 1 ? 's' : ''}
+                </span>
+              )}
             </div>
           </div>
           <Button size="sm" variant="outline" className="gap-1.5 shrink-0" onClick={() => openPo(`/material-order/${q.id}`, `PO · ${q.customer_name}`)}>
@@ -186,7 +191,15 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
         {CHECKLIST_SECTIONS.map(section => (
           <Section key={section.key} section={section} checklist={checklist} canEdit={canEdit} onSave={onSaveOverride} />
         ))}
-        <JobOrdersPanel orders={orders} onEdit={(id) => openPo(`/material-order-edit/${id}`, `Edit PO · ${orders.find(o => o.id === id)?.order_number || ''}`)} />
+        <JobOrdersPanel
+          orders={orders}
+          childOrders={childOrders}
+          childQuoteByOrder={childQuoteByOrder}
+          onEdit={(id) => {
+            const allOrders = [...orders, ...childOrders];
+            openPo(`/material-order-edit/${id}`, `Edit PO · ${allOrders.find(o => o.id === id)?.order_number || ''}`);
+          }}
+        />
         <JobAttachmentsPanel orders={orders} quoteId={q.id} />
         <JobDiscussionPanel quoteId={q.id} />
       </div>

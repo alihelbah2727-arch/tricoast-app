@@ -3,7 +3,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, ChevronsDownUp, ChevronsUpDown, X } from 'lucide-react';
+import { Loader2, ChevronsDownUp, ChevronsUpDown, X, Link2 } from 'lucide-react';
+import { getAddOnType } from '@/lib/quoteUtils';
+import {
+  quotesByIdMap, buildChildQuotesByParent, buildChildOrdersByParent,
+} from '@/lib/purchasingAddOnLink';
 import {
   PURCHASING_STAGES, START_WEEK_TREE, NEXT_6_WEEKS,
   getPurchasingStage, getStartWeek, getJobTerritory, daysUntilStart, buildChecklist,
@@ -77,6 +81,12 @@ export default function PurchasingTreeHub() {
   const itemsByQuote = useMemo(() => { const m = {}; lineItems.forEach(i => { (m[i.quote_id] = m[i.quote_id] || []).push(i); }); return m; }, [lineItems]);
   const roughByQuote = useMemo(() => { const m = {}; roughLists.forEach(r => { (m[r.quote_id] = m[r.quote_id] || []).push(r); }); return m; }, [roughLists]);
 
+  // Add-on / AFS links — add-on quotes fold under their parent job, and their
+  // MaterialOrders link to the parent quote's primary PO (parent_material_order_id).
+  const quotesById = useMemo(() => quotesByIdMap(quotes), [quotes]);
+  const childQuotesByParent = useMemo(() => buildChildQuotesByParent(quotes), [quotes]);
+  const childOrdersByParent = useMemo(() => buildChildOrdersByParent(materialOrders), [materialOrders]);
+
   // Per-job summaries
   const jobs = useMemo(() => {
     return quotes.map(q => {
@@ -103,14 +113,26 @@ export default function PurchasingTreeHub() {
       const unassignedTrades = tradeStarts.filter(t => !tradeContractors[t]).length;
       const pc = primary?.purchasing_checklist || {};
       const lastChecklistUpdate = Object.values(pc).map(v => v?.last_updated_at).filter(Boolean).sort().pop() || null;
+
+      // Add-on / AFS children fold under this parent job: gather child quotes and
+      // their MaterialOrders so the workspace surfaces them grouped under the parent.
+      const childQs = childQuotesByParent[q.id] || [];
+      const childOrds = childQs.flatMap((cq) => ordersByQuote[cq.id] || []);
+      const childQuoteByOrder = {};
+      childOrds.forEach((o) => {
+        const cq = childQs.find((c) => c.id === o.quote_id);
+        if (cq) childQuoteByOrder[o.id] = cq;
+      });
+      const familyOrders = [...orders, ...childOrds];
+
       return {
         quote: q,
         checklist,
         readinessPct: checklist.readinessPct,
         readyForStart: checklist.readyForStart,
         outstandingTaskCount: checklist.outstandingTaskCount,
-        pendingApprovals: orders.filter(o => o.approval_status === 'pending_approval').length,
-        poTotal: orders.reduce((s, o) => s + (Number(o.total_amount) || 0), 0),
+        pendingApprovals: familyOrders.filter(o => o.approval_status === 'pending_approval').length,
+        poTotal: familyOrders.reduce((s, o) => s + (Number(o.total_amount) || 0), 0),
         exceptions: checklist.exceptions,
         daysRemaining: days,
         startWeek: getStartWeek(q),
@@ -118,15 +140,26 @@ export default function PurchasingTreeHub() {
         vendorNames,
         unassignedTrades,
         lastChecklistUpdate,
+        addOnType: getAddOnType(q),
+        parentQuoteNumber: q.parent_quote_id ? (quotesById[q.parent_quote_id]?.quote_number || '') : '',
+        childQuotes: childQs,
+        childOrders: childOrds,
+        childQuoteByOrder,
       };
     });
-  }, [quotes, reports, materialOrders, lineItems, roughLists, returns, reportMap, ordersByQuote, itemsByQuote, roughByQuote, returns]);
+  }, [quotes, reports, materialOrders, lineItems, roughLists, returns, reportMap, ordersByQuote, itemsByQuote, roughByQuote, childQuotesByParent, quotesById]);
 
   // purchasingComplete set must be computed from the built checklists (readyForStart).
   const completeSet = useMemo(() => new Set(jobs.filter(j => j.readyForStart).map(j => j.quote.id)), [jobs]);
   // Active jobs only — archived (P3-verified / Sold Paid in Full) jobs are
   // excluded from the purchasing tree and surfaced in the Archived view instead.
-  const jobsFinal = useMemo(() => jobs.filter(j => !archivedSet.has(j.quote.id)).map(j => ({ ...j, stage: getPurchasingStage(j.quote, completeSet) })), [jobs, completeSet, archivedSet]);
+  const jobsFinal = useMemo(() => {
+    let list = jobs.filter(j => !archivedSet.has(j.quote.id));
+    // Folded-in (default): add-on / AFS quotes nest under their parent job and are
+    // removed from the top-level tree. Toggling re-surfaces them as standalone rows.
+    if (!showSeparateAddOns) list = list.filter(j => !j.addOnType);
+    return list.map(j => ({ ...j, stage: getPurchasingStage(j.quote, completeSet) }));
+  }, [jobs, completeSet, archivedSet, showSeparateAddOns]);
   const archivedJobs = useMemo(() => jobs.filter(j => archivedSet.has(j.quote.id)), [jobs, archivedSet]);
 
   // Filter state
@@ -142,6 +175,11 @@ export default function PurchasingTreeHub() {
   const [drilldown, setDrilldown] = useState(null);
   const [selectedJobId, setSelectedJobId] = useState(() => sessionStorage.getItem(SEL_KEY) || null);
   const [viewMode, setViewMode] = useState('active'); // 'active' | 'archived'
+  const [showSeparateAddOns, setShowSeparateAddOns] = useState(() => {
+    try { return sessionStorage.getItem('purchasing-tree-separate-addons') === '1'; } catch { return false; }
+  });
+  useEffect(() => { try { sessionStorage.setItem('purchasing-tree-separate-addons', showSeparateAddOns ? '1' : '0'); } catch {} }, [showSeparateAddOns]);
+  const [linkingAddOns, setLinkingAddOns] = useState(false);
   const [expanded, setExpanded] = useState(() => {
     try { return new Set(JSON.parse(sessionStorage.getItem(EXP_KEY) || '[]')); } catch { return new Set(); }
   });
@@ -373,19 +411,51 @@ export default function PurchasingTreeHub() {
       <PurchasingSummary metrics={metrics} onMetric={handleMetric} />
 
       {/* Active / Archived view toggle */}
-      <div className="flex gap-2">
-        <button
-          onClick={() => setViewMode('active')}
-          className={`px-3.5 py-1.5 rounded-lg text-sm font-medium border transition-all ${viewMode === 'active' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
-        >
-          Active ({jobsFinal.length})
-        </button>
-        <button
-          onClick={() => setViewMode('archived')}
-          className={`px-3.5 py-1.5 rounded-lg text-sm font-medium border transition-all ${viewMode === 'archived' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
-        >
-          Archived ({archivedJobs.length})
-        </button>
+      <div className="flex flex-wrap items-center gap-2 justify-between">
+        <div className="flex gap-2">
+          <button
+            onClick={() => setViewMode('active')}
+            className={`px-3.5 py-1.5 rounded-lg text-sm font-medium border transition-all ${viewMode === 'active' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
+          >
+            Active ({jobsFinal.length})
+          </button>
+          <button
+            onClick={() => setViewMode('archived')}
+            className={`px-3.5 py-1.5 rounded-lg text-sm font-medium border transition-all ${viewMode === 'archived' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
+          >
+            Archived ({archivedJobs.length})
+          </button>
+        </div>
+        {viewMode === 'active' && (
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowSeparateAddOns(v => !v)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${showSeparateAddOns ? 'bg-primary/10 text-primary border-primary/30' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
+              title="When off, add-on / AFS quotes fold under their parent job"
+            >
+              {showSeparateAddOns ? '✓ ' : ''}Show add-ons separately
+            </button>
+            {user?.role === 'admin' && (
+              <button
+                onClick={async () => {
+                  setLinkingAddOns(true);
+                  try {
+                    const res = await base44.functions.invoke('linkAddonMaterialOrders', {});
+                    toast({ title: `Linked ${res.data?.linked ?? 0} add-on PO${(res.data?.linked ?? 0) !== 1 ? 's' : ''}` });
+                    queryClient.invalidateQueries({ queryKey: ['purchasing-tree-orders'] });
+                  } catch { toast({ title: 'Backfill failed', variant: 'destructive' }); }
+                  finally { setLinkingAddOns(false); }
+                }}
+                disabled={linkingAddOns}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-border bg-card text-muted-foreground hover:border-primary/40 disabled:opacity-50"
+                title="One-time: link existing add-on POs to their parent quote's PO"
+              >
+                {linkingAddOns ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Link2 className="w-3.5 h-3.5" />}
+                Link add-on POs
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {viewMode === 'archived' ? (
@@ -466,6 +536,8 @@ export default function PurchasingTreeHub() {
             canEdit={canEdit}
             onSaveOverride={handleSaveOverride}
             orders={selectedJob ? (ordersByQuote[selectedJob.quote.id] || []) : []}
+            childOrders={selectedJob?.childOrders || []}
+            childQuoteByOrder={selectedJob?.childQuoteByOrder || {}}
           />
         </div>
       </div>
