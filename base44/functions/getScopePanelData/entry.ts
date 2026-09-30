@@ -26,14 +26,15 @@ export default async function(req: Request): Promise<Response> {
     }
 
     // Access guard: the caller must already have read access to the parent
-    // quote. We enforce this with a user-scoped Quote.get (RLS applies), so a
-    // separate auth.me() check is redundant. Calling auth.me() here previously
-    // threw a 403 in the published app — surfacing as a 500 "Retry" banner on
-    // the Scope panel — while the builder preview (admin context) worked.
-    // Dropping it lets Quote.get be the single source of truth for access.
+    // quote (RLS applies). We use Quote.filter({ id }) rather than Quote.get —
+    // the single-record GET-by-id endpoint 403s for published-app user tokens
+    // (the same platform quirk that broke auth.me()), while filter works.
+    // QuotePreview's scope rendering relies on the same filter path, which is
+    // why it loads in the iframe but this panel 403'd.
     let quote;
     try {
-      quote = await base44.entities.Quote.get(quoteId);
+      const matches = await base44.entities.Quote.filter({ id: quoteId });
+      quote = Array.isArray(matches) ? matches[0] : undefined;
     } catch (e) {
       const status = e?.statusCode || e?.status;
       if (status === 403 || status === 401) {

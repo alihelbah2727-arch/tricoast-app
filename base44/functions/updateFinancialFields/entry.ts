@@ -10,9 +10,14 @@ function decodeJwtPayload(token: string): any | null {
     if (parts.length < 2) return null;
     const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
     const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
-    const json = Buffer.from(padded, 'base64').toString('utf8');
+    // Use atob (available in the Deno-based function runtime) rather than
+    // Node's Buffer.from, which is not defined here — using Buffer silently
+    // threw and made the role lookup return null (401) in the published app.
+    const binary = atob(padded);
+    const json = new TextDecoder().decode(Uint8Array.from(binary, (c) => c.charCodeAt(0)));
     return JSON.parse(json);
-  } catch {
+  } catch (e) {
+    console.error('[updateFinancialFields] JWT decode failed:', e?.message || String(e));
     return null;
   }
 }
@@ -128,14 +133,19 @@ export default async function (req) {
       return Response.json({ error: 'No permitted fields for your role' }, { status: 403 });
     }
 
+    // Write via the service role so the role whitelist above is the sole access
+    // gate. The user-scoped .update-by-id endpoint 403s for published-app user
+    // tokens (the same platform quirk that broke auth.me() and Quote.get), so a
+    // user-scoped update would fail even for roles permitted by the whitelist.
+    const svc = base44.asServiceRole;
     if (Object.keys(cleanQuote).length) {
-      await base44.entities.Quote.update(quote_id, cleanQuote);
+      await svc.entities.Quote.update(quote_id, cleanQuote);
     }
     if (Object.keys(cleanReport).length) {
       if (report_id) {
-        await base44.entities.QuoteReport.update(report_id, cleanReport);
+        await svc.entities.QuoteReport.update(report_id, cleanReport);
       } else {
-        await base44.entities.QuoteReport.create({ quote_id, ...cleanReport });
+        await svc.entities.QuoteReport.create({ quote_id, ...cleanReport });
       }
     }
 
