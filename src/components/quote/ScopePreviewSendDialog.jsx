@@ -121,15 +121,11 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
         contractor: null,
         includeHidden,
       });
-      // Each extra trade uses its own selected version (independent of the main trade).
-      const verLabel = extraTrades[t];
-      let versions;
-      if (verLabel === 'All Options') {
-        versions = SCOPE_VERSIONS.filter(x => !x.all);
-      } else {
-        const ver = SCOPE_VERSIONS.find(v => v.label === verLabel);
-        versions = ver && !ver.all ? [ver] : [SCOPE_VERSIONS[0]];
-      }
+      // Each extra trade uses its own selected version(s), independent of the main trade.
+      const sel = Array.isArray(extraTrades[t]) ? extraTrades[t] : [];
+      const versions = sel.includes('All Options')
+        ? SCOPE_VERSIONS.filter(x => !x.all)
+        : SCOPE_VERSIONS.filter(v => !v.all && sel.includes(v.label));
       return versions.map(buildExtra).join('<div style="page-break-before:always"></div>');
     }).filter(Boolean).join('<div style="page-break-before:always"></div>');
     const extrasWithBreak = extraHtml
@@ -139,7 +135,7 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
   };
 
   const handlePreview = () => {
-    if (selectedVersions.length === 0 && !includeGeneralLabour && !Object.values(extraTrades).some(Boolean)) {
+    if (selectedVersions.length === 0 && !includeGeneralLabour && !Object.values(extraTrades).some(v => Array.isArray(v) && v.length > 0)) {
       toast.error('Select at least one scope version, General Labour, or another trade');
       return;
     }
@@ -152,7 +148,7 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
   };
 
   const handleSend = async () => {
-    if (selectedVersions.length === 0 && !includeGeneralLabour && !Object.values(extraTrades).some(Boolean)) {
+    if (selectedVersions.length === 0 && !includeGeneralLabour && !Object.values(extraTrades).some(v => Array.isArray(v) && v.length > 0)) {
       toast.error('Select at least one scope version, General Labour, or another trade');
       return;
     }
@@ -294,19 +290,19 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
           {getTradeItems && OTHER_TRADES.filter(t => t !== trade).length > 0 && (
             <div className="pt-2 border-t border-border/40 space-y-1.5">
               <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">Include Other Trade Scopes</p>
-              <p className="text-[10px] text-muted-foreground/80 -mt-0.5">Appended after the {trade} scope in the same email. Each trade uses its own version.</p>
+              <p className="text-[10px] text-muted-foreground/80 -mt-0.5">Appended after the {trade} scope in the same email. Each trade uses its own version(s).</p>
               <div className="space-y-2">
                 {OTHER_TRADES.filter(t => t !== trade).map(t => {
-                  const checked = !!extraTrades[t];
+                  const sel = Array.isArray(extraTrades[t]) ? extraTrades[t] : [];
+                  const checked = sel.length > 0;
                   const extraCount = getTradeItems(t)?.length || 0;
-                  const verLabel = extraTrades[t] || 'Totals & Mgmt Fee';
                   return (
                     <div key={t} className="space-y-1">
                       <label className="flex items-center gap-1.5 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={checked}
-                          onChange={e => setExtraTrades(prev => ({ ...prev, [t]: e.target.checked ? 'Totals & Mgmt Fee' : false }))}
+                          onChange={e => setExtraTrades(prev => ({ ...prev, [t]: e.target.checked ? ['Totals & Mgmt Fee'] : false }))}
                           className="accent-teal-600 w-3 h-3"
                         />
                         <span className={`text-[11px] ${checked ? 'text-teal-700 font-semibold' : 'text-muted-foreground'}`}>
@@ -314,14 +310,25 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
                         </span>
                       </label>
                       {checked && (
-                        <div className="ml-6">
-                          <select
-                            value={verLabel}
-                            onChange={e => setExtraTrades(prev => ({ ...prev, [t]: e.target.value }))}
-                            className="h-7 w-full text-[11px] border border-input rounded-md bg-transparent px-2"
-                          >
-                            {SCOPE_VERSIONS.map(v => <option key={v.label} value={v.label}>{v.label}</option>)}
-                          </select>
+                        <div className="ml-6 grid grid-cols-1 gap-0.5">
+                          {SCOPE_VERSIONS.map(v => {
+                            const vChecked = sel.includes(v.label);
+                            return (
+                              <label key={v.label} className="flex items-center gap-1.5 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={vChecked}
+                                  onChange={() => setExtraTrades(prev => {
+                                    const cur = Array.isArray(prev[t]) ? prev[t] : [];
+                                    const next = cur.includes(v.label) ? cur.filter(l => l !== v.label) : [...cur, v.label];
+                                    return { ...prev, [t]: next };
+                                  })}
+                                  className="accent-teal-600 w-3 h-3"
+                                />
+                                <span className={`text-[11px] ${vChecked ? 'text-teal-700 font-semibold' : 'text-muted-foreground'}`}>{v.label}</span>
+                              </label>
+                            );
+                          })}
                         </div>
                       )}
                     </div>
@@ -425,10 +432,10 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button variant="outline" onClick={handlePreview} disabled={!toEmail || (selectedVersions.length === 0 && !includeGeneralLabour && !Object.values(extraTrades).some(Boolean))} className="gap-2">
+          <Button variant="outline" onClick={handlePreview} disabled={!toEmail || (selectedVersions.length === 0 && !includeGeneralLabour && !Object.values(extraTrades).some(v => Array.isArray(v) && v.length > 0))} className="gap-2">
             <Eye className="w-4 h-4" /> Preview
           </Button>
-          <Button onClick={handleSend} disabled={sending || !toEmail || (selectedVersions.length === 0 && !includeGeneralLabour && !Object.values(extraTrades).some(Boolean))} className="gap-2">
+          <Button onClick={handleSend} disabled={sending || !toEmail || (selectedVersions.length === 0 && !includeGeneralLabour && !Object.values(extraTrades).some(v => Array.isArray(v) && v.length > 0))} className="gap-2">
             {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             {sending ? 'Sending...' : 'Send Scope'}
           </Button>

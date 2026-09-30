@@ -23,7 +23,7 @@ const EXTRA_TRADE_MODES = [
   { label: 'Totals Only',       priceMode: 'full',      showLineAmounts: false, showTotals: true  },
   { label: 'Mgmt Fee Only',     priceMode: 'mgmt_only', showLineAmounts: false, showTotals: true  },
   { label: 'No Pricing',        priceMode: 'none',      showLineAmounts: false, showTotals: false },
-  { label: 'All Options',       priceMode: 'full',      showLineAmounts: true,  showTotals: true  },
+  { label: 'All Options',       all: true },
 ];
 
 export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, contractors, showAllContractors, getScopeHtml, getExtraScopeHtml, priceMode, hideMgmtFeeFromItems, attachQuotePdf, showLineAmounts, onShowLineAmountsChange, showTotals, onSent, versionOptions, selectedVersion, onVersionChange }) {
@@ -128,13 +128,19 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
 
   const buildCombinedHtml = () => {
     const mainHtml = getScopeHtml();
-    const extraHtmlParts = Object.entries(extraTrades).map(([extraTrade, modeCfg]) => {
+    const extraHtmlParts = Object.entries(extraTrades).map(([extraTrade, sel]) => {
       if (!getExtraScopeHtml) return '';
+      const labels = Array.isArray(sel) ? sel : [];
+      if (labels.length === 0) return '';
+      // "All Options" expands to every concrete version (mirrors the main trade).
+      const baseModes = labels.includes('All Options')
+        ? EXTRA_TRADE_MODES.filter(m => !m.all)
+        : EXTRA_TRADE_MODES.filter(m => !m.all && labels.includes(m.label));
       // When the main scope hides line amounts, hide them on the appended
       // other-trade scopes too — otherwise per-line totals leak to the
       // contractor even though the main scope was sent without them.
-      const effectiveCfg = showLineAmounts ? modeCfg : { ...modeCfg, showLineAmounts: false };
-      return getExtraScopeHtml(extraTrade, effectiveCfg);
+      const cfgs = baseModes.map(m => showLineAmounts ? m : { ...m, showLineAmounts: false });
+      return cfgs.map(c => getExtraScopeHtml(extraTrade, c)).join('<div style="page-break-before:always"></div>');
     });
     // Combine: wrap each in a page-break div, join together
     if (extraHtmlParts.length === 0) return mainHtml;
@@ -320,8 +326,8 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
               <p className="text-xs text-muted-foreground">Appended after the {trade} scope in the email.</p>
               <div className="space-y-2">
                 {OTHER_TRADES.filter(t => t !== trade).map(t => {
-                  const checked = !!extraTrades[t];
-                  const modeCfg = extraTrades[t] || EXTRA_TRADE_MODES[0];
+                  const sel = Array.isArray(extraTrades[t]) ? extraTrades[t] : [];
+                  const checked = sel.length > 0;
                   return (
                     <div key={t} className="space-y-1">
                       <label className="flex items-center gap-2 cursor-pointer">
@@ -330,7 +336,7 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
                           onCheckedChange={val => {
                             setExtraTrades(prev => {
                               const next = { ...prev };
-                              if (val) next[t] = EXTRA_TRADE_MODES[0];
+                              if (val) next[t] = ['Totals & Mgmt Fee'];
                               else delete next[t];
                               return next;
                             });
@@ -339,23 +345,25 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
                         <span className="text-xs font-medium">{t}</span>
                       </label>
                       {checked && (
-                        <div className="ml-6">
-                          <Select
-                            value={modeCfg.label}
-                            onValueChange={val => {
-                              const cfg = EXTRA_TRADE_MODES.find(m => m.label === val) || EXTRA_TRADE_MODES[0];
-                              setExtraTrades(prev => ({ ...prev, [t]: cfg }));
-                            }}
-                          >
-                            <SelectTrigger className="h-7 text-xs">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {EXTRA_TRADE_MODES.map(m => (
-                                <SelectItem key={m.label} value={m.label}>{m.label}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                        <div className="ml-6 grid grid-cols-1 gap-1">
+                          {EXTRA_TRADE_MODES.map(m => {
+                            const mChecked = sel.includes(m.label);
+                            return (
+                              <label key={m.label} className="flex items-center gap-2 cursor-pointer">
+                                <Checkbox
+                                  checked={mChecked}
+                                  onCheckedChange={val => {
+                                    setExtraTrades(prev => {
+                                      const cur = Array.isArray(prev[t]) ? prev[t] : [];
+                                      const next = val ? [...cur, m.label] : cur.filter(l => l !== m.label);
+                                      return { ...prev, [t]: next };
+                                    });
+                                  }}
+                                />
+                                <span className={`text-xs ${mChecked ? 'font-semibold text-teal-700' : 'text-muted-foreground'}`}>{m.label}</span>
+                              </label>
+                            );
+                          })}
                         </div>
                       )}
                     </div>
