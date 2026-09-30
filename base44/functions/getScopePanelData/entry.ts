@@ -50,9 +50,13 @@ export default async function(req: Request): Promise<Response> {
     // own browser-side EmailLog.filter trips the Scheduling role's per-minute
     // rate limit on a fresh page load, silently returning [] and making the
     // Communications thread disappear after a refresh.
+    // Each read is wrapped in its own .catch so a single transient 500 / rate
+    // limit on one entity doesn't fail the whole batch — the panel still mounts
+    // with whatever data came through, instead of showing the "Scope items
+    // failed to load" error banner.
     const [services, scopeLineItems, attachments, scopeReviews, quoteReports, subcontractors, emailLogs] = await Promise.all([
-      svc.entities.ServiceLineItem.filter({ quote_id: quoteId }),
-      svc.entities.ScopeLineItem.filter({ quote_id: quoteId }),
+      svc.entities.ServiceLineItem.filter({ quote_id: quoteId }).catch(() => []),
+      svc.entities.ScopeLineItem.filter({ quote_id: quoteId }).catch(() => []),
       svc.entities.QuoteAttachment.filter({ quote_id: quoteId }).catch(() => []),
       svc.entities.ScopeReview.filter({ quote_id: quoteId }).catch(() => []),
       svc.entities.QuoteReport.filter({ quote_id: quoteId }).catch(() => []),
