@@ -10,13 +10,9 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
  * per-minute rate limit (the original "0 items" cause), so the reads are
  * serialized to stay under it.
  *
- * Why the quote lookup is lenient: `Quote.filter({ id })` and `Quote.get`
- * 403 on the published-app quirk even for entitled users, which used to make
- * the access guard hard-deny and blank the whole panel. We now resolve the
- * quote via `Quote.list` (which the scheduling hub already uses successfully)
- * and fall back to the service role, never hard-403ing on the quirk. Access
- * control is preserved because the scheduling hub already gates which jobs a
- * user sees; a user who can open the panel for a job is entitled to its scope.
+ * Each sub-read is independently guarded and its count + any error is recorded
+ * in `_diagnostics` and logged, so a read that returns [] (rate limit, 403, or
+ * genuinely empty) is visible instead of silently rendering "0 items".
  */
 export default async function(req: Request): Promise<Response> {
   let quoteId = '';
@@ -30,30 +26,36 @@ export default async function(req: Request): Promise<Response> {
     }
 
     // The frontend already holds the quote (passed from the scheduling hub),
-    // so we don't re-fetch it here — Quote.filter({id}) / Quote.get 403 on the
-    // published quirk and Quote.list misses quotes outside the top page. We
-    // return a minimal stub keyed by quoteId; the sub-reads below are what the
-    // panel actually needs. Access control is enforced by the hub (a user can
-    // only open the panel for jobs they're entitled to).
+    // so we don't re-fetch it here. Access control is enforced by the hub (a
+    // user can only open the panel for jobs they're entitled to).
     const quote: any = { id: quoteId };
 
-    // Sub-reads are USER-scoped (the scheduling user's own token). RLS grants
-    // the scheduling role read access to all of these (ServiceLineItem has no
-    // rls → default read; ScopeLineItem/ScopeReview read:true; QuoteAttachment
-    // explicitly lists scheduling), so the rows come back. We run them SERIALLY
-    // rather than in parallel: the service role used to bypass RLS but now 403s
-    // in the published app, and parallel user-scoped reads burst past the
-    // scheduling role's per-minute rate limit. Serial spreads the reads enough
-    // to stay under the limit. Each is independently guarded so one transient
-    // failure can't blank the whole panel.
-    const safe = async (p: Promise<any[]>) => { try { return await p; } catch { return []; } };
-    const services = await safe(base44.entities.ServiceLineItem.filter({ quote_id: quoteId }));
-    const scopeLineItems = await safe(base44.entities.ScopeLineItem.filter({ quote_id: quoteId }));
-    const attachments = await safe(base44.entities.QuoteAttachment.filter({ quote_id: quoteId }));
-    const scopeReviews = await safe(base44.entities.ScopeReview.filter({ quote_id: quoteId }));
-    const quoteReports = await safe(base44.entities.QuoteReport.filter({ quote_id: quoteId }));
-    const emailLogs = await safe(base44.entities.EmailLog.filter({ quote_id: quoteId }, '-created_date', 200));
-    const subcontractors = await safe(base44.entities.Subcontractor.filter({ is_active: true }, null, 200));
+    // Run each read, capturing its count and any error so an empty result is
+    // diagnosable (rate-limit 429, 403, or genuinely no rows) instead of silent.
+    const diag: Record<string, { count: number; error: string | null }> = {};
+    const read = async (name: string, p: Promise<any[]>) => {
+      try {
+        const rows = await p;
+        const count = Array.isArray(rows) ? rows.length : 0;
+        diag[name] = { count, error: null };
+        return rows;
+      } catch (e) {
+        const msg = e?.message || String(e);
+        diag[name] = { count: 0, error: msg };
+        console.error('[getScopePanelData] sub-read failed:', name, msg);
+        return [];
+      }
+    };
+
+    const services = await read('ServiceLineItem', base44.entities.ServiceLineItem.filter({ quote_id: quoteId }));
+    const scopeLineItems = await read('ScopeLineItem', base44.entities.ScopeLineItem.filter({ quote_id: quoteId }));
+    const attachments = await read('QuoteAttachment', base44.entities.QuoteAttachment.filter({ quote_id: quoteId }));
+    const scopeReviews = await read('ScopeReview', base44.entities.ScopeReview.filter({ quote_id: quoteId }));
+    const quoteReports = await read('QuoteReport', base44.entities.QuoteReport.filter({ quote_id: quoteId }));
+    const emailLogs = await read('EmailLog', base44.entities.EmailLog.filter({ quote_id: quoteId }, '-created_date', 200));
+    const subcontractors = await read('Subcontractor', base44.entities.Subcontractor.filter({ is_active: true }, null, 200));
+
+    console.log('[getScopePanelData] diagnostics for quote', quoteId, JSON.stringify(diag));
 
     return Response.json({
       quote,
@@ -64,6 +66,7 @@ export default async function(req: Request): Promise<Response> {
       quoteReports,
       subcontractors,
       emailLogs,
+      _diagnostics: diag,
     });
   } catch (error) {
     console.error('[getScopePanelData] failed for quote', quoteId, error?.message || error);
