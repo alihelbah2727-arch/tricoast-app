@@ -28,8 +28,20 @@ const FINANCE_REPORT_FIELDS = new Set([
 
 export default async function (req) {
   try {
-    const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    let base44;
+    try {
+      base44 = createClientFromRequest(req);
+    } catch (e) {
+      console.error('[updateFinancialFields] createClientFromRequest failed:', e?.message || String(e));
+      return Response.json({ error: 'Auth client init failed' }, { status: 500 });
+    }
+    let user;
+    try {
+      user = await base44.auth.me();
+    } catch (e) {
+      console.error('[updateFinancialFields] auth.me() threw:', e?.message || String(e), e?.stack?.split('\n').slice(0,3).join(' | '));
+      return Response.json({ error: 'Auth lookup failed: ' + (e?.message || 'unknown') }, { status: 500 });
+    }
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await req.json().catch(() => ({}));
@@ -87,6 +99,7 @@ export default async function (req) {
 
     return Response.json({ ok: true });
   } catch (error) {
+    console.error('[updateFinancialFields] outer catch:', error?.message || String(error), error?.stack?.split('\n').slice(0,4).join(' | '));
     return Response.json({ error: error.message || 'Unknown error' }, { status: 500 });
   }
 }
