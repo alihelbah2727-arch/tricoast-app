@@ -28,13 +28,20 @@ export default async function(req: Request): Promise<Response> {
     // runs (only logged-in users can invoke it), so auth.me() is only needed
     // to label the audit actor. Treat it as best-effort: if it rate-limits,
     // fall back to a minimal actor and keep serving the panel data.
-    let user = null;
+    // The platform already authenticates this request before the function
+    // runs (only logged-in users can invoke it), so auth.me() is only needed
+    // to label the audit actor — it is not an access gate here. On the
+    // Scheduling role the dashboard's mount burst frequently exhausts the
+    // caller's per-minute rate limit, so auth.me() can 429. Treating that as
+    // a 401 (as a previous version did) left the scheduler stuck on the
+    // "Scope items failed to load" banner with a Retry that never recovered.
+    // Instead, proceed with a minimal actor and keep serving the panel data.
+    let user = { email: '', full_name: '', role: null, id: '' };
     try {
-      user = await base44.auth.me();
+      user = await base44.auth.me() || user;
     } catch {
-      user = null;
+      /* rate-limited — use the minimal actor above */
     }
-    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await req.json().catch(() => ({}));
     const quoteId = (body && (body.quoteId || body.quote_id)) || '';
