@@ -29,6 +29,7 @@ import SendScopeDialog from '@/components/quote/SendScopeDialog';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import BulkActionBar from './BulkActionBar';
 import SchedulingHubManual from './SchedulingHubManual';
+import ConflictResolutionPanel from './ConflictResolutionPanel';
 import { weekBucketToMonday } from './schedulingTree';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
@@ -192,6 +193,7 @@ export default function SchedulingTreeHub() {
   const [detailAutoSchedule, setDetailAutoSchedule] = useState(false);
   const [generalLabourSendQuote, setGeneralLabourSendQuote] = useState(null);
   const [manualOpen, setManualOpen] = useState(false);
+  const [conflictPanelOpen, setConflictPanelOpen] = useState(false);
 
   const labourContractors = useMemo(() =>
     subcontractors.filter(s => s.is_active !== false).map(s => ({
@@ -463,6 +465,8 @@ export default function SchedulingTreeHub() {
     if (m) {
       setFilters(f => ({ ...f, startWeek: '', territory: '' }));
     }
+    // The Conflicts metric opens the resolution side panel (in addition to filtering the tree).
+    setConflictPanelOpen(m === 'conflicts');
   }, []);
 
   const loadingViewRef = useRef(false);
@@ -743,6 +747,14 @@ export default function SchedulingTreeHub() {
         />
       )}
       <SchedulingHubManual open={manualOpen} onOpenChange={setManualOpen} />
+      <ConflictResolutionPanel
+        open={conflictPanelOpen}
+        onOpenChange={setConflictPanelOpen}
+        jobs={jobsWithChildren}
+        onOpenScope={(job) => openScope(job)}
+        onOpenFullDrawer={(job) => openFullDrawer(job)}
+        onRefresh={() => queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] })}
+      />
     </div>
   );
 }
