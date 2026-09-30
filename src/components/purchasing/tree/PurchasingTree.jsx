@@ -5,7 +5,7 @@ import { readinessColor } from '@/lib/purchasingChecklist';
 import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
 
 // Rolled-up summary badges for a tree node.
-function Badges({ counts, nodeKey, onBadgeClick }) {
+export function Badges({ counts, nodeKey, onBadgeClick }) {
   const chip = (cat, show, children, cls) => show ? (
     <button
       onClick={(e) => { e.stopPropagation(); onBadgeClick?.(nodeKey, cat); }}
@@ -64,7 +64,7 @@ function NodeRow({ depth, icon, label, sublabel, counts, expanded, onToggle, sel
   );
 }
 
-function JobRow({ job, depth, selected, onSelect, focused, rowKey }) {
+export function JobRow({ job, depth, selected, onSelect, focused, rowKey }) {
   const pad = { paddingLeft: `${depth * 16 + 10}px` };
   const c = readinessColor(job.readinessPct);
   const colorMap = { emerald: 'text-emerald-600', blue: 'text-blue-600', amber: 'text-amber-600', red: 'text-red-600' };

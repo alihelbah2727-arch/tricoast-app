@@ -1,0 +1,202 @@
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { format } from 'date-fns';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import {
+  ExternalLink, Wrench, CalendarClock, Send, HardHat, AlertTriangle,
+  CheckCircle2, Clock, MapPin, Package, ChevronRight,
+} from 'lucide-react';
+import StatusPill from '@/components/StatusPill';
+import ProjectTimeline from '@/components/scheduling/ProjectTimeline';
+import GanttChart from '@/components/scheduling/GanttChart';
+import TradeCalendarView from '@/components/scheduling/TradeCalendarView';
+import MaterialsStatusPanel from '@/components/scheduling/MaterialsStatusPanel';
+import DailyActivityOverview from '@/components/scheduling/DailyActivityOverview';
+import { getConflictReasons, getAssignedContractors } from '@/lib/schedulingCascade';
+
+const VIEWS = [
+  { id: 'detail', label: 'Detail' },
+  { id: 'timeline', label: 'Timeline' },
+  { id: 'gantt', label: 'Gantt' },
+  { id: 'calendar', label: 'Calendar' },
+  { id: 'materials', label: 'Materials' },
+];
+
+function InfoRow({ label, value }) {
+  if (!value) return null;
+  return (
+    <div className="flex justify-between gap-3 py-1.5 border-b last:border-0">
+      <span className="text-xs text-muted-foreground shrink-0">{label}</span>
+      <span className="text-xs font-medium text-right">{value}</span>
+    </div>
+  );
+}
+
+function JobDetail({ job, materialEtaByQuote, paymentUrgency, p1Verified, p2Verified, onOpenScope, onSchedule, onSendGeneralLabour, onOpenFullDrawer }) {
+  const q = job.quote;
+  const tradeStarts = q.trade_start_dates || {};
+  const contractors = getAssignedContractors(q);
+  const conflicts = getConflictReasons(q);
+  const eta = materialEtaByQuote[q.id] || { total: 0, withEta: 0, delivered: 0 };
+  const urgency = paymentUrgency[q.id];
+
+  return (
+    <div className="space-y-3">
+      <Card className="p-4">
+        <div className="flex items-start justify-between gap-3 flex-wrap">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-mono text-xs font-bold text-primary">{q.quote_number}</span>
+              <span className="text-base font-semibold truncate">{q.customer_name}</span>
+              {q.parent_quote_id && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-semibold">Add-On</span>}
+            </div>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {q.renovation_type || '—'}{q.customer_address ? ` · ${q.customer_address}` : ''}
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <StatusPill status={q.status} />
+            {urgency && <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-semibold border ${urgency.color}`}>{urgency.emoji} {urgency.label}</span>}
+          </div>
+        </div>
+
+        <div className="grid sm:grid-cols-2 gap-x-6 mt-3">
+          <div>
+            <InfoRow label="Territory" value={q.region || 'Unassigned'} />
+            <InfoRow label="Project Manager" value={q.project_manager_name || '—'} />
+            <InfoRow label="Job Start Date" value={q.job_start_date ? format(new Date(q.job_start_date + 'T12:00:00'), 'MMM d, yyyy') : '—'} />
+            <InfoRow label="P1 Verified" value={p1Verified ? 'Yes' : 'No'} />
+            <InfoRow label="P2 Verified" value={p2Verified ? 'Yes' : 'No'} />
+          </div>
+          <div>
+            <div className="text-xs text-muted-foreground mb-1">Trade Start Dates</div>
+            {Object.keys(tradeStarts).length === 0
+              ? <p className="text-xs text-muted-foreground italic">No trade dates set</p>
+              : <ul className="space-y-1">
+                  {Object.entries(tradeStarts).map(([trade, v]) => {
+                    const d = typeof v === 'object' ? v?.date : v;
+                    return (
+                      <li key={trade} className="text-xs flex justify-between">
+                        <span>{trade}</span>
+                        <span className="font-medium">{d ? format(new Date((d.includes('T') ? d : d + 'T12:00:00')), 'MMM d, yyyy') : '—'}</span>
+                      </li>
+                    );
+                  })}
+                </ul>}
+            <div className="text-xs text-muted-foreground mt-2 mb-1">Assigned Contractors</div>
+            {contractors.length === 0
+              ? <p className="text-xs text-muted-foreground italic">No contractors assigned</p>
+              : <div className="flex flex-wrap gap-1">{contractors.map(c => <span key={c} className="text-xs px-1.5 py-0.5 rounded bg-muted">{c}</span>)}</div>}
+          </div>
+        </div>
+      </Card>
+
+      <div className="grid sm:grid-cols-3 gap-3">
+        <Card className="p-3">
+          <div className="flex items-center gap-2"><Package className="w-4 h-4 text-blue-500" /><span className="text-xs font-semibold">Materials ETA</span></div>
+          <p className="text-xs text-muted-foreground mt-1">{eta.total > 0 ? `${eta.withEta}/${eta.total} ETA · ${eta.delivered} delivered` : 'No online materials'}</p>
+        </Card>
+        <Card className="p-3">
+          <div className="flex items-center gap-2"><AlertTriangle className={`w-4 h-4 ${conflicts.length > 0 ? 'text-red-500' : 'text-muted-foreground'}`} /><span className="text-xs font-semibold">Conflicts</span></div>
+          <p className="text-xs text-muted-foreground mt-1">{conflicts.length > 0 ? `${conflicts.length} conflict${conflicts.length !== 1 ? 's' : ''}` : 'None'}</p>
+        </Card>
+        <Card className="p-3">
+          <div className="flex items-center gap-2"><CheckCircle2 className={`w-4 h-4 ${job.readyForStart ? 'text-emerald-500' : 'text-amber-500'}`} /><span className="text-xs font-semibold">Scheduling Status</span></div>
+          <p className="text-xs text-muted-foreground mt-1">{job.schedStatus}{job.daysRemaining !== null ? ` · ${job.daysRemaining < 0 ? `${Math.abs(job.daysRemaining)}d late` : `${job.daysRemaining}d`}` : ''}</p>
+        </Card>
+      </div>
+
+      {conflicts.length > 0 && (
+        <Card className="p-3 border-red-200 bg-red-50/30">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-red-700 mb-1.5"><AlertTriangle className="w-3.5 h-3.5" /> Scheduling Conflicts</div>
+          <ul className="space-y-1.5">
+            {conflicts.map(c => <li key={c.key} className="text-xs"><span className="font-medium text-foreground">{c.label}:</span> <span className="text-muted-foreground">{c.detail}</span></li>)}
+          </ul>
+        </Card>
+      )}
+
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="outline" onClick={onOpenScope} className="gap-1.5"><Wrench className="w-3.5 h-3.5" /> Scope</Button>
+        <Button size="sm" variant="outline" onClick={onSchedule} className="gap-1.5"><CalendarClock className="w-3.5 h-3.5" /> Schedule</Button>
+        <Button size="sm" variant="outline" onClick={onSendGeneralLabour} className="gap-1.5"><Send className="w-3.5 h-3.5" /> General Labour</Button>
+        <Button size="sm" variant="outline" onClick={onOpenFullDrawer} className="gap-1.5"><HardHat className="w-3.5 h-3.5" /> Full Details</Button>
+        <Link to={`/quote/${q.id}`}><Button size="sm" variant="ghost" className="gap-1.5"><ExternalLink className="w-3.5 h-3.5" /> Open Quote</Button></Link>
+      </div>
+    </div>
+  );
+}
+
+export default function SchedulingJobWorkspace({
+  job, view, setView, filteredQuotes, payment1ByQuote, payment2ByQuote, poOrderedByQuote, contractSignedByQuote,
+  materialEtaByQuote, paymentUrgencyByQuote, payment1VerifiedByQuote, quoteReports, materialLineItems, materialOrders,
+  onOpenScope, onSchedule, onSendGeneralLabour, onOpenFullDrawer,
+  onScopeOpenDefault, onScheduleOpenDefault, onFilterNeedsAction,
+}) {
+  return (
+    <div className="space-y-3">
+      <div className="flex gap-1 border-b overflow-x-auto">
+        {VIEWS.map(v => (
+          <button
+            key={v.id}
+            onClick={() => setView(v.id)}
+            className={`px-3.5 py-2 text-sm font-medium border-b-2 transition-all -mb-px whitespace-nowrap ${view === v.id ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground hover:border-muted-foreground/40'}`}
+          >
+            {v.label}
+          </button>
+        ))}
+      </div>
+
+      {view === 'detail' && (
+        job ? (
+          <JobDetail
+            job={job}
+            materialEtaByQuote={materialEtaByQuote}
+            paymentUrgency={paymentUrgencyByQuote}
+            p1Verified={payment1VerifiedByQuote[job.quote.id] === true}
+            p2Verified={!!quoteReports.find(r => r.quote_id === job.quote.id)?.payment_2_verified}
+            onOpenScope={onOpenScope}
+            onSchedule={onSchedule}
+            onSendGeneralLabour={onSendGeneralLabour}
+            onOpenFullDrawer={onOpenFullDrawer}
+          />
+        ) : (
+          <DailyActivityOverview
+            quotes={filteredQuotes}
+            quoteReports={quoteReports}
+            materialLineItems={materialLineItems}
+            payment1VerifiedByQuote={payment1VerifiedByQuote}
+            materialEtaByQuote={materialEtaByQuote}
+            onScopeOpen={onScopeOpenDefault}
+            onScheduleOpen={onScheduleOpenDefault}
+            onFilterNeedsAction={onFilterNeedsAction}
+          />
+        )
+      )}
+
+      {view === 'timeline' && (
+        <ProjectTimeline quotes={filteredQuotes} payment1ByQuote={payment1ByQuote} />
+      )}
+
+      {view === 'gantt' && (
+        <div className="bg-card border rounded-xl p-4">
+          <GanttChart
+            quotes={filteredQuotes}
+            payment1ByQuote={payment1ByQuote}
+            payment2ByQuote={payment2ByQuote}
+            poOrderedByQuote={poOrderedByQuote}
+            contractSignedByQuote={contractSignedByQuote}
+          />
+        </div>
+      )}
+
+      {view === 'calendar' && (
+        <div className="bg-card border rounded-xl p-4">
+          <TradeCalendarView quotes={filteredQuotes} />
+        </div>
+      )}
+
+      {view === 'materials' && <MaterialsStatusPanel />}
+    </div>
+  );
+}

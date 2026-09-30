@@ -1,0 +1,532 @@
+import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
+import { useCommentSidebar } from '@/lib/CommentSidebarContext';
+import { Loader2, ChevronsDownUp, ChevronsUpDown, X, CalendarClock } from 'lucide-react';
+import { getAddOnType } from '@/lib/quoteUtils';
+import { quotesByIdMap, buildChildQuotesByParent } from '@/lib/purchasingAddOnLink';
+import { computeP1VerifiedMap } from '@/lib/p1Verified';
+import { computeArchivedSet } from '@/lib/jobArchived';
+import {
+  getProgressPct, getEarliestTradeStart,
+} from '@/components/pm/tree/pmTree';
+import {
+  buildSchedulingTree, parseNodeKey, getTerritory, getStartWeek, daysUntilStart,
+  getSchedulingStatus, hasSchedulingConflict, hasUnassignedTrades, SCHED_NEXT_6,
+} from './schedulingTree';
+import { getConflictReasons } from '@/lib/schedulingCascade';
+import SchedulingSummary from './SchedulingSummary';
+import SchedulingTreeFilters from './SchedulingTreeFilters';
+import SchedulingTree from './SchedulingTree';
+import SchedulingJobWorkspace from './SchedulingJobWorkspace';
+import DailyBriefingOverview from '@/components/scheduling/DailyBriefingOverview';
+import ScopeSlidePanel from '@/components/scheduling/ScopeSlidePanel';
+import JobDetailDrawer from '@/components/scheduling/JobDetailDrawer';
+import SendScopeDialog from '@/components/quote/SendScopeDialog';
+import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
+
+const SEL_KEY = 'scheduling-tree-selected';
+const SEARCH_KEY = 'schedulingSearch';
+
+export default function SchedulingTreeHub() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const { openComments } = useCommentSidebar();
+  const isScheduling = user?.role === 'scheduling' || user?.role === 'data_admin';
+  const assignedDistricts = user?.assigned_districts || [];
+
+  // Data — stagger to avoid rate-limit bursts (mirrors the previous hub).
+  const { data: quotes = [], isLoading } = useQuery({
+    queryKey: ['scheduling-quotes'],
+    queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'] } }, '-updated_date', 2000),
+    staleTime: 120000, refetchOnWindowFocus: false,
+  });
+  const [fetchStage, setFetchStage] = useState(0);
+  useEffect(() => {
+    if (quotes.length > 0 && fetchStage === 0) {
+      setFetchStage(1);
+      const t = setTimeout(() => setFetchStage(2), 350);
+      const t2 = setTimeout(() => setFetchStage(3), 700);
+      return () => { clearTimeout(t); clearTimeout(t2); };
+    }
+  }, [quotes.length, fetchStage]);
+
+  const { data: quoteReports = [] } = useQuery({
+    queryKey: ['scheduling-quote-reports', 'v2-3000'],
+    queryFn: () => base44.entities.QuoteReport.list(null, 3000),
+    enabled: fetchStage >= 1, staleTime: 120000, refetchOnWindowFocus: false,
+  });
+  const { data: materialLineItems = [] } = useQuery({
+    queryKey: ['scheduling-material-line-items'],
+    queryFn: () => base44.entities.MaterialLineItem.list(null, 2000),
+    enabled: fetchStage >= 2, staleTime: 120000, refetchOnWindowFocus: false,
+  });
+  const { data: materialOrders = [] } = useQuery({
+    queryKey: ['scheduling-material-orders'],
+    queryFn: () => base44.entities.MaterialOrder.list(null, 500),
+    enabled: fetchStage >= 3, staleTime: 120000, refetchOnWindowFocus: false,
+  });
+  const { data: subcontractors = [] } = useQuery({
+    queryKey: ['subcontractors-for-labour-scope'],
+    queryFn: () => base44.entities.Subcontractor.list(null, 500),
+    enabled: false, staleTime: 120000, refetchOnWindowFocus: false,
+  });
+
+  // Maps
+  const reportMap = useMemo(() => { const m = {}; quoteReports.forEach(r => { if (r.quote_id) m[r.quote_id] = r; }); return m; }, [quoteReports]);
+  const itemsByQuote = useMemo(() => { const m = {}; materialLineItems.forEach(i => { (m[i.quote_id] = m[i.quote_id] || []).push(i); }); return m; }, [materialLineItems]);
+  const payment1VerifiedByQuote = useMemo(() => computeP1VerifiedMap(quotes, quoteReports), [quotes, quoteReports]);
+  const archivedSet = useMemo(() => computeArchivedSet(quotes, quoteReports), [quotes, quoteReports]);
+  const completedSet = useMemo(() => {
+    const s = new Set();
+    quotes.forEach(q => { if (q.status === 'Sold Paid in Full' || reportMap[q.id]?.payment_3_verified) s.add(q.id); });
+    return s;
+  }, [quotes, reportMap]);
+
+  // Sold, active jobs only (archived excluded from the tree).
+  const soldQuotes = useMemo(
+    () => quotes.filter(q => (q.status === 'Sold' || q.status === 'Sold Paid in Full') && q.is_active !== false && !archivedSet.has(q.id)),
+    [quotes, archivedSet]
+  );
+  const archivedQuotes = useMemo(
+    () => quotes.filter(q => (q.status === 'Sold' || q.status === 'Sold Paid in Full') && archivedSet.has(q.id)),
+    [quotes, archivedSet]
+  );
+
+  // Add-on folding
+  const quotesById = useMemo(() => quotesByIdMap(soldQuotes), [soldQuotes]);
+  const childQuotesByParent = useMemo(() => buildChildQuotesByParent(soldQuotes), [soldQuotes]);
+
+  // Per-job summaries
+  const jobs = useMemo(() => soldQuotes.map(q => {
+    const report = reportMap[q.id];
+    const materials = itemsByQuote[q.id] || [];
+    const schedStatus = getSchedulingStatus(q, completedSet);
+    const readyForStart = schedStatus === 'Scheduled' || schedStatus === 'Completed';
+    const conflicts = hasSchedulingConflict(q);
+    const unassignedTrades = hasUnassignedTrades(q) ? 1 : 0;
+    const onlineMats = materials.filter(m => m.source === 'Online');
+    const missingEta = onlineMats.filter(m => !m.eta).length;
+    const progressPct = getProgressPct(q, materials, report);
+    const outstandingTaskCount = (readyForStart ? 0 : 1) + unassignedTrades + (conflicts ? 1 : 0) + missingEta;
+    return {
+      quote: q, report, materials,
+      schedStatus, readyForStart,
+      readinessPct: progressPct,
+      progressPct,
+      outstandingTaskCount,
+      pendingApprovals: 0,
+      unassignedTrades,
+      exceptions: conflicts ? 1 : 0,
+      daysRemaining: daysUntilStart(q),
+      startWeek: getStartWeek(q),
+      territory: getTerritory(q),
+      lastChecklistUpdate: q.updated_date,
+      addOnType: getAddOnType(q),
+      parentQuoteNumber: q.parent_quote_id ? (quotesById[q.parent_quote_id]?.quote_number || '') : '',
+    };
+  }), [soldQuotes, reportMap, itemsByQuote, completedSet, quotesById]);
+
+  // Folded-in (default): add-on / AFS quotes nest under their parent job.
+  const [showSeparateAddOns, setShowSeparateAddOns] = useState(() => {
+    try { return sessionStorage.getItem('scheduling-tree-separate-addons') === '1'; } catch { return false; }
+  });
+  useEffect(() => { try { sessionStorage.setItem('scheduling-tree-separate-addons', showSeparateAddOns ? '1' : '0'); } catch {} }, [showSeparateAddOns]);
+
+  const jobsById = useMemo(() => { const m = {}; jobs.forEach(j => { m[j.quote.id] = j; }); return m; }, [jobs]);
+  const jobsWithChildren = useMemo(() => jobs.map(j => ({
+    ...j,
+    childJobs: showSeparateAddOns ? [] : (childQuotesByParent[j.quote.id] || []).map(cq => jobsById[cq.id]).filter(Boolean),
+  })), [jobs, childQuotesByParent, jobsById, showSeparateAddOns]);
+
+  // District scope (scheduling users auto-select their assigned districts).
+  const [activeDistricts, setActiveDistricts] = useState(null);
+  const [showDistrictFilter, setShowDistrictFilter] = useState(true);
+  useEffect(() => {
+    if (isScheduling && assignedDistricts.length > 0 && !activeDistricts) {
+      setActiveDistricts(new Set(assignedDistricts));
+    }
+  }, [isScheduling, assignedDistricts, activeDistricts]);
+
+  // Filters / search / selection
+  const [filters, setFilters] = useState({ startWeek: 'next_6_weeks', territory: '' });
+  const [search, setSearch] = useState(() => { try { return sessionStorage.getItem(SEARCH_KEY) || ''; } catch { return ''; } });
+  useEffect(() => { try { sessionStorage.setItem(SEARCH_KEY, search); } catch {} }, [search]);
+  const [activeQuickView, setActiveQuickView] = useState(null);
+  const [activeMetric, setActiveMetric] = useState(null);
+  const [drilldown, setDrilldown] = useState(null);
+  const [selectedJobId, setSelectedJobId] = useState(() => sessionStorage.getItem(SEL_KEY) || null);
+  const [workspaceView, setWorkspaceView] = useState('detail');
+  const [viewMode, setViewMode] = useState('active'); // 'active' | 'archived'
+  const [expanded, setExpanded] = useState(() => new Set());
+  useEffect(() => { if (selectedJobId) sessionStorage.setItem(SEL_KEY, selectedJobId); }, [selectedJobId]);
+
+  // Dialog state (hub-level)
+  const [scopePanelQuote, setScopePanelQuote] = useState(null);
+  const [scopePanelAutoSchedule, setScopePanelAutoSchedule] = useState(false);
+  const [detailQuote, setDetailQuote] = useState(null);
+  const [detailAutoSchedule, setDetailAutoSchedule] = useState(false);
+  const [generalLabourSendQuote, setGeneralLabourSendQuote] = useState(null);
+
+  const labourContractors = useMemo(() =>
+    subcontractors.filter(s => s.is_active !== false).map(s => ({
+      id: s.id, name: s.name, email: s.email || s.contacts?.[0]?.email || '', trade: s.trade,
+    })).filter(c => c.email),
+  [subcontractors]);
+
+  const toggleNode = useCallback((key) => {
+    setExpanded(prev => { const n = new Set(prev); n.has(key) ? n.delete(key) : n.add(key); return n; });
+  }, []);
+
+  // Apply filters + search + quick views + metrics + drilldown + district
+  const filteredJobs = useMemo(() => {
+    let result = jobsWithChildren;
+    if (!showSeparateAddOns) result = result.filter(j => !j.addOnType);
+
+    const f = filters;
+    if (f.territory) result = result.filter(j => j.territory === f.territory);
+    if (f.startWeek) {
+      if (f.startWeek === 'next_6_weeks') result = result.filter(j => SCHED_NEXT_6.includes(j.startWeek));
+      else result = result.filter(j => j.startWeek === f.startWeek);
+    }
+    if (activeDistricts && activeDistricts.size > 0) result = result.filter(j => activeDistricts.has(j.quote.district) || (!j.quote.district && activeDistricts.has(j.quote.region)));
+
+    if (search) {
+      const s = search.toLowerCase();
+      const matchJob = (j) =>
+        (j.quote.quote_number || '').toLowerCase().includes(s) ||
+        (j.quote.customer_name || '').toLowerCase().includes(s) ||
+        (j.quote.customer_address || '').toLowerCase().includes(s) ||
+        (j.quote.renovation_type || '').toLowerCase().includes(s);
+      if (!showSeparateAddOns) {
+        result = result.filter(j => matchJob(j) || (j.childJobs || []).some(matchJob))
+          .map(j => ({ ...j, childJobs: (j.childJobs || []).filter(matchJob) }));
+      } else {
+        result = result.filter(matchJob);
+      }
+    }
+
+    if (activeQuickView === 'needs_action') result = result.filter(j => !j.readyForStart);
+    if (activeQuickView === 'ready_to_schedule') result = result.filter(j => j.schedStatus === 'Ready to Schedule');
+    if (activeQuickView === 'conflicts') result = result.filter(j => j.exceptions > 0);
+    if (activeQuickView === 'unassigned_trades') result = result.filter(j => j.unassignedTrades > 0);
+    if (activeQuickView === 'overdue') result = result.filter(j => j.daysRemaining !== null && j.daysRemaining < 0);
+
+    if (activeMetric === 'needs_action') result = result.filter(j => !j.readyForStart);
+    if (activeMetric === 'ready_to_schedule') result = result.filter(j => j.schedStatus === 'Ready to Schedule');
+    if (activeMetric === 'conflicts') result = result.filter(j => j.exceptions > 0);
+    if (activeMetric === 'unassigned_trades') result = result.filter(j => j.unassignedTrades > 0);
+    if (activeMetric === 'starting_this_week') result = result.filter(j => ['overdue', 'this_week'].includes(j.startWeek));
+    if (activeMetric === 'active') { /* no-op: shows pipeline */ }
+
+    if (drilldown) {
+      const { territory, week } = parseNodeKey(drilldown.nodeKey);
+      result = result.filter(j => j.territory === territory && (!week || j.startWeek === week));
+      const cat = drilldown.category;
+      if (cat === 'requiringAction') result = result.filter(j => !j.readyForStart);
+      else if (cat === 'overdueTasks') result = result.filter(j => j.daysRemaining !== null && j.daysRemaining < 0 && !j.readyForStart);
+      else if (cat === 'unassignedTrades') result = result.filter(j => (j.unassignedTrades || 0) > 0);
+      else if (cat === 'complete') result = result.filter(j => j.readyForStart);
+    }
+    return result;
+  }, [jobsWithChildren, filters, search, activeQuickView, activeMetric, drilldown, showSeparateAddOns, activeDistricts]);
+
+  // Group into tree (Territory → Start Week → Job)
+  const tree = useMemo(() => buildSchedulingTree(filteredJobs), [filteredJobs]);
+
+  const allNodeKeys = useMemo(() => {
+    const keys = [];
+    tree.forEach(t => {
+      keys.push(`s:${t.name}`);
+      t.weeks.forEach(w => keys.push(`s:${t.name}|w:${w.value}`));
+    });
+    return keys;
+  }, [tree]);
+  const expandAll = useCallback(() => setExpanded(new Set(allNodeKeys)), [allNodeKeys]);
+  const collapseAll = useCallback(() => setExpanded(new Set()), []);
+
+  // Metrics (computed from the active pipeline, not filtered)
+  const metrics = useMemo(() => {
+    const active = jobsWithChildren.filter(j => !j.addOnType || showSeparateAddOns);
+    return {
+      active: active.length,
+      needsAction: active.filter(j => !j.readyForStart).length,
+      readyToSchedule: active.filter(j => j.schedStatus === 'Ready to Schedule').length,
+      conflicts: active.filter(j => j.exceptions > 0).length,
+      unassignedTrades: active.filter(j => j.unassignedTrades > 0).length,
+      startingThisWeek: active.filter(j => ['overdue', 'this_week'].includes(j.startWeek)).length,
+      activeMetric,
+    };
+  }, [jobsWithChildren, showSeparateAddOns, activeMetric]);
+
+  const selectedJob = useMemo(() => jobsWithChildren.find(j => j.quote.id === selectedJobId) || null, [jobsWithChildren, selectedJobId]);
+
+  // Auto-expand path to selected job + search auto-expand + drilldown expand
+  const filteredJobsRef = useRef([]);
+  filteredJobsRef.current = filteredJobs;
+  useEffect(() => {
+    if (!search) return;
+    setExpanded(prev => {
+      const n = new Set(prev);
+      filteredJobsRef.current.forEach(j => {
+        n.add(`s:${j.territory}`);
+        n.add(`s:${j.territory}|w:${j.startWeek}`);
+      });
+      return n;
+    });
+  }, [search]);
+  useEffect(() => {
+    if (!selectedJob) return;
+    setExpanded(prev => {
+      const n = new Set(prev);
+      n.add(`s:${selectedJob.territory}`);
+      n.add(`s:${selectedJob.territory}|w:${selectedJob.startWeek}`);
+      return n;
+    });
+  }, [selectedJob]);
+  useEffect(() => { if (drilldown) setExpanded(prev => { const n = new Set(prev); n.add(drilldown.nodeKey); return n; }); }, [drilldown]);
+  useEffect(() => { setDrilldown(null); }, [filters, search, activeQuickView, activeMetric]);
+
+  // Payment maps for Gantt / Timeline
+  const payment1ByQuote = useMemo(() => { const m = {}; quoteReports.forEach(r => { if (r.quote_id && r.payment_1_date) m[r.quote_id] = r.payment_1_date; }); return m; }, [quoteReports]);
+  const payment2ByQuote = useMemo(() => { const m = {}; quoteReports.forEach(r => { if (r.quote_id && r.payment_2_date && r.payment_2_verified) m[r.quote_id] = r.payment_2_date; }); return m; }, [quoteReports]);
+  const contractSignedByQuote = useMemo(() => { const m = {}; quotes.forEach(q => { if (q.id && q.customer_signature_date) m[q.id] = q.customer_signature_date; }); return m; }, [quotes]);
+  const poOrderedByQuote = useMemo(() => { const m = {}; materialLineItems.forEach(item => { if (!item.quote_id || !item.material_order_id) return; const mo = materialOrders.find(o => o.id === item.material_order_id); if (!mo) return; const d = [mo.finished_vendor_order_date, mo.rough_vendor_order_date].filter(Boolean).sort()[0]; if (d) m[item.quote_id] = d; }); return m; }, [materialLineItems, materialOrders]);
+  const materialEtaByQuote = useMemo(() => { const m = {}; materialLineItems.forEach(item => { if (!item.quote_id || item.source !== 'Online') return; if (!m[item.quote_id]) m[item.quote_id] = { total: 0, withEta: 0, delivered: 0 }; m[item.quote_id].total++; if (item.eta) m[item.quote_id].withEta++; if (item.online_order_status === 'Delivered') m[item.quote_id].delivered++; }); return m; }, [materialLineItems]);
+  const paymentUrgencyByQuote = useMemo(() => {
+    const m = {}; const now = Date.now();
+    quoteReports.forEach(r => {
+      if (!r.payment_1_verified || !r.quote_id) return;
+      const sentAt = r.payment_1_email_sent_at || r.payment_1_date;
+      if (!sentAt) return;
+      const days = Math.floor((now - new Date(sentAt).getTime()) / 86400000);
+      const q = quotes.find(x => x.id === r.quote_id); if (!q) return;
+      const hasStart = q.trade_start_dates && Object.values(q.trade_start_dates).some(v => v);
+      if (days >= 60 && !hasStart) m[r.quote_id] = { days, label: 'CRITICAL', emoji: '🚨', color: 'bg-red-100 text-red-800 border-red-300' };
+      else if (days >= 30 && !hasStart) m[r.quote_id] = { days, label: 'Urgent', emoji: '🔴', color: 'bg-orange-100 text-orange-800 border-orange-300' };
+    });
+    return m;
+  }, [quoteReports, quotes]);
+
+  const handleMetric = useCallback((m) => {
+    setActiveMetric(m);
+    setActiveQuickView(null);
+    if (m) {
+      setFilters(f => ({ ...f, startWeek: '', territory: '' }));
+    }
+  }, []);
+
+  const filteredQuotes = useMemo(() => filteredJobs.map(j => j.quote), [filteredJobs]);
+
+  if (isLoading) {
+    return <div className="flex justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
+  }
+
+  const openScope = (job) => { setScopePanelAutoSchedule(false); setScopePanelQuote(job.quote); };
+  const openSchedule = (job) => { setScopePanelAutoSchedule(true); setScopePanelQuote(job.quote); };
+  const openFullDrawer = (job) => { setDetailAutoSchedule(false); setDetailQuote(job.quote); };
+  const sendGeneralLabour = (job) => setGeneralLabourSendQuote(job.quote);
+  const servicesByQuote = {};
+
+  return (
+    <div>
+      {/* Hub Header */}
+      <div className="mb-6">
+        <div className="flex items-center gap-3 mb-1">
+          <div className="p-2.5 rounded-xl bg-teal-500/10"><CalendarClock className="w-5 h-5 text-teal-600" /></div>
+          <div>
+            <h1 className="text-2xl font-bold">Operations Hub</h1>
+            <p className="text-sm text-muted-foreground">Scheduling · Materials · Tree</p>
+          </div>
+        </div>
+      </div>
+
+      <SchedulingSummary metrics={metrics} onMetric={handleMetric} activeMetric={activeMetric} />
+
+      {/* Daily briefing */}
+      {!isLoading && quotes.length > 0 && (
+        <div className="mt-4">
+          <DailyBriefingOverview
+            quotes={jobsWithChildren.map(j => j.quote)}
+            quoteReports={quoteReports}
+            materialLineItems={materialLineItems}
+            materialOrders={materialOrders}
+            onOpenScope={(q) => { setScopePanelAutoSchedule(false); setScopePanelQuote(q); }}
+          />
+        </div>
+      )}
+
+      {/* Active / Archived toggle */}
+      <div className="flex flex-wrap items-center gap-2 justify-between mt-4">
+        <div className="flex gap-2">
+          <button
+            onClick={() => setViewMode('active')}
+            className={`px-3.5 py-1.5 rounded-lg text-sm font-medium border transition-all ${viewMode === 'active' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
+          >
+            Active ({jobsWithChildren.filter(j => !j.addOnType || showSeparateAddOns).length})
+          </button>
+          <button
+            onClick={() => setViewMode('archived')}
+            className={`px-3.5 py-1.5 rounded-lg text-sm font-medium border transition-all ${viewMode === 'archived' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
+          >
+            Archived ({archivedQuotes.length})
+          </button>
+        </div>
+        {viewMode === 'active' && (
+          <button
+            onClick={() => setShowSeparateAddOns(v => !v)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${showSeparateAddOns ? 'bg-primary/10 text-primary border-primary/30' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
+            title="When off, add-on / AFS quotes fold under their parent job"
+          >
+            {showSeparateAddOns ? '✓ ' : ''}Show add-ons separately
+          </button>
+        )}
+      </div>
+
+      {viewMode === 'archived' ? (
+        <div className="border border-border rounded-lg bg-card overflow-hidden mt-3">
+          <div className="px-3 py-2 border-b bg-muted/30">
+            <span className="text-sm font-semibold">Archived Jobs</span>
+            <span className="text-xs text-muted-foreground ml-2">P3 verified / Sold Paid in Full — read only</span>
+          </div>
+          {archivedQuotes.length === 0 ? (
+            <div className="p-10 text-center text-sm text-muted-foreground">No archived jobs.</div>
+          ) : (
+            <div className="divide-y">
+              {archivedQuotes.map(q => (
+                <div key={q.id} className="flex items-center justify-between gap-3 px-3 py-2.5 hover:bg-muted/40 transition-colors">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-mono text-xs font-bold text-primary">{q.quote_number}</span>
+                      <span className="text-sm font-semibold truncate">{q.customer_name}</span>
+                      {q.parent_quote_id && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-semibold shrink-0">Add-On</span>}
+                    </div>
+                    <p className="text-xs text-muted-foreground">{q.renovation_type || '—'}{q.customer_address ? ` · ${q.customer_address}` : ''}</p>
+                  </div>
+                  <a href={`#/quote/${q.id}`} className="text-xs text-primary hover:underline shrink-0">Open</a>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
+          {/* District selector (scheduling users) */}
+          {isScheduling && assignedDistricts.length > 0 && (
+            <div className="mt-3">
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Your Districts</p>
+                <button onClick={() => setShowDistrictFilter(s => !s)} className="text-xs text-muted-foreground hover:text-foreground">{showDistrictFilter ? 'Hide' : 'Select'} Districts</button>
+              </div>
+              {showDistrictFilter && (
+                <div className="flex flex-wrap gap-2">
+                  {assignedDistricts.map(d => {
+                    const isActive = activeDistricts?.has(d);
+                    return (
+                      <button key={d} onClick={() => setActiveDistricts(prev => { const n = new Set(prev); n.has(d) ? n.delete(d) : n.add(d); return n; })} className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-all ${isActive ? 'bg-teal-500 text-white border-teal-500' : 'bg-card text-muted-foreground border-border hover:border-teal-400'}`}>{d}</button>
+                    );
+                  })}
+                  <button onClick={() => setActiveDistricts(new Set(assignedDistricts))} className="px-3 py-1.5 rounded-full text-sm font-medium border border-dashed border-muted-foreground/40 text-muted-foreground hover:border-primary/60 transition-all">Show All</button>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="mt-3">
+            <SchedulingTreeFilters
+              filters={filters} setFilters={setFilters} search={search} setSearch={setSearch}
+              territories={tree.map(t => t.name)}
+              activeQuickView={activeQuickView} setActiveQuickView={(v) => { setActiveQuickView(v); setActiveMetric(null); }}
+              matchCount={filteredJobs.length}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-3 mt-3">
+            {/* Tree (left) */}
+            <div className="border border-border rounded-lg bg-card overflow-hidden flex flex-col" style={{ maxHeight: 'calc(100vh - 320px)' }}>
+              <div className="flex items-center justify-between px-3 py-2 border-b bg-muted/30">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-semibold">Scheduling Job Tree</span>
+                  <div className="flex items-center gap-1">
+                    <button onClick={expandAll} title="Expand all" className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"><ChevronsUpDown className="w-3.5 h-3.5" /></button>
+                    <button onClick={collapseAll} title="Collapse all" className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"><ChevronsDownUp className="w-3.5 h-3.5" /></button>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  {drilldown && (
+                    <button onClick={() => setDrilldown(null)} className="flex items-center gap-1 text-[11px] bg-primary/10 text-primary border border-primary/30 rounded px-1.5 py-0.5 hover:bg-primary/20">
+                      {drilldown.category} drilldown <X className="w-3 h-3" />
+                    </button>
+                  )}
+                  <span className="text-xs text-muted-foreground">{filteredJobs.length} jobs</span>
+                </div>
+              </div>
+              <div className="overflow-y-auto p-1.5">
+                <SchedulingTree
+                  territories={tree}
+                  expanded={expanded}
+                  toggleNode={toggleNode}
+                  selectedJobId={selectedJobId}
+                  onSelectJob={(job) => { setSelectedJobId(job.quote.id); setWorkspaceView('detail'); }}
+                  onBadgeDrilldown={(nodeKey, category) => setDrilldown({ nodeKey, category })}
+                  drilldownKey={drilldown?.nodeKey || null}
+                />
+              </div>
+            </div>
+            {/* Workspace (right) */}
+            <div className="border border-border rounded-lg bg-card p-3 overflow-y-auto" style={{ maxHeight: 'calc(100vh - 320px)' }}>
+              <SchedulingJobWorkspace
+                job={selectedJob}
+                view={workspaceView} setView={setWorkspaceView}
+                filteredQuotes={filteredQuotes}
+                payment1ByQuote={payment1ByQuote} payment2ByQuote={payment2ByQuote}
+                poOrderedByQuote={poOrderedByQuote} contractSignedByQuote={contractSignedByQuote}
+                materialEtaByQuote={materialEtaByQuote}
+                paymentUrgencyByQuote={paymentUrgencyByQuote}
+                payment1VerifiedByQuote={payment1VerifiedByQuote}
+                quoteReports={quoteReports} materialLineItems={materialLineItems} materialOrders={materialOrders}
+                onOpenScope={() => selectedJob && openScope(selectedJob)}
+                onSchedule={() => selectedJob && openSchedule(selectedJob)}
+                onSendGeneralLabour={() => selectedJob && sendGeneralLabour(selectedJob)}
+                onOpenFullDrawer={() => selectedJob && openFullDrawer(selectedJob)}
+                onScopeOpenDefault={(q) => { setScopePanelAutoSchedule(false); setScopePanelQuote(q); }}
+                onScheduleOpenDefault={(q) => { setScopePanelAutoSchedule(true); setScopePanelQuote(q); }}
+                onFilterNeedsAction={() => setActiveQuickView('needs_action')}
+              />
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Dialogs */}
+      {detailQuote && (
+        <JobDetailDrawer
+          quote={(quotes.find(q => q.id === detailQuote.id) || detailQuote)}
+          autoOpenSchedule={detailAutoSchedule}
+          onClose={() => { setDetailAutoSchedule(false); setDetailQuote(null); }}
+        />
+      )}
+      {scopePanelQuote && (
+        <ScopeSlidePanel
+          quote={(quotes.find(q => q.id === scopePanelQuote.id) || scopePanelQuote)}
+          materialLineItems={materialLineItems}
+          onSendGeneralLabour={(q) => { setScopePanelQuote(null); setGeneralLabourSendQuote(q); }}
+          onClose={() => { setScopePanelQuote(null); setScopePanelAutoSchedule(false); }}
+          autoOpenSchedule={scopePanelAutoSchedule}
+        />
+      )}
+      {generalLabourSendQuote && (
+        <SendScopeDialog
+          open={!!generalLabourSendQuote}
+          onOpenChange={(open) => { if (!open) setGeneralLabourSendQuote(null); }}
+          trade="General Labour"
+          quoteId={generalLabourSendQuote.id}
+          contractors={labourContractors}
+          showAllContractors
+          getScopeHtml={() => buildGeneralLabourScopeHtml(generalLabourSendQuote, servicesByQuote[generalLabourSendQuote.id] || [], [])}
+        />
+      )}
+    </div>
+  );
+}

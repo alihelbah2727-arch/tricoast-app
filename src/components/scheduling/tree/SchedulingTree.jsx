@@ -1,0 +1,190 @@
+import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import { ChevronRight, ChevronDown, MapPin, Clock } from 'lucide-react';
+import { JobRow, Badges } from '@/components/purchasing/tree/PurchasingTree';
+
+const ACCENT_BORDER = { red: 'border-red-500', amber: 'border-amber-500', emerald: 'border-emerald-500', blue: 'border-blue-500' };
+
+function nodeAccent(counts) {
+  if (counts.overdueTasks > 0) return 'red';
+  if (counts.requiringAction > 0) return 'amber';
+  if (counts.total > 0 && counts.complete === counts.total) return 'emerald';
+  return 'blue';
+}
+
+function MiniProgress({ pct, fill }) {
+  return (
+    <div className="w-14 h-1.5 rounded-full bg-muted shrink-0 overflow-hidden">
+      <div className={`h-full ${fill}`} style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
+    </div>
+  );
+}
+
+function NodeRow({ depth, icon, label, counts, expanded, onToggle, focused, rowKey, progress, sticky, accentColor, onBadgeClick, drilldownKey }) {
+  const pad = { paddingLeft: `${depth * 16 + 10}px` };
+  const fill = accentColor === 'red' ? 'bg-red-500' : accentColor === 'amber' ? 'bg-amber-500' : accentColor === 'emerald' ? 'bg-emerald-500' : 'bg-blue-500';
+  return (
+    <div
+      className={`flex items-center gap-2 py-1.5 pr-2 cursor-pointer rounded-md text-sm transition-colors ${accentColor ? `border-l-2 ${ACCENT_BORDER[accentColor]}` : ''} ${sticky ? 'sticky top-0 z-20 bg-card border-b shadow-sm' : ''} ${drilldownKey === rowKey ? 'bg-primary/5' : ''} hover:bg-muted/40 ${focused ? 'ring-2 ring-primary/60' : ''}`}
+      style={pad}
+      data-tree-key={rowKey}
+      onClick={onToggle}
+    >
+      <button onClick={(e) => { e.stopPropagation(); onToggle(); }} className="shrink-0 p-0.5 text-muted-foreground hover:text-foreground">
+        {expanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+      </button>
+      {icon}
+      <span className="font-medium truncate flex-1 min-w-0">{label}</span>
+      {progress != null && <MiniProgress pct={progress} fill={fill} />}
+      <Badges counts={counts} nodeKey={rowKey} onBadgeClick={onBadgeClick} />
+    </div>
+  );
+}
+
+export default function SchedulingTree({ territories, expanded, toggleNode, selectedJobId, onSelectJob, onBadgeDrilldown, drilldownKey }) {
+  const [focusedKey, setFocusedKey] = useState(null);
+  const containerRef = useRef(null);
+
+  const flat = useMemo(() => {
+    const list = [];
+    territories.forEach(terr => {
+      const tk = `s:${terr.name}`;
+      list.push({ key: tk, type: 'territory', node: terr, parent: null });
+      if (expanded.has(tk)) {
+        terr.weeks.forEach(week => {
+          const wk = `${tk}|w:${week.value}`;
+          list.push({ key: wk, type: 'week', node: week, parent: tk });
+          if (expanded.has(wk)) {
+            week.jobs.forEach(job => {
+              list.push({ key: job.quote.id, type: 'job', node: job, parent: wk });
+              (job.childJobs || []).forEach(cj => list.push({ key: cj.quote.id, type: 'job', node: cj, parent: job.quote.id }));
+            });
+          }
+        });
+      }
+    });
+    return list;
+  }, [territories, expanded]);
+
+  useEffect(() => {
+    if (flat.length === 0) { setFocusedKey(null); return; }
+    setFocusedKey(prev => (prev && flat.some(n => n.key === prev) ? prev : flat[0].key));
+  }, [flat]);
+
+  useEffect(() => {
+    if (!focusedKey || !containerRef.current) return;
+    const el = containerRef.current.querySelector(`[data-tree-key="${CSS.escape(focusedKey)}"]`);
+    if (el) el.scrollIntoView({ block: 'nearest' });
+  }, [focusedKey]);
+
+  const focusBy = useCallback((dir) => {
+    setFocusedKey(prev => {
+      const idx = flat.findIndex(n => n.key === prev);
+      if (idx === -1) return flat[0]?.key || null;
+      return flat[Math.max(0, Math.min(flat.length - 1, idx + dir))]?.key || prev;
+    });
+  }, [flat]);
+
+  const handleKeyDown = useCallback((e) => {
+    if (flat.length === 0) return;
+    const cur = flat.find(n => n.key === focusedKey);
+    if (!cur) return;
+    const isExpandable = cur.type !== 'job';
+    const isExpanded = isExpandable && expanded.has(cur.key);
+    if (e.key === 'ArrowDown') { e.preventDefault(); focusBy(1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); focusBy(-1); }
+    else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      if (isExpandable && !isExpanded) toggleNode(cur.key);
+      else if (isExpandable && isExpanded) focusBy(1);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      if (isExpandable && isExpanded) toggleNode(cur.key);
+      else if (cur.parent) setFocusedKey(cur.parent);
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (cur.type === 'job') onSelectJob(cur.node);
+      else if (isExpandable) toggleNode(cur.key);
+    }
+  }, [flat, focusedKey, expanded, toggleNode, onSelectJob, focusBy]);
+
+  if (territories.length === 0) {
+    return <div className="text-center py-12 text-sm text-muted-foreground">No jobs match the current filters.</div>;
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      tabIndex={0}
+      role="tree"
+      onKeyDown={handleKeyDown}
+      className="space-y-0.5 outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-md"
+    >
+      {territories.map(terr => {
+        const terrKey = `s:${terr.name}`;
+        const terrProgress = terr.counts.total ? Math.round(terr.counts.complete / terr.counts.total * 100) : 0;
+        return (
+          <div key={terr.name}>
+            <NodeRow
+              depth={0}
+              icon={<MapPin className="w-3.5 h-3.5 text-muted-foreground" />}
+              label={terr.name === 'unassigned' ? 'Unassigned Territory' : terr.name}
+              counts={terr.counts}
+              expanded={expanded.has(terrKey)}
+              onToggle={() => toggleNode(terrKey)}
+              focused={focusedKey === terrKey}
+              rowKey={terrKey}
+              progress={terrProgress}
+              sticky
+              accentColor={nodeAccent(terr.counts)}
+              onBadgeClick={onBadgeDrilldown}
+              drilldownKey={drilldownKey}
+            />
+            {expanded.has(terrKey) && terr.weeks.map(week => {
+              const weekKey = `${terrKey}|w:${week.value}`;
+              return (
+                <div key={week.value}>
+                  <NodeRow
+                    depth={1}
+                    icon={<Clock className="w-3.5 h-3.5 text-muted-foreground" />}
+                    label={week.label}
+                    counts={week.counts}
+                    expanded={expanded.has(weekKey)}
+                    onToggle={() => toggleNode(weekKey)}
+                    focused={focusedKey === weekKey}
+                    rowKey={weekKey}
+                    progress={week.counts.total ? Math.round(week.counts.complete / week.counts.total * 100) : 0}
+                    onBadgeClick={onBadgeDrilldown}
+                    drilldownKey={drilldownKey}
+                  />
+                  {expanded.has(weekKey) && week.jobs.map(job => (
+                    <div key={job.quote.id}>
+                      <JobRow
+                        job={job}
+                        depth={2}
+                        selected={selectedJobId === job.quote.id}
+                        onSelect={onSelectJob}
+                        focused={focusedKey === job.quote.id}
+                        rowKey={job.quote.id}
+                      />
+                      {(job.childJobs || []).map(cj => (
+                        <JobRow
+                          key={cj.quote.id}
+                          job={cj}
+                          depth={3}
+                          selected={selectedJobId === cj.quote.id}
+                          onSelect={onSelectJob}
+                          focused={focusedKey === cj.quote.id}
+                          rowKey={cj.quote.id}
+                        />
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              );
+            })}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
