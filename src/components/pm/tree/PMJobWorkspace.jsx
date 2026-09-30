@@ -14,6 +14,7 @@ import StatusPill from '@/components/StatusPill';
 import RoughMaterialsEditModal from '@/components/scheduling/RoughMaterialsEditModal';
 import JobDetailDrawer from '@/components/scheduling/JobDetailDrawer';
 import JobDiscussionPanel from '@/components/shared/JobDiscussionPanel';
+import PMChildAddOnsPanel from './PMChildAddOnsPanel';
 import { format, differenceInDays } from 'date-fns';
 
 const extractDate = (v) => (v && typeof v === 'object' ? v.date : v);
@@ -62,7 +63,7 @@ const RENOVATION_STEPS = [
   { key: 'check_submitted', label: 'Ensure check is submitted to Admin team ASAP' },
 ];
 
-export default function PMJobWorkspace({ job, roughLists }) {
+export default function PMJobWorkspace({ job, roughLists, childQuotes = [], materialsByQuote = {} }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [quote, setQuote] = useState(job?.quote || null);
@@ -341,6 +342,10 @@ export default function PMJobWorkspace({ job, roughLists }) {
           <button onClick={() => setShowNote(true)} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"><Pencil className="w-3 h-3" /> Add note</button>
         )}
       </div>
+
+      {childQuotes.length > 0 && (
+        <PMChildAddOnsPanel childQuotes={childQuotes} roughLists={roughLists} materialsByQuote={materialsByQuote} />
+      )}
 
       <JobDiscussionPanel quoteId={quote.id} />
 

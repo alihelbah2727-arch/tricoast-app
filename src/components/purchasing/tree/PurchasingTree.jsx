@@ -92,6 +92,11 @@ function JobRow({ job, depth, selected, onSelect, focused, rowKey }) {
         <div className="flex items-center gap-2 min-w-0">
           <span className="font-medium truncate">{job.quote.customer_name}</span>
           {job.addOnType && <AddOnTypeBadge quote={job.quote} />}
+          {!job.addOnType && job.childJobs?.length > 0 && (
+            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold shrink-0">
+              +{job.childJobs.length} add-on{job.childJobs.length !== 1 ? 's' : ''}
+            </span>
+          )}
         </div>
         <div className="text-[11px] text-muted-foreground truncate flex items-center gap-1">
           <span className="font-mono">{job.quote.quote_number || '—'}</span>
@@ -142,7 +147,10 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
       const sk = `s:${stage.name}`;
       list.push({ key: sk, type: 'stage', node: stage, parent: null });
       if (expanded.has(sk)) {
-        (stage.directJobs || []).forEach(job => list.push({ key: job.quote.id, type: 'job', node: job, parent: sk }));
+        (stage.directJobs || []).forEach(job => {
+          list.push({ key: job.quote.id, type: 'job', node: job, parent: sk });
+          (job.childJobs || []).forEach(cj => list.push({ key: cj.quote.id, type: 'job', node: cj, parent: job.quote.id }));
+        });
         stage.weeks.forEach(week => {
           const wk = `${sk}|w:${week.value}`;
           list.push({ key: wk, type: 'week', node: week, parent: sk });
@@ -151,7 +159,10 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
               const tk = `${wk}|t:${terr.name}`;
               list.push({ key: tk, type: 'territory', node: terr, parent: wk });
               if (expanded.has(tk)) {
-                terr.jobs.forEach(job => list.push({ key: job.quote.id, type: 'job', node: job, parent: tk }));
+              terr.jobs.forEach(job => {
+                list.push({ key: job.quote.id, type: 'job', node: job, parent: tk });
+                (job.childJobs || []).forEach(cj => list.push({ key: cj.quote.id, type: 'job', node: cj, parent: job.quote.id }));
+              });
               }
             });
           }
@@ -238,15 +249,27 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
               drilldownKey={drilldownKey}
             />
             {expanded.has(stageKey) && (stage.directJobs || []).map(job => (
-              <JobRow
-                key={job.quote.id}
-                job={job}
-                depth={1}
-                selected={selectedJobId === job.quote.id}
-                onSelect={onSelectJob}
-                focused={focusedKey === job.quote.id}
-                rowKey={job.quote.id}
-              />
+              <div key={job.quote.id}>
+                <JobRow
+                  job={job}
+                  depth={1}
+                  selected={selectedJobId === job.quote.id}
+                  onSelect={onSelectJob}
+                  focused={focusedKey === job.quote.id}
+                  rowKey={job.quote.id}
+                />
+                {(job.childJobs || []).map(cj => (
+                  <JobRow
+                    key={cj.quote.id}
+                    job={cj}
+                    depth={2}
+                    selected={selectedJobId === cj.quote.id}
+                    onSelect={onSelectJob}
+                    focused={focusedKey === cj.quote.id}
+                    rowKey={cj.quote.id}
+                  />
+                ))}
+              </div>
             ))}
             {expanded.has(stageKey) && stage.weeks.map(week => {
               const weekKey = `${stageKey}|w:${week.value}`;
@@ -283,15 +306,27 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
                           drilldownKey={drilldownKey}
                         />
                         {expanded.has(terrKey) && terr.jobs.map(job => (
-                          <JobRow
-                            key={job.quote.id}
-                            job={job}
-                            depth={3}
-                            selected={selectedJobId === job.quote.id}
-                            onSelect={onSelectJob}
-                            focused={focusedKey === job.quote.id}
-                            rowKey={job.quote.id}
-                          />
+                          <div key={job.quote.id}>
+                            <JobRow
+                              job={job}
+                              depth={3}
+                              selected={selectedJobId === job.quote.id}
+                              onSelect={onSelectJob}
+                              focused={focusedKey === job.quote.id}
+                              rowKey={job.quote.id}
+                            />
+                            {(job.childJobs || []).map(cj => (
+                              <JobRow
+                                key={cj.quote.id}
+                                job={cj}
+                                depth={4}
+                                selected={selectedJobId === cj.quote.id}
+                                onSelect={onSelectJob}
+                                focused={focusedKey === cj.quote.id}
+                                rowKey={cj.quote.id}
+                              />
+                            ))}
+                          </div>
                         ))}
                       </div>
                     );

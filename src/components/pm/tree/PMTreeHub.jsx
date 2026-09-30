@@ -12,6 +12,8 @@ import PMJobWorkspace from './PMJobWorkspace';
 // Reuse the generic tree renderer (it only needs job objects with the right shape).
 import PurchasingTree from '@/components/purchasing/tree/PurchasingTree';
 import { computeArchivedSet } from '@/lib/jobArchived';
+import { getAddOnType } from '@/lib/quoteUtils';
+import { quotesByIdMap, buildChildQuotesByParent } from '@/lib/purchasingAddOnLink';
 
 const SEL_KEY = 'pm-tree-selected';
 
@@ -48,8 +50,20 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
     [myJobs, reportMap]
   );
 
+  // Add-on / AFS links — add-on quotes fold under their parent job, mirroring the
+  // Purchasing hub. Children inherit the parent's stage/positioning when folded.
+  const childQuotesByParent = useMemo(() => buildChildQuotesByParent(soldQuotes), [soldQuotes]);
+  const quotesById = useMemo(() => quotesByIdMap(soldQuotes), [soldQuotes]);
+
   // Scope toggle (mirrors the old PM filter buttons).
   const [scope, setScope] = useState('my_jobs'); // 'my_jobs' | 'my_jobs_all' | 'all_sold'
+
+  // Folded-in (default): add-on / AFS quotes nest under their parent job and are
+  // removed from the top-level tree. Toggling re-surfaces them as standalone rows.
+  const [showSeparateAddOns, setShowSeparateAddOns] = useState(() => {
+    try { return sessionStorage.getItem('pm-tree-separate-addons') === '1'; } catch { return false; }
+  });
+  useEffect(() => { try { sessionStorage.setItem('pm-tree-separate-addons', showSeparateAddOns ? '1' : '0'); } catch {} }, [showSeparateAddOns]);
 
   // Per-job summaries
   const jobs = useMemo(() => {
@@ -92,9 +106,17 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
         lastChecklistUpdate: q.updated_date,
         isMyJob: myJobs.some(mq => mq.id === q.id),
         isMyActive: myActiveJobs.some(mq => mq.id === q.id),
+        addOnType: getAddOnType(q),
+        parentQuoteNumber: q.parent_quote_id ? (quotesById[q.parent_quote_id]?.quote_number || '') : '',
       };
     });
-  }, [soldQuotes, reportMap, itemsByQuote, roughMaterialLists, myJobs, myActiveJobs]);
+  }, [soldQuotes, reportMap, itemsByQuote, roughMaterialLists, myJobs, myActiveJobs, quotesById]);
+
+  const jobsById = useMemo(() => { const m = {}; jobs.forEach(j => { m[j.quote.id] = j; }); return m; }, [jobs]);
+  const jobsWithChildren = useMemo(() => jobs.map(j => ({
+    ...j,
+    childJobs: showSeparateAddOns ? [] : (childQuotesByParent[j.quote.id] || []).map(cq => jobsById[cq.id]).filter(Boolean),
+  })), [jobs, childQuotesByParent, jobsById, showSeparateAddOns]);
 
   // Filter state
   // Filter loads in a clear-all state (no default start-week restriction).
@@ -152,11 +174,15 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
 
   // Apply scope + filters + search + quick views + metrics + drilldown
   const filteredJobs = useMemo(() => {
-    let result = jobs;
+    let result = jobsWithChildren;
     // Scope
     if (scope === 'my_jobs') result = result.filter(j => j.isMyActive);
     else if (scope === 'my_jobs_all') result = result.filter(j => j.isMyJob);
     // 'all_sold' keeps everything
+
+    // Folded-in (default): remove add-on quotes from the top-level tree — they
+    // nest under their parent job instead. Toggling re-surfaces them as standalone rows.
+    if (!showSeparateAddOns) result = result.filter(j => !j.addOnType);
 
     const f = filters;
     if (f.stage) result = result.filter(j => j.stage === f.stage);
@@ -176,12 +202,20 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
 
     if (search) {
       const s = search.toLowerCase();
-      result = result.filter(j =>
+      const matchJob = (j) =>
         (j.quote.quote_number || '').toLowerCase().includes(s) ||
         (j.quote.customer_name || '').toLowerCase().includes(s) ||
         (j.quote.customer_address || '').toLowerCase().includes(s) ||
-        (j.quote.renovation_type || '').toLowerCase().includes(s)
-      );
+        (j.quote.renovation_type || '').toLowerCase().includes(s);
+      if (!showSeparateAddOns) {
+        // Folded: keep a parent if it matches OR any of its nested children match;
+        // narrow the nested children to the matching ones so the child isn't hidden.
+        result = result
+          .filter(j => matchJob(j) || (j.childJobs || []).some(matchJob))
+          .map(j => ({ ...j, childJobs: (j.childJobs || []).filter(matchJob) }));
+      } else {
+        result = result.filter(matchJob);
+      }
     }
 
     // Quick views
@@ -219,7 +253,7 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
     }
 
     return result;
-  }, [jobs, scope, filters, search, activeQuickView, activeMetric, drilldown, roughMaterialLists]);
+  }, [jobsWithChildren, scope, filters, search, activeQuickView, activeMetric, drilldown, roughMaterialLists, showSeparateAddOns]);
   filteredJobsRef.current = filteredJobs;
 
   // Group into tree (Stage → Week → Territory), preserving PM_STAGES order.
@@ -293,7 +327,7 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
     };
   }, [myJobs, myActiveJobs, roughMaterialLists, itemsByQuote, reportMap]);
 
-  const selectedJob = useMemo(() => jobs.find(j => j.quote.id === selectedJobId) || null, [jobs, selectedJobId]);
+  const selectedJob = useMemo(() => jobsWithChildren.find(j => j.quote.id === selectedJobId) || null, [jobsWithChildren, selectedJobId]);
 
   // Auto-expand path to selected job
   useEffect(() => {
@@ -325,31 +359,42 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
       <PMSummary metrics={metrics} onMetric={handleMetric} />
 
       {/* Scope toggle */}
-      <div className="flex gap-2 flex-wrap">
-        <button
-          onClick={() => { setScope('my_jobs'); setActiveQuickView(null); setActiveMetric(null); }}
-          className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all ${scope === 'my_jobs' ? 'bg-teal-500 text-white border-teal-500' : 'bg-card border-border text-muted-foreground hover:border-teal-400'}`}
-        >
-          Ongoing Jobs ({myActiveJobs.length})
-        </button>
-        <button
-          onClick={() => { setScope('my_jobs_all'); setActiveQuickView(null); setActiveMetric(null); }}
-          className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all ${scope === 'my_jobs_all' ? 'bg-teal-600 text-white border-teal-600' : 'bg-card border-border text-muted-foreground hover:border-teal-400'}`}
-        >
-          Assigned — Not Started ({myJobs.length})
-        </button>
-        <button
-          onClick={() => { setScope('all_sold'); setActiveQuickView(null); setActiveMetric(null); }}
-          className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all ${scope === 'all_sold' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
-        >
-          All Projects ({soldQuotes.length})
-        </button>
-        <button
-          onClick={() => { setScope('archived'); setActiveQuickView(null); setActiveMetric(null); }}
-          className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all ${scope === 'archived' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-card border-border text-muted-foreground hover:border-emerald-400'}`}
-        >
-          Archived ({archivedQuotes.length})
-        </button>
+      <div className="flex flex-wrap items-center gap-2 justify-between">
+        <div className="flex gap-2 flex-wrap">
+          <button
+            onClick={() => { setScope('my_jobs'); setActiveQuickView(null); setActiveMetric(null); }}
+            className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all ${scope === 'my_jobs' ? 'bg-teal-500 text-white border-teal-500' : 'bg-card border-border text-muted-foreground hover:border-teal-400'}`}
+          >
+            Ongoing Jobs ({showSeparateAddOns ? myActiveJobs.length : myActiveJobs.filter(q => !getAddOnType(q)).length})
+          </button>
+          <button
+            onClick={() => { setScope('my_jobs_all'); setActiveQuickView(null); setActiveMetric(null); }}
+            className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all ${scope === 'my_jobs_all' ? 'bg-teal-600 text-white border-teal-600' : 'bg-card border-border text-muted-foreground hover:border-teal-400'}`}
+          >
+            Assigned — Not Started ({showSeparateAddOns ? myJobs.length : myJobs.filter(q => !getAddOnType(q)).length})
+          </button>
+          <button
+            onClick={() => { setScope('all_sold'); setActiveQuickView(null); setActiveMetric(null); }}
+            className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all ${scope === 'all_sold' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
+          >
+            All Projects ({showSeparateAddOns ? soldQuotes.length : soldQuotes.filter(q => !getAddOnType(q)).length})
+          </button>
+          <button
+            onClick={() => { setScope('archived'); setActiveQuickView(null); setActiveMetric(null); }}
+            className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all ${scope === 'archived' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-card border-border text-muted-foreground hover:border-emerald-400'}`}
+          >
+            Archived ({archivedQuotes.length})
+          </button>
+        </div>
+        {scope !== 'archived' && (
+          <button
+            onClick={() => setShowSeparateAddOns(v => !v)}
+            className={`px-3 py-2 rounded-lg text-xs font-medium border transition-all ${showSeparateAddOns ? 'bg-primary/10 text-primary border-primary/30' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
+            title="When off, add-on / AFS quotes fold under their parent job"
+          >
+            {showSeparateAddOns ? '✓ ' : ''}Show add-ons separately
+          </button>
+        )}
       </div>
 
       {scope === 'archived' ? (
@@ -420,7 +465,12 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
         </div>
         {/* Workspace (right) */}
         <div className="border border-border rounded-lg bg-card p-4 overflow-y-auto" style={{ maxHeight: 'calc(100vh - 320px)' }}>
-          <PMJobWorkspace job={selectedJob} roughLists={roughMaterialLists} />
+          <PMJobWorkspace
+            job={selectedJob}
+            roughLists={roughMaterialLists}
+            childQuotes={(selectedJob?.childJobs || []).map(j => j.quote)}
+            materialsByQuote={itemsByQuote}
+          />
         </div>
       </div>
       </>
