@@ -73,10 +73,40 @@ export default async function(req: Request): Promise<Response> {
       return stripped;
     });
 
+    // QuoteReport (3000 rows × 48 fields) and MaterialLineItem (2000 rows × 31
+    // fields) dominate the response size, but the scheduling dashboard only
+    // reads a handful of fields from each. Projecting them to the used fields
+    // keeps the whole response well under the platform's function-response
+    // limit so the live base44.functions.invoke succeeds and the grid renders
+    // instead of "0 projects".
+    const REPORT_FIELDS = [
+      'id', 'quote_id',
+      'payment_1_amount', 'payment_1_verified', 'payment_1_date',
+      'payment_1_email_sent_at', 'payment_1_status', 'payment_1_declined_notes', 'payment_1_reprocess_date',
+      'payment_2_amount', 'payment_2_verified', 'payment_2_date',
+      'payment_2_status', 'payment_2_declined_notes', 'payment_2_reprocess_date',
+      'payment_3_amount', 'payment_3_verified', 'payment_3_date',
+      'payment_3_status', 'payment_3_declined_notes', 'payment_3_reprocess_date',
+      'addon_payment_verified', 'addon_payment_date',
+      'disposal_fee',
+    ];
+    const slimQuoteReports = (quoteReports || []).map(r => {
+      const slim = {};
+      for (const k of REPORT_FIELDS) if (r?.[k] !== undefined) slim[k] = r[k];
+      return slim;
+    });
+
+    const slimMaterialLineItems = (materialLineItems || []).map(m => ({
+      id: m?.id,
+      quote_id: m?.quote_id,
+      source: m?.source,
+      eta: m?.eta,
+    }));
+
     return Response.json({
       quotes,
-      quoteReports,
-      materialLineItems,
+      quoteReports: slimQuoteReports,
+      materialLineItems: slimMaterialLineItems,
       materialOrders,
       leads,
       pendingScopeReviews,
