@@ -15,13 +15,14 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
  * to read the parent Quote — we verify that here before returning data.
  */
 export default async function(req: Request): Promise<Response> {
+  let quoteId = '';
   try {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await req.json().catch(() => ({}));
-    const quoteId = (body && (body.quoteId || body.quote_id)) || '';
+    quoteId = (body && (body.quoteId || body.quote_id)) || '';
     if (!quoteId || typeof quoteId !== 'string') {
       return Response.json({ error: 'quoteId is required' }, { status: 400 });
     }
@@ -80,6 +81,6 @@ export default async function(req: Request): Promise<Response> {
     // frontend banner is generic ("rate limit or network error"), so without
     // this the actual failure reason is invisible.
     console.error('[getScopePanelData] failed for quote', quoteId, error?.message || error);
-    return Response.json({ error: error?.message || String(error) }, { status: 500 });
+    return Response.json({ error: error?.message || String(error) || 'Unknown error' }, { status: 500 });
   }
 }
