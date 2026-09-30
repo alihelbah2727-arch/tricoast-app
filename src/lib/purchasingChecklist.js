@@ -17,7 +17,6 @@ export const PURCHASING_STAGES = [
   'In Progress',
   'Purchasing Complete',
   'New',
-  'Cancelled',
 ];
 
 // Start-week buckets, ordered most-urgent → least-urgent (matches the tree order).
@@ -118,7 +117,6 @@ function todayStr() {
 
 // Derive the purchasing project stage for a sold job.
 export function getPurchasingStage(q, purchasingCompleteSet) {
-  if (q.status === 'Cancelled') return 'Cancelled';
   if (purchasingCompleteSet?.has(q.id)) return 'Purchasing Complete';
   const s = schedStage(q);
   if (s === 'In Progress') return 'In Progress';

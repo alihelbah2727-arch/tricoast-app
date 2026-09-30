@@ -160,13 +160,14 @@ export default function PurchasingTreeHub() {
   // Active jobs only — archived (P3-verified / Sold Paid in Full) jobs are
   // excluded from the purchasing tree and surfaced in the Archived view instead.
   const jobsFinal = useMemo(() => {
-    let list = jobs.filter(j => !archivedSet.has(j.quote.id));
+    // Cancelled jobs are excluded from the purchasing tree (no "Cancelled" stage).
+    let list = jobs.filter(j => !archivedSet.has(j.quote.id) && j.quote.status !== 'Cancelled');
     // Folded-in (default): add-on / AFS quotes nest under their parent job and are
     // removed from the top-level tree. Toggling re-surfaces them as standalone rows.
     if (!showSeparateAddOns) list = list.filter(j => !j.addOnType);
     return list.map(j => ({ ...j, stage: getPurchasingStage(j.quote, completeSet) }));
   }, [jobs, completeSet, archivedSet, showSeparateAddOns]);
-  const archivedJobs = useMemo(() => jobs.filter(j => archivedSet.has(j.quote.id)), [jobs, archivedSet]);
+  const archivedJobs = useMemo(() => jobs.filter(j => archivedSet.has(j.quote.id) && j.quote.status !== 'Cancelled'), [jobs, archivedSet]);
 
   // Filter state
   const [filters, setFilters] = useState({ startWeek: 'next_6_weeks', p1Verified: false });
