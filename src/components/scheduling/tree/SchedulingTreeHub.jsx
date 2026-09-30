@@ -8,12 +8,12 @@ import { getAddOnType } from '@/lib/quoteUtils';
 import { quotesByIdMap, buildChildQuotesByParent } from '@/lib/purchasingAddOnLink';
 import { computeP1VerifiedMap } from '@/lib/p1Verified';
 import { computeArchivedSet } from '@/lib/jobArchived';
-import { getPurchasingStage } from '@/lib/purchasingChecklist';
+import { getPurchasingStage, getJobTerritory } from '@/lib/purchasingChecklist';
 import {
   getProgressPct, getEarliestTradeStart,
 } from '@/components/pm/tree/pmTree';
 import {
-  buildSchedulingTree, parseNodeKey, getTerritory, getStartWeek, daysUntilStart,
+  buildSchedulingTree, parseNodeKey, getStartWeek, daysUntilStart,
   getSchedulingStatus, hasSchedulingConflict, hasUnassignedTrades, SCHED_NEXT_6,
 } from './schedulingTree';
 import { getConflictReasons } from '@/lib/schedulingCascade';
@@ -122,7 +122,7 @@ export default function SchedulingTreeHub() {
       exceptions: conflicts ? 1 : 0,
       daysRemaining: daysUntilStart(q),
       startWeek: getStartWeek(q),
-      territory: getTerritory(q),
+      territory: getJobTerritory(q),
       stage: getPurchasingStage(q, completedSet),
       lastChecklistUpdate: q.updated_date,
       addOnType: getAddOnType(q),
