@@ -10,17 +10,21 @@ const QUICK_VIEWS = [
   { id: 'overdue', label: 'Overdue' },
 ];
 
+const STAGE_OPTIONS = [
+  'Tentative', 'Confirmed', 'In Progress', 'Purchasing Complete', 'New',
+];
+
 export default function SchedulingTreeFilters({
   filters, setFilters, search, setSearch,
   territories, activeQuickView, setActiveQuickView, matchCount,
 }) {
   const update = (patch) => setFilters(f => ({ ...f, ...patch }));
   const clearAll = () => {
-    setFilters({ startWeek: '', territory: '' });
+    setFilters({ startWeek: '', territory: '', stage: '' });
     setActiveQuickView(null);
     setSearch('');
   };
-  const hasActive = (filters.startWeek && filters.startWeek !== 'next_6_weeks') || filters.territory || search || activeQuickView;
+  const hasActive = (filters.startWeek && filters.startWeek !== 'next_6_weeks') || filters.territory || filters.stage || search || activeQuickView;
 
   return (
     <div className="flex flex-col gap-2">
@@ -35,13 +39,23 @@ export default function SchedulingTreeFilters({
           />
         </div>
         <select
+          value={filters.stage || ''}
+          onChange={e => update({ stage: e.target.value })}
+          className="h-9 rounded-md border px-2 text-sm bg-transparent"
+          style={{ borderColor: 'rgb(247 142 59)' }}
+        >
+          <option value="">All Stages</option>
+          {STAGE_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
+        </select>
+        <select
           value={filters.territory || ''}
           onChange={e => update({ territory: e.target.value })}
           className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
         >
           <option value="">All Territories</option>
+          <option value="unassigned">Unassigned Territory</option>
           {territories.map(t => (
-            <option key={t} value={t}>{t === 'unassigned' ? 'Unassigned Territory' : t}</option>
+            <option key={t} value={t}>{t}</option>
           ))}
         </select>
         <select

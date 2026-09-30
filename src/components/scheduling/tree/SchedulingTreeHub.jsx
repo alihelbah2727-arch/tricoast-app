@@ -8,6 +8,7 @@ import { getAddOnType } from '@/lib/quoteUtils';
 import { quotesByIdMap, buildChildQuotesByParent } from '@/lib/purchasingAddOnLink';
 import { computeP1VerifiedMap } from '@/lib/p1Verified';
 import { computeArchivedSet } from '@/lib/jobArchived';
+import { getPurchasingStage } from '@/lib/purchasingChecklist';
 import {
   getProgressPct, getEarliestTradeStart,
 } from '@/components/pm/tree/pmTree';
@@ -122,6 +123,7 @@ export default function SchedulingTreeHub() {
       daysRemaining: daysUntilStart(q),
       startWeek: getStartWeek(q),
       territory: getTerritory(q),
+      stage: getPurchasingStage(q, completedSet),
       lastChecklistUpdate: q.updated_date,
       addOnType: getAddOnType(q),
       parentQuoteNumber: q.parent_quote_id ? (quotesById[q.parent_quote_id]?.quote_number || '') : '',
@@ -150,7 +152,7 @@ export default function SchedulingTreeHub() {
   }, [isScheduling, assignedDistricts, activeDistricts]);
 
   // Filters / search / selection
-  const [filters, setFilters] = useState({ startWeek: 'next_6_weeks', territory: '' });
+  const [filters, setFilters] = useState({ startWeek: 'next_6_weeks', territory: '', stage: '' });
   const [search, setSearch] = useState(() => { try { return sessionStorage.getItem(SEARCH_KEY) || ''; } catch { return ''; } });
   useEffect(() => { try { sessionStorage.setItem(SEARCH_KEY, search); } catch {} }, [search]);
   const [activeQuickView, setActiveQuickView] = useState(null);
@@ -186,6 +188,7 @@ export default function SchedulingTreeHub() {
 
     const f = filters;
     if (f.territory) result = result.filter(j => j.territory === f.territory);
+    if (f.stage) result = result.filter(j => j.stage === f.stage);
     if (f.startWeek) {
       if (f.startWeek === 'next_6_weeks') result = result.filter(j => SCHED_NEXT_6.includes(j.startWeek));
       else result = result.filter(j => j.startWeek === f.startWeek);
@@ -234,6 +237,16 @@ export default function SchedulingTreeHub() {
 
   // Group into tree (Territory → Start Week → Job)
   const tree = useMemo(() => buildSchedulingTree(filteredJobs), [filteredJobs]);
+
+  // All territories across the full pipeline (independent of active filters) so
+  // the Territories dropdown always lists every region, even when filtered.
+  const allTerritories = useMemo(() => {
+    const seen = new Set();
+    jobs.forEach(j => seen.add(j.territory || 'unassigned'));
+    return Array.from(seen)
+      .filter(t => t && t !== 'unassigned')
+      .sort((a, b) => a.localeCompare(b));
+  }, [jobs]);
 
   const allNodeKeys = useMemo(() => {
     const keys = [];
@@ -435,7 +448,7 @@ export default function SchedulingTreeHub() {
           <div className="mt-3">
             <SchedulingTreeFilters
               filters={filters} setFilters={setFilters} search={search} setSearch={setSearch}
-              territories={tree.map(t => t.name)}
+              territories={allTerritories}
               activeQuickView={activeQuickView} setActiveQuickView={(v) => { setActiveQuickView(v); setActiveMetric(null); }}
               matchCount={filteredJobs.length}
             />
