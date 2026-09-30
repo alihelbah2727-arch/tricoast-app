@@ -30,7 +30,7 @@ function InfoRow({ label, value }) {
   );
 }
 
-function JobDetail({ job, materialEtaByQuote, paymentUrgency, p1Verified, p2Verified, onOpenScope, onSchedule, onOpenFullDrawer }) {
+function JobDetail({ job, materialEtaByQuote, paymentUrgency, p1Verified, p2Verified, onOpenScope, onSendScopes, onSchedule, onOpenFullDrawer }) {
   const q = job.quote;
   const tradeStarts = q.trade_start_dates || {};
   const contractors = getAssignedContractors(q);
@@ -117,7 +117,7 @@ function JobDetail({ job, materialEtaByQuote, paymentUrgency, p1Verified, p2Veri
         <Button size="sm" variant="outline" onClick={onOpenScope} className="gap-1.5"><Wrench className="w-3.5 h-3.5" /> Scope</Button>
         <Button size="sm" variant="outline" onClick={onSchedule} className="gap-1.5"><CalendarClock className="w-3.5 h-3.5" /> Schedule</Button>
         <Button size="sm" variant="outline" onClick={onOpenFullDrawer} className="gap-1.5"><HardHat className="w-3.5 h-3.5" /> Full Details</Button>
-        <Button size="sm" variant="outline" onClick={onOpenScope} className="gap-1.5"><Send className="w-3.5 h-3.5" /> Send Scopes</Button>
+        <Button size="sm" variant="outline" onClick={onSendScopes} className="gap-1.5"><Send className="w-3.5 h-3.5" /> Send Scopes</Button>
       </div>
     </div>
   );
@@ -126,7 +126,7 @@ function JobDetail({ job, materialEtaByQuote, paymentUrgency, p1Verified, p2Veri
 export default function SchedulingJobWorkspace({
   job, view, setView, filteredQuotes, payment1ByQuote, payment2ByQuote, poOrderedByQuote, contractSignedByQuote,
   materialEtaByQuote, paymentUrgencyByQuote, payment1VerifiedByQuote, quoteReports, materialLineItems, materialOrders,
-  onOpenScope, onSchedule, onOpenFullDrawer,
+  onOpenScope, onSendScopes, onSchedule, onOpenFullDrawer,
   onScopeOpenDefault, onScheduleOpenDefault, onFilterNeedsAction,
 }) {
   return (
@@ -152,10 +152,10 @@ export default function SchedulingJobWorkspace({
             p1Verified={payment1VerifiedByQuote[job.quote.id] === true}
             p2Verified={!!quoteReports.find(r => r.quote_id === job.quote.id)?.payment_2_verified}
             onOpenScope={onOpenScope}
+            onSendScopes={onSendScopes}
             onSchedule={onSchedule}
-
             onOpenFullDrawer={onOpenFullDrawer}
-          />
+            />
         ) : (
           <DailyActivityOverview
             quotes={filteredQuotes}

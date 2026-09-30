@@ -56,7 +56,7 @@ const TRADE_COLORS = {
 
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
-export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesSaved, isSalesRep = false, buildGeneralLabourHtml, onSendGeneralLabour, suggestedScheduleDate, autoOpenSchedule = false, isScheduling = false, servicesLoadError, attachments = [], scopeLineItems = [], scopeReviews = [], refetchScopeLineItems = async () => {}, refetchAttachments = async () => {}, contractors: providedContractors = null, emailLogs: providedEmailLogs }) {
+export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesSaved, isSalesRep = false, buildGeneralLabourHtml, onSendGeneralLabour, suggestedScheduleDate, autoOpenSchedule = false, autoOpenPreviewTrade = null, isScheduling = false, servicesLoadError, attachments = [], scopeLineItems = [], scopeReviews = [], refetchScopeLineItems = async () => {}, refetchAttachments = async () => {}, contractors: providedContractors = null, emailLogs: providedEmailLogs }) {
   const { user } = useAuth();
   const actor = { email: user?.email || '', name: user?.full_name || user?.display_name || user?.email || '' };
   const audit = (trade, action, description) => logScopeAudit({ quote, trade, action, description, actor });
@@ -128,8 +128,8 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
 
   const [allOptionsOpen, setAllOptionsOpen] = useState(false);
   const [allOptionsTrade, setAllOptionsTrade] = useState(null);
-  const [previewSendOpen, setPreviewSendOpen] = useState(false);
-  const [previewSendTrade, setPreviewSendTrade] = useState(null);
+  const [previewSendOpen, setPreviewSendOpen] = useState(!!autoOpenPreviewTrade);
+  const [previewSendTrade, setPreviewSendTrade] = useState(autoOpenPreviewTrade || null);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [scheduleTrade, setScheduleTrade] = useState(null);
   const [scheduleAllOpen, setScheduleAllOpen] = useState(autoOpenSchedule);

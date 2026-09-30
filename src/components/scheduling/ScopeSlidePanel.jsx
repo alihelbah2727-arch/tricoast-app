@@ -156,7 +156,7 @@ function CostBreakdown({ quote, services = [], scopeLineItems = [], quoteReports
   );
 }
 
-function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, autoOpenSchedule, isScheduling }) {
+function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, autoOpenSchedule, autoOpenPreviewTrade, isScheduling }) {
   const queryClient = useQueryClient();
 
   // Single batched read (backend runs as service role) returns services,
@@ -229,6 +229,7 @@ function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, auto
         }}
         suggestedScheduleDate={suggestedScheduleDate}
         autoOpenSchedule={autoOpenSchedule}
+        autoOpenPreviewTrade={autoOpenPreviewTrade}
         isScheduling={isScheduling}
         servicesLoadError={servicesError}
         contractors={subcontractors}
@@ -239,7 +240,7 @@ function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, auto
   );
 }
 
-export default function ScopeSlidePanel({ quote, materialLineItems, onSendGeneralLabour, onClose, autoOpenSchedule = false }) {
+export default function ScopeSlidePanel({ quote, materialLineItems, onSendGeneralLabour, onClose, autoOpenSchedule = false, autoOpenPreviewTrade = null }) {
   const { user } = useAuth();
   const [quoteOpen, setQuoteOpen] = useState(false);
   const quoteIframeRef = useRef(null);
@@ -318,6 +319,7 @@ export default function ScopeSlidePanel({ quote, materialLineItems, onSendGenera
             materialLineItems={materialLineItems}
             onSendGeneralLabour={onSendGeneralLabour}
             autoOpenSchedule={autoOpenSchedule}
+            autoOpenPreviewTrade={autoOpenPreviewTrade}
             isScheduling={isScheduling}
           />
         </div>

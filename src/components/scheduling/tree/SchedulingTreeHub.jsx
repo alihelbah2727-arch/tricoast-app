@@ -167,6 +167,7 @@ export default function SchedulingTreeHub() {
   // Dialog state (hub-level)
   const [scopePanelQuote, setScopePanelQuote] = useState(null);
   const [scopePanelAutoSchedule, setScopePanelAutoSchedule] = useState(false);
+  const [scopePanelAutoPreviewTrade, setScopePanelAutoPreviewTrade] = useState(null);
   const [detailQuote, setDetailQuote] = useState(null);
   const [detailAutoSchedule, setDetailAutoSchedule] = useState(false);
   const [generalLabourSendQuote, setGeneralLabourSendQuote] = useState(null);
@@ -375,8 +376,9 @@ export default function SchedulingTreeHub() {
     return <div className="flex justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
   }
 
-  const openScope = (job) => { setScopePanelAutoSchedule(false); setScopePanelQuote(job.quote); };
-  const openSchedule = (job) => { setScopePanelAutoSchedule(true); setScopePanelQuote(job.quote); };
+  const openScope = (job) => { setScopePanelAutoSchedule(false); setScopePanelAutoPreviewTrade(null); setScopePanelQuote(job.quote); };
+  const openSchedule = (job) => { setScopePanelAutoSchedule(true); setScopePanelAutoPreviewTrade(null); setScopePanelQuote(job.quote); };
+  const openSendScopes = (job) => { setScopePanelAutoSchedule(false); setScopePanelAutoPreviewTrade('Labour'); setScopePanelQuote(job.quote); };
   const openFullDrawer = (job) => { setDetailAutoSchedule(false); setDetailQuote(job.quote); };
   const servicesByQuote = {};
 
@@ -539,10 +541,11 @@ export default function SchedulingTreeHub() {
                 payment1VerifiedByQuote={payment1VerifiedByQuote}
                 quoteReports={quoteReports} materialLineItems={materialLineItems} materialOrders={materialOrders}
                 onOpenScope={() => selectedJob && openScope(selectedJob)}
+                onSendScopes={() => selectedJob && openSendScopes(selectedJob)}
                 onSchedule={() => selectedJob && openSchedule(selectedJob)}
                 onOpenFullDrawer={() => selectedJob && openFullDrawer(selectedJob)}
-                onScopeOpenDefault={(q) => { setScopePanelAutoSchedule(false); setScopePanelQuote(q); }}
-                onScheduleOpenDefault={(q) => { setScopePanelAutoSchedule(true); setScopePanelQuote(q); }}
+                onScopeOpenDefault={(q) => { setScopePanelAutoSchedule(false); setScopePanelAutoPreviewTrade(null); setScopePanelQuote(q); }}
+                onScheduleOpenDefault={(q) => { setScopePanelAutoSchedule(true); setScopePanelAutoPreviewTrade(null); setScopePanelQuote(q); }}
                 onFilterNeedsAction={() => setActiveQuickView('needs_action')}
               />
             </div>
@@ -563,8 +566,9 @@ export default function SchedulingTreeHub() {
           quote={(quotes.find(q => q.id === scopePanelQuote.id) || scopePanelQuote)}
           materialLineItems={materialLineItems}
           onSendGeneralLabour={(q) => { setScopePanelQuote(null); setGeneralLabourSendQuote(q); }}
-          onClose={() => { setScopePanelQuote(null); setScopePanelAutoSchedule(false); }}
+          onClose={() => { setScopePanelQuote(null); setScopePanelAutoSchedule(false); setScopePanelAutoPreviewTrade(null); }}
           autoOpenSchedule={scopePanelAutoSchedule}
+          autoOpenPreviewTrade={scopePanelAutoPreviewTrade}
         />
       )}
       {generalLabourSendQuote && (
