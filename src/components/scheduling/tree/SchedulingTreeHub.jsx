@@ -169,6 +169,9 @@ export default function SchedulingTreeHub() {
   const [workspaceView, setWorkspaceView] = useState('detail');
   const [viewMode, setViewMode] = useState('active'); // 'active' | 'archived'
   const [expanded, setExpanded] = useState(() => new Set());
+  // Remembers the selected job id at the time of a manual "Collapse all" so the
+  // auto-reveal effect doesn't re-expand it while data loads churn `selectedJob`.
+  const collapsedForJobRef = useRef(null);
   useEffect(() => { if (selectedJobId) sessionStorage.setItem(SEL_KEY, selectedJobId); }, [selectedJobId]);
 
   // Multi-select across jobs for bulk operations.
@@ -312,8 +315,8 @@ export default function SchedulingTreeHub() {
     });
     return keys;
   }, [tree]);
-  const expandAll = useCallback(() => setExpanded(new Set(allNodeKeys)), [allNodeKeys]);
-  const collapseAll = useCallback(() => setExpanded(new Set()), []);
+  const expandAll = useCallback(() => { collapsedForJobRef.current = null; setExpanded(new Set(allNodeKeys)); }, [allNodeKeys]);
+  const collapseAll = useCallback(() => { if (selectedJobId) collapsedForJobRef.current = selectedJobId; setExpanded(new Set()); }, [selectedJobId]);
 
   // Metrics (computed from the active pipeline, not filtered)
   const metrics = useMemo(() => {
@@ -453,15 +456,24 @@ export default function SchedulingTreeHub() {
       return n;
     });
   }, [search]);
+  // Auto-reveal the path to the selected job. Keyed on the stable id (not the
+  // `selectedJob` object) so staggered data loads — which give `selectedJob` a
+  // new reference each stage — don't re-fire this and undo a manual collapse.
+  // A manual "Collapse all" sets `collapsedForJobRef` to the current job id;
+  // while it matches, this effect stays inert until the user selects a job.
   useEffect(() => {
-    if (!selectedJob) return;
+    if (!selectedJobId) return;
+    if (collapsedForJobRef.current === selectedJobId) return;
+    const job = jobsWithChildren.find(j => j.quote.id === selectedJobId);
+    if (!job) return;
     setExpanded(prev => {
       const n = new Set(prev);
-      n.add(`s:${selectedJob.territory}`);
-      n.add(`s:${selectedJob.territory}|w:${selectedJob.startWeek}`);
+      n.add(`s:${job.territory}`);
+      n.add(`s:${job.territory}|w:${job.startWeek}`);
       return n;
     });
-  }, [selectedJob]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedJobId]);
   useEffect(() => { if (drilldown) setExpanded(prev => { const n = new Set(prev); n.add(drilldown.nodeKey); return n; }); }, [drilldown]);
   useEffect(() => { setDrilldown(null); }, [filters, search, activeQuickView, activeMetric]);
 
@@ -679,7 +691,17 @@ export default function SchedulingTreeHub() {
                   expanded={expanded}
                   toggleNode={toggleNode}
                   selectedJobId={selectedJobId}
-                  onSelectJob={(job) => { setSelectedJobId(job.quote.id); setWorkspaceView('detail'); }}
+                  onSelectJob={(job) => {
+                    setSelectedJobId(job.quote.id);
+                    setWorkspaceView('detail');
+                    collapsedForJobRef.current = null; // user selected a job — allow path reveal
+                    setExpanded(prev => {
+                      const n = new Set(prev);
+                      n.add(`s:${job.territory}`);
+                      n.add(`s:${job.territory}|w:${job.startWeek}`);
+                      return n;
+                    });
+                  }}
                   onBadgeDrilldown={(nodeKey, category) => setDrilldown({ nodeKey, category })}
                   drilldownKey={drilldown?.nodeKey || null}
                   selectedIds={selectedIds}
