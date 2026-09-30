@@ -45,7 +45,7 @@ export default async function(req: Request): Promise<Response> {
     // mount, which added to the burst that exhausted the scheduler's
     // per-minute budget and 429'd the scope-panel invoke. Running them here
     // (service role) keeps the dashboard mount to a single authenticated call.
-    const [quotes, quoteReports, materialLineItems, materialOrders, leads, pendingScopeReviews, contractors] = await Promise.all([
+    const [rawQuotes, quoteReports, materialLineItems, materialOrders, rawLeads, pendingScopeReviews, contractors] = await Promise.all([
       svc.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'] } }, '-updated_date', 2000).catch(() => []),
       svc.entities.QuoteReport.list(null, 3000).catch(() => []),
       svc.entities.MaterialLineItem.list(null, 2000).catch(() => []),
@@ -54,6 +54,24 @@ export default async function(req: Request): Promise<Response> {
       svc.entities.ScopeReview.filter({ status: 'Pending' }).catch(() => []),
       svc.entities.Contractor.list(null, 200).catch(() => []),
     ]);
+
+    // DailyActivityOverview only reads lead.lead_number, so project to a
+    // minimal {id, lead_number} map.
+    const leads = (rawLeads || []).map(l => ({ id: l.id, lead_number: l.lead_number }));
+
+    // Strip the heavy base64 signature images from every quote. The scheduling
+    // dashboard only checks these for presence (truthy) — returning 2000 full
+    // base64 PNGs (~14MB) pushed the response past the platform's
+    // function-response size limit, so the live base44.functions.invoke failed
+    // and the dashboard rendered "0 projects". Reducing to a boolean keeps the
+    // truthy checks working while shrinking the response to a few MB.
+    const quotes = (rawQuotes || []).map(q => {
+      if (!q) return q;
+      const stripped = { ...q };
+      if (stripped.rep_signature) stripped.rep_signature = true;
+      if (stripped.customer_signature) stripped.customer_signature = true;
+      return stripped;
+    });
 
     return Response.json({
       quotes,
