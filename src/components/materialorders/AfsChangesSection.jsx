@@ -1,10 +1,22 @@
 import React from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { GitBranch, ExternalLink, Send } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
+import { useToast } from '@/components/ui/use-toast';
+import AfsInlineEdit from '@/components/materialorders/AfsInlineEdit';
+
+// Recomputes the customer-facing AFS adjustment amount (the ServiceLineItem
+// total_price / "Diff" column) from the edited qty + new AFS price so the PO
+// and net total stay in sync with the inline edit.
+function computeAmount(type, newPrice, original, qty) {
+  const q = Number(qty) || 0;
+  if (type === 'added') return (Number(newPrice) || 0) * q;
+  if (type === 'removed') return -((Number(original) || 0) * q);
+  return ((Number(newPrice) || 0) - (Number(original) || 0)) * q;
+}
 
 // Surfaces the AFS material changes for a job inside the Material Order page.
 // AFS adjustments live as ServiceLineItems (category 'AFS Adjustment') on the
@@ -35,6 +47,9 @@ function parseChange(line) {
 }
 
 export default function AfsChangesSection({ quoteId, onSendAfsPO }) {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
   const { data: addons = [] } = useQuery({
     queryKey: ['afs-addons-for-material-order', quoteId],
     queryFn: async () => {
@@ -70,6 +85,36 @@ export default function AfsChangesSection({ quoteId, onSendAfsPO }) {
 
   if (addons.length === 0) return null;
 
+  // Persist an inline edit on one AFS change row. Updates the archived
+  // MaterialLineItem (sku / quantity / price_per_unit_sold — the source of
+  // truth for the table) and re-syncs the AFS adjustment ServiceLineItem
+  // total_price so the Diff, net total, and outgoing PO all reflect the edit.
+  const saveRow = async (row, patch) => {
+    if (!row.archiveId) {
+      toast({ title: 'Cannot edit', description: 'This change has no archived material record.', variant: 'destructive' });
+      return;
+    }
+    const archiveUpdate = {};
+    if ('sku' in patch) archiveUpdate.sku = patch.sku;
+    if ('quantity' in patch) archiveUpdate.quantity = patch.quantity;
+    if ('price_per_unit_sold' in patch) archiveUpdate.price_per_unit_sold = patch.price_per_unit_sold;
+
+    const qty = 'quantity' in patch ? patch.quantity : row.qty;
+    const newPrice = 'price_per_unit_sold' in patch ? patch.price_per_unit_sold : row.newPrice;
+    const newAmount = computeAmount(row.type, newPrice, row.original, qty);
+
+    try {
+      await Promise.all([
+        base44.entities.MaterialLineItem.update(row.archiveId, archiveUpdate),
+        base44.entities.ServiceLineItem.update(row.id, { total_price: newAmount }),
+      ]);
+      await queryClient.invalidateQueries(['afs-detail-for-material-order']);
+      toast({ title: 'AFS change updated' });
+    } catch (err) {
+      toast({ title: 'Update failed', description: err?.message || 'Could not save the change.', variant: 'destructive' });
+    }
+  };
+
   const rows = [];
   addons.forEach((a) => {
     const { adjustments = [], archives = [] } = detailByAddon[a.id] || {};
@@ -89,11 +134,14 @@ export default function AfsChangesSection({ quoteId, onSendAfsPO }) {
       const qty = archive ? Number(archive.quantity || 1) : 1;
       rows.push({
         id: s.id,
+        archiveId: archive ? archive.id : null,
         addonId: a.id,
         addonNumber: a.quote_number,
         type,
         material,
-        sku: sku || (archive && archive.sku) || '',
+        // Archive is the editable source of truth; fall back to the SKU parsed
+        // from the service description for older rows without an archive.
+        sku: (archive && archive.sku) || sku || '',
         qty,
         original,
         newPrice,
@@ -164,10 +212,42 @@ export default function AfsChangesSection({ quoteId, onSendAfsPO }) {
                     <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${ct.cls}`}>{ct.label}</span>
                   </td>
                   <td className="py-1.5 pr-3 text-foreground font-medium">{r.material || '—'}</td>
-                  <td className="py-1.5 pr-3 text-muted-foreground font-mono">{r.sku || '—'}</td>
-                  <td className="py-1.5 pr-3 text-center">{r.qty}</td>
+                  <td className="py-1.5 pr-3 text-muted-foreground">
+                    <AfsInlineEdit
+                      value={r.sku}
+                      type="text"
+                      placeholder="—"
+                      disabled={!r.archiveId}
+                      inputClassName="w-28 font-mono"
+                      displayClassName="font-mono"
+                      onCommit={(v) => saveRow(r, { sku: v })}
+                    />
+                  </td>
+                  <td className="py-1.5 pr-3 text-center">
+                    <AfsInlineEdit
+                      value={r.qty}
+                      type="number"
+                      disabled={!r.archiveId}
+                      inputClassName="w-14 text-center"
+                      format={(v) => (v == null ? '' : String(v))}
+                      onCommit={(v) => saveRow(r, { quantity: v })}
+                    />
+                  </td>
                   <td className="py-1.5 pr-3 text-right text-muted-foreground">{r.original > 0 ? formatCurrency(r.original) : '—'}</td>
-                  <td className="py-1.5 pr-3 text-right text-foreground">{r.newPrice > 0 ? formatCurrency(r.newPrice) : (r.type === 'removed' ? '—' : formatCurrency(0))}</td>
+                  <td className="py-1.5 pr-3 text-right text-foreground">
+                    {r.type === 'removed' ? (
+                      '—'
+                    ) : (
+                      <AfsInlineEdit
+                        value={r.newPrice}
+                        type="number"
+                        disabled={!r.archiveId}
+                        inputClassName="w-24 text-right"
+                        format={formatCurrency}
+                        onCommit={(v) => saveRow(r, { price_per_unit_sold: v })}
+                      />
+                    )}
+                  </td>
                   <td className="py-1.5 pr-3 text-right">
                     <Link to={`/quote/${r.addonId}`} className="inline-flex items-center gap-1 text-primary hover:underline whitespace-nowrap">
                       {r.addonNumber || 'Add-on'} <ExternalLink className="w-3 h-3" />
