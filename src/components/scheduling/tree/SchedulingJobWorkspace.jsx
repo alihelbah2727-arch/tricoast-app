@@ -12,6 +12,7 @@ import GanttChart from '@/components/scheduling/GanttChart';
 import TradeCalendarView from '@/components/scheduling/TradeCalendarView';
 import DailyActivityOverview from '@/components/scheduling/DailyActivityOverview';
 import JobScheduleFields from '@/components/scheduling/tree/JobScheduleFields';
+import SchedulingEmailActions from '@/components/scheduling/SchedulingEmailActions';
 import { getConflictReasons, getAssignedContractors } from '@/lib/schedulingCascade';
 
 const VIEWS = [
@@ -31,7 +32,7 @@ function InfoRow({ label, value }) {
   );
 }
 
-function JobDetail({ job, materialEtaByQuote, paymentUrgency, p1Verified, p2Verified, onOpenScope, onSendScopes, onSchedule, onOpenFullDrawer }) {
+function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verified, p2Verified, onOpenScope, onSendScopes, onSchedule, onOpenFullDrawer, onScheduleOpen }) {
   const q = job.quote;
   const tradeStarts = q.trade_start_dates || {};
   const contractors = getAssignedContractors(q);
@@ -120,6 +121,7 @@ function JobDetail({ job, materialEtaByQuote, paymentUrgency, p1Verified, p2Veri
         <Button size="sm" variant="outline" onClick={onSchedule} className="gap-1.5"><CalendarClock className="w-3.5 h-3.5" /> Schedule</Button>
         <Button size="sm" variant="outline" onClick={onOpenFullDrawer} className="gap-1.5"><HardHat className="w-3.5 h-3.5" /> Full Details</Button>
         <Button size="sm" variant="outline" onClick={onSendScopes} className="gap-1.5"><Send className="w-3.5 h-3.5" /> Send Scopes</Button>
+        <SchedulingEmailActions quote={q} allQuotes={allQuotes} onScheduleOpen={onScheduleOpen} />
       </div>
     </div>
   );
@@ -131,6 +133,7 @@ export default function SchedulingJobWorkspace({
   onOpenScope, onSendScopes, onSchedule, onOpenFullDrawer,
   onScopeOpenDefault, onScheduleOpenDefault, onFilterNeedsAction,
 }) {
+  const onScheduleOpen = onScheduleOpenDefault;
   return (
     <div className="space-y-3">
       <div className="flex gap-1 border-b overflow-x-auto">
@@ -148,16 +151,18 @@ export default function SchedulingJobWorkspace({
       {view === 'detail' && (
         job ? (
           <JobDetail
-            job={job}
-            materialEtaByQuote={materialEtaByQuote}
-            paymentUrgency={paymentUrgencyByQuote}
-            p1Verified={payment1VerifiedByQuote[job.quote.id] === true}
-            p2Verified={!!quoteReports.find(r => r.quote_id === job.quote.id)?.payment_2_verified}
-            onOpenScope={onOpenScope}
-            onSendScopes={onSendScopes}
-            onSchedule={onSchedule}
-            onOpenFullDrawer={onOpenFullDrawer}
-            />
+           job={job}
+           allQuotes={filteredQuotes}
+           materialEtaByQuote={materialEtaByQuote}
+           paymentUrgency={paymentUrgencyByQuote}
+           p1Verified={payment1VerifiedByQuote[job.quote.id] === true}
+           p2Verified={!!quoteReports.find(r => r.quote_id === job.quote.id)?.payment_2_verified}
+           onOpenScope={onOpenScope}
+           onSendScopes={onSendScopes}
+           onSchedule={onSchedule}
+           onOpenFullDrawer={onOpenFullDrawer}
+           onScheduleOpen={onScheduleOpen}
+           />
         ) : (
           <DailyActivityOverview
             quotes={filteredQuotes}
