@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useMemo } from 'react';
 import { format } from 'date-fns';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -13,7 +13,12 @@ import TradeCalendarView from '@/components/scheduling/TradeCalendarView';
 import DailyActivityOverview from '@/components/scheduling/DailyActivityOverview';
 import JobScheduleFields from '@/components/scheduling/tree/JobScheduleFields';
 import SchedulingEmailActions from '@/components/scheduling/SchedulingEmailActions';
+import SideBySideCompare from '@/components/scheduling/tree/SideBySideCompare';
+import { Combobox } from '@/components/ui/combobox';
+import { Pin, PinOff } from 'lucide-react';
 import { getConflictReasons, getAssignedContractors } from '@/lib/schedulingCascade';
+
+const PIN_KEY = 'scheduling-compare-pinned';
 
 const VIEWS = [
   { id: 'detail', label: 'Detail' },
@@ -32,7 +37,7 @@ function InfoRow({ label, value }) {
   );
 }
 
-function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verified, p2Verified, onOpenScope, onSendScopes, onSchedule, onOpenFullDrawer, onScheduleOpen }) {
+function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verified, p2Verified, onOpenScope, onSendScopes, onSchedule, onOpenFullDrawer, onScheduleOpen, pinnedJob, onPinCurrent, onClearPin }) {
   const q = job.quote;
   const tradeStarts = q.trade_start_dates || {};
   const contractors = getAssignedContractors(q);
@@ -121,6 +126,27 @@ function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verif
         <Button size="sm" variant="outline" onClick={onSchedule} className="gap-1.5"><CalendarClock className="w-3.5 h-3.5" /> Schedule</Button>
         <Button size="sm" variant="outline" onClick={onOpenFullDrawer} className="gap-1.5"><HardHat className="w-3.5 h-3.5" /> Full Details</Button>
         <Button size="sm" variant="outline" onClick={onSendScopes} className="gap-1.5"><Send className="w-3.5 h-3.5" /> Send Scopes</Button>
+        {pinnedJob && pinnedJob.id !== q.id ? (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={onClearPin}
+            className="gap-1.5 border-primary/30 text-primary"
+            title={`Comparing with ${pinnedJob.quote_number}. Click to unpin.`}
+          >
+            <PinOff className="w-3.5 h-3.5" /> Unpin compare
+          </Button>
+        ) : (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={onPinCurrent}
+            className="gap-1.5"
+            title="Pin this job to compare against another"
+          >
+            <Pin className="w-3.5 h-3.5" /> Pin to compare
+          </Button>
+        )}
         <SchedulingEmailActions quote={q} allQuotes={allQuotes} onScheduleOpen={onScheduleOpen} variant="stepper" />
       </div>
     </div>
@@ -134,6 +160,12 @@ export default function SchedulingJobWorkspace({
   onScopeOpenDefault, onScheduleOpenDefault, onFilterNeedsAction,
 }) {
   const onScheduleOpen = onScheduleOpenDefault;
+
+  const [pinnedJobId, setPinnedJobId] = useState(() => { try { return sessionStorage.getItem(PIN_KEY) || null; } catch { return null; } });
+  const pinnedJob = useMemo(() => filteredQuotes.find(q => q.id === pinnedJobId) || null, [filteredQuotes, pinnedJobId]);
+  const pinCurrent = () => { try { sessionStorage.setItem(PIN_KEY, job?.quote?.id || ''); } catch {} setPinnedJobId(job?.quote?.id || null); };
+  const clearPin = () => { try { sessionStorage.removeItem(PIN_KEY); } catch {} setPinnedJobId(null); };
+  const showCompare = !!job && !!pinnedJob && pinnedJob.id !== job.quote.id;
   return (
     <div className="space-y-3">
       <div className="flex gap-1 border-b overflow-x-auto">
@@ -150,6 +182,10 @@ export default function SchedulingJobWorkspace({
 
       {view === 'detail' && (
         job ? (
+          <>
+          {showCompare && (
+            <SideBySideCompare primary={job.quote} secondary={pinnedJob} onClear={clearPin} />
+          )}
           <JobDetail
            job={job}
            allQuotes={filteredQuotes}
@@ -162,7 +198,11 @@ export default function SchedulingJobWorkspace({
            onSchedule={onSchedule}
            onOpenFullDrawer={onOpenFullDrawer}
            onScheduleOpen={onScheduleOpen}
+           pinnedJob={pinnedJob}
+           onPinCurrent={pinCurrent}
+           onClearPin={clearPin}
            />
+          </>
         ) : (
           <DailyActivityOverview
             quotes={filteredQuotes}
