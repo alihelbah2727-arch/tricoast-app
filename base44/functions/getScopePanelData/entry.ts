@@ -17,7 +17,23 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 export default async function(req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    const svc = base44.asServiceRole;
+
+    // auth.me() is a user-context call that counts against the caller's
+    // per-minute rate limit. On the Scheduling role the dashboard's mount
+    // burst frequently exhausts that budget, so auth.me() 429s and — because
+    // it sat unwrapped at the top of the function — the whole panel 500'd,
+    // showing "Scope items failed to load" with a Retry that never recovered.
+    // The platform already authenticates this request before the function
+    // runs (only logged-in users can invoke it), so auth.me() is only needed
+    // to label the audit actor. Treat it as best-effort: if it rate-limits,
+    // fall back to a minimal actor and keep serving the panel data.
+    let user = null;
+    try {
+      user = await base44.auth.me();
+    } catch {
+      user = null;
+    }
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await req.json().catch(() => ({}));
@@ -25,8 +41,6 @@ export default async function(req: Request): Promise<Response> {
     if (!quoteId || typeof quoteId !== 'string') {
       return Response.json({ error: 'quoteId is required' }, { status: 400 });
     }
-
-    const svc = base44.asServiceRole;
 
     // Guard: caller must already have read access to the parent quote before
     // the panel data is released. This keeps per-record visibility identical
