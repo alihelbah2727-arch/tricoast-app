@@ -3,7 +3,7 @@
 // tree groups jobs consistently with the Purchasing and PM hubs.
 
 import {
-  getTerritory, getSchedulingStatus, hasSchedulingConflict, hasUnassignedTrades,
+  getTerritory, getSchedulingStatus, hasSchedulingConflict, hasUnassignedTrades, startOfWeek,
 } from '@/lib/schedulingCascade';
 import { getStartWeek, daysUntilStart, START_WEEK_TREE, NEXT_6_WEEKS } from '@/lib/purchasingChecklist';
 
@@ -59,6 +59,29 @@ export function buildSchedulingTree(jobs) {
         });
       return { name, weeks, counts: countBadge(tJobs) };
     });
+}
+
+// Map a start-week bucket value to the Monday (YYYY-MM-DD) that anchors it.
+// Used by bulk "Set delivery week" and drag-to-reassign-week: dropping a job
+// onto a week node sets its job_start_date to that week's Monday.
+export function weekBucketToMonday(value, now = new Date()) {
+  if (value === 'none') return null;
+  const base = startOfWeek(now);
+  let weeksAhead = 0;
+  switch (value) {
+    case 'overdue':
+    case 'this_week': weeksAhead = 0; break;
+    case 'week_1': weeksAhead = 1; break;
+    case 'week_2': weeksAhead = 2; break;
+    case 'week_3': weeksAhead = 3; break;
+    case 'week_4': weeksAhead = 4; break;
+    case 'week_5': weeksAhead = 5; break;
+    case 'week_6': weeksAhead = 6; break;
+    case 'more_6': weeksAhead = 7; break;
+    default: return null;
+  }
+  base.setDate(base.getDate() + weeksAhead * 7);
+  return base.toISOString().slice(0, 10);
 }
 
 export { getTerritory, getSchedulingStatus, hasSchedulingConflict, hasUnassignedTrades, getStartWeek, daysUntilStart };

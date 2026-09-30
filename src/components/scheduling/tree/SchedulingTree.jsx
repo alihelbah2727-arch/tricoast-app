@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { ChevronRight, ChevronDown, MapPin, Clock, CalendarDays } from 'lucide-react';
 import { JobRow, Badges } from '@/components/purchasing/tree/PurchasingTree';
+import { Checkbox } from '@/components/ui/checkbox';
 import JobTradeInlineSchedule from '@/components/scheduling/tree/JobTradeInlineSchedule';
 
 const ACCENT_BORDER = { red: 'border-red-500', amber: 'border-amber-500', emerald: 'border-emerald-500', blue: 'border-blue-500' };
@@ -39,15 +40,18 @@ function TradesToggle({ quote, depth, open, onToggle }) {
   );
 }
 
-function NodeRow({ depth, icon, label, counts, expanded, onToggle, focused, rowKey, progress, sticky, accentColor, onBadgeClick, drilldownKey }) {
+function NodeRow({ depth, icon, label, counts, expanded, onToggle, focused, rowKey, progress, sticky, accentColor, onBadgeClick, drilldownKey, droppable, isDragOver, onDragOver, onDragLeave, onDrop }) {
   const pad = { paddingLeft: `${depth * 16 + 10}px` };
   const fill = accentColor === 'red' ? 'bg-red-500' : accentColor === 'amber' ? 'bg-amber-500' : accentColor === 'emerald' ? 'bg-emerald-500' : 'bg-blue-500';
   return (
     <div
-      className={`flex items-center gap-2 py-1.5 pr-2 cursor-pointer rounded-md text-sm transition-colors ${accentColor ? `border-l-2 ${ACCENT_BORDER[accentColor]}` : ''} ${sticky ? 'sticky top-0 z-20 bg-card border-b shadow-sm' : ''} ${drilldownKey === rowKey ? 'bg-primary/5' : ''} hover:bg-muted/40 ${focused ? 'ring-2 ring-primary/60' : ''}`}
+      className={`flex items-center gap-2 py-1.5 pr-2 cursor-pointer rounded-md text-sm transition-colors ${accentColor ? `border-l-2 ${ACCENT_BORDER[accentColor]}` : ''} ${sticky ? 'sticky top-0 z-20 bg-card border-b shadow-sm' : ''} ${drilldownKey === rowKey ? 'bg-primary/5' : ''} hover:bg-muted/40 ${focused ? 'ring-2 ring-primary/60' : ''} ${droppable ? 'transition-all' : ''} ${isDragOver ? 'ring-2 ring-primary bg-primary/10' : ''}`}
       style={pad}
       data-tree-key={rowKey}
       onClick={onToggle}
+      onDragOver={droppable ? onDragOver : undefined}
+      onDragLeave={droppable ? onDragLeave : undefined}
+      onDrop={droppable ? onDrop : undefined}
     >
       <button onClick={(e) => { e.stopPropagation(); onToggle(); }} className="shrink-0 p-0.5 text-muted-foreground hover:text-foreground">
         {expanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
@@ -60,10 +64,32 @@ function NodeRow({ depth, icon, label, counts, expanded, onToggle, focused, rowK
   );
 }
 
-export default function SchedulingTree({ territories, expanded, toggleNode, selectedJobId, onSelectJob, onBadgeDrilldown, drilldownKey }) {
+function SelectableJobRow({ job, depth, selected, focused, rowKey, checked, onToggleSelect, onSelect, draggable, onDragStart }) {
+  return (
+    <div
+      className="relative"
+      draggable={draggable}
+      onDragStart={draggable ? onDragStart : undefined}
+    >
+      <JobRow job={job} depth={depth} selected={selected} onSelect={onSelect} focused={focused} rowKey={rowKey} />
+      <button
+        onClick={(e) => { e.stopPropagation(); onToggleSelect(job.quote.id); }}
+        className="absolute left-1 top-1/2 -translate-y-1/2 z-10 p-0.5 rounded hover:bg-muted"
+        title={checked ? 'Remove from selection' : 'Add to selection'}
+      >
+        <Checkbox checked={checked} className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  );
+}
+
+export default function SchedulingTree({ territories, expanded, toggleNode, selectedJobId, onSelectJob, onBadgeDrilldown, drilldownKey, selectedIds, onToggleSelect, onReassignWeek }) {
   const [focusedKey, setFocusedKey] = useState(null);
   const [tradesOpen, setTradesOpen] = useState({});
+  const [dragJobId, setDragJobId] = useState(null);
+  const [dragOverWeek, setDragOverWeek] = useState(null);
   const containerRef = useRef(null);
+  const selSet = selectedIds || new Set();
 
   const flat = useMemo(() => {
     const list = [];
@@ -176,16 +202,32 @@ export default function SchedulingTree({ territories, expanded, toggleNode, sele
                     progress={week.counts.total ? Math.round(week.counts.complete / week.counts.total * 100) : 0}
                     onBadgeClick={onBadgeDrilldown}
                     drilldownKey={drilldownKey}
+                    droppable
+                    isDragOver={dragOverWeek === week.value}
+                    onDragOver={(e) => { if (dragJobId) { e.preventDefault(); setDragOverWeek(week.value); } }}
+                    onDragLeave={() => setDragOverWeek(prev => prev === week.value ? null : prev)}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const id = e.dataTransfer.getData('text/plain') || dragJobId;
+                      setDragOverWeek(null); setDragJobId(null);
+                      if (id && onReassignWeek) onReassignWeek(id, week.value);
+                    }}
                   />
-                  {expanded.has(weekKey) && week.jobs.map(job => (
+                  {expanded.has(weekKey) && week.jobs.map(job => {
+                    const isDraggable = !!onReassignWeek && !job.addOnType;
+                    return (
                     <div key={job.quote.id}>
-                      <JobRow
+                      <SelectableJobRow
                         job={job}
                         depth={2}
                         selected={selectedJobId === job.quote.id}
                         onSelect={onSelectJob}
                         focused={focusedKey === job.quote.id}
                         rowKey={job.quote.id}
+                        checked={selSet.has(job.quote.id)}
+                        onToggleSelect={onToggleSelect}
+                        draggable={isDraggable}
+                        onDragStart={(e) => { setDragJobId(job.quote.id); e.dataTransfer.setData('text/plain', job.quote.id); e.dataTransfer.effectAllowed = 'move'; }}
                       />
                       <TradesToggle
                         quote={job.quote}
@@ -200,13 +242,15 @@ export default function SchedulingTree({ territories, expanded, toggleNode, sele
                       )}
                       {(job.childJobs || []).map(cj => (
                         <div key={cj.quote.id}>
-                          <JobRow
+                          <SelectableJobRow
                             job={cj}
                             depth={3}
                             selected={selectedJobId === cj.quote.id}
                             onSelect={onSelectJob}
                             focused={focusedKey === cj.quote.id}
                             rowKey={cj.quote.id}
+                            checked={selSet.has(cj.quote.id)}
+                            onToggleSelect={onToggleSelect}
                           />
                           <TradesToggle
                             quote={cj.quote}
@@ -222,7 +266,8 @@ export default function SchedulingTree({ territories, expanded, toggleNode, sele
                         </div>
                       ))}
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               );
             })}

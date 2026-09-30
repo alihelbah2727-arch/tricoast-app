@@ -26,6 +26,11 @@ import ScopeSlidePanel from '@/components/scheduling/ScopeSlidePanel';
 import JobDetailDrawer from '@/components/scheduling/JobDetailDrawer';
 import SendScopeDialog from '@/components/quote/SendScopeDialog';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
+import BulkActionBar from './BulkActionBar';
+import { weekBucketToMonday } from './schedulingTree';
+import { format } from 'date-fns';
+import { toast } from 'sonner';
+import { CheckSquare } from 'lucide-react';
 
 const SEL_KEY = 'scheduling-tree-selected';
 const SEARCH_KEY = 'schedulingSearch';
@@ -163,6 +168,15 @@ export default function SchedulingTreeHub() {
   const [viewMode, setViewMode] = useState('active'); // 'active' | 'archived'
   const [expanded, setExpanded] = useState(() => new Set());
   useEffect(() => { if (selectedJobId) sessionStorage.setItem(SEL_KEY, selectedJobId); }, [selectedJobId]);
+
+  // Multi-select across jobs for bulk operations.
+  const [selectedIds, setSelectedIds] = useState(() => new Set());
+  const toggleSelect = useCallback((id) => {
+    setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  }, []);
+  const clearSelection = useCallback(() => setSelectedIds(new Set()), []);
+  // Guided "Send Scopes to all" — processes selected jobs one scope panel at a time.
+  const [scopeSendQueue, setScopeSendQueue] = useState([]);
 
   // Dialog state (hub-level)
   const [scopePanelQuote, setScopePanelQuote] = useState(null);
@@ -314,6 +328,71 @@ export default function SchedulingTreeHub() {
   }, [jobsWithChildren, showSeparateAddOns, activeMetric]);
 
   const selectedJob = useMemo(() => jobsWithChildren.find(j => j.quote.id === selectedJobId) || null, [jobsWithChildren, selectedJobId]);
+
+  // Visible job ids in the current tree (for select-all) + selected job objects.
+  const visibleJobIds = useMemo(() => {
+    const ids = [];
+    tree.forEach(t => t.weeks.forEach(w => {
+      w.jobs.forEach(j => { ids.push(j.quote.id); (j.childJobs || []).forEach(cj => ids.push(cj.quote.id)); });
+    }));
+    return ids;
+  }, [tree]);
+  const allVisibleSelected = visibleJobIds.length > 0 && visibleJobIds.every(id => selectedIds.has(id));
+  const toggleSelectAll = useCallback(() => {
+    setSelectedIds(prev => {
+      if (visibleJobIds.every(id => prev.has(id))) {
+        const n = new Set(prev);
+        visibleJobIds.forEach(id => n.delete(id));
+        return n;
+      }
+      return new Set([...prev, ...visibleJobIds]);
+    });
+  }, [visibleJobIds]);
+  const selectedJobs = useMemo(() => jobsWithChildren.filter(j => selectedIds.has(j.quote.id)), [jobsWithChildren, selectedIds]);
+
+  // Drag a job onto a Start Week node → set its job_start_date to that week's Monday.
+  const handleReassignWeek = useCallback(async (jobId, weekValue) => {
+    const job = jobsById[jobId];
+    const qn = job?.quote?.quote_number || jobId.slice(-6);
+    const monday = weekBucketToMonday(weekValue);
+    try {
+      if (monday === null) {
+        await base44.entities.Quote.update(jobId, { job_start_date: '' });
+        toast.message(`${qn}: start date cleared`);
+      } else {
+        await base44.entities.Quote.update(jobId, { job_start_date: monday });
+        toast.success(`${qn} → week of ${format(new Date(monday + 'T12:00:00'), 'MMM d, yyyy')}`);
+      }
+      queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+    } catch (e) {
+      toast.error('Could not reassign start week');
+    }
+  }, [jobsById, queryClient]);
+
+  // Guided "Send Scopes to all": queue selected jobs, open each scope panel in turn.
+  const startBulkSendScopes = useCallback(() => {
+    const ids = [...selectedIds];
+    if (!ids.length) return;
+    setScopePanelQuote(null); setScopePanelAutoSchedule(false); setScopePanelAutoPreviewTrade(null);
+    setScopeSendQueue(ids);
+  }, [selectedIds]);
+  const closeScopePanel = useCallback(() => {
+    setScopePanelQuote(null); setScopePanelAutoSchedule(false); setScopePanelAutoPreviewTrade(null);
+    setScopeSendQueue(q => q.slice(1));
+  }, []);
+  // When the scope panel is closed during a bulk send, open the next job in the queue.
+  useEffect(() => {
+    if (scopePanelQuote || scopeSendQueue.length === 0) return;
+    const nextId = scopeSendQueue[0];
+    const next = jobsWithChildren.find(j => j.quote.id === nextId);
+    if (next) {
+      setScopePanelAutoSchedule(false);
+      setScopePanelAutoPreviewTrade('Labour');
+      setScopePanelQuote(next.quote);
+    } else {
+      setScopeSendQueue(q => q.slice(1));
+    }
+  }, [scopePanelQuote, scopeSendQueue, jobsWithChildren]);
 
   // Auto-expand path to selected job + search auto-expand + drilldown expand
   const filteredJobsRef = useRef([]);
@@ -507,6 +586,10 @@ export default function SchedulingTreeHub() {
                     <button onClick={collapseAll} title="Collapse all" className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"><ChevronsDownUp className="w-3.5 h-3.5" /></button>
                   </div>
                 </div>
+                <button onClick={toggleSelectAll} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground" title="Select all visible jobs">
+                  <CheckSquare className="w-3.5 h-3.5" />
+                  {allVisibleSelected ? 'Deselect all' : 'Select all'}
+                </button>
                 <div className="flex items-center gap-2">
                   {drilldown && (
                     <button onClick={() => setDrilldown(null)} className="flex items-center gap-1 text-[11px] bg-primary/10 text-primary border border-primary/30 rounded px-1.5 py-0.5 hover:bg-primary/20">
@@ -525,6 +608,21 @@ export default function SchedulingTreeHub() {
                   onSelectJob={(job) => { setSelectedJobId(job.quote.id); setWorkspaceView('detail'); }}
                   onBadgeDrilldown={(nodeKey, category) => setDrilldown({ nodeKey, category })}
                   drilldownKey={drilldown?.nodeKey || null}
+                  selectedIds={selectedIds}
+                  onToggleSelect={toggleSelect}
+                  onReassignWeek={handleReassignWeek}
+                />
+                {scopeSendQueue.length > 0 && (
+                  <div className="px-2 py-1 text-[11px] text-primary font-medium border-t bg-primary/5">
+                    Sending scopes: {scopeSendQueue.length} job{scopeSendQueue.length !== 1 ? 's' : ''} remaining in queue
+                  </div>
+                )}
+                <BulkActionBar
+                  selectedCount={selectedIds.size}
+                  selectedJobs={selectedJobs}
+                  pmOptions={pmOptions}
+                  onClear={clearSelection}
+                  onSendScopesAll={startBulkSendScopes}
                 />
               </div>
             </div>
@@ -566,7 +664,7 @@ export default function SchedulingTreeHub() {
           quote={(quotes.find(q => q.id === scopePanelQuote.id) || scopePanelQuote)}
           materialLineItems={materialLineItems}
           onSendGeneralLabour={(q) => { setScopePanelQuote(null); setGeneralLabourSendQuote(q); }}
-          onClose={() => { setScopePanelQuote(null); setScopePanelAutoSchedule(false); setScopePanelAutoPreviewTrade(null); }}
+          onClose={closeScopePanel}
           autoOpenSchedule={scopePanelAutoSchedule}
           autoOpenPreviewTrade={scopePanelAutoPreviewTrade}
         />
