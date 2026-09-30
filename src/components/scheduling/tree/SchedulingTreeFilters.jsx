@@ -1,6 +1,7 @@
 import React from 'react';
 import { Search, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { Combobox } from '@/components/ui/combobox';
 
 const QUICK_VIEWS = [
   { id: 'needs_action', label: 'Needs Action' },
@@ -16,15 +17,16 @@ const STAGE_OPTIONS = [
 
 export default function SchedulingTreeFilters({
   filters, setFilters, search, setSearch,
-  territories, activeQuickView, setActiveQuickView, matchCount,
+  territories, pmOptions = [], consultantOptions = [], subcontractorOptions = [],
+  activeQuickView, setActiveQuickView, matchCount,
 }) {
   const update = (patch) => setFilters(f => ({ ...f, ...patch }));
   const clearAll = () => {
-    setFilters({ startWeek: '', territory: '', stage: '' });
+    setFilters({ startWeek: '', territory: '', stage: '', projectManager: '', consultant: '', subcontractor: '' });
     setActiveQuickView(null);
     setSearch('');
   };
-  const hasActive = (filters.startWeek && filters.startWeek !== 'next_6_weeks') || filters.territory || filters.stage || search || activeQuickView;
+  const hasActive = (filters.startWeek && filters.startWeek !== 'next_6_weeks') || filters.territory || filters.stage || filters.projectManager || filters.consultant || filters.subcontractor || search || activeQuickView;
 
   return (
     <div className="flex flex-col gap-2">
@@ -76,6 +78,39 @@ export default function SchedulingTreeFilters({
           <option value="more_6">More Than 6 Weeks Out</option>
           <option value="none">No Start Date</option>
         </select>
+      </div>
+
+      <div className="flex flex-col sm:flex-row gap-2">
+        <div className="flex-1 min-w-[160px]">
+          <Combobox
+            options={pmOptions}
+            value={filters.projectManager || ''}
+            onValueChange={(v) => update({ projectManager: v })}
+            placeholder="All Project Managers"
+            searchPlaceholder="Search project managers…"
+            emptyText="No project managers assigned."
+          />
+        </div>
+        <div className="flex-1 min-w-[160px]">
+          <Combobox
+            options={consultantOptions}
+            value={filters.consultant || ''}
+            onValueChange={(v) => update({ consultant: v })}
+            placeholder="All Consultants"
+            searchPlaceholder="Search consultants…"
+            emptyText="No consultants assigned."
+          />
+        </div>
+        <div className="flex-1 min-w-[160px]">
+          <Combobox
+            options={subcontractorOptions}
+            value={filters.subcontractor || ''}
+            onValueChange={(v) => update({ subcontractor: v })}
+            placeholder="All Subcontractors"
+            searchPlaceholder="Search subcontractors…"
+            emptyText="No subcontractors assigned."
+          />
+        </div>
       </div>
 
       <div className="flex items-center gap-1.5 flex-wrap">

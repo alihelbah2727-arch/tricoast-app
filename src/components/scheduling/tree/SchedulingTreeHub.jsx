@@ -152,7 +152,7 @@ export default function SchedulingTreeHub() {
   }, [isScheduling, assignedDistricts, activeDistricts]);
 
   // Filters / search / selection
-  const [filters, setFilters] = useState({ startWeek: 'next_6_weeks', territory: '', stage: '' });
+  const [filters, setFilters] = useState({ startWeek: 'next_6_weeks', territory: '', stage: '', projectManager: '', consultant: '', subcontractor: '' });
   const [search, setSearch] = useState(() => { try { return sessionStorage.getItem(SEARCH_KEY) || ''; } catch { return ''; } });
   useEffect(() => { try { sessionStorage.setItem(SEARCH_KEY, search); } catch {} }, [search]);
   const [activeQuickView, setActiveQuickView] = useState(null);
@@ -192,6 +192,15 @@ export default function SchedulingTreeHub() {
     if (f.startWeek) {
       if (f.startWeek === 'next_6_weeks') result = result.filter(j => SCHED_NEXT_6.includes(j.startWeek));
       else result = result.filter(j => j.startWeek === f.startWeek);
+    }
+    if (f.projectManager) result = result.filter(j => j.quote.project_manager_email === f.projectManager || j.quote.senior_project_manager_email === f.projectManager);
+    if (f.consultant) result = result.filter(j => j.quote.sales_rep_email === f.consultant);
+    if (f.subcontractor) {
+      const sub = f.subcontractor;
+      result = result.filter(j => {
+        const tc = j.quote.trade_contractors;
+        return tc && typeof tc === 'object' && Object.values(tc).some(v => v === sub);
+      });
     }
     if (activeDistricts && activeDistricts.size > 0) result = result.filter(j => activeDistricts.has(j.quote.district) || (!j.quote.district && activeDistricts.has(j.quote.region)));
 
@@ -246,6 +255,36 @@ export default function SchedulingTreeHub() {
     return Array.from(seen)
       .filter(t => t && t !== 'unassigned')
       .sort((a, b) => a.localeCompare(b));
+  }, [jobs]);
+
+  // People option lists — derived from the full sold pipeline so every option
+  // yields matches (mirrors the allTerritories approach; no extra queries).
+  const pmOptions = useMemo(() => {
+    const m = new Map();
+    jobs.forEach(j => {
+      const q = j.quote;
+      if (q.project_manager_email && q.project_manager_name) m.set(q.project_manager_email, q.project_manager_name);
+      if (q.senior_project_manager_email && q.senior_project_manager_name) m.set(q.senior_project_manager_email, q.senior_project_manager_name);
+    });
+    return Array.from(m.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
+  }, [jobs]);
+
+  const consultantOptions = useMemo(() => {
+    const m = new Map();
+    jobs.forEach(j => {
+      const q = j.quote;
+      if (q.sales_rep_email && q.sales_rep_name) m.set(q.sales_rep_email, q.sales_rep_name);
+    });
+    return Array.from(m.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
+  }, [jobs]);
+
+  const subcontractorOptions = useMemo(() => {
+    const seen = new Set();
+    jobs.forEach(j => {
+      const tc = j.quote.trade_contractors;
+      if (tc && typeof tc === 'object') Object.values(tc).forEach(v => { if (v) seen.add(v); });
+    });
+    return Array.from(seen).sort((a, b) => a.localeCompare(b)).map(name => ({ value: name, label: name }));
   }, [jobs]);
 
   const allNodeKeys = useMemo(() => {
@@ -449,6 +488,7 @@ export default function SchedulingTreeHub() {
             <SchedulingTreeFilters
               filters={filters} setFilters={setFilters} search={search} setSearch={setSearch}
               territories={allTerritories}
+              pmOptions={pmOptions} consultantOptions={consultantOptions} subcontractorOptions={subcontractorOptions}
               activeQuickView={activeQuickView} setActiveQuickView={(v) => { setActiveQuickView(v); setActiveMetric(null); }}
               matchCount={filteredJobs.length}
             />
