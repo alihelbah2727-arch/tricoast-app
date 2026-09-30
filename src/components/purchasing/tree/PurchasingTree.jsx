@@ -142,6 +142,7 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
       const sk = `s:${stage.name}`;
       list.push({ key: sk, type: 'stage', node: stage, parent: null });
       if (expanded.has(sk)) {
+        (stage.directJobs || []).forEach(job => list.push({ key: job.quote.id, type: 'job', node: job, parent: sk }));
         stage.weeks.forEach(week => {
           const wk = `${sk}|w:${week.value}`;
           list.push({ key: wk, type: 'week', node: week, parent: sk });
@@ -236,6 +237,17 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
               onBadgeClick={onBadgeDrilldown}
               drilldownKey={drilldownKey}
             />
+            {expanded.has(stageKey) && (stage.directJobs || []).map(job => (
+              <JobRow
+                key={job.quote.id}
+                job={job}
+                depth={1}
+                selected={selectedJobId === job.quote.id}
+                onSelect={onSelectJob}
+                focused={focusedKey === job.quote.id}
+                rowKey={job.quote.id}
+              />
+            ))}
             {expanded.has(stageKey) && stage.weeks.map(week => {
               const weekKey = `${stageKey}|w:${week.value}`;
               return (

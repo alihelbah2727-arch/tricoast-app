@@ -299,8 +299,17 @@ export default function PurchasingTreeHub() {
     });
     return PURCHASING_STAGES.filter(s => byStage[s] && byStage[s].length).map(stage => {
       const stageJobs = byStage[stage];
+      // Already-started jobs (start date in the past) no longer get a dedicated
+      // "Overdue / Already Started" week bucket — they surface as a flat list
+      // directly under their stage. Future-start jobs still group by week → territory.
+      const directJobs = stageJobs.filter(j => j.startWeek === 'overdue').sort((a, b) => {
+        const da = a.daysRemaining ?? 9999; const db = b.daysRemaining ?? 9999;
+        if (da !== db) return da - db;
+        return b.outstandingTaskCount - a.outstandingTaskCount;
+      });
+      const futureJobs = stageJobs.filter(j => j.startWeek !== 'overdue');
       const byWeek = {};
-      stageJobs.forEach(j => { (byWeek[j.startWeek] = byWeek[j.startWeek] || []).push(j); });
+      futureJobs.forEach(j => { (byWeek[j.startWeek] = byWeek[j.startWeek] || []).push(j); });
       const weeks = START_WEEK_TREE.filter(w => byWeek[w.value] && byWeek[w.value].length).map(week => {
         const weekJobs = byWeek[week.value];
         const byTerr = {};
@@ -315,7 +324,7 @@ export default function PurchasingTreeHub() {
         });
         return { value: week.value, label: week.label, territories, counts: countBadge(weekJobs) };
       });
-      return { name: stage, weeks, counts: countBadge(stageJobs) };
+      return { name: stage, weeks, directJobs, counts: countBadge(stageJobs) };
     });
   }, [filteredJobs]);
 

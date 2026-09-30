@@ -21,7 +21,6 @@ export const PURCHASING_STAGES = [
 
 // Start-week buckets, ordered most-urgent → least-urgent (matches the tree order).
 export const START_WEEK_TREE = [
-  { value: 'overdue', label: 'Overdue / Already Started' },
   { value: 'this_week', label: 'Starting This Week' },
   { value: 'week_1', label: 'Starting in 1 Week' },
   { value: 'week_2', label: 'Starting in 2 Weeks' },
