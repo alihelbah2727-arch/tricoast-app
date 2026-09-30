@@ -3,7 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import {
   DollarSign, BarChart2, FileText, ShieldAlert, HardHat,
   CheckCircle2, AlertTriangle, FileSignature,
-  CreditCard, Clock, ExternalLink, Send, Zap, Users,
+  CreditCard, Clock, ExternalLink, Send, Zap, Users, Search,
   Package, ShoppingCart, Percent, Bell, BookOpen, TrendingUp, ChevronRight
 } from 'lucide-react';
 import Payroll from '@/pages/Payroll';
@@ -20,6 +20,7 @@ import ErpPosTab from '@/components/finance/ErpPosTab';
 import SubcontractorInvoicesPanel from '@/components/finance/SubcontractorInvoicesPanel';
 import CommissionDeductionsPanel from '@/components/finance/CommissionDeductionsPanel';
 import HighMaterialCostPanel from '@/components/finance/HighMaterialCostPanel';
+import FinanceJobSearch from '@/components/finance/FinanceJobSearch';
 import { computeArchivedSet } from '@/lib/jobArchived';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { useAuth } from '@/lib/AuthContext';
@@ -585,6 +586,7 @@ function ReportsTab() {
 
 const FINANCE_HUB_TABS = [
   { id: 'overview', label: 'Overview', icon: BarChart2 },
+  { id: 'job-search', label: 'Job Search', icon: Search },
   { id: 'contracts', label: 'Contracts', icon: FileSignature },
   { id: 'payments', label: 'Payments', icon: DollarSign },
   { id: 'subcontractors', label: 'Subcontractors', icon: HardHat },
@@ -644,6 +646,7 @@ export default function FinanceHub() {
 
   const ActiveComponent = {
     overview: OverviewTab,
+    'job-search': FinanceJobSearch,
     contracts: ContractsTab,
     payments: PaymentsTab,
     subcontractors: SubcontractorsTab,
