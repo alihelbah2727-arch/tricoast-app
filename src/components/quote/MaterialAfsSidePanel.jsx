@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
-import { X, GitBranch, ArrowRight, FileText, ChevronDown, ChevronRight, Trash2 } from 'lucide-react';
+import { X, GitBranch, ArrowRight, FileText, ChevronDown, ChevronRight, Trash2, Lock } from 'lucide-react';
+import { useAuth } from '@/lib/AuthContext';
+import { toast } from 'sonner';
 import AfsConfiguratorPanel from '@/components/quote/AfsConfiguratorPanel';
 
 const C = {
@@ -34,6 +36,7 @@ const C = {
 export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuote, sourceMaterialItems }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
   const [afsConfigOpen, setAfsConfigOpen] = useState(true);
   const [addonsExpanded, setAddonsExpanded] = useState(true);
 
@@ -52,6 +55,12 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
   const existingAfsAddOn = afsAddOns.length
     ? afsAddOns.reduce((latest, a) => (new Date(a.created_date) > new Date(latest.created_date) ? a : latest))
     : null;
+
+  // Sold-lock: once the AFS add-on is Sold or Sold Paid in Full it can no longer
+  // be updated. Admins may still override and edit.
+  const afsLocked = !!existingAfsAddOn
+    && ['Sold', 'Sold Paid in Full'].includes(existingAfsAddOn.status)
+    && user?.role !== 'admin';
   const customerAddOns = useMemo(
     () => (childAddOns || [])
       .filter(a => a.renovation_type !== 'AFS Add-on')
@@ -124,8 +133,8 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
           </button>
         </div>
 
-        <div className={`flex-1 ${afsConfigOpen ? 'overflow-hidden' : 'overflow-y-auto'}`}>
-          {afsConfigOpen ? (
+        <div className={`flex-1 ${afsConfigOpen && !afsLocked ? 'overflow-hidden' : 'overflow-y-auto'}`}>
+          {afsConfigOpen && !afsLocked ? (
             <AfsConfiguratorPanel
               inline
               open={afsConfigOpen}
@@ -165,6 +174,12 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
                     No AFS adjustments yet. Click <strong>Configure AFS</strong> to capture price-after-signing adjustments against the original material lines.
                   </p>
                 )}
+                {afsLocked && (
+                  <div className="mt-3 flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px]" style={{ borderColor: '#fecaca', background: '#fef2f2', color: '#b91c1c' }}>
+                    <Lock className="w-3 h-3 shrink-0" />
+                    AFS contract is sold and locked — admins can still edit.
+                  </div>
+                )}
               </section>
 
               {/* 2. Add-Ons */}
@@ -178,11 +193,19 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => setAfsConfigOpen(true)}
+                    disabled={afsLocked}
+                    onClick={() => {
+                      if (afsLocked) {
+                        toast.error('This AFS contract is sold and locked — admins can still edit');
+                        return;
+                      }
+                      setAfsConfigOpen(true);
+                    }}
                     className="gap-1.5 h-8"
+                    title={afsLocked ? 'AFS contract is sold and locked — admins can still edit' : undefined}
                   >
-                    <GitBranch className="w-3.5 h-3.5" />
-                    {existingAfsAddOn ? 'Update AFS' : 'Configure AFS'}
+                    {afsLocked ? <Lock className="w-3.5 h-3.5" /> : <GitBranch className="w-3.5 h-3.5" />}
+                    {existingAfsAddOn ? (afsLocked ? 'AFS Locked' : 'Update AFS') : 'Configure AFS'}
                   </Button>
                 </div>
 

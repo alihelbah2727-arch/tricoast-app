@@ -2,8 +2,9 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
-import { Loader2, X, GitBranch, ArrowRight, MinusCircle, Plus, Trash2, Search, ChevronDown, ChevronRight } from 'lucide-react';
+import { Loader2, X, GitBranch, ArrowRight, MinusCircle, Plus, Trash2, Search, ChevronDown, ChevronRight, Lock } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useAuth } from '@/lib/AuthContext';
 import { toast } from 'sonner';
 import AfsLineRow from '@/components/quote/AfsLineRow';
 import AfsServiceRow from '@/components/quote/AfsServiceRow';
@@ -105,6 +106,7 @@ export default function AfsConfiguratorPanel({
 }) {
   const isMobile = useIsMobile();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
   const [rows, setRows] = useState([]);
   const [serviceRows, setServiceRows] = useState([]);
   const [removedServiceRows, setRemovedServiceRows] = useState([]);
@@ -543,6 +545,10 @@ export default function AfsConfiguratorPanel({
   };
 
   const handleCreate = async () => {
+    if (isLocked) {
+      toast.error('This AFS contract is sold and locked — admins can still edit');
+      return;
+    }
     if (!parentQuote || !quoteId || quoteId === 'new') return;
     if (savingRef.current) return;
 
@@ -611,6 +617,13 @@ export default function AfsConfiguratorPanel({
   }, [rows, removedRows, serviceRows, removedServiceRows]);
 
   const previewCount = preview.changes.length + preview.additions.length + preview.removals.length + preview.svcChanges.length + preview.svcAdditions.length + preview.svcRemovals.length;
+
+  // Sold-lock: an AFS add-on that is Sold or Sold Paid in Full can no longer be
+  // updated. Admins may still override and edit. Create mode is never locked.
+  const isLocked = mode === 'update'
+    && !!existingAfsAddOn
+    && ['Sold', 'Sold Paid in Full'].includes(existingAfsAddOn.status)
+    && user?.role !== 'admin';
 
   if (!open) return null;
 
@@ -897,10 +910,16 @@ export default function AfsConfiguratorPanel({
 
         {/* sticky action bar */}
         <div className="sticky bottom-0 px-4 py-3 border-t" style={{ background: C.white, borderColor: C.border }}>
+          {isLocked && (
+            <div className="mb-2 flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px]" style={{ borderColor: '#fecaca', background: '#fef2f2', color: '#b91c1c' }}>
+              <Lock className="w-3 h-3 shrink-0" />
+              AFS contract is sold and locked — admins can still edit.
+            </div>
+          )}
           <div className="flex gap-2">
             <Button
               onClick={handleCreate}
-              disabled={saving || loading || (!hasAfsDiffs && mode === 'create' && !existingAfsAddOn)}
+              disabled={isLocked || saving || loading || (!hasAfsDiffs && mode === 'create' && !existingAfsAddOn)}
               className="flex-1 h-11 text-sm font-semibold gap-2"
               style={{ background: C.emerald, color: C.white, borderRadius: 6 }}
             >
@@ -1024,9 +1043,15 @@ export default function AfsConfiguratorPanel({
             )}
           </div>
           <div className="flex items-center gap-2">
+            {isLocked && (
+              <div className="flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px]" style={{ borderColor: '#fecaca', background: '#fef2f2', color: '#b91c1c' }}>
+                <Lock className="w-3 h-3 shrink-0" />
+                AFS contract is sold and locked — admins can still edit.
+              </div>
+            )}
             <Button
               onClick={handleCreate}
-              disabled={saving || loading || (!hasAfsDiffs && mode === 'create' && !existingAfsAddOn)}
+              disabled={isLocked || saving || loading || (!hasAfsDiffs && mode === 'create' && !existingAfsAddOn)}
               className="h-10 px-5 text-sm font-semibold gap-2"
               style={{ background: C.emerald, color: C.white, borderRadius: 6 }}
             >

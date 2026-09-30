@@ -104,6 +104,20 @@ export default async function(req) {
         existing = allAfsAddons[0] || null;
       }
     }
+
+    // Sold-lock: once an AFS add-on contract is Sold or Sold Paid in Full it can
+    // no longer be updated. Only admins may override the lock. Create mode is
+    // never blocked here (a brand-new add-on has no prior sold state).
+    if (existing && mode !== 'create') {
+      const soldStatuses = ['Sold', 'Sold Paid in Full'];
+      if (soldStatuses.includes(existing.status) && user.role !== 'admin') {
+        return Response.json(
+          { error: 'AFS contract is sold and locked' },
+          { status: 423 }
+        );
+      }
+    }
+
     const today = new Date().toISOString().split('T')[0];
 
     // Always wipe the add-on's previous line items so the new set reflects the
