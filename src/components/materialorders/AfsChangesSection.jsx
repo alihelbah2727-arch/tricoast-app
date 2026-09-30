@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
-import { GitBranch, ExternalLink } from 'lucide-react';
+import { GitBranch, ExternalLink, Send } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 
 // Surfaces the AFS material changes for a job inside the Material Order page.
@@ -34,7 +34,7 @@ function parseChange(line) {
   return { type, material, sku };
 }
 
-export default function AfsChangesSection({ quoteId }) {
+export default function AfsChangesSection({ quoteId, onSendAfsPO }) {
   const { data: addons = [] } = useQuery({
     queryKey: ['afs-addons-for-material-order', quoteId],
     queryFn: async () => {
@@ -105,6 +105,9 @@ export default function AfsChangesSection({ quoteId }) {
   if (rows.length === 0) return null;
 
   const netTotal = rows.reduce((sum, r) => sum + r.amount, 0);
+  // Only materials with a positive new AFS price are actionable PO line items
+  // (removed items show $0 / negative and don't belong on an outgoing order).
+  const poRows = rows.filter((r) => r.newPrice > 0);
 
   return (
     <Card className="p-4 mb-4 border-amber-200 bg-amber-50/40">
@@ -120,11 +123,21 @@ export default function AfsChangesSection({ quoteId }) {
             </p>
           </div>
         </div>
-        <div className="text-right">
-          <div className="text-[10px] uppercase tracking-wide text-muted-foreground">Net AFS total</div>
-          <div className={`text-sm font-semibold ${netTotal >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>
-            {netTotal >= 0 ? '+' : '-'}{formatCurrency(Math.abs(netTotal))}
+        <div className="text-right flex items-end gap-3">
+          <div>
+            <div className="text-[10px] uppercase tracking-wide text-muted-foreground">Net AFS total</div>
+            <div className={`text-sm font-semibold ${netTotal >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>
+              {netTotal >= 0 ? '+' : '-'}{formatCurrency(Math.abs(netTotal))}
+            </div>
           </div>
+          {onSendAfsPO && poRows.length > 0 && (
+            <button
+              onClick={() => onSendAfsPO(poRows)}
+              className="inline-flex items-center gap-1.5 text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 rounded-md px-3 py-1.5 shadow-sm"
+            >
+              <Send className="w-3.5 h-3.5" /> Send AFS PO
+            </button>
+          )}
         </div>
       </div>
 
