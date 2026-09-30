@@ -18,7 +18,7 @@ import ConsultantCommissionPanel from '@/components/finance/ConsultantCommission
 import AddAddonDialog from '@/components/finance/AddAddonDialog';
 import { differenceInDays } from 'date-fns';
 import { toast } from 'sonner';
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
+
 
 function StatusBadge({ received, outstanding }) {
   if (outstanding <= 0) return <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Paid in Full</span>;
@@ -419,17 +419,6 @@ export default function PaymentSummary() {
   }, [filtered]);
 
   // Chart data: collected vs outstanding by rep
-  const chartData = useMemo(() => {
-    const map = {};
-    filtered.forEach(r => {
-      const rep = r.salesRepName;
-      if (!map[rep]) map[rep] = { rep, collected: 0, outstanding: 0 };
-      map[rep].collected += r.collected;
-      map[rep].outstanding += Math.max(r.outstanding, 0);
-    });
-    return Object.values(map).sort((a, b) => (b.collected + b.outstanding) - (a.collected + a.outstanding)).slice(0, 10);
-  }, [filtered]);
-
   if (user?.role !== 'admin' && user?.role !== 'finance' && user?.role !== 'contract_admin') {
     return (
       <div className="flex flex-col items-center justify-center py-32 gap-4">
@@ -581,22 +570,6 @@ export default function PaymentSummary() {
       {/* Aging Breakdown */}
       <PaymentAgingBreakdown rows={rows} activeAging={filterAging} onAgingFilter={setFilterAging} />
 
-      {/* Chart */}
-      {chartData.length > 0 && (
-        <Card className="p-6">
-          <h3 className="text-sm font-semibold mb-4">Collected vs. Outstanding by Sales Rep</h3>
-          <ResponsiveContainer width="100%" height={240}>
-            <BarChart data={chartData} layout="vertical" margin={{ left: 8, right: 16 }}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis type="number" tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} tick={{ fontSize: 11 }} />
-              <YAxis type="category" dataKey="rep" tick={{ fontSize: 11 }} width={100} />
-              <Tooltip formatter={v => formatCurrency(v)} />
-              <Bar dataKey="collected" name="Collected" fill="#10b981" radius={[0, 0, 0, 0]} stackId="a" />
-              <Bar dataKey="outstanding" name="Outstanding" fill="#f59e0b" radius={[0, 4, 4, 0]} stackId="a" />
-            </BarChart>
-          </ResponsiveContainer>
-        </Card>
-      )}
 
       {/* Filters */}
       <Card className="p-4">

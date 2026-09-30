@@ -89,9 +89,6 @@ export default function FinanceJobSearch() {
     <div className="space-y-4">
       <div>
         <h2 className="text-lg font-semibold">Job Search</h2>
-        <p className="text-sm text-muted-foreground">
-          Search sold jobs by customer, rep, region, or stage — same view as the Dashboard.
-        </p>
       </div>
       <SoldJobsProgress
         soldQuotes={soldQuotes}
