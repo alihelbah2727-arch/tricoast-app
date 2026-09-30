@@ -158,19 +158,22 @@ export default function PaymentSummary() {
   }, [reports]);
 
   const handleToggleVerified = async (reportId, field, currentValue, quoteId) => {
-    if (!reportId) return;
     const newValue = !currentValue;
-    await base44.functions.invoke('updateFinancialFields', {
-      quote_id: quoteId,
-      report_id: reportId,
-      report_fields: { [field]: newValue },
-    });
-    queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
-    // P1's payment email and rough-materials generation are handled by the
-    // entity-trigger workflows ("Send Payment Verification Email" and
-    // "Generate Rough Materials on P1 Verified"), so we don't invoke them
-    // here — doing so would duplicate the email + agent run.
-    toast.success(!currentValue ? 'Payment verified' : 'Verification removed');
+    try {
+      await base44.functions.invoke('updateFinancialFields', {
+        quote_id: quoteId,
+        report_id: reportId || undefined,
+        report_fields: { [field]: newValue },
+      });
+      queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
+      // P1's payment email and rough-materials generation are handled by the
+      // entity-trigger workflows ("Send Payment Verification Email" and
+      // "Generate Rough Materials on P1 Verified"), so we don't invoke them
+      // here — doing so would duplicate the email + agent run.
+      toast.success(!currentValue ? 'Payment verified' : 'Verification removed');
+    } catch (err) {
+      toast.error('Could not update verification: ' + (err?.message || 'Unknown error'));
+    }
   };
 
   const handleMarkPaidInFull = async (row, e) => {
@@ -259,13 +262,17 @@ export default function PaymentSummary() {
   };
 
   const handleUpdateDate = async (row, field, value) => {
-    await base44.functions.invoke('updateFinancialFields', {
-      quote_id: row.id,
-      report_id: row.reportId || undefined,
-      report_fields: { [field]: value || null },
-    });
-    queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
-    toast.success(value ? 'Payment date saved' : 'Payment date cleared');
+    try {
+      await base44.functions.invoke('updateFinancialFields', {
+        quote_id: row.id,
+        report_id: row.reportId || undefined,
+        report_fields: { [field]: value || null },
+      });
+      queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
+      toast.success(value ? 'Payment date saved' : 'Payment date cleared');
+    } catch (err) {
+      toast.error('Could not save date: ' + (err?.message || 'Unknown error'));
+    }
   };
 
   const rows = useMemo(() => {
