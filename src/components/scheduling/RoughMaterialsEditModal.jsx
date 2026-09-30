@@ -12,7 +12,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
 import SendRoughMaterialsEmailDialog from '@/components/roughmaterials/SendRoughMaterialsEmailDialog';
 import InlineRoughMaterialGenerator from '@/components/roughmaterials/InlineRoughMaterialGenerator';
-import JobScopeAttachmentsViewer from '@/components/scheduling/JobScopeAttachmentsViewer';
+import JobScopeAttachmentsContent from '@/components/scheduling/JobScopeAttachmentsContent';
 
 export default function RoughMaterialsEditModal({ quote, open, onClose }) {
   const queryClient = useQueryClient();
@@ -24,7 +24,7 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
   const [approving, setApproving] = useState(false);
   const [approved, setApproved] = useState(false);
   const [emailDialogOpen, setEmailDialogOpen] = useState(false);
-  const [scopeViewerOpen, setScopeViewerOpen] = useState(false);
+  const [scopeViewerOpen, setScopeViewerOpen] = useState(false); // inline side panel
 
   const { data: roughLists = [], isLoading: loadingLists } = useQuery({
     queryKey: ['roughMaterialLists', quote?.quote_number],
@@ -140,173 +140,197 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="w-[95vw] max-w-4xl max-h-[90vh] flex flex-col">
+      <DialogContent className="w-[95vw] max-w-6xl max-h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Hammer className="w-5 h-5 text-amber-600" />
             Rough Materials — {quote?.customer_name}
             <span className="text-sm font-normal text-muted-foreground ml-1">{quote?.quote_number}</span>
+            {scopeViewerOpen && (
+              <button
+                onClick={() => setScopeViewerOpen(false)}
+                className="ml-auto text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1 border rounded-md px-2 py-1"
+              >
+                ✕ Hide Scope
+              </button>
+            )}
           </DialogTitle>
         </DialogHeader>
 
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 min-h-0 flex">
           {isLoading ? (
-            <div className="flex justify-center py-12">
+            <div className="flex justify-center py-12 w-full">
               <div className="w-7 h-7 border-2 border-muted border-t-primary rounded-full animate-spin" />
             </div>
           ) : !latestList ? (
-            <InlineRoughMaterialGenerator
-              quote={quote}
-              onGenerated={() => queryClient.invalidateQueries({ queryKey: ['roughMaterialLists', quote?.quote_number] })}
-            />
+            <div className="w-full overflow-y-auto">
+              <InlineRoughMaterialGenerator
+                quote={quote}
+                onGenerated={() => queryClient.invalidateQueries({ queryKey: ['roughMaterialLists', quote?.quote_number] })}
+              />
+            </div>
           ) : (
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <p className="text-xs text-muted-foreground">
-                  {items.length} items · Generated {new Date(latestList.created_date).toLocaleDateString()}
-                </p>
-                <div className="flex items-center gap-1.5">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="gap-1.5 text-xs"
-                    onClick={() => setScopeViewerOpen(true)}
-                  >
-                    <FileText className="w-3.5 h-3.5" /> Scope & Attachments
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="gap-1.5 text-xs text-amber-700 hover:bg-amber-50"
-                    onClick={() => { onClose(); navigate(`/rough-materials-advisor`); }}
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" /> Open in Advisor
-                  </Button>
+            <div className="flex gap-4 w-full min-h-0">
+              <div className="flex-1 min-w-0 flex flex-col overflow-y-auto pr-1">
+                <div className="flex items-center justify-between mb-3">
+                  <p className="text-xs text-muted-foreground">
+                    {items.length} items · Generated {new Date(latestList.created_date).toLocaleDateString()}
+                  </p>
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="gap-1.5 text-xs"
+                      onClick={() => setScopeViewerOpen(v => !v)}
+                    >
+                      <FileText className="w-3.5 h-3.5" /> {scopeViewerOpen ? 'Hide Scope' : 'Scope & Attachments'}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="gap-1.5 text-xs text-amber-700 hover:bg-amber-50"
+                      onClick={() => { onClose(); navigate(`/rough-materials-advisor`); }}
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" /> Open in Advisor
+                    </Button>
+                  </div>
                 </div>
-              </div>
 
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b bg-muted/40">
-                      <th className="text-left py-2 px-2 text-xs text-muted-foreground font-medium min-w-[180px]">Description</th>
-                      <th className="text-left py-2 px-2 text-xs text-muted-foreground font-medium w-28">SKU</th>
-                      <th className="text-center py-2 px-2 text-xs text-muted-foreground font-medium w-20">Store Qty</th>
-                      <th className="text-center py-2 px-2 text-xs text-muted-foreground font-medium w-20">Shop Qty</th>
-                      <th className="text-left py-2 px-2 text-xs text-muted-foreground font-medium w-20">Unit</th>
-                      <th className="text-right py-2 px-2 text-xs text-muted-foreground font-medium w-24">Unit Price</th>
-                      <th className="text-right py-2 px-2 text-xs text-muted-foreground font-medium w-24">Total</th>
-                      <th className="w-20"></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {items.map((item, i) => {
-                      const qty = (Number(item.store_qty) || 0) + (Number(item.shop_qty) || 0);
-                      const rowTotal = qty * (Number(item.unit_price) || 0);
-                      return (
-                        <tr key={item.id || i} className={`border-b border-border/50 ${i % 2 === 0 ? '' : 'bg-muted/10'}`}>
-                          <td className="py-1.5 px-2">
-                            <Input
-                              value={item.description || ''}
-                              onChange={e => updateLocal(item.id, 'description', e.target.value)}
-                              className="h-7 text-xs"
-                            />
-                          </td>
-                          <td className="py-1.5 px-2">
-                            <Input
-                              value={item.sku || ''}
-                              onChange={e => updateLocal(item.id, 'sku', e.target.value)}
-                              className="h-7 text-xs font-mono"
-                              placeholder="SKU"
-                            />
-                          </td>
-                          <td className="py-1.5 px-2">
-                            <Input
-                              type="number"
-                              value={item.store_qty ?? 0}
-                              onChange={e => updateLocal(item.id, 'store_qty', e.target.value)}
-                              className="h-7 text-xs text-center"
-                              min="0"
-                            />
-                          </td>
-                          <td className="py-1.5 px-2">
-                            <Input
-                              type="number"
-                              value={item.shop_qty ?? 0}
-                              onChange={e => updateLocal(item.id, 'shop_qty', e.target.value)}
-                              className="h-7 text-xs text-center"
-                              min="0"
-                            />
-                          </td>
-                          <td className="py-1.5 px-2">
-                            <Input
-                              value={item.unit || ''}
-                              onChange={e => updateLocal(item.id, 'unit', e.target.value)}
-                              className="h-7 text-xs"
-                              placeholder="ea"
-                            />
-                          </td>
-                          <td className="py-1.5 px-2">
-                            <Input
-                              type="number"
-                              value={item.unit_price ?? 0}
-                              onChange={e => updateLocal(item.id, 'unit_price', e.target.value)}
-                              className="h-7 text-xs text-right"
-                              min="0"
-                              step="0.01"
-                            />
-                          </td>
-                          <td className="py-1.5 px-2 text-right text-xs font-semibold text-muted-foreground">
-                            {rowTotal > 0 ? formatCurrency(rowTotal) : '—'}
-                          </td>
-                          <td className="py-1.5 px-2">
-                            <div className="flex items-center gap-1 justify-end">
-                              <button
-                                onClick={() => saveItem(item)}
-                                disabled={saving === item.id}
-                                className="p-1 rounded hover:bg-emerald-50 text-emerald-600 hover:text-emerald-700 disabled:opacity-40"
-                                title="Save"
-                              >
-                                {saving === item.id
-                                  ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                  : <Save className="w-3.5 h-3.5" />}
-                              </button>
-                              <button
-                                onClick={() => deleteItem(item)}
-                                disabled={deleting === item.id}
-                                className="p-1 rounded hover:bg-red-50 text-red-500 hover:text-red-700 disabled:opacity-40"
-                                title="Delete"
-                              >
-                                {deleting === item.id
-                                  ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                  : <Trash2 className="w-3.5 h-3.5" />}
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                  {totalAmount > 0 && (
-                    <tfoot>
-                      <tr className="border-t border-border bg-muted/30">
-                        <td colSpan={6} className="py-2 px-2 text-sm font-semibold text-right">Total</td>
-                        <td className="py-2 px-2 text-right font-bold">{formatCurrency(totalAmount)}</td>
-                        <td />
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b bg-muted/40">
+                        <th className="text-left py-2 px-2 text-xs text-muted-foreground font-medium min-w-[180px]">Description</th>
+                        <th className="text-left py-2 px-2 text-xs text-muted-foreground font-medium w-28">SKU</th>
+                        <th className="text-center py-2 px-2 text-xs text-muted-foreground font-medium w-20">Store Qty</th>
+                        <th className="text-center py-2 px-2 text-xs text-muted-foreground font-medium w-20">Shop Qty</th>
+                        <th className="text-left py-2 px-2 text-xs text-muted-foreground font-medium w-20">Unit</th>
+                        <th className="text-right py-2 px-2 text-xs text-muted-foreground font-medium w-24">Unit Price</th>
+                        <th className="text-right py-2 px-2 text-xs text-muted-foreground font-medium w-24">Total</th>
+                        <th className="w-20"></th>
                       </tr>
-                    </tfoot>
-                  )}
-                </table>
+                    </thead>
+                    <tbody>
+                      {items.map((item, i) => {
+                        const qty = (Number(item.store_qty) || 0) + (Number(item.shop_qty) || 0);
+                        const rowTotal = qty * (Number(item.unit_price) || 0);
+                        return (
+                          <tr key={item.id || i} className={`border-b border-border/50 ${i % 2 === 0 ? '' : 'bg-muted/10'}`}>
+                            <td className="py-1.5 px-2">
+                              <Input
+                                value={item.description || ''}
+                                onChange={e => updateLocal(item.id, 'description', e.target.value)}
+                                className="h-7 text-xs"
+                              />
+                            </td>
+                            <td className="py-1.5 px-2">
+                              <Input
+                                value={item.sku || ''}
+                                onChange={e => updateLocal(item.id, 'sku', e.target.value)}
+                                className="h-7 text-xs font-mono"
+                                placeholder="SKU"
+                              />
+                            </td>
+                            <td className="py-1.5 px-2">
+                              <Input
+                                type="number"
+                                value={item.store_qty ?? 0}
+                                onChange={e => updateLocal(item.id, 'store_qty', e.target.value)}
+                                className="h-7 text-xs text-center"
+                                min="0"
+                              />
+                            </td>
+                            <td className="py-1.5 px-2">
+                              <Input
+                                type="number"
+                                value={item.shop_qty ?? 0}
+                                onChange={e => updateLocal(item.id, 'shop_qty', e.target.value)}
+                                className="h-7 text-xs text-center"
+                                min="0"
+                              />
+                            </td>
+                            <td className="py-1.5 px-2">
+                              <Input
+                                value={item.unit || ''}
+                                onChange={e => updateLocal(item.id, 'unit', e.target.value)}
+                                className="h-7 text-xs"
+                                placeholder="ea"
+                              />
+                            </td>
+                            <td className="py-1.5 px-2">
+                              <Input
+                                type="number"
+                                value={item.unit_price ?? 0}
+                                onChange={e => updateLocal(item.id, 'unit_price', e.target.value)}
+                                className="h-7 text-xs text-right"
+                                min="0"
+                                step="0.01"
+                              />
+                            </td>
+                            <td className="py-1.5 px-2 text-right text-xs font-semibold text-muted-foreground">
+                              {rowTotal > 0 ? formatCurrency(rowTotal) : '—'}
+                            </td>
+                            <td className="py-1.5 px-2">
+                              <div className="flex items-center gap-1 justify-end">
+                                <button
+                                  onClick={() => saveItem(item)}
+                                  disabled={saving === item.id}
+                                  className="p-1 rounded hover:bg-emerald-50 text-emerald-600 hover:text-emerald-700 disabled:opacity-40"
+                                  title="Save"
+                                >
+                                  {saving === item.id
+                                    ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                    : <Save className="w-3.5 h-3.5" />}
+                                </button>
+                                <button
+                                  onClick={() => deleteItem(item)}
+                                  disabled={deleting === item.id}
+                                  className="p-1 rounded hover:bg-red-50 text-red-500 hover:text-red-700 disabled:opacity-40"
+                                  title="Delete"
+                                >
+                                  {deleting === item.id
+                                    ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                    : <Trash2 className="w-3.5 h-3.5" />}
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                    {totalAmount > 0 && (
+                      <tfoot>
+                        <tr className="border-t border-border bg-muted/30">
+                          <td colSpan={6} className="py-2 px-2 text-sm font-semibold text-right">Total</td>
+                          <td className="py-2 px-2 text-right font-bold">{formatCurrency(totalAmount)}</td>
+                          <td />
+                        </tr>
+                      </tfoot>
+                    )}
+                  </table>
+                </div>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-4 gap-2 text-xs"
+                  onClick={addItem}
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add Item
+                </Button>
               </div>
 
-              <Button
-                variant="outline"
-                size="sm"
-                className="mt-4 gap-2 text-xs"
-                onClick={addItem}
-              >
-                <Plus className="w-3.5 h-3.5" /> Add Item
-              </Button>
+              {scopeViewerOpen && (
+                <aside className="w-[420px] shrink-0 border-l border-border pl-4 flex flex-col min-h-0">
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Scope & Attachments</p>
+                    <button onClick={() => setScopeViewerOpen(false)} className="text-xs text-muted-foreground hover:text-foreground">✕</button>
+                  </div>
+                  <div className="flex-1 min-h-0 overflow-y-auto">
+                    <JobScopeAttachmentsContent quote={quote} />
+                  </div>
+                </aside>
+              )}
             </div>
           )}
         </div>
@@ -351,12 +375,6 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
             items={items}
           />
         )}
-
-        <JobScopeAttachmentsViewer
-          quote={quote}
-          open={scopeViewerOpen}
-          onOpenChange={setScopeViewerOpen}
-        />
       </DialogContent>
     </Dialog>
   );
