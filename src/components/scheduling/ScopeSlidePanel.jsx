@@ -165,6 +165,15 @@ function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, auto
   // per-minute API rate limit on non-admin roles, leaving the trade cards at
   // "0 items" even when data existed. Service-role invocation is also not
   // billed against the user's per-minute rate limit.
+  // The backend getScopePanelData runs as the service role and batches every
+  // read the panel needs into a single round-trip, so this is ONE user-scoped
+  // API call. The Scheduling role can still hit the per-minute rate limit on
+  // a fresh page load (the dashboard's mount burst), which 429s this single
+  // invoke and trips the "Scope items failed to load" banner. The global
+  // query-client deliberately does NOT retry rate-limit errors (to avoid
+  // hammering a burst), but here there is only one call — retrying it after a
+  // short backoff lets the burst clear so the panel mounts normally instead of
+  // scaring the scheduler with an error banner.
   const { data: panelData, error: servicesError, refetch: refetchPanelData } = useQuery({
     queryKey: ['scope-panel-data', quote.id],
     queryFn: async () => {
@@ -172,6 +181,8 @@ function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, auto
       return res?.data;
     },
     refetchOnMount: 'always',
+    retry: 3,
+    retryDelay: (attempt) => Math.min(1500 * 2 ** attempt, 8000),
   });
 
   const services = panelData?.services || [];
