@@ -5,7 +5,6 @@ import { sendSenderSentCopy } from '../../shared/senderCopy.ts';
 import { getUserSignatureHtml, buildPublicQuoteUrl } from '../../shared/userSignature.ts';
 import { getTriCoastLogoImg } from '../../shared/triCoastLogo.ts';
 import { sendSms, buildQuoteSmsBody } from '../../shared/sendSms.ts';
-import { getCurrentUser } from '../../shared/getCurrentUser.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
@@ -77,11 +76,8 @@ async function sendViaResend({ recipients, subject, body, attachment_url, attach
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    // auth.me() 403s for valid user tokens in the published app (platform
-    // quirk), which surfaced as a 500 here. getCurrentUser resolves the caller
-    // through the JWT + service-role lookup instead.
-    const user = await getCurrentUser(base44, req);
-    if (!user || !user.email) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    const user = await base44.auth.me();
+    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const { recipients, subject, body, attachment_url, attachment_name, quote_id, quote_number, customer_name, cc, send_sms, sms_phones, sms_phone, sms_link } = await req.json();
 

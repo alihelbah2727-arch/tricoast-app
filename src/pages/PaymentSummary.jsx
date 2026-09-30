@@ -158,29 +158,25 @@ export default function PaymentSummary() {
   }, [reports]);
 
   const handleToggleVerified = async (reportId, field, currentValue, quoteId) => {
+    if (!reportId) return;
     const newValue = !currentValue;
-    try {
-      await base44.functions.invoke('updateFinancialFields', {
-        quote_id: quoteId,
-        report_id: reportId || undefined,
-        report_fields: { [field]: newValue },
-        caller_email: user?.email, caller_role: user?.role,
-      });
-      queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
-      // P1's payment email and rough-materials generation are handled by the
-      // entity-trigger workflows ("Send Payment Verification Email" and
-      // "Generate Rough Materials on P1 Verified"), so we don't invoke them
-      // here — doing so would duplicate the email + agent run.
-      toast.success(!currentValue ? 'Payment verified' : 'Verification removed');
-    } catch (err) {
-      toast.error('Could not update verification: ' + (err?.message || 'Unknown error'));
-    }
+    await base44.functions.invoke('updateFinancialFields', {
+      quote_id: quoteId,
+      report_id: reportId,
+      report_fields: { [field]: newValue },
+    });
+    queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
+    // P1's payment email and rough-materials generation are handled by the
+    // entity-trigger workflows ("Send Payment Verification Email" and
+    // "Generate Rough Materials on P1 Verified"), so we don't invoke them
+    // here — doing so would duplicate the email + agent run.
+    toast.success(!currentValue ? 'Payment verified' : 'Verification removed');
   };
 
   const handleMarkPaidInFull = async (row, e) => {
     e.stopPropagation();
     setMarkingPaidId(row.id);
-    await base44.functions.invoke('updateFinancialFields', { quote_id: row.id, quote_fields: { status: 'Sold Paid in Full' }, caller_email: user?.email });
+    await base44.functions.invoke('updateFinancialFields', { quote_id: row.id, quote_fields: { status: 'Sold Paid in Full' } });
     queryClient.invalidateQueries({ queryKey: ['payment-summary-quotes'] });
     toast.success('Marked as Paid in Full');
     setMarkingPaidId(null);
@@ -211,7 +207,6 @@ export default function PaymentSummary() {
       quote_id: row.id,
       report_id: row.reportId || undefined,
       report_fields: { [statusField]: value },
-      caller_email: user?.email, caller_role: user?.role,
     });
     queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
     toast.success(value ? `Marked as ${value}` : 'Status cleared');
@@ -225,7 +220,6 @@ export default function PaymentSummary() {
       quote_id: row.id,
       report_id: row.reportId || undefined,
       report_fields: updates,
-      caller_email: user?.email, caller_role: user?.role,
     });
     queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
     toast.success('Decline notes saved');
@@ -265,18 +259,13 @@ export default function PaymentSummary() {
   };
 
   const handleUpdateDate = async (row, field, value) => {
-    try {
-      await base44.functions.invoke('updateFinancialFields', {
-        quote_id: row.id,
-        report_id: row.reportId || undefined,
-        report_fields: { [field]: value || null },
-        caller_email: user?.email, caller_role: user?.role,
-      });
-      queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
-      toast.success(value ? 'Payment date saved' : 'Payment date cleared');
-    } catch (err) {
-      toast.error('Could not save date: ' + (err?.message || 'Unknown error'));
-    }
+    await base44.functions.invoke('updateFinancialFields', {
+      quote_id: row.id,
+      report_id: row.reportId || undefined,
+      report_fields: { [field]: value || null },
+    });
+    queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
+    toast.success(value ? 'Payment date saved' : 'Payment date cleared');
   };
 
   const rows = useMemo(() => {

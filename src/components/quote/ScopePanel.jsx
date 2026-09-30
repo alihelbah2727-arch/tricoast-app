@@ -711,7 +711,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
           <span className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             Scope items failed to load (rate limit or network error). The list below may appear empty as a result.
-            {servicesLoadError?.message ? <span className="font-mono text-[11px] text-amber-900">— {servicesLoadError.message}</span> : null}
           </span>
           <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => {
             refetchScopeLineItems();

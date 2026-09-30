@@ -75,23 +75,9 @@ export default function InlineRoughMaterialGenerator({ quote, onGenerated }) {
       });
       convRef.current = conv;
       setConvId(conv.id);
-      // Fire the kickoff message WITHOUT awaiting its completion. The advisor
-      // runs end-to-end server-side (reads scope, interprets photos, looks up
-      // live Home Depot prices, validates, saves) which routinely takes 1-3
-      // minutes — longer than the platform's 120s proxy read timeout. If we
-      // awaited addMessage, the HTTP response would time out and surface a
-      // "Proxy Read Timeout" error to the user even though the agent is still
-      // working. Firing it detached lets the live subscription + polling below
-      // track progress and detect the saved list when it appears.
-      base44.agents.addMessage(conv, {
+      await base44.agents.addMessage(conv, {
         role: 'user',
         content: `Generate rough materials for quote ${quote.quote_number}, renovation type: ${quote.renovation_type || 'N/A'}`,
-      }).catch((e) => {
-        // A proxy timeout on the kickoff call does NOT mean the agent failed —
-        // the conversation was created and the message queued, so the advisor
-        // keeps running. Keep polling; only a conversation-creation failure
-        // (caught below) should abort.
-        console.warn('Rough materials kickoff call returned (agent may still run):', e?.message);
       });
 
       // Poll for the newly-saved list. The advisor runs end-to-end and calls

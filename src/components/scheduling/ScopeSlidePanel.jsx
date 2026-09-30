@@ -179,10 +179,6 @@ function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, auto
   const attachments = panelData?.attachments || [];
   const scopeReviews = panelData?.scopeReviews || [];
   const quoteReports = panelData?.quoteReports || [];
-  // Per-read diagnostics from the backend (count + error per entity). Shown
-  // inline when the trade cards are empty so a 0-items panel on the published
-  // side is diagnosable (which read failed and why) instead of silent.
-  const diagnostics = panelData?._diagnostics;
   // EmailLogs come from the same batched service-role call so the Scheduling
   // role's Communications thread doesn't vanish after a page refresh.
   const emailLogs = panelData?.emailLogs;
@@ -211,22 +207,6 @@ function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, auto
   return (
     <>
       <CostBreakdown quote={quote} services={services} scopeLineItems={scopeLineItems} quoteReports={quoteReports} onAfterDisposalSave={refetchPanelData} />
-      {/* Diagnostics: when the trade cards are empty, show which sub-reads
-          returned 0 and any errors, so a 0-items panel on the published side
-          is diagnosable instead of silent. Remove once the root cause is fixed. */}
-      {services.length === 0 && diagnostics && (
-        <div className="mb-4 border border-red-200 bg-red-50 rounded-xl p-3 text-xs text-red-800">
-          <div className="font-bold mb-1">Scope data diagnostics (debug)</div>
-          <div className="font-mono text-[11px] space-y-0.5">
-            {Object.entries(diagnostics).map(([k, v]) => (
-              <div key={k}>
-                {k}: {v.count} item(s){v.error ? ` — ⚠ ${v.error}` : ''}
-              </div>
-            ))}
-          </div>
-          <div className="mt-1 text-red-600">If ServiceLineItem shows 0 with a 403/429 error, the read is being denied or rate-limited for your role on the published side.</div>
-        </div>
-      )}
       <ScopePanel
         quote={quote}
         services={services}
