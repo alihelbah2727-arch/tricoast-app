@@ -18,8 +18,6 @@ export default async function(req: Request): Promise<Response> {
   let quoteId = '';
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
-    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await req.json().catch(() => ({}));
     quoteId = (body && (body.quoteId || body.quote_id)) || '';
@@ -27,13 +25,20 @@ export default async function(req: Request): Promise<Response> {
       return Response.json({ error: 'quoteId is required' }, { status: 400 });
     }
 
-    // Guard: caller must already have read access to the parent quote before
-    // the panel data is released. This keeps per-record visibility identical
-    // to the previous user-scoped behavior.
+    // Access guard: the caller must already have read access to the parent
+    // quote. We enforce this with a user-scoped Quote.get (RLS applies), so a
+    // separate auth.me() check is redundant. Calling auth.me() here previously
+    // threw a 403 in the published app — surfacing as a 500 "Retry" banner on
+    // the Scope panel — while the builder preview (admin context) worked.
+    // Dropping it lets Quote.get be the single source of truth for access.
     let quote;
     try {
       quote = await base44.entities.Quote.get(quoteId);
-    } catch {
+    } catch (e) {
+      const status = e?.statusCode || e?.status;
+      if (status === 403 || status === 401) {
+        return Response.json({ error: 'Access denied' }, { status: 403 });
+      }
       return Response.json({ error: 'Quote not found' }, { status: 404 });
     }
     if (!quote) {
