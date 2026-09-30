@@ -40,6 +40,10 @@ export default async function (req) {
     const isFinance = FINANCE_ROLES.has(role);
     const canPaidInFull = PAID_IN_FULL_ROLES.has(role);
     const canComplete = COMPLETE_ROLES.has(role);
+    // Diagnostic: record the caller's role + the resulting permission flags so a
+    // stale deployment (or a role that unexpectedly resolves to a non-finance
+    // value) is visible in the function logs instead of failing silently.
+    console.log('[updateFinancialFields] role=', role, 'isFinance=', isFinance, 'canComplete=', canComplete, 'report_fields=', Object.keys(report_fields || {}));
 
     // Build a role-gated, field-whitelisted patch for the Quote.
     const cleanQuote = {};
@@ -66,6 +70,7 @@ export default async function (req) {
     }
 
     if (Object.keys(cleanQuote).length === 0 && Object.keys(cleanReport).length === 0) {
+      console.warn('[updateFinancialFields] 403 — no permitted fields for role', role, 'requested=', { quote_fields: Object.keys(quote_fields || {}), report_fields: Object.keys(report_fields || {}) });
       return Response.json({ error: 'No permitted fields for your role' }, { status: 403 });
     }
 
