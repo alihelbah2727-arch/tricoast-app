@@ -184,6 +184,9 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
       };
       base44.entities.Installer.update(inst.id, entityUpdate).then(() => {
         queryClient.invalidateQueries({ queryKey: ['installers', subcontractor.id] });
+        queryClient.invalidateQueries({ queryKey: ['all-installers-compliance'] });
+        queryClient.invalidateQueries({ queryKey: ['installers'] });
+        queryClient.invalidateQueries({ queryKey: ['subcontractors'] });
         resetForm();
       });
     } else {
@@ -201,6 +204,9 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
       try {
         await base44.entities.Installer.delete(inst.id);
         queryClient.invalidateQueries({ queryKey: ['installers', subcontractor.id] });
+        queryClient.invalidateQueries({ queryKey: ['all-installers-compliance'] });
+        queryClient.invalidateQueries({ queryKey: ['installers'] });
+        queryClient.invalidateQueries({ queryKey: ['subcontractors'] });
         toast.success('Installer removed');
       } catch {
         toast.error('Failed to remove installer');
@@ -229,6 +235,9 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
         await new Promise((res, rej) => updateMutation.mutate({ installers: embeddedUpdated }, { onSuccess: res, onError: rej }));
       }
       queryClient.invalidateQueries({ queryKey: ['installers', subcontractor.id] });
+      queryClient.invalidateQueries({ queryKey: ['all-installers-compliance'] });
+      queryClient.invalidateQueries({ queryKey: ['installers'] });
+      queryClient.invalidateQueries({ queryKey: ['subcontractors'] });
       toast.success(`${toDelete.length} installer(s) deleted`);
       setSelectedIds(new Set());
     } catch {
@@ -639,7 +648,12 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
         subcontractor={subcontractor}
         installers={installers}
         updateMutation={updateMutation}
-        onSaved={() => queryClient.invalidateQueries({ queryKey: ['installers', subcontractor.id] })}
+        onSaved={() => {
+          queryClient.invalidateQueries({ queryKey: ['installers', subcontractor.id] });
+          queryClient.invalidateQueries({ queryKey: ['all-installers-compliance'] });
+          queryClient.invalidateQueries({ queryKey: ['installers'] });
+          queryClient.invalidateQueries({ queryKey: ['subcontractors'] });
+        }}
       />
     </div>
   );
@@ -815,19 +829,26 @@ function ComplianceSection({ subcontractor, credentials = [] }) {
   const [credDialog, setCredDialog] = useState(null);
   const [sendingRenewal, setSendingRenewal] = useState(null);
 
+  const invalidateCredentialCaches = () => {
+    queryClient.invalidateQueries({ queryKey: ['credentials', subcontractor.id] });
+    queryClient.invalidateQueries({ queryKey: ['all-vendor-credentials'] });
+    queryClient.invalidateQueries({ queryKey: ['subcontractor-credentials'] });
+    queryClient.invalidateQueries({ queryKey: ['vendorCredentials'] });
+  };
+
   const createCred = useMutation({
     mutationFn: (data) => base44.entities.VendorCredential.create({ ...data, owner_id: subcontractor.id, owner_type: 'subcontractor', owner_name: subcontractor.name }),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['credentials', subcontractor.id] }); toast.success('Credential added'); setCredDialog(null); },
+    onSuccess: () => { invalidateCredentialCaches(); toast.success('Credential added'); setCredDialog(null); },
   });
 
   const updateCred = useMutation({
     mutationFn: ({ id, data }) => base44.entities.VendorCredential.update(id, data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['credentials', subcontractor.id] }); toast.success('Credential updated'); setCredDialog(null); },
+    onSuccess: () => { invalidateCredentialCaches(); toast.success('Credential updated'); setCredDialog(null); },
   });
 
   const deleteCred = useMutation({
     mutationFn: (id) => base44.entities.VendorCredential.delete(id),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['credentials', subcontractor.id] }); toast.success('Credential removed'); },
+    onSuccess: () => { invalidateCredentialCaches(); toast.success('Credential removed'); },
   });
 
   const handleSave = (form) => {
@@ -1032,6 +1053,8 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['subcontractors'] });
       await queryClient.invalidateQueries({ queryKey: ['installers', subcontractor.id] });
+      await queryClient.invalidateQueries({ queryKey: ['all-installers-compliance'] });
+      await queryClient.invalidateQueries({ queryKey: ['installers'] });
     },
     onError: (err) => {
       toast.error('Failed to save installers: ' + (err?.message || 'Unknown error'));
