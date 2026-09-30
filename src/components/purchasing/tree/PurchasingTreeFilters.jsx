@@ -115,9 +115,12 @@ export default function PurchasingTreeFilters({
           <input type="checkbox" checked={filters.p1Verified} onChange={e => set('p1Verified', e.target.checked)} className="accent-primary" />
           P1 Verified only
         </label>
-        {(Object.values(filters).some(Boolean) || search) && (
-          <button onClick={() => { setFilters({}); setSearch(''); }} className="text-xs text-muted-foreground hover:text-foreground underline px-2">
-            Clear all
+        {(Object.values(filters).some(Boolean) || search || activeQuickView) && (
+          <button
+            onClick={() => { setFilters({}); setSearch(''); setActiveQuickView(null); }}
+            className="inline-flex items-center gap-1 text-xs text-primary hover:text-primary/80 font-medium px-2 py-1 rounded-md hover:bg-primary/5 border border-primary/20"
+          >
+            <X className="w-3 h-3" /> Clear all filters
           </button>
         )}
       </div>
