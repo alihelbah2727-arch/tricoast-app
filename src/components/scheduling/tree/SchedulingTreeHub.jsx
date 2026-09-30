@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useCommentSidebar } from '@/lib/CommentSidebarContext';
-import { Loader2, ChevronsDownUp, ChevronsUpDown, X, CalendarClock } from 'lucide-react';
+import { Loader2, ChevronsDownUp, ChevronsUpDown, X, CalendarClock, BookOpen } from 'lucide-react';
 import { getAddOnType } from '@/lib/quoteUtils';
 import { quotesByIdMap, buildChildQuotesByParent } from '@/lib/purchasingAddOnLink';
 import { computeP1VerifiedMap } from '@/lib/p1Verified';
@@ -28,6 +28,7 @@ import JobDetailDrawer from '@/components/scheduling/JobDetailDrawer';
 import SendScopeDialog from '@/components/quote/SendScopeDialog';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import BulkActionBar from './BulkActionBar';
+import SchedulingHubManual from './SchedulingHubManual';
 import { weekBucketToMonday } from './schedulingTree';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
@@ -190,6 +191,7 @@ export default function SchedulingTreeHub() {
   const [detailQuote, setDetailQuote] = useState(null);
   const [detailAutoSchedule, setDetailAutoSchedule] = useState(false);
   const [generalLabourSendQuote, setGeneralLabourSendQuote] = useState(null);
+  const [manualOpen, setManualOpen] = useState(false);
 
   const labourContractors = useMemo(() =>
     subcontractors.filter(s => s.is_active !== false).map(s => ({
@@ -505,6 +507,13 @@ export default function SchedulingTreeHub() {
             <h1 className="text-2xl font-bold">Operations Hub</h1>
             <p className="text-sm text-muted-foreground">Scheduling · Materials · Tree</p>
           </div>
+          <button
+            onClick={() => setManualOpen(true)}
+            className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border border-border bg-card text-muted-foreground hover:border-teal-400 hover:text-foreground transition-colors"
+            title="What does everything on this hub mean?"
+          >
+            <BookOpen className="w-4 h-4" /> Hub Manual
+          </button>
         </div>
       </div>
 
@@ -733,6 +742,7 @@ export default function SchedulingTreeHub() {
           getScopeHtml={() => buildGeneralLabourScopeHtml(generalLabourSendQuote, servicesByQuote[generalLabourSendQuote.id] || [], [])}
         />
       )}
+      <SchedulingHubManual open={manualOpen} onOpenChange={setManualOpen} />
     </div>
   );
 }
