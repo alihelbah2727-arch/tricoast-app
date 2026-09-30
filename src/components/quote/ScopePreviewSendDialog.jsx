@@ -40,6 +40,7 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
   const [previewing, setPreviewing] = useState(false);
   const [sending, setSending] = useState(false);
   const [selectedAttachmentIds, setSelectedAttachmentIds] = useState(new Set());
+  const [selectedContactEmails, setSelectedContactEmails] = useState([]);
 
   const photoAttachments = attachments;
 
@@ -66,6 +67,7 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
       setPreviewHtml('');
       setPreviewing(false);
       setSelectedAttachmentIds(new Set());
+      setSelectedContactEmails([]);
     }
   }, [open, defaultContractorName]);
 
@@ -87,8 +89,25 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
     c.is_active !== false && !c.parent_subcontractor_id
   );
   const contractorObj = contractors.find(c => c.name === contractorName);
+  // All email addresses on file for the selected subcontractor — pulled from the
+  // Contacts section of the Subcontractor edit page (plus the legacy email field),
+  // so the sender can route the scope to any of them.
+  const contactEmails = contractorObj
+    ? Array.from(new Set([
+        ...(contractorObj.contacts || []).map(c => c?.email).filter(Boolean),
+        ...(contractorObj.email ? [contractorObj.email] : [])
+      ]))
+    : [];
+
+  // When the subcontractor selection changes, auto-populate all of its contact
+  // emails as selected (the sender can deselect any they don't want).
+  useEffect(() => {
+    setSelectedContactEmails(contactEmails);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contractorName]);
+
   const toEmail = recipientType === 'contractor'
-    ? (contractorObj?.email || contractorObj?.contacts?.[0]?.email || '')
+    ? selectedContactEmails.join(', ')
     : manualEmail.trim();
 
   const buildHtml = () => {
@@ -255,8 +274,31 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
                 className="h-9 text-sm"
               />
             )}
-            {contractorObj?.email && recipientType === 'contractor' && (
-              <p className="text-[10px] text-muted-foreground/70 mt-1">→ {contractorObj.email}</p>
+            {recipientType === 'contractor' && contactEmails.length > 0 && (
+              <div className="flex flex-wrap gap-1 mt-1.5">
+                {contactEmails.map(email => {
+                  const on = selectedContactEmails.includes(email);
+                  return (
+                    <button
+                      key={email}
+                      type="button"
+                      onClick={() => setSelectedContactEmails(prev =>
+                        on ? prev.filter(e => e !== email) : [...prev, email]
+                      )}
+                      className={`text-[10px] px-2 py-0.5 rounded-full border transition-colors ${
+                        on
+                          ? 'bg-teal-50 text-teal-700 border-teal-300'
+                          : 'bg-muted/30 text-muted-foreground border-border'
+                      }`}
+                    >
+                      {email}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {recipientType === 'contractor' && contactEmails.length === 0 && (
+              <p className="text-[10px] text-amber-600 mt-1">No contact emails on file — use Manual Email.</p>
             )}
           </div>
 
