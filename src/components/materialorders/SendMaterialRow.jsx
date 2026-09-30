@@ -87,6 +87,7 @@ export default function SendMaterialRow({
                   <SelectItem value="Each">Each</SelectItem>
                   <SelectItem value="FT">FT</SelectItem>
                   <SelectItem value="SQFT">SQFT</SelectItem>
+                  <SelectItem value="CZ">CZ</SelectItem>
                 </SelectContent>
               </Select>
             </div>
