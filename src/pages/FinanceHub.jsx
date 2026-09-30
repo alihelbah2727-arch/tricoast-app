@@ -280,7 +280,7 @@ function RecentActivity() {
                 <cfg.i className={`w-3.5 h-3.5 ${cfg.c}`} />
               </div>
               <p className="text-xs font-medium flex-1 truncate">{a.desc}</p>
-              <span className="text-[11px] text-muted-foreground shrink-0">{moment(a.ts).fromNow()}</span>
+              <span className="text-[11px] text-muted-foreground shrink-0">{moment(a.ts).format('MMM D')}</span>
             </button>
           );
         })}
