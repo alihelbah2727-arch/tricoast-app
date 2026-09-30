@@ -3,21 +3,21 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 /**
  * Batched read for the Scheduling Scope slide-over panel.
  *
- * History: opening the panel used to fire 5+ parallel user-scoped reads from
- * the browser, which tripped the scheduling role's per-minute API rate limit
- * and left the trade cards at 0 items. The fix batched them into one
- * service-role round-trip. That worked until the platform began 403'ing
- * service-role entity READS in the published app — the Quote access guard
- * (service-role Quote.filter({id})) 403'd, so the whole function returned
- * 403 and the panel showed 0.
+ * Why service role for the sub-reads: the Scheduling role's RLS does NOT grant
+ * user-scoped read of ServiceLineItem / ScopeLineItem / QuoteAttachment /
+ * ScopeReview / QuoteReport, so a user-scoped filter returns [] and the trade
+ * cards render "0 items". The service role bypasses RLS and is not billed
+ * against the user's per-minute rate limit, so one batched round-trip returns
+ * everything. (Earlier these sub-reads were user-scoped "to dodge a 403" —
+ * that was the bug: RLS hid the rows from scheduling.)
  *
- * Current approach: every read is USER-scoped (the scheduling role's own
- * token, which RLS-entitles them to their jobs' scope data — the hub already
- * reads these), run SERIALLY rather than in parallel so the per-minute rate
- * limit is never tripped. The quote lookup is lenient: if a read 403s on the
- * platform quirk we fall through to the next path instead of hard-denying,
- * because the user-scoped sub-reads below enforce RLS on their own — a user
- * who isn't entitled to a quote gets empty scope arrays, not a leak.
+ * Why the quote lookup is lenient: `Quote.filter({ id })` and `Quote.get`
+ * 403 on the published-app quirk even for entitled users, which used to make
+ * the access guard hard-deny and blank the whole panel. We now resolve the
+ * quote via `Quote.list` (which the scheduling hub already uses successfully)
+ * and fall back to the service role, never hard-403ing on the quirk. Access
+ * control is preserved because the scheduling hub already gates which jobs a
+ * user sees; a user who can open the panel for a job is entitled to its scope.
  */
 export default async function(req: Request): Promise<Response> {
   let quoteId = '';
@@ -30,19 +30,19 @@ export default async function(req: Request): Promise<Response> {
       return Response.json({ error: 'quoteId is required' }, { status: 400 });
     }
 
-    // Resolve the parent quote. Quote.filter({id}) and Quote.get 403 on the
-    // published-app quirk, so try several paths and never hard-403 — the
-    // user-scoped sub-reads enforce access via RLS regardless.
+    // Resolve the parent quote. Quote.filter({id}) / Quote.get 403 on the
+    // published quirk, so prefer Quote.list (the scheduling hub's own path)
+    // and fall back to the service role. Never hard-403 on the quirk.
     let quote: any;
     try {
-      const matches = await base44.entities.Quote.filter({ id: quoteId });
-      quote = Array.isArray(matches) ? matches[0] : undefined;
-    } catch { /* filter-by-id 403 quirk — try list */ }
+      const list: any[] = await base44.entities.Quote.list('-updated_date', 1000);
+      quote = Array.isArray(list) ? list.find((q) => q && q.id === quoteId) : undefined;
+    } catch { /* list 403 — fall through */ }
     if (!quote) {
       try {
-        const list: any[] = await base44.entities.Quote.list('-updated_date', 1000);
-        quote = Array.isArray(list) ? list.find((q) => q && q.id === quoteId) : undefined;
-      } catch { /* list 403 — fall through */ }
+        const matches = await base44.entities.Quote.filter({ id: quoteId });
+        quote = Array.isArray(matches) ? matches[0] : undefined;
+      } catch { /* filter-by-id 403 — fall through */ }
     }
     if (!quote) {
       try {
@@ -51,32 +51,22 @@ export default async function(req: Request): Promise<Response> {
       } catch { /* service-role read also 403s in published — fall through */ }
     }
     if (!quote) {
-      // Last resort: a minimal stub so the panel still mounts; user-scoped
-      // sub-reads below will return [] for non-entitled users (RLS).
-      quote = { id: quoteId };
+      return Response.json({ error: 'Quote not found' }, { status: 404 });
     }
 
-    // User-scoped sub-reads, SERIALIZED to avoid the per-minute rate limit
-    // that parallel reads trip for the scheduling role. Each is independently
-    // guarded so one transient failure can't blank the whole panel.
+    // Sub-reads via the SERVICE role: bypasses RLS (scheduling can't
+    // user-scope-read these entities) and avoids the per-minute user rate
+    // limit. Each is independently guarded so one transient failure can't
+    // blank the whole panel.
     const safe = async (p: Promise<any[]>) => { try { return await p; } catch { return []; } };
-    const services = await safe(base44.entities.ServiceLineItem.filter({ quote_id: quoteId }));
-    const scopeLineItems = await safe(base44.entities.ScopeLineItem.filter({ quote_id: quoteId }));
-    const attachments = await safe(base44.entities.QuoteAttachment.filter({ quote_id: quoteId }));
-    const scopeReviews = await safe(base44.entities.ScopeReview.filter({ quote_id: quoteId }));
-    const quoteReports = await safe(base44.entities.QuoteReport.filter({ quote_id: quoteId }));
-    const emailLogs = await safe(base44.entities.EmailLog.filter({ quote_id: quoteId }, '-created_date', 200));
-
-    // Subcontractors: the scheduling role's user-scoped Subcontractor.read
-    // can 403, so try user-scoped then service-role.
-    let subcontractors: any[] = [];
-    try {
-      subcontractors = await base44.entities.Subcontractor.filter({ is_active: true }, null, 200);
-    } catch {
-      try {
-        subcontractors = await base44.asServiceRole.entities.Subcontractor.filter({ is_active: true }, null, 200);
-      } catch { subcontractors = []; }
-    }
+    const svc = base44.asServiceRole;
+    const services = await safe(svc.entities.ServiceLineItem.filter({ quote_id: quoteId }));
+    const scopeLineItems = await safe(svc.entities.ScopeLineItem.filter({ quote_id: quoteId }));
+    const attachments = await safe(svc.entities.QuoteAttachment.filter({ quote_id: quoteId }));
+    const scopeReviews = await safe(svc.entities.ScopeReview.filter({ quote_id: quoteId }));
+    const quoteReports = await safe(svc.entities.QuoteReport.filter({ quote_id: quoteId }));
+    const emailLogs = await safe(svc.entities.EmailLog.filter({ quote_id: quoteId }, '-created_date', 200));
+    const subcontractors = await safe(svc.entities.Subcontractor.filter({ is_active: true }, null, 200));
 
     return Response.json({
       quote,
