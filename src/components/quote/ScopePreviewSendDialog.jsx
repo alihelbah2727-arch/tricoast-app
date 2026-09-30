@@ -81,9 +81,10 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
     ? 'All Options'
     : (selectedVersions.length > 0 ? selectedVersions.join(', ') : 'General Labour Only');
 
+  // Pull every active subcontractor (regardless of trade) so the sender can
+  // route the scope to any subcontractor, not just trade-matching ones.
   const tradeContractors = contractors.filter(c =>
-    c.is_active !== false && !c.parent_subcontractor_id &&
-    (c.trade === trade || c.trade === 'Multiple' || !c.trade)
+    c.is_active !== false && !c.parent_subcontractor_id
   );
   const contractorObj = contractors.find(c => c.name === contractorName);
   const toEmail = recipientType === 'contractor'
@@ -230,15 +231,19 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
             </div>
             {recipientType === 'contractor' ? (
               tradeContractors.length === 0 ? (
-                <p className="text-xs text-muted-foreground p-3 bg-muted/30 rounded-md">No contractors available for {trade}</p>
+                <p className="text-xs text-muted-foreground p-3 bg-muted/30 rounded-md">No subcontractors available</p>
               ) : (
                 <select
                   value={contractorName}
                   onChange={e => setContractorName(e.target.value)}
                   className="h-9 w-full text-sm border border-input rounded-md bg-transparent px-2"
                 >
-                  <option value="">— Select contractor —</option>
-                  {tradeContractors.map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
+                  <option value="">— Select subcontractor —</option>
+                  {tradeContractors.map(c => (
+                    <option key={c.name} value={c.name}>
+                      {c.name}{c.trade ? ` · ${c.trade}` : ''}
+                    </option>
+                  ))}
                 </select>
               )
             ) : (
