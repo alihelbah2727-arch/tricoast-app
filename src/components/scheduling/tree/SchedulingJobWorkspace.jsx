@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { format } from 'date-fns';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -6,15 +6,11 @@ import {
   Send, Wrench, CalendarClock, HardHat, AlertTriangle,
   CheckCircle2, Clock, MapPin, Package, ChevronRight,
 } from 'lucide-react';
-import { useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
-import { base44 } from '@/api/base44Client';
 import StatusPill from '@/components/StatusPill';
 import ProjectTimeline from '@/components/scheduling/ProjectTimeline';
 import GanttChart from '@/components/scheduling/GanttChart';
 import TradeCalendarView from '@/components/scheduling/TradeCalendarView';
 import DailyActivityOverview from '@/components/scheduling/DailyActivityOverview';
-import ActionItemsPanel from '@/components/scheduling/ActionItemsPanel';
 import JobScheduleFields from '@/components/scheduling/tree/JobScheduleFields';
 import { getConflictReasons, getAssignedContractors } from '@/lib/schedulingCascade';
 
@@ -35,27 +31,13 @@ function InfoRow({ label, value }) {
   );
 }
 
-function JobDetail({ job, materialEtaByQuote, paymentUrgency, p1Verified, p2Verified, materialLineItems, onOpenScope, onSendScopes, onSchedule, onOpenFullDrawer }) {
+function JobDetail({ job, materialEtaByQuote, paymentUrgency, p1Verified, p2Verified, onOpenScope, onSendScopes, onSchedule, onOpenFullDrawer }) {
   const q = job.quote;
-  const queryClient = useQueryClient();
-  const [toggling, setToggling] = useState(false);
   const tradeStarts = q.trade_start_dates || {};
   const contractors = getAssignedContractors(q);
   const conflicts = getConflictReasons(q);
   const eta = materialEtaByQuote[q.id] || { total: 0, withEta: 0, delivered: 0 };
   const urgency = paymentUrgency[q.id];
-
-  const handleToggleActioned = async () => {
-    setToggling(true);
-    try {
-      await base44.entities.Quote.update(q.id, { scheduling_notified: !q.scheduling_notified });
-      queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
-      toast.success(q.scheduling_notified ? 'Cleared actioned flag' : 'Marked as actioned');
-    } catch {
-      toast.error('Could not update');
-    }
-    setToggling(false);
-  };
 
   return (
     <div className="space-y-3">
@@ -133,17 +115,6 @@ function JobDetail({ job, materialEtaByQuote, paymentUrgency, p1Verified, p2Veri
         </Card>
       )}
 
-      <ActionItemsPanel
-        quote={q}
-        p1Verified={p1Verified}
-        matEta={eta}
-        materialLineItems={materialLineItems}
-        onToggleActioned={handleToggleActioned}
-        toggling={toggling}
-        onScheduleOpen={onSchedule}
-        onScopeOpen={onOpenScope}
-      />
-
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="outline" onClick={onOpenScope} className="gap-1.5"><Wrench className="w-3.5 h-3.5" /> Scope</Button>
         <Button size="sm" variant="outline" onClick={onSchedule} className="gap-1.5"><CalendarClock className="w-3.5 h-3.5" /> Schedule</Button>
@@ -182,12 +153,11 @@ export default function SchedulingJobWorkspace({
             paymentUrgency={paymentUrgencyByQuote}
             p1Verified={payment1VerifiedByQuote[job.quote.id] === true}
             p2Verified={!!quoteReports.find(r => r.quote_id === job.quote.id)?.payment_2_verified}
-            materialLineItems={materialLineItems}
             onOpenScope={onOpenScope}
             onSendScopes={onSendScopes}
             onSchedule={onSchedule}
             onOpenFullDrawer={onOpenFullDrawer}
-          />
+            />
         ) : (
           <DailyActivityOverview
             quotes={filteredQuotes}
