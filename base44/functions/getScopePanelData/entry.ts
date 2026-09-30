@@ -50,9 +50,14 @@ export default async function(req: Request): Promise<Response> {
     // own browser-side EmailLog.filter trips the Scheduling role's per-minute
     // rate limit on a fresh page load, silently returning [] and making the
     // Communications thread disappear after a refresh.
+    // Every read is individually guarded so a single transient failure (rate
+    // limit / network blip on one collection) can't take down the whole panel —
+    // the caller still gets whatever data came through, and the Retry button
+    // can re-fetch the rest. This is what kept the Scheduling role's trade cards
+    // stuck at "0 items" plus the yellow error banner on the published app.
     const [services, scopeLineItems, attachments, scopeReviews, quoteReports, subcontractors, emailLogs] = await Promise.all([
-      svc.entities.ServiceLineItem.filter({ quote_id: quoteId }),
-      svc.entities.ScopeLineItem.filter({ quote_id: quoteId }),
+      svc.entities.ServiceLineItem.filter({ quote_id: quoteId }).catch(() => []),
+      svc.entities.ScopeLineItem.filter({ quote_id: quoteId }).catch(() => []),
       svc.entities.QuoteAttachment.filter({ quote_id: quoteId }).catch(() => []),
       svc.entities.ScopeReview.filter({ quote_id: quoteId }).catch(() => []),
       svc.entities.QuoteReport.filter({ quote_id: quoteId }).catch(() => []),
@@ -71,6 +76,10 @@ export default async function(req: Request): Promise<Response> {
       emailLogs,
     });
   } catch (error) {
+    // Log the real cause so it shows up in the function's platform logs — the
+    // frontend banner is generic ("rate limit or network error"), so without
+    // this the actual failure reason is invisible.
+    console.error('[getScopePanelData] failed for quote', quoteId, error?.message || error);
     return Response.json({ error: error?.message || String(error) }, { status: 500 });
   }
 }
