@@ -355,49 +355,6 @@ export default function SchedulingTreeHub() {
   }, [visibleJobIds]);
   const selectedJobs = useMemo(() => jobsWithChildren.filter(j => selectedIds.has(j.quote.id)), [jobsWithChildren, selectedIds]);
 
-  // Row-level hover quick actions.
-  const handleQuickSetStartDate = useCallback(async (job, isoDate) => {
-    const qn = job?.quote?.quote_number || job?.quote?.id?.slice?.(-6) || 'Job';
-    try {
-      await base44.entities.Quote.update(job.quote.id, { job_start_date: isoDate });
-      toast.success(isoDate ? `${qn}: start date set` : `${qn}: start date cleared`);
-      queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
-    } catch (e) {
-      toast.error('Could not update start date');
-    }
-  }, [queryClient]);
-
-  const handleQuickSendScopes = useCallback((job) => {
-    setScopePanelAutoSchedule(false);
-    setScopePanelAutoPreviewTrade('Labour');
-    setScopePanelQuote(job.quote);
-  }, []);
-
-  const handleQuickMarkScheduled = useCallback(async (job) => {
-    const qn = job?.quote?.quote_number || 'Job';
-    try {
-      await base44.entities.Quote.update(job.quote.id, { scheduling_ready: true });
-      toast.success(`${qn}: marked ready to schedule`);
-      queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
-    } catch (e) {
-      toast.error('Could not mark scheduled');
-    }
-  }, [queryClient]);
-
-  const handleQuickAssignPM = useCallback(async (job, email) => {
-    const qn = job?.quote?.quote_number || 'Job';
-    const pm = pmOptions.find(o => o.value === email);
-    const patch = { project_manager_email: email || '' };
-    if (pm) patch.project_manager_name = pm.label;
-    try {
-      await base44.entities.Quote.update(job.quote.id, patch);
-      toast.success(`${qn}: PM ${email ? 'assigned' : 'cleared'}`);
-      queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
-    } catch (e) {
-      toast.error('Could not assign PM');
-    }
-  }, [queryClient, pmOptions]);
-
   // Drag a job onto a Start Week node → set its job_start_date to that week's Monday.
   const handleReassignWeek = useCallback(async (jobId, weekValue) => {
     const job = jobsById[jobId];
@@ -707,11 +664,6 @@ export default function SchedulingTreeHub() {
                   selectedIds={selectedIds}
                   onToggleSelect={toggleSelect}
                   onReassignWeek={handleReassignWeek}
-                  pmOptions={pmOptions}
-                  onSetStartDate={handleQuickSetStartDate}
-                  onSendScopes={handleQuickSendScopes}
-                  onMarkScheduled={handleQuickMarkScheduled}
-                  onAssignPM={handleQuickAssignPM}
                 />
                 {scopeSendQueue.length > 0 && (
                   <div className="px-2 py-1 text-[11px] text-primary font-medium border-t bg-primary/5">

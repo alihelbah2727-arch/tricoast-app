@@ -3,7 +3,6 @@ import { ChevronRight, ChevronDown, MapPin, Clock, CalendarDays } from 'lucide-r
 import { JobRow, Badges } from '@/components/purchasing/tree/PurchasingTree';
 import { Checkbox } from '@/components/ui/checkbox';
 import JobTradeInlineSchedule from '@/components/scheduling/tree/JobTradeInlineSchedule';
-import JobQuickActions from '@/components/scheduling/tree/JobQuickActions';
 
 const ACCENT_BORDER = { red: 'border-red-500', amber: 'border-amber-500', emerald: 'border-emerald-500', blue: 'border-blue-500' };
 
@@ -65,7 +64,7 @@ function NodeRow({ depth, icon, label, counts, expanded, onToggle, focused, rowK
   );
 }
 
-function SelectableJobRow({ job, depth, selected, focused, rowKey, checked, onToggleSelect, onSelect, draggable, onDragStart, pmOptions, onSetStartDate, onSendScopes, onMarkScheduled, onAssignPM }) {
+function SelectableJobRow({ job, depth, selected, focused, rowKey, checked, onToggleSelect, onSelect, draggable, onDragStart }) {
   return (
     <div
       className="relative group"
@@ -80,21 +79,11 @@ function SelectableJobRow({ job, depth, selected, focused, rowKey, checked, onTo
       >
         <Checkbox checked={checked} className="h-3.5 w-3.5" />
       </button>
-      <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-        <JobQuickActions
-          job={job}
-          pmOptions={pmOptions}
-          onSetStartDate={onSetStartDate}
-          onSendScopes={onSendScopes}
-          onMarkScheduled={onMarkScheduled}
-          onAssignPM={onAssignPM}
-        />
-      </div>
     </div>
   );
 }
 
-export default function SchedulingTree({ territories, expanded, toggleNode, selectedJobId, onSelectJob, onBadgeDrilldown, drilldownKey, selectedIds, onToggleSelect, onReassignWeek, pmOptions, onSetStartDate, onSendScopes, onMarkScheduled, onAssignPM }) {
+export default function SchedulingTree({ territories, expanded, toggleNode, selectedJobId, onSelectJob, onBadgeDrilldown, drilldownKey, selectedIds, onToggleSelect, onReassignWeek }) {
   const [focusedKey, setFocusedKey] = useState(null);
   const [tradesOpen, setTradesOpen] = useState({});
   const [dragJobId, setDragJobId] = useState(null);
@@ -239,11 +228,6 @@ export default function SchedulingTree({ territories, expanded, toggleNode, sele
                          onToggleSelect={onToggleSelect}
                          draggable={isDraggable}
                          onDragStart={(e) => { setDragJobId(job.quote.id); e.dataTransfer.setData('text/plain', job.quote.id); e.dataTransfer.effectAllowed = 'move'; }}
-                         pmOptions={pmOptions}
-                         onSetStartDate={onSetStartDate}
-                         onSendScopes={onSendScopes}
-                         onMarkScheduled={onMarkScheduled}
-                         onAssignPM={onAssignPM}
                        />
                       <TradesToggle
                         quote={job.quote}
@@ -267,11 +251,6 @@ export default function SchedulingTree({ territories, expanded, toggleNode, sele
                              rowKey={cj.quote.id}
                              checked={selSet.has(cj.quote.id)}
                              onToggleSelect={onToggleSelect}
-                             pmOptions={pmOptions}
-                             onSetStartDate={onSetStartDate}
-                             onSendScopes={onSendScopes}
-                             onMarkScheduled={onMarkScheduled}
-                             onAssignPM={onAssignPM}
                            />
                           <TradesToggle
                             quote={cj.quote}
