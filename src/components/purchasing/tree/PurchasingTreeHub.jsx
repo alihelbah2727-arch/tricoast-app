@@ -19,7 +19,6 @@ import PurchasingJobWorkspace from './PurchasingJobWorkspace';
 import { computeP1VerifiedMap } from '@/lib/p1Verified';
 import { computeArchivedSet } from '@/lib/jobArchived';
 
-const EXP_KEY = 'purchasing-tree-expanded';
 const SEL_KEY = 'purchasing-tree-selected';
 
 function countBadge(jobs) {
@@ -183,11 +182,8 @@ export default function PurchasingTreeHub() {
   const [selectedJobId, setSelectedJobId] = useState(() => sessionStorage.getItem(SEL_KEY) || null);
   const [viewMode, setViewMode] = useState('active'); // 'active' | 'archived'
   const [linkingAddOns, setLinkingAddOns] = useState(false);
-  const [expanded, setExpanded] = useState(() => {
-    try { return new Set(JSON.parse(sessionStorage.getItem(EXP_KEY) || '[]')); } catch { return new Set(); }
-  });
-
-  useEffect(() => { sessionStorage.setItem(EXP_KEY, JSON.stringify([...expanded])); }, [expanded]);
+  // Tree loads collapsed on every page load.
+  const [expanded, setExpanded] = useState(() => new Set());
   useEffect(() => { if (selectedJobId) sessionStorage.setItem(SEL_KEY, selectedJobId); }, [selectedJobId]);
 
   const filteredJobsRef = useRef([]);
@@ -321,14 +317,6 @@ export default function PurchasingTreeHub() {
       return { name: stage, weeks, counts: countBadge(stageJobs) };
     });
   }, [filteredJobs]);
-
-  // On first build, expand the stage nodes so the tree isn't fully collapsed.
-  useEffect(() => {
-    if (expanded.size === 0 && tree.length > 0) {
-      setExpanded(new Set(tree.map(s => `s:${s.name}`)));
-    }
-    // eslint-disable-next-line
-  }, [tree.length]);
 
   const allNodeKeys = useMemo(() => {
     const keys = [];

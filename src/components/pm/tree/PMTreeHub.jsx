@@ -13,7 +13,6 @@ import PMJobWorkspace from './PMJobWorkspace';
 import PurchasingTree from '@/components/purchasing/tree/PurchasingTree';
 import { computeArchivedSet } from '@/lib/jobArchived';
 
-const EXP_KEY = 'pm-tree-expanded';
 const SEL_KEY = 'pm-tree-selected';
 
 export default function PMTreeHub({ quotes, quoteReports, materialLineItems, roughMaterialLists }) {
@@ -98,7 +97,8 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
   }, [soldQuotes, reportMap, itemsByQuote, roughMaterialLists, myJobs, myActiveJobs]);
 
   // Filter state
-  const [filters, setFilters] = useState({ startWeek: 'next_6_weeks' });
+  // Filter loads in a clear-all state (no default start-week restriction).
+  const [filters, setFilters] = useState({ startWeek: '' });
   const [search, setSearch] = useState(() => {
     try { return sessionStorage.getItem('pmSearch') || ''; } catch { return ''; }
   });
@@ -109,11 +109,8 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
   const [activeMetric, setActiveMetric] = useState(null);
   const [drilldown, setDrilldown] = useState(null);
   const [selectedJobId, setSelectedJobId] = useState(() => sessionStorage.getItem(SEL_KEY) || null);
-  const [expanded, setExpanded] = useState(() => {
-    try { return new Set(JSON.parse(sessionStorage.getItem(EXP_KEY) || '[]')); } catch { return new Set(); }
-  });
-
-  useEffect(() => { sessionStorage.setItem(EXP_KEY, JSON.stringify([...expanded])); }, [expanded]);
+  // Tree loads collapsed on every page load.
+  const [expanded, setExpanded] = useState(() => new Set());
   useEffect(() => { if (selectedJobId) sessionStorage.setItem(SEL_KEY, selectedJobId); }, [selectedJobId]);
 
   // "Ongoing Jobs" (my_jobs) restricts to P2-verified jobs, which by definition have
@@ -250,14 +247,6 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
       return { name: stage, weeks, counts: countBadge(stageJobs) };
     });
   }, [filteredJobs]);
-
-  // Expand top-level stage nodes on first build.
-  useEffect(() => {
-    if (expanded.size === 0 && tree.length > 0) {
-      setExpanded(new Set(tree.map(s => `s:${s.name}`)));
-    }
-    // eslint-disable-next-line
-  }, [tree.length]);
 
   const allNodeKeys = useMemo(() => {
     const keys = [];
