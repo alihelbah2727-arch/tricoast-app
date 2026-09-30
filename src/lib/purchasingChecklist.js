@@ -16,7 +16,7 @@ export const PURCHASING_STAGES = [
   'Confirmed',
   'In Progress',
   'Purchasing Complete',
-  'On Hold',
+  'New',
   'Cancelled',
 ];
 
@@ -124,7 +124,7 @@ export function getPurchasingStage(q, purchasingCompleteSet) {
   if (s === 'In Progress') return 'In Progress';
   if (s === 'Scheduled' || s === 'Confirmed') return 'Confirmed';
   if (s === 'Completed') return 'Purchasing Complete';
-  if (s === 'On Hold') return 'On Hold';
+  if (s === 'On Hold') return 'New';
   return 'Tentative';
 }
 
