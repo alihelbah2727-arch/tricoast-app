@@ -4,7 +4,7 @@ import { format } from 'date-fns';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
-  ExternalLink, Wrench, CalendarClock, Send, HardHat, AlertTriangle,
+  ExternalLink, Wrench, CalendarClock, HardHat, AlertTriangle,
   CheckCircle2, Clock, MapPin, Package, ChevronRight,
 } from 'lucide-react';
 import StatusPill from '@/components/StatusPill';
@@ -33,7 +33,7 @@ function InfoRow({ label, value }) {
   );
 }
 
-function JobDetail({ job, materialEtaByQuote, paymentUrgency, p1Verified, p2Verified, onOpenScope, onSchedule, onSendGeneralLabour, onOpenFullDrawer }) {
+function JobDetail({ job, materialEtaByQuote, paymentUrgency, p1Verified, p2Verified, onOpenScope, onSchedule, onOpenFullDrawer }) {
   const q = job.quote;
   const tradeStarts = q.trade_start_dates || {};
   const contractors = getAssignedContractors(q);
@@ -119,7 +119,6 @@ function JobDetail({ job, materialEtaByQuote, paymentUrgency, p1Verified, p2Veri
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="outline" onClick={onOpenScope} className="gap-1.5"><Wrench className="w-3.5 h-3.5" /> Scope</Button>
         <Button size="sm" variant="outline" onClick={onSchedule} className="gap-1.5"><CalendarClock className="w-3.5 h-3.5" /> Schedule</Button>
-        <Button size="sm" variant="outline" onClick={onSendGeneralLabour} className="gap-1.5"><Send className="w-3.5 h-3.5" /> General Labour</Button>
         <Button size="sm" variant="outline" onClick={onOpenFullDrawer} className="gap-1.5"><HardHat className="w-3.5 h-3.5" /> Full Details</Button>
         <Link to={`/quote/${q.id}`}><Button size="sm" variant="ghost" className="gap-1.5"><ExternalLink className="w-3.5 h-3.5" /> Open Quote</Button></Link>
       </div>
@@ -130,7 +129,7 @@ function JobDetail({ job, materialEtaByQuote, paymentUrgency, p1Verified, p2Veri
 export default function SchedulingJobWorkspace({
   job, view, setView, filteredQuotes, payment1ByQuote, payment2ByQuote, poOrderedByQuote, contractSignedByQuote,
   materialEtaByQuote, paymentUrgencyByQuote, payment1VerifiedByQuote, quoteReports, materialLineItems, materialOrders,
-  onOpenScope, onSchedule, onSendGeneralLabour, onOpenFullDrawer,
+  onOpenScope, onSchedule, onOpenFullDrawer,
   onScopeOpenDefault, onScheduleOpenDefault, onFilterNeedsAction,
 }) {
   return (
@@ -157,7 +156,7 @@ export default function SchedulingJobWorkspace({
             p2Verified={!!quoteReports.find(r => r.quote_id === job.quote.id)?.payment_2_verified}
             onOpenScope={onOpenScope}
             onSchedule={onSchedule}
-            onSendGeneralLabour={onSendGeneralLabour}
+
             onOpenFullDrawer={onOpenFullDrawer}
           />
         ) : (
