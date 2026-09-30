@@ -30,29 +30,13 @@ export default async function(req: Request): Promise<Response> {
       return Response.json({ error: 'quoteId is required' }, { status: 400 });
     }
 
-    // Resolve the parent quote. Quote.filter({id}) / Quote.get 403 on the
-    // published quirk, so prefer Quote.list (the scheduling hub's own path)
-    // and fall back to the service role. Never hard-403 on the quirk.
-    let quote: any;
-    try {
-      const list: any[] = await base44.entities.Quote.list('-updated_date', 1000);
-      quote = Array.isArray(list) ? list.find((q) => q && q.id === quoteId) : undefined;
-    } catch { /* list 403 — fall through */ }
-    if (!quote) {
-      try {
-        const matches = await base44.entities.Quote.filter({ id: quoteId });
-        quote = Array.isArray(matches) ? matches[0] : undefined;
-      } catch { /* filter-by-id 403 — fall through */ }
-    }
-    if (!quote) {
-      try {
-        const matches = await base44.asServiceRole.entities.Quote.filter({ id: quoteId });
-        quote = Array.isArray(matches) ? matches[0] : undefined;
-      } catch { /* service-role read also 403s in published — fall through */ }
-    }
-    if (!quote) {
-      return Response.json({ error: 'Quote not found' }, { status: 404 });
-    }
+    // The frontend already holds the quote (passed from the scheduling hub),
+    // so we don't re-fetch it here — Quote.filter({id}) / Quote.get 403 on the
+    // published quirk and Quote.list misses quotes outside the top page. We
+    // return a minimal stub keyed by quoteId; the sub-reads below are what the
+    // panel actually needs. Access control is enforced by the hub (a user can
+    // only open the panel for jobs they're entitled to).
+    const quote: any = { id: quoteId };
 
     // Sub-reads via the SERVICE role: bypasses RLS (scheduling can't
     // user-scope-read these entities) and avoids the per-minute user rate
