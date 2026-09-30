@@ -18,6 +18,7 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 import CredentialFormDialog from '@/components/vendors/CredentialFormDialog';
 import CredentialBadge from '@/components/vendors/CredentialBadge';
+import { effectiveWsib, effectiveLiability } from '@/lib/complianceStatus';
 
 const TRADES = ['Plumbing', 'Electrical', 'HVAC', 'General', 'Tile', 'Carpentry', 'Multiple'];
 
@@ -1148,44 +1149,50 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
           }
           return null;
         })()}
-        {/* Compliance quick-view */}
-        {(subcontractor.liability_insurance_expiry || subcontractor.wsib_expiry || subcontractor.license_number || subcontractor.hst_number) && (
-          <div className="mt-2 pt-2 border-t">
-            <p className="text-xs font-semibold text-muted-foreground mb-1.5 flex items-center gap-1"><ShieldCheck className="w-3 h-3" />Compliance</p>
-            <div className="flex flex-wrap gap-x-4 gap-y-1">
-              {subcontractor.liability_insurance_expiry && (() => {
-                const d = new Date(subcontractor.liability_insurance_expiry);
-                const daysLeft = Math.ceil((d - new Date()) / 86400000);
-                const expired = daysLeft < 0;
-                const soon = daysLeft >= 0 && daysLeft <= 30;
-                return (
-                  <span className={`text-xs flex items-center gap-1 ${expired ? 'text-red-600 font-medium' : soon ? 'text-amber-600 font-medium' : 'text-muted-foreground'}`}>
-                    <CalendarClock className="w-3 h-3" />
-                    Liability Ins: {d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}
-                    {expired && ' (Expired)'}
-                    {soon && ` (${daysLeft}d)`}
-                  </span>
-                );
-              })()}
-              {subcontractor.wsib_expiry && (() => {
-                const d = new Date(subcontractor.wsib_expiry);
-                const daysLeft = Math.ceil((d - new Date()) / 86400000);
-                const expired = daysLeft < 0;
-                const soon = daysLeft >= 0 && daysLeft <= 30;
-                return (
-                  <span className={`text-xs flex items-center gap-1 ${expired ? 'text-red-600 font-medium' : soon ? 'text-amber-600 font-medium' : 'text-muted-foreground'}`}>
-                    <CalendarClock className="w-3 h-3" />
-                    WSIB: {d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}
-                    {expired && ' (Expired)'}
-                    {soon && ` (${daysLeft}d)`}
-                  </span>
-                );
-              })()}
-              {subcontractor.license_number && <span className="text-xs text-muted-foreground">License: {subcontractor.license_number}</span>}
-              {subcontractor.hst_number && <span className="text-xs text-muted-foreground">HST: {subcontractor.hst_number}</span>}
+        {/* Compliance quick-view — merges built-in fields with renewed credentials */}
+        {(() => {
+          const wsib = effectiveWsib(subcontractor, credentials);
+          const liability = effectiveLiability(subcontractor, credentials);
+          const hasAny = liability.expiry || wsib.expiry || subcontractor.license_number || subcontractor.hst_number;
+          if (!hasAny) return null;
+          return (
+            <div className="mt-2 pt-2 border-t">
+              <p className="text-xs font-semibold text-muted-foreground mb-1.5 flex items-center gap-1"><ShieldCheck className="w-3 h-3" />Compliance</p>
+              <div className="flex flex-wrap gap-x-4 gap-y-1">
+                {liability.expiry && (() => {
+                  const d = new Date(liability.expiry);
+                  const daysLeft = Math.ceil((d - new Date()) / 86400000);
+                  const expired = daysLeft < 0;
+                  const soon = daysLeft >= 0 && daysLeft <= 30;
+                  return (
+                    <span className={`text-xs flex items-center gap-1 ${expired ? 'text-red-600 font-medium' : soon ? 'text-amber-600 font-medium' : 'text-muted-foreground'}`}>
+                      <CalendarClock className="w-3 h-3" />
+                      Liability Ins: {d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}
+                      {expired && ' (Expired)'}
+                      {soon && ` (${daysLeft}d)`}
+                    </span>
+                  );
+                })()}
+                {wsib.expiry && (() => {
+                  const d = new Date(wsib.expiry);
+                  const daysLeft = Math.ceil((d - new Date()) / 86400000);
+                  const expired = daysLeft < 0;
+                  const soon = daysLeft >= 0 && daysLeft <= 30;
+                  return (
+                    <span className={`text-xs flex items-center gap-1 ${expired ? 'text-red-600 font-medium' : soon ? 'text-amber-600 font-medium' : 'text-muted-foreground'}`}>
+                      <CalendarClock className="w-3 h-3" />
+                      WSIB: {d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}
+                      {expired && ' (Expired)'}
+                      {soon && ` (${daysLeft}d)`}
+                    </span>
+                  );
+                })()}
+                {subcontractor.license_number && <span className="text-xs text-muted-foreground">License: {subcontractor.license_number}</span>}
+                {subcontractor.hst_number && <span className="text-xs text-muted-foreground">HST: {subcontractor.hst_number}</span>}
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
         {subcontractor.installer_name && (
           <div className="mt-2 pt-2 border-t">
             <p className="text-xs font-semibold text-muted-foreground mb-1 flex items-center gap-1"><UserCircle className="w-3 h-3" />Primary Installer</p>

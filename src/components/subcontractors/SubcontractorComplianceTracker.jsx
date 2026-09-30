@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Input } from '@/components/ui/input';
 import { Search, AlertTriangle, CheckCircle, Clock, ShieldCheck, BadgeCheck, FileText, Users, Building2 } from 'lucide-react';
 import { differenceInDays, format } from 'date-fns';
+import { effectiveWsib, effectiveLiability, isMergedCredentialType } from '@/lib/complianceStatus';
 
 const REGIONS = ['All Regions', 'Ontario', 'British Columbia', 'Calgary', 'Edmonton', 'National'];
 
@@ -72,14 +73,25 @@ export default function SubcontractorComplianceTracker({ subcontractors = [], on
   const rows = useMemo(() => {
     const result = [];
 
-    // 1. Subcontractor built-in fields (WSIB, Liability Insurance)
+    // Index credentials by owner so built-in fields can merge with renewals
+    const credByOwner = {};
+    credentials.forEach((c) => {
+      if (!credByOwner[c.owner_id]) credByOwner[c.owner_id] = [];
+      credByOwner[c.owner_id].push(c);
+    });
+
+    // 1. Subcontractor built-in fields (WSIB, Liability Insurance), merged
+    //    with any renewed VendorCredential of the same type.
     activeSubs.forEach(s => {
       const subRegion = s.region || '';
       if (region !== 'All Regions' && subRegion !== region) return;
 
+      const subCreds = credByOwner[s.id] || [];
+      const wsib = effectiveWsib(s, subCreds);
+      const liability = effectiveLiability(s, subCreds);
       const items = [
-        { docType: 'Liability Insurance', expiry: s.liability_insurance_expiry, docUrl: s.liability_insurance_document_url },
-        { docType: 'WSIB / WCB',          expiry: s.wsib_expiry,                docUrl: s.wsib_document_url },
+        { docType: 'Liability Insurance', expiry: liability.expiry, docUrl: liability.docUrl },
+        { docType: 'WSIB / WCB',          expiry: wsib.expiry,        docUrl: wsib.docUrl },
       ];
       items.forEach(({ docType, expiry, docUrl }) => {
         const daysLeft = getDaysLeft(expiry);
@@ -117,8 +129,9 @@ export default function SubcontractorComplianceTracker({ subcontractors = [], on
       });
     });
 
-    // 2. VendorCredentials
+    // 2. VendorCredentials (skip WSIB/Liability — merged into built-in rows above)
     credentials.forEach(c => {
+      if (isMergedCredentialType(c)) return;
       // Find the owning subcontractor to get region
       const ownerSub = activeSubs.find(s => s.id === c.owner_id);
       if (!ownerSub) return; // skip credentials tied to inactive/archived subs
@@ -213,20 +226,28 @@ export default function SubcontractorComplianceTracker({ subcontractors = [], on
     let complete = 0, expiredInsurance = 0, missingWsib = 0, missingHst = 0, missingLicense = 0;
     const completeNames = new Set(), incompleteNames = new Set(), expiredInsuranceNames = new Set(),
       missingWsibNames = new Set(), missingHstNames = new Set(), missingLicenseNames = new Set();
+    const credByOwnerGap = {};
+    credentials.forEach((c) => {
+      if (!credByOwnerGap[c.owner_id]) credByOwnerGap[c.owner_id] = [];
+      credByOwnerGap[c.owner_id].push(c);
+    });
     scopedSubs.forEach(s => {
-      const liabilityOk = s.liability_insurance_expiry && getDaysLeft(s.liability_insurance_expiry) >= 0;
-      const wsibOk = !!(s.wsib_expiry || s.wsib_document_url);
+      const subCreds = credByOwnerGap[s.id] || [];
+      const wsib = effectiveWsib(s, subCreds);
+      const liability = effectiveLiability(s, subCreds);
+      const liabilityOk = liability.expiry && getDaysLeft(liability.expiry) >= 0;
+      const wsibOk = !!(wsib.expiry || wsib.docUrl);
       const hstOk = !!(s.hst_number);
       const licenseOk = !!(s.license_number || s.license_document_url);
       if (liabilityOk && wsibOk && hstOk && licenseOk) { complete++; completeNames.add(s.name); } else incompleteNames.add(s.name);
-      if (s.liability_insurance_expiry && getDaysLeft(s.liability_insurance_expiry) < 0) { expiredInsurance++; expiredInsuranceNames.add(s.name); }
+      if (liability.expiry && getDaysLeft(liability.expiry) < 0) { expiredInsurance++; expiredInsuranceNames.add(s.name); }
       if (!wsibOk) { missingWsib++; missingWsibNames.add(s.name); }
       if (!hstOk) { missingHst++; missingHstNames.add(s.name); }
       if (!licenseOk) { missingLicense++; missingLicenseNames.add(s.name); }
     });
     return { total, complete, incomplete: total - complete, expiredInsurance, missingWsib, missingHst, missingLicense,
       completeNames, incompleteNames, expiredInsuranceNames, missingWsibNames, missingHstNames, missingLicenseNames };
-  }, [activeSubs, region]);
+  }, [activeSubs, region, credentials]);
 
   const gapNameSet = useMemo(() => {
     if (!gapFilter) return null;
