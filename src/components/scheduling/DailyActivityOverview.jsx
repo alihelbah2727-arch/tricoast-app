@@ -227,7 +227,7 @@ function CallCustomerDialog({ quote, onClose, onConfirm, saving }) {
   );
 }
 
-export default function DailyActivityOverview({ quotes, quoteReports, materialLineItems, leads = [], payment1VerifiedByQuote, materialEtaByQuote, onScopeOpen, onScheduleOpen, onFilterNeedsAction }) {
+export default function DailyActivityOverview({ quotes, quoteReports, materialLineItems, payment1VerifiedByQuote, materialEtaByQuote, onScopeOpen, onScheduleOpen, onFilterNeedsAction }) {
   const [open, setOpen] = useState(true);
   const [tab, setTab] = useState('pending');
   const [markingActioned, setMarkingActioned] = useState(null);
@@ -235,9 +235,12 @@ export default function DailyActivityOverview({ quotes, quoteReports, materialLi
   const [callDialogQuote, setCallDialogQuote] = useState(null);
   const queryClient = useQueryClient();
 
-  // leads now arrive from the batched getSchedulingDashboardData call (passed
-  // as a prop) so this component no longer fires its own Lead.list(500) on
-  // mount, which contributed to the per-minute rate-limit burst.
+  const { data: leads = [] } = useQuery({
+    queryKey: ['leads-for-scheduling-grid'],
+    queryFn: () => base44.entities.Lead.list('-created_date', 500),
+    staleTime: 60000,
+  });
+
   const leadByQuoteId = useMemo(() => {
     const map = {};
     leads.forEach(l => { if (l.id) map[l.id] = l; });

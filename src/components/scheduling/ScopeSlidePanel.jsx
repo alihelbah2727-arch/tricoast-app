@@ -165,29 +165,13 @@ function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, auto
   // per-minute API rate limit on non-admin roles, leaving the trade cards at
   // "0 items" even when data existed. Service-role invocation is also not
   // billed against the user's per-minute rate limit.
-  // The backend getScopePanelData runs as the service role and batches every
-  // read the panel needs into a single round-trip, so this is ONE user-scoped
-  // API call. The Scheduling role can still hit the per-minute rate limit on
-  // a fresh page load (the dashboard's mount burst), which 429s this single
-  // invoke and trips the "Scope items failed to load" banner. The global
-  // query-client deliberately does NOT retry rate-limit errors (to avoid
-  // hammering a burst), but here there is only one call — retrying it after a
-  // short backoff lets the burst clear so the panel mounts normally instead of
-  // scaring the scheduler with an error banner.
-  const { data: panelData, error: servicesError, isFetching: servicesFetching, refetch: refetchPanelData } = useQuery({
+  const { data: panelData, error: servicesError, refetch: refetchPanelData } = useQuery({
     queryKey: ['scope-panel-data', quote.id],
     queryFn: async () => {
       const res = await base44.functions.invoke('getScopePanelData', { quoteId: quote.id });
       return res?.data;
     },
     refetchOnMount: 'always',
-    // The backend function always returns 200 with data, so the only failure
-    // mode is a gate-level 429 when the dashboard's mount burst has exhausted
-    // the caller's per-minute budget. Retry for long enough to outlast that
-    // window so the panel still mounts instead of stranding the scheduler on
-    // a "failed to load" banner.
-    retry: 6,
-    retryDelay: (attempt) => Math.min(2000 * 2 ** attempt, 20000),
   });
 
   const services = panelData?.services || [];
@@ -246,7 +230,7 @@ function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, auto
         suggestedScheduleDate={suggestedScheduleDate}
         autoOpenSchedule={autoOpenSchedule}
         isScheduling={isScheduling}
-        servicesLoadError={servicesError && !servicesFetching ? servicesError : null}
+        servicesLoadError={servicesError}
         contractors={subcontractors}
         emailLogs={emailLogs}
       />

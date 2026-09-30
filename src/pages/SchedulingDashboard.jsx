@@ -414,7 +414,7 @@ export default function SchedulingDashboard() {
   // all territories. Each selected filter narrows the available options for the
   // filters to its right.
   const [cascadeStage, setCascadeStage] = useState('all');
-  const [cascadeStartWeek, setCascadeStartWeek] = useState('all');
+  const [cascadeStartWeek, setCascadeStartWeek] = useState('next_6_weeks');
   const [cascadeTerritory, setCascadeTerritory] = useState('all');
   const [cascadePm, setCascadePm] = useState('all');
   const [cascadeContractor, setCascadeContractor] = useState('all');
@@ -425,7 +425,7 @@ export default function SchedulingDashboard() {
   const [cascadeUnassignedTradesOnly, setCascadeUnassignedTradesOnly] = useState(false);
   const resetCascade = () => {
     setCascadeStage('all');
-    setCascadeStartWeek('all');
+    setCascadeStartWeek('next_6_weeks');
     setCascadeTerritory('all');
     setCascadePm('all');
     setCascadeContractor('all');
@@ -457,35 +457,38 @@ export default function SchedulingDashboard() {
     }
   }, [isScheduling, assignedDistricts, activeDistricts]);
 
-  // One batched service-role call replaces the four heavy user-context reads
-  // the dashboard used to fire on mount (Quote 2000, QuoteReport 3000,
-  // MaterialLineItem 2000, MaterialOrder 500). Even staggered, those four
-  // exhausted the Scheduling role's per-minute API rate limit on the
-  // published app, so the Scope slide-panel's single getScopePanelData invoke
-  // 429'd at the platform gate and showed "Scope items failed to load" with a
-  // Retry that never recovered. Batching here collapses the mount burst to a
-  // single authenticated request, leaving the scheduler with budget to open
-  // the scope panel. Keyed ['scheduling-quotes'] so the ~25 existing
-  // invalidateQueries({ queryKey: ['scheduling-quotes'] }) calls across the
-  // scheduling surface still refresh the whole batch.
-  const { data: dashData, isLoading: loadingQuotes } = useQuery({
+  const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['scheduling-quotes'],
-    queryFn: async () => {
-      const res = await base44.functions.invoke('getSchedulingDashboardData');
-      return res?.data;
-    },
+    queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'] } }, '-updated_date', 2000),
     staleTime: 120000,
     refetchOnWindowFocus: false,
   });
-  const quotes = dashData?.quotes || [];
-  const quoteReports = dashData?.quoteReports || [];
-  const materialLineItems = dashData?.materialLineItems || [];
-  const materialOrders = dashData?.materialOrders || [];
-  const leads = dashData?.leads || [];
-  const pendingScopeReviews = dashData?.pendingScopeReviews || [];
-  const contractors = dashData?.contractors || [];
+
+  // Stagger the dependent reads so they don't all fire in the same tick once
+  // quotes arrive — a burst of 3-4 simultaneous large reads was the main trigger
+  // for "Rate limit exceeded" (429) retries, which add seconds of backoff.
+  const [fetchStage, setFetchStage] = useState(0);
+  useEffect(() => {
+    if (quotes.length > 0 && fetchStage === 0) {
+      setFetchStage(1);
+      const t1 = setTimeout(() => setFetchStage(2), 350);
+      const t2 = setTimeout(() => setFetchStage(3), 700);
+      return () => { clearTimeout(t1); clearTimeout(t2); };
+    }
+  }, [quotes.length, fetchStage]);
 
   const servicesByQuote = {};
+
+  const { data: quoteReports = [] } = useQuery({
+    queryKey: ['scheduling-quote-reports', 'v2-3000'],
+    queryFn: () => base44.entities.QuoteReport.list(null, 3000),
+    // Defer until quotes have loaded so the dashboard's initial mount fires
+    // a single read (quotes) instead of three simultaneous ones, which was
+    // the main trigger for "Rate limit exceeded" on this page.
+    enabled: fetchStage >= 1,
+    staleTime: 120000,
+    refetchOnWindowFocus: false,
+  });
 
   // P1-verified map (with add-on propagation). Computed before statusQuotes so
   // the dashboard only ever surfaces jobs whose Payment 1 has been verified.
@@ -728,9 +731,16 @@ export default function SchedulingDashboard() {
 
   const isLoading = loadingQuotes;
 
-  // Contractors now come from the batched getSchedulingDashboardData call
-  // (service role) so the dashboard mount no longer fires an extra
-  // user-context Contractor.list that contributed to the rate-limit burst.
+  const { data: contractors = [] } = useQuery({
+    queryKey: ['contractors-scheduling'],
+    queryFn: () => base44.entities.Contractor.list(null, 200),
+    // Contractors are only used by the list grid + SendScopeDialog;
+    // defer fetch until that view is active to avoid an extra simultaneous
+    // read on dashboard mount (helps stay under the per-minute read limit).
+    enabled: hubTab === 'scheduling' && viewTab === 'list' && quotes.length > 0,
+    staleTime: 120000,
+    refetchOnWindowFocus: false,
+  });
 
   // Subcontractors for the General Labour scope-of-work send — pulled from the
   // Subcontractors page (Subcontractor entity). Fetched lazily when the labour
@@ -790,6 +800,22 @@ export default function SchedulingDashboard() {
     quotes.forEach(q => { if (q.id && q.customer_signature_date) map[q.id] = q.customer_signature_date; });
     return map;
   }, [quotes]);
+
+  const { data: materialLineItems = [] } = useQuery({
+    queryKey: ['scheduling-material-line-items'],
+    queryFn: () => base44.entities.MaterialLineItem.list(null, 2000),
+    enabled: fetchStage >= 2,
+    staleTime: 120000,
+    refetchOnWindowFocus: false,
+  });
+
+  const { data: materialOrders = [] } = useQuery({
+    queryKey: ['scheduling-material-orders'],
+    queryFn: () => base44.entities.MaterialOrder.list(null, 500),
+    enabled: fetchStage >= 3,
+    staleTime: 120000,
+    refetchOnWindowFocus: false,
+  });
 
   const materialEtaByQuote = useMemo(() => {
     const map = {};
@@ -897,7 +923,6 @@ export default function SchedulingDashboard() {
               quotes={districtScoped}
               quoteReports={quoteReports}
               materialLineItems={materialLineItems}
-              leads={leads}
               payment1VerifiedByQuote={payment1VerifiedByQuote}
               materialEtaByQuote={materialEtaByQuote}
               onScopeOpen={(q) => { setScopePanelAutoSchedule(false); setScopePanelQuote(q); }}
@@ -1021,11 +1046,10 @@ export default function SchedulingDashboard() {
                   onScheduleOpen={(q) => { setScopePanelAutoSchedule(true); setScopePanelQuote(q); }}
                   onSendGeneralLabour={(q) => setGeneralLabourSendQuote(q)}
                   contractors={contractors}
-                  scopeReviews={pendingScopeReviews}
                   quoteReports={quoteReports}
                   materialOrders={materialOrders}
                   sortMode={sortMode}
-                  />
+                />
               )}
             </>
           )}

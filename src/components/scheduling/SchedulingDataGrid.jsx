@@ -58,12 +58,15 @@ export default function SchedulingDataGrid({
   contractors,
   quoteReports = [],
   materialOrders = [],
-  scopeReviews = [],
   sortMode,
-  }) {
-  // Pending scope reviews now arrive from the batched getSchedulingDashboardData
-  // call (passed as the scopeReviews prop) so this grid no longer fires its own
-  // ScopeReview.filter on mount, which contributed to the rate-limit burst.
+}) {
+  // Fetch pending scope reviews
+  const { data: scopeReviews = [] } = useQuery({
+    queryKey: ['scope-reviews-pending'],
+    queryFn: () => base44.entities.ScopeReview.filter({ status: 'Pending' }),
+    staleTime: 60000,
+  });
+
   const pendingReviewsByQuote = React.useMemo(() => {
     const map = {};
     scopeReviews.forEach(r => {
