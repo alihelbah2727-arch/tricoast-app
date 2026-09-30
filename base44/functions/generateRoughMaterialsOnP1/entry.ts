@@ -20,35 +20,44 @@ Deno.serve(async (req) => {
     const base44 = createClientFromRequest(req);
     const body = await req.json();
 
-    // Support both direct invocation { quote_id } and entity automation payload { event, data, old_data }
+    // Support both direct invocation { quote_id } and entity automation payload
+    // { event, data, old_data } fired by the "Generate Rough Materials on
+    // Documentation Complete" workflow on a Quote update.
     let quoteId: string | null = body?.quote_id || null;
+    let isAutomation = false;
 
     if (!quoteId) {
-      // Entity automation mode — only trigger when payment_1_verified changes to true
-      const { event, data, old_data } = body;
-      if (event?.type !== 'update' || event?.entity_name !== 'QuoteReport') {
-        return Response.json({ skipped: 'Not a QuoteReport update' });
+      // Entity automation mode — Quote update where documentation_status became complete
+      const { event, data } = body;
+      if (event?.type !== 'update' || event?.entity_name !== 'Quote') {
+        return Response.json({ skipped: 'Not a Quote update' });
       }
-      const p1JustVerified = data?.payment_1_verified === true && old_data?.payment_1_verified !== true;
-      if (!p1JustVerified) {
-        return Response.json({ skipped: 'P1 not newly verified' });
+      quoteId = data?.id || event?.entity_id;
+      if (!quoteId) {
+        return Response.json({ error: 'Missing quote id' }, { status: 400 });
       }
-      const quoteReportId = data?.id || event?.entity_id;
-      if (!quoteReportId) {
-        return Response.json({ error: 'Missing quoteReportId' }, { status: 400 });
-      }
-      const reports = await base44.asServiceRole.entities.QuoteReport.filter({ id: quoteReportId });
-      const report = reports[0];
-      if (!report?.quote_id) {
-        return Response.json({ error: 'QuoteReport not found or missing quote_id' }, { status: 404 });
-      }
-      quoteId = report.quote_id;
+      isAutomation = true;
     }
 
     // Fetch the associated quote
     const quote = await base44.asServiceRole.entities.Quote.get(quoteId);
     if (!quote) {
       return Response.json({ error: `Quote not found for id: ${quoteId}` }, { status: 404 });
+    }
+
+    // Automation guard: only on the first documentation-complete transition
+    if (isAutomation) {
+      // Add-on/child quotes are exempt from the documentation check entirely
+      if (quote.parent_quote_id) {
+        return Response.json({ skipped: 'Add-on/child quote — documentation check exempt' });
+      }
+      if (quote.documentation_status !== 'complete') {
+        return Response.json({ skipped: 'Documentation not complete' });
+      }
+      // First-time only: skip if rough materials were already generated for this quote
+      if (quote.rough_materials_generated_at) {
+        return Response.json({ skipped: 'Rough materials already generated for this quote' });
+      }
     }
 
     const quoteNumber = quote.quote_number || '';
@@ -65,7 +74,7 @@ Deno.serve(async (req) => {
     const conversationName = `${customerName} Rough Materials List`;
     const conversation = await base44.asServiceRole.agents.createConversation({
       agent_name: 'rough_materials_advisor',
-      metadata: { name: conversationName, description: `Auto-generated for quote ${quoteNumber} on P1 verification` }
+      metadata: { name: conversationName, description: `Auto-generated for quote ${quoteNumber} on documentation complete` }
     });
 
     // Send the quote number as the first message to kick off the autonomous workflow
@@ -75,6 +84,17 @@ Deno.serve(async (req) => {
     });
 
     console.log(`Started rough materials advisor conversation ${conversation.id} for quote ${quoteNumber}`);
+
+    // Mark this quote as having had rough materials generated so later
+    // documentation_status transitions (e.g. complete → flagged → complete
+    // again) do not re-trigger a duplicate advisor conversation. Manual
+    // re-generation from the Rough Materials tab still works because the
+    // direct { quote_id } path bypasses the marker check above.
+    if (!quote.rough_materials_generated_at) {
+      await base44.asServiceRole.entities.Quote.update(quoteId, {
+        rough_materials_generated_at: new Date().toISOString(),
+      });
+    }
 
     // Send email to PM if assigned
     if (pmEmail) {
@@ -87,12 +107,12 @@ Deno.serve(async (req) => {
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
             <div style="background: #1B2A4A; padding: 20px; border-radius: 8px 8px 0 0;">
               <h1 style="color: white; margin: 0; font-size: 20px;">Rough Materials List — Action Required</h1>
-              <p style="color: #93c5fd; margin: 5px 0 0 0; font-size: 14px;">Payment 1 Verified · ${quoteNumber}</p>
+              <p style="color: #93c5fd; margin: 5px 0 0 0; font-size: 14px;">Documentation Complete · ${quoteNumber}</p>
             </div>
             <div style="background: #f8fafc; padding: 24px; border: 1px solid #e2e8f0; border-top: none; border-radius: 0 0 8px 8px;">
               <p style="color: #374151; font-size: 15px;">Hi ${pmName},</p>
               <p style="color: #374151; font-size: 15px;">
-                Payment 1 has been verified for <strong>${customerName}</strong> (${quoteNumber} — ${renovationType}).
+                Documentation is now complete for <strong>${customerName}</strong> (${quoteNumber} — ${renovationType}).
                 The Rough Materials Advisor has automatically generated a rough materials list for this job and it is ready for your review.
               </p>
               <div style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin: 20px 0;">
@@ -109,7 +129,7 @@ Deno.serve(async (req) => {
                 </a>
               </div>
               <p style="color: #6b7280; font-size: 13px; margin-top: 20px;">
-                This was automatically triggered when Payment 1 was verified in the Tri Coast OS.
+                This was automatically triggered when documentation was marked complete in the Tri Coast OS.
               </p>
             </div>
           </div>
@@ -146,7 +166,7 @@ Deno.serve(async (req) => {
             subject: `Action Required: Rough Materials Ready for Review — ${quoteNumber} (${customerName})`,
             sent_by_email: 'system',
             status: 'success',
-            details: 'Rough materials list auto-generated on P1 verification and sent to PM for review',
+            details: 'Rough materials list auto-generated on documentation complete and sent to PM for review',
           });
         }
       } else {
@@ -172,10 +192,10 @@ Deno.serve(async (req) => {
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
               <div style="background: #dc2626; padding: 20px; border-radius: 8px 8px 0 0;">
                 <h1 style="color: white; margin: 0; font-size: 20px;">⚠️ Action Required: Assign Project Manager</h1>
-                <p style="color: #fca5a5; margin: 5px 0 0 0; font-size: 14px;">Payment 1 Verified · ${quoteNumber}</p>
+                <p style="color: #fca5a5; margin: 5px 0 0 0; font-size: 14px;">Documentation Complete · ${quoteNumber}</p>
               </div>
               <div style="background: #f8fafc; padding: 24px; border: 1px solid #e2e8f0; border-top: none; border-radius: 0 0 8px 8px;">
-                <p style="color: #374151; font-size: 15px;">Payment 1 has been verified for <strong>${customerName}</strong> (${quoteNumber} — ${renovationType}), but <strong>no Project Manager has been assigned</strong> to this quote.</p>
+                <p style="color: #374151; font-size: 15px;">Documentation is now complete for <strong>${customerName}</strong> (${quoteNumber} — ${renovationType}), but <strong>no Project Manager has been assigned</strong> to this quote.</p>
                 <p style="color: #374151; font-size: 15px;">The Rough Materials Advisor has generated the materials list, but the PM notification could not be sent. Please assign a Project Manager so they can be alerted.</p>
                 <div style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin: 20px 0;">
                   <table style="width: 100%; border-collapse: collapse;">
@@ -220,7 +240,7 @@ Deno.serve(async (req) => {
               subject: `⚠️ Action Required: Assign PM for ${quoteNumber} — Rough Materials Ready`,
               sent_by_email: 'system',
               status: 'success',
-              details: 'P1 verified but no PM assigned — admins alerted to assign one',
+              details: 'Documentation complete but no PM assigned — admins alerted to assign one',
             });
           } else {
             const errText = await resendRes.text();

@@ -714,6 +714,11 @@
     "voc_customer_email_sent_at": {
       "type": "string",
       "format": "date-time"
+    },
+    "rough_materials_generated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when rough materials were first generated for this quote. Idempotency marker \u2014 the automation trigger skips quotes that already have this set, so rough materials generate only the first time documentation becomes complete (and manual re-generation from the Rough Materials tab still works)."
     }
   },
   "required": [
