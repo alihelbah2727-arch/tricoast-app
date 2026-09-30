@@ -414,7 +414,7 @@ export default function SchedulingDashboard() {
   // all territories. Each selected filter narrows the available options for the
   // filters to its right.
   const [cascadeStage, setCascadeStage] = useState('all');
-  const [cascadeStartWeek, setCascadeStartWeek] = useState('next_6_weeks');
+  const [cascadeStartWeek, setCascadeStartWeek] = useState('all');
   const [cascadeTerritory, setCascadeTerritory] = useState('all');
   const [cascadePm, setCascadePm] = useState('all');
   const [cascadeContractor, setCascadeContractor] = useState('all');
@@ -425,7 +425,7 @@ export default function SchedulingDashboard() {
   const [cascadeUnassignedTradesOnly, setCascadeUnassignedTradesOnly] = useState(false);
   const resetCascade = () => {
     setCascadeStage('all');
-    setCascadeStartWeek('next_6_weeks');
+    setCascadeStartWeek('all');
     setCascadeTerritory('all');
     setCascadePm('all');
     setCascadeContractor('all');
