@@ -5,12 +5,13 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Send, Headphones, Loader2, AlertCircle, CheckCircle2, MessageSquare, Bug, FileText, Calendar, DollarSign, HelpCircle, Paperclip, X } from 'lucide-react';
+import { Send, Headphones, Loader2, AlertCircle, CheckCircle2, MessageSquare, Bug, FileText, Calendar, DollarSign, HelpCircle, Paperclip, X, RotateCcw } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import MessageBubble from '@/components/agent/MessageBubble';
 import TicketList from '@/components/support/TicketList';
+import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
 
 const BUG_KEYWORDS = ['bug', 'broken', 'error', 'crash', 'not working', 'issue', 'problem', 'glitch', 'fails', 'failed', 'fix'];
 
@@ -45,6 +46,8 @@ export default function SupportChat() {
   const [uploading, setUploading] = useState(false);
   const [directFile, setDirectFile] = useState(null);
   const [directUploading, setDirectUploading] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [clearing, setClearing] = useState(false);
   const bottomRef = useRef(null);
   const fileInputRef = useRef(null);
   const directFileInputRef = useRef(null);
@@ -210,6 +213,26 @@ export default function SupportChat() {
     }
   };
 
+  const handleClearChat = async () => {
+    if (!conversation || clearing) return;
+    setClearing(true);
+    try {
+      const fresh = await base44.agents.createConversation({
+        agent_name: 'support_agent',
+        metadata: { name: 'Support Chat' },
+      });
+      setConversation(fresh);
+      setMessages(fresh.messages || []);
+      toast({ title: 'Chat cleared', description: 'Started a fresh support conversation.' });
+    } catch (error) {
+      console.error('Clear chat error:', error);
+      toast({ title: 'Could not clear chat', description: 'Please try again.', variant: 'destructive' });
+    } finally {
+      setClearing(false);
+      setConfirmClear(false);
+    }
+  };
+
   return (
     <div className="max-w-3xl mx-auto space-y-4">
       <div className="flex items-center justify-between">
@@ -249,7 +272,19 @@ export default function SupportChat() {
           <Card className="flex flex-col h-[70vh]">
             {/* Context-Aware Suggestions */}
             <div className="border-b p-4 bg-muted/30">
-              <p className="text-xs font-medium text-muted-foreground mb-2">Quick suggestions:</p>
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-xs font-medium text-muted-foreground">Quick suggestions:</p>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 gap-1.5 text-xs text-muted-foreground hover:text-destructive"
+                  disabled={clearing || messages.length === 0 || sending || uploading}
+                  onClick={() => setConfirmClear(true)}
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Clear Chat
+                </Button>
+              </div>
               <div className="flex flex-wrap gap-2">
                 {SUGGESTIONS.map((suggestion) => {
                   const Icon = suggestion.icon;
@@ -455,6 +490,14 @@ export default function SupportChat() {
           )}
         </DialogContent>
       </Dialog>
+
+      <ConfirmDeleteDialog
+        open={confirmClear}
+        title="Clear this chat?"
+        description="This starts a fresh support conversation. Your previous messages here will no longer be shown. This action cannot be undone."
+        onConfirm={handleClearChat}
+        onCancel={() => setConfirmClear(false)}
+      />
     </div>
   );
 }
