@@ -149,6 +149,13 @@ export default function PurchasingTreeHub() {
     });
   }, [quotes, reports, materialOrders, lineItems, roughLists, returns, reportMap, ordersByQuote, itemsByQuote, roughByQuote, childQuotesByParent, quotesById]);
 
+  // Folded-in (default): add-on / AFS quotes nest under their parent job and are
+  // removed from the top-level tree. Toggling re-surfaces them as standalone rows.
+  const [showSeparateAddOns, setShowSeparateAddOns] = useState(() => {
+    try { return sessionStorage.getItem('purchasing-tree-separate-addons') === '1'; } catch { return false; }
+  });
+  useEffect(() => { try { sessionStorage.setItem('purchasing-tree-separate-addons', showSeparateAddOns ? '1' : '0'); } catch {} }, [showSeparateAddOns]);
+
   // purchasingComplete set must be computed from the built checklists (readyForStart).
   const completeSet = useMemo(() => new Set(jobs.filter(j => j.readyForStart).map(j => j.quote.id)), [jobs]);
   // Active jobs only — archived (P3-verified / Sold Paid in Full) jobs are
@@ -175,10 +182,6 @@ export default function PurchasingTreeHub() {
   const [drilldown, setDrilldown] = useState(null);
   const [selectedJobId, setSelectedJobId] = useState(() => sessionStorage.getItem(SEL_KEY) || null);
   const [viewMode, setViewMode] = useState('active'); // 'active' | 'archived'
-  const [showSeparateAddOns, setShowSeparateAddOns] = useState(() => {
-    try { return sessionStorage.getItem('purchasing-tree-separate-addons') === '1'; } catch { return false; }
-  });
-  useEffect(() => { try { sessionStorage.setItem('purchasing-tree-separate-addons', showSeparateAddOns ? '1' : '0'); } catch {} }, [showSeparateAddOns]);
   const [linkingAddOns, setLinkingAddOns] = useState(false);
   const [expanded, setExpanded] = useState(() => {
     try { return new Set(JSON.parse(sessionStorage.getItem(EXP_KEY) || '[]')); } catch { return new Set(); }
