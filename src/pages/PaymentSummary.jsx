@@ -164,7 +164,7 @@ export default function PaymentSummary() {
         quote_id: quoteId,
         report_id: reportId || undefined,
         report_fields: { [field]: newValue },
-        caller_email: user?.email,
+        caller_email: user?.email, caller_role: user?.role,
       });
       queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
       // P1's payment email and rough-materials generation are handled by the
@@ -211,7 +211,7 @@ export default function PaymentSummary() {
       quote_id: row.id,
       report_id: row.reportId || undefined,
       report_fields: { [statusField]: value },
-      caller_email: user?.email,
+      caller_email: user?.email, caller_role: user?.role,
     });
     queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
     toast.success(value ? `Marked as ${value}` : 'Status cleared');
@@ -225,7 +225,7 @@ export default function PaymentSummary() {
       quote_id: row.id,
       report_id: row.reportId || undefined,
       report_fields: updates,
-      caller_email: user?.email,
+      caller_email: user?.email, caller_role: user?.role,
     });
     queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
     toast.success('Decline notes saved');
@@ -270,7 +270,7 @@ export default function PaymentSummary() {
         quote_id: row.id,
         report_id: row.reportId || undefined,
         report_fields: { [field]: value || null },
-        caller_email: user?.email,
+        caller_email: user?.email, caller_role: user?.role,
       });
       queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
       toast.success(value ? 'Payment date saved' : 'Payment date cleared');

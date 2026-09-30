@@ -37,10 +37,10 @@ export default async function (req) {
       return Response.json({ error: 'Auth client init failed' }, { status: 500 });
     }
     const body = await req.json().catch(() => ({}));
-    const { quote_id, quote_fields, report_id, report_fields, caller_email } = body;
+    const { quote_id, quote_fields, report_id, report_fields, caller_email, caller_role } = body;
     if (!quote_id) return Response.json({ error: 'quote_id required' }, { status: 400 });
 
-    const user = await getCurrentUser(base44, req, caller_email);
+    const user = await getCurrentUser(base44, req, caller_email, caller_role);
     const role = user?.role || null;
     const resolvedEmail = user?.email || caller_email || null;
     if (!role) return Response.json({ error: `Unauthorized — could not resolve role (email=${resolvedEmail || 'none'})` }, { status: 401 });
