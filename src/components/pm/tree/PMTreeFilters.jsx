@@ -66,7 +66,6 @@ export default function PMTreeFilters({
         <select className={selectCls} value={filters.startWeek || ''} onChange={e => set('startWeek', e.target.value)}>
           <option value="">All Start Weeks</option>
           <option value="next_6_weeks">Within Next 6 Weeks</option>
-          <option value="overdue">Overdue</option>
           <option value="this_week">This Week</option>
           {['week_1', 'week_2', 'week_3', 'week_4', 'week_5', 'week_6'].map(w => <option key={w} value={w}>In {w.split('_')[1]} Week(s)</option>)}
           <option value="more_6">More Than 6 Weeks</option>
