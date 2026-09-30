@@ -3,6 +3,7 @@ import { ChevronRight, ChevronDown, MapPin, Clock, CalendarDays } from 'lucide-r
 import { JobRow, Badges } from '@/components/purchasing/tree/PurchasingTree';
 import { Checkbox } from '@/components/ui/checkbox';
 import JobTradeInlineSchedule from '@/components/scheduling/tree/JobTradeInlineSchedule';
+import JobQuickActions from '@/components/scheduling/tree/JobQuickActions';
 
 const ACCENT_BORDER = { red: 'border-red-500', amber: 'border-amber-500', emerald: 'border-emerald-500', blue: 'border-blue-500' };
 
@@ -64,10 +65,10 @@ function NodeRow({ depth, icon, label, counts, expanded, onToggle, focused, rowK
   );
 }
 
-function SelectableJobRow({ job, depth, selected, focused, rowKey, checked, onToggleSelect, onSelect, draggable, onDragStart }) {
+function SelectableJobRow({ job, depth, selected, focused, rowKey, checked, onToggleSelect, onSelect, draggable, onDragStart, pmOptions, onSetStartDate, onSendScopes, onMarkScheduled, onAssignPM }) {
   return (
     <div
-      className="relative"
+      className="relative group"
       draggable={draggable}
       onDragStart={draggable ? onDragStart : undefined}
     >
@@ -79,11 +80,21 @@ function SelectableJobRow({ job, depth, selected, focused, rowKey, checked, onTo
       >
         <Checkbox checked={checked} className="h-3.5 w-3.5" />
       </button>
+      <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+        <JobQuickActions
+          job={job}
+          pmOptions={pmOptions}
+          onSetStartDate={onSetStartDate}
+          onSendScopes={onSendScopes}
+          onMarkScheduled={onMarkScheduled}
+          onAssignPM={onAssignPM}
+        />
+      </div>
     </div>
   );
 }
 
-export default function SchedulingTree({ territories, expanded, toggleNode, selectedJobId, onSelectJob, onBadgeDrilldown, drilldownKey, selectedIds, onToggleSelect, onReassignWeek }) {
+export default function SchedulingTree({ territories, expanded, toggleNode, selectedJobId, onSelectJob, onBadgeDrilldown, drilldownKey, selectedIds, onToggleSelect, onReassignWeek, pmOptions, onSetStartDate, onSendScopes, onMarkScheduled, onAssignPM }) {
   const [focusedKey, setFocusedKey] = useState(null);
   const [tradesOpen, setTradesOpen] = useState({});
   const [dragJobId, setDragJobId] = useState(null);
@@ -217,18 +228,23 @@ export default function SchedulingTree({ territories, expanded, toggleNode, sele
                     const isDraggable = !!onReassignWeek && !job.addOnType;
                     return (
                     <div key={job.quote.id}>
-                      <SelectableJobRow
-                        job={job}
-                        depth={2}
-                        selected={selectedJobId === job.quote.id}
-                        onSelect={onSelectJob}
-                        focused={focusedKey === job.quote.id}
-                        rowKey={job.quote.id}
-                        checked={selSet.has(job.quote.id)}
-                        onToggleSelect={onToggleSelect}
-                        draggable={isDraggable}
-                        onDragStart={(e) => { setDragJobId(job.quote.id); e.dataTransfer.setData('text/plain', job.quote.id); e.dataTransfer.effectAllowed = 'move'; }}
-                      />
+                       <SelectableJobRow
+                         job={job}
+                         depth={2}
+                         selected={selectedJobId === job.quote.id}
+                         onSelect={onSelectJob}
+                         focused={focusedKey === job.quote.id}
+                         rowKey={job.quote.id}
+                         checked={selSet.has(job.quote.id)}
+                         onToggleSelect={onToggleSelect}
+                         draggable={isDraggable}
+                         onDragStart={(e) => { setDragJobId(job.quote.id); e.dataTransfer.setData('text/plain', job.quote.id); e.dataTransfer.effectAllowed = 'move'; }}
+                         pmOptions={pmOptions}
+                         onSetStartDate={onSetStartDate}
+                         onSendScopes={onSendScopes}
+                         onMarkScheduled={onMarkScheduled}
+                         onAssignPM={onAssignPM}
+                       />
                       <TradesToggle
                         quote={job.quote}
                         depth={2}
@@ -243,15 +259,20 @@ export default function SchedulingTree({ territories, expanded, toggleNode, sele
                       {(job.childJobs || []).map(cj => (
                         <div key={cj.quote.id}>
                           <SelectableJobRow
-                            job={cj}
-                            depth={3}
-                            selected={selectedJobId === cj.quote.id}
-                            onSelect={onSelectJob}
-                            focused={focusedKey === cj.quote.id}
-                            rowKey={cj.quote.id}
-                            checked={selSet.has(cj.quote.id)}
-                            onToggleSelect={onToggleSelect}
-                          />
+                             job={cj}
+                             depth={3}
+                             selected={selectedJobId === cj.quote.id}
+                             onSelect={onSelectJob}
+                             focused={focusedKey === cj.quote.id}
+                             rowKey={cj.quote.id}
+                             checked={selSet.has(cj.quote.id)}
+                             onToggleSelect={onToggleSelect}
+                             pmOptions={pmOptions}
+                             onSetStartDate={onSetStartDate}
+                             onSendScopes={onSendScopes}
+                             onMarkScheduled={onMarkScheduled}
+                             onAssignPM={onAssignPM}
+                           />
                           <TradesToggle
                             quote={cj.quote}
                             depth={3}
