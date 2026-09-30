@@ -207,6 +207,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                     <SelectItem value="Each">Each</SelectItem>
                     <SelectItem value="SQFT">SQFT</SelectItem>
                     <SelectItem value="FT">FT</SelectItem>
+                    <SelectItem value="CZ">CZ</SelectItem>
                   </SelectContent>
                 </Select>
                 {!hidePrices && <Input className="h-7 text-xs text-right px-2" inputMode="decimal" value={item.material_allowance} onChange={e => updateRow(idx, 'material_allowance', e.target.value)} onBlur={e => updateRow(idx, 'material_allowance', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly || isSold} />}
