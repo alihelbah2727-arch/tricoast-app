@@ -164,6 +164,7 @@ export default function PaymentSummary() {
         quote_id: quoteId,
         report_id: reportId || undefined,
         report_fields: { [field]: newValue },
+        caller_email: user?.email,
       });
       queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
       // P1's payment email and rough-materials generation are handled by the
@@ -179,7 +180,7 @@ export default function PaymentSummary() {
   const handleMarkPaidInFull = async (row, e) => {
     e.stopPropagation();
     setMarkingPaidId(row.id);
-    await base44.functions.invoke('updateFinancialFields', { quote_id: row.id, quote_fields: { status: 'Sold Paid in Full' } });
+    await base44.functions.invoke('updateFinancialFields', { quote_id: row.id, quote_fields: { status: 'Sold Paid in Full' }, caller_email: user?.email });
     queryClient.invalidateQueries({ queryKey: ['payment-summary-quotes'] });
     toast.success('Marked as Paid in Full');
     setMarkingPaidId(null);
@@ -210,6 +211,7 @@ export default function PaymentSummary() {
       quote_id: row.id,
       report_id: row.reportId || undefined,
       report_fields: { [statusField]: value },
+      caller_email: user?.email,
     });
     queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
     toast.success(value ? `Marked as ${value}` : 'Status cleared');
@@ -223,6 +225,7 @@ export default function PaymentSummary() {
       quote_id: row.id,
       report_id: row.reportId || undefined,
       report_fields: updates,
+      caller_email: user?.email,
     });
     queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
     toast.success('Decline notes saved');
@@ -267,6 +270,7 @@ export default function PaymentSummary() {
         quote_id: row.id,
         report_id: row.reportId || undefined,
         report_fields: { [field]: value || null },
+        caller_email: user?.email,
       });
       queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
       toast.success(value ? 'Payment date saved' : 'Payment date cleared');

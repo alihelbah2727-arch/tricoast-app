@@ -35,7 +35,7 @@ export function decodeJwtPayload(token: string): any | null {
   }
 }
 
-export async function getCurrentUser(base44: any, req: Request): Promise<any | null> {
+export async function getCurrentUser(base44: any, req: Request, fallbackEmail?: string): Promise<any | null> {
   // 1. auth.me() — works in builder/test.
   try {
     const u = await base44.auth.me();
@@ -90,7 +90,21 @@ export async function getCurrentUser(base44: any, req: Request): Promise<any | n
     }
   }
 
-  // 3. User-scoped list — non-admin gets only their own record (built-in RLS).
+  // 3. Fallback email supplied by the caller (the frontend's useAuth user,
+  //    which resolves reliably in the published app where auth.me() does not).
+  //    Look up the authoritative role via the service role — this is the path
+  //    that unblocks published-app finance/verify flows when the JWT payload
+  //    carries no email/sub claim we can decode.
+  if (fallbackEmail) {
+    try {
+      const users: any[] = await base44.asServiceRole.entities.User.filter({ email: fallbackEmail });
+      if (users && users[0]) return users[0];
+    } catch (e) {
+      console.error('[getCurrentUser] fallback-email User.filter failed:', e?.message || String(e));
+    }
+  }
+
+  // 4. User-scoped list — non-admin gets only their own record (built-in RLS).
   try {
     const me: any[] = await base44.entities.User.list();
     if (Array.isArray(me) && me.length === 1) return me[0];
