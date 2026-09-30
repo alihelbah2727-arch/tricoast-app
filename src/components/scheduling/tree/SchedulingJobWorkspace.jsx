@@ -11,6 +11,7 @@ import ProjectTimeline from '@/components/scheduling/ProjectTimeline';
 import GanttChart from '@/components/scheduling/GanttChart';
 import TradeCalendarView from '@/components/scheduling/TradeCalendarView';
 import DailyActivityOverview from '@/components/scheduling/DailyActivityOverview';
+import JobScheduleFields from '@/components/scheduling/tree/JobScheduleFields';
 import { getConflictReasons, getAssignedContractors } from '@/lib/schedulingCascade';
 
 const VIEWS = [
@@ -62,7 +63,6 @@ function JobDetail({ job, materialEtaByQuote, paymentUrgency, p1Verified, p2Veri
           <div>
             <InfoRow label="Territory" value={q.region || 'Unassigned'} />
             <InfoRow label="Project Manager" value={q.project_manager_name || '—'} />
-            <InfoRow label="Job Start Date" value={q.job_start_date ? format(new Date(q.job_start_date + 'T12:00:00'), 'MMM d, yyyy') : '—'} />
             <InfoRow label="P1 Verified" value={p1Verified ? 'Yes' : 'No'} />
             <InfoRow label="P2 Verified" value={p2Verified ? 'Yes' : 'No'} />
           </div>
@@ -87,6 +87,8 @@ function JobDetail({ job, materialEtaByQuote, paymentUrgency, p1Verified, p2Veri
               : <div className="flex flex-wrap gap-1">{contractors.map(c => <span key={c} className="text-xs px-1.5 py-0.5 rounded bg-muted">{c}</span>)}</div>}
           </div>
         </div>
+
+        <JobScheduleFields quote={q} p1Verified={p1Verified} />
       </Card>
 
       <div className="grid sm:grid-cols-3 gap-3">
