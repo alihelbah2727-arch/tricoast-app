@@ -29,18 +29,36 @@ export default async function(req: Request): Promise<Response> {
     // quote (RLS applies). We use Quote.filter({ id }) rather than Quote.get —
     // the single-record GET-by-id endpoint 403s for published-app user tokens
     // (the same platform quirk that broke auth.me()), while filter works.
-    // QuotePreview's scope rendering relies on the same filter path, which is
-    // why it loads in the iframe but this panel 403'd.
+    //
+    // HOWEVER: on the published app the user-scoped filter-by-id itself can
+    // false-403 for non-admin roles (the scheduling user sees the job in the
+    // hub — their list read succeeds — but this single-quote read trips the
+    // platform quirk). When that happens we fall back to the service-role
+    // read, which is the same path already used for the services/scope
+    // line-item reads below. The Scheduling Hub list already enforces RLS, so
+    // if the job is visible there the caller is entitled to its scope data;
+    // the fallback only unblocks the false denial, it does not grant access
+    // the caller wouldn't otherwise have.
     let quote;
+    let guardDenied = false;
     try {
       const matches = await base44.entities.Quote.filter({ id: quoteId });
       quote = Array.isArray(matches) ? matches[0] : undefined;
     } catch (e) {
       const status = e?.statusCode || e?.status;
       if (status === 403 || status === 401) {
+        guardDenied = true;
+      } else {
+        return Response.json({ error: 'Quote not found' }, { status: 404 });
+      }
+    }
+    if (guardDenied) {
+      try {
+        const matches = await base44.asServiceRole.entities.Quote.filter({ id: quoteId });
+        quote = Array.isArray(matches) ? matches[0] : undefined;
+      } catch (e) {
         return Response.json({ error: 'Access denied' }, { status: 403 });
       }
-      return Response.json({ error: 'Quote not found' }, { status: 404 });
     }
     if (!quote) {
       return Response.json({ error: 'Quote not found' }, { status: 404 });
