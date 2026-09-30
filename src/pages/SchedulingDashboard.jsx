@@ -481,6 +481,9 @@ export default function SchedulingDashboard() {
   const quoteReports = dashData?.quoteReports || [];
   const materialLineItems = dashData?.materialLineItems || [];
   const materialOrders = dashData?.materialOrders || [];
+  const leads = dashData?.leads || [];
+  const pendingScopeReviews = dashData?.pendingScopeReviews || [];
+  const contractors = dashData?.contractors || [];
 
   const servicesByQuote = {};
 
@@ -725,16 +728,9 @@ export default function SchedulingDashboard() {
 
   const isLoading = loadingQuotes;
 
-  const { data: contractors = [] } = useQuery({
-    queryKey: ['contractors-scheduling'],
-    queryFn: () => base44.entities.Contractor.list(null, 200),
-    // Contractors are only used by the list grid + SendScopeDialog;
-    // defer fetch until that view is active to avoid an extra simultaneous
-    // read on dashboard mount (helps stay under the per-minute read limit).
-    enabled: hubTab === 'scheduling' && viewTab === 'list' && quotes.length > 0,
-    staleTime: 120000,
-    refetchOnWindowFocus: false,
-  });
+  // Contractors now come from the batched getSchedulingDashboardData call
+  // (service role) so the dashboard mount no longer fires an extra
+  // user-context Contractor.list that contributed to the rate-limit burst.
 
   // Subcontractors for the General Labour scope-of-work send — pulled from the
   // Subcontractors page (Subcontractor entity). Fetched lazily when the labour
@@ -901,6 +897,7 @@ export default function SchedulingDashboard() {
               quotes={districtScoped}
               quoteReports={quoteReports}
               materialLineItems={materialLineItems}
+              leads={leads}
               payment1VerifiedByQuote={payment1VerifiedByQuote}
               materialEtaByQuote={materialEtaByQuote}
               onScopeOpen={(q) => { setScopePanelAutoSchedule(false); setScopePanelQuote(q); }}
@@ -1024,10 +1021,11 @@ export default function SchedulingDashboard() {
                   onScheduleOpen={(q) => { setScopePanelAutoSchedule(true); setScopePanelQuote(q); }}
                   onSendGeneralLabour={(q) => setGeneralLabourSendQuote(q)}
                   contractors={contractors}
+                  scopeReviews={pendingScopeReviews}
                   quoteReports={quoteReports}
                   materialOrders={materialOrders}
                   sortMode={sortMode}
-                />
+                  />
               )}
             </>
           )}

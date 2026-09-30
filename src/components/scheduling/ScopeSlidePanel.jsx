@@ -174,15 +174,20 @@ function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, auto
   // hammering a burst), but here there is only one call — retrying it after a
   // short backoff lets the burst clear so the panel mounts normally instead of
   // scaring the scheduler with an error banner.
-  const { data: panelData, error: servicesError, refetch: refetchPanelData } = useQuery({
+  const { data: panelData, error: servicesError, isFetching: servicesFetching, refetch: refetchPanelData } = useQuery({
     queryKey: ['scope-panel-data', quote.id],
     queryFn: async () => {
       const res = await base44.functions.invoke('getScopePanelData', { quoteId: quote.id });
       return res?.data;
     },
     refetchOnMount: 'always',
-    retry: 3,
-    retryDelay: (attempt) => Math.min(1500 * 2 ** attempt, 8000),
+    // The backend function always returns 200 with data, so the only failure
+    // mode is a gate-level 429 when the dashboard's mount burst has exhausted
+    // the caller's per-minute budget. Retry for long enough to outlast that
+    // window so the panel still mounts instead of stranding the scheduler on
+    // a "failed to load" banner.
+    retry: 6,
+    retryDelay: (attempt) => Math.min(2000 * 2 ** attempt, 20000),
   });
 
   const services = panelData?.services || [];
@@ -241,7 +246,7 @@ function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, auto
         suggestedScheduleDate={suggestedScheduleDate}
         autoOpenSchedule={autoOpenSchedule}
         isScheduling={isScheduling}
-        servicesLoadError={servicesError}
+        servicesLoadError={servicesError && !servicesFetching ? servicesError : null}
         contractors={subcontractors}
         emailLogs={emailLogs}
       />

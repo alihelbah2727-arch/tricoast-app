@@ -39,11 +39,20 @@ export default async function(req: Request): Promise<Response> {
     // limit on one entity doesn't fail the whole batch — the dashboard still
     // mounts with whatever data came through, instead of showing a blank
     // loading state.
-    const [quotes, quoteReports, materialLineItems, materialOrders] = await Promise.all([
+    // leads, pending scope reviews, and contractors are folded in here too —
+    // DailyActivityOverview / SchedulingDataGrid used to fire their own
+    // user-context Lead.list(500), ScopeReview.filter and Contractor.list on
+    // mount, which added to the burst that exhausted the scheduler's
+    // per-minute budget and 429'd the scope-panel invoke. Running them here
+    // (service role) keeps the dashboard mount to a single authenticated call.
+    const [quotes, quoteReports, materialLineItems, materialOrders, leads, pendingScopeReviews, contractors] = await Promise.all([
       svc.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'] } }, '-updated_date', 2000).catch(() => []),
       svc.entities.QuoteReport.list(null, 3000).catch(() => []),
       svc.entities.MaterialLineItem.list(null, 2000).catch(() => []),
       svc.entities.MaterialOrder.list(null, 500).catch(() => []),
+      svc.entities.Lead.list('-created_date', 500).catch(() => []),
+      svc.entities.ScopeReview.filter({ status: 'Pending' }).catch(() => []),
+      svc.entities.Contractor.list(null, 200).catch(() => []),
     ]);
 
     return Response.json({
@@ -51,6 +60,9 @@ export default async function(req: Request): Promise<Response> {
       quoteReports,
       materialLineItems,
       materialOrders,
+      leads,
+      pendingScopeReviews,
+      contractors,
     });
   } catch (error) {
     return Response.json({ error: error?.message || String(error) }, { status: 500 });
