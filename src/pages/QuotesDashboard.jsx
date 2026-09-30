@@ -93,11 +93,6 @@ export default function QuotesDashboard() {
     return map;
   }, [reports]);
 
-  // Archived jobs (P3 verified / Sold Paid in Full; add-ons inherit parent).
-  // Sales reps don't load QuoteReports, so for them only the status-based path
-  // applies — consistent with the rest of the dashboard's role-scoped data.
-  const archivedSet = useMemo(() => computeArchivedSet(quotes, reports), [quotes, reports]);
-
   const { data: quotes = [], isLoading } = useQuery({
     // NOTE: `search` is intentionally NOT in the queryKey — it is applied
     // client-side in the `filtered` memo. Including it here made every
@@ -139,6 +134,11 @@ export default function QuotesDashboard() {
     },
     enabled: !!user,
   });
+
+  // Archived jobs (P3 verified / Sold Paid in Full; add-ons inherit parent).
+  // Sales reps don't load QuoteReports, so for them only the status-based path
+  // applies — consistent with the rest of the dashboard's role-scoped data.
+  const archivedSet = useMemo(() => computeArchivedSet(quotes, reports), [quotes, reports]);
 
   // Lead number map removed — not worth loading 500 leads just for booking IDs in the table.
   // The quote's lead_id is shown as-is when needed.
