@@ -118,15 +118,52 @@ export default function AfsChangesSection({ quoteId, onSendAfsPO }) {
   const rows = [];
   addons.forEach((a) => {
     const { adjustments = [], archives = [] } = detailByAddon[a.id] || {};
+
+    // Match each AFS adjustment to its archived material line. A single quote
+    // can carry several products that share a material name (e.g. different
+    // grab-bar models, each with its own SKU), so we join on NAME + SKU first.
+    // Joining on name alone collapses them into one key and makes distinct
+    // rows render identical Original / New AFS / SKU values — which is what
+    // makes the table look "duplicated".
+    const archiveByNameSku = {};
     const archiveByName = {};
+    const place = (bucket, key, m) => {
+      const prev = bucket[key];
+      // When several archives share a key, prefer one with a positive AFS
+      // sold price (an actual edit) over a zero-price baseline line.
+      if (!prev) { bucket[key] = m; return; }
+      const candHasPrice = Number(m.price_per_unit_sold || 0) > 0;
+      const prevHasPrice = Number(prev.price_per_unit_sold || 0) > 0;
+      if (candHasPrice && !prevHasPrice) bucket[key] = m;
+    };
     archives.forEach((m) => {
-      const key = (m.material || '').trim().toLowerCase();
-      if (key) archiveByName[key] = m;
+      const name = (m.material || '').trim().toLowerCase();
+      if (!name) return;
+      const sku = (m.sku || '').trim().toLowerCase();
+      if (sku) place(archiveByNameSku, `${name}|${sku}`, m);
+      place(archiveByName, name, m);
     });
 
     adjustments.forEach((s) => {
       const { type, material, sku } = parseChange(s);
-      const archive = archiveByName[material.trim().toLowerCase()];
+      const nameKey = material.trim().toLowerCase();
+      const skuKey = (sku || '').trim().toLowerCase();
+      let archive = skuKey ? (archiveByNameSku[`${nameKey}|${skuKey}`] || null) : null;
+      if (!archive) {
+        // Name-only fallback: among same-name archives, pick the one whose AFS
+        // price matches the adjustment's approved unit price, else a positive one.
+        const sameName = archives.filter((m) => (m.material || '').trim().toLowerCase() === nameKey);
+        if (sameName.length === 1) {
+          archive = sameName[0];
+        } else if (sameName.length > 1) {
+          const approved = Number(s.approved_unit_price || 0);
+          archive = sameName.find((m) => approved > 0 && Number(m.price_per_unit_sold || 0) === approved)
+            || sameName.find((m) => Number(m.price_per_unit_sold || 0) > 0)
+            || sameName[0];
+        } else {
+          archive = archiveByName[nameKey] || null;
+        }
+      }
       const original = archive
         ? Number(archive.retail) > 0 ? Number(archive.retail) : Number(archive.total_allowance || 0)
         : (type === 'removed' ? Math.abs(Number(s.total_price || s.unit_price || 0)) : 0);
