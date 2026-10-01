@@ -6,21 +6,30 @@ Deno.serve(async (req) => {
     const base44 = createClientFromRequest(req);
     let { quote_id, quote_number, customer_name, sales_rep_name, sales_rep_email, region } = await req.json();
 
-    // Backfill from the quote record when the caller omitted the display fields
-    // (older workflow versions fired this with empty args, producing blank emails).
-    if (quote_id && (!customer_name || !sales_rep_name || !sales_rep_email || !quote_number)) {
+    // Always hydrate from the quote record so the email is never sent with
+    // "undefined" fields (older workflow versions fired this with empty args;
+    // the Quote itself is the source of truth for display values).
+    if (quote_id) {
       try {
         const q = await base44.asServiceRole.entities.Quote.get(quote_id);
         if (q) {
-          customer_name = customer_name || q.customer_name;
-          sales_rep_name = sales_rep_name || q.sales_rep_name;
-          sales_rep_email = sales_rep_email || q.sales_rep_email;
-          quote_number = quote_number || q.quote_number;
-          region = region || q.region;
+          quote_number = q.quote_number || quote_number;
+          customer_name = q.customer_name || customer_name;
+          sales_rep_name = q.sales_rep_name || sales_rep_name;
+          sales_rep_email = q.sales_rep_email || sales_rep_email;
+          region = q.region || region;
         }
       } catch (e) {
-        console.error('notifyQuoteApprovalRequest: failed to backfill quote fields:', e);
+        console.error('notifyQuoteApprovalRequest: failed to load quote fields:', e);
       }
+    }
+
+    // Refuse to send a notification populated with "undefined" — the subject
+    // and body both interpolate these, so a missing quote/rep would reach the
+    // admin inbox as literal "undefined" text. Surface the problem instead.
+    if (!quote_number || !customer_name) {
+      console.error('notifyQuoteApprovalRequest: missing quote_number/customer_name — aborting send', { quote_id, quote_number, customer_name });
+      return Response.json({ error: 'Missing quote details — no email sent.' }, { status: 400 });
     }
 
     // Get all admins and sales managers
