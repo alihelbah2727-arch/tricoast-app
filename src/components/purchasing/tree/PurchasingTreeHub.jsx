@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, ChevronsDownUp, ChevronsUpDown, X, Link2 } from 'lucide-react';
+import { Loader2, ChevronsDownUp, ChevronsUpDown, X, Link2, BookOpen, Package } from 'lucide-react';
 import { getAddOnType } from '@/lib/quoteUtils';
 import {
   quotesByIdMap, buildChildQuotesByParent, buildChildOrdersByParent,
@@ -16,6 +16,7 @@ import PurchasingSummary from './PurchasingSummary';
 import PurchasingTreeFilters from './PurchasingTreeFilters';
 import PurchasingTree from './PurchasingTree';
 import PurchasingJobWorkspace from './PurchasingJobWorkspace';
+import PurchasingHubManual from './PurchasingHubManual';
 import { computeP1VerifiedMap } from '@/lib/p1Verified';
 import { computeArchivedSet } from '@/lib/jobArchived';
 
@@ -187,6 +188,7 @@ export default function PurchasingTreeHub() {
   const [selectedJobId, setSelectedJobId] = useState(() => sessionStorage.getItem(SEL_KEY) || null);
   const [viewMode, setViewMode] = useState('active'); // 'active' | 'archived'
   const [linkingAddOns, setLinkingAddOns] = useState(false);
+  const [manualOpen, setManualOpen] = useState(false);
   // Tree loads collapsed on every page load.
   const [expanded, setExpanded] = useState(() => new Set());
   useEffect(() => { if (selectedJobId) sessionStorage.setItem(SEL_KEY, selectedJobId); }, [selectedJobId]);
@@ -415,6 +417,20 @@ export default function PurchasingTreeHub() {
 
   return (
     <div className="space-y-3">
+      <div className="flex items-center gap-3">
+        <div className="p-2.5 rounded-xl bg-teal-500/10"><Package className="w-5 h-5 text-teal-600" /></div>
+        <div>
+          <h1 className="text-2xl font-bold">Purchasing Hub</h1>
+          <p className="text-sm text-muted-foreground">Materials · POs · Delivery</p>
+        </div>
+        <button
+          onClick={() => setManualOpen(true)}
+          className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border border-border bg-card text-muted-foreground hover:border-teal-400 hover:text-foreground transition-colors"
+          title="What does everything on this hub mean?"
+        >
+          <BookOpen className="w-4 h-4" /> Hub Manual
+        </button>
+      </div>
       <PurchasingSummary metrics={metrics} onMetric={handleMetric} />
 
       {/* Active / Archived view toggle */}
@@ -550,6 +566,7 @@ export default function PurchasingTreeHub() {
       </div>
       </>
       )}
+      <PurchasingHubManual open={manualOpen} onOpenChange={setManualOpen} />
     </div>
   );
 }
