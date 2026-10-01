@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
-import { Hammer, Loader2, Sparkles } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
+import { Hammer, Loader2, Sparkles, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import MessageBubble from '@/components/agent/MessageBubble';
 
@@ -22,6 +23,8 @@ export default function InlineRoughMaterialGenerator({ quote, onGenerated }) {
   const [error, setError] = useState('');
   const [elapsed, setElapsed] = useState(0);
   const [convId, setConvId] = useState(null);
+  const [input, setInput] = useState('');
+  const [sending, setSending] = useState(false);
   const convRef = useRef(null);
   const genStartRef = useRef(null);
   const pollRef = useRef(null);
@@ -113,6 +116,26 @@ export default function InlineRoughMaterialGenerator({ quote, onGenerated }) {
     }
   };
 
+  const sendMessage = async () => {
+    const msg = input.trim();
+    if (!msg || sending || !convRef.current) return;
+    setSending(true);
+    setInput('');
+    try {
+      await base44.agents.addMessage(convRef.current, { role: 'user', content: msg });
+    } catch (e) {
+      toast.error(e?.message || 'Failed to send message');
+    }
+    setSending(false);
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  };
+
   return (
     <div className="space-y-3">
       <div className="flex flex-col items-center text-center pt-4">
@@ -155,6 +178,22 @@ export default function InlineRoughMaterialGenerator({ quote, onGenerated }) {
         <p className="text-[11px] text-muted-foreground/70 text-center px-6">
           This usually takes 1–3 minutes — the advisor reads the scope, interprets photos/drawings, looks up live Home Depot prices, validates, then saves. You can close this dialog and check back later; the list will appear here when ready.
         </p>
+      )}
+
+      {generating && convId && (
+        <div className="border-t pt-2 flex gap-2 items-end">
+          <Textarea
+            value={input}
+            onChange={e => setInput(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="Type a message to the advisor — e.g. “continue”"
+            className="resize-none text-xs min-h-[38px] max-h-28"
+            rows={1}
+          />
+          <Button onClick={sendMessage} disabled={sending || !input.trim()} size="icon" className="shrink-0 h-9 w-9">
+            {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+          </Button>
+        </div>
       )}
     </div>
   );
