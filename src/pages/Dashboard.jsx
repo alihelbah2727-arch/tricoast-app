@@ -752,7 +752,6 @@ export default function Dashboard() {
           quoteReports={quoteReports}
           materialOrders={materialOrders}
           recentSold={recentSold}
-          filteredSold={filteredSold}
         />
       )}
 
