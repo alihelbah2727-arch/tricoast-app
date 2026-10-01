@@ -1,14 +1,15 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Link } from 'react-router-dom';
 import {
   HardHat, CheckCircle2, Clock, CalendarClock, Package, AlertCircle,
-  ArrowRight, Wrench, MapPin, Hammer,
+  ArrowRight, Wrench, MapPin, Hammer, BookOpen,
 } from 'lucide-react';
 import { format, isAfter, isBefore, addDays, parseISO } from 'date-fns';
 import SubcontractorBriefing from '@/components/dashboard/SubcontractorBriefing';
+import SubcontractorHubManual from '@/components/dashboard/SubcontractorHubManual';
 
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Tile', 'Carpentry', 'General'];
 
@@ -54,6 +55,7 @@ function QuickLinkCard({ label, description, icon: Icon, to, color }) {
 
 export default function SubcontractorDashboard() {
   const { user } = useAuth();
+  const [manualOpen, setManualOpen] = useState(false);
 
   // Resolve the subcontractor record linked to this user (same logic as ContractorDashboard)
   const { data: resolvedSubcontractor } = useQuery({
@@ -169,13 +171,20 @@ export default function SubcontractorDashboard() {
           <div className="p-3 rounded-xl bg-white/20 ring-1 ring-white/30">
             <HardHat className="w-7 h-7" />
           </div>
-          <div>
+          <div className="flex-1 min-w-0">
             <h1 className="text-xl font-bold">Welcome back, {user?.full_name || 'Subcontractor'}</h1>
             <p className="text-sm text-white/80 mt-0.5">
               {myQuotes.length} active job{myQuotes.length !== 1 ? 's' : ''} assigned to you
               {pendingAcceptance.length > 0 && ` · ${pendingAcceptance.length} pending acceptance`}
             </p>
           </div>
+          <button
+            onClick={() => setManualOpen(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border border-white/30 bg-white/10 text-white hover:bg-white/20 transition-colors shrink-0"
+            title="What does everything on this page mean?"
+          >
+            <BookOpen className="w-4 h-4" /> Hub Manual
+          </button>
         </div>
       </div>
 
@@ -347,6 +356,7 @@ export default function SubcontractorDashboard() {
           </div>
         </section>
       )}
+      <SubcontractorHubManual open={manualOpen} onOpenChange={setManualOpen} />
     </div>
   );
 }
