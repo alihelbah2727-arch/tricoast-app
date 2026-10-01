@@ -133,6 +133,11 @@ export default function MaterialOrderCreate() {
     const [selectedLead, setSelectedLead] = useState(null);
     const [selectedRelatedPO, setSelectedRelatedPO] = useState(null);
 
+  const { data: materialOrders = [] } = useQuery({
+    queryKey: ['materialOrders'],
+    queryFn: () => base44.entities.MaterialOrder.list('-created_date', 200),
+  });
+
   // Prefill from a linked quote (used by Purchasing "Set Up Materials" action for new add-ons)
   useEffect(() => {
     if (!prefillQuoteId) return;
@@ -184,11 +189,6 @@ export default function MaterialOrderCreate() {
   const { data: leads = [] } = useQuery({
     queryKey: ['leads'],
     queryFn: () => base44.entities.Lead.list('-created_date', 200),
-  });
-
-  const { data: materialOrders = [] } = useQuery({
-    queryKey: ['materialOrders'],
-    queryFn: () => base44.entities.MaterialOrder.list('-created_date', 200),
   });
 
   const { data: vendors = [], refetch: refetchVendors } = useQuery({
