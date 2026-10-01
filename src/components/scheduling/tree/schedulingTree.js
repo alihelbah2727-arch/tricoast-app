@@ -52,6 +52,10 @@ export function buildSchedulingTree(jobs) {
         .filter(w => byWeek[w.value] && byWeek[w.value].length)
         .map(week => {
           const wJobs = byWeek[week.value].sort((a, b) => {
+            // "New" stage (on-hold, no start date) → sort by sold date oldest → newest.
+            if (a.stage === 'New' && b.stage === 'New') {
+              return (a.quote?.sold_date || '').localeCompare(b.quote?.sold_date || '');
+            }
             const da = a.daysRemaining ?? 9999;
             const db = b.daysRemaining ?? 9999;
             if (da !== db) return da - db;
