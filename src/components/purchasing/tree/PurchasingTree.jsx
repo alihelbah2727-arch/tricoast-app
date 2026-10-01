@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
-import { ChevronRight, ChevronDown, Circle, AlertTriangle, Clock, FileClock, MapPin, CornerDownRight } from 'lucide-react';
+import { ChevronRight, ChevronDown, Circle, AlertTriangle, Clock, FileClock, MapPin, CornerDownRight, CalendarDays } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { format } from 'date-fns';
 import { readinessColor } from '@/lib/purchasingChecklist';
 import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
 
@@ -136,6 +137,12 @@ export function JobRow({ job, depth, selected, onSelect, focused, rowKey }) {
           <span className="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded px-1 py-px">{job.outstandingTaskCount}</span>
         )}
         <span className={`text-xs font-bold ${colorMap[c]}`}>{job.readinessPct}%</span>
+        {job.quote.job_start_date && (
+          <span className="text-[10px] text-muted-foreground inline-flex items-center gap-0.5 whitespace-nowrap" title={`Start date ${job.quote.job_start_date}`}>
+            <CalendarDays className="w-3 h-3" />
+            {format(new Date(job.quote.job_start_date.includes('T') ? job.quote.job_start_date : job.quote.job_start_date + 'T12:00:00'), 'MMM d, yyyy')}
+          </span>
+        )}
         {days !== null && (
           <span className={`text-[10px] ${overdue ? 'text-red-600 font-semibold' : 'text-muted-foreground'} hidden md:inline`}>
             {overdue ? `${Math.abs(days)}d late` : `${days}d`}
