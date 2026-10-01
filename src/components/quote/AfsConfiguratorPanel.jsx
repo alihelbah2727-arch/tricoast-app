@@ -102,6 +102,7 @@ export default function AfsConfiguratorPanel({
   sourceMaterialItems,
   onSaved,
   onRequestMaterialAddon,
+  onCreateNewAfs,
   inline = false,
 }) {
   const isMobile = useIsMobile();
@@ -911,9 +912,16 @@ export default function AfsConfiguratorPanel({
         {/* sticky action bar */}
         <div className="sticky bottom-0 px-4 py-3 border-t" style={{ background: C.white, borderColor: C.border }}>
           {isLocked && (
-            <div className="mb-2 flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px]" style={{ borderColor: '#fecaca', background: '#fef2f2', color: '#b91c1c' }}>
-              <Lock className="w-3 h-3 shrink-0" />
-              AFS contract is sold and locked — admins can still edit.
+            <div className="mb-2 space-y-2">
+              <div className="flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px]" style={{ borderColor: '#fecaca', background: '#fef2f2', color: '#b91c1c' }}>
+                <Lock className="w-3 h-3 shrink-0" />
+                AFS contract is sold and locked — admins can still edit.
+              </div>
+              {onCreateNewAfs && (
+                <Button onClick={onCreateNewAfs} className="w-full h-9 text-xs font-semibold gap-1.5" style={{ background: C.emerald, color: C.white, borderRadius: 6 }}>
+                  <Plus className="w-3.5 h-3.5" /> Create New AFS Add-on
+                </Button>
+              )}
             </div>
           )}
           <div className="flex gap-2">
@@ -1044,9 +1052,16 @@ export default function AfsConfiguratorPanel({
           </div>
           <div className="flex items-center gap-2">
             {isLocked && (
-              <div className="flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px]" style={{ borderColor: '#fecaca', background: '#fef2f2', color: '#b91c1c' }}>
-                <Lock className="w-3 h-3 shrink-0" />
-                AFS contract is sold and locked — admins can still edit.
+              <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px]" style={{ borderColor: '#fecaca', background: '#fef2f2', color: '#b91c1c' }}>
+                  <Lock className="w-3 h-3 shrink-0" />
+                  AFS contract is sold and locked — admins can still edit.
+                </div>
+                {onCreateNewAfs && (
+                  <Button onClick={onCreateNewAfs} className="h-10 px-4 text-sm font-semibold gap-1.5" style={{ background: C.emerald, color: C.white, borderRadius: 6 }}>
+                    <Plus className="w-3.5 h-3.5" /> Create New AFS Add-on
+                  </Button>
+                )}
               </div>
             )}
             <Button

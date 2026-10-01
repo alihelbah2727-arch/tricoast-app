@@ -39,6 +39,10 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
   const { user } = useAuth();
   const [afsConfigOpen, setAfsConfigOpen] = useState(true);
   const [addonsExpanded, setAddonsExpanded] = useState(true);
+  // When the existing AFS is sold & locked, a rep can still start a NEW AFS
+  // add-on against the original contract. forceCreate re-opens the configurator
+  // fresh (create mode, no existing add-on) so the locked one stays untouched.
+  const [forceCreate, setForceCreate] = useState(false);
 
   // All child quotes of this parent — AFS add-ons (renovation_type === 'AFS Add-on')
   // are distinct from customer Add-Ons (everything else with a parent_quote_id).
@@ -133,18 +137,19 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
           </button>
         </div>
 
-        <div className={`flex-1 ${afsConfigOpen && !afsLocked ? 'overflow-hidden' : 'overflow-y-auto'}`}>
-          {afsConfigOpen && !afsLocked ? (
+        <div className={`flex-1 ${afsConfigOpen && (!afsLocked || forceCreate) ? 'overflow-hidden' : 'overflow-y-auto'}`}>
+          {afsConfigOpen && (!afsLocked || forceCreate) ? (
             <AfsConfiguratorPanel
               inline
               open={afsConfigOpen}
-              onClose={() => setAfsConfigOpen(false)}
+              onClose={() => { setAfsConfigOpen(false); setForceCreate(false); }}
               quoteId={quoteId}
               parentQuote={parentQuote}
-              mode={existingAfsAddOn ? 'update' : 'create'}
-              existingAfsAddOn={existingAfsAddOn}
+              mode={forceCreate ? 'create' : (existingAfsAddOn ? 'update' : 'create')}
+              existingAfsAddOn={forceCreate ? null : existingAfsAddOn}
               sourceMaterialItems={sourceMaterialItems}
-              onSaved={(data) => { setAfsConfigOpen(false); refresh(); }}
+              onCreateNewAfs={afsLocked ? () => { setForceCreate(true); setAfsConfigOpen(true); } : undefined}
+              onSaved={(data) => { setAfsConfigOpen(false); setForceCreate(false); refresh(); }}
             />
           ) : (
             <>
@@ -175,9 +180,18 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
                   </p>
                 )}
                 {afsLocked && (
-                  <div className="mt-3 flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px]" style={{ borderColor: '#fecaca', background: '#fef2f2', color: '#b91c1c' }}>
-                    <Lock className="w-3 h-3 shrink-0" />
-                    AFS contract is sold and locked — admins can still edit.
+                  <div className="mt-3 space-y-2">
+                    <div className="flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px]" style={{ borderColor: '#fecaca', background: '#fef2f2', color: '#b91c1c' }}>
+                      <Lock className="w-3 h-3 shrink-0" />
+                      AFS contract is sold and locked — admins can still edit.
+                    </div>
+                    <Button
+                      onClick={() => { setForceCreate(true); setAfsConfigOpen(true); }}
+                      className="w-full h-9 text-xs font-semibold gap-1.5"
+                      style={{ background: C.emerald, color: C.white, borderRadius: 6 }}
+                    >
+                      <GitBranch className="w-3.5 h-3.5" /> Create New AFS Add-on
+                    </Button>
                   </div>
                 )}
               </section>
