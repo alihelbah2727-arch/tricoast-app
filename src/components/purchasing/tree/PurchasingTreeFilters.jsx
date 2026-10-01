@@ -60,7 +60,7 @@ export default function PurchasingTreeFilters({
       <div className="flex flex-wrap gap-2">
         <select className={selectCls} value={filters.stage} onChange={e => set('stage', e.target.value)}>
           <option value="">All Stages</option>
-          {['Tentative','Confirmed','In Progress','Purchasing Complete','New'].map(s => <option key={s} value={s}>{s}</option>)}
+          {['Tentative','Confirmed','Purchasing Complete','New'].map(s => <option key={s} value={s}>{s}</option>)}
         </select>
         <select className={selectCls} value={filters.startWeek} onChange={e => set('startWeek', e.target.value)}>
           <option value="">All Start Weeks</option>

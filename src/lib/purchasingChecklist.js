@@ -14,7 +14,6 @@ import {
 export const PURCHASING_STAGES = [
   'Tentative',
   'Confirmed',
-  'In Progress',
   'Purchasing Complete',
   'New',
 ];
@@ -115,11 +114,13 @@ function todayStr() {
 }
 
 // Derive the purchasing project stage for a sold job.
+// 'In Progress' (job already started) folds into 'Confirmed' — the two were
+// redundant in the scheduling/purchasing trees. 'New' = P1-verified jobs that
+// haven't been actioned/touched yet (no start date, no booked trade dates).
 export function getPurchasingStage(q, purchasingCompleteSet) {
   if (purchasingCompleteSet?.has(q.id)) return 'Purchasing Complete';
   const s = schedStage(q);
-  if (s === 'In Progress') return 'In Progress';
-  if (s === 'Scheduled' || s === 'Confirmed') return 'Confirmed';
+  if (s === 'In Progress' || s === 'Scheduled' || s === 'Confirmed') return 'Confirmed';
   if (s === 'Completed') return 'Purchasing Complete';
   if (s === 'On Hold') return 'New';
   return 'Tentative';

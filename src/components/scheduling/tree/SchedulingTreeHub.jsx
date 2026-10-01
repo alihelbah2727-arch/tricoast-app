@@ -175,7 +175,7 @@ export default function SchedulingTreeHub() {
   }, [isScheduling, assignedDistricts, activeDistricts]);
 
   // Filters / search / selection
-  const [filters, setFilters] = useState({ startWeek: 'next_6_weeks', territory: '', stage: '', projectManager: '', consultant: '', subcontractor: '' });
+  const [filters, setFilters] = useState({ startWeek: '', territory: '', stage: '', projectManager: '', consultant: '', subcontractor: '' });
   const [search, setSearch] = useState(() => { try { return sessionStorage.getItem(SEARCH_KEY) || ''; } catch { return ''; } });
   useEffect(() => { try { sessionStorage.setItem(SEARCH_KEY, search); } catch {} }, [search]);
   const [activeQuickView, setActiveQuickView] = useState(null);
@@ -489,7 +489,7 @@ export default function SchedulingTreeHub() {
   const loadingViewRef = useRef(false);
   const loadSavedView = useCallback((view) => {
     loadingViewRef.current = true;
-    setFilters(view.filters || { startWeek: 'next_6_weeks', territory: '', stage: '', projectManager: '', consultant: '', subcontractor: '' });
+    setFilters(view.filters || { startWeek: '', territory: '', stage: '', projectManager: '', consultant: '', subcontractor: '' });
     setSearch(view.search || '');
     setActiveQuickView(view.active_quick_view || null);
     setActiveMetric(view.active_metric || null);

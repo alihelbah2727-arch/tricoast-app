@@ -12,7 +12,7 @@ const QUICK_VIEWS = [
 ];
 
 const STAGE_OPTIONS = [
-  'Tentative', 'Confirmed', 'In Progress', 'Purchasing Complete', 'New',
+  'Tentative', 'Confirmed', 'Purchasing Complete', 'New',
 ];
 
 export default function SchedulingTreeFilters({
