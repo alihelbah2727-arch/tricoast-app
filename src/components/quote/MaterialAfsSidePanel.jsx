@@ -60,11 +60,12 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
     ? afsAddOns.reduce((latest, a) => (new Date(a.created_date) > new Date(latest.created_date) ? a : latest))
     : null;
 
-  // Sold-lock: once the AFS add-on is Sold or Sold Paid in Full it can no longer
-  // be updated. Admins may still override and edit.
-  const afsLocked = !!existingAfsAddOn
-    && ['Sold', 'Sold Paid in Full'].includes(existingAfsAddOn.status)
-    && user?.role !== 'admin';
+  // Sold state: the AFS add-on is Sold or Sold Paid in Full. Shown to everyone
+  // (incl. admins) so the locked notice + "Create New AFS" button surface for
+  // all roles. `afsLocked` additionally disables editing for non-admins.
+  const afsSold = !!existingAfsAddOn
+    && ['Sold', 'Sold Paid in Full'].includes(existingAfsAddOn.status);
+  const afsLocked = afsSold && user?.role !== 'admin';
   const customerAddOns = useMemo(
     () => (childAddOns || [])
       .filter(a => a.renovation_type !== 'AFS Add-on')
@@ -148,7 +149,7 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
               mode={forceCreate ? 'create' : (existingAfsAddOn ? 'update' : 'create')}
               existingAfsAddOn={forceCreate ? null : existingAfsAddOn}
               sourceMaterialItems={sourceMaterialItems}
-              onCreateNewAfs={afsLocked ? () => { setForceCreate(true); setAfsConfigOpen(true); } : undefined}
+              onCreateNewAfs={afsSold ? () => { setForceCreate(true); setAfsConfigOpen(true); } : undefined}
               onSaved={(data) => { setAfsConfigOpen(false); setForceCreate(false); refresh(); }}
             />
           ) : (
@@ -179,7 +180,7 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
                     No AFS adjustments yet. Click <strong>Configure AFS</strong> to capture price-after-signing adjustments against the original material lines.
                   </p>
                 )}
-                {afsLocked && (
+                {afsSold && (
                   <div className="mt-3 space-y-2">
                     <div className="flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px]" style={{ borderColor: '#fecaca', background: '#fef2f2', color: '#b91c1c' }}>
                       <Lock className="w-3 h-3 shrink-0" />

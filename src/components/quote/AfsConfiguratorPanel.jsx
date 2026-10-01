@@ -621,10 +621,13 @@ export default function AfsConfiguratorPanel({
 
   // Sold-lock: an AFS add-on that is Sold or Sold Paid in Full can no longer be
   // updated. Admins may still override and edit. Create mode is never locked.
-  const isLocked = mode === 'update'
+  // `isSold` gates the locked notice + "Create New AFS" button (shown to everyone
+  // so admins can see the sold state too); `isLocked` gates the save action
+  // (disabled for non-admins, enabled for admins).
+  const isSold = mode === 'update'
     && !!existingAfsAddOn
-    && ['Sold', 'Sold Paid in Full'].includes(existingAfsAddOn.status)
-    && user?.role !== 'admin';
+    && ['Sold', 'Sold Paid in Full'].includes(existingAfsAddOn.status);
+  const isLocked = isSold && user?.role !== 'admin';
 
   if (!open) return null;
 
@@ -911,7 +914,7 @@ export default function AfsConfiguratorPanel({
 
         {/* sticky action bar */}
         <div className="sticky bottom-0 px-4 py-3 border-t" style={{ background: C.white, borderColor: C.border }}>
-          {isLocked && (
+          {isSold && (
             <div className="mb-2 space-y-2">
               <div className="flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px]" style={{ borderColor: '#fecaca', background: '#fef2f2', color: '#b91c1c' }}>
                 <Lock className="w-3 h-3 shrink-0" />
@@ -1051,7 +1054,7 @@ export default function AfsConfiguratorPanel({
             )}
           </div>
           <div className="flex items-center gap-2">
-            {isLocked && (
+            {isSold && (
               <div className="flex items-center gap-2">
                 <div className="flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px]" style={{ borderColor: '#fecaca', background: '#fef2f2', color: '#b91c1c' }}>
                   <Lock className="w-3 h-3 shrink-0" />
