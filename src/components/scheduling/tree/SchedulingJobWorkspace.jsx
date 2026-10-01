@@ -7,9 +7,6 @@ import {
   CheckCircle2, Clock, MapPin, Package, ChevronRight,
 } from 'lucide-react';
 import StatusPill from '@/components/StatusPill';
-import ProjectTimeline from '@/components/scheduling/ProjectTimeline';
-import GanttChart from '@/components/scheduling/GanttChart';
-import TradeCalendarView from '@/components/scheduling/TradeCalendarView';
 import DailyActivityOverview from '@/components/scheduling/DailyActivityOverview';
 import JobScheduleFields from '@/components/scheduling/tree/JobScheduleFields';
 import SchedulingEmailActions from '@/components/scheduling/SchedulingEmailActions';
@@ -22,9 +19,6 @@ const PIN_KEY = 'scheduling-compare-pinned';
 
 const VIEWS = [
   { id: 'detail', label: 'Detail' },
-  { id: 'timeline', label: 'Timeline' },
-  { id: 'gantt', label: 'Gantt' },
-  { id: 'calendar', label: 'Calendar' },
 ];
 
 function InfoRow({ label, value }) {
@@ -217,27 +211,6 @@ export default function SchedulingJobWorkspace({
         )
       )}
 
-      {view === 'timeline' && (
-        <ProjectTimeline quotes={filteredQuotes} payment1ByQuote={payment1ByQuote} />
-      )}
-
-      {view === 'gantt' && (
-        <div className="bg-card border rounded-xl p-4">
-          <GanttChart
-            quotes={filteredQuotes}
-            payment1ByQuote={payment1ByQuote}
-            payment2ByQuote={payment2ByQuote}
-            poOrderedByQuote={poOrderedByQuote}
-            contractSignedByQuote={contractSignedByQuote}
-          />
-        </div>
-      )}
-
-      {view === 'calendar' && (
-        <div className="bg-card border rounded-xl p-4">
-          <TradeCalendarView quotes={filteredQuotes} />
-        </div>
-      )}
     </div>
   );
 }
