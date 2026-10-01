@@ -110,6 +110,16 @@ const cycleDaysForQuote = (q, leads, reports) => {
   return Math.max(0, (end - start) / (1000 * 60 * 60 * 24));
 };
 
+// Parse a date value as local time. Date-only strings ("2026-10-01") would
+// otherwise parse as UTC midnight and shift back a day in negative-offset
+// timezones — excluding same-day sales from MTD/QTD windows.
+const parseLocalDate = (v) => {
+  if (!v) return new Date(0);
+  const s = String(v);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return new Date(`${s}T00:00:00`);
+  return new Date(s);
+};
+
 export default function Dashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -277,14 +287,14 @@ export default function Dashboard() {
   // Apply time filter to sold quotes for KPIs
   const filteredSold = useMemo(() =>
     regionFilter(soldQuotes).filter(q => {
-      const d = new Date(q.sold_date || q.quote_date || q.created_date || 0);
+      const d = parseLocalDate(q.sold_date || q.quote_date || q.created_date);
       return d >= filterStart && d <= filterEnd;
     }),
   [soldQuotes, filterStart, filterEnd, managerRegions, isSalesManager]);
 
   const filteredLeadsDate = useMemo(() =>
     regionFilter(activeLeads).filter(l => {
-      const d = new Date(l.date_lead_captured || l.created_date || 0);
+      const d = parseLocalDate(l.date_lead_captured || l.created_date);
       return d >= filterStart && d <= filterEnd;
     }),
   [activeLeads, filterStart, filterEnd, managerRegions, isSalesManager]);
@@ -319,7 +329,7 @@ export default function Dashboard() {
   // Consultant sold quotes filtered by the dashboard date range
   const repFilteredSold = useMemo(() =>
     repSoldQuotes.filter(q => {
-      const d = new Date(q.sold_date || q.quote_date || q.created_date || 0);
+      const d = parseLocalDate(q.sold_date || q.quote_date || q.created_date);
       return d >= filterStart && d <= filterEnd;
     }),
   [repSoldQuotes, filterStart, filterEnd]);
@@ -475,7 +485,7 @@ export default function Dashboard() {
     if (!isPoOrderer) return [];
     const { start, end } = getDateBounds(dateRange, startDate, endDate);
     return materialOrders.filter(mo => {
-      const d = new Date(mo.order_date || mo.created_date || 0);
+      const d = parseLocalDate(mo.order_date || mo.created_date);
       return d >= start && d <= end;
     });
   }, [materialOrders, dateRange, startDate, endDate, isPoOrderer]);
