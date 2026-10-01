@@ -124,6 +124,7 @@ export default function SchedulingTreeHub() {
       schedStatus, readyForStart,
       readinessPct: progressPct,
       progressPct,
+      completed: completedSet.has(q.id),
       outstandingTaskCount,
       pendingApprovals: 0,
       unassignedTrades,
@@ -263,6 +264,8 @@ export default function SchedulingTreeHub() {
       if (cat === 'requiringAction') result = result.filter(j => !j.readyForStart);
       else if (cat === 'overdueTasks') result = result.filter(j => j.daysRemaining !== null && j.daysRemaining < 0 && !j.readyForStart);
       else if (cat === 'unassignedTrades') result = result.filter(j => (j.unassignedTrades || 0) > 0);
+      else if (cat === 'scheduled') result = result.filter(j => j.readyForStart && !j.completed);
+      else if (cat === 'completed') result = result.filter(j => j.completed);
       else if (cat === 'complete') result = result.filter(j => j.readyForStart);
     }
     return result;

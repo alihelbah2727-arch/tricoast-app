@@ -16,10 +16,25 @@ export function Badges({ counts, nodeKey, onBadgeClick }) {
   return (
     <div className="flex items-center gap-1.5 flex-wrap justify-end">
       <span className="text-[10px] text-muted-foreground bg-muted/60 rounded px-1.5 py-0.5">{counts.total} jobs</span>
-      {chip('requiringAction', counts.requiringAction > 0, `${counts.requiringAction} action`, 'text-amber-700 bg-amber-50 border border-amber-200')}
-      {chip('overdueTasks', counts.overdueTasks > 0, `${counts.overdueTasks} overdue`, 'text-red-700 bg-red-50 border border-red-200')}
+      {counts.requiringAction > 0 && (
+        <div className="flex items-center text-[10px] rounded overflow-hidden border border-amber-200 bg-amber-50">
+          <button
+            onClick={(e) => { e.stopPropagation(); onBadgeClick?.(nodeKey, 'requiringAction'); }}
+            title="Filter to jobs needing action"
+            className="px-1.5 py-0.5 text-amber-700 cursor-pointer hover:bg-amber-100"
+          >{counts.requiringAction} action</button>
+          {counts.overdueTasks > 0 && (
+            <button
+              onClick={(e) => { e.stopPropagation(); onBadgeClick?.(nodeKey, 'overdueTasks'); }}
+              title="Filter to late jobs"
+              className="px-1.5 py-0.5 text-red-700 bg-red-50/70 border-l border-amber-200 cursor-pointer hover:bg-red-100"
+            >{counts.overdueTasks} late</button>
+          )}
+        </div>
+      )}
+      {chip('scheduled', counts.scheduled > 0, `${counts.scheduled} ready`, 'text-blue-700 bg-blue-50 border border-blue-200')}
+      {chip('completed', counts.completed > 0, `${counts.completed} completed`, 'text-emerald-700 bg-emerald-50 border border-emerald-200')}
       {chip('pendingApprovals', counts.pendingApprovals > 0, `${counts.pendingApprovals} approvals`, 'text-purple-700 bg-purple-50 border border-purple-200')}
-      {chip('complete', counts.complete > 0, `${counts.complete} done`, 'text-emerald-700 bg-emerald-50 border border-emerald-200')}
     </div>
   );
 }

@@ -25,6 +25,8 @@ export function countBadge(jobs) {
     pendingApprovals: jobs.reduce((s, j) => s + (j.pendingApprovals || 0), 0),
     unassignedTrades: jobs.reduce((s, j) => s + (j.unassignedTrades || 0), 0),
     complete: jobs.filter(j => j.readyForStart).length,
+    completed: jobs.filter(j => j.completed).length,
+    scheduled: jobs.filter(j => j.readyForStart && !j.completed).length,
   };
 }
 

@@ -29,6 +29,10 @@ function countBadge(jobs) {
     pendingApprovals: jobs.reduce((s, j) => s + j.pendingApprovals, 0),
     unassignedTrades: jobs.reduce((s, j) => s + (j.unassignedTrades || 0), 0),
     complete: jobs.filter(j => j.checklist.readyForStart).length,
+    // Archived (P3-verified) jobs are excluded from the active tree, so no
+    // job here is truly "completed" — the green chip simply won't render.
+    completed: 0,
+    scheduled: jobs.filter(j => j.checklist.readyForStart).length,
   };
 }
 
@@ -284,6 +288,8 @@ export default function PurchasingTreeHub() {
       else if (cat === 'overdueTasks') result = result.filter(j => j.daysRemaining !== null && j.daysRemaining < 0 && !j.readyForStart);
       else if (cat === 'pendingApprovals') result = result.filter(j => j.pendingApprovals > 0);
       else if (cat === 'unassignedTrades') result = result.filter(j => (j.unassignedTrades || 0) > 0);
+      else if (cat === 'scheduled') result = result.filter(j => j.readyForStart);
+      else if (cat === 'completed') result = result.filter(j => j.completed);
       else if (cat === 'complete') result = result.filter(j => j.readyForStart);
     }
 

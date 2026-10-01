@@ -249,6 +249,8 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
       const cat = drilldown.category;
       if (cat === 'requiringAction') result = result.filter(j => !j.readyForStart);
       else if (cat === 'overdueTasks') result = result.filter(j => j.daysRemaining !== null && j.daysRemaining < 0 && !j.readyForStart);
+      else if (cat === 'scheduled') result = result.filter(j => j.readyForStart && !j.completed);
+      else if (cat === 'completed') result = result.filter(j => j.completed);
       else if (cat === 'complete') result = result.filter(j => j.readyForStart);
     }
 

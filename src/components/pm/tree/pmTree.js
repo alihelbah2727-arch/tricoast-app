@@ -59,6 +59,10 @@ export function countBadge(jobs) {
     pendingApprovals: jobs.reduce((s, j) => s + (j.pendingApprovals || 0), 0),
     unassignedTrades: jobs.reduce((s, j) => s + (j.unassignedTrades || 0), 0),
     complete: jobs.filter(j => j.readyForStart).length,
+    // PM: readyForStart === stage 'Complete' (P3-verified / Sold Paid in Full),
+    // so every ready job is truly finished — no separate "scheduled" band.
+    completed: jobs.filter(j => j.readyForStart).length,
+    scheduled: 0,
   };
 }
 
