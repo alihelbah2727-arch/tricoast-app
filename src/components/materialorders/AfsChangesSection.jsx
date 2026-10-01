@@ -237,7 +237,8 @@ export default function AfsChangesSection({ quoteId, onSendAfsPO }) {
               <th className="text-right font-medium py-1.5 pr-3">Original</th>
               <th className="text-right font-medium py-1.5 pr-3">New AFS</th>
               <th className="text-right font-medium py-1.5 pr-3">Add-on</th>
-              <th className="text-right font-medium py-1.5">Diff</th>
+              <th className="text-right font-medium py-1.5 pr-3">Diff</th>
+              <th className="text-center font-medium py-1.5">Send</th>
             </tr>
           </thead>
           <tbody>
@@ -292,6 +293,19 @@ export default function AfsChangesSection({ quoteId, onSendAfsPO }) {
                   </td>
                   <td className={`py-1.5 text-right font-semibold ${r.amount >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>
                     {r.amount >= 0 ? '+' : '-'}{formatCurrency(Math.abs(r.amount))}
+                  </td>
+                  <td className="py-1.5 text-center">
+                    {onSendAfsPO && r.amount > 0 ? (
+                      <button
+                        onClick={() => onSendAfsPO([r])}
+                        title={`Send PO for ${r.material || 'this item'}`}
+                        className="inline-flex items-center justify-center w-7 h-7 rounded-md text-primary hover:bg-primary hover:text-primary-foreground transition-colors"
+                      >
+                        <Send className="w-3.5 h-3.5" />
+                      </button>
+                    ) : (
+                      '—'
+                    )}
                   </td>
                 </tr>
               );
