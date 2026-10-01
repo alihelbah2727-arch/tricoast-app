@@ -115,6 +115,7 @@ export function JobRow({ job, depth, selected, onSelect, focused, rowKey }) {
         </div>
         <div className="text-[11px] text-muted-foreground truncate flex items-center gap-1">
           <span className="font-mono">{job.quote.quote_number || '—'}</span>
+          {job.quote.sold_date && <span className="text-emerald-600 font-medium"> · sold {new Date(job.quote.sold_date + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>}
           {job.quote.renovation_type ? ` · ${job.quote.renovation_type}` : ''}
           {job.quote.customer_address ? ` · ${job.quote.customer_address}` : ''}
           {job.parentQuoteNumber && (
