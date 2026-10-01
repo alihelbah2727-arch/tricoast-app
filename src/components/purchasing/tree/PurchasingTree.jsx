@@ -86,6 +86,10 @@ export function JobRow({ job, depth, selected, onSelect, focused, rowKey }) {
   const colorMap = { emerald: 'text-emerald-600', blue: 'text-blue-600', amber: 'text-amber-600', red: 'text-red-600' };
   const days = job.daysRemaining;
   const overdue = days !== null && days < 0;
+  // Hover-over-progress tooltip: which stage this job is currently on.
+  const stageTooltip = job.schedStatus
+    ? `Scheduling stage: ${job.schedStatus}${job.stage ? ` · Purchasing: ${job.stage}` : ''} · ${job.readinessPct}% ready`
+    : (job.stage ? `Purchasing stage: ${job.stage} · ${job.readinessPct}% ready` : `${job.readinessPct}% ready`);
   const relUpdated = (iso) => {
     if (!iso) return null;
     const d = new Date(iso); const diff = (Date.now() - d.getTime()) / 86400000;
@@ -103,7 +107,7 @@ export function JobRow({ job, depth, selected, onSelect, focused, rowKey }) {
       onClick={() => onSelect(job)}
     >
       <span className="w-5 shrink-0" />
-      <div className={`w-2 h-2 rounded-full shrink-0 ${overdue ? 'bg-red-500' : job.readyForStart ? 'bg-emerald-500' : 'bg-amber-400'}`} />
+      <div className={`w-2 h-2 rounded-full shrink-0 ${overdue ? 'bg-red-500' : job.readyForStart ? 'bg-emerald-500' : 'bg-amber-400'}`} title={stageTooltip} />
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 min-w-0">
           <span className="font-medium truncate">{job.quote.customer_name}</span>
@@ -136,7 +140,7 @@ export function JobRow({ job, depth, selected, onSelect, focused, rowKey }) {
         {job.outstandingTaskCount > 0 && (
           <span className="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded px-1 py-px">{job.outstandingTaskCount}</span>
         )}
-        <span className={`text-xs font-bold ${colorMap[c]}`}>{job.readinessPct}%</span>
+        <span className={`text-xs font-bold ${colorMap[c]}`} title={stageTooltip}>{job.readinessPct}%</span>
         {job.quote.job_start_date && (
           <span className="text-[10px] text-muted-foreground inline-flex items-center gap-0.5 whitespace-nowrap" title={`Start date ${job.quote.job_start_date}`}>
             <CalendarDays className="w-3 h-3" />
