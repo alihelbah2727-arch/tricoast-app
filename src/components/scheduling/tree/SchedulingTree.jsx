@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
-import { ChevronRight, ChevronDown, MapPin, Clock, CalendarDays } from 'lucide-react';
+import { ChevronRight, ChevronDown, MapPin, CalendarDays } from 'lucide-react';
 import { JobRow, Badges } from '@/components/purchasing/tree/PurchasingTree';
 import { Checkbox } from '@/components/ui/checkbox';
 import JobTradeInlineSchedule from '@/components/scheduling/tree/JobTradeInlineSchedule';
@@ -87,7 +87,6 @@ export default function SchedulingTree({ territories, expanded, toggleNode, sele
   const [focusedKey, setFocusedKey] = useState(null);
   const [tradesOpen, setTradesOpen] = useState({});
   const [dragJobId, setDragJobId] = useState(null);
-  const [dragOverWeek, setDragOverWeek] = useState(null);
   const containerRef = useRef(null);
   const selSet = selectedIds || new Set();
 
@@ -97,15 +96,13 @@ export default function SchedulingTree({ territories, expanded, toggleNode, sele
       const tk = `s:${terr.name}`;
       list.push({ key: tk, type: 'territory', node: terr, parent: null });
       if (expanded.has(tk)) {
-        terr.weeks.forEach(week => {
-          const wk = `${tk}|w:${week.value}`;
-          list.push({ key: wk, type: 'week', node: week, parent: tk });
-          if (expanded.has(wk)) {
-            week.jobs.forEach(job => {
-              list.push({ key: job.quote.id, type: 'job', node: job, parent: wk });
-              (job.childJobs || []).forEach(cj => list.push({ key: cj.quote.id, type: 'job', node: cj, parent: job.quote.id }));
-            });
-          }
+        // Territories expand directly into jobs — the start-week "stage" rows
+        // are no longer rendered. Jobs stay ordered by week urgency (overdue →
+        // future) as built by buildSchedulingTree.
+        const allJobs = terr.weeks.flatMap(w => w.jobs);
+        allJobs.forEach(job => {
+          list.push({ key: job.quote.id, type: 'job', node: job, parent: tk });
+          (job.childJobs || []).forEach(cj => list.push({ key: cj.quote.id, type: 'job', node: cj, parent: job.quote.id }));
         });
       }
     });
@@ -186,88 +183,58 @@ export default function SchedulingTree({ territories, expanded, toggleNode, sele
               onBadgeClick={onBadgeDrilldown}
               drilldownKey={drilldownKey}
             />
-            {expanded.has(terrKey) && terr.weeks.map(week => {
-              const weekKey = `${terrKey}|w:${week.value}`;
+            {expanded.has(terrKey) && terr.weeks.flatMap(week => week.jobs).map(job => {
+              const isDraggable = !!onReassignWeek && !job.addOnType;
               return (
-                <div key={week.value}>
-                  <NodeRow
+                <div key={job.quote.id}>
+                  <SelectableJobRow
+                    job={job}
                     depth={1}
-                    icon={<Clock className="w-3.5 h-3.5 text-muted-foreground" />}
-                    label={week.label}
-                    counts={week.counts}
-                    expanded={expanded.has(weekKey)}
-                    onToggle={() => toggleNode(weekKey)}
-                    focused={focusedKey === weekKey}
-                    rowKey={weekKey}
-                    progress={week.counts.total ? Math.round(week.counts.complete / week.counts.total * 100) : 0}
-                    onBadgeClick={onBadgeDrilldown}
-                    drilldownKey={drilldownKey}
-                    droppable
-                    isDragOver={dragOverWeek === week.value}
-                    onDragOver={(e) => { if (dragJobId) { e.preventDefault(); setDragOverWeek(week.value); } }}
-                    onDragLeave={() => setDragOverWeek(prev => prev === week.value ? null : prev)}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      const id = e.dataTransfer.getData('text/plain') || dragJobId;
-                      setDragOverWeek(null); setDragJobId(null);
-                      if (id && onReassignWeek) onReassignWeek(id, week.value);
-                    }}
+                    selected={selectedJobId === job.quote.id}
+                    onSelect={onSelectJob}
+                    focused={focusedKey === job.quote.id}
+                    rowKey={job.quote.id}
+                    checked={selSet.has(job.quote.id)}
+                    onToggleSelect={onToggleSelect}
+                    draggable={isDraggable}
+                    onDragStart={(e) => { setDragJobId(job.quote.id); e.dataTransfer.setData('text/plain', job.quote.id); e.dataTransfer.effectAllowed = 'move'; }}
                   />
-                  {expanded.has(weekKey) && week.jobs.map(job => {
-                    const isDraggable = !!onReassignWeek && !job.addOnType;
-                    return (
-                    <div key={job.quote.id}>
-                       <SelectableJobRow
-                         job={job}
-                         depth={2}
-                         selected={selectedJobId === job.quote.id}
-                         onSelect={onSelectJob}
-                         focused={focusedKey === job.quote.id}
-                         rowKey={job.quote.id}
-                         checked={selSet.has(job.quote.id)}
-                         onToggleSelect={onToggleSelect}
-                         draggable={isDraggable}
-                         onDragStart={(e) => { setDragJobId(job.quote.id); e.dataTransfer.setData('text/plain', job.quote.id); e.dataTransfer.effectAllowed = 'move'; }}
-                       />
-                      <TradesToggle
-                        quote={job.quote}
+                  <TradesToggle
+                    quote={job.quote}
+                    depth={1}
+                    open={!!tradesOpen[job.quote.id]}
+                    onToggle={() => setTradesOpen(s => ({ ...s, [job.quote.id]: !s[job.quote.id] }))}
+                  />
+                  {tradesOpen[job.quote.id] && (
+                    <div style={{ paddingLeft: `${1 * 16 + 30}px` }} className="pb-1.5">
+                      <JobTradeInlineSchedule quote={job.quote} />
+                    </div>
+                  )}
+                  {(job.childJobs || []).map(cj => (
+                    <div key={cj.quote.id}>
+                      <SelectableJobRow
+                        job={cj}
                         depth={2}
-                        open={!!tradesOpen[job.quote.id]}
-                        onToggle={() => setTradesOpen(s => ({ ...s, [job.quote.id]: !s[job.quote.id] }))}
+                        selected={selectedJobId === cj.quote.id}
+                        onSelect={onSelectJob}
+                        focused={focusedKey === cj.quote.id}
+                        rowKey={cj.quote.id}
+                        checked={selSet.has(cj.quote.id)}
+                        onToggleSelect={onToggleSelect}
                       />
-                      {tradesOpen[job.quote.id] && (
+                      <TradesToggle
+                        quote={cj.quote}
+                        depth={2}
+                        open={!!tradesOpen[cj.quote.id]}
+                        onToggle={() => setTradesOpen(s => ({ ...s, [cj.quote.id]: !s[cj.quote.id] }))}
+                      />
+                      {tradesOpen[cj.quote.id] && (
                         <div style={{ paddingLeft: `${2 * 16 + 30}px` }} className="pb-1.5">
-                          <JobTradeInlineSchedule quote={job.quote} />
+                          <JobTradeInlineSchedule quote={cj.quote} />
                         </div>
                       )}
-                      {(job.childJobs || []).map(cj => (
-                        <div key={cj.quote.id}>
-                          <SelectableJobRow
-                             job={cj}
-                             depth={3}
-                             selected={selectedJobId === cj.quote.id}
-                             onSelect={onSelectJob}
-                             focused={focusedKey === cj.quote.id}
-                             rowKey={cj.quote.id}
-                             checked={selSet.has(cj.quote.id)}
-                             onToggleSelect={onToggleSelect}
-                           />
-                          <TradesToggle
-                            quote={cj.quote}
-                            depth={3}
-                            open={!!tradesOpen[cj.quote.id]}
-                            onToggle={() => setTradesOpen(s => ({ ...s, [cj.quote.id]: !s[cj.quote.id] }))}
-                          />
-                          {tradesOpen[cj.quote.id] && (
-                            <div style={{ paddingLeft: `${3 * 16 + 30}px` }} className="pb-1.5">
-                              <JobTradeInlineSchedule quote={cj.quote} />
-                            </div>
-                          )}
-                        </div>
-                      ))}
                     </div>
-                    );
-                  })}
+                  ))}
                 </div>
               );
             })}
