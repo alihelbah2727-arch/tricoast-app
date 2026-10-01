@@ -92,6 +92,31 @@ const cloneRows = (items, origin = 'parent') =>
     return recompute(base);
   });
 
+// Merge rows that describe the same product at the same price (e.g. a repriced
+// parent line plus an added line for the same SKU) so the add-on carries one
+// adjustment per product instead of near-identical duplicates. Quantities are
+// summed so the net AFS delta is unchanged. Rows with differing unit costs or
+// AFS prices stay separate — their math isn't additive.
+const mergeDuplicateRows = (items) => {
+  const groups = new Map();
+  items.forEach((r) => {
+    const key = [
+      String(r.material || '').trim().toLowerCase(),
+      String(r.sku || '').trim().toLowerCase(),
+      num(r.unit_price),
+      num(r.material_allowance),
+      num(r.price_per_unit_sold),
+    ].join('|');
+    const prev = groups.get(key);
+    if (!prev) { groups.set(key, { ...r }); return; }
+    prev.quantity = num(prev.quantity) + num(r.quantity);
+    if (r._origin === 'added') prev._origin = 'added';
+    if (!prev.description && r.description) prev.description = r.description;
+    if (!prev.store && r.store) prev.store = r.store;
+  });
+  return Array.from(groups.values()).map(recompute);
+};
+
 export default function AfsConfiguratorPanel({
   open,
   onClose,
@@ -439,7 +464,13 @@ export default function AfsConfiguratorPanel({
       if (missing.length) errors.push(`Service ${r.line_item_name || `Row ${i + 1}`}: ${missing.join(', ')}`);
     });
 
-    const afsItems = rows
+    // Collapse rows that are the same product at the same price (e.g. a
+    // repriced parent line plus an added line for the same SKU) into one row
+    // so the add-on records a single adjustment instead of duplicates.
+    const mergedRows = mergeDuplicateRows(rows);
+    const mergedRemovedRows = mergeDuplicateRows(removedRows);
+
+    const afsItems = mergedRows
       .filter(r => num(r.price_per_unit_sold) > 0 && Math.abs(rowDiff(r)) > 0)
       .map(r => ({
         material: r.material, sku: r.sku, quantity: num(r.quantity),
@@ -448,7 +479,7 @@ export default function AfsConfiguratorPanel({
         origin: r._origin || 'parent',
       }));
 
-    const removedItems = removedRows.map(r => ({
+    const removedItems = mergedRemovedRows.map(r => ({
       material: r.material, sku: r.sku, quantity: num(r.quantity),
       retail: num(r.retail), total_allowance: num(r.total_allowance),
     }));
@@ -456,7 +487,7 @@ export default function AfsConfiguratorPanel({
     // Archived material-line copy (all rows) — tagged 'AFS Archive' on the
     // add-on so the Quote Builder hides them from its Materials tab while the
     // configurator can still round-trip prior AFS prices on reopen.
-    const materialLines = rows.map(r => ({
+    const materialLines = mergedRows.map(r => ({
       material: r.material, sku: r.sku, description: r.description,
       quantity: num(r.quantity), qty_unit: r.qty_unit,
       material_allowance: num(r.material_allowance), unit_price: num(r.unit_price),
