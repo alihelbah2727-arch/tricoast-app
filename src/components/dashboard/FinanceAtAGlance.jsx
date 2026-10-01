@@ -30,12 +30,13 @@ function StatCard({ label, value, sub, icon: Icon, color, to, onClick }) {
   );
 }
 
-export default function FinanceAtAGlance({ soldQuotes, quoteReports, materialOrders, recentSold }) {
+export default function FinanceAtAGlance({ soldQuotes, quoteReports, materialOrders, recentSold, filteredSold }) {
   const { user } = useAuth();
   const isContractAdmin = user?.role === 'contract_admin';
+  const inRangeSold = Array.isArray(filteredSold) ? filteredSold : soldQuotes;
   const metrics = useMemo(() => {
-    // Total sold revenue
-    const totalRevenue = soldQuotes.reduce((s, q) => s + (q.subtotal || q.total || 0), 0);
+    // Total sold revenue — scoped to the dashboard date range when provided
+    const totalRevenue = inRangeSold.reduce((s, q) => s + (q.subtotal || q.total || 0), 0);
 
     // Outstanding (unverified) payments across all quote reports
     const reports = Array.isArray(quoteReports) ? quoteReports : [];
@@ -62,8 +63,8 @@ export default function FinanceAtAGlance({ soldQuotes, quoteReports, materialOrd
       if (reportHasUnverified) unverifiedPaymentCount += 1;
     });
 
-    // Average margin across sold jobs (price minus direct costs / price)
-    const withMargin = soldQuotes.filter(q => q.total > 0);
+    // Average margin across sold jobs in range (price minus direct costs / price)
+    const withMargin = inRangeSold.filter(q => q.total > 0);
     const avgMarginPct = withMargin.length
       ? Math.round(withMargin.reduce((s, q) => {
           const cost = (q.service_total || 0) + (q.material_total || 0);
@@ -94,14 +95,14 @@ export default function FinanceAtAGlance({ soldQuotes, quoteReports, materialOrd
       unverifiedPaymentCount,
       collectedPayments,
       avgMarginPct,
-      soldCount: soldQuotes.length,
+      soldCount: inRangeSold.length,
       commissionsPayable,
       unpaidCommissionsCount: unpaidCommissions.length,
       pendingPOApprovals: pendingPOApprovals.length,
       totalPOValue,
       declinedPayments,
     };
-  }, [soldQuotes, quoteReports, materialOrders]);
+  }, [inRangeSold, soldQuotes, quoteReports, materialOrders]);
 
   return (
     <section>
@@ -113,7 +114,7 @@ export default function FinanceAtAGlance({ soldQuotes, quoteReports, materialOrd
         <StatCard
           label="Sold Revenue"
           value={formatCurrency(metrics.totalRevenue)}
-          sub={`${soldQuotes.length} sold jobs`}
+          sub={`${inRangeSold.length} sold jobs`}
           icon={DollarSign}
           color="bg-emerald-100 text-emerald-700"
           to="/finance"
