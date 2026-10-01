@@ -1,0 +1,36 @@
+{
+  "name": "Re-check Scheduling Readiness on Payment Verification",
+  "description": "Re-runs the scheduling readiness check when a QuoteReport's payment_1_verified (or addon_payment_verified) flag changes, so scheduling_ready picks up the deposit as soon as it is verified.",
+  "trigger": {
+    "condition": "${ (.trigger.changed_fields | index(\"payment_1_verified\") != null or .trigger.changed_fields | index(\"addon_payment_verified\") != null) }",
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "update"
+      ],
+      "entity_name": "QuoteReport"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "recheck_scheduling_readiness_on_payment_verification",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "checkSchedulingReadiness",
+            "args": {
+              "quote_id": "${ .trigger.data.quote_id }"
+            }
+          },
+          "then": "end"
+        }
+      }
+    ]
+  }
+}

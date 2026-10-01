@@ -1,0 +1,38 @@
+{
+  "name": "Re-check Scheduling Readiness on Material ETA Change",
+  "description": "Re-runs the scheduling readiness check when a material line item is added, updated, or removed, so scheduling_ready stays in sync with the online-material-ETA gate.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "entity_name": "MaterialLineItem"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "recheck_scheduling_readiness_on_material_change",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "checkSchedulingReadiness",
+            "args": {
+              "quote_id": "${ .trigger.data.quote_id }"
+            }
+          },
+          "then": "end"
+        }
+      }
+    ]
+  }
+}

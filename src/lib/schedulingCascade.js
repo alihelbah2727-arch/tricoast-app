@@ -135,9 +135,9 @@ export function getConflictReasons(q, now = new Date()) {
     const d = new Date(ds + 'T12:00:00');
     if (!Number.isNaN(d.getTime())) {
       const days = (d.getTime() - now.getTime()) / (1000 * 60 * 60 * 24);
-      // A start within the next two weeks whose contractor acceptance hasn't
-      // been verified is a scheduling conflict.
-      if (days <= 14 && !q.contractor_acceptance_verified) {
+      // Any job with a start date whose contractor acceptance hasn't been
+      // verified is a scheduling conflict — not just near-term starts.
+      if (!q.contractor_acceptance_verified) {
         const when = d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
         const tense = days < 0 ? 'started on' : 'starts';
         reasons.push({
@@ -152,19 +152,35 @@ export function getConflictReasons(q, now = new Date()) {
   return reasons;
 }
 
-// Lightweight proxy for "unassigned trades": no contractor assigned to any
-// trade on the quote-level trade_contractors map yet.
+// "Unassigned trades": a scheduled trade (one with a booked start date) that
+// has no contractor assigned on the quote-level trade_contractors map. Flags
+// partial gaps too — e.g. 1 of 4 trades booked with a date but no contractor —
+// not just the total absence of any contractor. When no trades are scheduled
+// yet, falls back to "no contractor assigned at all".
 export function hasUnassignedTrades(q) {
   const tc = q.trade_contractors || {};
-  const assigned = Object.values(tc).filter(Boolean);
-  return assigned.length === 0;
+  const dates = q.trade_start_dates || {};
+  const scheduledTrades = Object.keys(dates).filter(k => {
+    const v = dates[k];
+    return v && (typeof v === 'object' ? !!v.date : !!v);
+  });
+  if (scheduledTrades.length === 0) {
+    return Object.values(tc).filter(Boolean).length === 0;
+  }
+  return scheduledTrades.some(k => !tc[k]);
 }
 
 export function getSchedulingStatus(q, completedSet) {
   if (completedSet?.has(q.id)) return 'Completed';
   const dates = q.trade_start_dates || {};
-  const hasDates = Object.values(dates).some(v => v);
-  if (hasDates) return 'Scheduled';
+  // Only a *confirmed* trade start date counts as Scheduled. Tentative-only
+  // dates (or bare date strings, which normalize to tentative) do not make a
+  // job ready to start — they stay in Ready-to-Schedule / Needs-Action.
+  const hasConfirmed = Object.values(dates).some(v => {
+    if (!v) return false;
+    return typeof v === 'object' ? v?.type === 'confirmed' : false;
+  });
+  if (hasConfirmed) return 'Scheduled';
   if (q.scheduling_ready) return 'Ready to Schedule';
   return 'Needs Action';
 }

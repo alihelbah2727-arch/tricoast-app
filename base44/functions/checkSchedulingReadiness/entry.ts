@@ -2,20 +2,25 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 
 /**
  * Checks if a "Sold" quote is ready for scheduling.
- * Verifies: signed contract, scope line items, and quote attachments.
+ * Verifies: payment 1 verified, signed contract, scope line items, attachments,
+ * and online material ETAs. Add-on quotes inherit Payment 1 verification from
+ * their parent's QuoteReport.
  * Creates Notification records for the scheduling team or the sales rep.
  *
  * Can be called:
  *  - Automatically via entity automation (payload: { event, data })
  *  - Manually from the frontend (payload: { quote_id })
+ *  - From re-trigger workflows on QuoteAttachment / MaterialLineItem / QuoteReport
+ *    changes (payload: { quote_id } or { data: { quote_id } })
  */
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
     const body = await req.json();
 
-    // Support both automation payloads and manual invocations
-    const quoteId = body.quote_id || body.event?.entity_id || body.data?.id;
+    // Support automation payloads, manual invocations, and re-trigger workflows
+    // (attachment/material/report records carry their own quote_id).
+    const quoteId = body.quote_id || body.data?.quote_id || body.event?.entity_id || body.data?.id;
     if (!quoteId) {
       return Response.json({ error: 'quote_id is required' }, { status: 400 });
     }
@@ -32,18 +37,28 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Quote not found' }, { status: 404 });
     }
 
+    // ── Payment 1 verification (add-ons inherit from parent) ──────────────────
+    const targetQuoteId = quote.parent_quote_id || quoteId;
+    const report = await base44.asServiceRole.entities.QuoteReport
+      .filter({ quote_id: targetQuoteId }).then(r => r[0]);
+    const p1Verified = !!report && (
+      report.payment_1_verified || (quote.parent_quote_id && report.addon_payment_verified)
+    );
+
     // ── Readiness checks ──────────────────────────────────────────────────────
     const onlineItems = materialItems.filter(m => m.source === 'Online');
     const allOnlineHaveETA = onlineItems.length === 0 || onlineItems.every(m => !!m.eta);
 
     const checks = {
-      has_signed_contract: !!(quote.signed_contract_url || quote.customer_signature || quote.customer_printed_name),
+      payment_1_verified: p1Verified,
+      has_signed_contract: !!quote.customer_signature_date,
       has_scope_items: serviceItems.length > 0,
       has_attachments: attachments.length > 0,
       online_materials_have_eta: allOnlineHaveETA,
     };
 
     const missing = [];
+    if (!checks.payment_1_verified) missing.push('payment 1 verified');
     if (!checks.has_signed_contract) missing.push('signed contract');
     if (!checks.has_scope_items) missing.push('scope line items');
     if (!checks.has_attachments) missing.push('site photos or drawings');
@@ -66,19 +81,19 @@ Deno.serve(async (req) => {
         quote_id: quoteId,
         quote_number: quote.quote_number,
         type: 'scheduling',
-        message: `✅ ${quote.customer_name} (${quote.quote_number}) is ready to schedule — all documents are in place.`,
+        message: `✅ ${quote.customer_name} (${quote.quote_number}) is ready to schedule — deposit received and all documents are in place.`,
         read: false,
       });
       console.log(`[checkSchedulingReadiness] Quote ${quoteId} is READY for scheduling.`);
     } else {
-      // Notify the sales rep that docs are incomplete
+      // Notify the sales rep that docs/deposit are incomplete
       if (quote.sales_rep_email) {
         await base44.asServiceRole.entities.Notification.create({
           user_email: quote.sales_rep_email,
           quote_id: quoteId,
           quote_number: quote.quote_number,
           type: 'scheduling',
-          message: `⚠️ ${quote.customer_name} (${quote.quote_number}) is missing: ${missing.join(', ')}. Scheduling cannot proceed until these are uploaded.`,
+          message: `⚠️ ${quote.customer_name} (${quote.quote_number}) is missing: ${missing.join(', ')}. Scheduling cannot proceed until these are resolved.`,
           read: false,
         });
       }

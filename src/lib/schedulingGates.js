@@ -5,25 +5,27 @@
 //   2. The contract is signed (Quote.customer_signature_date)
 //
 // These two conditions are enforced on two layers:
-//   - Client-side: UI surfaces call canPerformSchedulingAction() to disable actions.
+//   - Client-side: UI surfaces call getCriticalGates() / canPerformSchedulingAction()
+//     to disable actions and show why scheduling is locked.
 //   - Server-side: the `updateSchedulingStep` backend function re-checks the gates
 //     and rejects out-of-order writes, so no UI path (or direct API call) can skip ahead.
-//
-// NOTE: The critical gates are temporarily disabled. getCriticalGates always reports
-// the gates as met so the client-side UI never locks scheduling actions, and the
-// server-side `updateSchedulingStep` guard has been bypassed. Re-enable both by
-// restoring the original gate checks.
 
 export function getCriticalGates({ quote, p1Verified }) {
-  return {
-    gatesMet: true,
-    missing: [],
-    reason: null,
-  };
+  const missing = [];
+  if (!p1Verified) missing.push('Payment 1 verified');
+  if (!quote?.customer_signature_date) missing.push('signed contract');
+  if (missing.length) {
+    return {
+      gatesMet: false,
+      missing,
+      reason: `Scheduling locked — missing: ${missing.join(', ')}`,
+    };
+  }
+  return { gatesMet: true, missing: [], reason: null };
 }
 
 export function canPerformSchedulingAction({ quote, p1Verified }) {
-  return true;
+  return getCriticalGates({ quote, p1Verified }).gatesMet;
 }
 
 // Extracts the guard's rejection message from a failed updateSchedulingStep call

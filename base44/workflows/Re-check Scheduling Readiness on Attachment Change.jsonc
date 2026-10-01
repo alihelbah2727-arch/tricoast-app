@@ -1,0 +1,38 @@
+{
+  "name": "Re-check Scheduling Readiness on Attachment Change",
+  "description": "Re-runs the scheduling readiness check when a quote's attachments (site photos / drawings) are added, updated, or removed, so scheduling_ready stays in sync with the documents gate.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "entity_name": "QuoteAttachment"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "recheck_scheduling_readiness_on_attachment_change",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "checkSchedulingReadiness",
+            "args": {
+              "quote_id": "${ .trigger.data.quote_id }"
+            }
+          },
+          "then": "end"
+        }
+      }
+    ]
+  }
+}
