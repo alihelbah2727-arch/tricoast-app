@@ -13,6 +13,7 @@ import { useAuth } from '@/lib/AuthContext';
 import SendRoughMaterialsEmailDialog from '@/components/roughmaterials/SendRoughMaterialsEmailDialog';
 import InlineRoughMaterialGenerator from '@/components/roughmaterials/InlineRoughMaterialGenerator';
 import JobScopeAttachmentsContent from '@/components/scheduling/JobScopeAttachmentsContent';
+import ConfidenceReasonRow from '@/components/roughmaterials/ConfidenceReasonRow';
 
 export default function RoughMaterialsEditModal({ quote, open, onClose }) {
   const queryClient = useQueryClient();
@@ -215,7 +216,8 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
                         const qty = (Number(item.store_qty) || 0) + (Number(item.shop_qty) || 0);
                         const rowTotal = qty * (Number(item.unit_price) || 0);
                         return (
-                          <tr key={item.id || i} className={`border-b border-border/50 ${i % 2 === 0 ? '' : 'bg-muted/10'}`}>
+                          <React.Fragment key={item.id || i}>
+                          <tr className={`border-b border-border/50 ${i % 2 === 0 ? '' : 'bg-muted/10'}`}>
                             <td className="py-1.5 px-2">
                               <Input
                                 value={item.description || ''}
@@ -295,6 +297,8 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
                               </div>
                             </td>
                           </tr>
+                          <ConfidenceReasonRow item={item} />
+                          </React.Fragment>
                         );
                       })}
                     </tbody>
