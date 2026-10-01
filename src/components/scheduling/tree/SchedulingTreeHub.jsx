@@ -556,12 +556,6 @@ export default function SchedulingTreeHub() {
       {/* Active / Archived toggle, with the P1 sub-scope inside Active */}
       <div className="flex flex-wrap items-center gap-2 justify-between mt-4">
         <div className="flex items-center gap-2 flex-wrap">
-          <button
-            onClick={() => setViewMode('active')}
-            className={`px-3.5 py-1.5 rounded-lg text-sm font-medium border transition-all ${viewMode === 'active' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
-          >
-            Active ({activeP1Scoped.filter(q => !getAddOnType(q) || showSeparateAddOns).length})
-          </button>
           {viewMode === 'active' && (
             <div className="flex items-center gap-1 p-1 rounded-lg bg-muted/40 border border-border">
               <button
@@ -581,7 +575,7 @@ export default function SchedulingTreeHub() {
             </div>
           )}
           <button
-            onClick={() => setViewMode('archived')}
+            onClick={() => setViewMode(viewMode === 'archived' ? 'active' : 'archived')}
             className={`px-3.5 py-1.5 rounded-lg text-sm font-medium border transition-all ${viewMode === 'archived' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
           >
             Archived ({archivedQuotes.length})
