@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronDown, ChevronRight, ExternalLink, CheckCircle2, Circle, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { ChevronDown, ChevronRight, ExternalLink, CheckCircle2, Circle, AlertTriangle, ShieldCheck, Truck, Clock } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
@@ -173,6 +173,24 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
           <div><span className="text-muted-foreground">Contractor:</span> <span className="font-medium truncate">{contractors[0] || '—'}{contractors.length > 1 ? ` +${contractors.length - 1}` : ''}</span></div>
           <div><span className="text-muted-foreground">Start:</span> <span className={`font-medium ${days !== null && days < 0 ? 'text-red-600' : ''}`}>{start || '—'}{days !== null ? ` (${days < 0 ? `${Math.abs(days)}d late` : `${days}d`})` : ''}</span></div>
         </div>
+        {(q.customer_delivery_date || q.customer_delivery_time || q.customer_delivery_instructions) && (
+          <div className="mt-2 flex items-start gap-2 text-xs">
+            <Truck className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />
+            <div className="min-w-0">
+              <span className="text-muted-foreground">Delivery (set by Scheduling): </span>
+              <span className="font-medium">{q.customer_delivery_date || '—'}</span>
+              {q.customer_delivery_time && (
+                <span className="inline-flex items-center gap-1 ml-2">
+                  <Clock className="w-3 h-3 text-muted-foreground" />
+                  <span className="font-medium">{q.customer_delivery_time}</span>
+                </span>
+              )}
+              {q.customer_delivery_instructions && (
+                <div className="text-muted-foreground italic mt-0.5">"{q.customer_delivery_instructions}"</div>
+              )}
+            </div>
+          </div>
+        )}
         <div className="mt-2.5">
           <ReadinessBar pct={checklist.readinessPct} readyForStart={checklist.readyForStart} />
         </div>
