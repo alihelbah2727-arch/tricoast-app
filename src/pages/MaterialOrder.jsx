@@ -943,7 +943,7 @@ export default function MaterialOrder() {
               )}
             </div>
             <div className="space-y-2">
-              {notSentMaterials.map(m => (
+              {sendableMaterials.map(m => (
                 <SendMaterialRow
                   key={m.id}
                   material={m}
