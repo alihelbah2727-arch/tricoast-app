@@ -25,6 +25,7 @@ import PreviouslySentPOs from '@/components/materialorders/PreviouslySentPOs';
 import SendPODialog from '@/components/materialorders/SendPODialog';
 import MaterialOrderEditTab from '@/components/materialorders/MaterialOrderEditTab';
 import AfsChangesSection from '@/components/materialorders/AfsChangesSection';
+import { useAfsChanges } from '@/lib/useAfsChanges';
 
 const PO_TYPES = [
   { key: 'finished', label: 'Finished Materials PO', icon: Hammer, description: 'Material allowances & products from the quote' },
@@ -209,11 +210,34 @@ export default function MaterialOrder() {
     [validMaterials]
   );
 
+  // AFS material changes live on the AFS add-on child quote (archived
+  // MaterialLineItems + AFS Adjustment ServiceLineItems). Surface the
+  // sendable ones (additions & price increases) as selectable, editable rows
+  // in the "Select Materials to Send" list so purchasing can edit & send
+  // them through the standard PO flow alongside the parent's materials.
+  const { rows: afsChangeRows } = useAfsChanges(id);
+  const afsSendMaterials = useMemo(() => afsChangeRows
+    .filter(r => r.amount > 0 && !r.archiveSent)
+    .map(r => ({
+      id: `afs:${r.id}`,
+      _afs: true,
+      _archiveId: r.archiveId,
+      material: r.material || '—',
+      sku: r.sku || '',
+      quantity: r.qty || 1,
+      qty_unit: 'Each',
+      unit_price: r.qty > 0 ? r.amount / r.qty : (r.newPrice || 0),
+      description: r.type === 'added' ? 'Added after signing' : 'AFS price adjustment',
+      store: '',
+      source: 'AFS',
+    })), [afsChangeRows]);
+  const sendableMaterials = useMemo(() => [...notSentMaterials, ...afsSendMaterials], [notSentMaterials, afsSendMaterials]);
+
   // Transient per-material edits applied ONLY to the outgoing PO; never written back to the order.
   useEffect(() => {
     setSendOverrides(prev => {
       const next = {};
-      for (const m of notSentMaterials) {
+      for (const m of sendableMaterials) {
         next[m.id] = prev[m.id] || {
           material: m.material,
           sku: m.sku || '',
@@ -225,7 +249,7 @@ export default function MaterialOrder() {
       }
       return next;
     });
-  }, [notSentMaterials]);
+  }, [sendableMaterials]);
 
   const setOverrideField = (id, field, value) => {
     setSendOverrides(prev => ({ ...prev, [id]: { ...(prev[id] || {}), [field]: value } }));
@@ -487,7 +511,7 @@ export default function MaterialOrder() {
   // send handler can pass freshly-fetched materials (avoids sending a stale list when materials
   // were edited since the page loaded).
   const buildItemsToSend = (notSentSource) => {
-    const notSent = notSentSource || notSentMaterials;
+    const notSent = notSentSource || sendableMaterials;
     const baseItems = selectedMaterialIds.size > 0
       ? notSent.filter(m => selectedMaterialIds.has(m.id))
       : notSent;
@@ -522,7 +546,10 @@ export default function MaterialOrder() {
         staleTime: 0,
       });
       const freshNotSent = (freshAll || []).filter(m => m.material && !m.po_sent_date);
-      const itemsToSend = buildItemsToSend(freshNotSent);
+      // Merge in the AFS change rows (they live on the add-on quote, so the
+      // parent-materials refetch above won't include them).
+      const combined = [...freshNotSent, ...afsSendMaterials];
+      const itemsToSend = buildItemsToSend(combined);
 
       if (itemsToSend.length === 0) {
         toast.error('No materials to send');
@@ -567,14 +594,18 @@ export default function MaterialOrder() {
         customer_name: quote.customer_name,
       });
 
-      // Mark sent materials
+      // Mark sent materials. AFS change rows target the archived MaterialLineItem
+      // on the add-on quote (m._archiveId); parent rows update their own record.
       const now = new Date().toISOString();
-      await Promise.all(itemsToSend.map(m =>
-        base44.entities.MaterialLineItem.update(m.id, {
+      await Promise.all(itemsToSend.map(m => {
+        const targetId = m._afs ? m._archiveId : m.id;
+        if (!targetId) return Promise.resolve();
+        return base44.entities.MaterialLineItem.update(targetId, {
           po_sent_date: now,
           po_sent_to: primary.trim()
-        })
-      ));
+        });
+      }));
+      queryClient.invalidateQueries({ queryKey: ['afs-detail-for-material-order'] });
 
       // Log to EmailLog
       await base44.entities.EmailLog.create({
@@ -641,7 +672,7 @@ export default function MaterialOrder() {
   }
 
   // PO details summary for the SendPODialog
-  const sendPoItems = selectedMaterialIds.size > 0 ? notSentMaterials.filter(m => selectedMaterialIds.has(m.id)) : notSentMaterials;
+  const sendPoItems = selectedMaterialIds.size > 0 ? sendableMaterials.filter(m => selectedMaterialIds.has(m.id)) : sendableMaterials;
   const sendPoTotal = sendPoItems.reduce((sum, m) => {
     const o = sendOverrides[m.id] || {};
     const qty = parseFloat(o.quantity) ?? m.quantity ?? 1;
@@ -860,10 +891,10 @@ export default function MaterialOrder() {
               )}
 
               {/* Not Yet Sent Materials */}
-              {notSentMaterials.length > 0 && (
+              {sendableMaterials.length > 0 && (
                 <>
                   {alreadySentMaterials.length > 0 && (
-                    <h3 style={{ fontSize: '14px', fontWeight: '700', color: '#1B2A4A', marginTop: '24px', marginBottom: '12px' }}>Not Yet Sent ({notSentMaterials.length})</h3>
+                    <h3 style={{ fontSize: '14px', fontWeight: '700', color: '#1B2A4A', marginTop: '24px', marginBottom: '12px' }}>Not Yet Sent ({sendableMaterials.length})</h3>
                   )}
                   <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '16px' }}>
                     <thead>
@@ -877,8 +908,8 @@ export default function MaterialOrder() {
                       </tr>
                     </thead>
                     <tbody>
-                      {notSentMaterials.map((m, i) => (
-                        <tr key={i} style={{ background: highlightedIds.has(m.id) ? '#fef08a' : (i % 2 === 0 ? 'white' : '#f8f9fa'), borderLeft: highlightedIds.has(m.id) ? '4px solid #eab308' : 'none' }}>
+                      {sendableMaterials.map((m, i) => (
+                        <tr key={m.id} style={{ background: highlightedIds.has(m.id) ? '#fef08a' : (i % 2 === 0 ? 'white' : '#f8f9fa'), borderLeft: highlightedIds.has(m.id) ? '4px solid #eab308' : 'none' }}>
                           <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee', fontWeight: '500' }}>{m.material}</td>
                           <td style={{ padding: '8px 12px', fontSize: '11px', borderBottom: '1px solid #eee', fontFamily: 'monospace', color: '#555' }}>{m.sku || '—'}</td>
                           <td style={{ padding: '8px 12px', fontSize: '11px', borderBottom: '1px solid #eee', color: '#555' }}>{m.store || '—'}</td>
@@ -892,7 +923,7 @@ export default function MaterialOrder() {
                       <tr>
                         <td colSpan={5} style={{ padding: '10px 12px', fontWeight: '700', background: '#1B2A4A', color: 'white', fontSize: '12px' }}>Total</td>
                         <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: '700', background: '#1B2A4A', color: 'white', fontSize: '12px' }}>
-                          {formatCurrency(notSentMaterials.reduce((s, m) => s + ((m.unit_price || 0) * (m.quantity || 1)), 0))}
+                          {formatCurrency(sendableMaterials.reduce((s, m) => s + ((m.unit_price || 0) * (m.quantity || 1)), 0))}
                         </td>
                       </tr>
                     </tfoot>
@@ -903,7 +934,7 @@ export default function MaterialOrder() {
           )}
           </Card>
 
-          {notSentMaterials.length > 0 && (
+          {sendableMaterials.length > 0 && (
           <Card className="p-4 mt-4">
             <div className="flex items-center justify-between mb-3">
               <h4 className="text-sm font-semibold">Select Materials to Send</h4>
