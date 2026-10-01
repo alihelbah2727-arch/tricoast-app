@@ -499,8 +499,34 @@ export default function QuotesDashboard() {
     const parentIds = new Set(filtered.filter(q => !getAddOnType(q)).map(q => q.id));
     // Top-level = parents + orphan add-ons whose parent isn't in the filtered set
     // (e.g. a search matched the add-on but not its parent) so nothing is hidden.
-    return filtered.filter(q => !getAddOnType(q) || !parentIds.has(q.parent_quote_id));
-  }, [filtered, folded]);
+    const topLevel = filtered.filter(q => !getAddOnType(q) || !parentIds.has(q.parent_quote_id));
+    // Re-sort so a parent with recent add-ons surfaces to its latest child's
+    // position — otherwise the parent (older) sorts below the visible window and
+    // the fold chevron is never seen.
+    const keyOf = (q) => {
+      const isSold = q.status === 'Sold' || q.status === 'Sold Paid in Full';
+      const d = isSold ? (q.updated_date || q.created_date) : (q.status === 'Sent' ? (q.last_sent_at || q.updated_date || q.created_date) : q.created_date);
+      return d ? new Date(d).getTime() : 0;
+    };
+    const childMaxByParent = {};
+    Object.entries(childQuotesByParent).forEach(([pid, kids]) => {
+      childMaxByParent[pid] = kids.reduce((m, c) => Math.max(m, keyOf(c)), 0);
+    });
+    return topLevel
+      .map(q => ({ q, k: Math.max(keyOf(q), childMaxByParent[q.id] || 0) }))
+      .sort((a, b) => {
+        const aP = a.q.pinned ? 1 : 0;
+        const bP = b.q.pinned ? 1 : 0;
+        if (aP !== bP) return bP - aP;
+        if (aP && bP) {
+          const aT = a.q.pinned_at ? new Date(a.q.pinned_at).getTime() : 0;
+          const bT = b.q.pinned_at ? new Date(b.q.pinned_at).getTime() : 0;
+          if (bT !== aT) return bT - aT;
+        }
+        return b.k - a.k;
+      })
+      .map(x => x.q);
+  }, [filtered, folded, childQuotesByParent]);
 
   const allQuotesSelected = filtered.length > 0 && filtered.every(q => selectedQuoteIds.has(q.id));
 
