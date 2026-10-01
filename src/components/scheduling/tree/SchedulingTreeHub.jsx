@@ -103,12 +103,26 @@ export default function SchedulingTreeHub() {
     [quotes, archivedSet]
   );
 
+  // P1 scope within the active pipeline. Scheduling's focus is P1-verified jobs
+  // (default); 'pending_p1' exposes sold jobs whose Payment 1 isn't verified yet
+  // so scheduling can see what's blocking the deposit. Add-ons inherit parent P1.
+  const [p1Scope, setP1Scope] = useState('p1_verified'); // 'p1_verified' | 'pending_p1'
+  const p1VerifiedSold = useMemo(
+    () => soldQuotes.filter(q => payment1VerifiedByQuote[q.id] === true),
+    [soldQuotes, payment1VerifiedByQuote]
+  );
+  const pendingP1Sold = useMemo(
+    () => soldQuotes.filter(q => payment1VerifiedByQuote[q.id] !== true),
+    [soldQuotes, payment1VerifiedByQuote]
+  );
+  const activeP1Scoped = p1Scope === 'p1_verified' ? p1VerifiedSold : pendingP1Sold;
+
   // Add-on folding
-  const quotesById = useMemo(() => quotesByIdMap(soldQuotes), [soldQuotes]);
-  const childQuotesByParent = useMemo(() => buildChildQuotesByParent(soldQuotes), [soldQuotes]);
+  const quotesById = useMemo(() => quotesByIdMap(activeP1Scoped), [activeP1Scoped]);
+  const childQuotesByParent = useMemo(() => buildChildQuotesByParent(activeP1Scoped), [activeP1Scoped]);
 
   // Per-job summaries
-  const jobs = useMemo(() => soldQuotes.map(q => {
+  const jobs = useMemo(() => activeP1Scoped.map(q => {
     const report = reportMap[q.id];
     const materials = itemsByQuote[q.id] || [];
     const schedStatus = getSchedulingStatus(q, completedSet);
@@ -137,7 +151,7 @@ export default function SchedulingTreeHub() {
       addOnType: getAddOnType(q),
       parentQuoteNumber: q.parent_quote_id ? (quotesById[q.parent_quote_id]?.quote_number || '') : '',
     };
-  }), [soldQuotes, reportMap, itemsByQuote, completedSet, quotesById]);
+  }), [activeP1Scoped, reportMap, itemsByQuote, completedSet, quotesById]);
 
   // Folded-in (default): add-on / AFS quotes nest under their parent job.
   const [showSeparateAddOns, setShowSeparateAddOns] = useState(() => {
@@ -539,15 +553,33 @@ export default function SchedulingTreeHub() {
         </div>
       )}
 
-      {/* Active / Archived toggle */}
+      {/* Active / Archived toggle, with the P1 sub-scope inside Active */}
       <div className="flex flex-wrap items-center gap-2 justify-between mt-4">
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <button
             onClick={() => setViewMode('active')}
             className={`px-3.5 py-1.5 rounded-lg text-sm font-medium border transition-all ${viewMode === 'active' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
           >
-            Active ({jobsWithChildren.filter(j => !j.addOnType || showSeparateAddOns).length})
+            Active ({activeP1Scoped.filter(q => !getAddOnType(q) || showSeparateAddOns).length})
           </button>
+          {viewMode === 'active' && (
+            <div className="flex items-center gap-1 p-1 rounded-lg bg-muted/40 border border-border">
+              <button
+                onClick={() => setP1Scope('p1_verified')}
+                className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${p1Scope === 'p1_verified' ? 'bg-teal-500 text-white' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}`}
+                title="Scheduling focus — jobs whose Payment 1 is verified"
+              >
+                P1 Verified ({p1VerifiedSold.filter(q => !getAddOnType(q) || showSeparateAddOns).length})
+              </button>
+              <button
+                onClick={() => setP1Scope('pending_p1')}
+                className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${p1Scope === 'pending_p1' ? 'bg-amber-500 text-white' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}`}
+                title="Sold jobs whose Payment 1 hasn't been verified yet"
+              >
+                Pending P1 ({pendingP1Sold.filter(q => !getAddOnType(q) || showSeparateAddOns).length})
+              </button>
+            </div>
+          )}
           <button
             onClick={() => setViewMode('archived')}
             className={`px-3.5 py-1.5 rounded-lg text-sm font-medium border transition-all ${viewMode === 'archived' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
