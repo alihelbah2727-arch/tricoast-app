@@ -1,15 +1,16 @@
-import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useAuth } from '@/lib/AuthContext';
-import { X, BookOpen, HardHat } from 'lucide-react';
+import { Loader2, ChevronsDownUp, ChevronsUpDown, X, BookOpen, HardHat } from 'lucide-react';
 import {
-  PM_STAGES, getPMStage, getProgressPct, parseNodeKey,
+  PM_STAGES, getPMStage, getProgressPct, countBadge, parseNodeKey,
   getStartWeek, getJobTerritory, daysUntilStart, getEarliestTradeStart,
-  NEXT_6_WEEKS,
+  START_WEEK_TREE, NEXT_6_WEEKS,
 } from './pmTree';
 import PMSummary from './PMSummary';
 import PMTreeFilters from './PMTreeFilters';
 import PMJobWorkspace from './PMJobWorkspace';
-import PMJobsList from './PMJobsList';
+// Reuse the generic tree renderer (it only needs job objects with the right shape).
+import PurchasingTree from '@/components/purchasing/tree/PurchasingTree';
 import PMHubManual from './PMHubManual';
 import { computeArchivedSet } from '@/lib/jobArchived';
 import { getAddOnType } from '@/lib/quoteUtils';
@@ -131,6 +132,8 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
   const [activeMetric, setActiveMetric] = useState(null);
   const [drilldown, setDrilldown] = useState(null);
   const [selectedJobId, setSelectedJobId] = useState(() => sessionStorage.getItem(SEL_KEY) || null);
+  // Tree loads collapsed on every page load.
+  const [expanded, setExpanded] = useState(() => new Set());
   const [manualOpen, setManualOpen] = useState(false);
   useEffect(() => { if (selectedJobId) sessionStorage.setItem(SEL_KEY, selectedJobId); }, [selectedJobId]);
 
@@ -145,6 +148,26 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
       setScope('my_jobs_all');
     }
   }, [filters.startWeek]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const toggleNode = useCallback((key) => {
+    setExpanded(prev => { const n = new Set(prev); n.has(key) ? n.delete(key) : n.add(key); return n; });
+  }, []);
+
+  const filteredJobsRef = useRef([]);
+  useEffect(() => {
+    if (!search) return;
+    const jobs = filteredJobsRef.current || [];
+    setExpanded(prev => {
+      const n = new Set(prev);
+      jobs.forEach(j => {
+        n.add(`s:${j.stage}`);
+        n.add(`s:${j.stage}|w:${j.startWeek}`);
+        n.add(`s:${j.stage}|w:${j.startWeek}|t:${j.territory}`);
+      });
+      return n;
+    });
+    // eslint-disable-next-line
+  }, [search]);
 
   // Option lists
   const consultants = useMemo(() => Array.from(new Set(jobs.map(j => j.quote.sales_rep_name).filter(Boolean))).sort(), [jobs]);
@@ -235,20 +258,47 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
 
     return result;
   }, [jobsWithChildren, scope, filters, search, activeQuickView, activeMetric, drilldown, roughMaterialLists, showSeparateAddOns]);
+  filteredJobsRef.current = filteredJobs;
 
-  // Flat job list — no stage / start-week / territory grouping rows. Jobs are
-  // ordered by PM lifecycle stage, then by start urgency (days until start),
-  // then by outstanding task count.
-  const flatJobs = useMemo(() => {
-    const stageOrder = PM_STAGES.reduce((m, s, i) => { m[s] = i; return m; }, {});
-    return [...filteredJobs].sort((a, b) => {
-      const sa = stageOrder[a.stage] ?? 99; const sb = stageOrder[b.stage] ?? 99;
-      if (sa !== sb) return sa - sb;
-      const da = a.daysRemaining ?? 9999; const db = b.daysRemaining ?? 9999;
-      if (da !== db) return da - db;
-      return b.outstandingTaskCount - a.outstandingTaskCount;
+  // Group into tree (Stage → Week → Territory), preserving PM_STAGES order.
+  const tree = useMemo(() => {
+    const byStage = {};
+    filteredJobs.forEach(j => { (byStage[j.stage] = byStage[j.stage] || []).push(j); });
+    return PM_STAGES.filter(s => byStage[s] && byStage[s].length).map(stage => {
+      const stageJobs = byStage[stage];
+      const byWeek = {};
+      stageJobs.forEach(j => { (byWeek[j.startWeek] = byWeek[j.startWeek] || []).push(j); });
+      const weeks = START_WEEK_TREE.filter(w => byWeek[w.value] && byWeek[w.value].length).map(week => {
+        const weekJobs = byWeek[week.value];
+        const byTerr = {};
+        weekJobs.forEach(j => { (byTerr[j.territory] = byTerr[j.territory] || []).push(j); });
+        const territories = Object.keys(byTerr).sort((a, b) => (a === 'unassigned') - (b === 'unassigned')).map(name => {
+          const tJobs = byTerr[name].sort((a, b) => {
+            const da = a.daysRemaining ?? 9999; const db = b.daysRemaining ?? 9999;
+            if (da !== db) return da - db;
+            return b.outstandingTaskCount - a.outstandingTaskCount;
+          });
+          return { name, jobs: tJobs, counts: countBadge(tJobs) };
+        });
+        return { value: week.value, label: week.label, territories, counts: countBadge(weekJobs) };
+      });
+      return { name: stage, weeks, counts: countBadge(stageJobs) };
     });
   }, [filteredJobs]);
+
+  const allNodeKeys = useMemo(() => {
+    const keys = [];
+    tree.forEach(s => {
+      keys.push(`s:${s.name}`);
+      s.weeks.forEach(w => {
+        keys.push(`s:${s.name}|w:${w.value}`);
+        w.territories.forEach(t => keys.push(`s:${s.name}|w:${w.value}|t:${t.name}`));
+      });
+    });
+    return keys;
+  }, [tree]);
+  const expandAll = useCallback(() => setExpanded(new Set(allNodeKeys)), [allNodeKeys]);
+  const collapseAll = useCallback(() => setExpanded(new Set()), []);
 
   // Summary metrics (computed from myJobs — mirrors the old PM StatCards).
   const metrics = useMemo(() => {
@@ -283,6 +333,19 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
 
   const selectedJob = useMemo(() => jobsWithChildren.find(j => j.quote.id === selectedJobId) || null, [jobsWithChildren, selectedJobId]);
 
+  // Auto-expand path to selected job
+  useEffect(() => {
+    if (!selectedJob) return;
+    setExpanded(prev => {
+      const n = new Set(prev);
+      n.add(`s:${selectedJob.stage}`);
+      n.add(`s:${selectedJob.stage}|w:${selectedJob.startWeek}`);
+      n.add(`s:${selectedJob.stage}|w:${selectedJob.startWeek}|t:${selectedJob.territory}`);
+      return n;
+    });
+  }, [selectedJob]);
+
+  useEffect(() => { if (drilldown) setExpanded(prev => { const n = new Set(prev); n.add(drilldown.nodeKey); return n; }); }, [drilldown]);
   useEffect(() => { setDrilldown(null); }, [filters, search, activeQuickView, activeMetric, scope]);
 
   const handleMetric = useCallback((m) => {
@@ -392,6 +455,10 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
           <div className="flex items-center justify-between px-3 py-2 border-b bg-muted/30">
             <div className="flex items-center gap-2">
               <span className="text-sm font-semibold">PM Job Tree</span>
+              <div className="flex items-center gap-1">
+                <button onClick={expandAll} title="Expand all" className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"><ChevronsUpDown className="w-3.5 h-3.5" /></button>
+                <button onClick={collapseAll} title="Collapse all" className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"><ChevronsDownUp className="w-3.5 h-3.5" /></button>
+              </div>
             </div>
             <div className="flex items-center gap-2">
               {drilldown && (
@@ -403,10 +470,14 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
             </div>
           </div>
           <div className="overflow-y-auto p-1.5">
-            <PMJobsList
-              jobs={flatJobs}
+            <PurchasingTree
+              stages={tree}
+              expanded={expanded}
+              toggleNode={toggleNode}
               selectedJobId={selectedJobId}
               onSelectJob={(job) => setSelectedJobId(job.quote.id)}
+              onBadgeDrilldown={(nodeKey, category) => setDrilldown({ nodeKey, category })}
+              drilldownKey={drilldown?.nodeKey || null}
             />
           </div>
         </div>
