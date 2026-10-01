@@ -137,8 +137,8 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
           </button>
         </div>
 
-        <div className={`flex-1 ${afsConfigOpen && (!afsLocked || forceCreate) ? 'overflow-hidden' : 'overflow-y-auto'}`}>
-          {afsConfigOpen && (!afsLocked || forceCreate) ? (
+        <div className={`flex-1 ${afsConfigOpen ? 'overflow-hidden' : 'overflow-y-auto'}`}>
+          {afsConfigOpen ? (
             <AfsConfiguratorPanel
               inline
               open={afsConfigOpen}
