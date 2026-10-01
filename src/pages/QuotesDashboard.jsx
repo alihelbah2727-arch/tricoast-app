@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, FileText, GitMerge, EyeOff, Eye, PenLine, Activity, Hammer, Wand2, MoreVertical, LayoutTemplate, ChevronDown, ChevronRight, Layers, Loader2, MinusCircle, Trash2, CheckCircle2 } from 'lucide-react';
+import { Plus, Search, FileText, GitMerge, EyeOff, Eye, PenLine, Activity, Hammer, Wand2, MoreVertical, LayoutTemplate, ChevronDown, ChevronRight, ChevronsDownUp, Layers, Loader2, MinusCircle, Trash2, CheckCircle2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
@@ -18,7 +18,8 @@ import { Card } from '@/components/ui/card';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import QuotesFilterBar from '@/components/quote/QuotesFilterBar';
-import { formatCurrency, generateQuoteNumber } from '@/lib/quoteUtils';
+import { formatCurrency, generateQuoteNumber, getAddOnType } from '@/lib/quoteUtils';
+import { buildChildQuotesByParent } from '@/lib/purchasingAddOnLink';
 import { evaluateDocumentationStatus } from '@/lib/attachmentUtils';
 import { computeArchivedSet } from '@/lib/jobArchived';
 import { toast } from 'sonner';
@@ -57,6 +58,12 @@ export default function QuotesDashboard() {
   const [selectedCreditIds, setSelectedCreditIds] = useState(new Set());
   const [selectedQuoteIds, setSelectedQuoteIds] = useState(new Set());
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [showSeparateAddOns, setShowSeparateAddOns] = useState(() => {
+    try { return sessionStorage.getItem('quotes-separate-addons') === '1'; } catch { return false; }
+  });
+  useEffect(() => { try { sessionStorage.setItem('quotes-separate-addons', showSeparateAddOns ? '1' : '0'); } catch {} }, [showSeparateAddOns]);
+  const [expandedParents, setExpandedParents] = useState(() => new Set());
+  const toggleParentExpand = (id) => setExpandedParents(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const navigate = useNavigate();
 
   // Effective charged amount for a material line item — materials store their
@@ -483,6 +490,18 @@ export default function QuotesDashboard() {
     return Object.entries(map).sort((a, b) => a[0].localeCompare(b[0]));
   }, [filtered, groupByCustomer]);
 
+  // Add-on folding (flat view only). Add-on/AFS quotes nest under their parent
+  // job; a "Show add-ons separately" toggle restores the flat list.
+  const folded = !showSeparateAddOns && !groupByCustomer;
+  const childQuotesByParent = useMemo(() => folded ? buildChildQuotesByParent(filtered) : {}, [filtered, folded]);
+  const flatList = useMemo(() => {
+    if (!folded) return filtered;
+    const parentIds = new Set(filtered.filter(q => !getAddOnType(q)).map(q => q.id));
+    // Top-level = parents + orphan add-ons whose parent isn't in the filtered set
+    // (e.g. a search matched the add-on but not its parent) so nothing is hidden.
+    return filtered.filter(q => !getAddOnType(q) || !parentIds.has(q.parent_quote_id));
+  }, [filtered, folded]);
+
   const allQuotesSelected = filtered.length > 0 && filtered.every(q => selectedQuoteIds.has(q.id));
 
   const toggleCustomer = (name) => setExpandedCustomers(prev => ({ ...prev, [name]: !prev[name] }));
@@ -543,6 +562,12 @@ export default function QuotesDashboard() {
             <Layers className="w-4 h-4" />
             {groupByCustomer ? 'Ungroup' : 'Group by Customer'}
           </Button>
+          {!groupByCustomer && (
+            <Button variant="outline" onClick={() => setShowSeparateAddOns(v => !v)} className={`gap-2 ${showSeparateAddOns ? 'border-primary/40 text-primary bg-primary/10' : ''}`}>
+              <ChevronsDownUp className="w-4 h-4" />
+              {showSeparateAddOns ? '✓ ' : ''}Show add-ons separately
+            </Button>
+          )}
           {(isAdmin || isSalesManager || isConsultant) && (
             <Button variant="outline" onClick={() => setSketchPadOpen(true)} className="gap-2">
               <PenLine className="w-4 h-4" /> Design Sketch
@@ -720,22 +745,33 @@ export default function QuotesDashboard() {
                     );
                   })
                 ) : (
-                  (showAllQuotes ? filtered : filtered.slice(0, 15)).map(q => (
-                    <QuoteRow key={q.id} q={q} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} toggleActiveMutation={toggleActiveMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} togglePinMutation={togglePinMutation} setInactiveWarningQuote={setInactiveWarningQuote} reportMap={reportMap} selectable={isAdmin} selected={selectedQuoteIds.has(q.id)} onToggleSelect={toggleQuoteSelect} mergedTypes={mergedTypesMap[q.id]} />
-                  ))
+                  (showAllQuotes ? flatList : flatList.slice(0, 15)).map(q => {
+                    const isAddOn = !!getAddOnType(q);
+                    const children = folded && !isAddOn ? (childQuotesByParent[q.id] || []) : [];
+                    const hasChildren = children.length > 0;
+                    const isExpanded = expandedParents.has(q.id);
+                    return (
+                      <React.Fragment key={q.id}>
+                        <QuoteRow q={q} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} toggleActiveMutation={toggleActiveMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} togglePinMutation={togglePinMutation} setInactiveWarningQuote={setInactiveWarningQuote} reportMap={reportMap} selectable={isAdmin} selected={selectedQuoteIds.has(q.id)} onToggleSelect={toggleQuoteSelect} mergedTypes={mergedTypesMap[q.id]} addOnCount={hasChildren ? children.length : 0} expanded={isExpanded} onToggleExpand={() => toggleParentExpand(q.id)} />
+                        {hasChildren && isExpanded && children.map(cq => (
+                          <QuoteRow key={cq.id} q={cq} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} toggleActiveMutation={toggleActiveMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} togglePinMutation={togglePinMutation} setInactiveWarningQuote={setInactiveWarningQuote} reportMap={reportMap} indented selectable={isAdmin} selected={selectedQuoteIds.has(cq.id)} onToggleSelect={toggleQuoteSelect} mergedTypes={mergedTypesMap[cq.id]} />
+                        ))}
+                      </React.Fragment>
+                    );
+                  })
                 )}
               </tbody>
             </table>
           </div>
         </Card>
       )}
-      {filtered.length > 15 && (
+      {flatList.length > 15 && (
         <div className="mt-4 flex items-center justify-between gap-4">
           <p className="text-sm text-muted-foreground">
-            Showing {showAllQuotes ? filtered.length : 15} of {filtered.length} quotes
+            Showing {showAllQuotes ? flatList.length : 15} of {flatList.length} quotes
           </p>
           <button onClick={() => setShowAllQuotes(v => !v)} className="text-sm text-primary hover:underline font-medium">
-            {showAllQuotes ? 'Show less' : `Show all ${filtered.length} quotes`}
+            {showAllQuotes ? 'Show less' : `Show all ${flatList.length} quotes`}
           </button>
         </div>
       )}

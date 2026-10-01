@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileText, Copy, Package, MoreHorizontal, Trash2, Eye, EyeOff, Pin, PinOff } from 'lucide-react';
+import { FileText, Copy, Package, MoreHorizontal, Trash2, Eye, EyeOff, Pin, PinOff, ChevronDown, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -39,6 +39,9 @@ export default function QuoteRow({
   selected = false,
   onToggleSelect,
   mergedTypes,
+  addOnCount = 0,
+  expanded = false,
+  onToggleExpand,
 }) {
   return (
     <tr
@@ -57,6 +60,15 @@ export default function QuoteRow({
       <td className="px-1 py-3 text-center">
         {indented && <span className="inline-block w-3 border-l-2 border-muted h-4 ml-1" />}
         <div className="flex flex-col items-center gap-0.5">
+          {addOnCount > 0 && (
+            <button
+              onClick={(e) => { e.stopPropagation(); onToggleExpand?.(); }}
+              className="p-0.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground"
+              title={expanded ? 'Hide add-ons' : 'Show add-ons'}
+            >
+              {expanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+            </button>
+          )}
           {q.merged_from_quote_ids?.length > 0 && (
             <span title="Merged quote" className="inline-flex items-center px-1 py-0.5 rounded text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200">M</span>
           )}
@@ -123,7 +135,12 @@ export default function QuoteRow({
         {q.lead_id && !/^[a-f0-9]{24}$/.test(q.lead_id) && <div className="text-xs text-muted-foreground font-mono">Lead: {q.lead_id}</div>}
       </td>
       <td className="px-2 py-3 text-xs">
-        <div className="font-medium truncate">{q.customer_name}</div>
+        <div className="font-medium truncate flex items-center gap-1.5">
+          <span className="truncate">{q.customer_name}</span>
+          {addOnCount > 0 && (
+            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold shrink-0">+{addOnCount} add-on{addOnCount !== 1 ? 's' : ''}</span>
+          )}
+        </div>
         {q.customer_address && <div className="text-xs text-muted-foreground truncate">{q.customer_address}</div>}
       </td>
       {(isAdmin || isSalesManager || isEstimator || isFinance) && (
