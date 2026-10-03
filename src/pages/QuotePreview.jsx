@@ -543,7 +543,7 @@ export default function QuotePreview() {
       grouped[key].push(s);
     });
 
-    const validMats = MA.filter(m => m.material);
+    const validMats = MA.filter(m => m.material && !m.is_optional);
 
     // If merged quote, group first by source_renovation_type, then by service type
     const isMergedQuote = (Q.merged_from_quote_ids || []).length > 0;
@@ -851,7 +851,7 @@ export default function QuotePreview() {
     groupedServices[key].push(s);
   });
 
-  const validMaterials = materials.filter(m => m.material);
+  const validMaterials = materials.filter(m => m.material && !m.is_optional);
 
   const handleOpenContractPreview = (html) => {
     if (quote?.signed_contract_url) {
@@ -1513,13 +1513,14 @@ export default function QuotePreview() {
         {/* Optional Line Items — shown below totals */}
         {(() => {
           const optionalServices = services.filter(s => s.is_optional && s.line_item_name);
-          const hasOptional = optionalServices.length > 0 || quote.optional_line_items;
+          const optionalMaterials = materials.filter(m => m.is_optional && m.material);
+          const hasOptional = optionalServices.length > 0 || optionalMaterials.length > 0 || quote.optional_line_items;
           if (!hasOptional) return null;
           return (
             <div style={{ background: '#f0f8ff', border: '1px solid #b3d9ff', borderRadius: '8px', padding: '16px', marginTop: '8px' }}>
               <h3 style={{ fontSize: '13px', fontWeight: '700', marginBottom: '10px', color: '#1B2A4A' }}>{t('Optional Line Items')}</h3>
               {optionalServices.length > 0 && (
-                <div style={{ marginBottom: quote.optional_line_items ? '12px' : '0' }}>
+                <div style={{ marginBottom: (quote.optional_line_items || optionalMaterials.length > 0) ? '12px' : '0' }}>
                   {optionalServices.map((s, i) => {
                     const itemMonthly = s.unit_price > 0 ? s.unit_price * 0.00899 : 0;
                     return (
@@ -1533,6 +1534,26 @@ export default function QuotePreview() {
                         {s.unit_price > 0 && (
                           <div style={{ textAlign: 'right', marginLeft: '12px', whiteSpace: 'nowrap' }}>
                             <div style={{ fontWeight: '600', color: '#1B2A4A' }}>${(s.unit_price).toFixed(2)}</div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+              {optionalMaterials.length > 0 && (
+                <div style={{ marginBottom: quote.optional_line_items ? '12px' : '0' }}>
+                  {optionalMaterials.map((m, i) => {
+                    const matTotal = (m.unit_price || 0) * (m.quantity || 1);
+                    return (
+                      <div key={m.id || i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 10px', borderBottom: i < optionalMaterials.length - 1 ? '1px solid #d9eeff' : 'none', fontSize: '11px' }}>
+                        <div style={{ flex: 1 }}>
+                          <div style={{ color: '#555' }}>{t(m.material)}{m.description ? ' – ' + t(m.description) : ''}</div>
+                          <div style={{ fontSize: '10px', color: '#666', marginTop: '2px' }}>{t('Optional material — not included in total')}</div>
+                        </div>
+                        {matTotal > 0 && (
+                          <div style={{ textAlign: 'right', marginLeft: '12px', whiteSpace: 'nowrap' }}>
+                            <div style={{ fontWeight: '600', color: '#1B2A4A' }}>${matTotal.toFixed(2)}</div>
                           </div>
                         )}
                       </div>

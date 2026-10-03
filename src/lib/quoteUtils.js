@@ -100,10 +100,13 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
     //    55% markup and applied at their raw cost, so the client's refund
     //    reflects the actual material cost (not the marked-up price) and can
     //    drive the balance negative when credits exceed new charges.
+    // Exclude optional materials from all financial calculations (mirrors billableServices).
+    const billableMaterials = materialItems.filter(m => !m.is_optional);
+
     const markupMultiplier = renovationType === 'Tile Install' ? 1 : 1.55;
     let rawMaterialTotal = 0;
     let creditMaterialTotal = 0;
-    for (const m of materialItems) {
+    for (const m of billableMaterials) {
       const qty = m.quantity || 1;
       const up = m.unit_price || 0;
       if (up < 0) {
@@ -123,7 +126,7 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
     const materialTotal = rawMaterialTotal * markupMultiplier + creditMaterialTotal;
 
     // 3. AFS Difference (Price After Signing = price_per_unit_sold)
-    const afsDifference = materialItems.reduce((sum, m) => {
+    const afsDifference = billableMaterials.reduce((sum, m) => {
       const pas = m.price_per_unit_sold || 0;
       if (pas > 0) {
         const pasTotal = pas * (m.quantity || 1);
@@ -318,7 +321,7 @@ export const ADD_ON_TYPE_BADGES = {
 export function generateQuoteHTML(quote, serviceItems, materialItems) {
   const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
   const validServices = serviceItems.filter(s => s.line_item_name && !s.is_optional);
-  const validMaterials = materialItems.filter(m => m.material);
+  const validMaterials = materialItems.filter(m => m.material && !m.is_optional);
   
   // Group services by category
   const grouped = {};

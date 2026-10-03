@@ -111,6 +111,11 @@
     "description": {
       "type": "string"
     },
+    "is_optional": {
+      "type": "boolean",
+      "default": false,
+      "description": "Optional material line items are shown in a separate 'Optional Items' section in the Quote Builder, excluded from the quote total, and held back from purchasing/PO generation until converted to required (is_optional=false)."
+    },
     "is_required": {
       "type": "boolean",
       "default": false,

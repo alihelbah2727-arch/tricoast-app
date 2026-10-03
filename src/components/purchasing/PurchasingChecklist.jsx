@@ -39,7 +39,8 @@ function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, ro
     // once it has a po_sent_date (stamped by the Send PO / Send Selected flows).
     // The step is complete (green) when every material on the job has been sent.
     // It is partial (yellow) once at least one material is sent but not all.
-    const items = materialLineItems.filter(m => m.quote_id === quote.id);
+    // Optional materials (is_optional) are not ordered, so exclude them from PO-sent readiness.
+    const items = materialLineItems.filter(m => m.quote_id === quote.id && !m.is_optional);
     const poItems = items.filter(m => m.material);
     const poTotal = poItems.length;
     const poSent = poItems.filter(m => m.po_sent_date).length;
@@ -100,7 +101,7 @@ function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, ro
 
   const onlineOrderDisplayState = useMemo(() => {
     if (Object.prototype.hasOwnProperty.call(overrides, 'online_order_placed')) return overrides['online_order_placed'] ? 'done' : 'none';
-    const onlineItems = materialLineItems.filter(m => m.quote_id === quote.id && m.source === 'Online');
+    const onlineItems = materialLineItems.filter(m => m.quote_id === quote.id && m.source === 'Online' && !m.is_optional);
     if (onlineItems.length === 0) return 'done';
     if (!onlineItems.every(m => m.eta)) return 'none';
     return materialOrder?.online_order_received ? 'done' : 'partial';
@@ -233,7 +234,7 @@ function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, ro
                       </div>
                     )}
                     {s.key === 'online_order_placed' && (() => {
-                      const onlineItems = materialLineItems.filter(m => m.quote_id === quote.id && m.source === 'Online');
+                      const onlineItems = materialLineItems.filter(m => m.quote_id === quote.id && m.source === 'Online' && !m.is_optional);
                       if (onlineItems.length === 0) return null;
                       if (!onlineItems.every(m => m.eta)) {
                         return <p className="mt-1 text-[10px] text-muted-foreground leading-snug">Set an ETA on online items to enable the received action.</p>;
@@ -410,7 +411,7 @@ export default function PurchasingChecklist() {
   const getCompletedCount = (q) => {
     const report = reportMap[q.id];
     const materialOrder = materialOrderMap[q.id];
-    const items = materialLineItems.filter(m => m.quote_id === q.id);
+    const items = materialLineItems.filter(m => m.quote_id === q.id && !m.is_optional);
     const onlineItems = items.filter(m => m.source === 'Online');
     const onlineReceivedDone = onlineItems.length === 0 || (onlineItems.every(m => m.eta) && !!materialOrder?.online_order_received);
     const anyOrdered = !!materialOrder?.po_email_sent_date || !!materialOrder?.finished_vendor_order_date || !!materialOrder?.rough_vendor_order_date;

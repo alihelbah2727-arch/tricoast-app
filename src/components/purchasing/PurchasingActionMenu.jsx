@@ -68,7 +68,7 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
       base44.entities.Vendor.list(),
       base44.entities.StoreCatalog.list('store_number', 500),
     ]).then(([items, vends, stores]) => {
-      setAllMaterials(items.filter(m => m.material));
+      setAllMaterials(items.filter(m => m.material && !m.is_optional));
       setVendors(vends);
       setStoreCatalog(stores);
     }).catch(() => toast.error('Failed to load materials'))
@@ -150,7 +150,7 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
     try {
       // Update all Online-sourced material line items for this quote that don't yet have an order date
       const items = await base44.entities.MaterialLineItem.filter({ quote_id: quote.id });
-      const onlineItems = items.filter(m => m.source === 'Online');
+      const onlineItems = items.filter(m => m.source === 'Online' && !m.is_optional);
       if (onlineItems.length === 0) { toast.error('No online order items found for this quote'); setBusy(null); setOnlineDateOpen(false); return; }
       await Promise.all(onlineItems.map(m =>
         base44.entities.MaterialLineItem.update(m.id, { online_order_date: onlineDateValue })
@@ -177,7 +177,7 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
           base44.entities.MaterialLineItem.filter({ quote_id: quote.id }),
           base44.entities.StoreCatalog.list('store_number', 500),
         ]);
-        items = itemsRes.filter((m) => m.material);
+        items = itemsRes.filter((m) => m.material && !m.is_optional);
         stores = storesRes;
         setAllMaterials(items);
         setStoreCatalog(stores);

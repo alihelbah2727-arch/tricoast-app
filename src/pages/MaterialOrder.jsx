@@ -197,7 +197,9 @@ export default function MaterialOrder() {
     }
   };
 
-  const validMaterials = materials.filter(m => m.material);
+  // Optional materials (is_optional) are held back from PO generation until
+  // converted to required in the Quote Builder — exclude them from the sendable list.
+  const validMaterials = materials.filter(m => m.material && !m.is_optional);
   const validServices = services.filter(s => s.line_item_name);
 
   // Separate materials into already sent and not yet sent
