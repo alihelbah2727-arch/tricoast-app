@@ -1,26 +1,30 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import ETAChangeDialog from '@/components/materialorders/ETAChangeDialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
-import { Plus, Trash2, AlertCircle, Search, ChevronDown, Check } from 'lucide-react';
+import { Plus, AlertCircle, ChevronDown, Check, PackagePlus, Sparkles } from 'lucide-react';
 import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
-import { generateQuoteNumber } from '@/lib/quoteUtils';
-import SkuInput from '@/components/quote/SkuInput';
-import MaterialAfsSidePanel from '@/components/quote/MaterialAfsSidePanel';
+import ETAChangeDialog from '@/components/materialorders/ETAChangeDialog';
 import MaterialSearch from '@/components/quote/MaterialSearch';
+import MaterialRow from '@/components/quote/MaterialRow';
+import MaterialAfsSidePanel from '@/components/quote/MaterialAfsSidePanel';
 
 const isMaterialComplete = (item) =>
   item.material && item.material.trim() !== '' &&
   item.sku && item.sku.trim() !== '' &&
   item.unit_price > 0;
 
-// MaterialSearch is now imported from '@/components/quote/MaterialSearch' (extracted for reuse by the AFS side panel).
+const blankRow = (is_optional = false) => ({
+  _key: Date.now() + Math.random(), material: '', sku: '', store: '', quantity: 1,
+  qty_unit: 'Each',
+  unit_price: 0, material_allowance: 0, retail: 0, price_per_unit_sold: 0,
+  total_allowance: 0, description: '', is_optional,
+});
 
 export default function MaterialLines({ materialItems, setMaterialItems, hidePrices, quoteId, readOnly = false, parentQuote = null }) {
   const queryClient = useQueryClient();
@@ -29,15 +33,12 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   const [newMaterialName, setNewMaterialName] = useState('');
   const [addingFor, setAddingFor] = useState(null);
   const [showAfsPanel, setShowAfsPanel] = useState(false);
+  const [showOptionalCatalog, setShowOptionalCatalog] = useState(false);
   const [expandedRows, setExpandedRows] = useState(new Set());
-  const [etaChangeDialog, setEtaChangeDialog] = useState(null); // { idx, oldEta, newEta, materialName }
-  const [confirmDelete, setConfirmDelete] = useState(null); // idx to delete
+  const [etaChangeDialog, setEtaChangeDialog] = useState(null);
+  const [confirmDelete, setConfirmDelete] = useState(null);
 
   const renovationType = parentQuote?.renovation_type || '';
-  // Tile Install uses its own dedicated material pricing catalog (master CSV
-  // → renovation_type = 'Tile Install'). list() caps at 500 rows, so we use
-  // filter({ material_type: 'Finished' }) which returns the full set (every
-  // finished material across all renovation types — general + Tile Install).
   const { data: materials = [] } = useQuery({
     queryKey: ['materials', renovationType],
     queryFn: () => base44.entities.Material.filter({ material_type: 'Finished' }),
@@ -48,10 +49,6 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
     queryFn: () => base44.entities.StoreCatalog.list('store_name', 500),
   });
 
-  // AFS add-on + child add-on discovery now lives in the consolidated MaterialAfsSidePanel.
-
-  // Tile Install quotes show ONLY the Tile Install master-pricing catalog
-  // rows; that catalog is hidden for every other renovation type.
   const isTileInstallQuote = renovationType === 'Tile Install';
   const finishedMaterials = materials.filter(m => {
     if (m.material_type && m.material_type !== 'Finished') return false;
@@ -62,7 +59,6 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   const handleCreateMaterial = async () => {
     if (!newMaterialName.trim()) return;
     const created = await base44.entities.Material.create({ name: newMaterialName.trim(), material_type: 'Finished' });
-    // Update the cache immediately so the new material appears in the dropdown
     queryClient.setQueryData(['materials'], (old = []) => [...old, created]);
     queryClient.invalidateQueries({ queryKey: ['materials'] });
     if (addingFor !== null) updateRow(addingFor, 'material', created.name);
@@ -71,14 +67,24 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
     setAddingFor(null);
   };
 
-  const addRow = () => {
+  const addRow = () => setMaterialItems(prev => [...prev, blankRow(false)]);
+
+  const addOptionalRow = () => setMaterialItems(prev => [...prev, blankRow(true)]);
+
+  const addOptionalFromCatalog = (catalogMaterial) => {
     setMaterialItems(prev => [...prev, {
-      _key: Date.now(), material: '', sku: '', store: '', quantity: 1,
-      qty_unit: 'Each',
-      unit_price: 0, material_allowance: 0, retail: 0, price_per_unit_sold: 0,
-      total_allowance: 0, description: '',
+      ...blankRow(true),
+      material: catalogMaterial.name,
+      sku: catalogMaterial.sku || '',
+      store: catalogMaterial.store || '',
+      description: catalogMaterial.description || '',
+      unit_price: typeof catalogMaterial.unit_price === 'number' && catalogMaterial.unit_price > 0 ? catalogMaterial.unit_price : 0,
+      _key: Date.now() + Math.random(),
     }]);
+    setShowOptionalCatalog(false);
   };
+
+  const makeRequired = (idx) => updateRow(idx, 'is_optional', false);
 
   const updateRow = (idx, field, value) => {
     setMaterialItems(prev => {
@@ -90,8 +96,6 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
           updated[idx].sku = selectedMaterial.sku || '';
           updated[idx].store = selectedMaterial.store || '';
           updated[idx].description = selectedMaterial.description || '';
-          // Auto-fill the unit price from the catalog row when present (Tile
-          // Install master pricing catalog rows carry unit_price).
           if (typeof selectedMaterial.unit_price === 'number' && selectedMaterial.unit_price > 0) {
             updated[idx].unit_price = selectedMaterial.unit_price;
           }
@@ -115,11 +119,9 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   const handleEtaChange = (idx, newEta) => {
     const item = materialItems[idx];
     const oldEta = item.eta;
-    // Require a reason whenever changing an existing saved record's ETA, or when changing any existing ETA value
     if (oldEta && oldEta !== newEta && newEta) {
       setEtaChangeDialog({ idx, oldEta, newEta, materialName: item.material || 'this material' });
     } else if (item.id && newEta && !oldEta) {
-      // First time setting ETA on a saved record — also trigger notification so scheduling knows
       setEtaChangeDialog({ idx, oldEta: null, newEta, materialName: item.material || 'this material' });
     } else {
       updateRow(idx, 'eta', newEta);
@@ -132,10 +134,8 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
     const item = materialItems[idx];
     updateRow(idx, 'eta', newEta);
     updateRow(idx, 'eta_change_reason', reason);
-    // If the item is already saved in the DB, persist the change immediately so the entity automation fires
     if (item.id) {
       await base44.entities.MaterialLineItem.update(item.id, { eta: newEta, eta_change_reason: reason, reason });
-      // Manually invoke notification for first-time ETA set (oldEta was null, automation won't have old_data.eta)
       if (!oldEta) {
         base44.functions.invoke('notifyETAChange', {
           data: { ...item, eta: newEta, eta_change_reason: reason, reason },
@@ -146,18 +146,55 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
     setEtaChangeDialog(null);
   };
 
-  const incompleteCount = materialItems.filter(m => !isMaterialComplete(m)).length;
+  const regularItems = materialItems.filter(m => !m.is_optional);
+  const optionalItems = materialItems.filter(m => m.is_optional);
+  const incompleteCount = regularItems.filter(m => !isMaterialComplete(m)).length;
 
   if (materialItems.length === 0) {
     if (readOnly) return <div className="text-sm text-muted-foreground py-4">No material lines.</div>;
     return (
-      <div className="text-center py-6">
+      <div className="text-center py-6 flex flex-wrap items-center justify-center gap-2">
         <Button variant="outline" onClick={addRow} className="gap-2">
           <Plus className="w-4 h-4" /> Add Material Line
         </Button>
+        {!isSold && (
+          <Button variant="outline" onClick={addOptionalRow} className="gap-2 border-amber-400 text-amber-700 hover:bg-amber-50">
+            <Sparkles className="w-4 h-4" /> Add Optional Material
+          </Button>
+        )}
       </div>
     );
   }
+
+  const gridCols = !hidePrices
+    ? 'grid-cols-[2fr_1fr_48px_64px_72px_72px_72px_28px_28px]'
+    : 'grid-cols-[2fr_1fr_48px_64px_28px_28px]';
+
+  const renderRow = (item, idx) => {
+    const rowKey = item._key || item.id || idx;
+    return (
+      <MaterialRow
+        key={rowKey}
+        item={item}
+        idx={idx}
+        rowKey={rowKey}
+        isExpanded={expandedRows.has(rowKey)}
+        hidePrices={hidePrices}
+        readOnly={readOnly}
+        isSold={isSold}
+        isOptional={!!item.is_optional}
+        finishedMaterials={finishedMaterials}
+        stores={stores}
+        onUpdate={updateRow}
+        onRemove={removeRow}
+        onToggle={toggleRow}
+        onEtaChange={handleEtaChange}
+        onAddNewMaterial={(i) => { setAddingFor(i); setShowAddDialog(true); }}
+        onConfirmDelete={(i) => setConfirmDelete(i)}
+        onMakeRequired={makeRequired}
+      />
+    );
+  };
 
   return (
     <div>
@@ -168,255 +205,70 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
         </div>
       )}
 
-      {/* Table header — desktop only (lg+). On tablet we use the card layout below. */}
-      <div className={`hidden lg:grid gap-x-2 text-xs font-medium text-muted-foreground uppercase tracking-wide px-2 pb-1 border-b ${!hidePrices ? 'grid-cols-[2fr_1fr_48px_64px_72px_72px_72px_28px_28px]' : 'grid-cols-[2fr_1fr_48px_64px_28px_28px]'}`}>
-        <span>Material</span>
-        <span>SKU</span>
-        <span className="text-center">Qty</span>
-        <span className="text-center">Unit</span>
-        {!hidePrices && <span className="text-right">Allowance</span>}
-        {!hidePrices && <span className="text-right">Unit $</span>}
-        {!hidePrices && <span className="text-right">Retail</span>}
-        <span />
-        <span />
-      </div>
+      {/* Required materials */}
+      {regularItems.length > 0 && (
+        <>
+          <div className={`hidden lg:grid gap-x-2 text-xs font-medium text-muted-foreground uppercase tracking-wide px-2 pb-1 border-b ${gridCols}`}>
+            <span>Material</span>
+            <span>SKU</span>
+            <span className="text-center">Qty</span>
+            <span className="text-center">Unit</span>
+            {!hidePrices && <span className="text-right">Allowance</span>}
+            {!hidePrices && <span className="text-right">Unit $</span>}
+            {!hidePrices && <span className="text-right">Retail</span>}
+            <span />
+            <span />
+          </div>
+          <div className="divide-y divide-border/40">
+            {regularItems.map((item, i) => renderRow(item, materialItems.indexOf(item)))}
+          </div>
+        </>
+      )}
 
-      <div className="divide-y divide-border/40">
-        {materialItems.map((item, idx) => {
-          const rowKey = item._key || item.id || idx;
-          const isExpanded = expandedRows.has(rowKey);
-          const complete = isMaterialComplete(item);
-
-          return (
-            <div key={rowKey} className={!complete ? 'bg-amber-50/30' : ''}>
-              {/* Desktop row (lg+). On tablet the card row below is used instead. */}
-              <div className={`hidden lg:grid items-center gap-2 px-2 py-1.5 ${!hidePrices ? 'grid-cols-[2fr_1fr_48px_64px_72px_72px_72px_28px_28px]' : 'grid-cols-[2fr_1fr_48px_64px_28px_28px]'}`}>
-                <div className="flex items-center gap-1 min-w-0">
-                  <MaterialSearch value={item.material} materials={finishedMaterials} onChange={v => updateRow(idx, 'material', v)} disabled={readOnly || isSold} />
-                  {!readOnly && !isSold && (
-                    <button type="button" className="w-6 h-7 flex items-center justify-center rounded border border-input hover:bg-accent/20 text-muted-foreground shrink-0" title="Add new material" onClick={() => { setAddingFor(idx); setShowAddDialog(true); }}>
-                      <Plus className="w-3 h-3" />
-                    </button>
-                  )}
-                </div>
-                <SkuInput value={item.sku || ''} onChange={v => updateRow(idx, 'sku', v)} disabled={readOnly || isSold} className="h-7 text-xs px-2" />
-                <Input type="number" min="1" className="h-7 text-xs text-center px-1" value={item.quantity} onChange={e => updateRow(idx, 'quantity', e.target.value === '' ? '' : (parseInt(e.target.value) || 1))} onBlur={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly || isSold} />
-                <Select value={item.qty_unit || 'Each'} onValueChange={v => updateRow(idx, 'qty_unit', v)} disabled={readOnly || isSold}>
-                  <SelectTrigger className="h-7 text-xs px-1 py-0 gap-1 border-0 bg-transparent focus:ring-0"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Each">Each</SelectItem>
-                    <SelectItem value="SQFT">SQFT</SelectItem>
-                    <SelectItem value="FT">FT</SelectItem>
-                    <SelectItem value="CZ">CZ</SelectItem>
-                  </SelectContent>
-                </Select>
-                {!hidePrices && <Input className="h-7 text-xs text-right px-2" inputMode="decimal" value={item.material_allowance} onChange={e => updateRow(idx, 'material_allowance', e.target.value)} onBlur={e => updateRow(idx, 'material_allowance', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly || isSold} />}
-                {!hidePrices && <Input className="h-7 text-xs text-right px-2" inputMode="decimal" value={item.unit_price} onChange={e => updateRow(idx, 'unit_price', e.target.value)} onBlur={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly || isSold} />}
-                {!hidePrices && <div className="text-xs font-semibold text-right">${(item.retail || 0).toFixed(2)}</div>}
-                <button type="button" className="w-7 h-7 flex items-center justify-center rounded hover:bg-muted text-muted-foreground transition-colors shrink-0" onClick={() => toggleRow(rowKey)}>
-                  <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
-                </button>
-                {!readOnly && !isSold && (
-                  <button type="button" className="w-7 h-7 flex items-center justify-center rounded hover:bg-red-50 text-muted-foreground hover:text-destructive transition-colors shrink-0" onClick={() => setConfirmDelete(idx)}>
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-
-              {/* Card row — used on everything below the lg breakpoint (tablet + mobile) */}
-              <div className="lg:hidden px-3 py-2.5 space-y-2">
-                <div className="flex items-center gap-2">
-                  <div className="flex-1 min-w-0">
-                    <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Material</label>
-                    <div className="flex items-center gap-1">
-                      <MaterialSearch value={item.material} materials={finishedMaterials} onChange={v => updateRow(idx, 'material', v)} disabled={readOnly || isSold} triggerClassName="h-11" />
-                      {!readOnly && !isSold && (
-                        <button type="button" className="w-11 h-11 flex items-center justify-center rounded border border-input hover:bg-accent/20 text-muted-foreground shrink-0" onClick={() => { setAddingFor(idx); setShowAddDialog(true); }}>
-                          <Plus className="w-3 h-3" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0 mt-4">
-                    <button type="button" className="w-11 h-11 flex items-center justify-center rounded hover:bg-muted text-muted-foreground transition-colors" onClick={() => toggleRow(rowKey)}>
-                      <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
-                    </button>
-                    {!readOnly && !isSold && (
-                      <button type="button" className="w-11 h-11 flex items-center justify-center rounded hover:bg-red-50 text-muted-foreground hover:text-destructive transition-colors" onClick={() => setConfirmDelete(idx)}>
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-                <div className={`grid gap-2 ${!hidePrices ? 'grid-cols-4 md:grid-cols-2' : 'grid-cols-2'}`}>
-                  <div>
-                    <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">SKU</label>
-                    <SkuInput value={item.sku || ''} onChange={v => updateRow(idx, 'sku', v)} disabled={readOnly || isSold} className="h-11 text-xs px-2" />
-                  </div>
-                  <div>
-                    <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Qty</label>
-                    <Input type="number" min="1" className="h-11 text-xs text-center px-1" value={item.quantity} onChange={e => updateRow(idx, 'quantity', e.target.value === '' ? '' : (parseInt(e.target.value) || 1))} onBlur={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly || isSold} />
-                    <Select value={item.qty_unit || 'Each'} onValueChange={v => updateRow(idx, 'qty_unit', v)} disabled={readOnly || isSold}>
-                      <SelectTrigger className="h-11 text-xs px-2 mt-1 w-full"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="Each">Each</SelectItem>
-                        <SelectItem value="SQFT">SQFT</SelectItem>
-                        <SelectItem value="FT">FT</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  {!hidePrices && (
-                    <div>
-                      <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Allowance</label>
-                      <Input className="h-11 text-xs px-2" inputMode="decimal" value={item.material_allowance} onChange={e => updateRow(idx, 'material_allowance', e.target.value)} onBlur={e => updateRow(idx, 'material_allowance', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly || isSold} />
-                    </div>
-                  )}
-                  {!hidePrices && (
-                    <div>
-                      <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Unit $</label>
-                      <Input className="h-11 text-xs px-2" inputMode="decimal" value={item.unit_price} onChange={e => updateRow(idx, 'unit_price', e.target.value)} onBlur={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly || isSold} />
-                    </div>
-                  )}
-                </div>
-                {!hidePrices && (
-                  <div className="flex justify-end text-xs font-semibold text-foreground">
-                    Retail: ${(item.retail || 0).toFixed(2)}
-                  </div>
-                )}
-              </div>
-
-              {/* Expandable detail row */}
-              {isExpanded && (
-                <div className="px-3 pb-3 pt-2 bg-muted/20 border-t border-border/30 space-y-3">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="text-xs text-muted-foreground mb-1 block">Description</label>
-                      <Input
-                        className="h-8 text-xs"
-                        value={item.description}
-                        onChange={e => updateRow(idx, 'description', e.target.value)}
-                        placeholder="Description"
-                        readOnly={readOnly} disabled={readOnly}
-                      />
-                    </div>
-                    <div>
-                      <label className="text-xs text-muted-foreground mb-1 block">Source</label>
-                      <Select
-                        value={item.source || 'N/A'}
-                        onValueChange={v => updateRow(idx, 'source', v)}
-                        disabled={readOnly || isSold}
-                      >
-                        <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="N/A">N/A</SelectItem>
-                          <SelectItem value="Stock">Stock</SelectItem>
-                          <SelectItem value="Online">Online</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    {item.source === 'Online' && (
-                      <div>
-                        <label className="text-xs text-muted-foreground mb-1 block">
-                          ETA Date {item.eta && <span className="text-amber-600">(changing requires a reason)</span>}
-                        </label>
-                        <Input
-                          type="date"
-                          className="h-8 text-xs"
-                          value={item.eta || ''}
-                          onChange={e => handleEtaChange(idx, e.target.value)}
-                          disabled={readOnly || isSold}
-                        />
-                      </div>
-                    )}
-                    {item.source === 'Online' && item.eta_change_reason && (
-                      <div>
-                        <label className="text-xs text-muted-foreground mb-1 block">Last ETA Change Reason</label>
-                        <div className="h-8 flex items-center text-xs text-amber-700 bg-amber-50 rounded px-2 border border-amber-200 truncate">
-                          {item.eta_change_reason}
-                        </div>
-                      </div>
-                    )}
-                    {!hidePrices && (
-                      <div>
-                        <label className="text-xs text-muted-foreground mb-1 block">Store</label>
-                        <Popover>
-                          <PopoverTrigger asChild disabled={readOnly || isSold}>
-                            <Button
-                              variant="outline"
-                              className="h-8 w-full justify-between text-xs font-normal"
-                              disabled={readOnly || isSold}
-                            >
-                              <span className="truncate">{item.store || 'Select store'}</span>
-                              <ChevronDown className="h-3 w-3 opacity-50" />
-                            </Button>
-                          </PopoverTrigger>
-                          <PopoverContent className="p-0" align="start">
-                            <Command>
-                              <CommandInput placeholder="Search stores..." className="h-9" />
-                              <CommandList>
-                                <CommandEmpty>No store found.</CommandEmpty>
-                                <CommandGroup>
-                                  {stores.map(store => (
-                                    <CommandItem
-                                      key={store.id}
-                                      value={store.store_name || store.store_number}
-                                      onSelect={(value) => {
-                                        updateRow(idx, 'store', value);
-                                      }}
-                                    >
-                                      <Check
-                                        className={`mr-2 h-3 w-3 ${
-                                          item.store === (store.store_name || store.store_number)
-                                            ? 'opacity-100'
-                                            : 'opacity-0'
-                                        }`}
-                                      />
-                                      {store.store_name} ({store.store_number})
-                                    </CommandItem>
-                                  ))}
-                                </CommandGroup>
-                              </CommandList>
-                            </Command>
-                          </PopoverContent>
-                        </Popover>
-                      </div>
-                    )}
-                  </div>
-                  {!hidePrices && isSold && (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                      <div>
-                        <label className="text-xs text-muted-foreground mb-1 block">Total Allowance</label>
-                        <div className="h-8 flex items-center text-xs font-semibold px-2">${(item.total_allowance || 0).toFixed(2)}</div>
-                      </div>
-                      {(item.unit_price || 0) > 0 && (
-                        <div>
-                          <label className="text-xs text-muted-foreground mb-1 block">Total Unit Price</label>
-                          <div className="h-8 flex items-center text-xs font-semibold px-2">${((item.quantity || 1) * item.unit_price).toFixed(2)}</div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
+      {/* Optional materials — separate amber section */}
+      {optionalItems.length > 0 && (
+        <div className="mt-4">
+          <div className="flex items-center gap-2 mb-2 px-1">
+            <Sparkles className="w-4 h-4 text-amber-600" />
+            <h4 className="text-sm font-semibold text-amber-800">Optional Items</h4>
+            <span className="text-xs text-amber-600/80">— not included in the quote total or purchasing</span>
+          </div>
+          <div className="rounded-lg border border-amber-200 bg-amber-50/30 overflow-hidden">
+            <div className={`hidden lg:grid gap-x-2 text-xs font-medium text-amber-700/80 uppercase tracking-wide px-2 py-1.5 border-b border-amber-200 ${gridCols}`}>
+              <span>Material</span>
+              <span>SKU</span>
+              <span className="text-center">Qty</span>
+              <span className="text-center">Unit</span>
+              {!hidePrices && <span className="text-right">Allowance</span>}
+              {!hidePrices && <span className="text-right">Unit $</span>}
+              {!hidePrices && <span className="text-right">Retail</span>}
+              <span />
+              <span />
             </div>
-          );
-        })}
-      </div>
+            <div className="divide-y divide-amber-200/50">
+              {optionalItems.map((item) => renderRow(item, materialItems.indexOf(item)))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {!readOnly && (
         <div className="mt-4 flex items-center gap-3 flex-wrap">
           {!isSold && (
-            <Button variant="outline" size="sm" onClick={addRow} className="gap-2">
-              <Plus className="w-4 h-4" /> Add Material Line
-            </Button>
+            <>
+              <Button variant="outline" size="sm" onClick={addRow} className="gap-2">
+                <Plus className="w-4 h-4" /> Add Material Line
+              </Button>
+              <Button variant="outline" size="sm" onClick={addOptionalRow} className="gap-2 border-amber-400 text-amber-700 hover:bg-amber-50">
+                <Sparkles className="w-4 h-4" /> Add Optional Material
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setShowOptionalCatalog(true)} className="gap-2 text-amber-700 hover:bg-amber-50">
+                <PackagePlus className="w-4 h-4" /> Browse Catalog (Optional)
+              </Button>
+            </>
           )}
           {parentQuote && quoteId && quoteId !== 'new' && isSold && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowAfsPanel(true)}
-              className="gap-2 border-amber-400 text-amber-700 hover:bg-amber-50"
-            >
+            <Button variant="outline" size="sm" onClick={() => setShowAfsPanel(true)} className="gap-2 border-amber-400 text-amber-700 hover:bg-amber-50">
               Material AFS/Add-on/Credits
             </Button>
           )}
@@ -436,6 +288,39 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAddDialog(false)}>Cancel</Button>
             <Button onClick={handleCreateMaterial} disabled={!newMaterialName.trim()}>Add</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Optional catalog gallery */}
+      <Dialog open={showOptionalCatalog} onOpenChange={setShowOptionalCatalog}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader><DialogTitle className="flex items-center gap-2"><PackagePlus className="w-4 h-4 text-amber-600" /> Add Optional Material from Catalog</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground -mt-2">Select a catalog item to add as an <strong>optional</strong> material line — it will be excluded from the quote total and purchasing until converted to required.</p>
+          <div className="max-h-[55vh] overflow-y-auto">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {finishedMaterials.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => addOptionalFromCatalog(m)}
+                  className="text-left p-3 rounded-lg border border-amber-200 bg-amber-50/40 hover:bg-amber-100/60 hover:border-amber-400 transition-colors"
+                >
+                  <div className="text-sm font-medium text-foreground truncate">{m.name}</div>
+                  {m.sku && <div className="text-xs text-muted-foreground font-mono">{m.sku}</div>}
+                  {typeof m.unit_price === 'number' && m.unit_price > 0 && (
+                    <div className="text-xs text-amber-700 font-semibold mt-0.5">${m.unit_price.toFixed(2)}{m.store ? ` · ${m.store}` : ''}</div>
+                  )}
+                  {m.description && <div className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{m.description}</div>}
+                </button>
+              ))}
+            </div>
+            {finishedMaterials.length === 0 && (
+              <div className="text-center py-8 text-sm text-muted-foreground">No catalog materials available.</div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowOptionalCatalog(false)}>Close</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

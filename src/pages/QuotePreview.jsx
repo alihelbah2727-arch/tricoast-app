@@ -1565,7 +1565,8 @@ export default function QuotePreview() {
                 <p style={{ fontSize: '11px', color: '#555', whiteSpace: 'pre-wrap' }}>{t(quote.optional_line_items)}</p>
               )}
               {(() => {
-                const optTotal = optionalServices.reduce((sum, s) => sum + (s.unit_price || 0), 0);
+                const optTotal = optionalServices.reduce((sum, s) => sum + (s.unit_price || 0), 0)
+                  + optionalMaterials.reduce((sum, m) => sum + (m.unit_price || 0) * (m.quantity || 1), 0);
                 const optMonthly = optTotal > 0 ? optTotal * 0.00899 : 0;
                 if (optMonthly <= 0) return null;
                 return (
