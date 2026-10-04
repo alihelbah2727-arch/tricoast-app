@@ -31,33 +31,39 @@ export default async function(req: Request): Promise<Response> {
     let catalogEntryId = null;
 
     if (decision === 'approve') {
-      // Admin assigns placement (renovation type, service type/trade, region(s))
-      // and pricing at approval time. Region may be a single value (legacy) or an
-      // array — one catalog entry is created per selected region so the item is
-      // available everywhere the admin placed it. Use the service role to cover
-      // finance/contract_admin reviewers too (Services create is admin-only via
-      // user-scoped RLS).
+      // Admin assigns placement (renovation type(s), service title, region(s))
+      // and pricing at approval time. Both renovation_type and region may be a
+      // single value (legacy) or an array — one catalog entry is created per
+      // renovation_type × region combination so the item is available everywhere
+      // the admin placed it. Use the service role to cover finance/contract_admin
+      // reviewers too (Services create is admin-only via user-scoped RLS).
       const p = placement || {};
       const num = (v) => (typeof v === 'number' && !isNaN(v)) ? v : 0;
+      let renoTypes = Array.isArray(p.renovation_types) && p.renovation_types.length
+        ? p.renovation_types
+        : (p.renovation_type ? [p.renovation_type] : (suggestion.renovation_type ? [suggestion.renovation_type] : ['']));
+      renoTypes = [...new Set(renoTypes.filter(Boolean))];
       let regions = Array.isArray(p.regions) && p.regions.length
         ? p.regions
         : (p.region ? [p.region] : (suggestion.region ? [suggestion.region] : ['']));
       regions = [...new Set(regions.filter(Boolean))];
       const catalogEntryIds = [];
-      for (const region of regions) {
-        const created = await base44.asServiceRole.entities.Services.create({
-          line_item: suggestion.line_item,
-          description: suggestion.description || '',
-          renovation_type: p.renovation_type || suggestion.renovation_type || '',
-          title: p.service_type || '',
-          region,
-          unit_price: num(p.unit_price),
-          labour: num(p.labour),
-          plumbing: num(p.plumbing),
-          electrical: num(p.electrical),
-          hvac: num(p.hvac),
-        });
-        catalogEntryIds.push(created.id);
+      for (const renovation_type of renoTypes) {
+        for (const region of regions) {
+          const created = await base44.asServiceRole.entities.Services.create({
+            line_item: suggestion.line_item,
+            description: suggestion.description || '',
+            renovation_type,
+            title: p.service_type || '',
+            region,
+            unit_price: num(p.unit_price),
+            labour: num(p.labour),
+            plumbing: num(p.plumbing),
+            electrical: num(p.electrical),
+            hvac: num(p.hvac),
+          });
+          catalogEntryIds.push(created.id);
+        }
       }
       catalogEntryId = catalogEntryIds[0] || null;
     }

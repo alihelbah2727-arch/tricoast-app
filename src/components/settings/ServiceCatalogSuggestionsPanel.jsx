@@ -7,12 +7,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Lightbulb, Check, X, ChevronDown, ChevronRight, Loader2, Inbox } from 'lucide-react';
 import { toast } from 'sonner';
 
-const SERVICE_TYPES = ['Plumbing', 'Electrical', 'HVAC', 'Labour', 'Custom'];
 const COST_COMPONENTS = [
   { field: 'labour', label: 'Labour' },
   { field: 'plumbing', label: 'Plumbing' },
@@ -22,6 +20,19 @@ const COST_COMPONENTS = [
 // Canonical regions (Customer.entity enum) merged at render time with any
 // extra regions already present in the catalog.
 const CANONICAL_REGIONS = ['Ontario', 'British Columbia', 'Calgary', 'Edmonton'];
+// Common renovation types used as a baseline; merged with catalog-derived ones.
+const CANONICAL_RENO_TYPES = [
+  '2 Piece Bathroom',
+  '3 Piece Bathroom',
+  '4 Piece Bathroom',
+  '5 Piece Bathroom',
+  'Full Bathroom',
+  'Kitchen',
+  'Basement',
+  'Laundry Room',
+  'Powder Room',
+  'Whole Home',
+];
 
 const STATUS_STYLES = {
   pending: 'bg-amber-100 text-amber-700',
@@ -57,6 +68,17 @@ export default function ServiceCatalogSuggestionsPanel() {
   });
   const renoTypeOptions = useMemo(
     () => [...new Set(catalog.map(c => c.renovation_type).filter(Boolean))].sort(),
+    [catalog],
+  );
+  const allRenoTypeOptions = useMemo(
+    () => [...new Set([...CANONICAL_RENO_TYPES, ...renoTypeOptions])].sort(),
+    [renoTypeOptions],
+  );
+  // Service titles/categories already in the catalog (the `title` field) — these
+  // Service titles/categories already in the catalog (the `title` field) — these
+  // are the actual "Services" the new line item joins, not the trades.
+  const serviceTitleOptions = useMemo(
+    () => [...new Set(catalog.map(c => c.title).filter(Boolean))].sort(),
     [catalog],
   );
   const regionOptions = useMemo(
@@ -118,7 +140,8 @@ export default function ServiceCatalogSuggestionsPanel() {
     setReviewNotes(s.admin_notes || '');
     // Pre-fill placement from the suggestion snapshot where available.
     setPlacement({
-      renovation_type: s.renovation_type || '',
+      renovation_types: s.renovation_type ? [s.renovation_type] : [],
+      all_renovation_types: false,
       service_type: '',
       regions: s.region ? [s.region] : [],
       all_regions: false,
@@ -209,29 +232,51 @@ export default function ServiceCatalogSuggestionsPanel() {
                       {pendingDecision === 'approve' && (
                         <div className="space-y-3 bg-white rounded-md p-3 border border-border/60">
                           <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Catalog placement</div>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div className="space-y-1">
-                              <Label className="text-xs">Renovation type</Label>
-                              <Input
-                                list="reno-type-options"
-                                className="h-8 text-sm bg-white"
-                                value={placement.renovation_type || ''}
-                                onChange={e => updatePlacement('renovation_type', e.target.value)}
-                                placeholder="Select or type a new one"
-                              />
-                              <datalist id="reno-type-options">
-                                {renoTypeOptions.map(rt => <option key={rt} value={rt} />)}
-                              </datalist>
+                          <div className="space-y-1">
+                            <Label className="text-xs">Service</Label>
+                            <Input
+                              list="service-title-options"
+                              className="h-8 text-sm bg-white"
+                              value={placement.service_type || ''}
+                              onChange={e => updatePlacement('service_type', e.target.value)}
+                              placeholder="Select or type a service"
+                            />
+                            <datalist id="service-title-options">
+                              {serviceTitleOptions.map(st => <option key={st} value={st} />)}
+                            </datalist>
+                          </div>
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between">
+                              <Label className="text-xs">Renovation types</Label>
+                              <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer select-none">
+                                <Checkbox
+                                  checked={!!placement.all_renovation_types}
+                                  onCheckedChange={v => {
+                                    updatePlacement('all_renovation_types', !!v);
+                                    if (v) updatePlacement('renovation_types', allRenoTypeOptions);
+                                  }}
+                                />
+                                All renovation types
+                              </label>
                             </div>
-                            <div className="space-y-1">
-                              <Label className="text-xs">Service type / trade</Label>
-                              <Select value={placement.service_type || '__none__'} onValueChange={v => updatePlacement('service_type', v === '__none__' ? '' : v)}>
-                                <SelectTrigger className="h-8 text-sm bg-white"><SelectValue placeholder="Select trade" /></SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="__none__">— None —</SelectItem>
-                                  {SERVICE_TYPES.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}
-                                </SelectContent>
-                              </Select>
+                            <div className="flex flex-wrap gap-x-4 gap-y-2 pt-0.5">
+                              {allRenoTypeOptions.map(rt => {
+                                const checked = placement.all_renovation_types || (placement.renovation_types || []).includes(rt);
+                                return (
+                                  <label key={rt} className="flex items-center gap-1.5 text-xs cursor-pointer select-none">
+                                    <Checkbox
+                                      checked={checked}
+                                      disabled={!!placement.all_renovation_types}
+                                      onCheckedChange={v => {
+                                        const set = new Set(placement.renovation_types || []);
+                                        if (v) set.add(rt); else set.delete(rt);
+                                        updatePlacement('renovation_types', [...set].sort());
+                                      }}
+                                    />
+                                    {rt}
+                                  </label>
+                                );
+                              })}
                             </div>
                           </div>
                           <div className="space-y-1.5">
