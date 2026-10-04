@@ -140,6 +140,8 @@ export default function ServiceCatalogSuggestionsPanel() {
     setReviewNotes(s.admin_notes || '');
     // Pre-fill placement from the suggestion snapshot where available.
     setPlacement({
+      line_item: s.line_item || '',
+      description: s.description || '',
       renovation_types: s.renovation_type ? [s.renovation_type] : [],
       all_renovation_types: false,
       service_type: '',
@@ -232,6 +234,26 @@ export default function ServiceCatalogSuggestionsPanel() {
                       {pendingDecision === 'approve' && (
                         <div className="space-y-3 bg-white rounded-md p-3 border border-border/60">
                           <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Catalog placement</div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div className="space-y-1">
+                              <Label className="text-xs">Line item name</Label>
+                              <Input
+                                className="h-8 text-sm bg-white"
+                                value={placement.line_item || ''}
+                                onChange={e => updatePlacement('line_item', e.target.value)}
+                                placeholder="Line item name"
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <Label className="text-xs">Description</Label>
+                              <Input
+                                className="h-8 text-sm bg-white"
+                                value={placement.description || ''}
+                                onChange={e => updatePlacement('description', e.target.value)}
+                                placeholder="Short description"
+                              />
+                            </div>
+                          </div>
                           <div className="space-y-1">
                             <Label className="text-xs">Service</Label>
                             <Input

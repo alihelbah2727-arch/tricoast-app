@@ -51,8 +51,8 @@ export default async function(req: Request): Promise<Response> {
       for (const renovation_type of renoTypes) {
         for (const region of regions) {
           const created = await base44.asServiceRole.entities.Services.create({
-            line_item: suggestion.line_item,
-            description: suggestion.description || '',
+            line_item: (p.line_item || suggestion.line_item || '').trim() || suggestion.line_item,
+            description: (p.description ?? suggestion.description ?? '').trim(),
             renovation_type,
             title: p.service_type || '',
             region,
