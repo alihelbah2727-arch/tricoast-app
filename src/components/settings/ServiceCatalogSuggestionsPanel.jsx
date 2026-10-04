@@ -12,10 +12,10 @@ import { Lightbulb, Check, X, ChevronDown, ChevronRight, Loader2, Inbox } from '
 import { toast } from 'sonner';
 
 const COST_COMPONENTS = [
-  { field: 'labour', label: 'Labour' },
-  { field: 'plumbing', label: 'Plumbing' },
-  { field: 'electrical', label: 'Electrical' },
-  { field: 'hvac', label: 'HVAC' },
+  { field: 'labour', label: 'Labour', descField: 'labour_description' },
+  { field: 'plumbing', label: 'Plumbing', descField: 'plumbing_description' },
+  { field: 'electrical', label: 'Electrical', descField: 'electrical_description' },
+  { field: 'hvac', label: 'HVAC', descField: 'hvac_description' },
 ];
 // Canonical regions (Customer.entity enum) merged at render time with any
 // extra regions already present in the catalog.
@@ -152,6 +152,10 @@ export default function ServiceCatalogSuggestionsPanel() {
       plumbing: 0,
       electrical: 0,
       hvac: 0,
+      labour_description: '',
+      plumbing_description: '',
+      electrical_description: '',
+      hvac_description: '',
     });
   };
 
@@ -342,10 +346,28 @@ export default function ServiceCatalogSuggestionsPanel() {
                             </div>
                             {COST_COMPONENTS.map(c => (
                               <div key={c.field} className="space-y-1">
-                                <Label className="text-xs">{c.label}</Label>
+                                <Label className="text-xs">{c.label} ($)</Label>
                                 <Input type="number" className="h-8 text-sm bg-white" value={placement[c.field] ?? 0} onChange={e => updatePlacement(c.field, parseFloat(e.target.value) || 0)} />
                               </div>
                             ))}
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label className="text-xs">Trade descriptions</Label>
+                            <p className="text-xs text-muted-foreground -mt-0.5">Work descriptions carried onto the new catalog entry for each trade.</p>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              {COST_COMPONENTS.map(c => (
+                                <div key={c.descField} className="space-y-1">
+                                  <Label className="text-xs text-muted-foreground">{c.label}</Label>
+                                  <Textarea
+                                    className="text-sm bg-white min-h-[60px] resize-y"
+                                    value={placement[c.descField] || ''}
+                                    onChange={e => updatePlacement(c.descField, e.target.value)}
+                                    placeholder={`${c.label} work description`}
+                                    rows={2}
+                                  />
+                                </div>
+                              ))}
+                            </div>
                           </div>
                         </div>
                       )}

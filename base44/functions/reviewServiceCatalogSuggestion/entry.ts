@@ -50,6 +50,7 @@ export default async function(req: Request): Promise<Response> {
       const catalogEntryIds = [];
       for (const renovation_type of renoTypes) {
         for (const region of regions) {
+          const str = (v) => (typeof v === 'string' ? v.trim() : '');
           const created = await base44.asServiceRole.entities.Services.create({
             line_item: (p.line_item || suggestion.line_item || '').trim() || suggestion.line_item,
             description: (p.description ?? suggestion.description ?? '').trim(),
@@ -61,6 +62,10 @@ export default async function(req: Request): Promise<Response> {
             plumbing: num(p.plumbing),
             electrical: num(p.electrical),
             hvac: num(p.hvac),
+            labour_description: str(p.labour_description),
+            plumbing_description: str(p.plumbing_description),
+            electrical_description: str(p.electrical_description),
+            hvac_description: str(p.hvac_description),
           });
           catalogEntryIds.push(created.id);
         }
