@@ -1,12 +1,23 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Lightbulb, Check, X, ChevronDown, ChevronRight, Loader2, Inbox } from 'lucide-react';
 import { toast } from 'sonner';
+
+const SERVICE_TYPES = ['Plumbing', 'Electrical', 'HVAC', 'Labour', 'Custom'];
+const COST_COMPONENTS = [
+  { field: 'labour', label: 'Labour' },
+  { field: 'plumbing', label: 'Plumbing' },
+  { field: 'electrical', label: 'Electrical' },
+  { field: 'hvac', label: 'HVAC' },
+];
 
 const STATUS_STYLES = {
   pending: 'bg-amber-100 text-amber-700',
@@ -21,6 +32,33 @@ export default function ServiceCatalogSuggestionsPanel() {
   const [reviewingId, setReviewingId] = useState(null);
   const [reviewNotes, setReviewNotes] = useState('');
   const [pendingDecision, setPendingDecision] = useState(null);
+  const [placement, setPlacement] = useState({});
+
+  // Existing renovation types + regions in the catalog, so the admin can place the
+  // new entry alongside its siblings (and free-type a new one if needed).
+  const { data: catalog = [] } = useQuery({
+    queryKey: ['servicesEntity'],
+    queryFn: async () => {
+      const all = [];
+      let skip = 0;
+      const pageSize = 5000;
+      while (true) {
+        const batch = await base44.entities.Services.list('-created_date', pageSize, skip);
+        all.push(...batch);
+        if (batch.length < pageSize) break;
+        skip += pageSize;
+      }
+      return all;
+    },
+  });
+  const renoTypeOptions = useMemo(
+    () => [...new Set(catalog.map(c => c.renovation_type).filter(Boolean))].sort(),
+    [catalog],
+  );
+  const regionOptions = useMemo(
+    () => [...new Set(catalog.map(c => c.region).filter(Boolean))].sort(),
+    [catalog],
+  );
 
   const { data: suggestions = [], isLoading } = useQuery({
     queryKey: ['serviceCatalogSuggestions'],
@@ -42,9 +80,10 @@ export default function ServiceCatalogSuggestionsPanel() {
   const reviewed = suggestions.filter(s => s.status !== 'pending');
 
   const reviewMutation = useMutation({
-    mutationFn: async ({ suggestion_id, decision, notes }) => {
+    mutationFn: async ({ suggestion_id, decision, notes, placement }) => {
       const res = await base44.functions.invoke('reviewServiceCatalogSuggestion', {
         suggestion_id, decision, notes,
+        ...(decision === 'approve' ? { placement } : {}),
       });
       return res.data;
     },
@@ -55,11 +94,13 @@ export default function ServiceCatalogSuggestionsPanel() {
       setReviewingId(null);
       setReviewNotes('');
       setPendingDecision(null);
+      setPlacement({});
     },
     onError: (err) => {
       toast.error(err?.message || 'Failed to review suggestion.');
       setReviewingId(null);
       setPendingDecision(null);
+      setPlacement({});
     },
   });
 
@@ -67,13 +108,28 @@ export default function ServiceCatalogSuggestionsPanel() {
     setReviewingId(s.id);
     setPendingDecision(decision);
     setReviewNotes(s.admin_notes || '');
+    // Pre-fill placement from the suggestion snapshot where available.
+    setPlacement({
+      renovation_type: s.renovation_type || '',
+      service_type: '',
+      region: s.region || '',
+      unit_price: 0,
+      labour: 0,
+      plumbing: 0,
+      electrical: 0,
+      hvac: 0,
+    });
   };
+
+  const updatePlacement = (key, value) =>
+    setPlacement(p => ({ ...p, [key]: value }));
 
   const confirmReview = (suggestion) => {
     reviewMutation.mutate({
       suggestion_id: suggestion.id,
       decision: pendingDecision,
       notes: reviewNotes,
+      placement: pendingDecision === 'approve' ? placement : undefined,
     });
   };
 
@@ -140,7 +196,68 @@ export default function ServiceCatalogSuggestionsPanel() {
                     )}
                   </div>
                   {reviewingId === s.id && (
-                    <div className="mt-3 space-y-2 border-t border-amber-200 pt-3">
+                    <div className="mt-3 space-y-3 border-t border-amber-200 pt-3">
+                      {pendingDecision === 'approve' && (
+                        <div className="space-y-3 bg-white rounded-md p-3 border border-border/60">
+                          <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Catalog placement</div>
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div className="space-y-1">
+                              <Label className="text-xs">Renovation type</Label>
+                              <Select value={placement.renovation_type || '__none__'} onValueChange={v => updatePlacement('renovation_type', v === '__none__' ? '' : v)}>
+                                <SelectTrigger className="h-8 text-sm bg-white"><SelectValue placeholder="Select or type" /></SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="__none__">— None —</SelectItem>
+                                  {renoTypeOptions.map(rt => <SelectItem key={rt} value={rt}>{rt}</SelectItem>)}
+                                </SelectContent>
+                              </Select>
+                              <Input
+                                className="h-8 text-xs bg-white"
+                                value={placement.renovation_type || ''}
+                                onChange={e => updatePlacement('renovation_type', e.target.value)}
+                                placeholder="…or type a new one"
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <Label className="text-xs">Service type / trade</Label>
+                              <Select value={placement.service_type || '__none__'} onValueChange={v => updatePlacement('service_type', v === '__none__' ? '' : v)}>
+                                <SelectTrigger className="h-8 text-sm bg-white"><SelectValue placeholder="Select trade" /></SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="__none__">— None —</SelectItem>
+                                  {SERVICE_TYPES.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div className="space-y-1">
+                              <Label className="text-xs">Region</Label>
+                              <Select value={placement.region || '__none__'} onValueChange={v => updatePlacement('region', v === '__none__' ? '' : v)}>
+                                <SelectTrigger className="h-8 text-sm bg-white"><SelectValue placeholder="Select or type" /></SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="__none__">— None —</SelectItem>
+                                  {regionOptions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                                </SelectContent>
+                              </Select>
+                              <Input
+                                className="h-8 text-xs bg-white"
+                                value={placement.region || ''}
+                                onChange={e => updatePlacement('region', e.target.value)}
+                                placeholder="…or type a new one"
+                              />
+                            </div>
+                          </div>
+                          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                            <div className="space-y-1">
+                              <Label className="text-xs">Unit price</Label>
+                              <Input type="number" className="h-8 text-sm bg-white" value={placement.unit_price ?? 0} onChange={e => updatePlacement('unit_price', parseFloat(e.target.value) || 0)} />
+                            </div>
+                            {COST_COMPONENTS.map(c => (
+                              <div key={c.field} className="space-y-1">
+                                <Label className="text-xs">{c.label}</Label>
+                                <Input type="number" className="h-8 text-sm bg-white" value={placement[c.field] ?? 0} onChange={e => updatePlacement(c.field, parseFloat(e.target.value) || 0)} />
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                       <Textarea
                         value={reviewNotes}
                         onChange={e => setReviewNotes(e.target.value)}
@@ -149,7 +266,7 @@ export default function ServiceCatalogSuggestionsPanel() {
                         className="text-sm bg-white"
                       />
                       <div className="flex justify-end gap-2">
-                        <Button size="sm" variant="ghost" onClick={() => { setReviewingId(null); setPendingDecision(null); setReviewNotes(''); }} disabled={reviewMutation.isPending}>
+                        <Button size="sm" variant="ghost" onClick={() => { setReviewingId(null); setPendingDecision(null); setReviewNotes(''); setPlacement({}); }} disabled={reviewMutation.isPending}>
                           Cancel
                         </Button>
                         <Button

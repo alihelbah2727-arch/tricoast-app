@@ -12,7 +12,7 @@ export default async function(req: Request): Promise<Response> {
       return Response.json({ error: 'Forbidden — admin only' }, { status: 403 });
     }
 
-    const { suggestion_id, decision, notes } = await req.json();
+    const { suggestion_id, decision, notes, placement } = await req.json();
     if (!suggestion_id || !decision || !['approve', 'reject'].includes(decision)) {
       return Response.json({ error: 'Invalid request — suggestion_id and decision (approve/reject) required' }, { status: 400 });
     }
@@ -31,19 +31,23 @@ export default async function(req: Request): Promise<Response> {
     let catalogEntryId = null;
 
     if (decision === 'approve') {
-      // Create the ServiceCatalog entry. ServiceCatalog create is admin-only via
-      // user-scoped RLS, so use the service role to cover finance/contract_admin
-      // reviewers too.
+      // Admin assigns placement (renovation type, service type/trade, region) and
+      // pricing at approval time. Fall back to the suggestion snapshot only when the
+      // admin omits a field. Use the service role to cover finance/contract_admin
+      // reviewers too (Services create is admin-only via user-scoped RLS).
+      const p = placement || {};
+      const num = (v) => (typeof v === 'number' && !isNaN(v)) ? v : 0;
       const created = await base44.asServiceRole.entities.Services.create({
         line_item: suggestion.line_item,
         description: suggestion.description || '',
-        renovation_type: suggestion.renovation_type || '',
-        region: suggestion.region || '',
-        unit_price: 0,
-        labour: 0,
-        plumbing: 0,
-        electrical: 0,
-        hvac: 0,
+        renovation_type: p.renovation_type || suggestion.renovation_type || '',
+        title: p.service_type || '',
+        region: p.region || suggestion.region || '',
+        unit_price: num(p.unit_price),
+        labour: num(p.labour),
+        plumbing: num(p.plumbing),
+        electrical: num(p.electrical),
+        hvac: num(p.hvac),
       });
       catalogEntryId = created.id;
     }
