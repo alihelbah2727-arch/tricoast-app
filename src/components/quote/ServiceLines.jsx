@@ -6,8 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
-import { Plus, Trash2, Search, CheckSquare, BookOpen, ChevronDown, ChevronRight, AlertTriangle } from 'lucide-react';
+import { Plus, Trash2, Search, CheckSquare, BookOpen, ChevronDown, ChevronRight, AlertTriangle, Lightbulb } from 'lucide-react';
 import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
+import SuggestLineItemDialog from '@/components/quote/SuggestLineItemDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import ApprovalPill from '@/components/ApprovalPill';
 import { CONSTRUCTION_ORDER, effectiveRenoType } from '@/lib/quoteUtils';
@@ -19,7 +20,7 @@ const ALL_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 const ALL_CATEGORIES = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Custom'];
 
 
-export default function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep, isPOOrderer, hidePrices, salesRepPriceAdjustment = 0, readOnly = false, canBypassApproval = false, showPriceAdjBadge = false }) {
+export default function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep, isPOOrderer, hidePrices, salesRepPriceAdjustment = 0, readOnly = false, canBypassApproval = false, showPriceAdjBadge = false, quoteId, quoteNumber }) {
   // "Home Renos" resolves to the Full Kitchen Renovation catalog (no Services rows
   // are tagged "Home Renos" — they're tagged kitchen). Keep every other type as-is.
   const effectiveReno = effectiveRenoType(renovationType);
@@ -33,6 +34,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   const [optionalServiceType, setOptionalServiceType] = useState('');
   const [optionalExpanded, setOptionalExpanded] = useState(true);
   const [expandedRows, setExpandedRows] = useState(new Set());
+  const [suggestOpen, setSuggestOpen] = useState(false);
 
   const toggleBulkMode = () => {
     setBulkMode(v => !v);
@@ -985,6 +987,9 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         <Button variant="ghost" onClick={addCustomOptionalItem} className="gap-2 text-muted-foreground border-dashed">
           <Plus className="w-4 h-4" /> Add Custom Optional Item
         </Button>
+        <Button variant="ghost" onClick={() => setSuggestOpen(true)} className="gap-2 text-muted-foreground border-dashed">
+          <Lightbulb className="w-4 h-4" /> Suggest a Line Item
+        </Button>
       </div>
     );
   }
@@ -1357,6 +1362,9 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground border-dashed" onClick={addCustomOptionalItem}>
           <Plus className="w-4 h-4" /> Add Custom Optional
         </Button>
+        <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground border-dashed" onClick={() => setSuggestOpen(true)}>
+          <Lightbulb className="w-4 h-4" /> Suggest a Line Item
+        </Button>
       </div>}
 
       {/* Optional Items Section */}
@@ -1582,6 +1590,15 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         onConfirm={() => { removeRow(confirmDelete); setConfirmDelete(null); }}
         onCancel={() => setConfirmDelete(null)}
         itemName="this line item"
+      />
+
+      <SuggestLineItemDialog
+        open={suggestOpen}
+        onOpenChange={setSuggestOpen}
+        renovationType={renovationType}
+        region={region}
+        quoteId={quoteId}
+        quoteNumber={quoteNumber}
       />
 
       {/* Optional Items Gallery Dialog */}
