@@ -1368,7 +1368,7 @@ export default function QuoteBuilder() {
           {!isNew && !isAdmin && !repRequiresApproval && quote.status !== 'Cancelled' && (quoteApprovalStatus === 'not_required' || quoteApprovalStatus === 'rejected') && (
             <Button variant="outline" onClick={handleRequestApproval} disabled={requestingApproval} className="gap-2">
               {requestingApproval ? <Loader2 className="w-4 h-4 animate-spin" /> : <ClipboardList className="w-4 h-4" />}
-              {quoteApprovalStatus === 'rejected' ? 'Re-request Approval' : 'Send for Approval'}
+              {quoteApprovalStatus === 'rejected' ? 'Resubmit for Review' : 'Send for Review'}
             </Button>
           )}
 
