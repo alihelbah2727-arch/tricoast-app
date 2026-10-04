@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { Card } from '@/components/ui/card';
-import { ShieldCheck, Clock, DollarSign, TrendingUp, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Clock, DollarSign, TrendingUp, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format, differenceInDays } from 'date-fns';
 
@@ -140,71 +140,6 @@ export default function ApprovalsMetrics({ lines, quotes }) {
             <div className="p-2.5 rounded-lg bg-red-50">
               <AlertCircle className="w-5 h-5 text-red-600" />
             </div>
-          </div>
-        </Card>
-      </div>
-
-      {/* Age Distribution & Breakdown */}
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card className="p-4">
-          <div className="flex items-center gap-2 mb-3">
-            <Clock className="w-4 h-4 text-muted-foreground" />
-            <h3 className="text-sm font-semibold">Pending by Age</h3>
-          </div>
-          <div className="space-y-2">
-            {Object.entries(metrics.ageDistribution).map(([ageRange, count]) => {
-              const percentage = metrics.pendingCount > 0 
-                ? Math.round((count / metrics.pendingCount) * 100) 
-                : 0;
-              return (
-                <div key={ageRange} className="flex items-center gap-3">
-                  <span className="text-xs text-muted-foreground w-20">{ageRange}</span>
-                  <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
-                    <div 
-                      className={`h-full rounded-full ${
-                        ageRange === '5+ days' ? 'bg-red-500' : 
-                        ageRange === '3-5 days' ? 'bg-amber-500' : 
-                        'bg-emerald-500'
-                      }`}
-                      style={{ width: `${percentage}%` }}
-                    />
-                  </div>
-                  <span className="text-xs font-medium w-8 text-right">{count}</span>
-                </div>
-              );
-            })}
-          </div>
-        </Card>
-
-        <Card className="p-4">
-          <div className="flex items-center gap-2 mb-3">
-            <ShieldCheck className="w-4 h-4 text-muted-foreground" />
-            <h3 className="text-sm font-semibold">Pending by Renovation Type</h3>
-          </div>
-          <div className="space-y-2 max-h-48 overflow-y-auto">
-            {Object.entries(metrics.byRenoType)
-              .sort((a, b) => b[1] - a[1])
-              .slice(0, 5)
-              .map(([type, count]) => {
-                const percentage = metrics.pendingCount > 0 
-                  ? Math.round((count / metrics.pendingCount) * 100) 
-                  : 0;
-                return (
-                  <div key={type} className="flex items-center gap-3">
-                    <span className="text-xs text-muted-foreground flex-1 truncate">{type}</span>
-                    <div className="w-24 h-2 bg-muted rounded-full overflow-hidden">
-                      <div 
-                        className="h-full bg-primary rounded-full"
-                        style={{ width: `${percentage}%` }}
-                      />
-                    </div>
-                    <span className="text-xs font-medium w-8 text-right">{count}</span>
-                  </div>
-                );
-              })}
-            {Object.keys(metrics.byRenoType).length === 0 && (
-              <p className="text-xs text-muted-foreground text-center py-4">No pending approvals</p>
-            )}
           </div>
         </Card>
       </div>

@@ -17,7 +17,6 @@ import { useToast } from '@/components/ui/use-toast';
 import { format } from 'date-fns';
 import ApprovalsMetrics from '@/components/approvals/ApprovalsMetrics';
 import CommentPopover from '@/components/approvals/CommentPopover';
-import VocPerformanceCard from '@/components/dashboard/VocPerformanceCard';
 import QuoteApprovalsTab from '@/components/approvals/QuoteApprovalsTab';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import ScopeSlidePanel from '@/components/scheduling/ScopeSlidePanel';
@@ -478,10 +477,6 @@ export default function Approvals() {
       </div>
 
       <ApprovalsMetrics lines={allLines} quotes={quotes} />
-
-      <div className="mt-6">
-        <VocPerformanceCard soldQuotes={quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full')} />
-      </div>
 
       {/* Global filter bar */}
       <div className="flex flex-col sm:flex-row gap-3 mt-6 mb-4">
