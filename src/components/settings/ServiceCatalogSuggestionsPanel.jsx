@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Lightbulb, Check, X, ChevronDown, ChevronRight, Loader2, Inbox } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -18,6 +19,9 @@ const COST_COMPONENTS = [
   { field: 'electrical', label: 'Electrical' },
   { field: 'hvac', label: 'HVAC' },
 ];
+// Canonical regions (Customer.entity enum) merged at render time with any
+// extra regions already present in the catalog.
+const CANONICAL_REGIONS = ['Ontario', 'British Columbia', 'Calgary', 'Edmonton'];
 
 const STATUS_STYLES = {
   pending: 'bg-amber-100 text-amber-700',
@@ -58,6 +62,10 @@ export default function ServiceCatalogSuggestionsPanel() {
   const regionOptions = useMemo(
     () => [...new Set(catalog.map(c => c.region).filter(Boolean))].sort(),
     [catalog],
+  );
+  const allRegionOptions = useMemo(
+    () => [...new Set([...CANONICAL_REGIONS, ...regionOptions])].sort(),
+    [regionOptions],
   );
 
   const { data: suggestions = [], isLoading } = useQuery({
@@ -112,7 +120,8 @@ export default function ServiceCatalogSuggestionsPanel() {
     setPlacement({
       renovation_type: s.renovation_type || '',
       service_type: '',
-      region: s.region || '',
+      regions: s.region ? [s.region] : [],
+      all_regions: false,
       unit_price: 0,
       labour: 0,
       plumbing: 0,
@@ -200,22 +209,19 @@ export default function ServiceCatalogSuggestionsPanel() {
                       {pendingDecision === 'approve' && (
                         <div className="space-y-3 bg-white rounded-md p-3 border border-border/60">
                           <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Catalog placement</div>
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div className="space-y-1">
                               <Label className="text-xs">Renovation type</Label>
-                              <Select value={placement.renovation_type || '__none__'} onValueChange={v => updatePlacement('renovation_type', v === '__none__' ? '' : v)}>
-                                <SelectTrigger className="h-8 text-sm bg-white"><SelectValue placeholder="Select or type" /></SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="__none__">— None —</SelectItem>
-                                  {renoTypeOptions.map(rt => <SelectItem key={rt} value={rt}>{rt}</SelectItem>)}
-                                </SelectContent>
-                              </Select>
                               <Input
-                                className="h-8 text-xs bg-white"
+                                list="reno-type-options"
+                                className="h-8 text-sm bg-white"
                                 value={placement.renovation_type || ''}
                                 onChange={e => updatePlacement('renovation_type', e.target.value)}
-                                placeholder="…or type a new one"
+                                placeholder="Select or type a new one"
                               />
+                              <datalist id="reno-type-options">
+                                {renoTypeOptions.map(rt => <option key={rt} value={rt} />)}
+                              </datalist>
                             </div>
                             <div className="space-y-1">
                               <Label className="text-xs">Service type / trade</Label>
@@ -227,21 +233,39 @@ export default function ServiceCatalogSuggestionsPanel() {
                                 </SelectContent>
                               </Select>
                             </div>
-                            <div className="space-y-1">
-                              <Label className="text-xs">Region</Label>
-                              <Select value={placement.region || '__none__'} onValueChange={v => updatePlacement('region', v === '__none__' ? '' : v)}>
-                                <SelectTrigger className="h-8 text-sm bg-white"><SelectValue placeholder="Select or type" /></SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="__none__">— None —</SelectItem>
-                                  {regionOptions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-                                </SelectContent>
-                              </Select>
-                              <Input
-                                className="h-8 text-xs bg-white"
-                                value={placement.region || ''}
-                                onChange={e => updatePlacement('region', e.target.value)}
-                                placeholder="…or type a new one"
-                              />
+                          </div>
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between">
+                              <Label className="text-xs">Regions</Label>
+                              <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer select-none">
+                                <Checkbox
+                                  checked={!!placement.all_regions}
+                                  onCheckedChange={v => {
+                                    updatePlacement('all_regions', !!v);
+                                    if (v) updatePlacement('regions', allRegionOptions);
+                                  }}
+                                />
+                                All regions
+                              </label>
+                            </div>
+                            <div className="flex flex-wrap gap-x-4 gap-y-2 pt-0.5">
+                              {allRegionOptions.map(r => {
+                                const checked = placement.all_regions || (placement.regions || []).includes(r);
+                                return (
+                                  <label key={r} className="flex items-center gap-1.5 text-xs cursor-pointer select-none">
+                                    <Checkbox
+                                      checked={checked}
+                                      disabled={!!placement.all_regions}
+                                      onCheckedChange={v => {
+                                        const set = new Set(placement.regions || []);
+                                        if (v) set.add(r); else set.delete(r);
+                                        updatePlacement('regions', [...set].sort());
+                                      }}
+                                    />
+                                    {r}
+                                  </label>
+                                );
+                              })}
                             </div>
                           </div>
                           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
