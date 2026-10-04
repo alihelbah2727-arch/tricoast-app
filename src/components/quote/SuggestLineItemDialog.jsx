@@ -35,7 +35,7 @@ export default function SuggestLineItemDialog({ open, onOpenChange, renovationTy
       } catch {
         // ignore — submitted_by fields will be blank but record still saves
       }
-      await base44.entities.ServiceCatalogSuggestion.create({
+      const created = await base44.entities.ServiceCatalogSuggestion.create({
         line_item: lineItem.trim(),
         description: description.trim(),
         note: note.trim(),
@@ -47,6 +47,14 @@ export default function SuggestLineItemDialog({ open, onOpenChange, renovationTy
         submitted_by_name: currentUser?.full_name || '',
         status: 'pending',
       });
+      // Notify admins/finance/contract_admin of the new suggestion (best-effort)
+      try {
+        await base44.functions.invoke('notifyAdminServiceCatalogSuggestion', {
+          suggestion_id: created.id,
+        });
+      } catch (notifyErr) {
+        console.error('SuggestLineItemDialog: admin notify failed:', notifyErr);
+      }
       toast.success('Suggestion sent — an admin will review it shortly.');
       queryClient.invalidateQueries({ queryKey: ['serviceCatalogSuggestions'] });
       reset();
