@@ -22,6 +22,8 @@ import QuoteApprovalsTab from '@/components/approvals/QuoteApprovalsTab';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import ScopeSlidePanel from '@/components/scheduling/ScopeSlidePanel';
 import POPendingApprovals from '@/components/finance/POPendingApprovals';
+import ServiceCatalogSuggestionsPanel from '@/components/settings/ServiceCatalogSuggestionsPanel';
+import { Lightbulb } from 'lucide-react';
 import { useResolveUserName } from '@/lib/useResolveUserName';
 
 const FILTERS = ['All', 'Pending', 'Approved', 'Rejected'];
@@ -94,6 +96,23 @@ export default function Approvals() {
     queryKey: ['allQuoteReports'],
     queryFn: () => base44.entities.QuoteReport.list(null, 500),
   });
+
+  const { data: catalogSuggestions = [] } = useQuery({
+    queryKey: ['serviceCatalogSuggestions'],
+    queryFn: async () => {
+      const all = [];
+      let skip = 0;
+      const pageSize = 5000;
+      while (true) {
+        const batch = await base44.entities.ServiceCatalogSuggestion.list('-created_date', pageSize, skip);
+        all.push(...batch);
+        if (batch.length < pageSize) break;
+        skip += pageSize;
+      }
+      return all;
+    },
+  });
+  const pendingCatalogSuggestions = catalogSuggestions.filter(s => s.status === 'pending');
 
   const scopeReviewQuoteIds = useMemo(() => [...new Set(scopeReviews.map(r => r.quote_id).filter(Boolean))], [scopeReviews]);
 
@@ -453,7 +472,7 @@ export default function Approvals() {
         <div>
           <h1 className="text-2xl font-bold">Approvals</h1>
           <p className="text-sm text-muted-foreground">
-            {pendingLineCount} custom line items · {pendingQuotes.length} quotes · {pendingScopeReviews.length} scope reviews · {pendingPOApprovals.length} POs pending
+            {pendingLineCount} custom line items · {pendingQuotes.length} quotes · {pendingScopeReviews.length} scope reviews · {pendingPOApprovals.length} POs · {pendingCatalogSuggestions.length} catalog suggestions pending
           </p>
         </div>
       </div>
@@ -532,6 +551,17 @@ export default function Approvals() {
               </span>
             )}
           </TabsTrigger>
+          {isAdmin && (
+            <TabsTrigger value="catalog-suggestions" className="gap-2">
+              <Lightbulb className="w-4 h-4" />
+              Catalog Suggestions
+              {pendingCatalogSuggestions.length > 0 && (
+                <span className="ml-1 bg-amber-500 text-white text-xs rounded-full px-1.5 py-0.5 font-bold">
+                  {pendingCatalogSuggestions.length}
+                </span>
+              )}
+            </TabsTrigger>
+          )}
         </TabsList>
 
         <TabsContent value="quotes">
@@ -727,6 +757,12 @@ export default function Approvals() {
         <TabsContent value="po-approvals">
           <POPendingApprovals filter={filter} />
         </TabsContent>
+
+        {isAdmin && (
+          <TabsContent value="catalog-suggestions">
+            <ServiceCatalogSuggestionsPanel />
+          </TabsContent>
+        )}
 
         <TabsContent value="scope-reviews">
           {scopeReviewsLoading ? (

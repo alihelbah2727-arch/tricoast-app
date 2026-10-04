@@ -13,7 +13,7 @@ import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 import { toast } from 'sonner';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import ServiceCatalogAuditTrail from '@/components/settings/ServiceCatalogAuditTrail';
-import ServiceCatalogSuggestionsPanel from '@/components/settings/ServiceCatalogSuggestionsPanel';
+
 import { REGION_TO_PRICING_REGION } from '@/lib/regionUtils';
 
 const RENOVATION_TYPES = ['3PC Bathroom','4 Piece Bathroom','Powder Room','Basement Bath New Build','Full Kitchen Renovation','Miscellaneous Fees','Tub to Shower Conversion','Tile Install'];
@@ -501,7 +501,6 @@ export default function ServiceCatalogSettings() {
 
   return (
     <>
-    <ServiceCatalogSuggestionsPanel />
     <Card className="mt-6 overflow-hidden">
       {/* Collapsible Header */}
       <button
