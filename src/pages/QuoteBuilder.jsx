@@ -1364,6 +1364,14 @@ export default function QuoteBuilder() {
             </Button>
           )}
 
+          {/* Send for Approval — voluntary consultant-initiated review, routes to Approvals → Quote Approvals */}
+          {!isNew && !isAdmin && !repRequiresApproval && quote.status !== 'Cancelled' && (quoteApprovalStatus === 'not_required' || quoteApprovalStatus === 'rejected') && (
+            <Button variant="outline" onClick={handleRequestApproval} disabled={requestingApproval} className="gap-2">
+              {requestingApproval ? <Loader2 className="w-4 h-4 animate-spin" /> : <ClipboardList className="w-4 h-4" />}
+              {quoteApprovalStatus === 'rejected' ? 'Re-request Approval' : 'Send for Approval'}
+            </Button>
+          )}
+
           {/* More actions dropdown */}
           {!isNew && (
             <DropdownMenu>
@@ -1481,9 +1489,9 @@ export default function QuoteBuilder() {
       <ValidationErrorBanner errors={validationErrors} onDismiss={() => setValidationErrors([])} />
 
       {/* Quote Approval Banner */}
-      {!isNew && repRequiresApproval && (
+      {!isNew && (
         <>
-          {quoteApprovalStatus === 'not_required' || quoteApprovalStatus === undefined ? (
+          {repRequiresApproval && (quoteApprovalStatus === 'not_required' || quoteApprovalStatus === undefined) ? (
             <div className="flex items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-blue-800 text-sm">
               <span className="font-medium">⚠ Your account requires admin approval before quotes can be sent to customers.</span>
               {!isAdmin && (
