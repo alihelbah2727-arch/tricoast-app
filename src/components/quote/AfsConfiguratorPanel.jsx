@@ -136,6 +136,7 @@ export default function AfsConfiguratorPanel({
   const [rows, setRows] = useState([]);
   const [serviceRows, setServiceRows] = useState([]);
   const [removedServiceRows, setRemovedServiceRows] = useState([]);
+  const [removedRows, setRemovedRows] = useState([]);
   const [servicesExpanded, setServicesExpanded] = useState(false);
   const [materialsExpanded, setMaterialsExpanded] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -307,8 +308,6 @@ export default function AfsConfiguratorPanel({
       total_allowance: 0, price_per_unit_sold: 0, store: '',
     })]);
   };
-
-  const [removedRows, setRemovedRows] = useState([]);
 
   const deleteRow = (idx) => {
     setRows(prev => {
