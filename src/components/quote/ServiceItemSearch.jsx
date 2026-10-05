@@ -18,14 +18,30 @@ export default function ServiceItemSearch({ value, items, onChange, disabled, tr
   const containerRef = useRef(null);
   const listRef = useRef(null);
 
-  const filtered = items.filter(c => {
-    if (!search) return true;
-    const s = search.toLowerCase();
-    return (c.line_item || '').toLowerCase().includes(s)
-      || (c.description || '').toLowerCase().includes(s)
-      || (c.service_number?.toString() || '').toLowerCase().includes(s)
-      || (c.service_type || '').toLowerCase().includes(s);
-  });
+  // The catalog stores one row per (service type × renovation type × region),
+  // so the same line item appears many times as legitimate per-region pricing
+  // variants. Dedupe by line_item name so the picker shows one entry per
+  // unique service, keeping the first occurrence (preserving catalog order).
+  const filtered = (() => {
+    const seen = new Set();
+    const out = [];
+    for (const c of items) {
+      const name = (c.line_item || '').trim().toLowerCase();
+      if (!name || seen.has(name)) continue;
+      if (search) {
+        const s = search.toLowerCase();
+        const matches =
+          (c.line_item || '').toLowerCase().includes(s)
+          || (c.description || '').toLowerCase().includes(s)
+          || (c.service_number?.toString() || '').toLowerCase().includes(s)
+          || (c.service_type || '').toLowerCase().includes(s);
+        if (!matches) continue;
+      }
+      seen.add(name);
+      out.push(c);
+    }
+    return out;
+  })();
 
   useEffect(() => {
     const handler = (e) => {
