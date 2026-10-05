@@ -144,6 +144,11 @@ export default function AfsConfiguratorPanel({
   const [filter, setFilter] = useState('');
   const initialSnapshotRef = useRef('');
   const handleCreateRef = useRef(null);
+  // Tracks whether the pointer-down that produced a drawer-backdrop click
+  // started inside the panel (text-selection drag) — prevents the drag from
+  // dismissing the configurator. Declared with the other hooks so it is not
+  // called after the mobile/inline early return.
+  const pressInsideRef = useRef(false);
 
   // Material catalog for the Material Title dropdown picker (mirrors the
   // Quote Builder's MaterialLines: Finished materials, filtered by the
@@ -1017,11 +1022,21 @@ export default function AfsConfiguratorPanel({
   }
 
   // ---- Desktop: 640px enterprise drawer ----
+  // Only close when the press that produced the click started on the backdrop
+  // itself. A text-selection drag that begins inside the panel and releases on
+  // the backdrop still fires a click on the backdrop — without this guard it
+  // would dismiss the configurator mid-edit.
   return (
-    <div className="fixed inset-0 z-[60] flex justify-end" style={{ background: 'rgba(15,23,42,0.45)' }} onClick={onClose}>
+    <div
+      className="fixed inset-0 z-[60] flex justify-end"
+      style={{ background: 'rgba(15,23,42,0.45)' }}
+      onMouseDown={() => { pressInsideRef.current = false; }}
+      onClick={() => { if (!pressInsideRef.current) onClose(); }}
+    >
       <div
         className="h-full flex flex-col shadow-2xl"
         style={{ width: '880px', maxWidth: '94vw', background: C.white, borderLeft: `1px solid ${C.border}` }}
+        onMouseDown={() => { pressInsideRef.current = true; }}
         onClick={e => e.stopPropagation()}
       >
         {/* Header: original vs add-on comparison */}
