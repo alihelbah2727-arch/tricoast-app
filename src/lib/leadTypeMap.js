@@ -5,6 +5,7 @@
 
 export const LEAD_TYPES = [
   'Bathroom',
+  'Tub to Shower Conversion',
   'Cancelled Purchase Order',
   'Revised Purchase Order',
   'Purchase Order',
@@ -14,6 +15,7 @@ export const LEAD_TYPES = [
   'INSTALL',
   'Kitchen',
   'Tiles',
+  'Renos for Realtors',
 ];
 
 export const RENOVATION_TYPES = [
@@ -30,6 +32,7 @@ export const RENOVATION_TYPES = [
 
 export const LEAD_TYPE_RENOVATION_MAP = {
   Bathroom: ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Tub to Shower Conversion', 'Basement Bath New Build'],
+  'Tub to Shower Conversion': ['Tub to Shower Conversion'],
   Kitchen: ['Full Kitchen Renovation'],
   Tiles: ['Tile Install'],
   Basement: ['Basement Bath New Build'],

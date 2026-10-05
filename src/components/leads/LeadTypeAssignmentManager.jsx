@@ -15,6 +15,7 @@ import { useAllUsers } from '@/lib/useAllUsers';
 
 const DEFAULT_RENOVATION_TYPES = [
   'Bathroom',
+  'Tub to Shower Conversion',
   'Kitchen',
   'Basement',
   'Measure',
@@ -24,6 +25,7 @@ const DEFAULT_RENOVATION_TYPES = [
   'Purchase Order',
   'Revised Purchase Order',
   'Cancelled Purchase Order',
+  'Renos for Realtors',
 ];
 
 export default function LeadTypeAssignmentManager() {

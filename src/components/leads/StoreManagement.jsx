@@ -17,6 +17,7 @@ import { useAllUsers } from '@/lib/useAllUsers';
 
 const DEFAULT_LEAD_TYPES = [
   'Bathroom',
+  'Tub to Shower Conversion',
   'Kitchen',
   'Basement',
   'Measure',
@@ -26,6 +27,7 @@ const DEFAULT_LEAD_TYPES = [
   'Purchase Order',
   'Revised Purchase Order',
   'Cancelled Purchase Order',
+  'Renos for Realtors',
 ];
 
 function MultiSelect({ value, onChange, options, placeholder, allowCustom }) {
