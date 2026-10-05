@@ -591,8 +591,11 @@ export default function AfsConfiguratorPanel({
     }
 
     const hasServiceDiffs = serviceAfsItems.length > 0 || removedServiceItems.length > 0;
-    if (afsItems.length === 0 && removedItems.length === 0 && !hasServiceDiffs && (mode === 'create' || !existingAfsAddOn)) {
-      toast.info('No AFS adjustments to capture — set an AFS sold unit price, or remove a line.');
+    // An AFS add-on may be created with all AFS unit prices left blank — the
+    // configurator still archives the material/service lines (net $0). Only
+    // block a truly empty save (no rows, no removals, nothing to archive).
+    if (afsItems.length === 0 && removedItems.length === 0 && !hasServiceDiffs && rows.length === 0 && serviceRows.length === 0) {
+      toast.info('Nothing to save — add a line or set an AFS sold unit price.');
       return;
     }
 
@@ -961,7 +964,7 @@ export default function AfsConfiguratorPanel({
           <div className="flex gap-2">
             <Button
               onClick={handleCreate}
-              disabled={isLocked || saving || loading || (!hasAfsDiffs && mode === 'create' && !existingAfsAddOn)}
+              disabled={isLocked || saving || loading}
               className="flex-1 h-11 text-sm font-semibold gap-2"
               style={{ background: C.emerald, color: C.white, borderRadius: 6 }}
             >
@@ -1100,7 +1103,7 @@ export default function AfsConfiguratorPanel({
             )}
             <Button
               onClick={handleCreate}
-              disabled={isLocked || saving || loading || (!hasAfsDiffs && mode === 'create' && !existingAfsAddOn)}
+              disabled={isLocked || saving || loading}
               className="h-10 px-5 text-sm font-semibold gap-2"
               style={{ background: C.emerald, color: C.white, borderRadius: 6 }}
             >

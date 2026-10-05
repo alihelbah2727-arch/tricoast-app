@@ -166,8 +166,13 @@ export default async function(req) {
         returnedTotal = total;
       }
     } else {
-      // Creating for the first time requires at least one adjustment or removal.
-      if (items.length === 0 && removed.length === 0 && sItems.length === 0 && sRemoved.length === 0) {
+      // Creating for the first time requires at least something to record: a
+      // priced adjustment, a removal, or archived line items to carry forward.
+      // AFS unit prices may be left blank — the add-on still archives the
+      // configured material/service lines with a $0 adjustment total.
+      const hasArchive = (Array.isArray(materialLines) && materialLines.length > 0)
+        || (Array.isArray(serviceLines) && serviceLines.length > 0);
+      if (items.length === 0 && removed.length === 0 && sItems.length === 0 && sRemoved.length === 0 && !hasArchive) {
         return Response.json({ error: 'No AFS items provided' }, { status: 400 });
       }
       const pq = parentQuote || {};
