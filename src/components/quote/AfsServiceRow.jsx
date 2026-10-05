@@ -52,17 +52,54 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
 
   // Picking a catalog service item fills name/number/description, and for
   // added rows also seeds the unit price + total (parent rows keep their
-  // locked contract price).
+  // locked contract price). The picked item's service_type becomes the row's
+  // category so the category dropdown stays in sync with the selection.
   const pickService = (patch) => {
     const next = {
       ...row,
       line_item_name: patch.line_item_name,
       description: patch.description,
       service_number: patch.service_number,
+      category: patch.service_type || row.category || '',
     };
     if (isAddon) {
       next.unit_price = patch.unit_price;
       next.total_price = (num(patch.unit_price) || 0) * (num(row.quantity) || 1);
+    }
+    onUpdate(index, next);
+  };
+
+  // Service categories derived from the catalog (unique service_type values).
+  // Drives the first dropdown; the line-item picker is then scoped to the
+  // selected category.
+  const categories = (() => {
+    const seen = new Set();
+    const out = [];
+    (services || []).forEach((s) => {
+      const t = s.service_type;
+      if (t && !seen.has(t)) { seen.add(t); out.push(t); }
+    });
+    return out.sort((a, b) => a.localeCompare(b));
+  })();
+
+  // Line items scoped to the selected category. When no category is selected,
+  // surface the full catalog so existing rows (without a category) still show.
+  const scopedItems = row.category
+    ? (services || []).filter((s) => s.service_type === row.category)
+    : (services || []);
+
+  // Changing the category clears any line item that no longer belongs to it,
+  // so the picker can't hold an incompatible selection.
+  const changeCategory = (nextCategory) => {
+    const stillValid = nextCategory
+      ? (services || []).some((s) => s.service_type === nextCategory && s.line_item === row.line_item_name)
+      : false;
+    const next = { ...row, category: nextCategory };
+    if (!stillValid) {
+      next.line_item_name = '';
+      next.description = '';
+      next.service_number = '';
+      if (isAddon) { next.unit_price = 0; next.total_price = 0; }
     }
     onUpdate(index, next);
   };
@@ -188,9 +225,26 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
 
         <div>
           <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
-            Service Item
+            Service Category
           </label>
-          <ServiceItemSearch value={row.line_item_name} items={services} onChange={pickService} />
+          <select
+            value={row.category || ''}
+            onChange={(e) => changeCategory(e.target.value)}
+            className="h-9 w-full rounded-md border bg-transparent px-2 text-xs"
+            style={{ borderColor: C.inputBorder, color: C.textPrimary }}
+          >
+            <option value="">All categories</option>
+            {categories.map((cat) => (
+              <option key={cat} value={cat}>{cat}</option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
+            Line Item
+          </label>
+          <ServiceItemSearch value={row.line_item_name} items={scopedItems} onChange={pickService} />
         </div>
 
         <div className="grid grid-cols-2 gap-2">

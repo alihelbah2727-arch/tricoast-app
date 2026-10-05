@@ -52,6 +52,7 @@ export default function ServiceItemSearch({ value, items, onChange, disabled, tr
       description: c.description || '',
       service_number: c.service_number ? String(c.service_number) : '',
       unit_price: c.unit_price || 0,
+      service_type: c.service_type || '',
     });
     setOpen(false); setSearch(''); setFocusedIndex(-1);
   };
