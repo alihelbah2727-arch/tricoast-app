@@ -164,8 +164,12 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   const PLUMBING_MIN_AMOUNT = 750;
   const PLUMBING_LABOUR_FEE = 350;
   const PLUMBING_MIN_LABOUR_FEE_NAME = 'Plumbing Minimum Labour Fee';
+  // The $750 plumbing minimum applies to any line item with a populated
+  // plumbing trade description, regardless of its displayed category — so a
+  // multi-trade row (e.g. Labour) that carries plumbing scope still counts.
   const plumbingTotal = serviceItems
-    .filter(s => s.category === 'Plumbing' && s.line_item_name !== PLUMBING_MIN_LABOUR_FEE_NAME)
+    .filter(s => s.line_item_name !== PLUMBING_MIN_LABOUR_FEE_NAME &&
+      String(s.plumbing_description || '').trim() !== '')
     .reduce((sum, s) => sum + (s.total_price || 0), 0);
   const hasTubShowerAreaItem = serviceItems.some(s => s.line_item_name && (
     (s.service_type || '').toLowerCase().includes('tub') ||
