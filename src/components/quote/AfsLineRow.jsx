@@ -275,15 +275,9 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
           <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
             Allowance $/unit
           </label>
-          <Input
-            type="number"
-            inputMode="decimal"
-            value={row.material_allowance}
-            onChange={(e) => set('material_allowance', e.target.value)}
-            placeholder="0.00"
-            className="h-9 text-xs"
-            style={{ borderColor: C.inputBorder }}
-          />
+          <div className="h-9 flex items-center text-xs font-medium px-2 rounded-md border bg-slate-50" style={{ borderColor: C.border, color: C.textPrimary }}>
+            {num(row.material_allowance).toFixed(2)}
+          </div>
         </div>
 
         <div>
