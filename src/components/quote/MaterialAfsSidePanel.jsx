@@ -150,18 +150,21 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
         style={{ width: '640px', maxWidth: '94vw', background: C.white, borderLeft: `1px solid ${C.border}` }}
         onClick={e => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: C.border, background: C.slate }}>
-          <div>
-            <div className="text-[11px] uppercase tracking-[0.05em] font-semibold" style={{ color: '#94a3b8' }}>Material AFS</div>
-            <div className="text-base font-semibold" style={{ color: C.white, fontFamily: 'Plus Jakarta Sans, Inter, sans-serif' }}>
-              {parentQuote?.customer_name || '—'} · <span className="font-mono">{parentQuote?.quote_number || ''}</span>
+        {/* Header — hidden while the inline AFS Configurator is open, which
+            renders its own header (with the live totals) so we don't double up. */}
+        {!afsConfigOpen && (
+          <div className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: C.border, background: C.slate }}>
+            <div>
+              <div className="text-[11px] uppercase tracking-[0.05em] font-semibold" style={{ color: '#94a3b8' }}>Material AFS</div>
+              <div className="text-base font-semibold" style={{ color: C.white, fontFamily: 'Plus Jakarta Sans, Inter, sans-serif' }}>
+                {parentQuote?.customer_name || '—'} · <span className="font-mono">{parentQuote?.quote_number || ''}</span>
+              </div>
             </div>
+            <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-md" style={{ color: '#cbd5e1' }}>
+              <X className="w-4 h-4" />
+            </button>
           </div>
-          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-md" style={{ color: '#cbd5e1' }}>
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        )}
 
         <div className={`flex-1 ${afsConfigOpen ? 'overflow-hidden' : 'overflow-y-auto'}`}>
           {afsConfigOpen ? (

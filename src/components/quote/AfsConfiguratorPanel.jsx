@@ -901,7 +901,7 @@ export default function AfsConfiguratorPanel({
             <div>
               <div className="text-[11px] uppercase tracking-[0.05em] font-semibold" style={{ color: '#94a3b8' }}>AFS Add-on</div>
               <div className="text-base font-semibold" style={{ color: C.white, fontFamily: 'Plus Jakarta Sans, Inter, sans-serif' }}>
-                {parentQuote?.customer_name || '—'}
+                {parentQuote?.customer_name || '—'}{parentQuote?.quote_number ? <span className="font-mono"> · {parentQuote.quote_number}</span> : null}
               </div>
             </div>
             <button onClick={onClose} className="w-9 h-9 flex items-center justify-center rounded-md" style={{ color: '#cbd5e1' }}>
