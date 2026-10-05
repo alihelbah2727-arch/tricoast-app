@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
@@ -44,6 +44,25 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
   // add-on against the original contract. forceCreate re-opens the configurator
   // fresh (create mode, no existing add-on) so the locked one stays untouched.
   const [forceCreate, setForceCreate] = useState(false);
+
+  // Distinguish an intentional backdrop click from a text-selection drag that
+  // began inside the panel and was dragged off-screen. When mousedown lands on
+  // the backdrop itself, the subsequent click is a real dismiss; when mousedown
+  // landed inside the panel (a selection drag), we suppress the close so the
+  // panel stays open and the selection completes.
+  const mouseDownOnBackdrop = useRef(false);
+  const handleBackdropMouseDown = (e) => {
+    mouseDownOnBackdrop.current = (e.target === e.currentTarget);
+  };
+  const handleBackdropClick = (e) => {
+    // A selection drag that started inside the panel should not close it.
+    if (!mouseDownOnBackdrop.current) return;
+    if (window.getSelection && window.getSelection().toString()) {
+      mouseDownOnBackdrop.current = false;
+      return;
+    }
+    onClose();
+  };
 
   // All child quotes of this parent — AFS add-ons (renovation_type === 'AFS Add-on')
   // are distinct from customer Add-Ons (everything else with a parent_quote_id).
@@ -120,7 +139,12 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[60] flex justify-end" style={{ background: 'rgba(15,23,42,0.45)' }} onClick={onClose}>
+    <div
+      className="fixed inset-0 z-[60] flex justify-end"
+      style={{ background: 'rgba(15,23,42,0.45)' }}
+      onMouseDown={handleBackdropMouseDown}
+      onClick={handleBackdropClick}
+    >
       <div
         className="h-full flex flex-col shadow-2xl"
         style={{ width: '640px', maxWidth: '94vw', background: C.white, borderLeft: `1px solid ${C.border}` }}
