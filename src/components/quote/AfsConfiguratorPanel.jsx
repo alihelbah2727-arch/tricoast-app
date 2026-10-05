@@ -248,7 +248,17 @@ export default function AfsConfiguratorPanel({
             const draftRaw = localStorage.getItem(`afs-configurator-draft-${quoteId}`);
             if (draftRaw) {
               const draft = JSON.parse(draftRaw);
-              if (draft && Array.isArray(draft.rows)) {
+              // Only restore a draft that actually carries work (added/removed
+              // lines). An all-empty draft would clobber the freshly loaded
+              // parent materials/services and make the sections show "(0)".
+              const hasDraftWork =
+                draft && (
+                  (Array.isArray(draft.rows) && draft.rows.length > 0) ||
+                  (Array.isArray(draft.svc) && draft.svc.length > 0) ||
+                  (Array.isArray(draft.removed) && draft.removed.length > 0) ||
+                  (Array.isArray(draft.removedSvc) && draft.removedSvc.length > 0)
+                );
+              if (hasDraftWork && Array.isArray(draft.rows)) {
                 setRows(draft.rows.map(recompute));
                 setServiceRows(Array.isArray(draft.svc) ? draft.svc : []);
                 setRemovedRows(Array.isArray(draft.removed) ? draft.removed : []);
@@ -271,6 +281,17 @@ export default function AfsConfiguratorPanel({
   useEffect(() => {
     if (!open || !quoteId || quoteId === 'new' || loading) return;
     try {
+      // Don't persist an all-empty draft — it would clobber freshly loaded
+      // parent materials/services on the next reopen and show "(0)".
+      const allEmpty =
+        (!rows || rows.length === 0) &&
+        (!serviceRows || serviceRows.length === 0) &&
+        (!removedRows || removedRows.length === 0) &&
+        (!removedServiceRows || removedServiceRows.length === 0);
+      if (allEmpty) {
+        localStorage.removeItem(`afs-configurator-draft-${quoteId}`);
+        return;
+      }
       localStorage.setItem(`afs-configurator-draft-${quoteId}`, JSON.stringify({
         rows, svc: serviceRows, removed: removedRows, removedSvc: removedServiceRows,
       }));
