@@ -17,12 +17,15 @@ import { useAllUsers } from '@/lib/useAllUsers';
 
 const DEFAULT_LEAD_TYPES = [
   'Bathroom',
-  'Basement Bath New Build',
-  'Full Kitchen Renovation',
-  'Miscellaneous Fees',
-  'Tub to Shower Conversion',
-  'Tile Install',
-  'Renos for Realtors',
+  'Kitchen',
+  'Basement',
+  'Measure',
+  'Accessible Homes',
+  'INSTALL',
+  'Tiles',
+  'Purchase Order',
+  'Revised Purchase Order',
+  'Cancelled Purchase Order',
 ];
 
 function MultiSelect({ value, onChange, options, placeholder, allowCustom }) {

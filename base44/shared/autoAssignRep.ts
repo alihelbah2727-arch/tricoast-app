@@ -19,21 +19,44 @@
 
 const OPEN_STATUSES = ['New', 'In Progress', 'Pending', 'On Hold'];
 
-// Renovation subtypes grouped under the "Bathroom" lead type. A store whose
-// lead_types includes "Bathroom" accepts leads of any of these renovation types.
-const BATHROOM_RENOVATION_TYPES = ['3pc bathroom', '4 piece bathroom', 'powder room'];
+// Sales category → renovation subtypes mapping (mirrors src/lib/leadTypeMap.js).
+// Lead Automation routing is configured by Sales category; an inbound lead
+// carries a renovation subtype, so we reverse-map it to its category(ies) to
+// decide whether a store or LeadTypeAssignment covers it.
+const LEAD_TYPE_RENOVATION_MAP: Record<string, string[]> = {
+  Bathroom: ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Tub to Shower Conversion', 'Basement Bath New Build'],
+  Kitchen: ['Full Kitchen Renovation'],
+  Tiles: ['Tile Install'],
+  Basement: ['Basement Bath New Build'],
+  Measure: ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Home Renos', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'],
+  'Accessible Homes': ['Home Renos'],
+  INSTALL: ['Home Renos', 'Tile Install'],
+  'Purchase Order': ['Miscellaneous Fees'],
+  'Revised Purchase Order': ['Miscellaneous Fees'],
+  'Cancelled Purchase Order': ['Miscellaneous Fees'],
+};
 
+function categoriesForRenovationType(renovationType: string): string[] {
+  const rt = String(renovationType).toLowerCase();
+  const cats: string[] = [];
+  for (const [cat, types] of Object.entries(LEAD_TYPE_RENOVATION_MAP)) {
+    if (types.some((t) => t.toLowerCase() === rt)) cats.push(cat);
+  }
+  return cats;
+}
+
+// True when a configured lead-type/category value covers a lead's renovation subtype.
+// Matches directly (legacy renovation-type entries + project types) or via category.
 function leadTypeCoversRenovation(leadType: string, renovationType: string): boolean {
   const lt = String(leadType).toLowerCase();
   const rt = String(renovationType).toLowerCase();
   if (lt === rt) return true;
-  if (lt === 'bathroom' && BATHROOM_RENOVATION_TYPES.includes(rt)) return true;
-  return false;
+  return categoriesForRenovationType(rt).some((c) => c.toLowerCase() === lt);
 }
 
 function storeCoversRenovation(types: string[], renovationType: string | null | undefined): boolean {
   if (!types.length || !renovationType) return true;
-  return types.some((t) => leadTypeCoversRenovation(t, renovationType));
+  return types.some((t) => leadTypeCoversRenovation(t, String(renovationType)));
 }
 
 export interface LeadRouteContext {
@@ -249,7 +272,7 @@ export async function autoAssignRep(
   if (ctx.renovation_type) {
     const type = String(ctx.renovation_type).toLowerCase();
     const rows = leadTypeAssignments.filter(
-      (a: any) => a.rep_email && String(a.renovation_type).toLowerCase() === type
+      (a: any) => a.rep_email && leadTypeCoversRenovation(String(a.renovation_type), String(ctx.renovation_type))
     );
     if (rows.length > 0) {
       const reps: string[] = rows.map((a: any) => a.rep_email);

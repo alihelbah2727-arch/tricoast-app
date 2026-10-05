@@ -14,14 +14,16 @@ import { cn } from '@/lib/utils';
 import { useAllUsers } from '@/lib/useAllUsers';
 
 const DEFAULT_RENOVATION_TYPES = [
-  '3PC Bathroom',
-  '4 Piece Bathroom',
-  'Powder Room',
-  'Basement Bath New Build',
-  'Full Kitchen Renovation',
-  'Miscellaneous Fees',
-  'Tub to Shower Conversion',
-  'Tile Install',
+  'Bathroom',
+  'Kitchen',
+  'Basement',
+  'Measure',
+  'Accessible Homes',
+  'INSTALL',
+  'Tiles',
+  'Purchase Order',
+  'Revised Purchase Order',
+  'Cancelled Purchase Order',
 ];
 
 export default function LeadTypeAssignmentManager() {
