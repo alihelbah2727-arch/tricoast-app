@@ -3,6 +3,7 @@ import { autoAssignRep } from '../../shared/autoAssignRep.ts';
 import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
 import { getTriCoastLogoImg } from '../../shared/triCoastLogo.ts';
 import { findDuplicateClient } from '../../shared/duplicateClientMatch.ts';
+import { deriveLeadTypes } from '../../shared/leadTypeMapper.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
@@ -307,6 +308,16 @@ Deno.serve(async (req) => {
         extracted.renovation_type = nullIfEmpty(extracted.renovation_type);
         extracted.service_name = nullIfEmpty(extracted.service_name);
 
+        // Derive the canonical lead_type (top-level category) and, when not
+        // already set, renovation_type (subcategory) from the Home Depot service
+        // name. The LLM only confidently returns "Tub to Shower Conversion";
+        // this keyword mapping covers the generic service names (Bathroom
+        // Renovation Services, Tile Installation, …) so the Lead Intake "Lead
+        // Type" column and lead-type routing are populated for every parsed lead.
+        const derived = deriveLeadTypes(extracted.service_name);
+        if (!extracted.lead_type && derived.lead_type) extracted.lead_type = derived.lead_type;
+        if (!extracted.renovation_type && derived.renovation_type) extracted.renovation_type = derived.renovation_type;
+
         // Normalize contact + booking fields so the narrow dedupe matches the
         // HD API path, which stores email lowercased and booking_id trimmed.
         // Without this, a customer reply whose email comes back from the LLM
@@ -497,6 +508,7 @@ Deno.serve(async (req) => {
           address: extracted.address || null,
           city: extracted.city || null,
           postal_code: extracted.postal_code || null,
+          lead_type: extracted.lead_type || null,
           renovation_type: extracted.renovation_type || null,
           project_type: extracted.service_name || null,
           // Inherit the booking ID from the matched existing lead when the

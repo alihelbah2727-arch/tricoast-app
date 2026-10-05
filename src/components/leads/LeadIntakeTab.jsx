@@ -161,7 +161,7 @@ export default function LeadIntakeTab() {
                     </div>
                     {l.email && <div className="text-xs text-muted-foreground">{l.email}</div>}
                   </td>
-                  <td className="px-4 py-3 text-foreground">{l.renovation_type || '—'}</td>
+                  <td className="px-4 py-3 text-foreground">{l.lead_type || l.renovation_type || l.project_type || '—'}</td>
                   <td className="px-4 py-3 text-foreground whitespace-nowrap">
                     {l.store_number ? `${l.store_number}${l.store_name ? ' · ' + l.store_name : ''}` : '—'}
                   </td>
