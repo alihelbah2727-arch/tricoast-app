@@ -28,7 +28,7 @@ const rowValue = (row) => {
 // catalog picker + quantity; unit price is fixed from the catalog). Parent rows
 // are display-only with a delete (credit) action — services no longer carry an
 // AFS sold-unit-price field.
-export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile = false, initiallyEditing = false, services = [] }) {
+export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile = false, initiallyEditing = false, services = [], parentRenovationType = '' }) {
   const [editing, setEditing] = useState(initiallyEditing);
   const snapshotRef = useRef(null);
 
@@ -61,6 +61,7 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
       description: patch.description,
       service_number: patch.service_number,
       category: patch.service_type || row.category || '',
+      renovation_type: patch.renovation_type || row.renovation_type || '',
     };
     if (isAddon) {
       next.unit_price = patch.unit_price;
@@ -69,30 +70,74 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
     onUpdate(index, next);
   };
 
-  // Service categories derived from the catalog (unique service_type values).
-  // Drives the first dropdown; the line-item picker is then scoped to the
-  // selected category.
+  // Renovation types available in the catalog. The parent quote's renovation
+  // type is always offered first (even if the catalog has no rows for it) so a
+  // new added service defaults to the same reno type as the job being quoted.
+  const renovationTypes = (() => {
+    const seen = new Set();
+    const out = [];
+    if (parentRenovationType && !seen.has(parentRenovationType)) {
+      seen.add(parentRenovationType);
+      out.push(parentRenovationType);
+    }
+    (services || []).forEach((s) => {
+      const t = s.renovation_type;
+      if (t && !seen.has(t)) { seen.add(t); out.push(t); }
+    });
+    return out;
+  })();
+
+  // Catalog rows scoped to the selected renovation type. Falls back to the
+  // full catalog when no renovation type is set so existing rows (saved before
+  // this field existed) still surface their categories + line items.
+  const renoScoped = row.renovation_type
+    ? (services || []).filter((s) => !s.renovation_type || s.renovation_type === 'All' || s.renovation_type === row.renovation_type)
+    : (services || []);
+
+  // Service categories derived from the reno-scoped catalog (unique service_type
+  // values). Drives the category dropdown; the line-item picker is then scoped
+  // to the selected category.
   const categories = (() => {
     const seen = new Set();
     const out = [];
-    (services || []).forEach((s) => {
+    renoScoped.forEach((s) => {
       const t = s.service_type;
       if (t && !seen.has(t)) { seen.add(t); out.push(t); }
     });
     return out.sort((a, b) => a.localeCompare(b));
   })();
 
-  // Line items scoped to the selected category. When no category is selected,
-  // surface the full catalog so existing rows (without a category) still show.
+  // Line items scoped to the selected category (within the reno-scoped set).
+  // When no category is selected, surface the full reno-scoped catalog so the
+  // picker can still show all line items for the chosen renovation type.
   const scopedItems = row.category
-    ? (services || []).filter((s) => s.service_type === row.category)
-    : (services || []);
+    ? renoScoped.filter((s) => s.service_type === row.category)
+    : renoScoped;
+
+  // Changing the renovation type clears any category + line item that no
+  // longer belongs to it, so the pickers can't hold an incompatible selection.
+  const changeRenovationType = (nextReno) => {
+    const stillValidCat = nextReno
+      ? (services || []).some((s) =>
+          (!s.renovation_type || s.renovation_type === 'All' || s.renovation_type === nextReno) &&
+          s.service_type === row.category && s.line_item === row.line_item_name)
+      : false;
+    const next = { ...row, renovation_type: nextReno };
+    if (!stillValidCat) {
+      next.category = '';
+      next.line_item_name = '';
+      next.description = '';
+      next.service_number = '';
+      if (isAddon) { next.unit_price = 0; next.total_price = 0; }
+    }
+    onUpdate(index, next);
+  };
 
   // Changing the category clears any line item that no longer belongs to it,
   // so the picker can't hold an incompatible selection.
   const changeCategory = (nextCategory) => {
     const stillValid = nextCategory
-      ? (services || []).some((s) => s.service_type === nextCategory && s.line_item === row.line_item_name)
+      ? renoScoped.some((s) => s.service_type === nextCategory && s.line_item === row.line_item_name)
       : false;
     const next = { ...row, category: nextCategory };
     if (!stillValid) {
@@ -221,6 +266,23 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
               <ChevronUp className="w-4 h-4" />
             </button>
           </div>
+        </div>
+
+        <div>
+          <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
+            Renovation Type
+          </label>
+          <select
+            value={row.renovation_type || ''}
+            onChange={(e) => changeRenovationType(e.target.value)}
+            className="h-9 w-full rounded-md border bg-transparent px-2 text-xs"
+            style={{ borderColor: C.inputBorder, color: C.textPrimary }}
+          >
+            <option value="">All renovation types</option>
+            {renovationTypes.map((rt) => (
+              <option key={rt} value={rt}>{rt}</option>
+            ))}
+          </select>
         </div>
 
         <div>

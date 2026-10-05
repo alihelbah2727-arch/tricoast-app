@@ -65,6 +65,7 @@ const cloneServiceRows = (items, origin = 'parent') =>
     line_item_name: it.line_item_name || '',
     service_number: it.service_number || '',
     category: it.category || '',
+    renovation_type: it.renovation_type || '',
     description: it.description || '',
     quantity: num(it.quantity) || 1,
     unit_price: num(it.unit_price) || 0,
@@ -383,7 +384,7 @@ export default function AfsConfiguratorPanel({
     setServiceRows(prev => [...prev, {
       _key: key,
       _origin: 'added',
-      line_item_name: '', service_number: '', category: '', description: '',
+      line_item_name: '', service_number: '', category: '', renovation_type: renovationType, description: '',
       quantity: 1, unit_price: 0, total_price: 0, price_per_unit_sold: 0,
     }]);
   };
@@ -523,7 +524,7 @@ export default function AfsConfiguratorPanel({
       .filter(r => r._origin === 'added' && num(r.unit_price) > 0)
       .map(r => ({
         line_item_name: r.line_item_name, service_number: r.service_number,
-        category: r.category, description: r.description,
+        category: r.category, renovation_type: r.renovation_type, description: r.description,
         quantity: num(r.quantity), unit_price: num(r.unit_price),
         total_price: num(r.total_price),
         price_per_unit_sold: num(r.unit_price),
@@ -819,7 +820,7 @@ export default function AfsConfiguratorPanel({
           ) : visibleServiceRows.length === 0 ? (
             <p className="text-xs text-center py-6" style={{ color: C.textSecondary }}>No services match "{filter}".</p>
           ) : visibleServiceRows.map((r) => (
-            <AfsServiceRow key={r._key} row={r} index={serviceRows.indexOf(r)} onUpdate={setServiceRow} onDelete={deleteServiceRow} isMobile={isMobile || inline} initiallyEditing={r._key === newSvcKey} services={serviceCatalog} />
+            <AfsServiceRow key={r._key} row={r} index={serviceRows.indexOf(r)} onUpdate={setServiceRow} onDelete={deleteServiceRow} isMobile={isMobile || inline} initiallyEditing={r._key === newSvcKey} services={serviceCatalog} parentRenovationType={renovationType} />
           ))}
           <button
             type="button"
