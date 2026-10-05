@@ -570,6 +570,19 @@ export default function AfsConfiguratorPanel({
       queryClient.invalidateQueries({ queryKey: ['serviceLines', data.addonId] });
       queryClient.invalidateQueries({ queryKey: ['materialLines', data.addonId] });
 
+      // Optimistically seed the new AFS add-on into the parent's child-add-on
+      // cache so the "Update AFS" button flips on immediately — without waiting
+      // for the invalidated refetch to round-trip.
+      if (data.action === 'created' && data.addonId) {
+        try {
+          const newAddon = await base44.entities.Quote.get(data.addonId);
+          queryClient.setQueryData(['childAddOnQuotes', quoteId], (old = []) => {
+            const list = Array.isArray(old) ? old : [];
+            return list.some(q => q.id === newAddon.id) ? list : [newAddon, ...list];
+          });
+        } catch (e) { /* refetch will still reconcile */ }
+      }
+
       const itemCount = afsItems.length + (removedItems ? removedItems.length : 0) + serviceAfsItems.length + (removedServiceItems ? removedServiceItems.length : 0);
       const summary = data.action === 'cleared'
         ? 'AFS add-on contract cleared — all adjustments removed.'
