@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { ChevronDown, ChevronUp, Check, X, Trash2, Package, CircleDollarSign } from 'lucide-react';
+import { ChevronDown, ChevronUp, Check, X, Trash2, Package, CircleDollarSign, Lock } from 'lucide-react';
 import SkuInput from '@/components/quote/SkuInput';
 import MaterialSearch from '@/components/quote/MaterialSearch';
 
@@ -272,18 +272,12 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
         </div>
 
         <div>
-          <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
-            Allowance $/unit
+          <label className="text-[10px] uppercase tracking-wide font-medium flex items-center gap-1 mb-1" style={{ color: C.textSecondary }}>
+            <Lock className="w-3 h-3" /> Allowance $/unit
           </label>
-          <Input
-            type="number"
-            inputMode="decimal"
-            value={row.material_allowance}
-            onChange={(e) => set('material_allowance', e.target.value)}
-            placeholder="0.00"
-            className="h-9 text-xs"
-            style={{ borderColor: C.inputBorder }}
-          />
+          <div className="h-9 flex items-center px-2 text-xs font-medium rounded-md border bg-slate-50" style={{ borderColor: C.border, color: C.textSecondary }}>
+            {num(row.material_allowance).toFixed(2)}
+          </div>
         </div>
 
         <div>

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Loader2, X, GitBranch, ArrowRight, MinusCircle, Plus, Trash2, Search, ChevronDown, ChevronRight, Lock } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useAuth } from '@/lib/AuthContext';
@@ -153,9 +154,15 @@ export default function AfsConfiguratorPanel({
 
   // Material catalog for the Material Title dropdown picker (mirrors the
   // Quote Builder's MaterialLines: Finished materials, filtered by the
-  // parent quote's renovation type so Tile Install quotes only surface their
-  // own master-pricing rows).
-  const renovationType = parentQuote?.renovation_type || '';
+  // selected renovation type so Tile Install quotes only surface their
+  // own master-pricing rows). The renovation type defaults to the parent
+  // quote's type but can be overridden via the header dropdown so an AFS
+  // add-on can pull from a different catalog (e.g. a Kitchen add-on on a
+  // Home Renos quote).
+  const [renovationType, setRenovationType] = useState(parentQuote?.renovation_type || '');
+  useEffect(() => {
+    if (open) setRenovationType(parentQuote?.renovation_type || '');
+  }, [open, parentQuote?.renovation_type]);
   const region = parentQuote?.region || '';
   const { catalog: serviceCatalog = [] } = useServiceCatalog(renovationType, region);
   const { data: catalogMaterials = [] } = useQuery({
@@ -1018,15 +1025,34 @@ export default function AfsConfiguratorPanel({
       >
         {/* Header: original vs add-on comparison */}
         <div className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: C.border, background: C.slate }}>
-          <div>
-            <div className="text-[11px] uppercase tracking-[0.05em] font-semibold" style={{ color: '#94a3b8' }}>AFS Add-on Configurator</div>
-            <div className="text-base font-semibold" style={{ color: C.white, fontFamily: 'Plus Jakarta Sans, Inter, sans-serif' }}>
-              {parentQuote?.customer_name || '—'} · <span className="font-mono">{parentQuote?.quote_number || ''}</span>
-            </div>
-          </div>
-          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-md" style={{ color: '#cbd5e1' }}>
-            <X className="w-4 h-4" />
-          </button>
+         <div className="min-w-0 flex-1">
+           <div className="text-[11px] uppercase tracking-[0.05em] font-semibold" style={{ color: '#94a3b8' }}>AFS Add-on Configurator</div>
+           <div className="text-base font-semibold truncate" style={{ color: C.white, fontFamily: 'Plus Jakarta Sans, Inter, sans-serif' }}>
+             {parentQuote?.customer_name || '—'} · <span className="font-mono">{parentQuote?.quote_number || ''}</span>
+           </div>
+           <div className="mt-2 flex items-center gap-2">
+             <span className="text-[10px] uppercase tracking-wide font-medium" style={{ color: '#94a3b8' }}>Catalog by</span>
+             <Select value={renovationType} onValueChange={setRenovationType}>
+               <SelectTrigger className="h-7 w-[190px] text-xs" style={{ background: '#1e293b', borderColor: '#334155', color: C.white }}>
+                 <SelectValue placeholder="Renovation type" />
+               </SelectTrigger>
+               <SelectContent>
+                 <SelectItem value="3PC Bathroom">3PC Bathroom</SelectItem>
+                 <SelectItem value="4 Piece Bathroom">4 Piece Bathroom</SelectItem>
+                 <SelectItem value="Powder Room">Powder Room</SelectItem>
+                 <SelectItem value="Basement Bath New Build">Basement Bath New Build</SelectItem>
+                 <SelectItem value="Full Kitchen Renovation">Full Kitchen Renovation</SelectItem>
+                 <SelectItem value="Home Renos">Home Renos</SelectItem>
+                 <SelectItem value="Miscellaneous Fees">Miscellaneous Fees</SelectItem>
+                 <SelectItem value="Tub to Shower Conversion">Tub to Shower Conversion</SelectItem>
+                 <SelectItem value="Tile Install">Tile Install</SelectItem>
+               </SelectContent>
+             </Select>
+           </div>
+         </div>
+         <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-md shrink-0" style={{ color: '#cbd5e1' }}>
+           <X className="w-4 h-4" />
+         </button>
         </div>
 
         {/* Sticky comparison banner */}
