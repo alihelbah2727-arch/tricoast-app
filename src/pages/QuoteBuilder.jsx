@@ -48,6 +48,7 @@ import ApprovalsPanel from '@/components/quote/ApprovalsPanel';
 import QuoteEngagementWidget from '@/components/quote/QuoteEngagementWidget';
 import RoughMaterialsTab from '@/components/quote/RoughMaterialsTab';
 import MergeQuotesDialog from '@/components/MergeQuotesDialog';
+import AfsUpdateFromAddon from '@/components/quote/AfsUpdateFromAddon';
 import JobActivityDrawer from '@/components/quote/JobActivityDrawer';
 import QuoteLabelEditor from '@/components/quote/QuoteLabelEditor';
 import RepAssignPicker from '@/components/quote/RepAssignPicker';
@@ -1321,6 +1322,13 @@ export default function QuoteBuilder() {
             <Button variant="outline" onClick={() => setShowMergeDialog(true)} className="gap-2">
               <GitMerge className="w-4 h-4" /> Merge Quotes
             </Button>
+          )}
+
+          {/* Update AFS — shown only when viewing an AFS add-on quote, so the
+              user can adjust the AFS configuration without going back to the
+              original parent quote. */}
+          {!isNew && quote.parent_quote_id && quote.renovation_type === 'AFS Add-on' && (
+            <AfsUpdateFromAddon addOnQuote={quote} />
           )}
 
           {/* Alert Materials Complete */}

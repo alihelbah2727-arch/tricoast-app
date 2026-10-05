@@ -34,7 +34,7 @@ const C = {
  *                          Add-On" full editor + "Credit / Add-on from Parent"
  *   3. AFS / Material    — folded into the AFS Summary section's Configure action
  */
-export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuote, sourceMaterialItems }) {
+export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuote, sourceMaterialItems, onSaved }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -152,7 +152,7 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
                 existingAfsAddOn={forceCreate ? null : existingAfsAddOn}
                 sourceMaterialItems={sourceMaterialItems}
                 onCreateNewAfs={afsSold ? () => { setForceCreate(true); setAfsConfigOpen(true); } : undefined}
-                onSaved={(data) => { setAfsConfigOpen(false); setForceCreate(false); refresh(); }}
+                onSaved={(data) => { setAfsConfigOpen(false); setForceCreate(false); refresh(); onSaved?.(data); }}
               />
             </AfsPanelErrorBoundary>
           ) : (
