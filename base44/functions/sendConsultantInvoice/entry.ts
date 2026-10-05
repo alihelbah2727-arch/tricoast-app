@@ -67,9 +67,9 @@ export default async function(req) {
       .filter(u => (u.role === 'finance' || u.role === 'admin') && u.email)
       .map(u => u.email);
 
-    const subject = `Commission Invoice — ${paymentLabel} — Quote ${quoteNumber} — ${customerName}`;
+    const subject = `Commission Report — ${paymentLabel} — Quote ${quoteNumber} — ${customerName}`;
     const body = `<div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px;">
-      <h2 style="color:#1e3a5f;">Commission Invoice Request</h2>
+      <h2 style="color:#1e3a5f;">Commission Report</h2>
       <p>The following consultant commission is ready to be paid out:</p>
       <table style="width:100%; border-collapse:collapse; margin:16px 0; font-size:14px;">
         <tr><td style="padding:8px 12px; border-bottom:1px solid #e5e7eb; font-weight:600;">Consultant</td><td style="padding:8px 12px; border-bottom:1px solid #e5e7eb;">${consultantName} (${consultantEmail})</td></tr>
@@ -80,7 +80,7 @@ export default async function(req) {
         ${gstNumber ? `<tr><td style="padding:8px 12px; border-bottom:1px solid #e5e7eb; font-weight:600;">GST / Tax Number</td><td style="padding:8px 12px; border-bottom:1px solid #e5e7eb;">${gstNumber}</td></tr>` : ''}
         <tr><td style="padding:8px 12px; font-weight:600;">Commission Owed</td><td style="padding:8px 12px; font-weight:700; color:#16a34a;">${formatCurrency(commissionAmount)}</td></tr>
       </table>
-      <p style="margin-top:16px; color:#64748b; font-size:12px;">This invoice was submitted by ${consultantName} via the Tri Coast OS Commission Tracker.</p>
+      <p style="margin-top:16px; color:#64748b; font-size:12px;">This commission report was submitted by ${consultantName} via the Tri Coast OS Commission Tracker.</p>
     </div>`;
 
     // Send email to each office recipient
@@ -97,7 +97,7 @@ export default async function(req) {
       from_name: 'Tri Coast OS',
       to: consultantEmail,
       subject: `[Copy] ${subject}`,
-      body: `<p>This is a copy of the commission invoice you submitted to the office.</p>${body}`,
+      body: `<p>This is a copy of the commission report you submitted to the office.</p>${body}`,
     }).catch(e => console.error('Consultant copy error:', e.message)));
 
     await Promise.all(sendPromises);
@@ -120,7 +120,7 @@ export default async function(req) {
       customer_name: customerName,
       sent_by_email: consultantEmail,
       status: 'success',
-      details: `Consultant ${consultantName} billed the office for ${paymentLabel} commission (${formatCurrency(commissionAmount)}).`,
+      details: `Consultant ${consultantName} submitted a commission report for ${paymentLabel} commission (${formatCurrency(commissionAmount)}).`,
     });
 
     // Notify office recipients in-app
@@ -130,7 +130,7 @@ export default async function(req) {
         quote_id: quote.id,
         quote_number: quoteNumber,
         type: 'scheduling',
-        message: `${consultantName} submitted a commission invoice for ${paymentLabel} on Quote ${quoteNumber} (${customerName}) — ${formatCurrency(commissionAmount)}.`,
+        message: `${consultantName} submitted a commission report for ${paymentLabel} on Quote ${quoteNumber} (${customerName}) — ${formatCurrency(commissionAmount)}.`,
         read: false,
       }).catch(e => console.error('Notification create error:', e.message))
     );
@@ -138,7 +138,7 @@ export default async function(req) {
 
     return Response.json({
       success: true,
-      message: `Invoice sent for ${paymentLabel}`,
+      message: `Commission report sent for ${paymentLabel}`,
       commission_amount: commissionAmount,
       recipients: emailRecipients,
     });

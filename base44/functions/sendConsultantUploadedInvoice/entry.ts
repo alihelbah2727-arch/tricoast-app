@@ -70,10 +70,10 @@ export default async function(req) {
       .filter(u => (u.role === 'finance' || u.role === 'admin') && u.email)
       .map(u => u.email);
 
-    const subject = `Commission Invoice (Uploaded) — ${paymentLabel} — Quote ${quoteNumber} — ${customerName}`;
+    const subject = `Commission Report (Uploaded) — ${paymentLabel} — Quote ${quoteNumber} — ${customerName}`;
     const body = `<div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px;">
-      <h2 style="color:#1e3a5f;">Commission Invoice Request (Consultant-Uploaded Invoice)</h2>
-      <p>The consultant has uploaded their own invoice for this commission payout:</p>
+      <h2 style="color:#1e3a5f;">Commission Report (Consultant-Uploaded)</h2>
+      <p>The consultant has uploaded their own commission report for this payout:</p>
       <table style="width:100%; border-collapse:collapse; margin:16px 0; font-size:14px;">
         <tr><td style="padding:8px 12px; border-bottom:1px solid #e5e7eb; font-weight:600;">Consultant</td><td style="padding:8px 12px; border-bottom:1px solid #e5e7eb;">${consultantName} (${consultantEmail})</td></tr>
         <tr><td style="padding:8px 12px; border-bottom:1px solid #e5e7eb; font-weight:600;">Quote #</td><td style="padding:8px 12px; border-bottom:1px solid #e5e7eb;">${quoteNumber}</td></tr>
@@ -84,10 +84,10 @@ export default async function(req) {
         <tr><td style="padding:8px 12px; font-weight:600;">Commission Owed</td><td style="padding:8px 12px; font-weight:700; color:#16a34a;">${formatCurrency(commissionAmount)}</td></tr>
       </table>
       <p style="margin:16px 0;">
-        <strong>Invoice file:</strong>
-        <a href="${invoice_file_url}" target="_blank" rel="noopener noreferrer" style="color:#2563eb; text-decoration:underline;">Open invoice</a>
+        <strong>Report file:</strong>
+        <a href="${invoice_file_url}" target="_blank" rel="noopener noreferrer" style="color:#2563eb; text-decoration:underline;">Open report</a>
       </p>
-      <p style="margin-top:16px; color:#64748b; font-size:12px;">This invoice was uploaded and submitted by ${consultantName} via the Tri Coast OS Commission Tracker.</p>
+      <p style="margin-top:16px; color:#64748b; font-size:12px;">This commission report was uploaded and submitted by ${consultantName} via the Tri Coast OS Commission Tracker.</p>
     </div>`;
 
     // Send email to each office recipient

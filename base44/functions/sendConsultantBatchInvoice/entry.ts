@@ -73,7 +73,7 @@ export default async function(req) {
     const emailRecipients = officeEmails.length > 0 ? officeEmails : ['techadmin@tricoastrenos.com'];
 
     const today = new Date().toLocaleDateString('en-CA');
-    const subject = `Commission Invoice — ${consultantName} — ${today} — ${lineItems.length} item(s)`;
+    const subject = `Commission Report — ${consultantName} — ${today} — ${lineItems.length} item(s)`;
 
     const rowsHtml = lineItems.map((li, i) => `
       <tr>
@@ -86,15 +86,15 @@ export default async function(req) {
       </tr>`).join('');
 
     const body = `<div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 700px;">
-      <h2 style="color:#1e3a5f;">Commission Invoice Request — Batch</h2>
-      <p>The following consultant has submitted a batch commission invoice for ${lineItems.length} payment(s) across ${jobCount} job(s):</p>
+      <h2 style="color:#1e3a5f;">Commission Report — Batch</h2>
+      <p>The following consultant has submitted a batch commission report for ${lineItems.length} payment(s) across ${jobCount} job(s):</p>
       <table style="width:100%; border-collapse:collapse; margin:16px 0; font-size:13px;">
         <tr style="background:#f8f9fa;">
           <td style="padding:8px 12px; font-weight:600;">Consultant</td>
           <td style="padding:8px 12px;">${consultantName} (${consultantEmail})</td>
         </tr>
         <tr>
-          <td style="padding:8px 12px; font-weight:600;">Invoice Date</td>
+          <td style="padding:8px 12px; font-weight:600;">Report Date</td>
           <td style="padding:8px 12px;">${today}</td>
         </tr>
         <tr>
@@ -122,7 +122,7 @@ export default async function(req) {
           </tr>
         </tfoot>
       </table>
-      <p style="margin-top:16px; color:#64748b; font-size:12px;">This batch invoice was submitted by ${consultantName} via the Tri Coast OS Commission Tracker.</p>
+      <p style="margin-top:16px; color:#64748b; font-size:12px;">This batch commission report was submitted by ${consultantName} via the Tri Coast OS Commission Tracker.</p>
     </div>`;
 
     // Send ONE email to each office recipient + a copy to the consultant
@@ -138,7 +138,7 @@ export default async function(req) {
       from_name: 'Tri Coast OS',
       to: consultantEmail,
       subject: `[Copy] ${subject}`,
-      body: `<p>This is a copy of the batch commission invoice you submitted to the office.</p>${body}`,
+      body: `<p>This is a copy of the batch commission report you submitted to the office.</p>${body}`,
     }).catch(e => console.error('Consultant copy error:', e.message)));
     await Promise.all(sendPromises);
 
@@ -157,7 +157,7 @@ export default async function(req) {
       subject,
       sent_by_email: consultantEmail,
       status: 'success',
-      details: `Consultant ${consultantName} submitted a batch commission invoice with ${lineItems.length} item(s) totaling ${formatCurrency(grandTotal)}.`,
+      details: `Consultant ${consultantName} submitted a batch commission report with ${lineItems.length} item(s) totaling ${formatCurrency(grandTotal)}.`,
     });
 
     // One in-app notification to office
@@ -165,14 +165,14 @@ export default async function(req) {
       base44.asServiceRole.entities.Notification.create({
         user_email: to,
         type: 'scheduling',
-        message: `${consultantName} submitted a batch commission invoice — ${lineItems.length} item(s), total ${formatCurrency(grandTotal)}.`,
+        message: `${consultantName} submitted a batch commission report — ${lineItems.length} item(s), total ${formatCurrency(grandTotal)}.`,
         read: false,
       }).catch(e => console.error('Notification create error:', e.message))
     ));
 
     return Response.json({
       success: true,
-      message: `Batch invoice sent for ${lineItems.length} item(s)`,
+      message: `Batch commission report sent for ${lineItems.length} item(s)`,
       item_count: lineItems.length,
       grand_total: grandTotal,
       recipients: emailRecipients,
