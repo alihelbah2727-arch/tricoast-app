@@ -205,14 +205,36 @@ export default function ServiceCatalogFormDialog({ open, onOpenChange, editing, 
         delete baseData.regions;
         delete baseData.titles;
         delete baseData._customTitle;
-        const combos = titlesToUse.flatMap(title =>
+        // Build every title × renovation × region combo, then drop any combo
+        // that already exists in the catalog (same title + line_item +
+        // renovation_type + region) so re-adding an item doesn't spawn
+        // duplicates. Also collapse accidental repeats within the selection.
+        const seenKeys = new Set();
+        const allCombos = titlesToUse.flatMap(title =>
           renoTypesToUse.flatMap(rt =>
             regionsToUse.map(r => ({ ...baseData, title, renovation_type: rt, region: r }))
           )
         );
-        const created = await Promise.all(combos.map(c => base44.entities.Services.create(c)));
-        toast.success(`${combos.length} service${combos.length !== 1 ? 's' : ''} created`);
-        await Promise.all(created.map(c => logAudit('created', c)));
+        const existingKey = (c) => `${c.title}|||${c.line_item}|||${c.renovation_type}|||${c.region}`;
+        const existingKeys = new Set((catalog || []).map(existingKey));
+        const combos = [];
+        const skipped = [];
+        for (const c of allCombos) {
+          const key = existingKey(c);
+          if (seenKeys.has(key) || existingKeys.has(key)) { skipped.push(c); continue; }
+          seenKeys.add(key);
+          combos.push(c);
+        }
+        if (combos.length === 0) {
+          toast.info(`No new services created — ${skipped.length} duplicate${skipped.length !== 1 ? 's' : ''} already in the catalog`);
+        } else {
+          const created = await Promise.all(combos.map(c => base44.entities.Services.create(c)));
+          const msg = skipped.length > 0
+            ? `${combos.length} service${combos.length !== 1 ? 's' : ''} created · ${skipped.length} duplicate${skipped.length !== 1 ? 's' : ''} skipped`
+            : `${combos.length} service${combos.length !== 1 ? 's' : ''} created`;
+          toast.success(msg);
+          await Promise.all(created.map(c => logAudit('created', c)));
+        }
       }
       queryClient.invalidateQueries({ queryKey: ['servicesEntity'] });
       onOpenChange(false);
