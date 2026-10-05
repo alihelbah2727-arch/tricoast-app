@@ -349,6 +349,20 @@
       "type": "boolean",
       "default": true
     },
+    "is_deleted": {
+      "type": "boolean",
+      "default": false,
+      "description": "Soft-delete flag. When true, the quote is archived (recoverable from the Deleted Archive) instead of permanently removed. Its add-on (child) quotes are archived with it; line-item children stay attached so the archived quote can still be reviewed and restored together."
+    },
+    "deleted_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when the quote was archived (soft-deleted)"
+    },
+    "deleted_by": {
+      "type": "string",
+      "description": "Email of the user who archived (soft-deleted) the quote"
+    },
     "pinned": {
       "type": "boolean",
       "default": false,

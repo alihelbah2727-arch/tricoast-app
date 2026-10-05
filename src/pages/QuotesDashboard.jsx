@@ -22,6 +22,7 @@ import { formatCurrency, generateQuoteNumber, getAddOnType } from '@/lib/quoteUt
 import { buildChildQuotesByParent } from '@/lib/purchasingAddOnLink';
 import { evaluateDocumentationStatus } from '@/lib/attachmentUtils';
 import { computeArchivedSet } from '@/lib/jobArchived';
+import DeletedArchiveTab from '@/components/quote/DeletedArchiveTab';
 import { toast } from 'sonner';
 
 const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full'];
@@ -46,6 +47,7 @@ export default function QuotesDashboard() {
   const [selectedTemplate, setSelectedTemplate] = useState(null);
   const [showInactive, setShowInactive] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
+  const [showDeleted, setShowDeleted] = useState(false);
   const [showAllQuotes, setShowAllQuotes] = useState(false);
   const [inactiveWarningQuote, setInactiveWarningQuote] = useState(null);
   const [groupByCustomer, setGroupByCustomer] = useState(false);
@@ -135,6 +137,8 @@ export default function QuotesDashboard() {
       else if (siteVisitFilter === 'Not Booked') filterQuery.site_visit_date = { $in: [null, undefined] };
       // Cancelled jobs are inactive — surface them only when explicitly filtering for Cancelled
       filterQuery.is_active = (statusFilter === 'Cancelled' || showInactive) ? false : true;
+      // Soft-deleted (archived) quotes live in the Deleted Archive tab — never in active lists.
+      filterQuery.is_deleted = { $ne: true };
       // Load a generous pool once so client-side search can reach older quotes
       // without refetching on every keystroke.
       return base44.entities.Quote.filter(filterQuery, '-created_date', 2000);
@@ -170,7 +174,7 @@ export default function QuotesDashboard() {
   const { data: allMergeableQuotes = [] } = useQuery({
     queryKey: ['quotes-for-merge', user?.email],
     queryFn: () => {
-      const q = { is_active: true };
+      const q = { is_active: true, is_deleted: { $ne: true } };
       if (isSalesRep) q.sales_rep_email = user.email;
       return base44.entities.Quote.filter(q, '-created_date', 1000);
     },
@@ -182,7 +186,7 @@ export default function QuotesDashboard() {
   // set of renovation types that were merged together for each source quote.
   const { data: mergedResultQuotes = [] } = useQuery({
     queryKey: ['merged-result-quotes', user?.email],
-    queryFn: () => base44.entities.Quote.filter({ merged_from_quote_ids: { $ne: [] } }, '-created_date', 1000),
+    queryFn: () => base44.entities.Quote.filter({ merged_from_quote_ids: { $ne: [] }, is_deleted: { $ne: true } }, '-created_date', 1000),
     enabled: !!user && statusFilter === 'Merged',
   });
 
@@ -288,19 +292,27 @@ export default function QuotesDashboard() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (quoteId) => base44.entities.Quote.delete(quoteId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['quotes'] }),
+    mutationFn: (quoteId) => base44.functions.invoke('archiveQuote', { quote_id: quoteId }),
+    onSuccess: (res) => {
+      const count = res?.data?.archived ?? 1;
+      toast.success(`Quote moved to the Deleted Archive${count > 1 ? ` (${count} quotes)` : ''}`);
+      queryClient.invalidateQueries({ queryKey: ['quotes'] });
+      queryClient.invalidateQueries({ queryKey: ['deleted-quotes'] });
+    },
+    onError: (e) => toast.error(e?.message || 'Could not archive quote'),
   });
 
   const bulkDeleteMutation = useMutation({
-    mutationFn: (ids) => base44.entities.Quote.deleteMany({ id: { $in: ids } }),
-    onSuccess: (_data, ids) => {
-      toast.success(`${ids.length} quote${ids.length !== 1 ? 's' : ''} deleted`);
+    mutationFn: (ids) => base44.functions.invoke('archiveQuote', { quote_ids: ids }),
+    onSuccess: (res, ids) => {
+      const count = res?.data?.archived ?? ids.length;
+      toast.success(`${ids.length} quote${ids.length !== 1 ? 's' : ''} moved to the Deleted Archive${count !== ids.length ? ` (${count} total)` : ''}`);
       setSelectedQuoteIds(new Set());
       setBulkDeleteOpen(false);
       queryClient.invalidateQueries({ queryKey: ['quotes'] });
+      queryClient.invalidateQueries({ queryKey: ['deleted-quotes'] });
     },
-    onError: (e) => toast.error(e?.message || 'Could not delete quotes'),
+    onError: (e) => toast.error(e?.message || 'Could not archive quotes'),
   });
 
   const toggleQuoteSelect = (id) => setSelectedQuoteIds(prev => {
@@ -584,6 +596,12 @@ export default function QuotesDashboard() {
             <CheckCircle2 className="w-4 h-4" />
             {showArchived ? 'Active Quotes' : 'Archived (P3)'}
           </Button>
+          {isAdmin && (
+            <Button variant="outline" onClick={() => setShowDeleted(v => !v)} className={`gap-2 ${showDeleted ? 'border-red-400 text-red-700 bg-red-50' : ''}`}>
+              <Trash2 className="w-4 h-4" />
+              {showDeleted ? 'Active Quotes' : 'Deleted Archive'}
+            </Button>
+          )}
           <Button variant="outline" onClick={() => setGroupByCustomer(v => !v)} className={`gap-2 ${groupByCustomer ? 'border-indigo-400 text-indigo-700 bg-indigo-50' : ''}`}>
             <Layers className="w-4 h-4" />
             {groupByCustomer ? 'Ungroup' : 'Group by Customer'}
@@ -639,6 +657,10 @@ export default function QuotesDashboard() {
         </div>
       </div>
 
+      {showDeleted ? (
+        <DeletedArchiveTab />
+      ) : (
+        <React.Fragment>
       {/* Filters */}
       <Card className="p-3 mb-6">
         <QuotesFilterBar
@@ -801,6 +823,8 @@ export default function QuotesDashboard() {
           </button>
         </div>
       )}
+      </React.Fragment>
+      )}
 
       {/* Inactive Warning Dialog */}
       <AlertDialog open={!!inactiveWarningQuote} onOpenChange={(open) => { if (!open) setInactiveWarningQuote(null); }}>
@@ -826,9 +850,9 @@ export default function QuotesDashboard() {
       <AlertDialog open={bulkDeleteOpen} onOpenChange={setBulkDeleteOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete {selectedQuoteIds.size} quote{selectedQuoteIds.size !== 1 ? 's' : ''}?</AlertDialogTitle>
+            <AlertDialogTitle>Move {selectedQuoteIds.size} quote{selectedQuoteIds.size !== 1 ? 's' : ''} to Deleted Archive?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete {selectedQuoteIds.size} quote{selectedQuoteIds.size !== 1 ? 's' : ''}. This action cannot be undone.
+              These {selectedQuoteIds.size} quote{selectedQuoteIds.size !== 1 ? 's' : ''} will be moved to the Deleted Archive (removed from active lists). They can be restored later from the Deleted Archive tab.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogCancel disabled={bulkDeleteMutation.isPending}>Cancel</AlertDialogCancel>
@@ -837,7 +861,7 @@ export default function QuotesDashboard() {
             disabled={bulkDeleteMutation.isPending}
             onClick={() => bulkDeleteMutation.mutate(Array.from(selectedQuoteIds))}
           >
-            {bulkDeleteMutation.isPending ? 'Deleting…' : 'Delete'}
+            {bulkDeleteMutation.isPending ? 'Archiving…' : 'Move to Archive'}
           </AlertDialogAction>
         </AlertDialogContent>
       </AlertDialog>

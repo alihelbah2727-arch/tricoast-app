@@ -113,12 +113,12 @@ export default function QuoteRow({
                     <DropdownMenuItem onSelect={e => e.preventDefault()} className="text-destructive cursor-pointer"><Trash2 className="w-4 h-4 mr-2" /> Delete</DropdownMenuItem>
                   </AlertDialogTrigger>
                   <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Delete Quote</AlertDialogTitle>
-                      <AlertDialogDescription>Are you sure you want to delete quote <strong>{q.quote_number}</strong>? This action cannot be undone.</AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={() => deleteMutation.mutate(q.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Delete</AlertDialogAction>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Move Quote to Deleted Archive?</AlertDialogTitle>
+                    <AlertDialogDescription>Quote <strong>{q.quote_number}</strong> will be moved to the Deleted Archive (removed from active lists). It can be restored later from the Deleted Archive tab.</AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={() => deleteMutation.mutate(q.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Move to Archive</AlertDialogAction>
                   </AlertDialogContent>
                 </AlertDialog>
               )}
