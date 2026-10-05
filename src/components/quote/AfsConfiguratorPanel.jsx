@@ -266,6 +266,22 @@ export default function AfsConfiguratorPanel({
           setRemovedRows(deducedRemovedRows);
           setRemovedServiceRows(deducedRemovedServiceRows);
           initialSnapshotRef.current = JSON.stringify({ rows: loadedRows, svc: loadedServiceRows, removed: deducedRemovedRows, removedSvc: deducedRemovedServiceRows });
+          // Restore any locally-saved draft so unsaved edits survive a page
+          // refresh or leaving/reopening the configurator. The committed
+          // snapshot stays as the isDirty baseline, so the "Unsaved changes"
+          // indicator still reflects uncommitted work.
+          try {
+            const draftRaw = localStorage.getItem(`afs-configurator-draft-${quoteId}`);
+            if (draftRaw) {
+              const draft = JSON.parse(draftRaw);
+              if (draft && Array.isArray(draft.rows)) {
+                setRows(draft.rows.map(recompute));
+                setServiceRows(Array.isArray(draft.svc) ? draft.svc : []);
+                setRemovedRows(Array.isArray(draft.removed) ? draft.removed : []);
+                setRemovedServiceRows(Array.isArray(draft.removedSvc) ? draft.removedSvc : []);
+              }
+            }
+          } catch (e) { /* corrupt draft — ignore */ }
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -274,6 +290,18 @@ export default function AfsConfiguratorPanel({
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, mode, existingAfsAddOn?.id]);
+
+  // Auto-persist the working state to localStorage so unsaved edits survive a
+  // page refresh or leaving/reopening the configurator. The draft is cleared on
+  // a successful commit to the backend.
+  useEffect(() => {
+    if (!open || !quoteId || quoteId === 'new' || loading) return;
+    try {
+      localStorage.setItem(`afs-configurator-draft-${quoteId}`, JSON.stringify({
+        rows, svc: serviceRows, removed: removedRows, removedSvc: removedServiceRows,
+      }));
+    } catch (e) { /* storage full / unavailable — ignore */ }
+  }, [open, quoteId, loading, rows, serviceRows, removedRows, removedServiceRows]);
 
   const updateRow = (idx, field, value) => {
     setRows(prev => {
@@ -567,6 +595,7 @@ export default function AfsConfiguratorPanel({
         action: { label: 'View', onClick: () => window.open(`/quote/${data.addonId}`, '_blank') },
       });
       onSaved?.(data);
+      try { localStorage.removeItem(`afs-configurator-draft-${quoteId}`); } catch (e) { /* ignore */ }
       onClose?.();
     } catch (e) {
       toast.error('Failed to create AFS add-on: ' + (e?.message || 'Unknown error'));
