@@ -104,7 +104,7 @@ export default async function(req) {
       from_name: 'Tri Coast OS',
       to: consultantEmail,
       subject: `[Copy] ${subject}`,
-      body: `<p>This is a copy of the commission invoice you uploaded and submitted to the office.</p>${body}`,
+      body: `<p>This is a copy of the commission report you uploaded and submitted to the office.</p>${body}`,
     }).catch(e => console.error('Consultant copy error:', e.message)));
 
     await Promise.all(sendPromises);
@@ -129,7 +129,7 @@ export default async function(req) {
       customer_name: customerName,
       sent_by_email: consultantEmail,
       status: 'success',
-      details: `Consultant ${consultantName} uploaded and submitted their own invoice for ${paymentLabel} commission (${formatCurrency(commissionAmount)}).`,
+      details: `Consultant ${consultantName} uploaded and submitted their own commission report for ${paymentLabel} (${formatCurrency(commissionAmount)}).`,
     });
 
     // Notify office recipients in-app
@@ -139,7 +139,7 @@ export default async function(req) {
         quote_id: quote.id,
         quote_number: quoteNumber,
         type: 'scheduling',
-        message: `${consultantName} uploaded an invoice for ${paymentLabel} on Quote ${quoteNumber} (${customerName}) — ${formatCurrency(commissionAmount)}.`,
+        message: `${consultantName} uploaded a commission report for ${paymentLabel} on Quote ${quoteNumber} (${customerName}) — ${formatCurrency(commissionAmount)}.`,
         read: false,
       }).catch(e => console.error('Notification create error:', e.message))
     );
