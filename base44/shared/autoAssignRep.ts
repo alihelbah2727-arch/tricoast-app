@@ -19,6 +19,23 @@
 
 const OPEN_STATUSES = ['New', 'In Progress', 'Pending', 'On Hold'];
 
+// Renovation subtypes grouped under the "Bathroom" lead type. A store whose
+// lead_types includes "Bathroom" accepts leads of any of these renovation types.
+const BATHROOM_RENOVATION_TYPES = ['3pc bathroom', '4 piece bathroom', 'powder room'];
+
+function leadTypeCoversRenovation(leadType: string, renovationType: string): boolean {
+  const lt = String(leadType).toLowerCase();
+  const rt = String(renovationType).toLowerCase();
+  if (lt === rt) return true;
+  if (lt === 'bathroom' && BATHROOM_RENOVATION_TYPES.includes(rt)) return true;
+  return false;
+}
+
+function storeCoversRenovation(types: string[], renovationType: string | null | undefined): boolean {
+  if (!types.length || !renovationType) return true;
+  return types.some((t) => leadTypeCoversRenovation(t, renovationType));
+}
+
 export interface LeadRouteContext {
   renovation_type?: string | null;
   project_type?: string | null;
@@ -183,10 +200,7 @@ export async function autoAssignRep(
     );
     if (store) {
       const types: string[] = Array.isArray(store.lead_types) ? store.lead_types : [];
-      const typeOk =
-        !types.length ||
-        !ctx.renovation_type ||
-        types.some((t) => String(t).toLowerCase() === String(ctx.renovation_type).toLowerCase());
+      const typeOk = storeCoversRenovation(types, ctx.renovation_type);
       if (typeOk) {
         const reps: string[] = (Array.isArray(store.representative_emails) ? store.representative_emails : []).filter(Boolean);
         if (reps.length > 0) {
@@ -291,7 +305,7 @@ export async function autoAssignRep(
       for (const s of stores) {
         if (s.status === 'Inactive') continue;
         const types: string[] = Array.isArray(s.lead_types) ? s.lead_types : [];
-        if (!types.some((t) => String(t).toLowerCase() === type)) continue;
+        if (!storeCoversRenovation(types, String(ctx.renovation_type))) continue;
         for (const e of Array.isArray(s.representative_emails) ? s.representative_emails : []) {
           if (e) typeReps.add(e);
         }

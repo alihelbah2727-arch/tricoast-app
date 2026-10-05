@@ -16,9 +16,7 @@ import { cn } from '@/lib/utils';
 import { useAllUsers } from '@/lib/useAllUsers';
 
 const DEFAULT_LEAD_TYPES = [
-  '3PC Bathroom',
-  '4 Piece Bathroom',
-  'Powder Room',
+  'Bathroom',
   'Basement Bath New Build',
   'Full Kitchen Renovation',
   'Miscellaneous Fees',
