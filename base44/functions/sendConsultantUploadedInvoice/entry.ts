@@ -21,7 +21,7 @@ export default async function(req) {
       return Response.json({ error: 'Missing or invalid report_id / payment_num' }, { status: 400 });
     }
     if (!invoice_file_url || typeof invoice_file_url !== 'string') {
-      return Response.json({ error: 'Missing invoice file' }, { status: 400 });
+      return Response.json({ error: 'Missing report file' }, { status: 400 });
     }
 
     // Fetch the report and quote
@@ -147,7 +147,7 @@ export default async function(req) {
 
     return Response.json({
       success: true,
-      message: `Uploaded invoice sent for ${paymentLabel}`,
+      message: `Uploaded commission report sent for ${paymentLabel}`,
       commission_amount: commissionAmount,
       recipients: emailRecipients,
     });
