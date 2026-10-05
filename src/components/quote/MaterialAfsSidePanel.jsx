@@ -7,6 +7,7 @@ import { X, GitBranch, ArrowRight, FileText, ChevronDown, ChevronRight, Trash2, 
 import { useAuth } from '@/lib/AuthContext';
 import { toast } from 'sonner';
 import AfsConfiguratorPanel from '@/components/quote/AfsConfiguratorPanel';
+import AfsPanelErrorBoundary from '@/components/quote/AfsPanelErrorBoundary';
 
 const C = {
   slate: '#0f172a',
@@ -140,18 +141,20 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
 
         <div className={`flex-1 ${afsConfigOpen ? 'overflow-hidden' : 'overflow-y-auto'}`}>
           {afsConfigOpen ? (
-            <AfsConfiguratorPanel
-              inline
-              open={afsConfigOpen}
-              onClose={() => { setAfsConfigOpen(false); setForceCreate(false); }}
-              quoteId={quoteId}
-              parentQuote={parentQuote}
-              mode={forceCreate ? 'create' : (existingAfsAddOn ? 'update' : 'create')}
-              existingAfsAddOn={forceCreate ? null : existingAfsAddOn}
-              sourceMaterialItems={sourceMaterialItems}
-              onCreateNewAfs={afsSold ? () => { setForceCreate(true); setAfsConfigOpen(true); } : undefined}
-              onSaved={(data) => { setAfsConfigOpen(false); setForceCreate(false); refresh(); }}
-            />
+            <AfsPanelErrorBoundary quoteId={quoteId} onClose={() => { setAfsConfigOpen(false); setForceCreate(false); }}>
+              <AfsConfiguratorPanel
+                inline
+                open={afsConfigOpen}
+                onClose={() => { setAfsConfigOpen(false); setForceCreate(false); }}
+                quoteId={quoteId}
+                parentQuote={parentQuote}
+                mode={forceCreate ? 'create' : (existingAfsAddOn ? 'update' : 'create')}
+                existingAfsAddOn={forceCreate ? null : existingAfsAddOn}
+                sourceMaterialItems={sourceMaterialItems}
+                onCreateNewAfs={afsSold ? () => { setForceCreate(true); setAfsConfigOpen(true); } : undefined}
+                onSaved={(data) => { setAfsConfigOpen(false); setForceCreate(false); refresh(); }}
+              />
+            </AfsPanelErrorBoundary>
           ) : (
             <>
               {/* 1. AFS Summary */}
