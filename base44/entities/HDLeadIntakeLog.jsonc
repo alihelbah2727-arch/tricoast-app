@@ -9,10 +9,11 @@
         "Validated",
         "Assigned",
         "Duplicate",
+        "Paused",
         "Failed"
       ],
       "default": "Received",
-      "description": "Processing status of this intake request"
+      "description": "Processing status of this intake request. 'Paused' = the lead's Lead Type is paused in Lead Automation, so the lead was held out and not created."
     },
     "lead_id": {
       "type": "string",
@@ -62,7 +63,7 @@
     },
     "error_message": {
       "type": "string",
-      "description": "Error details if intake_status is Failed"
+      "description": "Error details if intake_status is Failed or Paused"
     },
     "raw_payload": {
       "type": "string",

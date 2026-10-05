@@ -1,0 +1,77 @@
+{
+  "name": "LeadTypeIntakeControl",
+  "type": "object",
+  "description": "Per-Lead-Type intake toggle. One record per canonical Lead Type. When enabled=false, incoming leads of that type are held out of intake (not created) at every lead-intake entry point (parsed Outlook email, Home Depot API). Admins/data_admins toggle these from Lead Automation.",
+  "properties": {
+    "lead_type": {
+      "type": "string",
+      "description": "Canonical Lead Type (top-level category) this control applies to, e.g. 'Bathroom', 'Kitchen', 'Tiles'. Unique per record."
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "When true, leads of this type flow through intake normally. When false, incoming leads of this type are held out (not created)."
+    },
+    "updated_by_email": {
+      "type": "string",
+      "description": "Email of the user who last toggled this control"
+    }
+  },
+  "required": [
+    "lead_type"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

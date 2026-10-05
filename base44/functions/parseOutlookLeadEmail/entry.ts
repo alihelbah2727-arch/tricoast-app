@@ -4,6 +4,7 @@ import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts
 import { getTriCoastLogoImg } from '../../shared/triCoastLogo.ts';
 import { findDuplicateClient } from '../../shared/duplicateClientMatch.ts';
 import { deriveLeadTypes } from '../../shared/leadTypeMapper.ts';
+import { isLeadTypePaused } from '../../shared/leadTypeIntake.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
@@ -331,6 +332,15 @@ Deno.serve(async (req) => {
         if (!extracted?.is_lead) {
           console.log(`Email "${subject}" does not appear to be a lead, skipping`);
           results.push({ messageId, skipped: true, reason: 'not_a_lead' });
+          continue;
+        }
+
+        // Lead Type intake gate: if the derived Lead Type is paused in Lead
+        // Automation, hold this lead out of intake (do not create it). Lead
+        // Types without a control record default to enabled.
+        if (extracted.lead_type && await isLeadTypePaused(base44, extracted.lead_type)) {
+          console.log(`Lead Type "${extracted.lead_type}" is paused — holding lead out of intake (email "${subject}")`);
+          results.push({ messageId, skipped: true, reason: 'lead_type_paused', lead_type: extracted.lead_type });
           continue;
         }
 

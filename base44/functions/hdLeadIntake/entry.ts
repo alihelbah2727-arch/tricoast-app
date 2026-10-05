@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { isLeadTypePaused, deriveLeadTypeFromRenovation } from '../../shared/leadTypeIntake.ts';
 
 // Province name normalizer — maps abbreviations and common variations
 const PROVINCE_MAP: Record<string, string> = {
@@ -161,6 +162,26 @@ Deno.serve(async (req) => {
         status: 'duplicate',
         message: 'Lead already exists',
         existing_lead_id: dupeId,
+        log_id: logId,
+      });
+    }
+
+    // ─── LEAD TYPE INTAKE GATE ────────────────────────────────────────────
+    // If the Lead Type for this lead is paused in Lead Automation, hold it
+    // out of intake (do not create the lead). HD intake only carries a
+    // renovation_type, so the canonical Lead Type is derived from it. Lead
+    // Types without a control record default to enabled.
+    const gateLeadType = deriveLeadTypeFromRenovation(leadType);
+    if (gateLeadType && await isLeadTypePaused(base44, gateLeadType)) {
+      console.log(`[hdLeadIntake] Lead Type "${gateLeadType}" is paused — holding lead out of intake (booking ${bookingId})`);
+      await base44.asServiceRole.entities.HDLeadIntakeLog.update(logId, {
+        intake_status: 'Paused',
+        error_message: `Lead Type "${gateLeadType}" intake paused`,
+      });
+      return Response.json({
+        status: 'paused',
+        message: `Lead Type "${gateLeadType}" intake is paused`,
+        lead_type: gateLeadType,
         log_id: logId,
       });
     }
