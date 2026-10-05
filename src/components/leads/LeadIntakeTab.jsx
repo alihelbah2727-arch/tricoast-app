@@ -131,7 +131,7 @@ export default function LeadIntakeTab() {
                 <th className="text-left font-medium px-4 py-3">Received</th>
                 <th className="text-left font-medium px-4 py-3">Lead #</th>
                 <th className="text-left font-medium px-4 py-3">Customer</th>
-                <th className="text-left font-medium px-4 py-3">Renovation</th>
+                <th className="text-left font-medium px-4 py-3">Lead Type</th>
                 <th className="text-left font-medium px-4 py-3">Store</th>
                 <th className="text-left font-medium px-4 py-3">Status</th>
                 <th className="text-left font-medium px-4 py-3">Assigned To</th>
