@@ -8,7 +8,7 @@ export default async function(req) {
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await req.json();
-    const { quoteId, taxRate, afsItems, parentQuote, mode, addonId: targetAddonId, materialLines, removedItems, serviceAfsItems, removedServiceItems, serviceLines } = body || {};
+    const { quoteId, taxRate, afsItems, parentQuote, mode, addonId: targetAddonId, materialLines, removedItems, serviceAfsItems, removedServiceItems } = body || {};
     if (!quoteId || quoteId === 'new') return Response.json({ error: 'quoteId required' }, { status: 400 });
 
     // Authorize: caller must be the parent quote's sales rep or an admin/manager/finance
@@ -170,8 +170,7 @@ export default async function(req) {
       // priced adjustment, a removal, or archived line items to carry forward.
       // AFS unit prices may be left blank — the add-on still archives the
       // configured material/service lines with a $0 adjustment total.
-      const hasArchive = (Array.isArray(materialLines) && materialLines.length > 0)
-        || (Array.isArray(serviceLines) && serviceLines.length > 0);
+      const hasArchive = Array.isArray(materialLines) && materialLines.length > 0;
       if (items.length === 0 && removed.length === 0 && sItems.length === 0 && sRemoved.length === 0 && !hasArchive) {
         return Response.json({ error: 'No AFS items provided' }, { status: 400 });
       }
@@ -322,30 +321,6 @@ export default async function(req) {
         total_allowance: num(ml.total_allowance) || 0,
         store: ml.store || '',
         source: 'AFS Archive',
-      })));
-    }
-
-    // Archive the AFS-configured service-line mirror onto the add-on quote so
-    // the configurator can round-trip prior AFS service prices on reopen. The
-    // AFS unit price is stored in approved_unit_price (the only spare numeric
-    // field on ServiceLineItem); added origin is flagged via contractor_notes.
-    if (Array.isArray(serviceLines) && serviceLines.length > 0) {
-      await Promise.all(serviceLines.map((sl) => base44.asServiceRole.entities.ServiceLineItem.create({
-        quote_id: addonId,
-        category: sl.category || 'Service',
-        service_type: 'AFS Service Archive',
-        line_item_name: sl.line_item_name || '',
-        service_number: sl.service_number || '',
-        description: sl.description || '',
-        quantity: num(sl.quantity) || 1,
-        unit_price: num(sl.unit_price) || 0,
-        total_price: num(sl.total_price) || 0,
-        approved_unit_price: num(sl.price_per_unit_sold) || 0,
-        contractor_notes: sl.origin === 'added' ? 'AFS_ADDED' : '',
-        is_custom: false,
-        is_optional: false,
-        is_hidden_from_subcontractor: true,
-        approval_status: 'N/A',
       })));
     }
 

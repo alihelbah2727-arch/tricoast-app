@@ -215,53 +215,21 @@ export default function AfsConfiguratorPanel({
         // Services: pre-fill from the parent quote's service line items (non-optional,
         // excluding AFS archive/adjustment categories). In update mode, prefer the
         // archived service mirror stored on the add-on so prior AFS prices round-trip.
+        // Services pre-fill from the parent quote's current service line items.
+        // The service-line archive mirror was removed from AFS add-ons, so both
+        // create and update modes load the parent's services as the baseline.
         let loadedServiceRows = [];
         let deducedRemovedServiceRows = [];
         try {
-          if (mode === 'update' && existingAfsAddOn?.id) {
-            const archivedSvc = await base44.entities.ServiceLineItem.filter({ quote_id: existingAfsAddOn.id });
-            if (!cancelled) {
-              const svcArchive = (archivedSvc || []).filter((s) => s.service_type === 'AFS Service Archive');
-              if (svcArchive.length > 0) {
-                loadedServiceRows = svcArchive.map((s) => ({
-                  _key: s.id,
-                  _origin: s.contractor_notes === 'AFS_ADDED' ? 'added' : 'parent',
-                  line_item_name: s.line_item_name || '',
-                  service_number: s.service_number || '',
-                  category: s.category || '',
-                  description: s.description || '',
-                  quantity: num(s.quantity) || 1,
-                  unit_price: num(s.unit_price) || 0,
-                  total_price: num(s.total_price) || 0,
-                  price_per_unit_sold: num(s.approved_unit_price) || 0,
-                }));
-              }
-            }
-          }
-          // Fetch the parent's current services once — used both as the create-mode
-          // pre-fill and as the removal-diff baseline in update mode.
           const parentSvc = await base44.entities.ServiceLineItem.filter({ quote_id: quoteId });
           if (!cancelled) {
             const svcFiltered = (parentSvc || []).filter((s) =>
               !s.is_optional &&
-              s.service_type !== 'AFS Service Archive' &&
               s.service_type !== 'AFS Service Adjustment' &&
               s.category !== 'AFS Adjustment' &&
               s.service_type !== 'AFS Adjustment'
             );
-            if (loadedServiceRows.length === 0) {
-              loadedServiceRows = cloneServiceRows(svcFiltered);
-            }
-            // Removed services = parent services absent from the loaded archive
-            // (they were credited back at a prior save).
-            if (mode === 'update' && existingAfsAddOn?.id && loadedServiceRows.length > 0) {
-              const svcKeys = new Set(loadedServiceRows.map((r) =>
-                `${String(r.line_item_name || '').trim().toLowerCase()}|${String(r.service_number || '').trim().toLowerCase()}`
-              ));
-              deducedRemovedServiceRows = cloneServiceRows(svcFiltered.filter((p) =>
-                !svcKeys.has(`${String(p.line_item_name || '').trim().toLowerCase()}|${String(p.service_number || '').trim().toLowerCase()}`)
-              ));
-            }
+            loadedServiceRows = cloneServiceRows(svcFiltered);
           }
         } catch (e) { /* services optional */ }
 
@@ -548,20 +516,10 @@ export default function AfsConfiguratorPanel({
       total_price: num(r.total_price),
     }));
 
-    // Archived service-line mirror (all rows) so the configurator can round-trip
-    // prior AFS service prices on reopen.
-    const serviceLines = serviceRows.map(r => ({
-      line_item_name: r.line_item_name, service_number: r.service_number,
-      category: r.category, description: r.description,
-      quantity: num(r.quantity), unit_price: num(r.unit_price),
-      total_price: num(r.total_price), price_per_unit_sold: num(r.price_per_unit_sold),
-      origin: r._origin || 'parent',
-    }));
-
-    return { errors, afsItems, materialLines, removedItems, serviceAfsItems, removedServiceItems, serviceLines };
+    return { errors, afsItems, materialLines, removedItems, serviceAfsItems, removedServiceItems };
   };
 
-  const runSave = async (afsItems, materialLines, removedItems = [], serviceAfsItems = [], removedServiceItems = [], serviceLines = []) => {
+  const runSave = async (afsItems, materialLines, removedItems = [], serviceAfsItems = [], removedServiceItems = []) => {
     savingRef.current = true;
     setSaving(true);
     try {
@@ -575,7 +533,6 @@ export default function AfsConfiguratorPanel({
         removedItems,
         serviceAfsItems,
         removedServiceItems,
-        serviceLines,
         parentQuote: {
           customer_id: parentQuote.customer_id, customer_name: parentQuote.customer_name,
           customer_email: parentQuote.customer_email, customer_phone: parentQuote.customer_phone,
@@ -618,7 +575,7 @@ export default function AfsConfiguratorPanel({
     if (!parentQuote || !quoteId || quoteId === 'new') return;
     if (savingRef.current) return;
 
-    const { errors, afsItems, materialLines, removedItems, serviceAfsItems, removedServiceItems, serviceLines } = buildPayload();
+    const { errors, afsItems, materialLines, removedItems, serviceAfsItems, removedServiceItems } = buildPayload();
     if (errors.length) {
       toast.error('Cannot create AFS add-on — missing fields', { description: errors.join(' · '), duration: 8000 });
       return;
@@ -635,18 +592,18 @@ export default function AfsConfiguratorPanel({
 
     // Clearing every adjustment on an existing add-on wipes it — confirm first.
     if (afsItems.length === 0 && removedItems.length === 0 && !hasServiceDiffs && existingAfsAddOn) {
-      setPendingClear({ afsItems, materialLines, serviceLines });
+      setPendingClear({ afsItems, materialLines });
       return;
     }
 
-    await runSave(afsItems, materialLines, removedItems, serviceAfsItems, removedServiceItems, serviceLines);
+    await runSave(afsItems, materialLines, removedItems, serviceAfsItems, removedServiceItems);
   };
 
   const confirmClear = async () => {
     const p = pendingClear;
     setPendingClear(null);
     if (!p) return;
-    await runSave(p.afsItems, p.materialLines, [], [], [], p.serviceLines || []);
+    await runSave(p.afsItems, p.materialLines, [], [], []);
   };
 
   // Structured preview of what the AFS add-on captures: price changes, additions,
