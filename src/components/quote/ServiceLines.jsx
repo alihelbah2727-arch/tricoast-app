@@ -15,12 +15,13 @@ import { CONSTRUCTION_ORDER, effectiveRenoType } from '@/lib/quoteUtils';
 import { regionMatches } from '@/lib/regionUtils';
 import { toast } from 'sonner';
 import LineItemWordingHover from '@/components/quote/LineItemWordingHover';
+import { serviceKeyFor } from '@/lib/useServiceDescriptionPreferences';
 
 const ALL_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 const ALL_CATEGORIES = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Custom'];
 
 
-export default function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep, isPOOrderer, hidePrices, salesRepPriceAdjustment = 0, readOnly = false, canBypassApproval = false, showPriceAdjBadge = false, quoteId, quoteNumber }) {
+export default function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep, isPOOrderer, hidePrices, salesRepPriceAdjustment = 0, readOnly = false, canBypassApproval = false, showPriceAdjBadge = false, quoteId, quoteNumber, descriptionPreferences = {} }) {
   // "Home Renos" resolves to the Full Kitchen Renovation catalog (no Services rows
   // are tagged "Home Renos" — they're tagged kitchen). Keep every other type as-is.
   const effectiveReno = effectiveRenoType(renovationType);
@@ -133,6 +134,29 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
     }
   }, [catalog]);
   const safeCatalog = catalog.length > 0 ? catalog : persistedCatalog;
+
+  // Personal description preferences: when a catalog item is added, use the
+  // signed-in user's saved wording for that service instead of the catalog
+  // description. The preference applies to the main description and to the
+  // trade descriptions this item carries (mirroring the Quote Builder's
+  // description-edit sync, so scope docs reflect the user's wording).
+  const descFieldsFor = (catalogItem) => {
+    const base = {
+      description: catalogItem.description || '',
+      labour_description: catalogItem.labour_description || '',
+      plumbing_description: catalogItem.plumbing_description || '',
+      electrical_description: catalogItem.electrical_description || '',
+      hvac_description: catalogItem.hvac_description || '',
+    };
+    const pref = descriptionPreferences[serviceKeyFor(catalogItem)];
+    if (!pref || typeof pref !== 'string' || !pref.trim()) return base;
+    const fields = { ...base, description: pref };
+    if ((catalogItem.labour || 0) > 0) fields.labour_description = pref;
+    if ((catalogItem.plumbing || 0) > 0) fields.plumbing_description = pref;
+    if ((catalogItem.electrical || 0) > 0) fields.electrical_description = pref;
+    if ((catalogItem.hvac || 0) > 0) fields.hvac_description = pref;
+    return fields;
+  };
 
   // Note: the rep's price adjustment is baked in ONCE when a catalog line item is
   // added to the quote (see the line_item_name / optional-gallery / bulk-add insert
@@ -313,11 +337,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
           updated[idx].approval_status = 'N/A';
           updated[idx].sort_order = CONSTRUCTION_ORDER.indexOf(autoCategory) + 1;
           updated[idx].service_number = catalogItem.service_number ? String(catalogItem.service_number) : '';
-          updated[idx].description = catalogItem.description || '';
-          updated[idx].labour_description = catalogItem.labour_description || '';
-          updated[idx].plumbing_description = catalogItem.plumbing_description || '';
-          updated[idx].electrical_description = catalogItem.electrical_description || '';
-          updated[idx].hvac_description = catalogItem.hvac_description || '';
+          Object.assign(updated[idx], descFieldsFor(catalogItem));
           if (updated[idx].approval_status !== 'Approved') {
             const basePrice = catalogItem.unit_price ?? catalogItem.default_unit_price ?? 0;
             const computedPrice = basePrice * (1 + salesRepPriceAdjustment / 100);
@@ -464,11 +484,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         category: catalogItem.service_type || 'Custom',
         service_type: catalogItem.service_type || '',
         line_item_name: catalogItem.line_item || '',
-        description: catalogItem.description || '',
-        labour_description: catalogItem.labour_description || '',
-        plumbing_description: catalogItem.plumbing_description || '',
-        electrical_description: catalogItem.electrical_description || '',
-        hvac_description: catalogItem.hvac_description || '',
+        ...descFieldsFor(catalogItem),
         quantity: 1,
         unit_price: computedPrice,
         total_price: computedPrice,
@@ -686,13 +702,9 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                           approval_status: 'N/A',
                           sort_order: CONSTRUCTION_ORDER.indexOf(autoServiceType) + 1,
                           service_number: selectedServiceNum,
-                          description: selectedCatalogItem?.description || '',
-                          labour_description: selectedCatalogItem?.labour_description || '',
-                          plumbing_description: selectedCatalogItem?.plumbing_description || '',
-                          electrical_description: selectedCatalogItem?.electrical_description || '',
-                          hvac_description: selectedCatalogItem?.hvac_description || '',
                           unit_price: computedPrice,
                           total_price: computedPrice * (updated[idx]?.quantity || 1),
+                          ...descFieldsFor(selectedCatalogItem),
                           scope_labour_prices: {
                             Labour: selectedCatalogItem?.labour || 0,
                             Plumbing: selectedCatalogItem?.plumbing || 0,
@@ -854,13 +866,9 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                             approval_status: 'N/A',
                             sort_order: CONSTRUCTION_ORDER.indexOf(autoServiceType) + 1,
                             service_number: selectedServiceNum,
-                            description: selectedCatalogItem?.description || '',
-                            labour_description: selectedCatalogItem?.labour_description || '',
-                            plumbing_description: selectedCatalogItem?.plumbing_description || '',
-                            electrical_description: selectedCatalogItem?.electrical_description || '',
-                            hvac_description: selectedCatalogItem?.hvac_description || '',
                             unit_price: computedPrice,
                             total_price: computedPrice * (updated[idx]?.quantity || 1),
+                            ...descFieldsFor(selectedCatalogItem),
                             scope_labour_prices: {
                               Labour: selectedCatalogItem?.labour || 0,
                               Plumbing: selectedCatalogItem?.plumbing || 0,

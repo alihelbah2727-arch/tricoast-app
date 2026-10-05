@@ -1,0 +1,36 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
+
+// Stable identity key for a catalog row or a saved service line item. Prefers
+// the catalog service number (most stable across reno types / regions); falls
+// back to a composite of line item + renovation type + region when there is no
+// service number.
+export function serviceKeyFor(row) {
+  const sn = String(row?.service_number || '').trim();
+  if (sn) return `sn:${sn}`;
+  const li = String(row?.line_item || row?.line_item_name || row?.name || '').trim().toLowerCase();
+  const rt = String(row?.renovation_type || '').trim();
+  const rg = String(row?.region || '').trim();
+  return `li:${li}|${rt}|${rg}`;
+}
+
+// Returns a plain object { [service_key]: description } of the current user's
+// personal description preferences. RLS on the entity restricts reads to the
+// owner, so this only ever returns the signed-in user's own preferences.
+export function useServiceDescriptionPreferences() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const { data = [] } = useQuery({
+    queryKey: ['serviceDescriptionPreferences'],
+    queryFn: () => base44.entities.ServiceDescriptionPreference.filter({}),
+    enabled: !!user,
+    staleTime: 60 * 1000,
+  });
+  const map = {};
+  (data || []).forEach((p) => {
+    if (p.service_key) map[p.service_key] = p.description || '';
+  });
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ['serviceDescriptionPreferences'] });
+  return { preferences: map, refresh };
+}

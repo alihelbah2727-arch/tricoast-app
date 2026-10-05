@@ -29,8 +29,9 @@ import ReportingPanel from '@/components/quote/ReportingPanel';
 import AttachmentsPanel from '@/components/quote/AttachmentsPanel';
 import SalesRepQuoteSummary from '@/components/quote/SalesRepQuoteSummary';
 import StatusPill from '@/components/StatusPill';
-import { generateQuoteNumber, calculateQuoteTotals, getCommission, REGION_TAX_RATES, CONSTRUCTION_ORDER, generateQuoteHTML } from '@/lib/quoteUtils';
+import { generateQuoteNumber, calculateQuoteTotals, getCommission, REGION_TAX_RATES, CONSTRUCTION_ORDER, generateQuoteHTML, effectiveRenoType } from '@/lib/quoteUtils';
 import { useAuth } from '@/lib/AuthContext';
+import { useServiceDescriptionPreferences, serviceKeyFor } from '@/lib/useServiceDescriptionPreferences';
 import { useNavigationGuard } from '@/lib/NavigationGuardContext';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
 import { useAutoSave } from '@/lib/useAutoSave';
@@ -84,6 +85,7 @@ export default function QuoteBuilder() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
+  const { preferences: descriptionPreferences, refresh: refreshDescriptionPreferences } = useServiceDescriptionPreferences();
   const isAdmin = user?.role === 'admin' || user?.role === 'finance' || user?.role === 'contract_admin';
   const isEstimator = user?.role === 'scheduling';
   const isSalesRep = user?.role === 'user';
@@ -573,6 +575,40 @@ export default function QuoteBuilder() {
       queryClient.invalidateQueries({ queryKey: ['attachments', quoteId] });
       queryClient.setQueryData(['serviceLines', quoteId], savedServices);
       queryClient.setQueryData(['materialLines', quoteId], savedMaterials);
+
+      // Remember each edited service description as the signed-in user's personal
+      // default for that service, so it is reused on their future quotes instead
+      // of reverting to the catalog wording. Only descriptions that differ from
+      // the catalog are saved; the shared Service Catalog is never modified.
+      try {
+        const effReno = effectiveRenoType(quoteForSave.renovation_type);
+        const catalog = queryClient.getQueryData(['servicesEntity', effReno]) || [];
+        const renoType = quoteForSave.renovation_type || '';
+        const regionVal = quoteForSave.region || '';
+        const prefsToSave = [];
+        validServices.forEach((s) => {
+          if (!s.line_item_name || s.is_custom) return;
+          const sn = String(s.service_number || '').trim();
+          let match = null;
+          if (sn) match = catalog.find((c) => String(c.service_number || '') === sn);
+          if (!match) match = catalog.find((c) => c.line_item === s.line_item_name && (c.renovation_type || '') === renoType && (c.region || '') === regionVal);
+          if (!match) return;
+          if (String(s.description || '') === String(match.description || '')) return;
+          prefsToSave.push({
+            service_key: serviceKeyFor({ service_number: s.service_number, line_item: s.line_item_name, renovation_type: renoType, region: regionVal }),
+            service_number: s.service_number || '',
+            line_item: s.line_item_name,
+            renovation_type: renoType,
+            region: regionVal,
+            description: s.description || '',
+          });
+        });
+        if (prefsToSave.length) {
+          base44.functions.invoke('saveServiceDescriptionPreferences', { preferences: prefsToSave })
+            .then(() => refreshDescriptionPreferences())
+            .catch(() => {});
+        }
+      } catch (e) { /* non-critical — never block a save */ }
 
       // Notification is emitted by the "Notify on Documentation Flagged" workflow,
       // which fires on the Quote.update above when documentation_status -> flagged.
@@ -1722,7 +1758,7 @@ export default function QuoteBuilder() {
           </CollapsibleTrigger>
           <CollapsibleContent>
             <div className="px-6 pb-6 max-h-[60vh] overflow-y-auto">
-              <ServiceLines serviceItems={serviceItems} setServiceItems={setServiceItems} renovationType={quote.renovation_type} region={quote.region} isSalesRep={isSalesRep} isPOOrderer={isPOOrderer} hidePrices={hideprices} salesRepPriceAdjustment={salesRepUser?.service_price_adjustment_pct || 0} readOnly={isSold && !isAdmin} canBypassApproval={isAdmin || !!salesRepUser?.can_bypass_custom_approval || !!currentUserProfile?.can_bypass_custom_approval} showPriceAdjBadge={user?.role === 'admin' || user?.role === 'finance'} quoteId={quote.id} quoteNumber={quote.quote_number} />
+              <ServiceLines serviceItems={serviceItems} setServiceItems={setServiceItems} renovationType={quote.renovation_type} region={quote.region} isSalesRep={isSalesRep} isPOOrderer={isPOOrderer} hidePrices={hideprices} salesRepPriceAdjustment={salesRepUser?.service_price_adjustment_pct || 0} readOnly={isSold && !isAdmin} canBypassApproval={isAdmin || !!salesRepUser?.can_bypass_custom_approval || !!currentUserProfile?.can_bypass_custom_approval} showPriceAdjBadge={user?.role === 'admin' || user?.role === 'finance'} quoteId={quote.id} quoteNumber={quote.quote_number} descriptionPreferences={descriptionPreferences} />
             </div>
           </CollapsibleContent>
         </Collapsible>
