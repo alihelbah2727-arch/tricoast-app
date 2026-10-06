@@ -58,43 +58,46 @@ export default function SubcontractorPayablesPanel() {
   });
   const { data: quotes = [] } = useQuery({
     queryKey: ['quotes-sold-paid'],
-    queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] } }, '-created_date', 500),
-  });
-  const { data: serviceLines = [] } = useQuery({
-    queryKey: ['service-lines-all'],
-    queryFn: () => base44.entities.ServiceLineItem.list('-created_date', 2000),
+    queryFn: async () => {
+      const [sold, soldPif] = await Promise.all([
+        base44.entities.Quote.filter({ status: 'Sold' }, '-created_date', 1000),
+        base44.entities.Quote.filter({ status: 'Sold Paid in Full' }, '-created_date', 500),
+      ]);
+      return [...sold, ...soldPif].filter(q => q.is_active !== false);
+    },
   });
   const { data: reports = [] } = useQuery({
     queryKey: ['reports-all'],
-    queryFn: () => base44.entities.QuoteReport.list('-created_date', 500),
+    queryFn: () => base44.entities.QuoteReport.list('-created_date', 2000),
   });
 
-  const payables = useMemo(() => {
-    const out = [];
-    subcontractors.forEach(sub => {
-      const assigned = quotes.filter(q =>
-        serviceLines.some(s => s.quote_id === q.id && s.assigned_contractor_name === sub.name)
-      );
-      if (assigned.length === 0) return;
+  // Map a trade key from Quote.trade_contractors to the matching cost field on QuoteReport.
+  const tradeCostField = (trade) => {
+    const t = (trade || '').toLowerCase();
+    if (t === 'plumbing') return 'plumbing_cost';
+    if (t === 'electrical') return 'electrical_cost';
+    if (t === 'hvac') return 'hvac_cost';
+    return 'labour_cost'; // Labour, Rebuild, and any other trade default to labour_cost
+  };
 
-      let totalOwed = 0;
-      let totalPaid = 0;
-      const jobs = [];
-      assigned.forEach(quote => {
-        const report = reports.find(r => r.quote_id === quote.id);
-        const trade = serviceLines.find(
-          s => s.quote_id === quote.id && s.assigned_contractor_name === sub.name
-        )?.assigned_contractor_trade || sub.trade;
-        let cost = 0;
-        if (report) {
-          if (trade === 'Plumbing') cost = report.plumbing_cost || 0;
-          else if (trade === 'Electrical') cost = report.electrical_cost || 0;
-          else if (trade === 'HVAC') cost = report.hvac_cost || 0;
-          else cost = report.labour_cost || 0;
-        }
+  const payables = useMemo(() => {
+    const reportMap = new Map(reports.map(r => [r.quote_id, r]));
+    const subNameMap = new Map(subcontractors.map(s => [s.name, s]));
+    const grouped = new Map(); // subcontractor name → { sub, jobs: [] }
+
+    quotes.forEach(quote => {
+      const tc = quote.trade_contractors;
+      if (!tc || typeof tc !== 'object') return;
+      Object.entries(tc).forEach(([trade, contractorName]) => {
+        const name = (contractorName || '').trim();
+        if (!name) return;
+        const sub = subNameMap.get(name);
+        if (!sub) return; // only show known subcontractors
+        if (!grouped.has(name)) grouped.set(name, { sub, jobs: [] });
+        const report = reportMap.get(quote.id);
+        const cost = report ? (report[tradeCostField(trade)] || 0) : 0;
         const isPaid = quote.status === 'Sold Paid in Full';
-        if (isPaid) totalPaid += cost; else totalOwed += cost;
-        jobs.push({
+        grouped.get(name).jobs.push({
           quoteId: quote.id,
           quoteNumber: quote.quote_number,
           customerName: quote.customer_name,
@@ -104,11 +107,16 @@ export default function SubcontractorPayablesPanel() {
           quoteDate: quote.quote_date,
         });
       });
+    });
 
+    const out = [];
+    grouped.forEach(({ sub, jobs }) => {
+      let totalOwed = 0;
+      let totalPaid = 0;
+      jobs.forEach(j => { if (j.status === 'Paid') totalPaid += j.amount; else totalOwed += j.amount; });
       let status = 'Paid';
       if (totalOwed > 0 && totalPaid > 0) status = 'Pending';
       else if (totalOwed > 0 && totalPaid === 0) status = 'Overdue';
-
       out.push({
         subcontractorId: sub.id,
         name: sub.name,
@@ -118,12 +126,12 @@ export default function SubcontractorPayablesPanel() {
         totalOwed,
         totalPaid,
         status,
-        jobCount: assigned.length,
+        jobCount: jobs.length,
         jobs,
       });
     });
-    return out;
-  }, [subcontractors, quotes, serviceLines, reports]);
+    return out.sort((a, b) => b.totalOwed - a.totalOwed);
+  }, [subcontractors, quotes, reports]);
 
   const filtered = useMemo(() => {
     return payables.filter(p => {
