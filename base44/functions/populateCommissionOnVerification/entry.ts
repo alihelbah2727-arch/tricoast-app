@@ -53,44 +53,11 @@ Deno.serve(async (req) => {
     await base44.asServiceRole.entities.Quote.update(quote.id, quoteUpdates);
   }
 
-  // Recompute ALL verified payment commission splits from the current total so
-  // earlier-verified payments don't keep a stale split when the quote total or
-  // later payment amounts change after they were first calculated.
-  const payments = [
-    data.payment_1_amount || 0,
-    data.payment_2_amount || 0,
-    data.payment_3_amount || 0,
-  ];
-  const verifiedFlags = [
-    data.payment_1_verified === true,
-    data.payment_2_verified === true,
-    data.payment_3_verified === true,
-  ];
-  const paymentTotal = payments.reduce((s, p) => s + p, 0);
-
-  const updates = {};
-
-  for (let n = 1; n <= 3; n++) {
-    if (!verifiedFlags[n - 1]) continue;
-    const paymentAmount = payments[n - 1];
-    let commissionShare = 0;
-    if (paymentTotal > 0 && paymentAmount > 0) {
-      commissionShare = (paymentAmount / paymentTotal) * commissionTotal;
-    } else if (paymentTotal === 0 && n === 1) {
-      commissionShare = commissionTotal;
-    }
-    const rounded = Math.round(commissionShare * 100) / 100;
-    const key = `commission_paid_${n}`;
-    if (data[key] !== rounded) {
-      updates[key] = rounded;
-    }
-  }
-
-  if (Object.keys(updates).length === 0) {
-    return Response.json({ message: 'Commission splits already up to date' });
-  }
-
-  await base44.asServiceRole.entities.QuoteReport.update(quoteReportId, updates);
-
-  return Response.json({ success: true, updates });
+  // NOTE: Collecting (verifying) payments 1/2/3 must NOT mark the consultant's
+  // commission as paid. The commission_paid_1/2/3 fields are the single source
+  // of truth for how much of the consultant's commission has actually been
+  // paid out, and they are set ONLY by finance via the manual "Mark Paid"
+  // action. Verifying a customer payment here only (re)computes the commission
+  // entitlement (commission_percent / commission_amount on the Quote) above.
+  return Response.json({ message: 'Commission entitlement refreshed; payout amounts left untouched' });
 });
