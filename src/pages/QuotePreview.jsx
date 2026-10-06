@@ -21,6 +21,7 @@ import { useAuth } from '@/lib/AuthContext';
 import ScopePanel from '@/components/quote/ScopePanel';
 import ScopeOfWorkPDF from '@/components/quote/ScopeOfWorkPDF';
 import ContractPDF from '@/components/quote/ContractPDF';
+import AfsMaterialChangesSection from '@/components/quote/AfsMaterialChangesSection';
 import SendEmailDialog from '@/components/quote/SendEmailDialog';
 import RepSignatureDialog from '@/components/quote/RepSignatureDialog';
 import PaymentVerificationBanner from '@/components/quote/PaymentVerificationBanner';
@@ -1372,6 +1373,9 @@ export default function QuotePreview() {
             )}
           </CollapsibleContent>
         </Collapsible>
+
+        {/* AFS Material Changes — before/after comparison for add-on quotes */}
+        <AfsMaterialChangesSection quote={quote} services={validServices} />
 
         {/* Allowances / Materials */}
         {validMaterials.length > 0 && (
