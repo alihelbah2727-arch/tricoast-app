@@ -8,7 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { format, formatDistanceToNow, differenceInHours, addHours } from 'date-fns';
 import {
   Activity, ArrowRight, CheckCircle2, Clock, AlertTriangle, Package, FileText,
-  Wrench, DollarSign, Bell, ExternalLink, ShoppingCart, CalendarDays,
+  Wrench, DollarSign, ExternalLink, ShoppingCart, CalendarDays,
   BellOff, Pin, PinOff, X, CheckSquare, Eye, MessageSquare, XCircle
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -54,7 +54,6 @@ function dismissItem(id) {
 // ─── SLA / Urgency ──────────────────────────────────────────────────────────
 
 const ACTION_SLA_HOURS = {
-  remind_rep:         24,
   open_quote:         48,
   create_po:          72,
   go_scheduling:      48,
@@ -314,10 +313,7 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
     const { actionType, quote, poId } = item;
     setLoadingAction(item.id);
     try {
-      if (actionType === 'remind_rep') {
-        await base44.functions.invoke('notifyNewLeadOrSoldQuote', { quote_id: quote.id, type: 'remind_rep' });
-        toast({ title: 'Reminder sent', description: `Notified ${quote.sales_rep_name || 'the rep'} to sign.` });
-      } else if (actionType === 'go_payment_summary') {
+      if (actionType === 'go_payment_summary') {
         navigate('/payment-summary');
       } else if (actionType === 'go_reporting') {
         navigate('/reporting');
@@ -357,10 +353,6 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
     const now = new Date();
 
     quotes.forEach(q => {
-      if (q.customer_signature && !q.rep_signature && !q.signed_contract_url && (role === 'admin' || role === 'sales_manager' || isSalesRep)) {
-        const repName = q.sales_rep_name || q.sales_rep_email || 'Sales Rep';
-        items.push({ id: `sig-${q.id}`, type: 'warning', quote: q, message: `${repName} — awaiting rep signature`, icon: FileText, actionType: 'remind_rep', actionLabel: 'Remind Rep', actionIcon: Bell });
-      }
       if (q.status === 'Sent' && q.updated_date) {
         const hrs = (now - new Date(q.updated_date)) / 3600000;
         if (hrs > 48 && (role === 'admin' || isSalesRep || role === 'sales_manager')) {
@@ -419,7 +411,6 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
 
   // Human-readable dep labels
   const DEP_LABELS = {
-    remind_rep:         'Rep signature pending',
     open_quote:         'Quote cold — no customer response',
     create_po:          'Materials PO not yet issued',
     go_scheduling:      'Trade scheduling needed',
