@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import CommissionPaidChip from '@/components/finance/CommissionPaidChip';
+import CommissionMarkPaidButton from '@/components/finance/CommissionMarkPaidButton';
 import { computeMilestones, computePaidStatus } from '@/lib/commissionPaidStatus';
 import { ChevronDown, ChevronRight, Search, CheckCircle2, Clock, AlertCircle, X, ExternalLink, Upload, Link2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -515,6 +516,12 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                                       amount={m.commissionPaid}
                                       saving={savingPayoutKey === `${q.id}|${m.commissionPaidKey}`}
                                       onSave={(v) => handleUpdateCommissionPaid(q, m.commissionPaidKey, v)}
+                                    />
+                                    <CommissionMarkPaidButton
+                                      commissionShare={m.commissionShare}
+                                      commissionPaid={m.commissionPaid}
+                                      saving={savingPayoutKey === `${q.id}|${m.commissionPaidKey}`}
+                                      onMarkPaid={(v) => handleUpdateCommissionPaid(q, m.commissionPaidKey, v)}
                                     />
                                   </div>
                                 </td>
