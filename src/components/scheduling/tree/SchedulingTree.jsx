@@ -13,9 +13,12 @@ function nodeAccent(counts) {
   return 'blue';
 }
 
-function MiniProgress({ pct, fill }) {
+function MiniProgress({ pct, fill, title }) {
   return (
-    <div className="w-14 h-1.5 rounded-full bg-muted shrink-0 overflow-hidden">
+    <div
+      className="w-14 h-1.5 rounded-full bg-muted shrink-0 overflow-hidden ring-0 transition-all hover:ring-2 hover:ring-primary/40 hover:w-16"
+      title={title}
+    >
       <div className={`h-full ${fill}`} style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
     </div>
   );
@@ -58,7 +61,13 @@ function NodeRow({ depth, icon, label, counts, expanded, onToggle, focused, rowK
       </button>
       {icon}
       <span className="font-medium truncate flex-1 min-w-0">{label}</span>
-      {progress != null && <MiniProgress pct={progress} fill={fill} />}
+      {progress != null && (
+        <MiniProgress
+          pct={progress}
+          fill={fill}
+          title={`${label}: ${progress}% complete · ${counts.complete || 0}/${counts.total || 0} jobs done · ${counts.requiringAction || 0} action · ${counts.overdueTasks || 0} late · ${counts.scheduled || 0} ready`}
+        />
+      )}
       <Badges counts={counts} nodeKey={rowKey} onBadgeClick={onBadgeClick} />
     </div>
   );
