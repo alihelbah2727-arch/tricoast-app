@@ -737,6 +737,7 @@ export default function SchedulingTreeHub() {
                 onSendScopes={() => selectedJob && openSendScopes(selectedJob)}
                 onSchedule={() => selectedJob && openSchedule(selectedJob)}
                 onOpenFullDrawer={() => selectedJob && openFullDrawer(selectedJob)}
+                onSendGeneralLabour={(q) => setGeneralLabourSendQuote(q)}
                 onScopeOpenDefault={(q) => { setScopePanelAutoSchedule(false); setScopePanelAutoPreviewTrade(null); setScopePanelQuote(q); }}
                 onScheduleOpenDefault={(q) => { setScopePanelAutoSchedule(true); setScopePanelAutoPreviewTrade(null); setScopePanelQuote(q); }}
                 onFilterNeedsAction={() => setActiveQuickView('needs_action')}

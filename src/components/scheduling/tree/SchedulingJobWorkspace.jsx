@@ -4,7 +4,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
   Send, Wrench, CalendarClock, HardHat, AlertTriangle,
-  CheckCircle2, Clock, MapPin, Package, ChevronRight,
+  CheckCircle2, Clock, MapPin, Package, ChevronRight, Hammer,
 } from 'lucide-react';
 import StatusPill from '@/components/StatusPill';
 import DailyActivityOverview from '@/components/scheduling/DailyActivityOverview';
@@ -31,7 +31,7 @@ function InfoRow({ label, value }) {
   );
 }
 
-function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verified, p2Verified, onOpenScope, onSendScopes, onSchedule, onOpenFullDrawer, onScheduleOpen, pinnedJob, onPinCurrent, onClearPin }) {
+function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verified, p2Verified, onOpenScope, onSendScopes, onSchedule, onOpenFullDrawer, onScheduleOpen, onSendGeneralLabour, pinnedJob, onPinCurrent, onClearPin }) {
   const q = job.quote;
   const tradeStarts = q.trade_start_dates || {};
   const contractors = getAssignedContractors(q);
@@ -120,6 +120,9 @@ function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verif
         <Button size="sm" variant="outline" onClick={onSchedule} className="gap-1.5"><CalendarClock className="w-3.5 h-3.5" /> Schedule</Button>
         <Button size="sm" variant="outline" onClick={onOpenFullDrawer} className="gap-1.5"><HardHat className="w-3.5 h-3.5" /> Full Details</Button>
         <Button size="sm" variant="outline" onClick={onSendScopes} className="gap-1.5"><Send className="w-3.5 h-3.5" /> Send Scopes</Button>
+        {onSendGeneralLabour && (
+          <Button size="sm" variant="outline" onClick={() => onSendGeneralLabour(q)} className="gap-1.5"><Hammer className="w-3.5 h-3.5" /> General Labour</Button>
+        )}
         {pinnedJob && pinnedJob.id !== q.id ? (
           <Button
             size="sm"
@@ -150,7 +153,7 @@ function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verif
 export default function SchedulingJobWorkspace({
   job, view, setView, filteredQuotes, payment1ByQuote, payment2ByQuote, poOrderedByQuote, contractSignedByQuote,
   materialEtaByQuote, paymentUrgencyByQuote, payment1VerifiedByQuote, quoteReports, materialLineItems, materialOrders,
-  onOpenScope, onSendScopes, onSchedule, onOpenFullDrawer,
+  onOpenScope, onSendScopes, onSchedule, onOpenFullDrawer, onSendGeneralLabour,
   onScopeOpenDefault, onScheduleOpenDefault, onFilterNeedsAction,
 }) {
   const onScheduleOpen = onScheduleOpenDefault;
@@ -192,6 +195,7 @@ export default function SchedulingJobWorkspace({
            onSchedule={onSchedule}
            onOpenFullDrawer={onOpenFullDrawer}
            onScheduleOpen={onScheduleOpen}
+           onSendGeneralLabour={onSendGeneralLabour}
            pinnedJob={pinnedJob}
            onPinCurrent={pinCurrent}
            onClearPin={clearPin}
