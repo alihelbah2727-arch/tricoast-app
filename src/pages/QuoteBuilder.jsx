@@ -407,7 +407,12 @@ export default function QuoteBuilder() {
     const isPrivateLead = quote.is_private_lead === true || (quote.lead_id || '').startsWith('PL-');
     if (!quote.store_number && !isPrivateLead) { errors.push('Store is required'); missing.add('store_number'); }
     if (!quote.lead_id) { errors.push('Lead ID is required'); missing.add('lead_id'); }
-    if (!report.site_visit_date) { errors.push('Site visit date is required'); missing.add('site_visit_date'); }
+    // AFS add-on quotes are exempt from the site-visit-date requirement — they
+    // are price/scope adjustments to an already-sold contract, not new jobs
+    // that need a site visit. (The documentation check is already exempt for
+    // all child quotes via documentationIncompleteReason's parent_quote_id flag.)
+    const isAfsAddon = !!quote.parent_quote_id && quote.renovation_type === 'AFS Add-on';
+    if (!isAfsAddon && !report.site_visit_date) { errors.push('Site visit date is required'); missing.add('site_visit_date'); }
     if (quote.condo_charge_enabled) {
       if (!quote.buzz_code || !String(quote.buzz_code).trim()) { errors.push('Buzz code is required for condo properties'); missing.add('buzz_code'); }
       if (quote.has_concierge && (!quote.concierge_info || !String(quote.concierge_info).trim())) { errors.push('Concierge info is required when the building has a concierge'); missing.add('concierge_info'); }

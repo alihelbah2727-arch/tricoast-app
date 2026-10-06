@@ -198,6 +198,15 @@ export default async function(req) {
         store_name: pq.store_name || parent.store_name || '',
         district: pq.district || parent.district || '',
         region: pq.region || parent.region || '',
+        // Carry over condo access info + condo charge from the parent contract
+        // so the AFS add-on reflects the same building. Contingency is
+        // intentionally NOT inherited — an AFS add-on never carries the
+        // original contract's contingency over.
+        condo_charge_enabled: parent.condo_charge_enabled || false,
+        condo_charge: parent.condo_charge || 0,
+        buzz_code: parent.buzz_code || '',
+        has_concierge: parent.has_concierge || false,
+        concierge_info: parent.concierge_info || '',
         sales_rep_name: parent.sales_rep_name || '',
         sales_rep_email: parent.sales_rep_email || '',
         renovation_type: 'AFS Add-on',
