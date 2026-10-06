@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -18,6 +18,15 @@ const COLORS = [
 
 export default function CommissionsPanel({ soldQuotes, reportMap = {}, deductions = [] }) {
   const [activeView, setActiveView] = useState('summary');
+
+  // Deep-link support: ?view=invoices (or ?view=detail) opens that sub-view
+  // directly so the Finance Hub quick-access cards can target it.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const view = params.get('view');
+    if (view === 'invoices' || view === 'detail') setActiveView(view);
+  }, []);
+
   const [selectedYear, setSelectedYear] = useState(() => String(new Date().getFullYear()));
   const [selectedRep, setSelectedRep] = useState(null);
   const [selectedMonth, setSelectedMonth] = useState(null);

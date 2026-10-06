@@ -4,7 +4,7 @@ import {
   DollarSign, BarChart2, FileText, ShieldAlert, HardHat,
   CheckCircle2, AlertTriangle, FileSignature,
   CreditCard, Clock, ExternalLink, Send, Zap, Users, Search,
-  Package, ShoppingCart, Percent, Bell, BookOpen, TrendingUp, ChevronRight
+  Package, ShoppingCart, Percent, Bell, BookOpen, TrendingUp, ChevronRight, Receipt
 } from 'lucide-react';
 import Payroll from '@/pages/Payroll';
 import { Card } from '@/components/ui/card';
@@ -37,8 +37,10 @@ const QUICK_ACCESS = [
   { label: 'Purchasing', description: 'Purchasing dashboard', icon: ShoppingCart, path: '/purchasing', color: 'text-purple-600', bg: 'bg-purple-50' },
   { label: 'Tax Rate Settings', description: 'Configure tax rates', icon: Percent, path: '/tax-rates', color: 'text-teal-600', bg: 'bg-teal-50' },
   { label: 'Receipts', description: 'Browse receipts', icon: BookOpen, path: '/receipts', color: 'text-cyan-600', bg: 'bg-cyan-50' },
+  { label: 'Commission Payable', description: 'Consultant commission payouts', icon: TrendingUp, path: '/reporting?tab=commissions', color: 'text-emerald-600', bg: 'bg-emerald-50' },
+  { label: 'Consultant Invoices', description: 'Consultant invoice tracking', icon: Receipt, path: '/reporting?tab=commissions&view=invoices', color: 'text-violet-600', bg: 'bg-violet-50' },
   { label: 'All Quotes', description: 'Browse all quotes', icon: FileText, path: '/quotes', color: 'text-slate-600', bg: 'bg-slate-50' },
-];
+  ];
 
 function QuickAccessCard({ card }) {
   const navigate = useNavigate();
