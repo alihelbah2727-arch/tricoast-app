@@ -137,7 +137,9 @@ export default function FinancialOperations() {
   }, [reports]);
 
   const rows = useMemo(() => {
-    return quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').map(q => {
+    // AFS add-ons are price-after-signing adjustments, not sold primary jobs —
+    // keep them out of the Sold payment-summary list.
+    return quotes.filter(q => (q.status === 'Sold' || q.status === 'Sold Paid in Full') && q.renovation_type !== 'AFS Add-on').map(q => {
       const r = reportMap[q.id] || {};
       const p1 = r.payment_1_amount || 0;
       const p2 = r.payment_2_amount || 0;
