@@ -144,30 +144,6 @@
       "type": "string",
       "format": "date-time",
       "description": "Timestamp of the last stale approval notification sent for this item \u2014 used to prevent duplicate daily alerts"
-    },
-    "afs_original_material": {
-      "type": "string",
-      "description": "AFS only \u2014 the parent material's name before this adjustment (empty for added items). Paired with afs_new_material to render a before/after comparison on the AFS add-on contract."
-    },
-    "afs_original_sku": {
-      "type": "string",
-      "description": "AFS only \u2014 the parent material's SKU before this adjustment."
-    },
-    "afs_original_description": {
-      "type": "string",
-      "description": "AFS only \u2014 the parent material's description before this adjustment."
-    },
-    "afs_new_material": {
-      "type": "string",
-      "description": "AFS only \u2014 the material name after this adjustment (empty for removed items)."
-    },
-    "afs_new_sku": {
-      "type": "string",
-      "description": "AFS only \u2014 the SKU after this adjustment."
-    },
-    "afs_new_description": {
-      "type": "string",
-      "description": "AFS only \u2014 the description after this adjustment."
     }
   },
   "required": [

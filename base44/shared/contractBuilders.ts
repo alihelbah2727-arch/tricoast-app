@@ -106,68 +106,6 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     </tr>`;
   };
 
-  // AFS material changes render as a per-item before/after card showing only the
-  // fields that actually changed (material name, SKU, description, price).
-  // Unchanged fields are omitted, per the contract change-comparison spec.
-  const afsMaterialChangeBlock = (s: any) => {
-    const lineName = s.line_item_name || '';
-    const isAdded = /^Added after signing/.test(lineName);
-    const isRemoved = /^Removed after signing/.test(lineName);
-    const changeType = isAdded ? 'Added after signing' : isRemoved ? 'Removed after signing' : 'Price adjustment';
-    const origMaterial = s.afs_original_material || '';
-    const newMaterial = s.afs_new_material || '';
-    const origSku = s.afs_original_sku || '';
-    const newSku = s.afs_new_sku || '';
-    const origDesc = s.afs_original_description || '';
-    const newDesc = s.afs_new_description || '';
-    const displayName = newMaterial || origMaterial || lineName.replace(/^(Price adjustment|Added after signing|Removed after signing)\s*—\s*/, '');
-
-    const lineAmt = Number(s.total_price != null ? s.total_price : (s.unit_price || 0));
-    const hasNew = typeof s.approved_unit_price === 'number' && (s.approved_unit_price !== 0 || isRemoved);
-    const newPrice = hasNew ? Number(s.approved_unit_price) : null;
-    const originalPrice = hasNew ? (newPrice! - Number(s.unit_price || 0)) : null;
-    const amtStr = isAfs && lineAmt < 0 ? `($${Math.abs(lineAmt).toFixed(2)})` : formatCurrency(lineAmt);
-
-    const norm = (v: any) => String(v == null ? '' : v).trim();
-    const rows: string[] = [];
-    const addRow = (field: string, oldV: any, newV: any) => {
-      const o = norm(oldV), n = norm(newV);
-      if (o === n) return; // unchanged field — leave out of the comparison
-      rows.push(`<tr>
-        <td style="border:1px solid #ccc; padding:3px 5px; font-weight:600; width:90px;">${field}</td>
-        <td style="border:1px solid #ccc; padding:3px 5px;">${o || '—'}</td>
-        <td style="border:1px solid #ccc; padding:3px 5px;">${n || '—'}</td>
-      </tr>`);
-    };
-    addRow('Material', origMaterial, newMaterial);
-    addRow('SKU', origSku, newSku);
-    addRow('Description', origDesc, newDesc);
-    addRow('Price', originalPrice != null ? formatCurrency(originalPrice) : '', newPrice != null ? formatCurrency(newPrice) : '');
-
-    if (rows.length === 0) {
-      return `<div style="border:1px solid #999; margin-bottom:6px; padding:5px 8px;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-weight:600;">${changeType} — ${displayName}</span>
-          <span style="font-weight:700;">${amtStr}</span>
-        </div>
-      </div>`;
-    }
-    return `<div style="border:1px solid #999; margin-bottom:6px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 8px; background:#4a5568; color:#fff; font-size:11px;">
-        <span style="font-weight:700;">${changeType} — ${displayName}</span>
-        <span style="font-weight:700;">Amount: ${amtStr}</span>
-      </div>
-      <table style="width:100%; border-collapse:collapse; font-size:10px;">
-        <tr style="background:#f0f0f0;">
-          <th style="border:1px solid #ccc; padding:3px 5px; text-align:left; width:90px;">Field</th>
-          <th style="border:1px solid #ccc; padding:3px 5px; text-align:left;">Original</th>
-          <th style="border:1px solid #ccc; padding:3px 5px; text-align:left;">New</th>
-        </tr>
-        ${rows.join('')}
-      </table>
-    </div>`;
-  };
-
   const isMaterialAdjustment = (s: any) => s.category === 'AFS Adjustment' || s.service_type === 'AFS Adjustment';
   const materialItems = isAfs ? mainItems.filter(isMaterialAdjustment) : [];
   const serviceItems = isAfs ? mainItems.filter((s: any) => !isMaterialAdjustment(s)) : mainItems;
@@ -194,12 +132,9 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
 
   let lineItemsBodyHtml: string;
   if (isAfs) {
-    // Material changes: rich before/after cards (one per changed item).
     const matSection = materialItems.length > 0
-      ? `<tr><th colspan="${colCount}" style="background:#4a5568; color:#fff; text-align:left; font-size:11px; letter-spacing:0.3px;">MATERIAL CHANGES / ADD-ONS</th></tr>
-         <tr><td colspan="${colCount}" style="border:1px solid #999; padding:6px;">${materialItems.map(afsMaterialChangeBlock).join('')}</td></tr>`
+      ? sectionHeaderHtml('MATERIAL CHANGES / ADD-ONS') + afsColumnHeaderHtml + materialItems.map(afsRowHtml).join('')
       : '';
-    // Service changes: keep the tabular layout (price-only adjustments).
     const svcSection = serviceItems.length > 0
       ? sectionHeaderHtml('SERVICE LINE CHANGES / ADD-ONS') + afsColumnHeaderHtml + serviceItems.map(afsRowHtml).join('')
       : '';

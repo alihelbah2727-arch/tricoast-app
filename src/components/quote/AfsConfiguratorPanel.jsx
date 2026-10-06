@@ -75,22 +75,12 @@ const cloneServiceRows = (items, origin = 'parent') =>
 
 const cloneRows = (items, origin = 'parent') =>
   (items || []).map((it, i) => {
-    // Snapshot the parent's original material details so the AFS add-on
-    // contract can render a true before/after comparison of any field the
-    // rep edits (material name, SKU, description). _origin === 'parent' rows
-    // carry their own originals; added rows get empty originals below.
-    const orig = origin === 'parent' ? {
-      _orig_material: it.material || '',
-      _orig_sku: it.sku || '',
-      _orig_description: it.description || '',
-    } : {};
     const base = {
       _key: it._key || it.id || `afs-${i}-${Date.now()}`,
       _origin: it._origin || origin,
       material: it.material || '',
       sku: it.sku || '',
       description: it.description || '',
-      ...orig,
       quantity: num(it.quantity) || 1,
       qty_unit: it.qty_unit || 'Each',
       material_allowance: num(it.material_allowance) || 0,
@@ -335,7 +325,6 @@ export default function AfsConfiguratorPanel({
       _key: key,
       _origin: 'added',
       material: '', sku: '', description: '',
-      _orig_material: '', _orig_sku: '', _orig_description: '',
       quantity: 1, qty_unit: 'Each',
       material_allowance: 0, unit_price: 0, retail: 0,
       total_allowance: 0, price_per_unit_sold: 0, store: '',
@@ -506,24 +495,15 @@ export default function AfsConfiguratorPanel({
     const afsItems = mergedRows
       .filter(r => num(r.price_per_unit_sold) > 0 && Math.abs(rowDiff(r)) > 0)
       .map(r => ({
-        material: r.material, sku: r.sku, description: r.description,
-        quantity: num(r.quantity),
+        material: r.material, sku: r.sku, quantity: num(r.quantity),
         retail: num(r.retail), total_allowance: num(r.total_allowance),
         price_per_unit_sold: num(r.price_per_unit_sold),
         origin: r._origin || 'parent',
-        original_material: r._orig_material || '',
-        original_sku: r._orig_sku || '',
-        original_description: r._orig_description || '',
       }));
 
     const removedItems = mergedRemovedRows.map(r => ({
-      material: r.material, sku: r.sku, description: r.description,
-      quantity: num(r.quantity),
+      material: r.material, sku: r.sku, quantity: num(r.quantity),
       retail: num(r.retail), total_allowance: num(r.total_allowance),
-      // Removed items: the parent's values ARE the "before"; there is no "after".
-      original_material: r._orig_material || r.material || '',
-      original_sku: r._orig_sku || r.sku || '',
-      original_description: r._orig_description || r.description || '',
     }));
 
     // Archived material-line copy (all rows) — tagged 'AFS Archive' on the

@@ -436,12 +436,7 @@ export default function QuotesDashboard() {
 
   const filtered = useMemo(() => {
     const searchLower = search.toLowerCase();
-    // AFS add-ons never belong in the Sold list — they're price-after-signing
-    // adjustments, not sold primary jobs. Exclude them whenever this view is
-    // the Sold list (explicit Sold tab, or the purchaser/estimator fixed-Sold view).
-    const isSoldList = statusFilter === 'Sold' || isPurchaser || isEstimator;
     const matches = quotes.filter(q => {
-      if (isSoldList && q.renovation_type === 'AFS Add-on') return false;
       const matchSearch = !search || 
         q.customer_name?.toLowerCase().includes(searchLower) || 
         q.quote_number?.toLowerCase().includes(searchLower) ||

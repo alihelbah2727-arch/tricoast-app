@@ -25,7 +25,6 @@ export default async function(req) {
     const sRemoved = Array.isArray(removedServiceItems) ? removedServiceItems : [];
     const rate = parseFloat(taxRate) || parent.tax_rate || 13;
     const num = (v) => parseFloat(v) || 0;
-    const str = (v: any) => (v == null ? '' : String(v));
     const compute = (it) => {
       const qty = num(it.quantity) || 1;
       const originalVal = num(it.retail) > 0 ? num(it.retail) : num(it.total_allowance);
@@ -231,14 +230,6 @@ export default async function(req) {
           is_custom: false,
           is_optional: false,
           approval_status: 'N/A',
-          // Before/after snapshot so the AFS add-on contract can show the
-          // exact old vs new material details for every changed field.
-          afs_original_material: str(isAdded ? '' : (it.original_material ?? it.material ?? '')),
-          afs_original_sku: str(isAdded ? '' : (it.original_sku ?? it.sku ?? '')),
-          afs_original_description: str(isAdded ? '' : (it.original_description ?? it.description ?? '')),
-          afs_new_material: str(it.material ?? ''),
-          afs_new_sku: str(it.sku ?? ''),
-          afs_new_description: str(it.description ?? ''),
         });
       }));
     }
@@ -260,13 +251,6 @@ export default async function(req) {
           is_custom: false,
           is_optional: false,
           approval_status: 'N/A',
-          // Removed items: before = the parent's values, after = empty (removed).
-          afs_original_material: str(it.original_material ?? it.material ?? ''),
-          afs_original_sku: str(it.original_sku ?? it.sku ?? ''),
-          afs_original_description: str(it.original_description ?? it.description ?? ''),
-          afs_new_material: '',
-          afs_new_sku: '',
-          afs_new_description: '',
         });
       }));
     }
