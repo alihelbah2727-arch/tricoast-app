@@ -253,6 +253,7 @@ Deno.serve(async (req) => {
           return {
             material_order_id: order.id,
             material_type: 'Rough',
+            rough_material_list_id: deltaList.id,
             material: m.description || '',
             description: m.notes || '',
             sku: m.sku || '',

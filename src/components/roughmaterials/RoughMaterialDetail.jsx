@@ -94,6 +94,29 @@ export default function RoughMaterialDetail({ listId, onBack }) {
   const { user } = useAuth();
   const { toast } = useToast();
   const canApprove = ['admin', 'po_orderer', 'project_manager'].includes(user?.role);
+  const canDelete = ['admin', 'project_manager'].includes(user?.role);
+  const [deleting, setDeleting] = useState(false);
+
+  const handleDeleteList = async () => {
+    if (!list?.id) return;
+    const ok = window.confirm(
+      `Delete this rough materials list for ${list.customer_name || 'this customer'}?\n\nThis permanently removes the list, its ${items.length} item(s), and the mirrored rough line items on the job's material order. This cannot be undone.`
+    );
+    if (!ok) return;
+    setDeleting(true);
+    try {
+      await base44.functions.invoke('deleteRoughMaterialList', { list_id: list.id });
+      queryClient.invalidateQueries({ queryKey: ['roughMaterialLists'] });
+      queryClient.invalidateQueries({ queryKey: ['roughMaterialList', listId] });
+      queryClient.invalidateQueries({ queryKey: ['roughMaterialItems', listId] });
+      toast({ title: 'Rough materials list deleted', description: 'The list and its mirrored line items were removed.' });
+      onBack();
+    } catch (e) {
+      toast({ variant: 'destructive', title: 'Failed to delete list', description: e.message });
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const { data: list, isLoading: loadingList } = useQuery({
     queryKey: ['roughMaterialList', listId],
@@ -333,6 +356,18 @@ export default function RoughMaterialDetail({ listId, onBack }) {
           <Button size="sm" className="gap-1.5 text-xs shrink-0" onClick={() => setEmailDialogOpen(true)}>
             <Mail className="w-3.5 h-3.5" /> Send
           </Button>
+          {canDelete && (
+            <Button
+              variant="destructive"
+              size="sm"
+              className="gap-1.5 text-xs shrink-0"
+              onClick={handleDeleteList}
+              disabled={deleting}
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              {deleting ? 'Deleting…' : 'Delete'}
+            </Button>
+          )}
         </div>
       </div>
 
