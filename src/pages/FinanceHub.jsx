@@ -18,6 +18,7 @@ import POAuditReport from '@/components/finance/POAuditReport';
 import CreditsAppliedReport, { useCreditsApplied } from '@/components/finance/CreditsAppliedReport';
 import ErpPosTab from '@/components/finance/ErpPosTab';
 import SubcontractorInvoicesPanel from '@/components/finance/SubcontractorInvoicesPanel';
+import SubcontractorPayablesPanel from '@/components/finance/SubcontractorPayablesPanel';
 import CommissionDeductionsPanel from '@/components/finance/CommissionDeductionsPanel';
 import HighMaterialCostPanel from '@/components/finance/HighMaterialCostPanel';
 import FinanceJobSearch from '@/components/finance/FinanceJobSearch';
@@ -531,6 +532,7 @@ function SubcontractorsTab({ nonCompliantCount }) {
         </Card>
       )}
 
+      <SubcontractorPayablesPanel />
       <SubcontractorInvoicesPanel />
     </div>
   );
