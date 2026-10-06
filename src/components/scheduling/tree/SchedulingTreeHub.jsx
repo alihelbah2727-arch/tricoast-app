@@ -210,6 +210,18 @@ export default function SchedulingTreeHub() {
   const [manualOpen, setManualOpen] = useState(false);
   const [conflictPanelOpen, setConflictPanelOpen] = useState(false);
 
+  // Services for the General Labour scope preview (fetched on demand when the
+  // user opens the General Labour preview from the job workspace). Uses the
+  // batched service-role backend so non-admin roles get the services too.
+  const { data: generalLabourServices = [] } = useQuery({
+    queryKey: ['general-labour-services', generalLabourSendQuote?.id],
+    queryFn: async () => {
+      const res = await base44.functions.invoke('getScopePanelData', { quoteId: generalLabourSendQuote.id });
+      return res?.data?.services || [];
+    },
+    enabled: !!generalLabourSendQuote, staleTime: 60000, refetchOnWindowFocus: false,
+  });
+
   const labourContractors = useMemo(() =>
     subcontractors.filter(s => s.is_active !== false).map(s => ({
       id: s.id, name: s.name, email: s.email || s.contacts?.[0]?.email || '', trade: s.trade,
@@ -516,7 +528,6 @@ export default function SchedulingTreeHub() {
   const openSchedule = (job) => { setScopePanelAutoSchedule(true); setScopePanelAutoPreviewTrade(null); setScopePanelQuote(job.quote); };
   const openSendScopes = (job) => { setScopePanelAutoSchedule(false); setScopePanelAutoPreviewTrade('Labour'); setScopePanelQuote(job.quote); };
   const openFullDrawer = (job) => { setDetailAutoSchedule(false); setDetailQuote(job.quote); };
-  const servicesByQuote = {};
 
   return (
     <div>
@@ -773,7 +784,8 @@ export default function SchedulingTreeHub() {
           quoteId={generalLabourSendQuote.id}
           contractors={labourContractors}
           showAllContractors
-          getScopeHtml={() => buildGeneralLabourScopeHtml(generalLabourSendQuote, servicesByQuote[generalLabourSendQuote.id] || [], [])}
+          getScopeHtml={() => buildGeneralLabourScopeHtml(generalLabourSendQuote, generalLabourServices, [])}
+          autoPreview
         />
       )}
       <SchedulingHubManual open={manualOpen} onOpenChange={setManualOpen} />

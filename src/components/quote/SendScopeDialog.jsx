@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -26,10 +26,10 @@ const EXTRA_TRADE_MODES = [
   { label: 'All Options',       all: true },
 ];
 
-export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, contractors, showAllContractors, getScopeHtml, getExtraScopeHtml, priceMode, hideMgmtFeeFromItems, attachQuotePdf, showLineAmounts, onShowLineAmountsChange, showTotals, onSent, versionOptions, selectedVersion, onVersionChange }) {
+export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, contractors, showAllContractors, getScopeHtml, getExtraScopeHtml, priceMode, hideMgmtFeeFromItems, attachQuotePdf, showLineAmounts, onShowLineAmountsChange, showTotals, onSent, versionOptions, selectedVersion, onVersionChange, autoPreview = false }) {
   const [sending, setSending] = useState(false);
-  const [step, setStep] = useState('form'); // 'form' | 'preview'
-  const [previewHtml, setPreviewHtml] = useState('');
+  const [step, setStep] = useState(autoPreview ? 'preview' : 'form'); // 'form' | 'preview'
+  const [previewHtml, setPreviewHtml] = useState(() => autoPreview && getScopeHtml ? getScopeHtml() : '');
   const [recipientType, setRecipientType] = useState('contractor'); // 'contractor' or 'manual'
   const [selectedContractorId, setSelectedContractorId] = useState('');
   const [manualEmail, setManualEmail] = useState('');
@@ -111,6 +111,15 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
     setStep('preview');
   };
 
+  // When autoPreview opens directly in the preview step, recompute the preview
+  // html whenever the scope source changes (e.g. services fetched async) so the
+  // iframe doesn't stay blank while data loads.
+  useEffect(() => {
+    if (!autoPreview || step !== 'preview' || !getScopeHtml) return;
+    setPreviewHtml(buildCombinedHtml());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoPreview, step, getScopeHtml]);
+
   const handleOpenChange = (newOpen) => {
     if (!newOpen) {
       setRecipientType('contractor');
@@ -127,7 +136,7 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
   };
 
   const buildCombinedHtml = () => {
-    const mainHtml = getScopeHtml();
+    const mainHtml = getScopeHtml ? getScopeHtml() : '';
     const extraHtmlParts = Object.entries(extraTrades).map(([extraTrade, sel]) => {
       if (!getExtraScopeHtml) return '';
       const labels = Array.isArray(sel) ? sel : [];
