@@ -71,13 +71,17 @@ export default function SubcontractorPayablesPanel() {
     queryFn: () => base44.entities.QuoteReport.list('-created_date', 2000),
   });
 
-  // Map a trade key from Quote.trade_contractors to the matching cost field on QuoteReport.
+  // Map a trade key from Quote.trade_contractors to its matching cost field on QuoteReport.
+  // Only the four standard scheduling trades (Labour, Plumbing, Electrical, HVAC) have a
+  // stored cost; any custom trade name (e.g. "Rebuild") has no matching field, so it carries 0
+  // rather than falling back to labour_cost (which would double-count the Labour trade).
   const tradeCostField = (trade) => {
     const t = (trade || '').toLowerCase();
+    if (t === 'labour') return 'labour_cost';
     if (t === 'plumbing') return 'plumbing_cost';
     if (t === 'electrical') return 'electrical_cost';
     if (t === 'hvac') return 'hvac_cost';
-    return 'labour_cost'; // Labour, Rebuild, and any other trade default to labour_cost
+    return null;
   };
 
   const payables = useMemo(() => {
@@ -95,7 +99,8 @@ export default function SubcontractorPayablesPanel() {
         if (!sub) return; // only show known subcontractors
         if (!grouped.has(name)) grouped.set(name, { sub, jobs: [] });
         const report = reportMap.get(quote.id);
-        const cost = report ? (report[tradeCostField(trade)] || 0) : 0;
+        const costField = tradeCostField(trade);
+        const cost = report && costField ? (report[costField] || 0) : 0;
         const isPaid = quote.status === 'Sold Paid in Full';
         grouped.get(name).jobs.push({
           quoteId: quote.id,
