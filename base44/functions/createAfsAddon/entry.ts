@@ -58,10 +58,27 @@ export default async function(req) {
     const totalDiff = itemsDiff + removedDiffTotal + sItemsDiff + sRemovedDiffTotal;
     const taxAmount = totalDiff * (rate / 100);
     const total = totalDiff + taxAmount;
-    const changeLines = items.filter((it) => (it.origin || 'parent') !== 'added').map((it) => {
+    // Price change lines, each followed by any material-name / SKU /
+    // description adjustment sub-lines (indented with ·) so the contract
+    // notes show detail adjustments alongside the price adjustment. A parent
+    // row with only a name/SKU/description edit (no price change) still
+    // produces an "adjustment" header line with its sub-lines.
+    const changeLines = items.filter((it) => (it.origin || 'parent') !== 'added').flatMap((it) => {
       const { originalVal, afsTotal, diff } = compute(it);
-      const sign = diff >= 0 ? '+' : '-';
-      return `${it.material} (${it.sku || ''}): Original $${originalVal.toFixed(2)}, AFS $${afsTotal.toFixed(2)}, Diff ${sign}$${Math.abs(diff).toFixed(2)}`;
+      const hasPriceChange = num(it.price_per_unit_sold) > 0 && Math.abs(diff) > 0;
+      const fieldAdj = [];
+      if (it.orig_material && it.orig_material !== (it.material || '')) fieldAdj.push(`Material name: "${it.orig_material}" → "${it.material || ''}"`);
+      if (it.orig_sku && it.orig_sku !== (it.sku || '')) fieldAdj.push(`SKU: "${it.orig_sku}" → "${it.sku || ''}"`);
+      if (it.orig_description && it.orig_description !== (it.description || '')) fieldAdj.push(`Description: "${it.orig_description}" → "${it.description || ''}"`);
+      const lines = [];
+      if (hasPriceChange) {
+        const sign = diff >= 0 ? '+' : '-';
+        lines.push(`${it.material} (${it.sku || ''}): Original $${originalVal.toFixed(2)}, AFS $${afsTotal.toFixed(2)}, Diff ${sign}$${Math.abs(diff).toFixed(2)}`);
+      } else if (fieldAdj.length) {
+        lines.push(`${it.material} (${it.sku || ''}) — detail adjustment:`);
+      }
+      for (const a of fieldAdj) lines.push(`  · ${a}`);
+      return lines;
     });
     const addedLines = items.filter((it) => it.origin === 'added').map((it) => {
       const { afsTotal } = compute(it);
@@ -220,8 +237,12 @@ export default async function(req) {
         createdQuote = created;
       }
 
-    if (items.length > 0) {
-      await Promise.all(items.map((it) => {
+    // Only priced adjustments become ServiceLineItems — a name/SKU/description-
+    // only change carries no price impact, so it lives in the contract notes
+    // (see changeLines above) rather than as a $0 line item.
+    const pricedItems = items.filter((it) => num(it.price_per_unit_sold) > 0 && Math.abs(compute(it).diff) > 0);
+    if (pricedItems.length > 0) {
+      await Promise.all(pricedItems.map((it) => {
         const { afsTotal, diff } = compute(it);
         const isAdded = it.origin === 'added';
         return base44.asServiceRole.entities.ServiceLineItem.create({
@@ -321,6 +342,9 @@ export default async function(req) {
         material: ml.material || '',
         sku: ml.sku || '',
         description: ml.description || '',
+        orig_material: ml.orig_material || '',
+        orig_sku: ml.orig_sku || '',
+        orig_description: ml.orig_description || '',
         quantity: num(ml.quantity) || 1,
         qty_unit: ml.qty_unit || 'Each',
         material_allowance: num(ml.material_allowance) || 0,

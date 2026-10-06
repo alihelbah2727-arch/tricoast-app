@@ -111,6 +111,18 @@
     "description": {
       "type": "string"
     },
+    "orig_material": {
+      "type": "string",
+      "description": "Original material name from the sold parent contract, captured on AFS Archive line items so the AFS configurator can round-trip and display material-name adjustments on reopen."
+    },
+    "orig_sku": {
+      "type": "string",
+      "description": "Original SKU from the sold parent contract, captured on AFS Archive line items for SKU-adjustment round-trip."
+    },
+    "orig_description": {
+      "type": "string",
+      "description": "Original description from the sold parent contract, captured on AFS Archive line items for description-adjustment round-trip."
+    },
     "is_optional": {
       "type": "boolean",
       "default": false,

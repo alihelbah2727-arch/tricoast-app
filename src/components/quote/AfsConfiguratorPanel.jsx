@@ -28,6 +28,17 @@ const C = {
 
 const num = (v) => parseFloat(v) || 0;
 
+// Whether a parent row's material name, SKU, or description was edited away
+// from the sold parent contract's original values. Used to include name/SKU/
+// description adjustments in the AFS contract even when the price is unchanged.
+const hasFieldChange = (r) => {
+  if (!r) return false;
+  const om = r._orig_material, os = r._orig_sku, od = r._orig_description;
+  return (om && String(om) !== String(r.material || ''))
+    || (os && String(os) !== String(r.sku || ''))
+    || (od && String(od) !== String(r.description || ''));
+};
+
 // Recompute derived price fields for a working row (mirrors MaterialLines logic)
 const recompute = (row) => {
   const qty = num(row.quantity) || 1;
@@ -75,12 +86,24 @@ const cloneServiceRows = (items, origin = 'parent') =>
 
 const cloneRows = (items, origin = 'parent') =>
   (items || []).map((it, i) => {
+    const isParent = (it._origin || origin) === 'parent';
+    // Snapshot the original name/SKU/description from the sold parent contract
+    // so the AFS contract can show material-name, SKU, and description
+    // adjustments. For parent rows (create mode) the original is the loaded
+    // value; for AFS Archive rows (update mode) it round-trips from the
+    // persisted orig_* fields; added rows have no original.
+    const om = it.orig_material != null ? it.orig_material : (isParent ? (it.material || '') : '');
+    const os = it.orig_sku != null ? it.orig_sku : (isParent ? (it.sku || '') : '');
+    const od = it.orig_description != null ? it.orig_description : (isParent ? (it.description || '') : '');
     const base = {
       _key: it._key || it.id || `afs-${i}-${Date.now()}`,
       _origin: it._origin || origin,
       material: it.material || '',
       sku: it.sku || '',
       description: it.description || '',
+      _orig_material: om,
+      _orig_sku: os,
+      _orig_description: od,
       quantity: num(it.quantity) || 1,
       qty_unit: it.qty_unit || 'Each',
       material_allowance: num(it.material_allowance) || 0,
@@ -325,6 +348,7 @@ export default function AfsConfiguratorPanel({
       _key: key,
       _origin: 'added',
       material: '', sku: '', description: '',
+      _orig_material: '', _orig_sku: '', _orig_description: '',
       quantity: 1, qty_unit: 'Each',
       material_allowance: 0, unit_price: 0, retail: 0,
       total_allowance: 0, price_per_unit_sold: 0, store: '',
@@ -492,13 +516,24 @@ export default function AfsConfiguratorPanel({
     const mergedRows = mergeDuplicateRows(rows);
     const mergedRemovedRows = mergeDuplicateRows(removedRows);
 
+    // Include a parent row when it has a price change OR a material-name/SKU/
+    // description edit, so name/SKU/description adjustments reach the contract
+    // even when the AFS price is unchanged.
     const afsItems = mergedRows
-      .filter(r => num(r.price_per_unit_sold) > 0 && Math.abs(rowDiff(r)) > 0)
+      .filter(r => {
+        if (r._origin === 'added') return num(r.price_per_unit_sold) > 0;
+        const hasPriceChange = num(r.price_per_unit_sold) > 0 && Math.abs(rowDiff(r)) > 0;
+        return hasPriceChange || hasFieldChange(r);
+      })
       .map(r => ({
-        material: r.material, sku: r.sku, quantity: num(r.quantity),
+        material: r.material, sku: r.sku, description: r.description,
+        quantity: num(r.quantity),
         retail: num(r.retail), total_allowance: num(r.total_allowance),
         price_per_unit_sold: num(r.price_per_unit_sold),
         origin: r._origin || 'parent',
+        orig_material: r._orig_material || '',
+        orig_sku: r._orig_sku || '',
+        orig_description: r._orig_description || '',
       }));
 
     const removedItems = mergedRemovedRows.map(r => ({
@@ -508,9 +543,14 @@ export default function AfsConfiguratorPanel({
 
     // Archived material-line copy (all rows) — tagged 'AFS Archive' on the
     // add-on so the Quote Builder hides them from its Materials tab while the
-    // configurator can still round-trip prior AFS prices on reopen.
+    // configurator can still round-trip prior AFS prices on reopen. The orig_*
+    // fields persist the sold parent contract's original name/SKU/description
+    // so adjustments round-trip across reopens.
     const materialLines = mergedRows.map(r => ({
       material: r.material, sku: r.sku, description: r.description,
+      orig_material: r._orig_material || '',
+      orig_sku: r._orig_sku || '',
+      orig_description: r._orig_description || '',
       quantity: num(r.quantity), qty_unit: r.qty_unit,
       material_allowance: num(r.material_allowance), unit_price: num(r.unit_price),
       retail: num(r.retail), price_per_unit_sold: num(r.price_per_unit_sold),
@@ -644,13 +684,19 @@ export default function AfsConfiguratorPanel({
   // and removals. Mirrors the backend notes so the rep sees the exact output.
   const preview = useMemo(() => {
     const changes = rows
-      .filter((r) => r._origin !== 'added' && num(r.price_per_unit_sold) > 0 && Math.abs(rowDiff(r)) > 0)
+      .filter((r) => r._origin !== 'added' && ((num(r.price_per_unit_sold) > 0 && Math.abs(rowDiff(r)) > 0) || hasFieldChange(r)))
       .map((r) => {
         const originalVal = num(r.retail) > 0 ? num(r.retail) : num(r.total_allowance);
         const afsTotal = num(r.price_per_unit_sold) * (num(r.quantity) || 1);
         const diff = afsTotal - originalVal;
         const sign = diff >= 0 ? '+' : '-';
-        return { label: `${r.material || '—'} (${r.sku || 'N/A'})`, detail: `Original $${originalVal.toFixed(2)} → AFS $${afsTotal.toFixed(2)}`, net: `${sign}$${Math.abs(diff).toFixed(2)}`, diff };
+        const adj = [];
+        if (r._orig_material && String(r._orig_material) !== String(r.material || '')) adj.push(`Name: "${r._orig_material}"→"${r.material || ''}"`);
+        if (r._orig_sku && String(r._orig_sku) !== String(r.sku || '')) adj.push(`SKU: "${r._orig_sku}"→"${r.sku || ''}"`);
+        if (r._orig_description && String(r._orig_description) !== String(r.description || '')) adj.push(`Description changed`);
+        const priceDetail = num(r.price_per_unit_sold) > 0 ? `Original $${originalVal.toFixed(2)} → AFS $${afsTotal.toFixed(2)}` : '';
+        const detail = [priceDetail, ...adj].filter(Boolean).join(' · ');
+        return { label: `${r.material || '—'} (${r.sku || 'N/A'})`, detail, net: num(r.price_per_unit_sold) > 0 ? `${sign}$${Math.abs(diff).toFixed(2)}` : '—', diff };
       });
     const additions = rows
       .filter((r) => r._origin === 'added' && num(r.price_per_unit_sold) > 0)
