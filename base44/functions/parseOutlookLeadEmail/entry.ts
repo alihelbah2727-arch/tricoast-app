@@ -316,8 +316,17 @@ Deno.serve(async (req) => {
         // Renovation Services, Tile Installation, …) so the Lead Intake "Lead
         // Type" column and lead-type routing are populated for every parsed lead.
         const derived = deriveLeadTypes(extracted.service_name);
-        if (!extracted.lead_type && derived.lead_type) extracted.lead_type = derived.lead_type;
-        if (!extracted.renovation_type && derived.renovation_type) extracted.renovation_type = derived.renovation_type;
+        // Tub to Shower is its own Lead Type (separate from Bathroom, which is
+        // paused at intake). When the service name clearly indicates a tub-to-
+        // shower job, override the LLM's lead_type so the lead is never routed
+        // back into the paused Bathroom bucket and held out of intake.
+        if (derived.lead_type === 'Tub to Shower Conversion') {
+          extracted.lead_type = 'Tub to Shower Conversion';
+          if (derived.renovation_type) extracted.renovation_type = derived.renovation_type;
+        } else {
+          if (!extracted.lead_type && derived.lead_type) extracted.lead_type = derived.lead_type;
+          if (!extracted.renovation_type && derived.renovation_type) extracted.renovation_type = derived.renovation_type;
+        }
 
         // Normalize contact + booking fields so the narrow dedupe matches the
         // HD API path, which stores email lowercased and booking_id trimmed.

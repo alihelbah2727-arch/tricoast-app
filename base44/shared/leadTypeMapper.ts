@@ -21,7 +21,7 @@ export function deriveLeadTypes(serviceName: string | null | undefined): {
   const s = String(serviceName).toLowerCase();
 
   if (s.includes('tub to shower') || s.includes('tub-to-shower')) {
-    return { lead_type: 'Bathroom', renovation_type: 'Tub to Shower Conversion' };
+    return { lead_type: 'Tub to Shower Conversion', renovation_type: 'Tub to Shower Conversion' };
   }
   if (s.includes('tile') || (s.includes('floor') && s.includes('install'))) {
     return { lead_type: 'Tiles', renovation_type: 'Tile Install' };
