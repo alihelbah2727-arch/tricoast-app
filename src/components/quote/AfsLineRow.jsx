@@ -296,12 +296,19 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
           />
         </div>
 
-        <div className="flex items-center justify-between pt-1 border-t" style={{ borderColor: C.border }}>
-          <span className="text-[11px]" style={{ color: C.textSecondary }}>Cost difference</span>
-          <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold" style={{ background: C.amberBadgeBg, color: C.amberBadgeText }}>
-            {diff >= 0 ? '+' : '-'}${Math.abs(diff).toFixed(2)}
-          </span>
-        </div>
+        {hasAfs ? (
+          <div className="flex items-center justify-between pt-1 border-t" style={{ borderColor: C.border }}>
+            <span className="text-[11px]" style={{ color: C.textSecondary }}>Cost difference</span>
+            <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold" style={{ background: C.amberBadgeBg, color: C.amberBadgeText }}>
+              {diff >= 0 ? '+' : '-'}${Math.abs(diff).toFixed(2)}
+            </span>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between pt-1 border-t" style={{ borderColor: C.border }}>
+            <span className="text-[11px]" style={{ color: C.textSecondary }}>Cost difference</span>
+            <span className="text-[11px] italic" style={{ color: C.textSecondary }}>enter AFS unit price</span>
+          </div>
+        )}
 
         <div className="flex gap-2 pt-1">
           <Button
