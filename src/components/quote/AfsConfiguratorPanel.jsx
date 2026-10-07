@@ -36,7 +36,8 @@ const hasFieldChange = (r) => {
   const om = r._orig_material, os = r._orig_sku, od = r._orig_description;
   return (om && String(om) !== String(r.material || ''))
     || (os && String(os) !== String(r.sku || ''))
-    || (od && String(od) !== String(r.description || ''));
+    || (od && String(od) !== String(r.description || ''))
+    || (r._orig_quantity != null && num(r._orig_quantity) !== num(r.quantity));
 };
 
 // Recompute derived price fields for a working row (mirrors MaterialLines logic)
@@ -95,6 +96,7 @@ const cloneRows = (items, origin = 'parent') =>
     const om = it.orig_material != null ? it.orig_material : (isParent ? (it.material || '') : '');
     const os = it.orig_sku != null ? it.orig_sku : (isParent ? (it.sku || '') : '');
     const od = it.orig_description != null ? it.orig_description : (isParent ? (it.description || '') : '');
+    const oq = it.orig_quantity != null ? it.orig_quantity : (isParent ? (num(it.quantity) || 1) : null);
     const base = {
       _key: it._key || it.id || `afs-${i}-${Date.now()}`,
       _origin: it._origin || origin,
@@ -104,6 +106,7 @@ const cloneRows = (items, origin = 'parent') =>
       _orig_material: om,
       _orig_sku: os,
       _orig_description: od,
+      _orig_quantity: oq,
       quantity: num(it.quantity) || 1,
       qty_unit: it.qty_unit || 'Each',
       material_allowance: num(it.material_allowance) || 0,
@@ -534,6 +537,7 @@ export default function AfsConfiguratorPanel({
         orig_material: r._orig_material || '',
         orig_sku: r._orig_sku || '',
         orig_description: r._orig_description || '',
+        orig_quantity: r._orig_quantity != null ? num(r._orig_quantity) : null,
       }));
 
     const removedItems = mergedRemovedRows.map(r => ({

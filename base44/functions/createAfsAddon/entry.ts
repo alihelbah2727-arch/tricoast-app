@@ -70,6 +70,7 @@ export default async function(req) {
       if (it.orig_material && it.orig_material !== (it.material || '')) fieldAdj.push(`Material name: "${it.orig_material}" → "${it.material || ''}"`);
       if (it.orig_sku && it.orig_sku !== (it.sku || '')) fieldAdj.push(`SKU: "${it.orig_sku}" → "${it.sku || ''}"`);
       if (it.orig_description && it.orig_description !== (it.description || '')) fieldAdj.push(`Description: "${it.orig_description}" → "${it.description || ''}"`);
+      if (it.orig_quantity != null && num(it.orig_quantity) !== num(it.quantity)) fieldAdj.push(`Quantity: ${num(it.orig_quantity)} → ${num(it.quantity)}`);
       const lines = [];
       if (hasPriceChange) {
         const sign = diff >= 0 ? '+' : '-';
@@ -237,26 +238,45 @@ export default async function(req) {
         createdQuote = created;
       }
 
-    // Only priced adjustments become ServiceLineItems — a name/SKU/description-
-    // only change carries no price impact, so it lives in the contract notes
-    // (see changeLines above) rather than as a $0 line item.
-    const pricedItems = items.filter((it) => num(it.price_per_unit_sold) > 0 && Math.abs(compute(it).diff) > 0);
-    if (pricedItems.length > 0) {
-      await Promise.all(pricedItems.map((it) => {
-        const { afsTotal, diff } = compute(it);
+    // Every priced adjustment AND every field-only change (material name, SKU,
+    // description, or quantity edit with no price impact) becomes a
+    // ServiceLineItem row so the AFS contract table shows every adjustment.
+    // Field-only changes carry a $0 amount; the detail (name/SKU/description/
+    // quantity deltas) lives in the line item's description so it renders on
+    // the contract row beneath the line name.
+    const buildFieldAdj = (it) => {
+      const adj = [];
+      if (it.orig_material && it.orig_material !== (it.material || '')) adj.push(`Material name: "${it.orig_material}" → "${it.material || ''}"`);
+      if (it.orig_sku && it.orig_sku !== (it.sku || '')) adj.push(`SKU: "${it.orig_sku}" → "${it.sku || ''}"`);
+      if (it.orig_description && it.orig_description !== (it.description || '')) adj.push(`Description: "${it.orig_description}" → "${it.description || ''}"`);
+      if (it.orig_quantity != null && num(it.orig_quantity) !== num(it.quantity)) adj.push(`Quantity: ${num(it.orig_quantity)} → ${num(it.quantity)}`);
+      return adj;
+    };
+    const materialLineItems = items.filter((it) => {
+      if (it.origin === 'added') return num(it.price_per_unit_sold) > 0;
+      const hasPriceChange = num(it.price_per_unit_sold) > 0 && Math.abs(compute(it).diff) > 0;
+      return hasPriceChange || buildFieldAdj(it).length > 0;
+    });
+    if (materialLineItems.length > 0) {
+      await Promise.all(materialLineItems.map((it) => {
+        const { originalVal, afsTotal, diff } = compute(it);
         const isAdded = it.origin === 'added';
+        const hasPriceChange = !isAdded && num(it.price_per_unit_sold) > 0 && Math.abs(diff) > 0;
+        const fieldAdj = isAdded ? [] : buildFieldAdj(it);
+        const qty = num(it.quantity) || 1;
+        const lineName = isAdded
+          ? `Added after signing — ${it.material}`
+          : (hasPriceChange ? `Price adjustment — ${it.material}` : `Detail adjustment — ${it.material}`);
         return base44.asServiceRole.entities.ServiceLineItem.create({
           quote_id: addonId,
           category: 'AFS Adjustment',
           service_type: 'AFS Adjustment',
-          line_item_name: isAdded ? `Added after signing — ${it.material}` : `Price adjustment — ${it.material}`,
-          description: isAdded
-            ? `Added after signing — ${it.material} (SKU: ${it.sku || 'N/A'})`
-            : `Price adjustment — ${it.material} (SKU: ${it.sku || 'N/A'})`,
-          quantity: 1,
-          unit_price: diff,
-          total_price: diff,
-          approved_unit_price: afsTotal,
+          line_item_name: lineName,
+          description: fieldAdj.join(' · '),
+          quantity: qty,
+          unit_price: hasPriceChange ? diff : 0,
+          total_price: hasPriceChange ? diff : 0,
+          approved_unit_price: hasPriceChange ? afsTotal : (originalVal || 0),
           is_custom: false,
           is_optional: false,
           approval_status: 'N/A',
