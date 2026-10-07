@@ -21,10 +21,15 @@ export function serviceKeyFor(row) {
 export function useServiceDescriptionPreferences() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  // Scope the read to the signed-in user's own preferences. RLS already
+  // restricts non-admins to their own rows, but admins are allowed to read
+  // every user's preferences — without this filter an admin would receive all
+  // 300+ rows and the map below would overwrite duplicates by service_key,
+  // surfacing another user's edited wording as the admin's "personal" default.
   const { data = [] } = useQuery({
-    queryKey: ['serviceDescriptionPreferences'],
-    queryFn: () => base44.entities.ServiceDescriptionPreference.filter({}),
-    enabled: !!user,
+    queryKey: ['serviceDescriptionPreferences', user?.email],
+    queryFn: () => base44.entities.ServiceDescriptionPreference.filter({ user_email: user.email }),
+    enabled: !!user?.email,
     staleTime: 60 * 1000,
   });
   const map = {};
