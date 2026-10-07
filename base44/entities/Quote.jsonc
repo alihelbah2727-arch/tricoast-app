@@ -148,10 +148,6 @@
     "lead_id": {
       "type": "string"
     },
-    "booking_id": {
-      "type": "string",
-      "description": "Home Depot Booking ID for this quote. Copied from the source Lead at quote creation; editable in the Quote Builder. Carried over to AFS add-on contracts created from a sold parent quote."
-    },
     "customer_id": {
       "type": "string"
     },

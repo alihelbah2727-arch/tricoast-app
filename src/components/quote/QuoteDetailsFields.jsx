@@ -76,20 +76,10 @@ export default function QuoteDetailsFields({
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <div>
           <Label className="text-xs text-muted-foreground mb-1.5 block">Quote Number</Label>
           <Input value={quote.quote_number} readOnly className="bg-muted/50 font-mono" />
-        </div>
-        <div>
-          <Label className="text-xs text-muted-foreground mb-1.5 block">Booking ID</Label>
-          <Input
-            value={quote.booking_id || ''}
-            onChange={e => setQuote(p => ({ ...p, booking_id: e.target.value }))}
-            placeholder="HD Booking ID"
-            readOnly={isSold && !isAdmin}
-            disabled={isSold && !isAdmin}
-          />
         </div>
         <div>
           <Label className="text-xs text-muted-foreground mb-1.5 block">Quote Date</Label>

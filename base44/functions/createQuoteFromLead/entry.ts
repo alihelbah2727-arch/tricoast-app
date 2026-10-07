@@ -82,7 +82,6 @@ Deno.serve(async (req) => {
       quote_number: generateQuoteNumber(lead.booking_id),
       lead_id: lead_id,
       is_private: !!lead.is_private,
-      booking_id: lead.booking_id || '',
       customer_name: lead.customer_name || '',
       customer_email: lead.email || '',
       customer_phone: lead.phone || '',

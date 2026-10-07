@@ -211,9 +211,6 @@ export default async function(req) {
         customer_email: pq.customer_email || parent.customer_email || '',
         customer_phone: pq.customer_phone || parent.customer_phone || '',
         customer_address: pq.customer_address || parent.customer_address || '',
-        // Carry over the parent's Booking ID so the AFS add-on reconciles to
-        // the same Home Depot booking as the sold contract it was created from.
-        booking_id: parent.booking_id || pq.booking_id || '',
         store_number: pq.store_number || parent.store_number || '',
         store_name: pq.store_name || parent.store_name || '',
         district: pq.district || parent.district || '',
