@@ -47,8 +47,9 @@ export default async function(req) {
       return { qty, originalVal, afsTotal, diff };
     };
     const computeRemoved = (it) => {
+      const qty = num(it.quantity) || 1;
       const originalVal = num(it.retail) > 0 ? num(it.retail) : num(it.total_allowance);
-      return { originalVal, diff: -originalVal };
+      return { qty, originalVal, diff: -originalVal };
     };
     const computeService = (it) => {
       const qty = num(it.quantity) || 1;
@@ -61,8 +62,9 @@ export default async function(req) {
       return { qty, originalVal, afsTotal, diff };
     };
     const computeServiceRemoved = (it) => {
-      const originalVal = num(it.total_price) > 0 ? num(it.total_price) : num(it.unit_price) * (num(it.quantity) || 1);
-      return { originalVal, diff: -originalVal };
+      const qty = num(it.quantity) || 1;
+      const originalVal = num(it.total_price) > 0 ? num(it.total_price) : num(it.unit_price) * qty;
+      return { qty, originalVal, diff: -originalVal };
     };
 
     const itemsDiff = items.reduce((sum, it) => sum + compute(it).diff, 0);
@@ -260,8 +262,14 @@ export default async function(req) {
     const pricedItems = items.filter((it) => num(it.price_per_unit_sold) > 0 && Math.abs(compute(it).diff) > 0);
     if (pricedItems.length > 0) {
       await Promise.all(pricedItems.map((it) => {
-        const { afsTotal, diff } = compute(it);
+        const { qty, diff } = compute(it);
         const isAdded = it.origin === 'added';
+        // Store per-unit prices with the real quantity so the contract table
+        // shows Quantity = actual, Original/New Price = per-unit, and Amount =
+        // the extended diff (qty × per-unit change). Avoids the prior mismatch
+        // where quantity was forced to 1 and unit_price held the extended diff.
+        const perUnitDiff = qty > 0 ? diff / qty : diff;
+        const perUnitAfs = num(it.price_per_unit_sold);
         return base44.asServiceRole.entities.ServiceLineItem.create({
           quote_id: addonId,
           category: 'AFS Adjustment',
@@ -270,10 +278,10 @@ export default async function(req) {
           description: isAdded
             ? `Added after signing — ${it.material} (SKU: ${it.sku || 'N/A'})`
             : `Price adjustment — ${it.material} (SKU: ${it.sku || 'N/A'})`,
-          quantity: 1,
-          unit_price: diff,
+          quantity: qty,
+          unit_price: perUnitDiff,
           total_price: diff,
-          approved_unit_price: afsTotal,
+          approved_unit_price: perUnitAfs,
           is_custom: false,
           is_optional: false,
           approval_status: 'N/A',
@@ -284,15 +292,16 @@ export default async function(req) {
     // Removed material lines → credited back to the customer as negative adjustments.
     if (removed.length > 0) {
       await Promise.all(removed.map((it) => {
-        const { diff } = computeRemoved(it);
+        const { qty, diff } = computeRemoved(it);
+        const perUnitDiff = qty > 0 ? diff / qty : diff;
         return base44.asServiceRole.entities.ServiceLineItem.create({
           quote_id: addonId,
           category: 'AFS Adjustment',
           service_type: 'AFS Adjustment',
           line_item_name: `Removed after signing — ${it.material}`,
           description: `Removed after signing — ${it.material} (SKU: ${it.sku || 'N/A'})`,
-          quantity: 1,
-          unit_price: diff,
+          quantity: qty,
+          unit_price: perUnitDiff,
           total_price: diff,
           approved_unit_price: 0,
           is_custom: false,
@@ -305,9 +314,15 @@ export default async function(req) {
     // Service AFS adjustments (price-after-signing changes to existing services, or added services).
     if (sItems.length > 0) {
       await Promise.all(sItems.map((it) => {
-        const { afsTotal, diff } = computeService(it);
+        const { qty, diff } = computeService(it);
         const isAdded = it.origin === 'added';
         const isCustom = !!it.is_custom;
+        // Per-unit storage (see pricedItems above): quantity is real,
+        // unit_price/approved_unit_price are per-unit, total_price is the
+        // extended diff. Custom items follow the same model so the Approvals
+        // flow (which sets per-unit approved_unit_price) doesn't double-multiply.
+        const perUnitDiff = qty > 0 ? diff / qty : diff;
+        const perUnitAfs = num(it.price_per_unit_sold);
         // Custom line items go through the same approval flow as the Quote
         // Builder: saved with is_custom=true and approval_status 'Pending'
         // (or 'Approved' for bypass users), so the ServiceLineItem-create
@@ -321,10 +336,10 @@ export default async function(req) {
             service_type: 'Custom',
             line_item_name: it.line_item_name || 'Custom item',
             description: it.description || '',
-            quantity: num(it.quantity) || 1,
-            unit_price: diff,
+            quantity: qty,
+            unit_price: perUnitDiff,
             total_price: diff,
-            approved_unit_price: afsTotal,
+            approved_unit_price: perUnitAfs,
             is_custom: true,
             is_optional: false,
             approval_status: canBypassApproval ? 'Approved' : 'Pending',
@@ -336,10 +351,10 @@ export default async function(req) {
           service_type: 'AFS Service Adjustment',
           line_item_name: isAdded ? `Added service — ${it.line_item_name}` : `Service adjustment — ${it.line_item_name}`,
           description: isAdded ? `Added service — ${it.line_item_name}` : `Service adjustment — ${it.line_item_name}`,
-          quantity: 1,
-          unit_price: diff,
+          quantity: qty,
+          unit_price: perUnitDiff,
           total_price: diff,
-          approved_unit_price: afsTotal,
+          approved_unit_price: perUnitAfs,
           is_custom: false,
           is_optional: false,
           approval_status: 'N/A',
@@ -350,15 +365,16 @@ export default async function(req) {
     // Removed service lines → credited back to the customer.
     if (sRemoved.length > 0) {
       await Promise.all(sRemoved.map((it) => {
-        const { diff } = computeServiceRemoved(it);
+        const { qty, diff } = computeServiceRemoved(it);
+        const perUnitDiff = qty > 0 ? diff / qty : diff;
         return base44.asServiceRole.entities.ServiceLineItem.create({
           quote_id: addonId,
           category: 'AFS Service Adjustment',
           service_type: 'AFS Service Adjustment',
           line_item_name: `Removed service — ${it.line_item_name}`,
           description: `Removed service — ${it.line_item_name}`,
-          quantity: 1,
-          unit_price: diff,
+          quantity: qty,
+          unit_price: perUnitDiff,
           total_price: diff,
           approved_unit_price: 0,
           is_custom: false,
