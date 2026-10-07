@@ -67,7 +67,7 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     return `
     <tr>
       <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.quantity || 1}</td>
-      <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.line_item_name}</td>
+      <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${String(s.description || s.line_item_name).replace(/\n/g, '<br>')}</td>
       <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${originalPrice != null ? formatCurrency(originalPrice) : '—'}</td>
       <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${newPrice != null ? formatCurrency(newPrice) : '—'}</td>
       <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${fmtLineAmt(lineAmt)}</td>
