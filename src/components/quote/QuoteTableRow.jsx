@@ -92,7 +92,7 @@ export default function QuoteRow({
               <DropdownMenuItem onClick={() => navigate(`/quote/${q.id}`)}><FileText className="w-4 h-4 mr-2" /> Open</DropdownMenuItem>
               <DropdownMenuItem onClick={() => navigate(`/quote-preview/${q.id}`)}><Eye className="w-4 h-4 mr-2" /> Preview</DropdownMenuItem>
               <DropdownMenuItem onClick={() => duplicateMutation.mutate(q)}><Copy className="w-4 h-4 mr-2" /> Duplicate</DropdownMenuItem>
-              {['Sold', 'Sold Paid in Full'].includes(q.status) && (
+              {!['Sold', 'Sold Paid in Full'].includes(q.status) && (
                 <DropdownMenuItem onClick={() => addOnMutation.mutate(q)}><FileText className="w-4 h-4 mr-2" /> Add-on Contract</DropdownMenuItem>
               )}
               <DropdownMenuItem onClick={() => togglePinMutation?.mutate({ quoteId: q.id, pinned: !q.pinned })}>
