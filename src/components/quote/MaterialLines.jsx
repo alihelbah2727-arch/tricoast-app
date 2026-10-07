@@ -12,7 +12,7 @@ import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
 import ETAChangeDialog from '@/components/materialorders/ETAChangeDialog';
 import MaterialSearch from '@/components/quote/MaterialSearch';
 import MaterialRow from '@/components/quote/MaterialRow';
-import MaterialAfsSidePanel from '@/components/quote/MaterialAfsSidePanel';
+
 
 const isMaterialComplete = (item) =>
   item.material && item.material.trim() !== '' &&
@@ -32,7 +32,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [newMaterialName, setNewMaterialName] = useState('');
   const [addingFor, setAddingFor] = useState(null);
-  const [showAfsPanel, setShowAfsPanel] = useState(false);
+
   const [showOptionalCatalog, setShowOptionalCatalog] = useState(false);
   const [expandedRows, setExpandedRows] = useState(new Set());
   const [etaChangeDialog, setEtaChangeDialog] = useState(null);
@@ -267,11 +267,6 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
               </Button>
             </>
           )}
-          {parentQuote && quoteId && quoteId !== 'new' && isSold && (
-            <Button variant="outline" size="sm" onClick={() => setShowAfsPanel(true)} className="gap-2 border-amber-400 text-amber-700 hover:bg-amber-50">
-              Material AFS/Add-on/Credits
-            </Button>
-          )}
         </div>
       )}
 
@@ -343,13 +338,6 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
         />
       )}
 
-      <MaterialAfsSidePanel
-        open={showAfsPanel}
-        onClose={() => setShowAfsPanel(false)}
-        quoteId={quoteId}
-        parentQuote={parentQuote}
-        sourceMaterialItems={materialItems}
-      />
     </div>
   );
 }

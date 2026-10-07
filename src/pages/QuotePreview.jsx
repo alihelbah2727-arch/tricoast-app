@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { ArrowLeft, Printer, Send, FileSignature, Loader2, Download, ChevronDown, UserPlus, Eye, Upload, Edit, Check, X, Link2, Mail, Languages } from 'lucide-react';
+import { ArrowLeft, Printer, Send, FileSignature, Loader2, Download, ChevronDown, UserPlus, Eye, Upload, Edit, Check, X, Link2, Mail, Languages, GitBranch } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { formatCurrency, CONSTRUCTION_ORDER, calculateQuoteTotals } from '@/lib/quoteUtils';
 import { buildContractHTML } from '@/lib/contractUtils';
@@ -24,6 +24,7 @@ import ContractPDF from '@/components/quote/ContractPDF';
 import SendEmailDialog from '@/components/quote/SendEmailDialog';
 import RepSignatureDialog from '@/components/quote/RepSignatureDialog';
 import PaymentVerificationBanner from '@/components/quote/PaymentVerificationBanner';
+import MaterialAfsSidePanel from '@/components/quote/MaterialAfsSidePanel';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -208,6 +209,7 @@ export default function QuotePreview() {
   const [rejectingQuote, setRejectingQuote] = useState(false);
   const [rejectNote, setRejectNote] = useState('');
   const [showRejectDialog, setShowRejectDialog] = useState(false);
+  const [showAfsPanel, setShowAfsPanel] = useState(false);
 
   const handleApproveQuote = async () => {
     setApprovingQuote(true);
@@ -1130,6 +1132,11 @@ export default function QuotePreview() {
           <Button variant="default" onClick={() => navigate(`/quote/${id}`)} className="gap-2">
             <Edit className="w-4 h-4" /> Edit Quote
           </Button>
+          {(quote?.status === 'Sold' || quote?.status === 'Sold Paid in Full') && (
+            <Button onClick={() => setShowAfsPanel(true)} className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600">
+              <GitBranch className="w-4 h-4" /> Material AFS/Add-on/Credits
+            </Button>
+          )}
         </div>
       </div>
 
@@ -1898,6 +1905,18 @@ export default function QuotePreview() {
         </DialogContent>
       </Dialog>
 
+      <MaterialAfsSidePanel
+        open={showAfsPanel}
+        onClose={() => setShowAfsPanel(false)}
+        quoteId={id}
+        parentQuote={quote}
+        sourceMaterialItems={materials}
+        onSaved={() => {
+          queryClient.invalidateQueries({ queryKey: ['quote', id] });
+          queryClient.invalidateQueries({ queryKey: ['materialLines', id] });
+          queryClient.invalidateQueries({ queryKey: ['serviceLines', id] });
+        }}
+      />
 
     </div>
   );
