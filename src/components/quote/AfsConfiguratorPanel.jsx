@@ -40,16 +40,14 @@ const hasFieldChange = (r) => {
     || (od && String(od) !== String(r.description || ''));
 };
 
-// Recompute derived price fields for a working row (mirrors MaterialLines logic)
-const recompute = (row) => {
-  const qty = num(row.quantity) || 1;
-  const totalAllowance = qty * num(row.material_allowance);
-  const effectivePrice = num(row.unit_price) > 0 ? num(row.unit_price) : num(row.material_allowance);
-  const retail = qty * effectivePrice;
-  // Preserve the raw editable numeric values (strings while typing decimals);
-  // only the derived totals are recomputed from parsed values.
-  return { ...row, total_allowance: totalAllowance, retail };
-};
+// `retail` and `total_allowance` are the ORIGINAL line totals (the sold
+// contract's baseline), captured at clone time. They must NOT be recalculated
+// from the live, editable quantity — otherwise a pure quantity change with the
+// AFS sold unit price equal to the original price produces a $0 cost difference
+// (the baseline scales with the edited qty and cancels the AFS total). The AFS
+// "Cost difference" compares the new AFS total (price_per_unit_sold × live qty)
+// against this frozen baseline, so recompute is a passthrough here.
+const recompute = (row) => row;
 
 const rowDiff = (row) => {
   const originalVal = num(row.retail) > 0 ? num(row.retail) : num(row.total_allowance);
@@ -169,6 +167,15 @@ const cloneRows = (items, origin = 'parent') =>
     const om = it.orig_material != null ? it.orig_material : (isParent ? (it.material || '') : '');
     const os = it.orig_sku != null ? it.orig_sku : (isParent ? (it.sku || '') : '');
     const od = it.orig_description != null ? it.orig_description : (isParent ? (it.description || '') : '');
+    // Snapshot the original line total (baseline) from the source row. If the
+    // source didn't store a retail/allowance total, derive it from the source
+    // qty × effective unit price so the baseline is correct even on parent
+    // lines that never persisted a retail value. This baseline is frozen — it
+    // is NOT recalculated when the user edits the live quantity.
+    const srcQty = num(it.quantity) || 1;
+    const effUnit = num(it.unit_price) > 0 ? num(it.unit_price) : num(it.material_allowance);
+    const baseRetail = num(it.retail) > 0 ? num(it.retail) : (effUnit > 0 ? srcQty * effUnit : 0);
+    const baseAllowance = num(it.total_allowance) > 0 ? num(it.total_allowance) : srcQty * num(it.material_allowance);
     const base = {
       _key: it._key || it.id || `afs-${i}-${Date.now()}`,
       _origin: it._origin || origin,
@@ -178,12 +185,12 @@ const cloneRows = (items, origin = 'parent') =>
       _orig_material: om,
       _orig_sku: os,
       _orig_description: od,
-      quantity: num(it.quantity) || 1,
+      quantity: srcQty,
       qty_unit: it.qty_unit || 'Each',
       material_allowance: num(it.material_allowance) || 0,
       unit_price: num(it.unit_price) || 0,
-      retail: num(it.retail) || 0,
-      total_allowance: num(it.total_allowance) || 0,
+      retail: baseRetail,
+      total_allowance: baseAllowance,
       price_per_unit_sold: num(it.price_per_unit_sold) || 0,
       store: it.store || '',
     };
@@ -208,6 +215,10 @@ const mergeDuplicateRows = (items) => {
     const prev = groups.get(key);
     if (!prev) { groups.set(key, { ...r }); return; }
     prev.quantity = num(prev.quantity) + num(r.quantity);
+    // Sum the frozen baselines too so a merged row's cost difference stays
+    // correct (each constituent's original total contributes to the baseline).
+    prev.retail = num(prev.retail) + num(r.retail);
+    prev.total_allowance = num(prev.total_allowance) + num(r.total_allowance);
     if (r._origin === 'added') prev._origin = 'added';
     if (!prev.description && r.description) prev.description = r.description;
     if (!prev.store && r.store) prev.store = r.store;
