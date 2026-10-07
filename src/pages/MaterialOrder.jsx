@@ -61,10 +61,6 @@ export default function MaterialOrder() {
   const [showRoughSendDialog, setShowRoughSendDialog] = useState(false);
   const [sendingRoughPO, setSendingRoughPO] = useState(false);
   const [roughSendType, setRoughSendType] = useState('store');
-  const [showAfsSendDialog, setShowAfsSendDialog] = useState(false);
-  const [sendingAfsPO, setSendingAfsPO] = useState(false);
-  const [afsSendRows, setAfsSendRows] = useState([]);
-
   const { data: quotes = [] } = useQuery({
     queryKey: ['quote', id],
     queryFn: () => base44.entities.Quote.filter({ id }),
@@ -362,91 +358,6 @@ export default function MaterialOrder() {
       toast.error('Failed to send Rough Materials PO');
     } finally {
       setSendingRoughPO(false);
-    }
-  };
-
-  // ─── Send AFS PO (AFS material changes → vendor/store) ────────────────────
-  // Builds a PO from the AFS changed rows surfaced in AfsChangesSection and
-  // emails it via the shared sendPOEmail function. Only rows with a positive
-  // new AFS price are included (removed items don't belong on an outgoing order).
-  const handleSendAfsPO = async (primary, ccEmails, message, selectedStore, selectedVendor, customerAddress) => {
-    if (!primary || !primary.trim()) {
-      toast.error('Please enter recipient email');
-      return;
-    }
-    if (afsSendRows.length === 0) {
-      toast.error('No AFS materials to send');
-      return;
-    }
-    setSendingAfsPO(true);
-    try {
-      const itemsToSend = afsSendRows.map((r) => {
-        const qty = r.qty || 1;
-        const total = Number(r.amount || 0);
-        return {
-          material: r.material || '—',
-          sku: r.sku || '',
-          quantity: qty,
-          qty_unit: 'Each',
-          unit_price: qty > 0 ? total / qty : 0,
-          description: r.type === 'added' ? 'Added after signing' : 'AFS price adjustment',
-        };
-      });
-      const totalAmount = itemsToSend.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0);
-
-      const poStoreInfo = selectedStore || (targetStoreNumber ? storeCatalog.find((s) => s.store_number === targetStoreNumber) : null);
-      const vendorInfo = selectedVendor ? { name: selectedVendor.name, address: selectedVendor.address, contact_person: selectedVendor.contact_person, phone: selectedVendor.phone } : null;
-      const quoteForPo = customerAddress != null ? { ...quote, customer_address: customerAddress } : quote;
-      const poHtml = generateFinishedPOHtml(quoteForPo, itemsToSend, poStoreInfo, deliveryType, lead?.lead_number, creatorUser?.full_name, vendorInfo);
-
-      const messageBlock = message ? `<p style="background:#f8f9fa;border-left:3px solid #F26522;padding:10px 14px;margin:16px 0;font-style:italic;color:#444">${message}</p>` : '';
-      const storeLine = poStoreInfo ? `<strong>PO Store:</strong> #${poStoreInfo.store_number} — ${poStoreInfo.store_name}<br/>` : '';
-      const body = `
-        <p>Dear Vendor,</p>
-        <p>Please find the attached AFS Material Change Purchase Order for quote <strong>${quote.quote_number}</strong>.</p>
-        ${messageBlock}
-        <p><strong>Customer:</strong> ${quote.customer_name}<br/>
-        ${storeLine}
-        <strong>Total Amount:</strong> $${totalAmount.toFixed(2)}<br/>
-        <strong>Items:</strong> ${itemsToSend.length}</p>
-        <p>Best regards,<br/>Tri Coast Renovations</p>
-      `;
-
-      const ccList = (ccEmails || []).filter((e) => e && e.trim());
-      const poSubject = `AFS Change PO ${quote.quote_number} - ${quote.customer_name}`;
-      const allRecipients = [primary.trim(), ...ccList].filter(Boolean);
-      await base44.functions.invoke('sendPOEmail', {
-        to: allRecipients,
-        subject: poSubject,
-        body,
-        po_html: poHtml,
-        po_filename: `AFS-PO-${quote.quote_number}.html`,
-        reply_to: user?.email,
-        from_name: user?.full_name,
-        quote_id: id,
-        quote_number: quote.quote_number,
-        customer_name: quote.customer_name,
-      });
-
-      await base44.entities.EmailLog.create({
-        type: 'purchase_order',
-        quote_id: id,
-        quote_number: quote.quote_number,
-        customer_name: quote.customer_name,
-        recipients: allRecipients.join(', '),
-        subject: poSubject,
-        sent_by_email: user?.email || 'system',
-        status: 'success',
-        details: `AFS change PO — ${itemsToSend.length} material(s) — Total: $${totalAmount.toFixed(2)}`,
-      });
-
-      toast.success(`AFS PO sent to ${allRecipients.join(', ')}`);
-      setShowAfsSendDialog(false);
-      setAfsSendRows([]);
-    } catch {
-      toast.error('Failed to send AFS PO');
-    } finally {
-      setSendingAfsPO(false);
     }
   };
 
@@ -834,7 +745,14 @@ export default function MaterialOrder() {
       {poType !== 'edit' && quote?.id && (
         <AfsChangesSection
           quoteId={quote.id}
-          onSendAfsPO={(rows) => { setAfsSendRows(rows); setShowAfsSendDialog(true); }}
+          onSendAfsPO={(rows) => {
+            // AFS material changes are sent through the existing PO (no separate
+            // AFS PO). Select the AFS change rows in the main sendable list and
+            // open the standard "Send to Vendor" dialog, which merges them into
+            // the current PO via handleSendPO.
+            setSelectedMaterialIds(new Set(rows.map((r) => `afs:${r.id}`)));
+            setShowSendDialog(true);
+          }}
         />
       )}
 
@@ -1160,40 +1078,6 @@ export default function MaterialOrder() {
           return { quoteNumber: `${quote?.quote_number || ''} — Rough Materials (${roughSendType === 'store' ? 'Store' : 'Shop'})`, customerName: quote?.customer_name, total, itemCount: filtered.length };
         })()}
         onBuildPreview={(selectedStore, selectedVendor) => buildRoughPOHtml(roughSendType, selectedStore, selectedVendor)}
-      />
-
-      <SendPODialog
-        open={showAfsSendDialog}
-        onClose={() => { setShowAfsSendDialog(false); setAfsSendRows([]); }}
-        onSend={handleSendAfsPO}
-        sending={sendingAfsPO}
-        poNumber={`${quote?.quote_number || ''} — AFS Changes`}
-        vendors={vendors.filter(v => v.email)}
-        stores={storeCatalog}
-        defaultCustomerAddress={quote.customer_address || ''}
-        poDetails={{
-          quoteNumber: `${quote?.quote_number || ''} — AFS Material Changes`,
-          customerName: quote?.customer_name,
-          total: afsSendRows.reduce((sum, r) => sum + Number(r.amount || 0), 0),
-          itemCount: afsSendRows.length,
-        }}
-        onBuildPreview={(selectedStore, selectedVendor, customerAddress) => {
-          if (afsSendRows.length === 0) return '<p style="font-family:Arial;padding:24px;color:#888">No AFS materials to include in this PO.</p>';
-          const itemsToSend = afsSendRows.map((r) => {
-            const qty = r.qty || 1;
-            const total = Number(r.amount || 0);
-            return {
-              material: r.material || '—',
-              sku: r.sku || '',
-              quantity: qty,
-              qty_unit: 'Each',
-              unit_price: qty > 0 ? total / qty : 0,
-              description: r.type === 'added' ? 'Added after signing' : 'AFS price adjustment',
-            };
-          });
-          const quoteForPo = customerAddress != null ? { ...quote, customer_address: customerAddress } : quote;
-          return generateFinishedPOHtml(quoteForPo, itemsToSend, selectedStore, deliveryType, lead?.lead_number, creatorUser?.full_name, selectedVendor);
-        }}
       />
 
       <Dialog open={showMessageDialog} onOpenChange={setShowMessageDialog}>
