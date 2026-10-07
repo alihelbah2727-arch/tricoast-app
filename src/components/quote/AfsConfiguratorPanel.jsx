@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Loader2, X, GitBranch, ArrowRight, MinusCircle, Plus, Trash2, Search, ChevronDown, ChevronRight, Lock } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useAuth } from '@/lib/AuthContext';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import AfsLineRow from '@/components/quote/AfsLineRow';
 import AfsServiceRow from '@/components/quote/AfsServiceRow';
@@ -157,6 +158,7 @@ export default function AfsConfiguratorPanel({
   const isMobile = useIsMobile();
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [rows, setRows] = useState([]);
   const [serviceRows, setServiceRows] = useState([]);
   const [removedServiceRows, setRemovedServiceRows] = useState([]);
@@ -632,6 +634,12 @@ export default function AfsConfiguratorPanel({
       });
       onSaved?.(data);
       try { localStorage.removeItem(`afs-configurator-draft-${quoteId}`); } catch (e) { /* ignore */ }
+      // On create, take the user straight to the new AFS add-on's preview
+      // instead of leaving them in the parent quote's Quote Builder.
+      if (data.action === 'created' && data.addonId) {
+        navigate(`/quote-preview/${data.addonId}`);
+        return;
+      }
       onClose?.();
     } catch (e) {
       toast.error('Failed to create AFS add-on: ' + (e?.message || 'Unknown error'));
