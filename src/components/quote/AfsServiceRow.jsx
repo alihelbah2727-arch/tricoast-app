@@ -57,6 +57,7 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
   const pickService = (patch) => {
     const next = {
       ...row,
+      is_custom: false,
       line_item_name: patch.line_item_name,
       description: patch.description,
       service_number: patch.service_number,
@@ -303,10 +304,55 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
         </div>
 
         <div>
+          <div className="flex items-center justify-between mb-1">
+            <label className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>
+              Line Item
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                const next = !row.is_custom;
+                const patch = { is_custom: next };
+                if (next) {
+                  patch.service_number = '';
+                } else {
+                  patch.line_item_name = '';
+                  patch.description = '';
+                  if (isAddon) { patch.unit_price = 0; patch.total_price = 0; }
+                }
+                onUpdate(index, { ...row, ...patch });
+              }}
+              className="text-[10px] font-semibold hover:underline"
+              style={{ color: row.is_custom ? C.emerald : C.textSecondary }}
+            >
+              {row.is_custom ? '✓ Custom line item' : 'Custom line item'}
+            </button>
+          </div>
+          {row.is_custom ? (
+            <Input
+              value={row.line_item_name || ''}
+              onChange={e => set('line_item_name', e.target.value)}
+              placeholder="Enter custom line item name"
+              className="h-9 text-xs"
+              style={{ borderColor: C.inputBorder }}
+            />
+          ) : (
+            <ServiceItemSearch value={row.line_item_name} items={scopedItems} onChange={pickService} />
+          )}
+        </div>
+
+        <div>
           <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
-            Line Item
+            Description
           </label>
-          <ServiceItemSearch value={row.line_item_name} items={scopedItems} onChange={pickService} />
+          <textarea
+            value={row.description || ''}
+            onChange={e => set('description', e.target.value)}
+            placeholder="Describe this line item..."
+            rows={2}
+            className="w-full rounded-md border bg-transparent px-2 py-1.5 text-xs resize-none"
+            style={{ borderColor: C.inputBorder, color: C.textPrimary }}
+          />
         </div>
 
         <div className="grid grid-cols-2 gap-2">
@@ -327,9 +373,23 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
             <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
               Unit Price
             </label>
-            <div className="h-9 flex items-center text-xs font-medium px-2 rounded-md border" style={{ borderColor: C.border, color: C.textPrimary }}>
-              {num(row.unit_price).toFixed(2)}
-            </div>
+            {row.is_custom ? (
+              <Input
+                type="number"
+                inputMode="decimal"
+                value={row.unit_price}
+                onChange={(e) => {
+                  const up = num(e.target.value);
+                  onUpdate(index, { ...row, unit_price: up, total_price: up * (num(row.quantity) || 1) });
+                }}
+                className="h-9 text-xs"
+                style={{ borderColor: C.inputBorder }}
+              />
+            ) : (
+              <div className="h-9 flex items-center text-xs font-medium px-2 rounded-md border" style={{ borderColor: C.border, color: C.textPrimary }}>
+                {num(row.unit_price).toFixed(2)}
+              </div>
+            )}
           </div>
         </div>
 
