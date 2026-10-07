@@ -7,6 +7,7 @@ import { GitBranch, ExternalLink, Send } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { useToast } from '@/components/ui/use-toast';
 import AfsInlineEdit from '@/components/materialorders/AfsInlineEdit';
+import AfsContractNotesPreview from '@/components/materialorders/AfsContractNotesPreview';
 
 // Recomputes the customer-facing AFS adjustment amount (the ServiceLineItem
 // total_price / "Diff" column) from the edited qty + new AFS price so the PO
@@ -73,8 +74,9 @@ export default function AfsChangesSection({ quoteId, onSendAfsPO }) {
           base44.entities.MaterialLineItem.filter({ quote_id: aid }),
         ]);
         const adjustments = (services || []).filter((s) => s.category === 'AFS Adjustment');
+        const serviceAdjustments = (services || []).filter((s) => s.category === 'AFS Service Adjustment');
         const archives = (materials || []).filter((m) => m.source === 'AFS Archive');
-        map[aid] = { adjustments, archives };
+        map[aid] = { adjustments, serviceAdjustments, archives };
       }));
       return map;
     },
@@ -116,8 +118,10 @@ export default function AfsChangesSection({ quoteId, onSendAfsPO }) {
   };
 
   const rows = [];
+  const allServiceAdjustments = [];
   addons.forEach((a) => {
-    const { adjustments = [], archives = [] } = detailByAddon[a.id] || {};
+    const { adjustments = [], serviceAdjustments = [], archives = [] } = detailByAddon[a.id] || {};
+    allServiceAdjustments.push(...serviceAdjustments);
 
     // Match each AFS adjustment to its archived material line. A single quote
     // can carry several products that share a material name (e.g. different
@@ -313,6 +317,8 @@ export default function AfsChangesSection({ quoteId, onSendAfsPO }) {
           </tbody>
         </table>
       </div>
+
+      <AfsContractNotesPreview rows={rows} serviceLines={allServiceAdjustments} />
     </Card>
   );
 }
