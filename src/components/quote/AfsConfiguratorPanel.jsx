@@ -70,6 +70,79 @@ const removedServiceDiff = (r) => {
   return -originalVal;
 };
 
+// Reconstruct the configurator's service rows from an existing AFS add-on's
+// ServiceLineItems so added/custom/removed services round-trip across reopens.
+// Without this, reopening an add-on in update mode loads only the parent's
+// services — the add-on's own service adjustments vanish from the UI, and
+// re-saving wipes them from the add-on (so custom line items never persist /
+// never reach the Approvals page). Material-derived 'AFS Adjustment' lines are
+// skipped — they're driven by the material archive, not service rows.
+const ADD_SVC_PREFIX = 'Added service — ';
+const RM_SVC_PREFIX = 'Removed service — ';
+const SVC_ADJUST_PREFIX = 'Service adjustment — ';
+const reconstructAddonServiceRows = (addonLines) => {
+  const added = [];
+  const removed = [];
+  (addonLines || []).forEach((l, i) => {
+    if (!l) return;
+    const cat = l.category || '';
+    const st = l.service_type || '';
+    const name = l.line_item_name || '';
+    if (cat === 'Custom' && st === 'Custom') {
+      added.push({
+        _key: l.id || `afs-svc-${i}-${Date.now()}`,
+        _origin: 'added',
+        is_custom: true,
+        line_item_name: name,
+        service_number: '',
+        category: 'Custom',
+        renovation_type: l.renovation_type || '',
+        description: l.description || '',
+        quantity: num(l.quantity) || 1,
+        unit_price: num(l.unit_price) || 0,
+        total_price: num(l.total_price) || num(l.unit_price) || 0,
+        price_per_unit_sold: num(l.unit_price) || 0,
+      });
+    } else if (cat === 'AFS Service Adjustment' || st === 'AFS Service Adjustment') {
+      if (name.startsWith(ADD_SVC_PREFIX) || name.startsWith(SVC_ADJUST_PREFIX)) {
+        const stripAt = name.startsWith(ADD_SVC_PREFIX) ? ADD_SVC_PREFIX.length : SVC_ADJUST_PREFIX.length;
+        added.push({
+          _key: l.id || `afs-svc-${i}-${Date.now()}`,
+          _origin: 'added',
+          is_custom: false,
+          line_item_name: name.slice(stripAt),
+          service_number: '',
+          category: '',
+          renovation_type: l.renovation_type || '',
+          description: l.description || '',
+          quantity: num(l.quantity) || 1,
+          unit_price: num(l.unit_price) || 0,
+          total_price: num(l.total_price) || num(l.unit_price) || 0,
+          price_per_unit_sold: num(l.unit_price) || 0,
+        });
+      } else if (name.startsWith(RM_SVC_PREFIX)) {
+        // Removed-service lines store the credit as a negative diff; the
+        // configurator's removed rows hold the positive original value.
+        const origTotal = Math.abs(num(l.total_price) || num(l.unit_price) || 0);
+        removed.push({
+          _key: l.id || `afs-rmsvc-${i}-${Date.now()}`,
+          _origin: 'parent',
+          line_item_name: name.slice(RM_SVC_PREFIX.length),
+          service_number: '',
+          category: '',
+          renovation_type: l.renovation_type || '',
+          description: '',
+          quantity: num(l.quantity) || 1,
+          unit_price: Math.abs(num(l.unit_price) || 0),
+          total_price: origTotal,
+          price_per_unit_sold: 0,
+        });
+      }
+    }
+  });
+  return { added, removed };
+};
+
 const cloneServiceRows = (items, origin = 'parent') =>
   (items || []).map((it, i) => ({
     _key: it._key || it.id || `afs-svc-${i}-${Date.now()}`,
@@ -242,21 +315,43 @@ export default function AfsConfiguratorPanel({
         // Services: pre-fill from the parent quote's service line items (non-optional,
         // excluding AFS archive/adjustment categories). In update mode, prefer the
         // archived service mirror stored on the add-on so prior AFS prices round-trip.
-        // Services pre-fill from the parent quote's current service line items.
-        // The service-line archive mirror was removed from AFS add-ons, so both
-        // create and update modes load the parent's services as the baseline.
+        // Services pre-fill from the parent quote's current service line items,
+        // PLUS (in update mode) the add-on's own added/custom/removed service
+        // adjustments so they round-trip across reopens. Without reloading the
+        // add-on's service lines, re-saving wipes them — and custom line items
+        // never persist, so they never reach the Approvals page.
         let loadedServiceRows = [];
         let deducedRemovedServiceRows = [];
+        let addonServiceRows = [];
+        let addonRemovedServiceRows = [];
+        try {
+          if (mode === 'update' && existingAfsAddOn?.id) {
+            const addonSvc = await base44.entities.ServiceLineItem.filter({ quote_id: existingAfsAddOn.id });
+            if (!cancelled && addonSvc && addonSvc.length > 0) {
+              const recon = reconstructAddonServiceRows(addonSvc);
+              addonServiceRows = recon.added;
+              addonRemovedServiceRows = recon.removed;
+            }
+          }
+        } catch (e) { /* add-on service archive optional */ }
         try {
           const parentSvc = await base44.entities.ServiceLineItem.filter({ quote_id: quoteId });
           if (!cancelled) {
+            // Parent services already credited back on the add-on are held in
+            // removedServiceRows (with a Restore option) — don't also show them
+            // as active parent rows, or re-saving would double-count them.
+            const removedNames = new Set(addonRemovedServiceRows.map((r) =>
+              String(r.line_item_name || '').trim().toLowerCase()
+            ));
             const svcFiltered = (parentSvc || []).filter((s) =>
               !s.is_optional &&
               s.service_type !== 'AFS Service Adjustment' &&
               s.category !== 'AFS Adjustment' &&
-              s.service_type !== 'AFS Adjustment'
+              s.service_type !== 'AFS Adjustment' &&
+              !removedNames.has(String(s.line_item_name || '').trim().toLowerCase())
             );
-            loadedServiceRows = cloneServiceRows(svcFiltered);
+            loadedServiceRows = [...addonServiceRows, ...cloneServiceRows(svcFiltered)];
+            deducedRemovedServiceRows = addonRemovedServiceRows;
           }
         } catch (e) { /* services optional */ }
 
