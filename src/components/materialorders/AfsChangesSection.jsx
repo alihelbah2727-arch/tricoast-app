@@ -105,23 +105,10 @@ export default function AfsChangesSection({ quoteId, onSendAfsPO }) {
     const newPrice = 'price_per_unit_sold' in patch ? patch.price_per_unit_sold : row.newPrice;
     const newAmount = computeAmount(row.type, newPrice, row.original, qty);
 
-    // Keep the AFS adjustment ServiceLineItem in per-unit/extended sync with the
-    // archive edit so the contract table (Quantity + per-unit Original/New +
-    // extended Amount) stays consistent after an inline price or qty change.
-    const q = Number(qty) || 1;
-    const perUnitDiff = q > 0 ? newAmount / q : newAmount;
-    const perUnitAfs = row.type === 'removed' ? 0 : Number(newPrice) || 0;
-    const svcUpdate = {
-      total_price: newAmount,
-      unit_price: perUnitDiff,
-      approved_unit_price: perUnitAfs,
-    };
-    if ('quantity' in patch) svcUpdate.quantity = Number(qty) || 1;
-
     try {
       await Promise.all([
         base44.entities.MaterialLineItem.update(row.archiveId, archiveUpdate),
-        base44.entities.ServiceLineItem.update(row.id, svcUpdate),
+        base44.entities.ServiceLineItem.update(row.id, { total_price: newAmount }),
       ]);
       await queryClient.invalidateQueries(['afs-detail-for-material-order']);
       toast({ title: 'AFS change updated' });
