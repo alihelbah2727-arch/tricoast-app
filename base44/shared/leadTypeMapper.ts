@@ -23,6 +23,13 @@ export function deriveLeadTypes(serviceName: string | null | undefined): {
   if (s.includes('tub to shower') || s.includes('tub-to-shower')) {
     return { lead_type: 'Tub to Shower Conversion', renovation_type: 'Tub to Shower Conversion' };
   }
+  // Renos for Realtors is its own Lead Type (realtor-referral jobs). It has no
+  // renovation_type subcategory — match the service-name keyword and tag the
+  // lead_type so it flows through intake while generic/unrecognized service
+  // names are held out.
+  if (s.includes('realtor') || s.includes('renos for realtors')) {
+    return { lead_type: 'Renos for Realtors', renovation_type: null };
+  }
   if (s.includes('tile') || (s.includes('floor') && s.includes('install'))) {
     return { lead_type: 'Tiles', renovation_type: 'Tile Install' };
   }
