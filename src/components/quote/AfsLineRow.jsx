@@ -62,6 +62,23 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
 
   const beginEdit = () => {
     snapshotRef.current = { ...row };
+    // Replace flow (parent / sold-contract materials): open the editor with
+    // blank fields so the user enters the replacement material from scratch.
+    // The baseline (retail, total_allowance, unit_price, material_allowance)
+    // and the original name/SKU/description (_orig_*) are preserved, so the
+    // cost difference and contract notes still reflect the material being
+    // replaced. Cancel restores the snapshot; save commits the replacement,
+    // which flows through the existing AFS add-on save to the quote/contract.
+    if (row._origin === 'parent') {
+      onUpdate(index, {
+        ...row,
+        material: '',
+        sku: '',
+        description: '',
+        quantity: '',
+        price_per_unit_sold: '',
+      });
+    }
     setEditing(true);
   };
 
