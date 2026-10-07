@@ -3,7 +3,6 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { ChevronDown, ChevronUp, Check, X, Trash2, Wrench, CircleDollarSign } from 'lucide-react';
 import ServiceItemSearch from '@/components/quote/ServiceItemSearch';
-import { stripServiceNumber } from '@/lib/stripServiceNumber';
 
 const num = (v) => parseFloat(v) || 0;
 
@@ -174,7 +173,7 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
               )}
             </div>
             {row.description ? (
-              <div className="text-[11px] mt-0.5 truncate" style={{ color: C.textSecondary }}>{stripServiceNumber(row.description)}</div>
+              <div className="text-[11px] mt-0.5 truncate" style={{ color: C.textSecondary }}>{row.description}</div>
             ) : null}
           </div>
           <div className="text-right shrink-0">
