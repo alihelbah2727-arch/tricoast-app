@@ -10,10 +10,11 @@
         "Assigned",
         "Duplicate",
         "Paused",
+        "Unrecognized",
         "Failed"
       ],
       "default": "Received",
-      "description": "Processing status of this intake request. 'Paused' = the lead's Lead Type is paused in Lead Automation, so the lead was held out and not created."
+      "description": "Processing status of this intake request. 'Paused' = the lead's Lead Type is paused in Lead Automation, so the lead was held out and not created. 'Unrecognized' = no canonical Lead Type could be derived from the payload, so the lead was held out instead of creating a blank-type lead."
     },
     "lead_id": {
       "type": "string",
@@ -63,7 +64,7 @@
     },
     "error_message": {
       "type": "string",
-      "description": "Error details if intake_status is Failed or Paused"
+      "description": "Error details if intake_status is Failed, Paused, or Unrecognized"
     },
     "raw_payload": {
       "type": "string",

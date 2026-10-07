@@ -185,6 +185,23 @@ Deno.serve(async (req) => {
         log_id: logId,
       });
     }
+    // Unrecognized Lead Type — neither the payload nor the renovation-type
+    // map produced a canonical Lead Type. Hold it out so blank-type ("—")
+    // leads never reach the Lead Intake table. Only explicitly-recognized
+    // Lead Types flow into intake.
+    if (!gateLeadType) {
+      console.log(`[hdLeadIntake] Unrecognized Lead Type (raw "${leadType || ''}") — holding lead out of intake (booking ${bookingId})`);
+      await base44.asServiceRole.entities.HDLeadIntakeLog.update(logId, {
+        intake_status: 'Unrecognized',
+        error_message: `Unrecognized Lead Type${leadType ? ` "${leadType}"` : ''} — not in canonical map`,
+      });
+      return Response.json({
+        status: 'unrecognized',
+        message: 'Lead Type not recognized — held out of intake',
+        lead_type: leadType || null,
+        log_id: logId,
+      });
+    }
 
     // ─── AUTO-ASSIGN REP ──────────────────────────────────────────────────
     // Strategy: check AppSettings for store-specific last-assigned rep (round-robin), 
