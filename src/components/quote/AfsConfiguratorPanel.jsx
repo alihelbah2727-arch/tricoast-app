@@ -511,6 +511,16 @@ export default function AfsConfiguratorPanel({
       if (!Number.isFinite(num(r.quantity)) || num(r.quantity) <= 0) missing.push('quantity');
       if (missing.length) errors.push(`Service ${r.line_item_name || `Row ${i + 1}`}: ${missing.join(', ')}`);
     });
+    // Custom line items require a name and a positive price before they can be
+    // submitted for approval (price_per_unit_sold is 0 on added service rows,
+    // so they are not caught by the block above).
+    serviceRows.forEach((r, i) => {
+      if (!r.is_custom) return;
+      const missing = [];
+      if (!String(r.line_item_name || '').trim()) missing.push('line item name');
+      if (!Number.isFinite(num(r.unit_price)) || num(r.unit_price) <= 0) missing.push('unit price');
+      if (missing.length) errors.push(`Custom item ${r.line_item_name || `Row ${i + 1}`}: ${missing.join(', ')}`);
+    });
 
     // Collapse rows that are the same product at the same price (e.g. a
     // repriced parent line plus an added line for the same SKU) into one row
@@ -570,6 +580,7 @@ export default function AfsConfiguratorPanel({
         quantity: num(r.quantity), unit_price: num(r.unit_price),
         total_price: num(r.total_price),
         price_per_unit_sold: num(r.unit_price),
+        is_custom: !!r.is_custom,
         origin: 'added',
       }));
 

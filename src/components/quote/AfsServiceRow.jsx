@@ -166,6 +166,11 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
                   Added
                 </span>
               )}
+              {row.is_custom && (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 shrink-0" title="Custom line item — sent for admin approval on save">
+                  Custom · Pending approval
+                </span>
+              )}
             </div>
             {row.description ? (
               <div className="text-[11px] mt-0.5 truncate" style={{ color: C.textSecondary }}>{row.description}</div>

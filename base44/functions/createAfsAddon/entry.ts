@@ -19,6 +19,20 @@ export default async function(req) {
       || ['admin', 'sales_manager', 'data_admin', 'finance'].includes(user.role);
     if (!authorized) return Response.json({ error: 'Not authorized for this quote' }, { status: 403 });
 
+    // Whether the acting user may bypass custom-line-item approval. Mirrors
+    // the Quote Builder rule: admins/managers bypass, otherwise the user's
+    // profile flag (can_bypass_custom_approval) decides. Custom AFS service
+    // items from a non-bypassing user are saved as 'Pending' so the existing
+    // ServiceLineItem-create automation notifies admins for approval.
+    let canBypassApproval = ['admin', 'sales_manager', 'data_admin', 'finance'].includes(user.role);
+    if (!canBypassApproval) {
+      try {
+        const actorUsers = await base44.asServiceRole.entities.User.filter({ email: user.email });
+        const actorUser = actorUsers && actorUsers[0];
+        canBypassApproval = !!actorUser?.can_bypass_custom_approval;
+      } catch (e) { /* default to requiring approval */ }
+    }
+
     const items = Array.isArray(afsItems) ? afsItems : [];
     const removed = Array.isArray(removedItems) ? removedItems : [];
     const sItems = Array.isArray(serviceAfsItems) ? serviceAfsItems : [];
@@ -293,6 +307,29 @@ export default async function(req) {
       await Promise.all(sItems.map((it) => {
         const { afsTotal, diff } = computeService(it);
         const isAdded = it.origin === 'added';
+        const isCustom = !!it.is_custom;
+        // Custom line items go through the same approval flow as the Quote
+        // Builder: saved with is_custom=true and approval_status 'Pending'
+        // (or 'Approved' for bypass users), so the ServiceLineItem-create
+        // automation notifies admins. Custom items keep their raw name and
+        // description so the approval notification shows exactly what the
+        // rep entered.
+        if (isCustom) {
+          return base44.asServiceRole.entities.ServiceLineItem.create({
+            quote_id: addonId,
+            category: 'Custom',
+            service_type: 'Custom',
+            line_item_name: it.line_item_name || 'Custom item',
+            description: it.description || '',
+            quantity: num(it.quantity) || 1,
+            unit_price: diff,
+            total_price: diff,
+            approved_unit_price: afsTotal,
+            is_custom: true,
+            is_optional: false,
+            approval_status: canBypassApproval ? 'Approved' : 'Pending',
+          });
+        }
         return base44.asServiceRole.entities.ServiceLineItem.create({
           quote_id: addonId,
           category: 'AFS Service Adjustment',
