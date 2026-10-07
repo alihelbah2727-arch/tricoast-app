@@ -45,7 +45,11 @@ Deno.serve(async (req) => {
     const logoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/3e0fbc937_image.png';
     const address = quote.customer_address || '';
 
-    const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
+    // Strip a trailing backend service-number annotation (e.g. " (#10.10.10)")
+    // appended to AFS Service Adjustment descriptions so it never surfaces on
+    // the rendered contract.
+    const stripServiceNumber = (str) => (str ? String(str).replace(/\s*\(#[\d][\d.\-]*\)\s*$/, '').trim() : str);
+    const getDesc = (s) => stripServiceNumber(s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '');
 
     // Exclude AFS Service Archive snapshots (parent-service mirrors stored on
     // AFS add-on quotes for configurator round-tripping) — they are record-keeping
