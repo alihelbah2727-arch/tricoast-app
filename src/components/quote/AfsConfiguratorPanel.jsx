@@ -645,9 +645,9 @@ export default function AfsConfiguratorPanel({
       });
       onSaved?.(data);
       try { localStorage.removeItem(`afs-configurator-draft-${quoteId}`); } catch (e) { /* ignore */ }
-      // On create, take the user straight to the new AFS add-on's preview
-      // instead of leaving them in the parent quote's Quote Builder.
-      if (data.action === 'created' && data.addonId) {
+      // Take the user straight to the AFS add-on's preview after a create or
+      // update, instead of leaving them in the parent quote's Quote Builder.
+      if ((data.action === 'created' || data.action === 'updated') && data.addonId) {
         navigate(`/quote-preview/${data.addonId}`);
         return;
       }
