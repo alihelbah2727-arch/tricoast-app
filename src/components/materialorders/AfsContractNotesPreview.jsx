@@ -31,8 +31,9 @@ function parseServiceLine(s) {
     }
   }
   if (!kind) return null;
-  // Strip a trailing "(#service_number)" if present.
-  const m = base.match(/^(.*?)\s*\(#\d+\)\s*$/);
+  // Strip a trailing "(#service_number)" if present — service numbers are dotted
+  // (e.g. "10.10.57"), so match digits and dots.
+  const m = base.match(/^(.*?)\s*\(#?\d+(?:\.\d+)*\)\s*$/);
   const label = m ? m[1].trim() : base;
   return { kind, label, total: num(s.total_price) || num(s.unit_price) };
 }

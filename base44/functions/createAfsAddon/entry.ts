@@ -105,15 +105,15 @@ export default async function(req) {
     const svcChangeLines = sItems.filter((it) => (it.origin || 'parent') !== 'added').map((it) => {
       const { originalVal, afsTotal, diff } = computeService(it);
       const sign = diff >= 0 ? '+' : '-';
-      return `${it.line_item_name} (${it.service_number || ''}): Original $${originalVal.toFixed(2)}, AFS $${afsTotal.toFixed(2)}, Diff ${sign}$${Math.abs(diff).toFixed(2)}`;
+      return `${it.line_item_name}: Original $${originalVal.toFixed(2)}, AFS $${afsTotal.toFixed(2)}, Diff ${sign}$${Math.abs(diff).toFixed(2)}`;
     });
     const svcAddedLines = sItems.filter((it) => it.origin === 'added').map((it) => {
       const { afsTotal } = computeService(it);
-      return `ADDED SERVICE ${it.line_item_name} (${it.service_number || ''}): $${afsTotal.toFixed(2)}`;
+      return `ADDED SERVICE ${it.line_item_name}: $${afsTotal.toFixed(2)}`;
     });
     const svcRemovedLines = sRemoved.map((it) => {
       const { originalVal } = computeServiceRemoved(it);
-      return `REMOVED SERVICE ${it.line_item_name} (${it.service_number || ''}): Credit -$${originalVal.toFixed(2)}`;
+      return `REMOVED SERVICE ${it.line_item_name}: Credit -$${originalVal.toFixed(2)}`;
     });
     const notesLines = [...changeLines, ...addedLines, ...removedLines, ...svcChangeLines, ...svcAddedLines, ...svcRemovedLines];
 
@@ -335,9 +335,7 @@ export default async function(req) {
           category: 'AFS Service Adjustment',
           service_type: 'AFS Service Adjustment',
           line_item_name: isAdded ? `Added service — ${it.line_item_name}` : `Service adjustment — ${it.line_item_name}`,
-          description: isAdded
-            ? `Added service — ${it.line_item_name}${it.service_number ? ` (#${it.service_number})` : ''}`
-            : `Service adjustment — ${it.line_item_name}${it.service_number ? ` (#${it.service_number})` : ''}`,
+          description: isAdded ? `Added service — ${it.line_item_name}` : `Service adjustment — ${it.line_item_name}`,
           quantity: 1,
           unit_price: diff,
           total_price: diff,
@@ -358,7 +356,7 @@ export default async function(req) {
           category: 'AFS Service Adjustment',
           service_type: 'AFS Service Adjustment',
           line_item_name: `Removed service — ${it.line_item_name}`,
-          description: `Removed service — ${it.line_item_name}${it.service_number ? ` (#${it.service_number})` : ''}`,
+          description: `Removed service — ${it.line_item_name}`,
           quantity: 1,
           unit_price: diff,
           total_price: diff,

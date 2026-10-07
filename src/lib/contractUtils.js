@@ -126,6 +126,10 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     const body = raw.replace(/^AFS Add-on:\s*\n?/i, '').trim();
     if (!body) return '';
     const lines = body.split('\n');
+    // Strip backend service numbers (e.g. "10.10.57") — they may appear as a
+    // trailing " (#10.10.57)" or " (10.10.57)" parenthetical on notes lines for
+    // AFS add-ons created before service numbers were removed from the notes.
+    const stripServiceNumber = (l) => l.replace(/\s*\(#?\d+(?:\.\d+)*\)/g, '');
     const lineHtml = lines.map((l) => {
       const t = l.trim();
       let color = '#374151';
@@ -134,7 +138,7 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
       else if (/Diff\s*\+/i.test(t)) color = '#059669';
       else if (/Diff\s*-/i.test(t)) color = '#DC2626';
       else if (/^\s*·/.test(l)) color = '#6B7280';
-      return `<div style="color:${color}; ${l.startsWith('  ') ? 'padding-left:14px;' : ''}">${esc(l) || '&nbsp;'}</div>`;
+      return `<div style="color:${color}; ${l.startsWith('  ') ? 'padding-left:14px;' : ''}">${esc(stripServiceNumber(l)) || '&nbsp;'}</div>`;
     }).join('');
     return `
   <div style="margin-bottom:12px; background:#F3F4F6; border:1px solid #E5E7EB; border-radius:6px; padding:10px 12px;">
