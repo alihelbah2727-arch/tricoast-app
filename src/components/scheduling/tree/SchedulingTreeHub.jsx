@@ -17,7 +17,6 @@ import {
   getSchedulingStatus, hasSchedulingConflict, hasUnassignedTrades, SCHED_NEXT_6,
 } from './schedulingTree';
 import { getConflictReasons } from '@/lib/schedulingCascade';
-import SchedulingSummary from './SchedulingSummary';
 import SchedulingTreeFilters from './SchedulingTreeFilters';
 import SchedulingTree from './SchedulingTree';
 import SchedulingJobWorkspace from './SchedulingJobWorkspace';
@@ -548,8 +547,6 @@ export default function SchedulingTreeHub() {
           </button>
         </div>
       </div>
-
-      <SchedulingSummary metrics={metrics} onMetric={handleMetric} activeMetric={activeMetric} />
 
       {/* Daily briefing */}
       {!isLoading && quotes.length > 0 && (
