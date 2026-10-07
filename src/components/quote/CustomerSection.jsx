@@ -19,9 +19,9 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
   const [isPrivateLead, setIsPrivateLead] = useState(false);
   const [privateLeadNumber, setPrivateLeadNumber] = useState('');
 
-  // Booking ID is editable after a job is Sold so it can be corrected post-sale
+  // Booking ID is editable in the Quote Builder (including post-sale corrections)
   const isSold = ['Sold', 'Sold Paid in Full'].includes(quote.status);
-  const canEditBookingId = isSold;
+  const canEditBookingId = !readOnly || isSold;
   const [bookingIdDraft, setBookingIdDraft] = useState(lead?.booking_id || '');
   const [savingBookingId, setSavingBookingId] = useState(false);
 
