@@ -1,35 +1,15 @@
 import React from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Card } from '@/components/ui/card';
-import { GitBranch, ExternalLink, Send } from 'lucide-react';
-import { formatCurrency } from '@/lib/quoteUtils';
-import { useToast } from '@/components/ui/use-toast';
-import AfsInlineEdit from '@/components/materialorders/AfsInlineEdit';
 import AfsContractNotesPreview from '@/components/materialorders/AfsContractNotesPreview';
 
-// Recomputes the customer-facing AFS adjustment amount (the ServiceLineItem
-// total_price / "Diff" column) from the edited qty + new AFS price so the PO
-// and net total stay in sync with the inline edit.
-function computeAmount(type, newPrice, original, qty) {
-  const q = Number(qty) || 0;
-  if (type === 'added') return (Number(newPrice) || 0) * q;
-  if (type === 'removed') return -((Number(original) || 0) * q);
-  return ((Number(newPrice) || 0) - (Number(original) || 0)) * q;
-}
-
-// Surfaces the AFS material changes for a job inside the Material Order page.
-// AFS adjustments live as ServiceLineItems (category 'AFS Adjustment') on the
-// AFS add-on child quote; the full original→new pricing for each changed line
-// is mirrored on that same add-on as archived MaterialLineItems (source
-// 'AFS Archive'). We join the two so purchasing sees exactly which fields
-// changed — Material, SKU, Qty, Original price, New AFS price, and the diff.
-const CHANGE_TYPES = {
-  added: { label: 'Added', cls: 'bg-emerald-100 text-emerald-700' },
-  adjusted: { label: 'Price Change', cls: 'bg-blue-100 text-blue-700' },
-  removed: { label: 'Removed', cls: 'bg-red-100 text-red-700' },
-};
+// Surfaces the AFS contract changes for a job inside the Material Order page
+// as the "Contract notes preview · what changed" summary. AFS adjustments
+// live as ServiceLineItems (category 'AFS Adjustment' / 'AFS Service
+// Adjustment') on the AFS add-on child quote; the full original→new pricing
+// for each changed material line is mirrored on that same add-on as archived
+// MaterialLineItems (source 'AFS Archive'). We join the two so the preview
+// can show original vs. new pricing for each changed line.
 
 function parseChange(line) {
   // line_item_name patterns (from createAfsAddon):
@@ -47,10 +27,7 @@ function parseChange(line) {
   return { type, material, sku };
 }
 
-export default function AfsChangesSection({ quoteId, onSendAfsPO }) {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-
+export default function AfsChangesSection({ quoteId }) {
   const { data: addons = [] } = useQuery({
     queryKey: ['afs-addons-for-material-order', quoteId],
     queryFn: async () => {
@@ -87,36 +64,6 @@ export default function AfsChangesSection({ quoteId, onSendAfsPO }) {
 
   if (addons.length === 0) return null;
 
-  // Persist an inline edit on one AFS change row. Updates the archived
-  // MaterialLineItem (sku / quantity / price_per_unit_sold — the source of
-  // truth for the table) and re-syncs the AFS adjustment ServiceLineItem
-  // total_price so the Diff, net total, and outgoing PO all reflect the edit.
-  const saveRow = async (row, patch) => {
-    if (!row.archiveId) {
-      toast({ title: 'Cannot edit', description: 'This change has no archived material record.', variant: 'destructive' });
-      return;
-    }
-    const archiveUpdate = {};
-    if ('sku' in patch) archiveUpdate.sku = patch.sku;
-    if ('quantity' in patch) archiveUpdate.quantity = patch.quantity;
-    if ('price_per_unit_sold' in patch) archiveUpdate.price_per_unit_sold = patch.price_per_unit_sold;
-
-    const qty = 'quantity' in patch ? patch.quantity : row.qty;
-    const newPrice = 'price_per_unit_sold' in patch ? patch.price_per_unit_sold : row.newPrice;
-    const newAmount = computeAmount(row.type, newPrice, row.original, qty);
-
-    try {
-      await Promise.all([
-        base44.entities.MaterialLineItem.update(row.archiveId, archiveUpdate),
-        base44.entities.ServiceLineItem.update(row.id, { total_price: newAmount }),
-      ]);
-      await queryClient.invalidateQueries(['afs-detail-for-material-order']);
-      toast({ title: 'AFS change updated' });
-    } catch (err) {
-      toast({ title: 'Update failed', description: err?.message || 'Could not save the change.', variant: 'destructive' });
-    }
-  };
-
   const rows = [];
   const allServiceAdjustments = [];
   addons.forEach((a) => {
@@ -126,15 +73,10 @@ export default function AfsChangesSection({ quoteId, onSendAfsPO }) {
     // Match each AFS adjustment to its archived material line. A single quote
     // can carry several products that share a material name (e.g. different
     // grab-bar models, each with its own SKU), so we join on NAME + SKU first.
-    // Joining on name alone collapses them into one key and makes distinct
-    // rows render identical Original / New AFS / SKU values — which is what
-    // makes the table look "duplicated".
     const archiveByNameSku = {};
     const archiveByName = {};
     const place = (bucket, key, m) => {
       const prev = bucket[key];
-      // When several archives share a key, prefer one with a positive AFS
-      // sold price (an actual edit) over a zero-price baseline line.
       if (!prev) { bucket[key] = m; return; }
       const candHasPrice = Number(m.price_per_unit_sold || 0) > 0;
       const prevHasPrice = Number(prev.price_per_unit_sold || 0) > 0;
@@ -154,8 +96,6 @@ export default function AfsChangesSection({ quoteId, onSendAfsPO }) {
       const skuKey = (sku || '').trim().toLowerCase();
       let archive = skuKey ? (archiveByNameSku[`${nameKey}|${skuKey}`] || null) : null;
       if (!archive) {
-        // Name-only fallback: among same-name archives, pick the one whose AFS
-        // price matches the adjustment's approved unit price, else a positive one.
         const sameName = archives.filter((m) => (m.material || '').trim().toLowerCase() === nameKey);
         if (sameName.length === 1) {
           archive = sameName[0];
@@ -175,150 +115,17 @@ export default function AfsChangesSection({ quoteId, onSendAfsPO }) {
       const qty = archive ? Number(archive.quantity || 1) : 1;
       rows.push({
         id: s.id,
-        archiveId: archive ? archive.id : null,
-        addonId: a.id,
-        addonNumber: a.quote_number,
         type,
         material,
-        // Archive is the editable source of truth; fall back to the SKU parsed
-        // from the service description for older rows without an archive.
         sku: (archive && archive.sku) || sku || '',
         qty,
         original,
         newPrice,
-        amount: Number(s.total_price || s.unit_price || 0),
       });
     });
   });
 
-  if (rows.length === 0) return null;
+  if (rows.length === 0 && allServiceAdjustments.length === 0) return null;
 
-  const netTotal = rows.reduce((sum, r) => sum + r.amount, 0);
-  // Only materials with a positive AFS charge are actionable PO line items
-  // (removed items show negative/$0 and don't belong on an outgoing order).
-  const poRows = rows.filter((r) => r.amount > 0);
-
-  return (
-    <Card className="p-4 mb-4 border-amber-200 bg-amber-50/40">
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-md bg-amber-100">
-            <GitBranch className="w-4 h-4 text-amber-700" />
-          </div>
-          <div>
-            <h3 className="text-sm font-semibold text-foreground">AFS Material Changes</h3>
-            <p className="text-xs text-muted-foreground">
-              {addons.length} AFS add-on{addons.length !== 1 ? 's' : ''} configured · {rows.length} material change{rows.length !== 1 ? 's' : ''}
-            </p>
-          </div>
-        </div>
-        <div className="text-right flex items-end gap-3">
-          <div>
-            <div className="text-[10px] uppercase tracking-wide text-muted-foreground">Net AFS total</div>
-            <div className={`text-sm font-semibold ${netTotal >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>
-              {netTotal >= 0 ? '+' : '-'}{formatCurrency(Math.abs(netTotal))}
-            </div>
-          </div>
-          {onSendAfsPO && poRows.length > 0 && (
-            <button
-              onClick={() => onSendAfsPO(poRows)}
-              className="inline-flex items-center gap-1.5 text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 rounded-md px-3 py-1.5 shadow-sm"
-            >
-              <Send className="w-3.5 h-3.5" /> Send AFS PO
-            </button>
-          )}
-        </div>
-      </div>
-
-      <div className="overflow-x-auto">
-        <table className="w-full text-xs">
-          <thead>
-            <tr className="text-muted-foreground border-b">
-              <th className="text-left font-medium py-1.5 pr-3">Type</th>
-              <th className="text-left font-medium py-1.5 pr-3">Material</th>
-              <th className="text-left font-medium py-1.5 pr-3">SKU</th>
-              <th className="text-center font-medium py-1.5 pr-3">Qty</th>
-              <th className="text-right font-medium py-1.5 pr-3">Original</th>
-              <th className="text-right font-medium py-1.5 pr-3">New AFS</th>
-              <th className="text-right font-medium py-1.5 pr-3">Add-on</th>
-              <th className="text-right font-medium py-1.5 pr-3">Diff</th>
-              <th className="text-center font-medium py-1.5">Send</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => {
-              const ct = CHANGE_TYPES[r.type] || CHANGE_TYPES.adjusted;
-              return (
-                <tr key={r.id} className="border-b last:border-0">
-                  <td className="py-1.5 pr-3">
-                    <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${ct.cls}`}>{ct.label}</span>
-                  </td>
-                  <td className="py-1.5 pr-3 text-foreground font-medium">{r.material || '—'}</td>
-                  <td className="py-1.5 pr-3 text-muted-foreground">
-                    <AfsInlineEdit
-                      value={r.sku}
-                      type="text"
-                      placeholder="—"
-                      disabled={!r.archiveId}
-                      inputClassName="w-28 font-mono"
-                      displayClassName="font-mono"
-                      onCommit={(v) => saveRow(r, { sku: v })}
-                    />
-                  </td>
-                  <td className="py-1.5 pr-3 text-center">
-                    <AfsInlineEdit
-                      value={r.qty}
-                      type="number"
-                      disabled={!r.archiveId}
-                      inputClassName="w-14 text-center"
-                      format={(v) => (v == null ? '' : String(v))}
-                      onCommit={(v) => saveRow(r, { quantity: v })}
-                    />
-                  </td>
-                  <td className="py-1.5 pr-3 text-right text-muted-foreground">{r.original > 0 ? formatCurrency(r.original) : '—'}</td>
-                  <td className="py-1.5 pr-3 text-right text-foreground">
-                    {r.type === 'removed' ? (
-                      '—'
-                    ) : (
-                      <AfsInlineEdit
-                        value={r.newPrice}
-                        type="number"
-                        disabled={!r.archiveId}
-                        inputClassName="w-24 text-right"
-                        format={formatCurrency}
-                        onCommit={(v) => saveRow(r, { price_per_unit_sold: v })}
-                      />
-                    )}
-                  </td>
-                  <td className="py-1.5 pr-3 text-right">
-                    <Link to={`/quote/${r.addonId}`} className="inline-flex items-center gap-1 text-primary hover:underline whitespace-nowrap">
-                      {r.addonNumber || 'Add-on'} <ExternalLink className="w-3 h-3" />
-                    </Link>
-                  </td>
-                  <td className={`py-1.5 text-right font-semibold ${r.amount >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>
-                    {r.amount >= 0 ? '+' : '-'}{formatCurrency(Math.abs(r.amount))}
-                  </td>
-                  <td className="py-1.5 text-center">
-                    {onSendAfsPO && r.amount > 0 ? (
-                      <button
-                        onClick={() => onSendAfsPO([r])}
-                        title={`Send PO for ${r.material || 'this item'}`}
-                        className="inline-flex items-center justify-center w-7 h-7 rounded-md text-primary hover:bg-primary hover:text-primary-foreground transition-colors"
-                      >
-                        <Send className="w-3.5 h-3.5" />
-                      </button>
-                    ) : (
-                      '—'
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-
-      <AfsContractNotesPreview rows={rows} serviceLines={allServiceAdjustments} />
-    </Card>
-  );
+  return <AfsContractNotesPreview rows={rows} serviceLines={allServiceAdjustments} />;
 }

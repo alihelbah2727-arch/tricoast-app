@@ -743,17 +743,7 @@ export default function MaterialOrder() {
 
       {/* ─── AFS Changes (add-on adjustments for this job) ─────────────── */}
       {poType !== 'edit' && quote?.id && (
-        <AfsChangesSection
-          quoteId={quote.id}
-          onSendAfsPO={(rows) => {
-            // AFS material changes are sent through the existing PO (no separate
-            // AFS PO). Select the AFS change rows in the main sendable list and
-            // open the standard "Send to Vendor" dialog, which merges them into
-            // the current PO via handleSendPO.
-            setSelectedMaterialIds(new Set(rows.map((r) => `afs:${r.id}`)));
-            setShowSendDialog(true);
-          }}
-        />
+        <AfsChangesSection quoteId={quote.id} />
       )}
 
       {/* ─── Finished Materials PO ─────────────────────────────────────── */}
