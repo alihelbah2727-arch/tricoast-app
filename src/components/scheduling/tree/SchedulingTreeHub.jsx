@@ -102,6 +102,12 @@ export default function SchedulingTreeHub() {
     [quotes, archivedSet]
   );
 
+  // Search term (declared early so the P1-scope derivation below can react to
+  // it). When a search is active the tree draws from all sold jobs — P1
+  // Verified, Pending P1, and Archived — so any matching job is found.
+  const [search, setSearch] = useState(() => { try { return sessionStorage.getItem(SEARCH_KEY) || ''; } catch { return ''; } });
+  useEffect(() => { try { sessionStorage.setItem(SEARCH_KEY, search); } catch {} }, [search]);
+
   // P1 scope within the active pipeline. Scheduling's focus is P1-verified jobs
   // (default); 'pending_p1' exposes sold jobs whose Payment 1 isn't verified yet
   // so scheduling can see what's blocking the deposit. Add-ons inherit parent P1.
@@ -114,7 +120,20 @@ export default function SchedulingTreeHub() {
     () => soldQuotes.filter(q => payment1VerifiedByQuote[q.id] !== true),
     [soldQuotes, payment1VerifiedByQuote]
   );
-  const activeP1Scoped = p1Scope === 'p1_verified' ? p1VerifiedSold : pendingP1Sold;
+  // All sold jobs regardless of P1 status or archive — the superset the main
+  // tree search draws from so a search term finds matches across P1 Verified,
+  // Pending P1, and Archived jobs at once.
+  const allSoldQuotes = useMemo(
+    () => quotes.filter(q => (q.status === 'Sold' || q.status === 'Sold Paid in Full') && q.is_active !== false),
+    [quotes]
+  );
+  // When a search term is active, search across all three categories (P1
+  // Verified, Pending P1, and Archived) so any matching job is discoverable
+  // from the one search bar. Otherwise respect the selected P1 scope.
+  const activeP1Scoped = useMemo(
+    () => search ? allSoldQuotes : (p1Scope === 'p1_verified' ? p1VerifiedSold : pendingP1Sold),
+    [search, allSoldQuotes, p1Scope, p1VerifiedSold, pendingP1Sold]
+  );
 
   // Add-on folding
   const quotesById = useMemo(() => quotesByIdMap(activeP1Scoped), [activeP1Scoped]);
@@ -175,8 +194,6 @@ export default function SchedulingTreeHub() {
 
   // Filters / search / selection
   const [filters, setFilters] = useState({ startWeek: '', territory: '', stage: '', projectManager: '', consultant: '', subcontractor: '' });
-  const [search, setSearch] = useState(() => { try { return sessionStorage.getItem(SEARCH_KEY) || ''; } catch { return ''; } });
-  useEffect(() => { try { sessionStorage.setItem(SEARCH_KEY, search); } catch {} }, [search]);
   const [activeQuickView, setActiveQuickView] = useState(null);
   const [activeMetric, setActiveMetric] = useState(null);
   const [drilldown, setDrilldown] = useState(null);
