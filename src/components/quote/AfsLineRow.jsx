@@ -72,7 +72,8 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
     if (row._origin === 'parent') {
       onUpdate(index, {
         ...row,
-        material: '',
+        // Carry the material name into the replacement form; leave the other
+        // replacement fields blank for the user to enter.
         sku: '',
         description: '',
         quantity: '',
