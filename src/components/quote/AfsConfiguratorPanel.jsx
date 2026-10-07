@@ -312,9 +312,6 @@ export default function AfsConfiguratorPanel({
           loadedRows = cloneRows(parentMaterials);
         }
 
-        // Services: pre-fill from the parent quote's service line items (non-optional,
-        // excluding AFS archive/adjustment categories). In update mode, prefer the
-        // archived service mirror stored on the add-on so prior AFS prices round-trip.
         // Services pre-fill from the parent quote's current service line items,
         // PLUS (in update mode) the add-on's own added/custom/removed service
         // adjustments so they round-trip across reopens. Without reloading the
