@@ -105,11 +105,7 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
       const t = s.service_type;
       if (t && !seen.has(t)) { seen.add(t); out.push(t); }
     });
-    const sorted = out.sort((a, b) => a.localeCompare(b));
-    // Mirror the Quote Builder: a 'Custom' category lets the user free-type a
-    // line item name + price instead of picking from the catalog.
-    if (!sorted.includes('Custom')) sorted.push('Custom');
-    return sorted;
+    return out.sort((a, b) => a.localeCompare(b));
   })();
 
   // Line items scoped to the selected category (within the reno-scoped set).
@@ -139,20 +135,13 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
   };
 
   // Changing the category clears any line item that no longer belongs to it,
-  // so the picker can't hold an incompatible selection. Selecting 'Custom'
-  // mirrors the Quote Builder: the line item becomes free-text with an
-  // editable price (is_custom = true) instead of a catalog pick.
+  // so the picker can't hold an incompatible selection.
   const changeCategory = (nextCategory) => {
-    const isNowCustom = nextCategory === 'Custom';
-    const stillValid = (!isNowCustom && nextCategory)
+    const stillValid = nextCategory
       ? renoScoped.some((s) => s.service_type === nextCategory && s.line_item === row.line_item_name)
       : false;
-    const next = { ...row, category: nextCategory, is_custom: isNowCustom };
-    if (isNowCustom) {
-      // Switching to Custom — drop any catalog-derived identifier; keep the
-      // typed name/description if the user already started entering them.
-      next.service_number = '';
-    } else if (!stillValid) {
+    const next = { ...row, category: nextCategory };
+    if (!stillValid) {
       next.line_item_name = '';
       next.description = '';
       next.service_number = '';
@@ -315,14 +304,35 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
         </div>
 
         <div>
-          <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
-            Line Item
-          </label>
+          <div className="flex items-center justify-between mb-1">
+            <label className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>
+              Line Item
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                const next = !row.is_custom;
+                const patch = { is_custom: next };
+                if (next) {
+                  patch.service_number = '';
+                } else {
+                  patch.line_item_name = '';
+                  patch.description = '';
+                  if (isAddon) { patch.unit_price = 0; patch.total_price = 0; }
+                }
+                onUpdate(index, { ...row, ...patch });
+              }}
+              className="text-[10px] font-semibold hover:underline"
+              style={{ color: row.is_custom ? C.emerald : C.textSecondary }}
+            >
+              {row.is_custom ? '✓ Custom line item' : 'Custom line item'}
+            </button>
+          </div>
           {row.is_custom ? (
             <Input
               value={row.line_item_name || ''}
               onChange={e => set('line_item_name', e.target.value)}
-              placeholder="Custom service name"
+              placeholder="Enter custom line item name"
               className="h-9 text-xs"
               style={{ borderColor: C.inputBorder }}
             />
