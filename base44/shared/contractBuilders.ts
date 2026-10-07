@@ -96,11 +96,10 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     const hasNew = typeof s.approved_unit_price === 'number' && (s.approved_unit_price !== 0 || isRemovalRow(s));
     const newPrice = hasNew ? Number(s.approved_unit_price) : null;
     const originalPrice = hasNew ? (newPrice! - Number(s.unit_price || 0)) : null;
-    const detailDesc = s.description && String(s.description).trim() ? String(s.description).trim() : '';
     return `
     <tr>
       <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.quantity || 1}</td>
-      <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.line_item_name}${detailDesc ? `<br/><span style="font-size:9px; color:#555;">${detailDesc}</span>` : ''}</td>
+      <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.line_item_name}</td>
       <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${originalPrice != null ? formatCurrency(originalPrice) : '—'}</td>
       <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${newPrice != null ? formatCurrency(newPrice) : '—'}</td>
       <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${fmtLineAmt(lineAmt)}</td>
