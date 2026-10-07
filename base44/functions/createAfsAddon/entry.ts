@@ -237,45 +237,26 @@ export default async function(req) {
         createdQuote = created;
       }
 
-    // Detail-adjustment sub-lines (material name / SKU / description orig→new)
-    // for a material AFS item. These are written into the ServiceLineItem
-    // description so the AFS form's Description column shows exactly what
-    // changed beyond the price — not just the material name.
-    const fieldAdjLines = (it) => {
-      const lines = [];
-      if (it.orig_material && it.orig_material !== (it.material || '')) lines.push(`Material name: "${it.orig_material}" → "${it.material || ''}"`);
-      if (it.orig_sku && it.orig_sku !== (it.sku || '')) lines.push(`SKU: "${it.orig_sku}" → "${it.sku || ''}"`);
-      if (it.orig_description && it.orig_description !== (it.description || '')) lines.push(`Description: "${it.orig_description}" → "${it.description || ''}"`);
-      return lines;
-    };
-    // A material AFS line becomes a ServiceLineItem when it carries a price
-    // change OR a detail adjustment (name/SKU/description). Detail-only changes
-    // create a $0 row so the adjustment still appears on the AFS form.
-    const lineItems = items.filter((it) =>
-      (num(it.price_per_unit_sold) > 0 && Math.abs(compute(it).diff) > 0) || fieldAdjLines(it).length > 0
-    );
-    if (lineItems.length > 0) {
-      await Promise.all(lineItems.map((it) => {
+    // Only priced adjustments become ServiceLineItems — a name/SKU/description-
+    // only change carries no price impact, so it lives in the contract notes
+    // (see changeLines above) rather than as a $0 line item.
+    const pricedItems = items.filter((it) => num(it.price_per_unit_sold) > 0 && Math.abs(compute(it).diff) > 0);
+    if (pricedItems.length > 0) {
+      await Promise.all(pricedItems.map((it) => {
         const { afsTotal, diff } = compute(it);
         const isAdded = it.origin === 'added';
-        const baseName = isAdded ? `Added after signing — ${it.material}` : `Price adjustment — ${it.material}`;
-        const sub = fieldAdjLines(it);
-        // Show the current SKU when it wasn't changed (a changed SKU already
-        // appears as an orig→new sub-line above).
-        if (!sub.some((l) => l.startsWith('SKU:')) && it.sku) sub.unshift(`SKU: ${it.sku}`);
-        const description = [baseName, ...sub].join('\n');
-        const qty = num(it.quantity) || 1;
-        const isDetailOnly = !(num(it.price_per_unit_sold) > 0 && Math.abs(diff) > 0);
         return base44.asServiceRole.entities.ServiceLineItem.create({
           quote_id: addonId,
           category: 'AFS Adjustment',
           service_type: 'AFS Adjustment',
-          line_item_name: baseName,
-          description,
-          quantity: qty,
-          unit_price: isDetailOnly ? 0 : diff,
-          total_price: isDetailOnly ? 0 : diff,
-          approved_unit_price: isDetailOnly ? 0 : afsTotal,
+          line_item_name: isAdded ? `Added after signing — ${it.material}` : `Price adjustment — ${it.material}`,
+          description: isAdded
+            ? `Added after signing — ${it.material} (SKU: ${it.sku || 'N/A'})`
+            : `Price adjustment — ${it.material} (SKU: ${it.sku || 'N/A'})`,
+          quantity: 1,
+          unit_price: diff,
+          total_price: diff,
+          approved_unit_price: afsTotal,
           is_custom: false,
           is_optional: false,
           approval_status: 'N/A',
