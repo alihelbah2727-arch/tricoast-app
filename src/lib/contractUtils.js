@@ -115,6 +115,34 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     `<tr><td style="border:1px solid #999; padding:10px 6px;" colspan="${colCount}">&nbsp;</td></tr>`
   ).join('');
 
+  // Contract Notes Preview — the AFS configurator stores the "what changed"
+  // breakdown on quote.notes (prefixed "AFS Add-on:\n…"). Render it below the
+  // adjustments so the contract shows the same notes preview the configurator
+  // does, with additions in green and removals in red.
+  const esc = (v) => String(v || '').replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>');
+  const notesPreviewHtml = (() => {
+    const raw = quote.notes || '';
+    if (!raw) return '';
+    const body = raw.replace(/^AFS Add-on:\s*\n?/i, '').trim();
+    if (!body) return '';
+    const lines = body.split('\n');
+    const lineHtml = lines.map((l) => {
+      const t = l.trim();
+      let color = '#374151';
+      if (/^ADDED/i.test(t)) color = '#059669';
+      else if (/^REMOVED/i.test(t)) color = '#DC2626';
+      else if (/Diff\s*\+/i.test(t)) color = '#059669';
+      else if (/Diff\s*-/i.test(t)) color = '#DC2626';
+      else if (/^\s*·/.test(l)) color = '#6B7280';
+      return `<div style="color:${color}; ${l.startsWith('  ') ? 'padding-left:14px;' : ''}">${esc(l) || '&nbsp;'}</div>`;
+    }).join('');
+    return `
+  <div style="margin-bottom:12px; background:#F3F4F6; border:1px solid #E5E7EB; border-radius:6px; padding:10px 12px;">
+    <div style="font-weight:700; font-size:11px; color:#111827; letter-spacing:0.3px; margin-bottom:6px;">CONTRACT NOTES PREVIEW · WHAT CHANGED</div>
+    <div style="font-size:11px; line-height:1.5; white-space:pre-wrap;">${lineHtml}</div>
+  </div>`;
+  })();
+
   // Parse address
   const addressParts = (quote.customer_address || '').split(',').map(p => p.trim());
   const streetAddr = addressParts[0] || '';
@@ -210,6 +238,8 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     ${lineItemsBodyHtml}
     ${emptyRows}
   </table>
+
+  ${notesPreviewHtml}
 
   <!-- Customer Info + Totals -->
   <table style="width:100%; margin-bottom:14px;">
