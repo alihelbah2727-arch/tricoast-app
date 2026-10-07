@@ -217,6 +217,7 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
             value={row.material}
             materials={materials}
             onChange={selectMaterial}
+            allowCustom
             triggerClassName="h-9 text-sm font-medium"
           />
         </div>

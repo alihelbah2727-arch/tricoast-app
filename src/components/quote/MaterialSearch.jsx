@@ -1,12 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
-import { Search } from 'lucide-react';
+import { Search, Plus } from 'lucide-react';
 
 /**
  * Searchable material catalog picker. Extracted from MaterialLines so the
  * AFS / Add-on side panel can reuse the exact same picker behavior.
  */
-export default function MaterialSearch({ value, materials, onChange, disabled, triggerClassName = 'h-7' }) {
+export default function MaterialSearch({ value, materials, onChange, disabled, triggerClassName = 'h-7', allowCustom = false }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [focusedIndex, setFocusedIndex] = useState(-1);
@@ -98,6 +98,18 @@ export default function MaterialSearch({ value, materials, onChange, disabled, t
                   {m.sku && <div className="text-xs text-muted-foreground">SKU: {m.sku}</div>}
                 </div>
               ))
+            )}
+            {allowCustom && search.trim() && (
+              <div
+                role="option"
+                className="px-3 py-2 text-sm cursor-pointer border-t transition-colors hover:bg-accent hover:text-accent-foreground"
+                style={{ color: '#10b981' }}
+                onMouseDown={e => { e.preventDefault(); onChange(search.trim()); setOpen(false); setSearch(''); setFocusedIndex(-1); }}
+              >
+                <div className="font-medium flex items-center gap-1.5">
+                  <Plus className="w-3 h-3" /> Use "{search.trim()}" as custom item
+                </div>
+              </div>
             )}
           </div>
         </div>
