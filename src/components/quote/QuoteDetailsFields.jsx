@@ -22,6 +22,9 @@ export default function QuoteDetailsFields({
   const [showSiteVisitTimePrompt, setShowSiteVisitTimePrompt] = useState(false);
   const RING = 'ring-2 ring-destructive border-destructive bg-destructive/5';
   const miss = (key) => (missingFields && missingFields.has(key)) ? RING : '';
+  // AFS add-on quotes keep renovation_type 'AFS Add-on' — lock it so it can't be
+  // changed (the dropdown has no AFS option) and the type stays consistent.
+  const isAfsAddon = !!quote.parent_quote_id && quote.renovation_type === 'AFS Add-on';
   return (
     <>
       {/* Property Type & Condo Toggle */}
@@ -87,7 +90,7 @@ export default function QuoteDetailsFields({
         </div>
         <div>
           <Label className="text-xs text-muted-foreground mb-1.5 block">Renovation Type</Label>
-          {isSold && !isAdmin ? (
+          {isAfsAddon || (isSold && !isAdmin) ? (
             <Input value={quote.renovation_type} readOnly className="bg-muted/50" />
           ) : (
             <Select value={quote.renovation_type} onValueChange={v => setQuote(p => ({ ...p, renovation_type: v }))}>
