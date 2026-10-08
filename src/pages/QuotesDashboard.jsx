@@ -767,7 +767,7 @@ export default function QuotesDashboard() {
                   )}
                   <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-12"></th>
                   {!isPurchaser && !isDataAdmin && <th className="text-left text-xs font-semibold text-muted-foreground px-1 py-3 w-10">Act.</th>}
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[110px]">Quote #</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[165px]">Quote #</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[150px]">Customer</th>
                   {(isAdmin || isSalesManager || isEstimator || isFinance) && <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[110px]">Sales Rep</th>}
                   <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[140px]">Notes</th>
