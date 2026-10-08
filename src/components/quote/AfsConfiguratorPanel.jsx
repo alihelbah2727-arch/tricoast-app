@@ -849,7 +849,6 @@ export default function AfsConfiguratorPanel({
         queryClient.removeQueries({ queryKey: ['quote', existingAfsAddOn.id] });
         queryClient.invalidateQueries({ queryKey: ['serviceLines', existingAfsAddOn.id] });
         queryClient.invalidateQueries({ queryKey: ['materialLines', existingAfsAddOn.id] });
-        onSaved?.(data);
         toast.success('All AFS adjustments cleared.');
       } catch (e) {
         toast.error('Failed to clear AFS adjustments: ' + (e?.message || 'Unknown error'));
@@ -859,9 +858,13 @@ export default function AfsConfiguratorPanel({
     } else {
       toast.success('All AFS adjustments cleared.');
     }
-    // Reset the configurator to the parent baseline (drop the saved draft first
-    // so the reload doesn't re-hydrate it).
+    // Reset the configurator to the parent baseline IN PLACE (do NOT call
+    // onSaved — that closes the panel, which would prevent the user from
+    // immediately entering new changes after a Clear All). Drop the saved
+    // draft first so the reload doesn't re-hydrate it, then bump reloadKey to
+    // re-run the load effect with a fresh parent baseline.
     await clearDraft();
+    skipNextSave();
     setReloadKey((k) => k + 1);
   };
 
