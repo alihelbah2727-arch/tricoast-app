@@ -201,7 +201,26 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
           <tr><td style="border:1px solid #999; padding:4px 8px; font-size:11px;"><span style="font-size:9px; color:#555;">Postal Code:</span> ${postalProvince}</td></tr>
           <tr><td style="border:1px solid #999; padding:4px 8px; font-size:11px;"><span style="font-size:9px; color:#555;">Telephone No:</span> ${quote.customer_phone || ''}</td></tr>
         </table>`;
-  const totalsTableHtml = hidePricing ? '' : `
+  // Pricing-hidden AFS contracts keep the summary (Sub Total / Tax / Total
+  // Payable) visible — only the line-level adjustment amounts and the
+  // "Amount"/"Credit Due" adjustment rows are omitted.
+  const totalsTableHtml = hidePricing ? `
+      <td style="width:40%; vertical-align:top;">
+        <table style="width:100%; border-collapse:collapse;">
+          <tr>
+            <td class="totals-cell"><strong>Sub Total:</strong></td>
+            <td class="totals-cell" style="text-align:right;">${formatCurrency(subtotal)}</td>
+          </tr>
+          <tr>
+            <td class="totals-cell"><strong>${taxLabel}:</strong></td>
+            <td class="totals-cell" style="text-align:right;">${formatCurrency(taxAmount)}</td>
+          </tr>
+          <tr>
+            <td class="totals-cell" style="background:#f0f0f0;"><strong>TOTAL PAYABLE<br>or CREDITED:</strong></td>
+            <td class="totals-cell" style="text-align:right; background:#f0f0f0; font-size:14px;"><strong>${formatCurrency(total)}</strong></td>
+          </tr>
+        </table>
+      </td>` : `
       <td style="width:40%; vertical-align:top;">
         <table style="width:100%; border-collapse:collapse;">
           <tr>
@@ -309,7 +328,7 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
 
   <table style="width:100%; margin-bottom:14px;">
     <tr>
-      <td style="width:${hidePricing ? '100' : '60'}%; vertical-align:top; padding-right:12px;">
+      <td style="width:60%; vertical-align:top; padding-right:12px;">
         ${customerInfoTableHtml}
       </td>
       ${totalsTableHtml}
