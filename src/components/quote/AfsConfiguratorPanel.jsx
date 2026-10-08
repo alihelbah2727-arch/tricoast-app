@@ -896,8 +896,12 @@ export default function AfsConfiguratorPanel({
   // Structured preview of what the AFS add-on captures: price changes, additions,
   // and removals. Mirrors the backend notes so the rep sees the exact output.
   const preview = useMemo(() => {
+    // Only show parent rows with an actual AFS price adjustment — rows with
+    // field-only edits (name/SKU/description/qty) but no AFS sold price are
+    // scope/detail tweaks, not after-sale billing changes, so they are
+    // excluded from the "what changed" preview.
     const changes = rows
-      .filter((r) => r._origin !== 'added' && ((num(r.price_per_unit_sold) > 0 && Math.abs(rowDiff(r)) > 0) || hasFieldChange(r)))
+      .filter((r) => r._origin !== 'added' && num(r.price_per_unit_sold) > 0 && Math.abs(rowDiff(r)) > 0)
       .map((r) => {
         const originalVal = num(r.retail) > 0 ? num(r.retail) : num(r.total_allowance);
         const afsTotal = num(r.price_per_unit_sold) * (num(r.quantity) || 1);
