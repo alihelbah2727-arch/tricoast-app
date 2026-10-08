@@ -375,14 +375,13 @@ export default function AfsConfiguratorPanel({
           setRemovedServiceRows(deducedRemovedServiceRows);
           setPricingVisible(existingAfsAddOn?.afs_pricing_visible !== false);
           initialSnapshotRef.current = JSON.stringify({ rows: loadedRows, svc: loadedServiceRows, removed: deducedRemovedRows, removedSvc: deducedRemovedServiceRows });
-          // Restore a locally-saved draft ONLY when an existing add-on is open
-          // for update — i.e. there is committed state to continue editing.
-          // In create mode (no add-on yet, e.g. right after the prior add-on was
-          // deleted), a leftover draft would re-inject the deleted add-on's
-          // adjustments, so we drop it and start from the clean parent baseline.
+          // Restore any locally-saved draft so unsaved edits survive a page
+          // refresh or leaving/reopening the configurator. The committed
+          // snapshot stays as the isDirty baseline, so the "Unsaved changes"
+          // indicator still reflects uncommitted work.
           try {
             const draftRaw = localStorage.getItem(`afs-configurator-draft-${quoteId}`);
-            if (draftRaw && mode === 'update' && existingAfsAddOn?.id) {
+            if (draftRaw) {
               const draft = JSON.parse(draftRaw);
               // Only restore a draft that actually carries work (added/removed
               // lines). An all-empty draft would clobber the freshly loaded
@@ -400,10 +399,6 @@ export default function AfsConfiguratorPanel({
                 setRemovedRows(Array.isArray(draft.removed) ? draft.removed : []);
                 setRemovedServiceRows(Array.isArray(draft.removedSvc) ? draft.removedSvc : []);
               }
-            } else if (draftRaw) {
-              // Stale draft left over from a deleted/cleared add-on — purge it
-              // so it can never resurface on a future reopen.
-              localStorage.removeItem(`afs-configurator-draft-${quoteId}`);
             }
           } catch (e) { /* corrupt draft — ignore */ }
         }
@@ -416,17 +411,10 @@ export default function AfsConfiguratorPanel({
   }, [open, mode, existingAfsAddOn?.id]);
 
   // Auto-persist the working state to localStorage so unsaved edits survive a
-  // page refresh or leaving/reopening the configurator. Only persists while an
-  // add-on exists (update mode) — a create-mode draft would be leftover state
-  // from a deleted/cleared add-on and must never resurface. The draft is
-  // cleared on a successful commit to the backend.
+  // page refresh or leaving/reopening the configurator. The draft is cleared on
+  // a successful commit to the backend.
   useEffect(() => {
     if (!open || !quoteId || quoteId === 'new' || loading) return;
-    if (mode !== 'update' || !existingAfsAddOn?.id) {
-      // No live add-on to anchor the draft — remove any stale entry.
-      try { localStorage.removeItem(`afs-configurator-draft-${quoteId}`); } catch (e) { /* ignore */ }
-      return;
-    }
     try {
       // Don't persist an all-empty draft — it would clobber freshly loaded
       // parent materials/services on the next reopen and show "(0)".
