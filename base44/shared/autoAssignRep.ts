@@ -226,7 +226,25 @@ export async function autoAssignRep(
       const types: string[] = Array.isArray(store.lead_types) ? store.lead_types : [];
       const typeOk = storeCoversRenovation(types, ctx.renovation_type);
       if (typeOk) {
-        const reps: string[] = (Array.isArray(store.representative_emails) ? store.representative_emails : []).filter(Boolean);
+        // Exclude reps who have an explicit 0% LeadTypeAssignment share for this
+        // lead's renovation type — a 0% rep must never receive leads of that
+        // type through the store-match path. Only applied when at least one rep
+        // holds a positive share for the type (all-zero means even split).
+        let storeReps: string[] = (Array.isArray(store.representative_emails) ? store.representative_emails : []).filter(Boolean);
+        if (ctx.renovation_type) {
+          const typeRows = leadTypeAssignments.filter(
+            (a: any) => a.rep_email && leadTypeCoversRenovation(String(a.renovation_type), String(ctx.renovation_type))
+          );
+          const hasPositive = typeRows.some((a: any) => (Number(a.percentage) || 0) > 0);
+          if (hasPositive) {
+            const blocked = new Set<string>();
+            for (const a of typeRows) {
+              if ((Number(a.percentage) || 0) <= 0) blocked.add(norm(a.rep_email));
+            }
+            storeReps = storeReps.filter((e) => !blocked.has(norm(e)));
+          }
+        }
+        const reps: string[] = storeReps;
         if (reps.length > 0) {
           // Round-robin evenly: pick the eligible rep with the fewest leads
           // assigned for this store; tie-break by whoever hasn't received a
