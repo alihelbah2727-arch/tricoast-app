@@ -473,6 +473,33 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
     }
   };
 
+  const [savingDefaultKey, setSavingDefaultKey] = useState(null);
+  // Explicitly save the current description as the signed-in rep's personal
+  // default for this service (reused on their future quotes). Opt-in only — the
+  // quote save no longer auto-writes personal defaults, so a one-off wording
+  // tweak stays quote-specific unless the rep deliberately saves it here.
+  const saveDescriptionAsDefault = async (item, rowKey) => {
+    if (!item.line_item_name || item.is_custom) return;
+    setSavingDefaultKey(rowKey);
+    try {
+      await base44.functions.invoke('saveServiceDescriptionPreferences', {
+        preferences: [{
+          service_key: serviceKeyFor({ service_number: item.service_number, line_item: item.line_item_name, renovation_type: renovationType, region }),
+          service_number: item.service_number || '',
+          line_item: item.line_item_name,
+          renovation_type: renovationType,
+          region,
+          description: item.description || '',
+        }],
+      });
+      toast.success('Saved as your default for this service');
+    } catch (e) {
+      toast.error('Could not save default');
+    } finally {
+      setSavingDefaultKey(null);
+    }
+  };
+
   const addOptionalFromCatalog = (catalogItem) => {
     const basePrice = catalogItem.unit_price ?? 0;
     const computedPrice = basePrice * (1 + salesRepPriceAdjustment / 100);
@@ -1262,7 +1289,14 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                 <div className="px-2 pb-3 pt-1 bg-muted/20 border-t border-border/30 space-y-2">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div>
-                      <label className="text-xs text-muted-foreground mb-1 block">Description</label>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-xs text-muted-foreground">Description</label>
+                        {!readOnly && !item.is_custom && item.line_item_name && (
+                          <button type="button" disabled={savingDefaultKey === rowKey} onClick={() => saveDescriptionAsDefault(item, rowKey)} className="text-[10px] font-medium text-primary hover:underline disabled:opacity-50" title="Save this description as your personal default for this service">
+                            {savingDefaultKey === rowKey ? 'Saving…' : 'Save as my default'}
+                          </button>
+                        )}
+                      </div>
                       <textarea
                         className="w-full min-h-[3.5rem] px-3 py-1.5 rounded-md border border-input bg-transparent text-xs shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-y"
                         value={item.description || ''}
@@ -1517,7 +1551,14 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                       <div className="px-2 pb-3 pt-1 bg-muted/20 border-t border-border/30 space-y-2">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           <div>
-                            <label className="text-xs text-muted-foreground mb-1 block">Description</label>
+                            <div className="flex items-center justify-between mb-1">
+                              <label className="text-xs text-muted-foreground">Description</label>
+                              {!readOnly && !item.is_custom && item.line_item_name && (
+                                <button type="button" disabled={savingDefaultKey === rowKey} onClick={() => saveDescriptionAsDefault(item, rowKey)} className="text-[10px] font-medium text-primary hover:underline disabled:opacity-50" title="Save this description as your personal default for this service">
+                                  {savingDefaultKey === rowKey ? 'Saving…' : 'Save as my default'}
+                                </button>
+                              )}
+                            </div>
                             <textarea
                               className="w-full min-h-[3.5rem] px-3 py-1.5 rounded-md border border-input bg-transparent text-xs shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-y"
                               value={item.description || ''}

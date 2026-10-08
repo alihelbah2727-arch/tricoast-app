@@ -583,39 +583,10 @@ export default function QuoteBuilder() {
       queryClient.setQueryData(['serviceLines', quoteId], savedServices);
       queryClient.setQueryData(['materialLines', quoteId], savedMaterials);
 
-      // Remember each edited service description as the signed-in user's personal
-      // default for that service, so it is reused on their future quotes instead
-      // of reverting to the catalog wording. Only descriptions that differ from
-      // the catalog are saved; the shared Service Catalog is never modified.
-      try {
-        const effReno = effectiveRenoType(quoteForSave.renovation_type);
-        const catalog = queryClient.getQueryData(['servicesEntity', effReno]) || [];
-        const renoType = quoteForSave.renovation_type || '';
-        const regionVal = quoteForSave.region || '';
-        const prefsToSave = [];
-        validServices.forEach((s) => {
-          if (!s.line_item_name || s.is_custom) return;
-          const sn = String(s.service_number || '').trim();
-          let match = null;
-          if (sn) match = catalog.find((c) => String(c.service_number || '') === sn);
-          if (!match) match = catalog.find((c) => c.line_item === s.line_item_name && (c.renovation_type || '') === renoType && (c.region || '') === regionVal);
-          if (!match) return;
-          if (String(s.description || '') === String(match.description || '')) return;
-          prefsToSave.push({
-            service_key: serviceKeyFor({ service_number: s.service_number, line_item: s.line_item_name, renovation_type: renoType, region: regionVal }),
-            service_number: s.service_number || '',
-            line_item: s.line_item_name,
-            renovation_type: renoType,
-            region: regionVal,
-            description: s.description || '',
-          });
-        });
-        if (prefsToSave.length) {
-          base44.functions.invoke('saveServiceDescriptionPreferences', { preferences: prefsToSave })
-            .then(() => refreshDescriptionPreferences())
-            .catch(() => {});
-        }
-      } catch (e) { /* non-critical — never block a save */ }
+      // Personal description defaults are now opt-in: the rep chooses "Save as my
+      // default" next to the description in the Service Lines editor. The quote
+      // save persists the description to this quote only, never to the rep's
+      // profile automatically.
 
       // Notification is emitted by the "Notify on Documentation Flagged" workflow,
       // which fires on the Quote.update above when documentation_status -> flagged.
