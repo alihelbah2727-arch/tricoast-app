@@ -44,68 +44,8 @@ export default async function(req) {
     const removed = Array.isArray(removedItems) ? removedItems : [];
     const sItems = Array.isArray(serviceAfsItems) ? serviceAfsItems : [];
     const sRemoved = Array.isArray(removedServiceItems) ? removedServiceItems : [];
-    // Use an explicit presence check so a legitimately zero tax rate is honored
-    // instead of being silently replaced by the parent/default rate.
-    const parsedRate = parseFloat(taxRate);
-    const rate = (taxRate != null && taxRate !== '' && !isNaN(parsedRate)) ? parsedRate : (parent.tax_rate || 13);
+    const rate = parseFloat(taxRate) || parent.tax_rate || 13;
     const num = (v) => parseFloat(v) || 0;
-    const materialLinesArr = Array.isArray(materialLines) ? materialLines : [];
-
-    // Re-derive the original (baseline) values for parent-scope material and
-    // service lines from the parent quote's stored records, so the add-on's
-    // credits/adjustments are based on what the sold contract actually carries
-    // — not on client-supplied figures that could be inflated to over-credit.
-    const matKey = (m, s) => `${String(m || '').trim().toLowerCase()}|${String(s || '').trim().toLowerCase()}`;
-    const parentMats = await base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id: quoteId });
-    const parentMatByKey = new Map();
-    parentMats.forEach((m) => { parentMatByKey.set(matKey(m.material, m.sku), m); });
-    const findParentMat = (it) => parentMatByKey.get(matKey(it.orig_material, it.orig_sku)) || parentMatByKey.get(matKey(it.material, it.sku)) || null;
-    const storedMatBaseline = (pm) => {
-      const retail = num(pm.retail) > 0 ? num(pm.retail) : (num(pm.total_allowance) > 0 ? num(pm.total_allowance) : num(pm.unit_price) * (num(pm.quantity) || 1));
-      const allowance = num(pm.total_allowance) > 0 ? num(pm.total_allowance) : (num(pm.material_allowance) * (num(pm.quantity) || 1));
-      return { retail, allowance };
-    };
-    const rederiveMat = (it) => {
-      const pm = findParentMat(it);
-      if (pm) { const b = storedMatBaseline(pm); it.retail = b.retail; it.total_allowance = b.allowance; }
-    };
-    items.forEach((it) => { if ((it.origin || 'parent') !== 'added') rederiveMat(it); });
-    removed.forEach(rederiveMat);
-    materialLinesArr.forEach(rederiveMat);
-
-    let parentSvcByKey = new Map();
-    try {
-      const parentSvc = await base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id: quoteId });
-      parentSvc.forEach((s) => { parentSvcByKey.set(String(s.line_item_name || '').trim().toLowerCase(), s); });
-    } catch (e) { /* services optional */ }
-    sRemoved.forEach((it) => {
-      const ps = parentSvcByKey.get(String(it.line_item_name || '').trim().toLowerCase());
-      if (ps) {
-        it.total_price = num(ps.total_price) > 0 ? num(ps.total_price) : (num(ps.unit_price) * (num(ps.quantity) || 1));
-        it.unit_price = num(ps.unit_price) || 0;
-        it.quantity = num(ps.quantity) || num(it.quantity) || 1;
-      }
-    });
-
-    // Validate quantities: every submitted material and service adjustment
-    // (price changes, additions, removals, and archived copies) must carry a
-    // finite quantity greater than zero. The compute helpers coerce a blank
-    // or zero quantity to 1 (`num(qty) || 1`), which would bill a phantom unit,
-    // and a negative quantity is never valid. Checking every array — not just
-    // priced rows — means a bad quantity on an archived or removed line is
-    // rejected before any record is modified.
-    const qtyErrors = [];
-    const checkQty = (q, label) => {
-      const n = num(q);
-      if (!Number.isFinite(n) || n <= 0) qtyErrors.push(`${label}: quantity must be greater than 0`);
-    };
-    items.forEach((it, i) => checkQty(it.quantity, `Item ${i + 1} (${it.material || '—'})`));
-    removed.forEach((it, i) => checkQty(it.quantity, `Removed item ${i + 1} (${it.material || '—'})`));
-    sItems.forEach((it, i) => checkQty(it.quantity, `Service ${i + 1} (${it.line_item_name || '—'})`));
-    sRemoved.forEach((it, i) => checkQty(it.quantity, `Removed service ${i + 1} (${it.line_item_name || '—'})`));
-    materialLinesArr.forEach((it, i) => checkQty(it.quantity, `Archived material ${i + 1} (${it.material || '—'})`));
-    if (qtyErrors.length) return Response.json({ error: 'Invalid quantity', details: qtyErrors.join('; ') }, { status: 400 });
-
     const compute = (it) => {
       const qty = num(it.quantity) || 1;
       const originalVal = num(it.retail) > 0 ? num(it.retail) : num(it.total_allowance);
