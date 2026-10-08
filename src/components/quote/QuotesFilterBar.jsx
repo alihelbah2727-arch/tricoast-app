@@ -87,9 +87,7 @@ export default function QuotesFilterBar({
         <Segmented>
           <SegButton active={contractTypeFilter === 'All'} onClick={() => setContractTypeFilter('All')} label="All Types" />
           <SegButton active={contractTypeFilter === 'Regular'} onClick={() => setContractTypeFilter('Regular')} label="Regular" />
-          <SegButton active={contractTypeFilter === 'Add-On'} onClick={() => setContractTypeFilter('Add-On')} label="Add-On" />
           <SegButton active={contractTypeFilter === 'AFS'} onClick={() => setContractTypeFilter('AFS')} label="AFS" />
-          <SegButton active={contractTypeFilter === 'Credit'} onClick={() => setContractTypeFilter('Credit')} label="Credit Add-on" />
         </Segmented>
 
         <Segmented>
