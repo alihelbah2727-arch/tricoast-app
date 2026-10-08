@@ -50,6 +50,10 @@ const hasFieldChange = (r) => {
 const recompute = (row) => row;
 
 const rowDiff = (row) => {
+  // A parent (original) material with no AFS sold price entered yet is not an
+  // adjustment — it should not pull the subtotal to a full credit while the
+  // replacement price is blank. Genuine credits are tracked in removedRows.
+  if (row._origin !== 'added' && num(row.price_per_unit_sold) <= 0) return 0;
   const originalVal = num(row.retail) > 0 ? num(row.retail) : num(row.total_allowance);
   const afsTotal = num(row.price_per_unit_sold) * (num(row.quantity) || 1);
   return afsTotal - originalVal;
