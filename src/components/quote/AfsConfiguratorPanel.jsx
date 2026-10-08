@@ -337,9 +337,20 @@ export default function AfsConfiguratorPanel({
               // Removed materials = parent lines absent from the archive (they were
               // credited back at a prior save). Reconstructed from the parent's
               // original price fields so the credit value stays accurate.
-              const archiveKeys = new Set(loadedRows.map((r) =>
-                `${String(r.material || '').trim().toLowerCase()}|${String(r.sku || '').trim().toLowerCase()}`
-              ));
+              // A parent line is "represented" by an archive row if it matches
+              // EITHER the archive row's current material/SKU (an unchanged or
+              // qty/price-only edit) OR the archive row's orig_material/orig_sku
+              // (the original was replaced with a different product). Without the
+              // orig_* check, a replaced material's original line isn't found in
+              // the archive's current names and gets deduced as a removal —
+              // producing a duplicate credit on top of the replacement's credit.
+              const archiveKeys = new Set();
+              loadedRows.forEach((r) => {
+                archiveKeys.add(`${String(r.material || '').trim().toLowerCase()}|${String(r.sku || '').trim().toLowerCase()}`);
+                if (r._orig_material) {
+                  archiveKeys.add(`${String(r._orig_material).trim().toLowerCase()}|${String(r._orig_sku || '').trim().toLowerCase()}`);
+                }
+              });
               deducedRemovedRows = cloneRows(parentMaterials.filter((p) =>
                 !archiveKeys.has(`${String(p.material || '').trim().toLowerCase()}|${String(p.sku || '').trim().toLowerCase()}`)
               ));
