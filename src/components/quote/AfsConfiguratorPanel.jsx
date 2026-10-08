@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import AfsLineRow from '@/components/quote/AfsLineRow';
 import AfsServiceRow from '@/components/quote/AfsServiceRow';
 import { useServiceCatalog } from '@/lib/useServiceCatalog';
+import { useAfsDraft } from '@/lib/useAfsDraft';
 
 // Design contract palette (enterprise AFS configurator)
 const C = {
@@ -251,6 +252,7 @@ export default function AfsConfiguratorPanel({
   const [serviceRows, setServiceRows] = useState([]);
   const [removedServiceRows, setRemovedServiceRows] = useState([]);
   const [removedRows, setRemovedRows] = useState([]);
+  const { status: draftStatus, loadedDraft, saveState: saveDraft, clearDraft, skipNextSave } = useAfsDraft(quoteId, existingAfsAddOn?.id);
   const [pricingVisible, setPricingVisible] = useState(true);
   const [servicesExpanded, setServicesExpanded] = useState(false);
   const [materialsExpanded, setMaterialsExpanded] = useState(false);
@@ -381,38 +383,30 @@ export default function AfsConfiguratorPanel({
           setRemovedServiceRows(deducedRemovedServiceRows);
           setPricingVisible(existingAfsAddOn?.afs_pricing_visible !== false);
           initialSnapshotRef.current = JSON.stringify({ rows: loadedRows, svc: loadedServiceRows, removed: deducedRemovedRows, removedSvc: deducedRemovedServiceRows, pricingVisible: existingAfsAddOn?.afs_pricing_visible !== false });
-          // Restore any locally-saved draft so unsaved edits survive a page
-          // refresh or leaving/reopening the configurator. The committed
-          // snapshot stays as the isDirty baseline, so the "Unsaved changes"
-          // indicator still reflects uncommitted work.
-          try {
-            const draftRaw = localStorage.getItem(`afs-configurator-draft-${quoteId}`);
-            if (draftRaw) {
-              const draft = JSON.parse(draftRaw);
-              // Only restore a draft that actually carries work (added/removed
-              // lines). An all-empty draft would clobber the freshly loaded
-              // parent materials/services and make the sections show "(0)".
-              const hasDraftWork =
-                draft && (
-                  (Array.isArray(draft.rows) && draft.rows.length > 0) ||
-                  (Array.isArray(draft.svc) && draft.svc.length > 0) ||
-                  (Array.isArray(draft.removed) && draft.removed.length > 0) ||
-                  (Array.isArray(draft.removedSvc) && draft.removedSvc.length > 0)
-                );
-              // Only re-apply a draft that was saved for the SAME add-on being
-              // edited now (or a create-mode draft when there's no add-on). A draft
-              // left over from a since-archived/deleted AFS would otherwise
-              // re-hydrate stale "what changed" rows against a fresh parent load.
-              const currentAddonId = existingAfsAddOn?.id || null;
-              if (hasDraftWork && Array.isArray(draft.rows) && draft.addonId === currentAddonId) {
-                setRows(draft.rows.map(recompute));
-                setServiceRows(Array.isArray(draft.svc) ? draft.svc : []);
-                setRemovedRows(Array.isArray(draft.removed) ? draft.removed : []);
-                setRemovedServiceRows(Array.isArray(draft.removedSvc) ? draft.removedSvc : []);
-                if (typeof draft.pricingVisible === 'boolean') setPricingVisible(draft.pricingVisible);
-              }
+          // Restore any server-saved personal draft so unsaved edits survive a
+          // page refresh, device switch, or leaving/reopening the configurator.
+          // The committed snapshot stays as the isDirty baseline, so the
+          // "Unsaved changes" indicator still reflects uncommitted work.
+          if (loadedDraft) {
+            const draft = loadedDraft;
+            // Only restore a draft that actually carries work (added/removed
+            // lines). An all-empty draft would clobber the freshly loaded
+            // parent materials/services and make the sections show "(0)".
+            const hasDraftWork =
+              (Array.isArray(draft.rows) && draft.rows.length > 0) ||
+              (Array.isArray(draft.svc) && draft.svc.length > 0) ||
+              (Array.isArray(draft.removed) && draft.removed.length > 0) ||
+              (Array.isArray(draft.removedSvc) && draft.removedSvc.length > 0);
+            const currentAddonId = existingAfsAddOn?.id || null;
+            if (hasDraftWork && Array.isArray(draft.rows) && draft.addonId === currentAddonId) {
+              skipNextSave();
+              setRows(draft.rows.map(recompute));
+              setServiceRows(Array.isArray(draft.svc) ? draft.svc : []);
+              setRemovedRows(Array.isArray(draft.removed) ? draft.removed : []);
+              setRemovedServiceRows(Array.isArray(draft.removedSvc) ? draft.removedSvc : []);
+              if (typeof draft.pricingVisible === 'boolean') setPricingVisible(draft.pricingVisible);
             }
-          } catch (e) { /* corrupt draft — ignore */ }
+          }
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -420,31 +414,24 @@ export default function AfsConfiguratorPanel({
     })();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, mode, existingAfsAddOn?.id, reloadKey]);
+  }, [open, mode, existingAfsAddOn?.id, reloadKey, loadedDraft]);
 
-  // Auto-persist the working state to localStorage so unsaved edits survive a
-  // page refresh or leaving/reopening the configurator. The draft is cleared on
-  // a successful commit to the backend.
+  // Autosave the working state to the user's personal draft on the server so
+  // unsaved edits survive a page refresh, device switch, or leaving/reopening
+  // the configurator. The draft is cleared on a successful commit to the
+  // backend.
   useEffect(() => {
-    if (!open || !quoteId || quoteId === 'new' || loading) return;
-    try {
-      // Don't persist an all-empty draft — it would clobber freshly loaded
-      // parent materials/services on the next reopen and show "(0)".
-      const allEmpty =
-        (!rows || rows.length === 0) &&
-        (!serviceRows || serviceRows.length === 0) &&
-        (!removedRows || removedRows.length === 0) &&
-        (!removedServiceRows || removedServiceRows.length === 0);
-      if (allEmpty) {
-        localStorage.removeItem(`afs-configurator-draft-${quoteId}`);
-        return;
-      }
-      localStorage.setItem(`afs-configurator-draft-${quoteId}`, JSON.stringify({
-        rows, svc: serviceRows, removed: removedRows, removedSvc: removedServiceRows,
-        pricingVisible, addonId: existingAfsAddOn?.id || null,
-      }));
-    } catch (e) { /* storage full / unavailable — ignore */ }
-  }, [open, quoteId, loading, rows, serviceRows, removedRows, removedServiceRows, pricingVisible]);
+  if (!open || !quoteId || quoteId === 'new' || loading) return;
+  // Don't persist an all-empty draft — it would clobber freshly loaded
+  // parent materials/services on the next reopen and show "(0)".
+  const allEmpty =
+    (!rows || rows.length === 0) &&
+    (!serviceRows || serviceRows.length === 0) &&
+    (!removedRows || removedRows.length === 0) &&
+    (!removedServiceRows || removedServiceRows.length === 0);
+  if (allEmpty) return;
+  saveDraft({ rows, svc: serviceRows, removed: removedRows, removedSvc: removedServiceRows, pricingVisible });
+  }, [open, quoteId, loading, rows, serviceRows, removedRows, removedServiceRows, pricingVisible, saveDraft]);
 
   const updateRow = (idx, field, value) => {
     setRows(prev => {
@@ -770,7 +757,7 @@ export default function AfsConfiguratorPanel({
         action: { label: 'View', onClick: () => window.open(`/quote/${data.addonId}`, '_blank') },
       });
       onSaved?.(data);
-      try { localStorage.removeItem(`afs-configurator-draft-${quoteId}`); } catch (e) { /* ignore */ }
+      await clearDraft();
       // Take the user straight to the AFS add-on's preview after a create or
       // update, instead of leaving them in the parent quote's Quote Builder.
       if ((data.action === 'created' || data.action === 'updated') && data.addonId) {
@@ -872,9 +859,9 @@ export default function AfsConfiguratorPanel({
     } else {
       toast.success('All AFS adjustments cleared.');
     }
-    // Reset the configurator to the parent baseline (drop the local draft first
+    // Reset the configurator to the parent baseline (drop the saved draft first
     // so the reload doesn't re-hydrate it).
-    try { localStorage.removeItem(`afs-configurator-draft-${quoteId}`); } catch (e) { /* ignore */ }
+    await clearDraft();
     setReloadKey((k) => k + 1);
   };
 
@@ -1237,6 +1224,16 @@ export default function AfsConfiguratorPanel({
                 <span className="text-[10px] font-semibold" style={{ color: C.amberBadgeText }}>Unsaved</span>
               </span>
             )}
+            {draftStatus === 'saving' && (
+              <span className="inline-flex items-center gap-1 text-[10px]" style={{ color: C.textSecondary }}>
+                <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: C.textSecondary }} /> Saving draft…
+              </span>
+            )}
+            {draftStatus === 'saved' && (
+              <span className="inline-flex items-center gap-1 text-[10px]" style={{ color: C.emerald }}>
+                <span className="w-1.5 h-1.5 rounded-full" style={{ background: C.emerald }} /> Draft saved
+              </span>
+            )}
             <span className="ml-auto font-semibold" style={{ color: C.emerald }}>
               Total ${(totals.subtotal || 0).toFixed(2)}
             </span>
@@ -1462,6 +1459,16 @@ export default function AfsConfiguratorPanel({
                 <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: C.amber }} />
                 <span className="text-[10px] font-semibold" style={{ color: C.amberBadgeText }}>Unsaved changes</span>
               </div>
+            )}
+            {draftStatus === 'saving' && (
+              <span className="inline-flex items-center gap-1 text-[10px]" style={{ color: C.textSecondary }}>
+                <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: C.textSecondary }} /> Saving draft…
+              </span>
+            )}
+            {draftStatus === 'saved' && (
+              <span className="inline-flex items-center gap-1 text-[10px]" style={{ color: C.emerald }}>
+                <span className="w-1.5 h-1.5 rounded-full" style={{ background: C.emerald }} /> Draft saved
+              </span>
             )}
           </div>
           <div className="flex items-center gap-2">

@@ -1,0 +1,34 @@
+{
+  "name": "AfsConfiguratorDraft",
+  "type": "object",
+  "description": "A per-user, per-parent-quote draft of in-progress AFS configurator edits. Autosaved while the user works so unfinished adjustments survive a refresh or leaving/reopening the configurator. Cleared on a successful official AFS add-on create/update. Only the owning user can read or modify their own drafts.",
+  "properties": {
+    "parent_quote_id": {
+      "type": "string",
+      "description": "ID of the sold parent quote this draft belongs to"
+    },
+    "addon_id": {
+      "type": "string",
+      "description": "ID of the existing AFS add-on being edited, or null when creating a new one. Ensures a stale draft from a since-deleted add-on isn't re-hydrated against a fresh parent load."
+    },
+    "draft_state": {
+      "type": "string",
+      "description": "JSON-stringified snapshot of the configurator's editable state: rows, serviceRows, removedRows, removedServiceRows, and pricingVisible."
+    }
+  },
+  "required": [
+    "parent_quote_id"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}
