@@ -187,7 +187,7 @@ const cloneRows = (items, origin = 'parent') =>
     // detection). For AFS Archive rows it round-trips from orig_quantity; for
     // parent rows (create mode) the parent's current qty is the original; for
     // added rows there is no original (null).
-    const oq = it.orig_quantity != null ? num(it.orig_quantity) : (isParent ? srcQty : null);
+    const oq = (it.orig_quantity != null && num(it.orig_quantity) > 0) ? num(it.orig_quantity) : (isParent ? srcQty : null);
     const effUnit = num(it.unit_price) > 0 ? num(it.unit_price) : num(it.material_allowance);
     const baseRetail = num(it.retail) > 0 ? num(it.retail) : (effUnit > 0 ? srcQty * effUnit : 0);
     const baseAllowance = num(it.total_allowance) > 0 ? num(it.total_allowance) : srcQty * num(it.material_allowance);
@@ -235,7 +235,7 @@ const mergeDuplicateRows = (items) => {
     // correct (each constituent's original total contributes to the baseline).
     prev.retail = num(prev.retail) + num(r.retail);
     prev.total_allowance = num(prev.total_allowance) + num(r.total_allowance);
-    if (prev._orig_quantity != null && r._orig_quantity != null) {
+    if (prev._orig_quantity != null && num(prev._orig_quantity) > 0 && r._orig_quantity != null && num(r._orig_quantity) > 0) {
       prev._orig_quantity = num(prev._orig_quantity) + num(r._orig_quantity);
     }
     if (r._origin === 'added') prev._origin = 'added';
