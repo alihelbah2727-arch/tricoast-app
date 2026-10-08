@@ -44,8 +44,67 @@ export default async function(req) {
     const removed = Array.isArray(removedItems) ? removedItems : [];
     const sItems = Array.isArray(serviceAfsItems) ? serviceAfsItems : [];
     const sRemoved = Array.isArray(removedServiceItems) ? removedServiceItems : [];
-    const rate = parseFloat(taxRate) || parent.tax_rate || 13;
+    // Use an explicit presence check so a legitimately zero tax rate is honored
+    // instead of being silently replaced by the parent/default rate.
+    const parsedRate = parseFloat(taxRate);
+    const rate = (taxRate != null && taxRate !== '' && !isNaN(parsedRate)) ? parsedRate : (parent.tax_rate || 13);
     const num = (v) => parseFloat(v) || 0;
+    const materialLinesArr = Array.isArray(materialLines) ? materialLines : [];
+
+    // Re-derive the original (baseline) values for parent-scope material and
+    // service lines from the parent quote's stored records, so the add-on's
+    // credits/adjustments are based on what the sold contract actually carries
+    // — not on client-supplied figures that could be inflated to over-credit.
+    const matKey = (m, s) => `${String(m || '').trim().toLowerCase()}|${String(s || '').trim().toLowerCase()}`;
+    const parentMats = await base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id: quoteId });
+    const parentMatByKey = new Map();
+    parentMats.forEach((m) => { parentMatByKey.set(matKey(m.material, m.sku), m); });
+    const findParentMat = (it) => parentMatByKey.get(matKey(it.orig_material, it.orig_sku)) || parentMatByKey.get(matKey(it.material, it.sku)) || null;
+    const storedMatBaseline = (pm) => {
+      const retail = num(pm.retail) > 0 ? num(pm.retail) : (num(pm.total_allowance) > 0 ? num(pm.total_allowance) : num(pm.unit_price) * (num(pm.quantity) || 1));
+      const allowance = num(pm.total_allowance) > 0 ? num(pm.total_allowance) : (num(pm.material_allowance) * (num(pm.quantity) || 1));
+      return { retail, allowance };
+    };
+    const rederiveMat = (it) => {
+      const pm = findParentMat(it);
+      if (pm) { const b = storedMatBaseline(pm); it.retail = b.retail; it.total_allowance = b.allowance; }
+    };
+    items.forEach((it) => { if ((it.origin || 'parent') !== 'added') rederiveMat(it); });
+    removed.forEach(rederiveMat);
+    materialLinesArr.forEach(rederiveMat);
+
+    let parentSvcByKey = new Map();
+    try {
+      const parentSvc = await base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id: quoteId });
+      parentSvc.forEach((s) => { parentSvcByKey.set(String(s.line_item_name || '').trim().toLowerCase(), s); });
+    } catch (e) { /* services optional */ }
+    sRemoved.forEach((it) => {
+      const ps = parentSvcByKey.get(String(it.line_item_name || '').trim().toLowerCase());
+      if (ps) {
+        it.total_price = num(ps.total_price) > 0 ? num(ps.total_price) : (num(ps.unit_price) * (num(ps.quantity) || 1));
+        it.unit_price = num(ps.unit_price) || 0;
+        it.quantity = num(ps.quantity) || num(it.quantity) || 1;
+      }
+    });
+
+    // Validate quantities: a priced adjustment must carry a positive quantity.
+    // Zero would otherwise be coerced to 1 by the compute helpers, billing a
+    // phantom unit; negatives are never valid.
+    const qtyErrors = [];
+    items.forEach((it, i) => {
+      if (num(it.price_per_unit_sold) > 0) {
+        const q = num(it.quantity);
+        if (!Number.isFinite(q) || q <= 0) qtyErrors.push(`Item ${i + 1} (${it.material || '—'}): quantity must be greater than 0`);
+      }
+    });
+    sItems.forEach((it, i) => {
+      if (num(it.price_per_unit_sold) > 0 || it.is_custom) {
+        const q = num(it.quantity);
+        if (!Number.isFinite(q) || q <= 0) qtyErrors.push(`Service ${i + 1} (${it.line_item_name || '—'}): quantity must be greater than 0`);
+      }
+    });
+    if (qtyErrors.length) return Response.json({ error: 'Invalid quantity', details: qtyErrors.join('; ') }, { status: 400 });
+
     const compute = (it) => {
       const qty = num(it.quantity) || 1;
       const originalVal = num(it.retail) > 0 ? num(it.retail) : num(it.total_allowance);
