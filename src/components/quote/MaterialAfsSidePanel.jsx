@@ -127,6 +127,11 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
       const atts = await base44.entities.QuoteAttachment.filter({ quote_id: addOn.id }).catch(() => []);
       await Promise.all((atts || []).map(a => base44.entities.QuoteAttachment.delete(a.id).catch(() => {})));
       await base44.entities.Quote.delete(addOn.id);
+      // Clear the AFS configurator's localStorage draft so reopening starts
+      // fresh — otherwise the deleted add-on's saved changes reappear.
+      if (addOn.renovation_type === 'AFS Add-on' && quoteId) {
+        try { localStorage.removeItem(`afs-configurator-draft-${quoteId}`); } catch (e) { /* ignore */ }
+      }
       refresh();
     } catch (e) {
       alert('Failed to delete add-on: ' + (e?.message || 'Unknown error'));
