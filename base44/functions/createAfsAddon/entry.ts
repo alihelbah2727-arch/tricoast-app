@@ -278,7 +278,7 @@ export default async function(req) {
           line_item_name: isAdded ? `Added after signing — ${it.material}` : `Price adjustment — ${it.material}`,
           description: isAdded
             ? `Added after signing — ${it.material} (SKU: ${it.sku || 'N/A'})`
-            : `Price adjustment — ${it.material} (SKU: ${it.sku || 'N/A'})`,
+            : `Price adjustment — ${it.material} (SKU: ${it.sku || 'N/A'}) · ${Number(it.retail || 0) > 0 ? 'Unit Price' : 'Allowance'}`,
           quantity: 1,
           unit_price: diff,
           total_price: diff,
@@ -299,7 +299,7 @@ export default async function(req) {
           category: 'AFS Adjustment',
           service_type: 'AFS Adjustment',
           line_item_name: `Removed after signing — ${it.material}`,
-          description: `Removed after signing — ${it.material} (SKU: ${it.sku || 'N/A'})`,
+          description: `Removed after signing — ${it.material} (SKU: ${it.sku || 'N/A'}) · ${Number(it.retail || 0) > 0 ? 'Unit Price' : 'Allowance'}`,
           quantity: 1,
           unit_price: diff,
           total_price: diff,

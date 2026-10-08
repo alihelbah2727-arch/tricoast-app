@@ -81,6 +81,8 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     const newPrice = hasNew ? Number(s.approved_unit_price) : null;
     const originalPrice = hasNew ? (newPrice - Number(s.unit_price || 0)) : null;
     const color = afsRowColor(s);
+    const basisMatch = (s.description || '').match(/·\s*(Unit Price|Allowance)\s*$/i);
+    const basisLabel = basisMatch ? basisMatch[1] : '';
     if (hidePricing) {
       return `
     <tr style="color:${color};">
@@ -92,7 +94,7 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     <tr style="color:${color};">
       <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.quantity || 1}</td>
       <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.line_item_name}</td>
-      <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${originalPrice != null ? formatCurrency(originalPrice) : '—'}</td>
+      <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${originalPrice != null ? formatCurrency(originalPrice) : '—'}${basisLabel ? `<div style="font-size:8px;color:#6B7280;font-weight:400;line-height:1.2;margin-top:1px;">${basisLabel}</div>` : ''}</td>
       <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${newPrice != null ? formatCurrency(newPrice) : '—'}</td>
       <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${fmtLineAmt(lineAmt)}</td>
     </tr>`;
