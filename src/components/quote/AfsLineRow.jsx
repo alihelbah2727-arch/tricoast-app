@@ -32,6 +32,10 @@ const rowDiff = (row) => {
 export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = false, materials = [], initiallyEditing = false }) {
   const [editing, setEditing] = useState(initiallyEditing);
   const snapshotRef = useRef(null);
+  // True once the user has entered edit mode for this row, so collapsing and
+  // reopening preserves any in-progress (unsaved) draft values. Cleared only
+  // on Save or Cancel, which end the edit session.
+  const draftStartedRef = useRef(false);
 
   const diff = rowDiff(row);
   const hasAfs = num(row.price_per_unit_sold) > 0;
@@ -61,36 +65,50 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
   };
 
   const beginEdit = () => {
-    snapshotRef.current = { ...row };
-    // Replace flow (parent / sold-contract materials): open the editor with
-    // blank fields so the user enters the replacement material from scratch.
-    // The baseline (retail, total_allowance, unit_price, material_allowance)
-    // and the original name/SKU/description (_orig_*) are preserved, so the
-    // cost difference and contract notes still reflect the material being
-    // replaced. Cancel restores the snapshot; save commits the replacement,
-    // which flows through the existing AFS add-on save to the quote/contract.
-    if (row._origin === 'parent') {
-      onUpdate(index, {
-        ...row,
-        // Carry the material name into the replacement form; leave the other
-        // replacement fields blank for the user to enter.
-        sku: '',
-        description: '',
-        quantity: '',
-        price_per_unit_sold: '',
-      });
+    // Only take a fresh snapshot and (for parent rows) blank the replacement
+    // fields on the FIRST entry into edit mode. Re-opening after collapsing
+    // keeps any in-progress draft values intact.
+    if (!draftStartedRef.current) {
+      snapshotRef.current = { ...row };
+      // Replace flow (parent / sold-contract materials): open the editor with
+      // blank fields so the user enters the replacement material from scratch.
+      // The baseline (retail, total_allowance, unit_price, material_allowance)
+      // and the original name/SKU/description (_orig_*) are preserved, so the
+      // cost difference and contract notes still reflect the material being
+      // replaced. Cancel restores the snapshot; save commits the replacement,
+      // which flows through the existing AFS add-on save to the quote/contract.
+      if (row._origin === 'parent') {
+        onUpdate(index, {
+          ...row,
+          // Carry the material name into the replacement form; leave the other
+          // replacement fields blank for the user to enter.
+          sku: '',
+          description: '',
+          quantity: '',
+          price_per_unit_sold: '',
+        });
+      }
+      draftStartedRef.current = true;
     }
     setEditing(true);
+  };
+
+  // Collapse the editor while keeping any in-progress draft values, so the
+  // user can reopen and continue editing without losing what they typed.
+  const collapseEdit = () => {
+    setEditing(false);
   };
 
   const cancelEdit = () => {
     if (snapshotRef.current) onUpdate(index, snapshotRef.current);
     snapshotRef.current = null;
+    draftStartedRef.current = false;
     setEditing(false);
   };
 
   const saveEdit = () => {
     snapshotRef.current = null;
+    draftStartedRef.current = false;
     setEditing(false);
   };
 
@@ -222,9 +240,10 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
               </button>
             )}
             <button
-              onClick={cancelEdit}
+              onClick={collapseEdit}
               className="w-7 h-7 flex items-center justify-center rounded-md transition-colors hover:bg-slate-100"
               style={{ color: C.textSecondary }}
+              title="Collapse (keep edits)"
             >
               <ChevronUp className="w-4 h-4" />
             </button>
