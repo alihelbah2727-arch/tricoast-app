@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { getBillingWindowStatus } from '../../shared/consultantBillingWindow.ts';
+import { normalizeEmail } from '../../shared/normalizeEmail.ts';
 
 export default async function(req) {
   try {
@@ -56,7 +57,7 @@ export default async function(req) {
     const quoteNumber = quote.quote_number || 'N/A';
     const customerName = quote.customer_name || 'N/A';
     const consultantName = quote.sales_rep_name || user.full_name || user.email;
-    const consultantEmail = quote.sales_rep_email || user.email;
+    const consultantEmail = normalizeEmail(quote.sales_rep_email || user.email);
     const gstNumber = user.gst_number || '';
     const paymentLabels = { 1: 'Payment 1 (40% deposit)', 2: 'Payment 2 (40% at start)', 3: 'Payment 3 (20% final)' };
     const paymentLabel = paymentLabels[num];
@@ -65,7 +66,7 @@ export default async function(req) {
     const allUsers = await base44.asServiceRole.entities.User.list();
     const officeEmails = allUsers
       .filter(u => (u.role === 'finance' || u.role === 'admin') && u.email)
-      .map(u => u.email);
+      .map(u => normalizeEmail(u.email));
 
     const subject = `Commission Report — ${paymentLabel} — Quote ${quoteNumber} — ${customerName}`;
     const body = `<div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px;">

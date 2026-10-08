@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
+import { normalizeEmail } from '../../shared/normalizeEmail.ts';
 
 // Sent monthly (10th) to every consultant (sales rep, role 'user') reminding them
 // to clean up their lead flow. Includes a per-status count of their open leads so
@@ -45,7 +46,7 @@ Deno.serve(async (req) => {
 
       try {
         await base44.integrations.Core.SendEmail({
-          to: rep.email,
+          to: normalizeEmail(rep.email),
           subject: `Monthly Reminder: Clean Up Your Lead Flow (${openLeads.length} open leads)`,
           body,
           from_name: 'Tri Coast OS',

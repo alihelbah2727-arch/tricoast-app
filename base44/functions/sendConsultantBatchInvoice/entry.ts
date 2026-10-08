@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { normalizeEmail } from '../../shared/normalizeEmail.ts';
 
 export default async function(req) {
   try {
@@ -60,7 +61,7 @@ export default async function(req) {
     }
 
     const consultantName = lineItems[0].quote.sales_rep_name || user.full_name || user.email;
-    const consultantEmail = lineItems[0].quote.sales_rep_email || user.email;
+    const consultantEmail = normalizeEmail(lineItems[0].quote.sales_rep_email || user.email);
     const gstNumber = user.gst_number || '';
     const grandTotal = lineItems.reduce((s, li) => s + li.commissionAmount, 0);
     const jobCount = new Set(lineItems.map(li => li.quoteNumber)).size;
@@ -69,7 +70,7 @@ export default async function(req) {
     const allUsers = await base44.asServiceRole.entities.User.list();
     const officeEmails = allUsers
       .filter(u => (u.role === 'finance' || u.role === 'admin') && u.email)
-      .map(u => u.email);
+      .map(u => normalizeEmail(u.email));
     const emailRecipients = officeEmails.length > 0 ? officeEmails : ['techadmin@tricoastrenos.com'];
 
     const today = new Date().toLocaleDateString('en-CA');

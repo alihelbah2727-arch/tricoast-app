@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { normalizeEmailList } from '../../shared/normalizeEmail.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -20,7 +21,7 @@ Deno.serve(async (req) => {
 
     // Fetch PO orderer recipients
     const recipients = await base44.asServiceRole.entities.User.filter({ role: 'po_orderer' });
-    const emailTo = recipients.map(u => u.email);
+    const emailTo = normalizeEmailList(recipients.map(u => u.email));
 
     if (emailTo.length === 0) {
       return Response.json({ status: 'skipped', message: 'No po_orderer recipients found.' });
