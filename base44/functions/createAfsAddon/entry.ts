@@ -87,22 +87,23 @@ export default async function(req) {
       }
     });
 
-    // Validate quantities: a priced adjustment must carry a positive quantity.
-    // Zero would otherwise be coerced to 1 by the compute helpers, billing a
-    // phantom unit; negatives are never valid.
+    // Validate quantities: every submitted material and service adjustment
+    // (price changes, additions, removals, and archived copies) must carry a
+    // finite quantity greater than zero. The compute helpers coerce a blank
+    // or zero quantity to 1 (`num(qty) || 1`), which would bill a phantom unit,
+    // and a negative quantity is never valid. Checking every array — not just
+    // priced rows — means a bad quantity on an archived or removed line is
+    // rejected before any record is modified.
     const qtyErrors = [];
-    items.forEach((it, i) => {
-      if (num(it.price_per_unit_sold) > 0) {
-        const q = num(it.quantity);
-        if (!Number.isFinite(q) || q <= 0) qtyErrors.push(`Item ${i + 1} (${it.material || '—'}): quantity must be greater than 0`);
-      }
-    });
-    sItems.forEach((it, i) => {
-      if (num(it.price_per_unit_sold) > 0 || it.is_custom) {
-        const q = num(it.quantity);
-        if (!Number.isFinite(q) || q <= 0) qtyErrors.push(`Service ${i + 1} (${it.line_item_name || '—'}): quantity must be greater than 0`);
-      }
-    });
+    const checkQty = (q, label) => {
+      const n = num(q);
+      if (!Number.isFinite(n) || n <= 0) qtyErrors.push(`${label}: quantity must be greater than 0`);
+    };
+    items.forEach((it, i) => checkQty(it.quantity, `Item ${i + 1} (${it.material || '—'})`));
+    removed.forEach((it, i) => checkQty(it.quantity, `Removed item ${i + 1} (${it.material || '—'})`));
+    sItems.forEach((it, i) => checkQty(it.quantity, `Service ${i + 1} (${it.line_item_name || '—'})`));
+    sRemoved.forEach((it, i) => checkQty(it.quantity, `Removed service ${i + 1} (${it.line_item_name || '—'})`));
+    materialLinesArr.forEach((it, i) => checkQty(it.quantity, `Archived material ${i + 1} (${it.material || '—'})`));
     if (qtyErrors.length) return Response.json({ error: 'Invalid quantity', details: qtyErrors.join('; ') }, { status: 400 });
 
     const compute = (it) => {
