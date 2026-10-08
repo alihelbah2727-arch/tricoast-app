@@ -781,13 +781,6 @@ export default function AfsConfiguratorPanel({
         } catch (e) { /* refetch will still reconcile */ }
       }
 
-      const itemCount = afsItems.length + (removedItems ? removedItems.length : 0) + serviceAfsItems.length + (removedServiceItems ? removedServiceItems.length : 0);
-      const summary = data.action === 'cleared'
-        ? 'AFS add-on contract cleared — all adjustments removed.'
-        : `AFS add-on contract ${data.action} (${itemCount} change${itemCount > 1 ? 's' : ''}) · Net: $${(data.total || 0).toFixed(2)}`;
-      toast.success(summary, {
-        action: { label: 'View', onClick: () => window.open(`/quote/${data.addonId}`, '_blank') },
-      });
       onSaved?.(data);
       await clearDraft();
       // Take the user straight to the AFS add-on's preview after a create or
