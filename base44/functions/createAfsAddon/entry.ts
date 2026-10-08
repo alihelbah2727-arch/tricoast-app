@@ -1,6 +1,14 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { sendAddonPoAlert } from '../../shared/poOrdererAlert.ts';
 
+// Roles that may create/update an AFS add-on. Mirrors the Quote entity's
+// update RLS for the sales/finance/contract-management roles that genuinely
+// edit quotes — keeps the backend authorization consistent with who the app
+// already permits to edit the parent quote, while operational roles
+// (scheduling, po_orderer, subcontractor) remain blocked from price changes.
+const AFS_AUTH_ROLES = ['admin', 'sales_manager', 'data_admin', 'finance', 'contract_admin'];
+const AFS_BYPASS_ROLES = ['admin', 'sales_manager', 'data_admin', 'finance', 'contract_admin'];
+
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -11,20 +19,19 @@ export default async function(req) {
     const { quoteId, taxRate, afsItems, parentQuote, mode, addonId: targetAddonId, materialLines, removedItems, serviceAfsItems, removedServiceItems, pricingVisible } = body || {};
     if (!quoteId || quoteId === 'new') return Response.json({ error: 'quoteId required' }, { status: 400 });
 
-    // Authorize: caller must be the parent quote's sales rep or an admin/manager/finance
+    // Authorize: caller must be the parent quote's sales rep or an authorized role.
     const parents = await base44.asServiceRole.entities.Quote.filter({ id: quoteId });
     const parent = parents && parents[0];
     if (!parent) return Response.json({ error: 'Parent quote not found' }, { status: 404 });
-    const authorized = user.email === parent.sales_rep_email
-      || ['admin', 'sales_manager', 'data_admin', 'finance'].includes(user.role);
+    const authorized = user.email === parent.sales_rep_email || AFS_AUTH_ROLES.includes(user.role);
     if (!authorized) return Response.json({ error: 'Not authorized for this quote' }, { status: 403 });
 
     // Whether the acting user may bypass custom-line-item approval. Mirrors
-    // the Quote Builder rule: admins/managers bypass, otherwise the user's
+    // the Quote Builder rule: authorized roles bypass, otherwise the user's
     // profile flag (can_bypass_custom_approval) decides. Custom AFS service
     // items from a non-bypassing user are saved as 'Pending' so the existing
     // ServiceLineItem-create automation notifies admins for approval.
-    let canBypassApproval = ['admin', 'sales_manager', 'data_admin', 'finance'].includes(user.role);
+    let canBypassApproval = AFS_BYPASS_ROLES.includes(user.role);
     if (!canBypassApproval) {
       try {
         const actorUsers = await base44.asServiceRole.entities.User.filter({ email: user.email });
@@ -151,20 +158,35 @@ export default async function(req) {
 
     const today = new Date().toISOString().split('T')[0];
 
-    // Always wipe the add-on's previous line items so the new set reflects the
-    // latest AFS prices (adds, edits, and removals all converge to truth).
+    const isClearing = items.length === 0 && removed.length === 0 && sItems.length === 0 && sRemoved.length === 0
+      && !(Array.isArray(materialLines) && materialLines.length > 0);
+
+    // ---- Cleanup phase (existing only) ----
+    // Wipe the add-on's previous ServiceLineItem adjustments AND MaterialLineItem
+    // AFS Archive records together, up front, so the new set reflects the latest
+    // AFS prices (adds, edits, and removals all converge to truth). Archives are
+    // cleared even when the new save carries no materialLines (e.g. a clear, or a
+    // service-only adjustment) so stale archived rows don't resurface on reopen.
     if (existing) {
-      const oldLines = await base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id: existing.id });
-      await Promise.all(oldLines.map((s) => base44.asServiceRole.entities.ServiceLineItem.delete(s.id).catch(() => {})));
+      const [oldSvc, oldMats] = await Promise.all([
+        base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id: existing.id }),
+        base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id: existing.id }),
+      ]);
+      await Promise.all([
+        ...oldSvc.map((s) => base44.asServiceRole.entities.ServiceLineItem.delete(s.id).catch(() => {})),
+        ...oldMats.map((m) => base44.asServiceRole.entities.MaterialLineItem.delete(m.id).catch(() => {})),
+      ]);
     }
 
+    // ---- Resolve / create the add-on quote record ----
     let addonId;
     let action;
     let returnedTotal;
     let createdQuote = null;
 
     if (existing) {
-      if (items.length === 0 && removed.length === 0 && sItems.length === 0 && sRemoved.length === 0) {
+      addonId = existing.id;
+      if (isClearing) {
         // User cleared every AFS adjustment — reflect that on the existing add-on.
         await base44.asServiceRole.entities.Quote.update(existing.id, {
           tax_rate: rate,
@@ -176,49 +198,21 @@ export default async function(req) {
           notes: 'AFS Add-on cleared — no adjustments remaining.',
           quote_date: today,
         });
-        addonId = existing.id;
         action = 'cleared';
         returnedTotal = 0;
-      } else {
-        const shared = {
-          tax_rate: rate,
-          service_total: totalDiff,
-          material_total: 0,
-          subtotal: totalDiff,
-          tax_amount: taxAmount,
-          total,
-          notes: `AFS Add-on:\n${notesLines.join('\n')}`,
-          sales_rep_email: parent.sales_rep_email || '',
-          sales_rep_name: parent.sales_rep_name || '',
-          afs_pricing_visible: pricingVisible !== false,
-        };
-        await base44.asServiceRole.entities.Quote.update(existing.id, { ...shared, quote_date: today });
-        addonId = existing.id;
-        action = 'updated';
-        returnedTotal = total;
+        return Response.json({ success: true, action, addonId, total: returnedTotal });
       }
+      action = 'updated';
+      returnedTotal = total;
     } else {
       // Creating for the first time requires at least something to record: a
       // priced adjustment, a removal, or archived line items to carry forward.
       // AFS unit prices may be left blank — the add-on still archives the
       // configured material/service lines with a $0 adjustment total.
-      const hasArchive = Array.isArray(materialLines) && materialLines.length > 0;
-      if (items.length === 0 && removed.length === 0 && sItems.length === 0 && sRemoved.length === 0 && !hasArchive) {
+      if (isClearing) {
         return Response.json({ error: 'No AFS items provided' }, { status: 400 });
       }
       const pq = parentQuote || {};
-      const shared = {
-        tax_rate: rate,
-        service_total: totalDiff,
-        material_total: 0,
-        subtotal: totalDiff,
-        tax_amount: taxAmount,
-        total,
-        notes: `AFS Add-on:\n${notesLines.join('\n')}`,
-        sales_rep_email: parent.sales_rep_email || '',
-        sales_rep_name: parent.sales_rep_name || '',
-        afs_pricing_visible: pricingVisible !== false,
-      };
       const created = await base44.asServiceRole.entities.Quote.create({
         quote_number: `TC-${today.replace(/-/g, '')}-${Math.floor(1000 + Math.random() * 9000)}`,
         parent_quote_id: quoteId,
@@ -248,13 +242,26 @@ export default async function(req) {
         renovation_type: 'AFS Add-on',
         quote_date: today,
         status: 'Pending',
-        ...shared,
+        tax_rate: rate,
+        service_total: totalDiff,
+        material_total: 0,
+        subtotal: totalDiff,
+        tax_amount: taxAmount,
+        total,
+        notes: `AFS Add-on:\n${notesLines.join('\n')}`,
+        afs_pricing_visible: pricingVisible !== false,
       });
       addonId = created.id;
-        action = 'created';
-        returnedTotal = total;
-        createdQuote = created;
-      }
+      action = 'created';
+      returnedTotal = total;
+      createdQuote = created;
+    }
+
+    // ---- Write phase: create all line items before persisting totals ----
+    // Lines are written first (throwing on failure aborts before the quote
+    // totals are touched), so a failed save never leaves the add-on with new
+    // totals but missing adjustment/archive rows. For an update, the quote
+    // totals are only updated after every line succeeds.
 
     // Only priced adjustments become ServiceLineItems — a name/SKU/description-
     // only change carries no price impact, so it lives in the contract notes
@@ -374,9 +381,8 @@ export default async function(req) {
     // configurator can round-trip prior AFS prices on reopen. Tagged with
     // source 'AFS Archive' so the Quote Builder's Materials tab hides them
     // (they are record-keeping only — adjustments live in ServiceLineItems).
+    // Old archives were already cleared in the cleanup phase.
     if (Array.isArray(materialLines) && materialLines.length > 0) {
-      const oldArchived = await base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id: addonId });
-      await Promise.all(oldArchived.map((m) => base44.asServiceRole.entities.MaterialLineItem.delete(m.id).catch(() => {})));
       await Promise.all(materialLines.map((ml) => base44.asServiceRole.entities.MaterialLineItem.create({
         quote_id: addonId,
         material: ml.material || '',
@@ -395,6 +401,25 @@ export default async function(req) {
         store: ml.store || '',
         source: 'AFS Archive',
       })));
+    }
+
+    // ---- Totals phase (update only) ----
+    // For an update, persist the computed totals + notes now that every line
+    // has been written. (Create mode already set totals at quote creation.)
+    if (existing) {
+      await base44.asServiceRole.entities.Quote.update(existing.id, {
+        tax_rate: rate,
+        service_total: totalDiff,
+        material_total: 0,
+        subtotal: totalDiff,
+        tax_amount: taxAmount,
+        total,
+        notes: `AFS Add-on:\n${notesLines.join('\n')}`,
+        sales_rep_email: parent.sales_rep_email || '',
+        sales_rep_name: parent.sales_rep_name || '',
+        afs_pricing_visible: pricingVisible !== false,
+        quote_date: today,
+      });
     }
 
     // Alert PO orderers the first time an AFS Add-on is created (updates are
