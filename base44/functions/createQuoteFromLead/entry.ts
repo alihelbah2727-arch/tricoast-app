@@ -102,7 +102,8 @@ Deno.serve(async (req) => {
       site_visit_date: lead.site_visit_date || '',
       status: 'Pending',
       is_active: true,
-      notes: lead.notes ? `Created from lead site visit on ${lead.site_visit_date}.\n\n${lead.notes}` : `Created from lead site visit on ${lead.site_visit_date}.`,
+      // Lead notes must never carry over into the quote — keep quote notes blank of lead context.
+      notes: `Created from lead site visit on ${lead.site_visit_date}.`,
     });
 
     // Create the QuoteReport so site_visit_date and lead_id appear in Quote Builder
