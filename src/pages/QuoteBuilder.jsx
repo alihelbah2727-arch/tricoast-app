@@ -200,7 +200,11 @@ export default function QuoteBuilder() {
   const [showStrataDialogTop, setShowStrataDialogTop] = useState(false);
   const [activityOpen, setActivityOpen] = useState(false);
   const [showMergeDialog, setShowMergeDialog] = useState(false);
-  const [materialAfsOpen, setMaterialAfsOpen] = useState(false);
+  // Auto-open the AFS configurator when arriving via the "Edit AFS Add-on"
+  // action on an add-on's preview (?afs=1&addonId=<id>), which points back at
+  // the parent quote so the configurator opens in update mode for that add-on.
+  const [materialAfsOpen, setMaterialAfsOpen] = useState(() => searchParams.get('afs') === '1');
+  const afsAddonId = searchParams.get('addonId') || undefined;
   const [showCatalogOverview, setShowCatalogOverview] = useState(false);
   const [showPreviewSaveDialog, setShowPreviewSaveDialog] = useState(false);
 
@@ -2290,6 +2294,7 @@ export default function QuoteBuilder() {
           quoteId={id}
           parentQuote={quote}
           sourceMaterialItems={existingMaterials}
+          addonId={afsAddonId}
         />
       )}
     </div>

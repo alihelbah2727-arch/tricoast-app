@@ -34,7 +34,7 @@ const C = {
  *                          Add-On" full editor + "Credit / Add-on from Parent"
  *   3. AFS / Material    — folded into the AFS Summary section's Configure action
  */
-export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuote, sourceMaterialItems, onSaved }) {
+export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuote, sourceMaterialItems, onSaved, addonId }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -76,8 +76,17 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
     () => (childAddOns || []).filter(a => a.renovation_type === 'AFS Add-on' && !a.is_deleted),
     [childAddOns]
   );
+  // Prefer the add-on named by the caller (the "Edit AFS Add-on" action on an
+  // add-on preview passes addonId) so the configurator opens in update mode for
+  // that specific add-on; without one, fall back to the most recently created.
   const existingAfsAddOn = afsAddOns.length
-    ? afsAddOns.reduce((latest, a) => (new Date(a.created_date) > new Date(latest.created_date) ? a : latest))
+    ? (() => {
+        if (addonId) {
+          const match = afsAddOns.find(a => a.id === addonId);
+          if (match) return match;
+        }
+        return afsAddOns.reduce((latest, a) => (new Date(a.created_date) > new Date(latest.created_date) ? a : latest));
+      })()
     : null;
 
   // Sold state: the AFS add-on is Sold or Sold Paid in Full. Shown to everyone

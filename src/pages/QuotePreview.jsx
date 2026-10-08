@@ -1192,6 +1192,15 @@ export default function QuotePreview() {
                 <Edit className="w-4 h-4" /> Edit Quote
               </Button>
             )}
+            {isAfsAddon && quote?.parent_quote_id && (
+              <Button
+                onClick={() => navigate(`/quote/${quote.parent_quote_id}?afs=1&addonId=${id}`)}
+                className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600"
+                title="Open the AFS configurator for this add-on from the parent quote"
+              >
+                <GitBranch className="w-4 h-4" /> Edit AFS Add-on
+              </Button>
+            )}
             <Button
               variant={frenchMode ? 'default' : 'outline'}
               onClick={handleToggleFrench}
