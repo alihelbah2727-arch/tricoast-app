@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { GitBranch } from 'lucide-react';
@@ -15,7 +16,8 @@ import MaterialAfsSidePanel from '@/components/quote/MaterialAfsSidePanel';
  */
 export default function AfsUpdateFromAddon({ addOnQuote }) {
   const parentId = addOnQuote?.parent_quote_id;
-  const [open, setOpen] = useState(false);
+  const [searchParams] = useSearchParams();
+  const [open, setOpen] = useState(searchParams.get('afs') === '1');
   const queryClient = useQueryClient();
 
   const { data: parentQuote } = useQuery({
