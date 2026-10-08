@@ -127,6 +127,13 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
       const atts = await base44.entities.QuoteAttachment.filter({ quote_id: addOn.id }).catch(() => []);
       await Promise.all((atts || []).map(a => base44.entities.QuoteAttachment.delete(a.id).catch(() => {})));
       await base44.entities.Quote.delete(addOn.id);
+      // Purge the AFS configurator's local draft for the parent quote so the
+      // "what changed" preview doesn't re-hydrate stale added/removed rows after
+      // the add-on (and its line items) are gone — otherwise the parent's AFS
+      // config panel keeps showing the deleted add-on's changes.
+      if (addOn.renovation_type === 'AFS Add-on') {
+        try { localStorage.removeItem(`afs-configurator-draft-${quoteId}`); } catch (e) { /* ignore */ }
+      }
       refresh();
     } catch (e) {
       alert('Failed to delete add-on: ' + (e?.message || 'Unknown error'));
