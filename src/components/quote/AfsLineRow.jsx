@@ -283,17 +283,6 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
           </div>
         </div>
 
-        {isAddon && (
-          <div>
-            <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
-              Allowance $/unit
-            </label>
-            <div className="h-9 flex items-center text-xs font-medium px-2 rounded-md border bg-slate-50" style={{ borderColor: C.border, color: C.textPrimary }}>
-              {num(row.material_allowance).toFixed(2)}
-            </div>
-          </div>
-        )}
-
         <div>
           <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.emerald }}>
             {isAddon ? 'Add-on Unit Price' : 'AFS Sold Unit Price'}
