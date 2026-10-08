@@ -157,7 +157,7 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
         </div>
         <div className="text-right shrink-0">
           <div className="text-[10px] uppercase tracking-wide" style={{ color: C.textSecondary }}>
-            Qty {num(row.quantity).toFixed(2)}
+            Qty {num(row._orig_quantity ?? row.quantity).toFixed(2)}
           </div>
           {num(row.unit_price) > 0 && (
             <div className="text-sm font-semibold mt-0.5" style={{ color: C.textPrimary }}>
