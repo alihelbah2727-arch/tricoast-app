@@ -119,6 +119,12 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
 
   const set = (field, value) => onUpdate(index, { ...row, [field]: value });
 
+  // Header shows the original sold-contract SKU/description when the live
+  // editable fields have been blanked for a replacement edit, so the material
+  // stays identifiable while the user enters the new values.
+  const displaySku = row.sku || row._orig_sku || '';
+  const displayDescription = row.description || row._orig_description || '';
+
   // ---- Material summary header (read-only) ----
   // Shown collapsed, and also pinned at the top of the inline editor so the
   // user can see which material they are editing.
@@ -136,17 +142,17 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
               </span>
             )}
           </div>
-          {row.sku ? (
+          {displaySku ? (
             isCustomerSupplied ? (
               <span className="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-teal-50 text-teal-800 border border-teal-200">
                 <Package className="w-3 h-3" /> Customer Supplied
               </span>
             ) : (
-              <div className="text-[11px] mt-0.5" style={{ color: C.textSecondary }}>SKU: {row.sku}</div>
+              <div className="text-[11px] mt-0.5" style={{ color: C.textSecondary }}>SKU: {displaySku}</div>
             )
           ) : null}
-          {row.description ? (
-            <div className="text-[11px] mt-0.5 truncate" style={{ color: C.textSecondary }}>{row.description}</div>
+          {displayDescription ? (
+            <div className="text-[11px] mt-0.5 truncate" style={{ color: C.textSecondary }}>{displayDescription}</div>
           ) : null}
         </div>
         <div className="text-right shrink-0">
