@@ -228,8 +228,9 @@ export async function autoAssignRep(
       if (typeOk) {
         // Exclude reps who have an explicit 0% LeadTypeAssignment share for this
         // lead's renovation type — a 0% rep must never receive leads of that
-        // type through the store-match path. Only applied when at least one rep
-        // holds a positive share for the type (all-zero means even split).
+        // type through the store-match path. Applies to every lead type with
+        // LeadTypeAssignment rows. Only applied when at least one rep holds a
+        // positive share for the type (all-zero means even split).
         let storeReps: string[] = (Array.isArray(store.representative_emails) ? store.representative_emails : []).filter(Boolean);
         if (ctx.renovation_type) {
           const typeRows = leadTypeAssignments.filter(
