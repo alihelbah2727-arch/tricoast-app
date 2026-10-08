@@ -166,12 +166,12 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
         {onDelete && !isAddon && (
           <button
             onClick={() => onDelete(index)}
-            className="flex items-center justify-center gap-1.5 px-3 text-xs font-semibold border-l transition-colors hover:bg-amber-50"
+            className="flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold border-l transition-colors hover:bg-amber-50"
             style={{ borderColor: C.border, color: C.amberBadgeText }}
-            title="Credit this material back to the customer"
+            title="Remove this material and credit it back to the customer"
           >
             <CircleDollarSign className="w-3.5 h-3.5" />
-            Credit
+            Removed
           </button>
         )}
         {onDelete && isAddon && (
