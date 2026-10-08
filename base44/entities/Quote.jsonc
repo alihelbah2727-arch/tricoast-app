@@ -510,6 +510,11 @@
       "type": "number",
       "default": 0
     },
+    "manual_total_override": {
+      "type": "number",
+      "default": null,
+      "description": "Admin-only manual override of the quote's final total. When set (not null), the displayed/contract total uses this value instead of the calculated total; subtotal and line-item pricing stay calculated. Implied tax = override - subtotal so the contract math stays consistent. Clearing it (null) restores the calculated total."
+    },
     "commission_slab": {
       "type": "string"
     },

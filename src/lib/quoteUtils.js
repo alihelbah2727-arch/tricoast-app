@@ -196,6 +196,40 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
   }
 }
 
+// Admin manual total override: when `quote.manual_total_override` is set (a
+// finite number >= 0), the resolved total is that value and the implied tax is
+// override - subtotal so the contract's subtotal + tax = total line stays
+// consistent. Subtotal and all line-item pricing stay calculated. Returns the
+// override applied to a totals object; pass-through when no override is set.
+export function applyManualTotalOverride(quote, calcTotals) {
+  if (!quote || !calcTotals) return calcTotals;
+  if (!hasManualTotalOverride(quote)) return calcTotals;
+  const total = Number(quote.manual_total_override);
+  const subtotal = calcTotals.subtotal || 0;
+  const taxAmount = Math.max(0, total - subtotal);
+  const monthlyLoan = total > 0 ? total * 0.00899 : 0;
+  return { ...calcTotals, total, taxAmount, monthlyLoan };
+}
+
+// True when a manual total override is active on the quote.
+export function hasManualTotalOverride(quote) {
+  if (!quote) return false;
+  const ov = quote.manual_total_override;
+  return ov != null && ov !== '' && !isNaN(Number(ov)) && Number(ov) >= 0;
+}
+
+// Resolves a single total value: override if set, else the provided calculated total.
+export function resolveQuoteTotal(quote, calculatedTotal) {
+  if (!hasManualTotalOverride(quote)) return calculatedTotal || 0;
+  return Number(quote.manual_total_override);
+}
+
+// Resolves a single tax value: implied (override - subtotal) if override set, else calculated tax.
+export function resolveQuoteTax(quote, calculatedTax, subtotal) {
+  if (!hasManualTotalOverride(quote)) return calculatedTax || 0;
+  return Math.max(0, Number(quote.manual_total_override) - (subtotal || 0));
+}
+
 /**
  * Compute trade cost breakdown for a quote, combining ServiceLineItem and
  * ScopeLineItem records. Scope-only line items added in the by-trade scope

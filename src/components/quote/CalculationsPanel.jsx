@@ -3,7 +3,7 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { formatCurrency } from '@/lib/quoteUtils';
+import { formatCurrency, hasManualTotalOverride } from '@/lib/quoteUtils';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 
@@ -25,9 +25,10 @@ const GENERAL_PERMIT_ITEM = {
   _is_strata_permit: true,
 };
 
-export default function CalculationsPanel({ totals, quote, setQuote, report = {}, serviceItems = [], setServiceItems, readOnly = false, hidePrices = false }) {
+export default function CalculationsPanel({ totals, quote, setQuote, report = {}, serviceItems = [], setServiceItems, readOnly = false, hidePrices = false, isAdmin = false }) {
   const [showStrataDialog, setShowStrataDialog] = useState(false);
   const [permitNotified, setPermitNotified] = useState(false);
+  const overrideActive = hasManualTotalOverride(quote);
   const taxLabel = ['Alberta', 'Calgary', 'Edmonton'].includes(quote.region) ? 'GST'
     : quote.region === 'British Columbia' ? 'PST+GST'
     : 'HST';
@@ -226,8 +227,67 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
 
       <div className="border-t pt-3 flex justify-between">
         <span className="text-lg font-bold">Total</span>
-        <span className="text-lg font-bold text-primary">{formatCurrency(totals.total)}</span>
+        <div className="text-right">
+          {overrideActive ? (
+            <>
+              <div className="text-xs text-muted-foreground line-through leading-none mb-1">{formatCurrency(totals.total)}</div>
+              <div className="text-lg font-bold text-primary flex items-center gap-2 justify-end leading-none">
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold tracking-wide">MANUAL</span>
+                {formatCurrency(Number(quote.manual_total_override))}
+              </div>
+            </>
+          ) : (
+            <span className="text-lg font-bold text-primary">{formatCurrency(totals.total)}</span>
+          )}
+        </div>
       </div>
+
+      {isAdmin && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50/50 p-3 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <label className="text-xs font-semibold text-amber-800 flex items-center gap-2">
+              <Switch
+                checked={overrideActive}
+                onCheckedChange={(v) => {
+                  if (readOnly) return;
+                  setQuote(p => ({ ...p, manual_total_override: v ? (p.manual_total_override != null ? p.manual_total_override : totals.total) : null }));
+                }}
+                disabled={readOnly}
+              />
+              Admin: Override Total
+            </label>
+            {overrideActive && !readOnly && (
+              <button
+                type="button"
+                onClick={() => setQuote(p => ({ ...p, manual_total_override: null }))}
+                className="text-[10px] font-semibold text-amber-700 hover:underline"
+              >
+                Clear override
+              </button>
+            )}
+          </div>
+          {overrideActive && (
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs text-muted-foreground whitespace-nowrap">Manual total $</span>
+              <Input
+                type="number"
+                min="0"
+                step="0.01"
+                className="h-8 text-sm w-32"
+                value={quote.manual_total_override ?? ''}
+                onChange={e => {
+                  const raw = e.target.value;
+                  setQuote(p => ({ ...p, manual_total_override: raw === '' ? null : (parseFloat(raw) || 0) }));
+                }}
+                disabled={readOnly}
+              />
+            </div>
+          )}
+          {!overrideActive && (
+            <p className="text-[11px] text-amber-700/80">Turn on to set a manual total that overrides the calculated total on this quote and its contract. Line items and subtotal stay calculated.</p>
+          )}
+        </div>
+      )}
 
       <div className="bg-muted/50 rounded-lg p-3 space-y-2">
         <div className="flex justify-between text-sm">

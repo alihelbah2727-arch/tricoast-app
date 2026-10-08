@@ -29,7 +29,7 @@ import ReportingPanel from '@/components/quote/ReportingPanel';
 import AttachmentsPanel from '@/components/quote/AttachmentsPanel';
 import SalesRepQuoteSummary from '@/components/quote/SalesRepQuoteSummary';
 import StatusPill from '@/components/StatusPill';
-import { generateQuoteNumber, calculateQuoteTotals, getCommission, REGION_TAX_RATES, CONSTRUCTION_ORDER, generateQuoteHTML, effectiveRenoType } from '@/lib/quoteUtils';
+import { generateQuoteNumber, calculateQuoteTotals, getCommission, REGION_TAX_RATES, CONSTRUCTION_ORDER, generateQuoteHTML, effectiveRenoType, resolveQuoteTotal, resolveQuoteTax } from '@/lib/quoteUtils';
 import { useAuth } from '@/lib/AuthContext';
 import { useServiceDescriptionPreferences, serviceKeyFor } from '@/lib/useServiceDescriptionPreferences';
 import { useNavigationGuard } from '@/lib/NavigationGuardContext';
@@ -469,9 +469,9 @@ export default function QuoteBuilder() {
         management_fee: totals.managementFee,
         condo_charge: totals.condoCharge,
         subtotal: totals.subtotal,
-        tax_amount: totals.taxAmount,
-        total: totals.total,
-        monthly_loan_estimate: totals.monthlyLoan,
+        tax_amount: resolveQuoteTax(quoteForSave, totals.taxAmount, totals.subtotal),
+        total: resolveQuoteTotal(quoteForSave, totals.total),
+        monthly_loan_estimate: resolveQuoteTotal(quoteForSave, totals.total) > 0 ? resolveQuoteTotal(quoteForSave, totals.total) * 0.00899 : 0,
         commission_slab: commission.slab,
         commission_amount: commission.amount,
         ...(isChildQuote ? {} : {
@@ -1997,7 +1997,7 @@ export default function QuoteBuilder() {
         <>
           <Card className="p-5">
             <h3 className="text-sm font-semibold text-foreground mb-3">Summary</h3>
-            <CalculationsPanel totals={totals} quote={quote} setQuote={setQuote} report={report} serviceItems={serviceItems} setServiceItems={setServiceItems} readOnly={isSold && !isAdmin} hidePrices={hideprices} />
+            <CalculationsPanel totals={totals} quote={quote} setQuote={setQuote} report={report} serviceItems={serviceItems} setServiceItems={setServiceItems} readOnly={isSold && !isAdmin} hidePrices={hideprices} isAdmin={isAdmin} />
           </Card>
           {!isEstimator && (
           <Card className="p-5">
