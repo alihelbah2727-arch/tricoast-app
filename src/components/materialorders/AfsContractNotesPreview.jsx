@@ -133,8 +133,8 @@ export default function AfsContractNotesPreview({ rows = [], serviceLines = [] }
             </div>
             {sec.items.map((c, i) => (
               <div key={`${sec.key}${i}`} className="text-[11px] leading-snug flex justify-between gap-2" style={{ color: C.textPrimary }}>
-                <span className="min-w-0 truncate">{c.label} — {c.detail}</span>
-                <span className="shrink-0 font-semibold" style={{ color: c.diff >= 0 ? C.emerald : C.red }}>{c.net}</span>
+                <span className="min-w-0 break-words">{c.label} — {c.detail}</span>
+                <span className="shrink-0 font-semibold whitespace-nowrap" style={{ color: c.diff >= 0 ? C.emerald : C.red }}>{c.net}</span>
               </div>
             ))}
           </div>
