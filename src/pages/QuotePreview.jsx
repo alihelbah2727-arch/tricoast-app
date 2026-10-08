@@ -1132,6 +1132,11 @@ export default function QuotePreview() {
           <Button variant="default" onClick={() => navigate(`/quote/${id}`)} className="gap-2">
             <Edit className="w-4 h-4" /> Edit Quote
           </Button>
+          {quote?.parent_quote_id && (
+            <Button variant="outline" onClick={() => navigate(`/quote/${quote.parent_quote_id}`)} className="gap-2" title="Open the parent quote this add-on was created from">
+              <ArrowLeft className="w-4 h-4" /> Back to Parent Quote
+            </Button>
+          )}
           {(quote?.status === 'Sold' || quote?.status === 'Sold Paid in Full') && (
             <Button onClick={() => setShowAfsPanel(true)} className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600">
               <GitBranch className="w-4 h-4" /> Material AFS/Add-on/Credits

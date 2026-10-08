@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
-import { Loader2, X, GitBranch, ArrowRight, MinusCircle, Plus, Trash2, Search, ChevronDown, ChevronRight, Lock } from 'lucide-react';
+import { Loader2, X, GitBranch, ArrowRight, MinusCircle, Plus, Trash2, Search, ChevronDown, ChevronRight, Lock, ArrowUpLeft } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useAuth } from '@/lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -1091,6 +1091,15 @@ export default function AfsConfiguratorPanel({
               <div className="text-base font-semibold" style={{ color: C.white, fontFamily: 'Plus Jakarta Sans, Inter, sans-serif' }}>
                 {parentQuote?.customer_name || '—'}{parentQuote?.quote_number ? <span className="font-mono"> · {parentQuote.quote_number}</span> : null}
               </div>
+              <button
+                type="button"
+                onClick={() => navigate(`/quote/${parentQuote?.id || quoteId}`)}
+                className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium hover:underline"
+                style={{ color: '#93c5fd' }}
+                title="Open the parent quote this add-on was created from"
+              >
+                <ArrowUpLeft className="w-3 h-3" /> Back to parent quote
+              </button>
             </div>
             <button onClick={onClose} className="w-9 h-9 flex items-center justify-center rounded-md" style={{ color: '#cbd5e1' }}>
               <X className="w-5 h-5" />
@@ -1226,6 +1235,15 @@ export default function AfsConfiguratorPanel({
             <div className="text-base font-semibold" style={{ color: C.white, fontFamily: 'Plus Jakarta Sans, Inter, sans-serif' }}>
               {parentQuote?.customer_name || '—'} · <span className="font-mono">{parentQuote?.quote_number || ''}</span>
             </div>
+            <button
+              type="button"
+              onClick={() => navigate(`/quote/${parentQuote?.id || quoteId}`)}
+              className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium hover:underline"
+              style={{ color: '#93c5fd' }}
+              title="Open the parent quote this add-on was created from"
+            >
+              <ArrowUpLeft className="w-3 h-3" /> Back to parent quote
+            </button>
           </div>
           <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-md" style={{ color: '#cbd5e1' }}>
             <X className="w-4 h-4" />
