@@ -35,10 +35,15 @@ const num = (v) => parseFloat(v) || 0;
 // description adjustments in the AFS contract even when the price is unchanged.
 const hasFieldChange = (r) => {
   if (!r) return false;
-  const om = r._orig_material, os = r._orig_sku, od = r._orig_description;
+  const om = r._orig_material, os = r._orig_sku, od = r._orig_description, oq = r._orig_quantity;
+  // A blank quantity (e.g. the replace-form's initial empty field) is treated
+  // as "no change" so opening the editor without entering a qty doesn't read
+  // as a quantity adjustment against the original.
+  const qtyChanged = oq != null && String(r.quantity ?? '').trim() !== '' && Math.abs(num(oq) - num(r.quantity)) > 0.0001;
   return (om && String(om) !== String(r.material || ''))
     || (os && String(os) !== String(r.sku || ''))
-    || (od && String(od) !== String(r.description || ''));
+    || (od && String(od) !== String(r.description || ''))
+    || qtyChanged;
 };
 
 // `retail` and `total_allowance` are the ORIGINAL line totals (the sold
@@ -178,6 +183,11 @@ const cloneRows = (items, origin = 'parent') =>
     // lines that never persisted a retail value. This baseline is frozen — it
     // is NOT recalculated when the user edits the live quantity.
     const srcQty = num(it.quantity) || 1;
+    // Original quantity from the sold parent contract (for qty-only change
+    // detection). For AFS Archive rows it round-trips from orig_quantity; for
+    // parent rows (create mode) the parent's current qty is the original; for
+    // added rows there is no original (null).
+    const oq = it.orig_quantity != null ? num(it.orig_quantity) : (isParent ? srcQty : null);
     const effUnit = num(it.unit_price) > 0 ? num(it.unit_price) : num(it.material_allowance);
     const baseRetail = num(it.retail) > 0 ? num(it.retail) : (effUnit > 0 ? srcQty * effUnit : 0);
     const baseAllowance = num(it.total_allowance) > 0 ? num(it.total_allowance) : srcQty * num(it.material_allowance);
@@ -190,6 +200,7 @@ const cloneRows = (items, origin = 'parent') =>
       _orig_material: om,
       _orig_sku: os,
       _orig_description: od,
+      _orig_quantity: oq,
       quantity: srcQty,
       qty_unit: it.qty_unit || 'Each',
       material_allowance: num(it.material_allowance) || 0,
@@ -224,6 +235,9 @@ const mergeDuplicateRows = (items) => {
     // correct (each constituent's original total contributes to the baseline).
     prev.retail = num(prev.retail) + num(r.retail);
     prev.total_allowance = num(prev.total_allowance) + num(r.total_allowance);
+    if (prev._orig_quantity != null && r._orig_quantity != null) {
+      prev._orig_quantity = num(prev._orig_quantity) + num(r._orig_quantity);
+    }
     if (r._origin === 'added') prev._origin = 'added';
     if (!prev.description && r.description) prev.description = r.description;
     if (!prev.store && r.store) prev.store = r.store;
@@ -655,6 +669,7 @@ export default function AfsConfiguratorPanel({
         orig_material: r._orig_material || '',
         orig_sku: r._orig_sku || '',
         orig_description: r._orig_description || '',
+        orig_quantity: r._orig_quantity != null ? num(r._orig_quantity) : 0,
       }));
 
     const removedItems = mergedRemovedRows.map(r => ({
@@ -672,6 +687,7 @@ export default function AfsConfiguratorPanel({
       orig_material: r._orig_material || '',
       orig_sku: r._orig_sku || '',
       orig_description: r._orig_description || '',
+      orig_quantity: r._orig_quantity != null ? num(r._orig_quantity) : 0,
       quantity: num(r.quantity), qty_unit: r.qty_unit,
       material_allowance: num(r.material_allowance), unit_price: num(r.unit_price),
       retail: num(r.retail), price_per_unit_sold: num(r.price_per_unit_sold),
@@ -882,6 +898,7 @@ export default function AfsConfiguratorPanel({
         if (r._orig_material && String(r._orig_material) !== String(r.material || '')) adj.push(`Name: "${r._orig_material}"→"${r.material || ''}"`);
         if (r._orig_sku && String(r._orig_sku) !== String(r.sku || '')) adj.push(`SKU: "${r._orig_sku}"→"${r.sku || ''}"`);
         if (r._orig_description && String(r._orig_description) !== String(r.description || '')) adj.push(`Description changed`);
+        if (r._orig_quantity != null && String(r.quantity ?? '').trim() !== '' && Math.abs(num(r._orig_quantity) - num(r.quantity)) > 0.0001) adj.push(`Qty: ${num(r._orig_quantity)} → ${num(r.quantity)}`);
         const priceDetail = num(r.price_per_unit_sold) > 0
           ? `Credit -$${originalVal.toFixed(2)} → Charge +$${afsTotal.toFixed(2)} (net ${sign}$${Math.abs(diff).toFixed(2)})`
           : '';

@@ -123,6 +123,11 @@
       "type": "string",
       "description": "Original description from the sold parent contract, captured on AFS Archive line items for description-adjustment round-trip."
     },
+    "orig_quantity": {
+      "type": "number",
+      "default": 0,
+      "description": "Original quantity from the sold parent contract, captured on AFS Archive line items for quantity-adjustment round-trip. Lets the AFS configurator detect a quantity-only change (no price, SKU, or description change) and carry it into the contract notes."
+    },
     "is_optional": {
       "type": "boolean",
       "default": false,

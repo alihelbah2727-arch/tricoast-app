@@ -50,7 +50,12 @@ export default async function(req) {
       const qty = num(it.quantity) || 1;
       const originalVal = num(it.retail) > 0 ? num(it.retail) : num(it.total_allowance);
       const afsTotal = num(it.price_per_unit_sold) * qty;
-      const diff = afsTotal - originalVal;
+      const isAdded = (it.origin || 'parent') === 'added';
+      // A parent row with no AFS sold price carries no price adjustment — its
+      // quantity/SKU/description changes are detail-only (captured in the
+      // contract notes), so the diff is 0 to avoid inventing a price delta
+      // in the add-on totals.
+      const diff = (isAdded || num(it.price_per_unit_sold) > 0) ? (afsTotal - originalVal) : 0;
       return { qty, originalVal, afsTotal, diff };
     };
     const computeRemoved = (it) => {
@@ -91,6 +96,7 @@ export default async function(req) {
       if (it.orig_material && it.orig_material !== (it.material || '')) fieldAdj.push(`Material name: "${it.orig_material}" → "${it.material || ''}"`);
       if (it.orig_sku && it.orig_sku !== (it.sku || '')) fieldAdj.push(`SKU: "${it.orig_sku}" → "${it.sku || ''}"`);
       if (it.orig_description && it.orig_description !== (it.description || '')) fieldAdj.push(`Description: "${it.orig_description}" → "${it.description || ''}"`);
+      if (it.orig_quantity != null && Math.abs((num(it.orig_quantity) || 0) - (num(it.quantity) || 0)) > 0.0001) fieldAdj.push(`Quantity: ${num(it.orig_quantity) || 0} → ${num(it.quantity) || 0}`);
       const lines = [];
       if (hasPriceChange) {
         // Represent a material change as a full credit for the old material
@@ -430,6 +436,7 @@ export default async function(req) {
         orig_material: ml.orig_material || '',
         orig_sku: ml.orig_sku || '',
         orig_description: ml.orig_description || '',
+        orig_quantity: num(ml.orig_quantity) || 0,
         quantity: num(ml.quantity) || 1,
         qty_unit: ml.qty_unit || 'Each',
         material_allowance: num(ml.material_allowance) || 0,
