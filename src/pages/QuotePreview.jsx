@@ -1114,7 +1114,7 @@ export default function QuotePreview() {
           <div className="flex gap-2 flex-wrap items-center">
             <ContractPDF quote={frenchMode ? frenchData.quote : quoteWithPhone} services={frenchMode ? frenchData.services : services} materials={frenchMode ? frenchData.materials : materials} report={report} sourceQuotes={(frenchMode ? frenchData.sourceQuotes : sourceQuotes).filter(Boolean)} onPreview={(html) => handleOpenContractPreview(html)} />
             <ScopeOfWorkPDF quote={frenchMode ? frenchData.quote : quote} services={frenchMode ? frenchData.services : services} materials={frenchMode ? frenchData.materials : materials} sourceQuotes={frenchMode ? frenchData.sourceQuotes : sourceQuotes} />
-            <Button onClick={() => {
+            <Button variant="outline" onClick={() => {
               const html = buildScopeHTML(undefined, {}, frenchMode ? frenchData : {});
               const w = window.open('', '_blank');
               w.document.write(html);
@@ -1127,10 +1127,10 @@ export default function QuotePreview() {
           <div className="h-7 w-px bg-border mx-1 last:hidden" />
           {/* Send & Sign group */}
           <div className="flex gap-2 flex-wrap items-center">
-            <Button variant="outline" onClick={() => setShowQuoteLinkDialog(true)} disabled={hasPendingCustomItems || sendBlocked} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : sendBlockedTitle}>
+            <Button variant="default" onClick={() => setShowQuoteLinkDialog(true)} disabled={hasPendingCustomItems || sendBlocked} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : sendBlockedTitle}>
               <Download className="w-4 h-4" /> Send Quote Link
             </Button>
-            <Button variant="outline" onClick={() => { if (!quote?.rep_signature) { setShowRepSignFirstDialog(true); } else { setShowContractLinkDialog(true); } }} disabled={sendingContractLink || hasPendingCustomItems || sendBlocked} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : sendBlockedTitle}>
+            <Button variant="default" onClick={() => { if (!quote?.rep_signature) { setShowRepSignFirstDialog(true); } else { setShowContractLinkDialog(true); } }} disabled={sendingContractLink || hasPendingCustomItems || sendBlocked} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : sendBlockedTitle}>
               {sendingContractLink ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
               {sendingContractLink ? 'Sending...' : 'Send Contract Link'}
             </Button>
