@@ -14,21 +14,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { Store, Plus, Trash2, Pencil, ChevronDown, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAllUsers } from '@/lib/useAllUsers';
-
-const DEFAULT_LEAD_TYPES = [
-  'Bathroom',
-  'Tub to Shower Conversion',
-  'Kitchen',
-  'Basement',
-  'Measure',
-  'Accessible Homes',
-  'INSTALL',
-  'Tiles',
-  'Purchase Order',
-  'Revised Purchase Order',
-  'Cancelled Purchase Order',
-  'Renos for Realtors',
-];
+import { LEAD_TYPES, RENOVATION_TYPES } from '@/lib/leadTypeMap';
 
 function MultiSelect({ value, onChange, options, placeholder, allowCustom }) {
   const [open, setOpen] = useState(false);
@@ -116,28 +102,20 @@ export default function StoreManagement() {
 
   const { data: users = [] } = useAllUsers();
   const { data: stores = [] } = useQuery({ queryKey: ['stores'], queryFn: () => base44.entities.StoreCatalog.list('store_number', 1000) });
-  const { data: renoSettings = [] } = useQuery({
-    queryKey: ['appSettings', 'renovation_types'],
-    queryFn: () => base44.entities.AppSettings.filter({ key: 'renovation_types' }),
-  });
   const reps = useMemo(
     () => users.filter((u) => u.email && (u.role === 'user' || u.role === 'consultant')).sort((a, b) => (a.full_name || '').localeCompare(b.full_name || '')),
     [users]
   );
 
   const leadTypeOptions = useMemo(() => {
-    let base = null;
-    if (renoSettings.length > 0) {
-      try {
-        const v = JSON.parse(renoSettings[0].value);
-        if (Array.isArray(v) && v.length) base = v;
-      } catch (e) { base = null; }
-    }
-    const known = new Set(DEFAULT_LEAD_TYPES);
-    if (base) base.forEach((t) => known.add(t));
-    stores.forEach((s) => (s.lead_types || []).forEach((t) => known.add(t)));
+    const renoSet = new Set(RENOVATION_TYPES);
+    const known = new Set(LEAD_TYPES);
+    stores.forEach((s) => (s.lead_types || []).forEach((t) => {
+      // Only keep configured lead types; exclude renovation types.
+      if (!renoSet.has(t)) known.add(t);
+    }));
     return Array.from(known).map((v) => ({ value: v, label: v }));
-  }, [renoSettings, stores]);
+  }, [stores]);
 
   const repOptions = reps.map((r) => ({ value: r.email, label: r.full_name || r.email }));
   const repName = (email) => reps.find((r) => r.email === email)?.full_name || email;
