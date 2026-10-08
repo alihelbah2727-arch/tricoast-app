@@ -114,63 +114,70 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
 
   const set = (field, value) => onUpdate(index, { ...row, [field]: value });
 
+  // ---- Material summary header (read-only) ----
+  // Shown collapsed, and also pinned at the top of the inline editor so the
+  // user can see which material they are editing.
+  const summaryHeader = (
+    <div className="px-3 py-2.5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <div className="text-sm font-semibold truncate" style={{ color: C.textPrimary }}>
+              {row.material || '—'}
+            </div>
+            {isAddon && (
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                <Package className="w-3 h-3" /> Add-on
+              </span>
+            )}
+          </div>
+          {row.sku ? (
+            isCustomerSupplied ? (
+              <span className="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-teal-50 text-teal-800 border border-teal-200">
+                <Package className="w-3 h-3" /> Customer Supplied
+              </span>
+            ) : (
+              <div className="text-[11px] mt-0.5" style={{ color: C.textSecondary }}>SKU: {row.sku}</div>
+            )
+          ) : null}
+          {row.description ? (
+            <div className="text-[11px] mt-0.5 truncate" style={{ color: C.textSecondary }}>{row.description}</div>
+          ) : null}
+        </div>
+        <div className="text-right shrink-0">
+          <div className="text-[10px] uppercase tracking-wide" style={{ color: C.textSecondary }}>
+            Qty {num(row.quantity).toFixed(2)}
+          </div>
+          {num(row.unit_price) > 0 && (
+            <div className="text-sm font-semibold mt-0.5" style={{ color: C.textPrimary }}>
+              <span className="text-[9px] uppercase tracking-wide font-medium mr-1" style={{ color: C.textSecondary }}>Unit Price</span>${num(row.unit_price).toFixed(2)}
+            </div>
+          )}
+          {num(row.material_allowance) > 0 && (
+            <div className="text-[10px] mt-0.5" style={{ color: C.textSecondary }}>
+              <span className="font-medium">Allowance</span> ${num(row.material_allowance).toFixed(2)}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {hasAfs && (
+        <div className="mt-2 flex items-center gap-2">
+          <span className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>
+            AFS ${num(row.price_per_unit_sold).toFixed(2)} / unit
+          </span>
+          <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold" style={{ background: C.amberBadgeBg, color: C.amberBadgeText }}>
+            {diff >= 0 ? '+' : '-'}${Math.abs(diff).toFixed(2)}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+
   // ---- Read-only summary row ----
   const readOnlyRow = (
     <div className="rounded-md border" style={{ background: '#fff', borderColor: C.border, borderRadius: 6 }}>
-      <div className="px-3 py-2.5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <div className="text-sm font-semibold truncate" style={{ color: C.textPrimary }}>
-                {row.material || '—'}
-              </div>
-              {isAddon && (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                  <Package className="w-3 h-3" /> Add-on
-                </span>
-              )}
-            </div>
-            {row.sku ? (
-              isCustomerSupplied ? (
-                <span className="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-teal-50 text-teal-800 border border-teal-200">
-                  <Package className="w-3 h-3" /> Customer Supplied
-                </span>
-              ) : (
-                <div className="text-[11px] mt-0.5" style={{ color: C.textSecondary }}>SKU: {row.sku}</div>
-              )
-            ) : null}
-            {row.description ? (
-              <div className="text-[11px] mt-0.5 truncate" style={{ color: C.textSecondary }}>{row.description}</div>
-            ) : null}
-          </div>
-          <div className="text-right shrink-0">
-            <div className="text-[10px] uppercase tracking-wide" style={{ color: C.textSecondary }}>
-              Qty {num(row.quantity).toFixed(2)}
-            </div>
-            {num(row.unit_price) > 0 && (
-              <div className="text-sm font-semibold mt-0.5" style={{ color: C.textPrimary }}>
-                <span className="text-[9px] uppercase tracking-wide font-medium mr-1" style={{ color: C.textSecondary }}>Unit Price</span>${num(row.unit_price).toFixed(2)}
-              </div>
-            )}
-            {num(row.material_allowance) > 0 && (
-              <div className="text-[10px] mt-0.5" style={{ color: C.textSecondary }}>
-                <span className="font-medium">Allowance</span> ${num(row.material_allowance).toFixed(2)}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {hasAfs && (
-          <div className="mt-2 flex items-center gap-2">
-            <span className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>
-              AFS ${num(row.price_per_unit_sold).toFixed(2)} / unit
-            </span>
-            <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold" style={{ background: C.amberBadgeBg, color: C.amberBadgeText }}>
-              {diff >= 0 ? '+' : '-'}${Math.abs(diff).toFixed(2)}
-            </span>
-          </div>
-        )}
-      </div>
+      {summaryHeader}
 
       <div className="border-t flex items-stretch" style={{ borderColor: C.border }}>
         <button
@@ -218,38 +225,32 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
         }
       }}
     >
-      <div className="px-3 py-2.5 space-y-2.5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="text-sm font-semibold truncate" style={{ color: C.textPrimary }}>
-              {row.material || '—'}
-            </div>
-            {row.sku ? (
-              <div className="text-[11px] mt-0.5" style={{ color: C.textSecondary }}>SKU: {row.sku}</div>
-            ) : null}
-          </div>
-          <div className="flex items-center gap-1 shrink-0">
-            {onDelete && (
-              <button
-                onClick={() => onDelete(index)}
-                className="w-7 h-7 flex items-center justify-center rounded-md transition-colors hover:bg-amber-50"
-                style={{ color: isAddon ? C.textSecondary : C.amberBadgeText }}
-                title={isAddon ? 'Remove this added line' : 'Credit this material back to the customer'}
-              >
-                {isAddon ? <Trash2 className="w-3.5 h-3.5" /> : <CircleDollarSign className="w-3.5 h-3.5" />}
-              </button>
-            )}
-            <button
-              onClick={collapseEdit}
-              className="w-7 h-7 flex items-center justify-center rounded-md transition-colors hover:bg-slate-100"
-              style={{ color: C.textSecondary }}
-              title="Collapse (keep edits)"
-            >
-              <ChevronUp className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
+      {summaryHeader}
 
+      <div className="border-t" style={{ borderColor: C.border }}>
+        <div className="px-3 pt-2 flex items-center justify-end gap-1">
+          {onDelete && (
+            <button
+              onClick={() => onDelete(index)}
+              className="w-7 h-7 flex items-center justify-center rounded-md transition-colors hover:bg-amber-50"
+              style={{ color: isAddon ? C.textSecondary : C.amberBadgeText }}
+              title={isAddon ? 'Remove this added line' : 'Credit this material back to the customer'}
+            >
+              {isAddon ? <Trash2 className="w-3.5 h-3.5" /> : <CircleDollarSign className="w-3.5 h-3.5" />}
+            </button>
+          )}
+          <button
+            onClick={collapseEdit}
+            className="w-7 h-7 flex items-center justify-center rounded-md transition-colors hover:bg-slate-100"
+            style={{ color: C.textSecondary }}
+            title="Collapse (keep edits)"
+          >
+            <ChevronUp className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      <div className="px-3 py-2.5 space-y-2.5">
         <div>
           <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
             Material Title
