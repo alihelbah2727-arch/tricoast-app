@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
@@ -20,6 +20,21 @@ function MultiSelect({ value, onChange, options, placeholder, allowCustom }) {
   const [open, setOpen] = useState(false);
   const [custom, setCustom] = useState('');
   const selected = value || [];
+  // Enable mouse-wheel / trackpad scrolling inside the dropdown list and stop the
+  // wheel from bubbling to the scrollable dialog behind it.
+  const listRef = useRef(null);
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el || !open) return undefined;
+    const onWheel = (e) => {
+      const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * 40 : e.deltaY;
+      el.scrollTop += dy;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [open]);
   const toggle = (v) => onChange(selected.includes(v) ? selected.filter((x) => x !== v) : [...selected, v]);
   const addCustom = () => {
     const v = custom.trim();
@@ -51,7 +66,7 @@ function MultiSelect({ value, onChange, options, placeholder, allowCustom }) {
             <Button type="button" size="sm" className="h-7 px-2" onClick={addCustom}>Add</Button>
           </div>
         )}
-        <div className="max-h-60 overflow-y-auto py-1">
+        <div ref={listRef} className="max-h-60 overflow-y-auto py-1 overscroll-y-contain">
           {options.length === 0 && (
             <div className="px-3 py-2 text-xs text-muted-foreground">No options.</div>
           )}
