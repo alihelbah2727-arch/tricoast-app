@@ -263,7 +263,7 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
           />
         </div>
 
-        <div className={isAddon ? 'grid grid-cols-1 gap-2' : 'grid grid-cols-2 gap-2'}>
+        <div className="grid grid-cols-1 gap-2">
           <div>
             <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
               Quantity
@@ -277,26 +277,18 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
               style={{ borderColor: C.inputBorder }}
             />
           </div>
-          {!isAddon && (
-            <div>
-              <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
-                Orig $ / unit
-              </label>
-              <div className="h-9 flex items-center text-xs font-medium px-2 rounded-md border" style={{ borderColor: C.border, color: C.textPrimary }}>
-                {num(row.unit_price).toFixed(2)}
-              </div>
-            </div>
-          )}
         </div>
 
-        <div>
-          <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
-            Allowance $/unit
-          </label>
-          <div className="h-9 flex items-center text-xs font-medium px-2 rounded-md border bg-slate-50" style={{ borderColor: C.border, color: C.textPrimary }}>
-            {num(row.material_allowance).toFixed(2)}
+        {isAddon && (
+          <div>
+            <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
+              Allowance $/unit
+            </label>
+            <div className="h-9 flex items-center text-xs font-medium px-2 rounded-md border bg-slate-50" style={{ borderColor: C.border, color: C.textPrimary }}>
+              {num(row.material_allowance).toFixed(2)}
+            </div>
           </div>
-        </div>
+        )}
 
         <div>
           <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.emerald }}>
