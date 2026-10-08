@@ -252,12 +252,15 @@ export default async function(req) {
         quote_date: today,
         status: 'Pending',
         tax_rate: rate,
-        service_total: totalDiff,
+        // Placeholder zeros — finalized in the shared totals phase after all
+        // line items are written, mirroring the update path so a failed line
+        // write never leaves the add-on with totals but missing lines.
+        service_total: 0,
         material_total: 0,
-        subtotal: totalDiff,
-        tax_amount: taxAmount,
-        total,
-        notes: `AFS Add-on:\n${notesLines.join('\n')}`,
+        subtotal: 0,
+        tax_amount: 0,
+        total: 0,
+        notes: '',
         afs_pricing_visible: pricingVisible !== false,
       });
       addonId = created.id;
@@ -449,23 +452,32 @@ export default async function(req) {
       })));
     }
 
-    // ---- Totals phase (update only) ----
-    // For an update, persist the computed totals + notes now that every line
-    // has been written. (Create mode already set totals at quote creation.)
-    if (existing) {
-      await base44.asServiceRole.entities.Quote.update(existing.id, {
-        tax_rate: rate,
-        service_total: totalDiff,
-        material_total: 0,
-        subtotal: totalDiff,
-        tax_amount: taxAmount,
-        total,
-        notes: `AFS Add-on:\n${notesLines.join('\n')}`,
-        sales_rep_email: parent.sales_rep_email || '',
-        sales_rep_name: parent.sales_rep_name || '',
-        afs_pricing_visible: pricingVisible !== false,
-        quote_date: today,
-      });
+    // ---- Totals phase (create + update) ----
+    // Persist the computed totals + notes now that every line has been
+    // written, so a failed line write never leaves the add-on with totals but
+    // missing lines. Create mode created the quote with placeholder zeros;
+    // this update finalizes them — identical to the update path.
+    await base44.asServiceRole.entities.Quote.update(addonId, {
+      tax_rate: rate,
+      service_total: totalDiff,
+      material_total: 0,
+      subtotal: totalDiff,
+      tax_amount: taxAmount,
+      total,
+      notes: `AFS Add-on:\n${notesLines.join('\n')}`,
+      sales_rep_email: parent.sales_rep_email || '',
+      sales_rep_name: parent.sales_rep_name || '',
+      afs_pricing_visible: pricingVisible !== false,
+      quote_date: today,
+    });
+    // Sync the createdQuote snapshot used by the PO alert so it reflects the
+    // finalized totals (the create call stored placeholder zeros).
+    if (action === 'created' && createdQuote) {
+      createdQuote.service_total = totalDiff;
+      createdQuote.subtotal = totalDiff;
+      createdQuote.tax_amount = taxAmount;
+      createdQuote.total = total;
+      createdQuote.notes = `AFS Add-on:\n${notesLines.join('\n')}`;
     }
 
     // Alert PO orderers the first time an AFS Add-on is created (updates are
