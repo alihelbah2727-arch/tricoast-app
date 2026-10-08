@@ -1154,9 +1154,14 @@ export default function QuotePreview() {
               {translatingFr ? <Loader2 className="w-4 h-4 animate-spin" /> : <Languages className="w-4 h-4" />}
               {translatingFr ? 'Translating…' : frenchMode ? 'Back to English' : 'Translate FR'}
             </Button>
-            {quote?.parent_quote_id && (
+            {quote?.parent_quote_id && quote?.renovation_type !== 'AFS Add-on' && (
               <Button variant="outline" onClick={() => navigate(`/quote/${quote.parent_quote_id}`)} className="gap-2" title="Open the parent quote this add-on was created from">
                 <ArrowLeft className="w-4 h-4" /> Back to Parent Quote
+              </Button>
+            )}
+            {quote?.parent_quote_id && quote?.renovation_type === 'AFS Add-on' && (
+              <Button variant="outline" onClick={() => navigate(`/quote/${id}?afs=1`)} className="gap-2" title="Open the AFS configurator for this add-on — auto-opens the Update AFS modal">
+                <ArrowLeft className="w-4 h-4" /> Back to AFS Configurator
               </Button>
             )}
             {(quote?.status === 'Sold' || quote?.status === 'Sold Paid in Full') && (
