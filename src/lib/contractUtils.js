@@ -59,13 +59,26 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
 
   const colCount = isAfs ? 5 : 4;
   const isRemovalRow = (s) => /^Removed after signing|^Removed service/.test((s.line_item_name || ''));
+  const isAdditionRow = (s) => /^Added after signing|^Added service/.test((s.line_item_name || ''));
+  // AFS change layout for the customer: removed items first (red), then added
+  // items (green), then any other price/detail adjustments (neutral). Keeps the
+  // existing material/service section split — ordering is applied within each.
+  const afsSort = (rows) => [...rows].sort((a, b) => {
+    const ra = isRemovalRow(a), rb = isRemovalRow(b);
+    if (ra !== rb) return ra ? -1 : 1;
+    const aa = isAdditionRow(a), ab = isAdditionRow(b);
+    if (aa !== ab) return aa ? -1 : 1;
+    return 0;
+  });
+  const afsRowColor = (s) => isRemovalRow(s) ? '#DC2626' : (isAdditionRow(s) ? '#059669' : '#1f2937');
   const afsRowHtml = (s) => {
     const lineAmt = Number(s.total_price != null ? s.total_price : (s.unit_price || 0));
     const hasNew = typeof s.approved_unit_price === 'number' && (s.approved_unit_price !== 0 || isRemovalRow(s));
     const newPrice = hasNew ? Number(s.approved_unit_price) : null;
     const originalPrice = hasNew ? (newPrice - Number(s.unit_price || 0)) : null;
+    const color = afsRowColor(s);
     return `
-    <tr>
+    <tr style="color:${color};">
       <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.quantity || 1}</td>
       <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.line_item_name}</td>
       <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${originalPrice != null ? formatCurrency(originalPrice) : '—'}</td>
@@ -75,8 +88,8 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
   };
 
   const isMaterialAdjustment = (s) => s.category === 'AFS Adjustment' || s.service_type === 'AFS Adjustment';
-  const materialItems = isAfs ? mainItems.filter(isMaterialAdjustment) : [];
-  const serviceItems = isAfs ? mainItems.filter((s) => !isMaterialAdjustment(s)) : mainItems;
+  const materialItems = isAfs ? afsSort(mainItems.filter(isMaterialAdjustment)) : [];
+  const serviceItems = isAfs ? afsSort(mainItems.filter((s) => !isMaterialAdjustment(s))) : mainItems;
 
   const afsColumnHeaderHtml = `
     <tr>
