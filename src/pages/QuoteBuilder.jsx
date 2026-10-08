@@ -1678,10 +1678,10 @@ export default function QuoteBuilder() {
       )}
 
       {/* Child Add-On Contracts Banner */}
-      {childAddOnQuotes.length > 0 && (
+      {childAddOnQuotes.filter(c => !c.is_deleted).length > 0 && (
         <div className="bg-blue-50 border border-blue-200 rounded-lg px-4 py-3 flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold text-blue-600 uppercase tracking-wide">Add-On Contracts:</span>
-          {childAddOnQuotes.map(child => (
+          {childAddOnQuotes.filter(c => !c.is_deleted).map(child => (
             <a
               key={child.id}
               href={`/quote/${child.id}`}
