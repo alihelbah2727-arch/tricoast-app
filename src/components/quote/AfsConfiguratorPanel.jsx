@@ -752,16 +752,21 @@ export default function AfsConfiguratorPanel({
       queryClient.invalidateQueries({ queryKey: ['serviceLines', data.addonId] });
       queryClient.invalidateQueries({ queryKey: ['materialLines', data.addonId] });
 
-      // Optimistically seed the new AFS add-on into the parent's child-add-on
-      // cache so the "Update AFS" button flips on immediately — without waiting
-      // for the invalidated refetch to round-trip.
-      if (data.action === 'created' && data.addonId) {
+      // Prime the add-on's own quote cache (and the parent's child-add-on list)
+      // so the QuotePreview loads instantly after navigation. Without this, the
+      // preview's `Quote.filter({ id })` query can race the backend write and
+      // resolve with an empty array, which caches as success-with-no-data and
+      // leaves the preview stuck on its loading spinner permanently.
+      if (data.addonId) {
         try {
-          const newAddon = await base44.entities.Quote.get(data.addonId);
-          queryClient.setQueryData(['childAddOnQuotes', quoteId], (old = []) => {
-            const list = Array.isArray(old) ? old : [];
-            return list.some(q => q.id === newAddon.id) ? list : [newAddon, ...list];
-          });
+          const freshAddon = await base44.entities.Quote.get(data.addonId);
+          queryClient.setQueryData(['quote', data.addonId], [freshAddon]);
+          if (data.action === 'created') {
+            queryClient.setQueryData(['childAddOnQuotes', quoteId], (old = []) => {
+              const list = Array.isArray(old) ? old : [];
+              return list.some(q => q.id === freshAddon.id) ? list : [freshAddon, ...list];
+            });
+          }
         } catch (e) { /* refetch will still reconcile */ }
       }
 
