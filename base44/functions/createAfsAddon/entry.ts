@@ -144,8 +144,17 @@ export default async function(req) {
       if (targetAddonId) {
         existing = allAfsAddons.find((a) => a.id === targetAddonId) || null;
         if (!existing) {
+          // A direct ID lookup is only safe when the add-on actually belongs to
+          // the requested parent quote. Without this check, a caller with read
+          // access to their own quote could target and overwrite an AFS add-on
+          // attached to someone else's quote. Treat a mismatch as not found so
+          // no records are modified.
           const direct = await base44.asServiceRole.entities.Quote.filter({ id: targetAddonId });
-          existing = direct && direct[0] && direct[0].renovation_type === 'AFS Add-on' ? direct[0] : null;
+          const directAddon = direct && direct[0];
+          if (!directAddon || directAddon.renovation_type !== 'AFS Add-on' || directAddon.parent_quote_id !== quoteId) {
+            return Response.json({ error: 'AFS add-on not found for this quote' }, { status: 404 });
+          }
+          existing = directAddon;
         }
       } else {
         existing = allAfsAddons[0] || null;
