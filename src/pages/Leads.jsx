@@ -29,6 +29,7 @@ import LeadsAnalytics from '@/components/leads/LeadsAnalytics';
 import RegionDashboard from '@/components/leads/RegionDashboard';
 import { BarChart2, MapPin } from 'lucide-react';
 import { LEAD_TYPES, renovationTypesForLeadType } from '@/lib/leadTypeMap';
+import { useAllUsers } from '@/lib/useAllUsers';
 
 const DEFAULT_RENOVATION_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
 const SOURCES = ['Walk-in', 'Phone', 'Online', 'Home Depot', 'Referral', 'Other'];
@@ -202,14 +203,11 @@ export default function Leads() {
     queryFn: () => base44.entities.StoreCatalog.list('store_number', 2000),
   });
 
-  // Fetch all users (for admin assignment). For non-admins RLS returns only
-  // their own record, which is enough to populate the Assign dropdown with
-  // themselves so it isn't empty.
-  const { data: allUsers = [] } = useQuery({
-    queryKey: ['users'],
-    queryFn: () => base44.entities.User.list(),
-    enabled: !!currentUser,
-  });
+  // Full user directory for the Assign To dropdown. useAllUsers uses the
+  // server-side listAllUsers helper (service role), so data_admin and other
+  // non-admin roles see every assignable user instead of just their own
+  // record (which is all User.list() returns under RLS for non-admins).
+  const { data: allUsers = [] } = useAllUsers();
 
   const salesReps = useMemo(() => {
     const list = allUsers.filter(u => u.role !== 'admin');
