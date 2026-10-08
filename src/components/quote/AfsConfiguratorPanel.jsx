@@ -11,7 +11,6 @@ import AfsLineRow from '@/components/quote/AfsLineRow';
 import AfsServiceRow from '@/components/quote/AfsServiceRow';
 import { useServiceCatalog } from '@/lib/useServiceCatalog';
 import { useAfsDraft } from '@/lib/useAfsDraft';
-import AfsReviewAndSend from '@/components/quote/AfsReviewAndSend';
 
 // Design contract palette (enterprise AFS configurator)
 const C = {
@@ -281,9 +280,6 @@ export default function AfsConfiguratorPanel({
   // parent baseline (parent materials/services, no AFS prices, no added/removed
   // rows) — used by the Clear All action to "start over" in place.
   const [reloadKey, setReloadKey] = useState(0);
-  // After a successful save, switch the panel to the inline review + send
-  // view for the saved add-on, instead of navigating to QuotePreview.
-  const [reviewAddonId, setReviewAddonId] = useState(null);
   const initialSnapshotRef = useRef('');
   const handleCreateRef = useRef(null);
   // Tracks whether the pointer-down that produced a drawer-backdrop click
@@ -778,11 +774,10 @@ export default function AfsConfiguratorPanel({
       });
       onSaved?.(data);
       await clearDraft();
-      // After a create or update, switch the panel to the inline contract
-      // review + send-for-signature view, so the user can review and send
-      // without leaving the configurator context.
+      // Take the user straight to the AFS add-on's preview after a create or
+      // update, instead of leaving them in the parent quote's Quote Builder.
       if ((data.action === 'created' || data.action === 'updated') && data.addonId) {
-        setReviewAddonId(data.addonId);
+        navigate(`/quote-preview/${data.addonId}`);
         return;
       }
       onClose?.();
@@ -947,19 +942,6 @@ export default function AfsConfiguratorPanel({
   const isLocked = isSold && user?.role !== 'admin';
 
   if (!open) return null;
-
-  // After a successful save, render the inline contract review + send view
-  // in place of the configurator. "Back to Configurator" returns to editing;
-  // "Close" (from the review) closes the whole panel.
-  if (reviewAddonId) {
-    return (
-      <AfsReviewAndSend
-        addonId={reviewAddonId}
-        onBackToConfig={() => setReviewAddonId(null)}
-        onClose={() => { setReviewAddonId(null); onClose?.(); }}
-      />
-    );
-  }
 
   const hasAfsDiffs = rows.some(r => num(r.price_per_unit_sold) > 0 && Math.abs(rowDiff(r)) > 0) || removedRows.length > 0 || serviceRows.some(r => r._origin === 'added' && num(r.unit_price) > 0) || removedServiceRows.length > 0;
 
