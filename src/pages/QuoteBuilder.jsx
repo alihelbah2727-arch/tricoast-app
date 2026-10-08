@@ -1338,16 +1338,17 @@ export default function QuoteBuilder() {
             </Button>
           )}
 
-          {/* Material AFS / Add-on / Credits — opens the side panel that manages
-              AFS price/credit adjustments and customer add-ons for this quote.
-              Shown only on parent quotes (an AFS add-on child uses "Update AFS"). */}
-          {!isNew && !quote.parent_quote_id && (
+          {/* Material AFS Add-On — opens the side panel that manages AFS
+              price/credit adjustments and customer add-ons for this quote.
+              Shown only on sold parent quotes (an AFS add-on child uses
+              "Update AFS"). */}
+          {!isNew && !quote.parent_quote_id && isSold && (
             <Button
               onClick={() => setMaterialAfsOpen(true)}
               className="gap-2 rounded-full bg-[#088755] text-white hover:bg-[#088755]/90 shadow-sm"
               title="Configure material AFS, add-ons, and credits"
             >
-              <GitBranch className="w-4 h-4" /> Material AFS/Add-on/Credits
+              <GitBranch className="w-4 h-4" /> Material AFS Add-On
             </Button>
           )}
 
