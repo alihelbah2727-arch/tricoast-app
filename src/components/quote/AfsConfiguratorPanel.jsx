@@ -374,7 +374,7 @@ export default function AfsConfiguratorPanel({
           setRemovedRows(deducedRemovedRows);
           setRemovedServiceRows(deducedRemovedServiceRows);
           setPricingVisible(existingAfsAddOn?.afs_pricing_visible !== false);
-          initialSnapshotRef.current = JSON.stringify({ rows: loadedRows, svc: loadedServiceRows, removed: deducedRemovedRows, removedSvc: deducedRemovedServiceRows });
+          initialSnapshotRef.current = JSON.stringify({ rows: loadedRows, svc: loadedServiceRows, removed: deducedRemovedRows, removedSvc: deducedRemovedServiceRows, pricingVisible: existingAfsAddOn?.afs_pricing_visible !== false });
           // Restore any locally-saved draft so unsaved edits survive a page
           // refresh or leaving/reopening the configurator. The committed
           // snapshot stays as the isDirty baseline, so the "Unsaved changes"
@@ -403,6 +403,7 @@ export default function AfsConfiguratorPanel({
                 setServiceRows(Array.isArray(draft.svc) ? draft.svc : []);
                 setRemovedRows(Array.isArray(draft.removed) ? draft.removed : []);
                 setRemovedServiceRows(Array.isArray(draft.removedSvc) ? draft.removedSvc : []);
+                if (typeof draft.pricingVisible === 'boolean') setPricingVisible(draft.pricingVisible);
               }
             }
           } catch (e) { /* corrupt draft — ignore */ }
@@ -434,10 +435,10 @@ export default function AfsConfiguratorPanel({
       }
       localStorage.setItem(`afs-configurator-draft-${quoteId}`, JSON.stringify({
         rows, svc: serviceRows, removed: removedRows, removedSvc: removedServiceRows,
-        addonId: existingAfsAddOn?.id || null,
+        pricingVisible, addonId: existingAfsAddOn?.id || null,
       }));
     } catch (e) { /* storage full / unavailable — ignore */ }
-  }, [open, quoteId, loading, rows, serviceRows, removedRows, removedServiceRows]);
+  }, [open, quoteId, loading, rows, serviceRows, removedRows, removedServiceRows, pricingVisible]);
 
   const updateRow = (idx, field, value) => {
     setRows(prev => {
@@ -584,8 +585,8 @@ export default function AfsConfiguratorPanel({
 
   // Unsaved-change signal: rows have diverged from the snapshot captured at load.
   const isDirty = useMemo(
-    () => JSON.stringify({ rows, svc: serviceRows, removed: removedRows, removedSvc: removedServiceRows }) !== initialSnapshotRef.current,
-    [rows, serviceRows, removedRows, removedServiceRows]
+    () => JSON.stringify({ rows, svc: serviceRows, removed: removedRows, removedSvc: removedServiceRows, pricingVisible }) !== initialSnapshotRef.current,
+    [rows, serviceRows, removedRows, removedServiceRows, pricingVisible]
   );
 
   // Ctrl/Cmd+S anywhere in the panel triggers the primary save action.
@@ -735,7 +736,10 @@ export default function AfsConfiguratorPanel({
 
       queryClient.invalidateQueries({ queryKey: ['quotes'] });
       queryClient.invalidateQueries({ queryKey: ['childAddOnQuotes', quoteId] });
-      queryClient.invalidateQueries({ queryKey: ['quote', data.addonId] });
+      // Remove (not just invalidate) the add-on quote cache so the contract
+      // preview rebuilds from the latest saved afs_pricing_visible value with no
+      // stale-then-fresh window where an old contract could be rendered.
+      queryClient.removeQueries({ queryKey: ['quote', data.addonId] });
       queryClient.invalidateQueries({ queryKey: ['serviceLines', data.addonId] });
       queryClient.invalidateQueries({ queryKey: ['materialLines', data.addonId] });
 
