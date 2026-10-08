@@ -1110,15 +1110,17 @@ export default function Leads() {
               </div>
               <div>
                 <Label>Assign To (auto)</Label>
-                <Select value={form.assigned_to_email} onValueChange={v => {
-                  const rep = assignableUsers.find(r => r.email === v);
-                  setForm(p => ({ ...p, assigned_to_email: v, assigned_to_name: rep?.full_name || '' }));
-                }}>
-                  <SelectTrigger><SelectValue placeholder="Sales rep" /></SelectTrigger>
-                  <SelectContent>
-                    {assignableUsers.map(r => <SelectItem key={r.id} value={r.email}>{r.full_name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <Combobox
+                  value={form.assigned_to_email}
+                  onValueChange={v => {
+                    const rep = assignableUsers.find(r => r.email === v);
+                    setForm(p => ({ ...p, assigned_to_email: v, assigned_to_name: rep?.full_name || '' }));
+                  }}
+                  options={assignableUsers.map(r => ({ value: r.email, label: r.full_name || r.email }))}
+                  placeholder="Sales rep"
+                  searchPlaceholder="Search rep name or email…"
+                  emptyText="No rep found."
+                />
                 {form.assigned_to_email && (
                   <p className="text-xs text-muted-foreground mt-1">Auto-assigned based on region</p>
                 )}
