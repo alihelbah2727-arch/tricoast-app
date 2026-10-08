@@ -102,11 +102,22 @@ export default function QuotesDashboard() {
     return map;
   }, [reports]);
 
+  // Debounce the search term so a finished search triggers ONE refetch of the
+  // full authorized pool — not a refetch per keystroke. When a search is active
+  // we load the entire authorized set (not just the newest 2000) so older quotes
+  // are findable. Without this, the default 2000-record pool only holds the
+  // newest quotes across ALL reps, which is why a search used to miss records
+  // until a Sales Rep filter narrowed the pool to one rep's history.
+  const [searchDebounced, setSearchDebounced] = useState('');
+  useEffect(() => {
+    const t = setTimeout(() => setSearchDebounced(search.trim()), 350);
+    return () => clearTimeout(t);
+  }, [search]);
+
   const { data: quotes = [], isLoading } = useQuery({
-    // NOTE: `search` is intentionally NOT in the queryKey — it is applied
-    // client-side in the `filtered` memo. Including it here made every
-    // keystroke refetch up to 5000 records, which was the table lag.
-    queryKey: ['quotes', user?.email, statusFilter, regionFilter, salesRepFilter, siteVisitFilter, showInactive],
+    // `searchDebounced` is in the queryKey: a completed search refetches the
+    // full authorized pool once so older quotes become searchable.
+    queryKey: ['quotes', user?.email, statusFilter, regionFilter, salesRepFilter, siteVisitFilter, showInactive, searchDebounced],
     queryFn: () => {
       if (!user) return [];
       const filterQuery = {};
@@ -139,9 +150,11 @@ export default function QuotesDashboard() {
       filterQuery.is_active = (statusFilter === 'Cancelled' || showInactive) ? false : true;
       // Soft-deleted (archived) quotes live in the Deleted Archive tab — never in active lists.
       filterQuery.is_deleted = { $ne: true };
-      // Load a generous pool once so client-side search can reach older quotes
-      // without refetching on every keystroke.
-      return base44.entities.Quote.filter(filterQuery, '-created_date', 2000);
+      // Default browse: a generous recent pool keeps the table fast. When a
+      // search is active, load the full authorized set so older quotes are
+      // reachable — role/region/status filters still scope authorization.
+      const limit = searchDebounced ? 100000 : 2000;
+      return base44.entities.Quote.filter(filterQuery, '-created_date', limit);
     },
     enabled: !!user,
   });
