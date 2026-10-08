@@ -93,8 +93,11 @@ export default async function(req) {
       if (it.orig_description && it.orig_description !== (it.description || '')) fieldAdj.push(`Description: "${it.orig_description}" → "${it.description || ''}"`);
       const lines = [];
       if (hasPriceChange) {
-        const sign = diff >= 0 ? '+' : '-';
-        lines.push(`${it.material} (${it.sku || ''}): Original $${originalVal.toFixed(2)}, AFS $${afsTotal.toFixed(2)}, Diff ${sign}$${Math.abs(diff).toFixed(2)}`);
+        // Represent a material change as a full credit for the old material
+        // and a full charge for the replacement, so the contract notes show
+        // both line items rather than a single net-difference line.
+        lines.push(`REMOVED ${it.orig_material || it.material} (${it.orig_sku || it.sku || ''}): Credit -$${originalVal.toFixed(2)}`);
+        lines.push(`ADDED ${it.material} (${it.sku || ''}): Charge +$${afsTotal.toFixed(2)}`);
       } else if (fieldAdj.length) {
         lines.push(`${it.material} (${it.sku || ''}) — detail adjustment:`);
       }
@@ -268,25 +271,61 @@ export default async function(req) {
     // (see changeLines above) rather than as a $0 line item.
     const pricedItems = items.filter((it) => num(it.price_per_unit_sold) > 0 && Math.abs(compute(it).diff) > 0);
     if (pricedItems.length > 0) {
-      await Promise.all(pricedItems.map((it) => {
-        const { afsTotal, diff } = compute(it);
+      await Promise.all(pricedItems.flatMap((it) => {
+        const { originalVal, afsTotal } = compute(it);
         const isAdded = it.origin === 'added';
-        return base44.asServiceRole.entities.ServiceLineItem.create({
-          quote_id: addonId,
-          category: 'AFS Adjustment',
-          service_type: 'AFS Adjustment',
-          line_item_name: isAdded ? `Added after signing — ${it.material}` : `Price adjustment — ${it.material}`,
-          description: isAdded
-            ? `Added after signing — ${it.material} (SKU: ${it.sku || 'N/A'})`
-            : `Price adjustment — ${it.material} (SKU: ${it.sku || 'N/A'}) · ${Number(it.retail || 0) > 0 ? 'Unit Price' : 'Allowance'}`,
-          quantity: 1,
-          unit_price: diff,
-          total_price: diff,
-          approved_unit_price: afsTotal,
-          is_custom: false,
-          is_optional: false,
-          approval_status: 'N/A',
-        });
+        const basisLabel = Number(it.retail || 0) > 0 ? 'Unit Price' : 'Allowance';
+        // Added materials have no old value to credit — a single full charge
+        // line. A parent material that is repriced or replaced is recorded as
+        // TWO lines: a full credit for the old material and a full charge for
+        // the new one, so the contract shows both the credit-back and the new
+        // charge separately. Net = afsTotal - originalVal (unchanged).
+        if (isAdded) {
+          return [base44.asServiceRole.entities.ServiceLineItem.create({
+            quote_id: addonId,
+            category: 'AFS Adjustment',
+            service_type: 'AFS Adjustment',
+            line_item_name: `Added after signing — ${it.material}`,
+            description: `Added after signing — ${it.material} (SKU: ${it.sku || 'N/A'})`,
+            quantity: 1,
+            unit_price: afsTotal,
+            total_price: afsTotal,
+            approved_unit_price: afsTotal,
+            is_custom: false,
+            is_optional: false,
+            approval_status: 'N/A',
+          })];
+        }
+        return [
+          base44.asServiceRole.entities.ServiceLineItem.create({
+            quote_id: addonId,
+            category: 'AFS Adjustment',
+            service_type: 'AFS Adjustment',
+            line_item_name: `Removed after signing — ${it.orig_material || it.material}`,
+            description: `Credit — ${it.orig_material || it.material} (SKU: ${it.orig_sku || it.sku || 'N/A'}) · ${basisLabel}`,
+            quantity: 1,
+            unit_price: -originalVal,
+            total_price: -originalVal,
+            approved_unit_price: 0,
+            is_custom: false,
+            is_optional: false,
+            approval_status: 'N/A',
+          }),
+          base44.asServiceRole.entities.ServiceLineItem.create({
+            quote_id: addonId,
+            category: 'AFS Adjustment',
+            service_type: 'AFS Adjustment',
+            line_item_name: `Added after signing — ${it.material}`,
+            description: `Charge — ${it.material} (SKU: ${it.sku || 'N/A'}) · ${basisLabel}`,
+            quantity: 1,
+            unit_price: afsTotal,
+            total_price: afsTotal,
+            approved_unit_price: afsTotal,
+            is_custom: false,
+            is_optional: false,
+            approval_status: 'N/A',
+          }),
+        ];
       }));
     }
 

@@ -833,7 +833,9 @@ export default function AfsConfiguratorPanel({
         if (r._orig_material && String(r._orig_material) !== String(r.material || '')) adj.push(`Name: "${r._orig_material}"→"${r.material || ''}"`);
         if (r._orig_sku && String(r._orig_sku) !== String(r.sku || '')) adj.push(`SKU: "${r._orig_sku}"→"${r.sku || ''}"`);
         if (r._orig_description && String(r._orig_description) !== String(r.description || '')) adj.push(`Description changed`);
-        const priceDetail = num(r.price_per_unit_sold) > 0 ? `Original $${originalVal.toFixed(2)} → AFS $${afsTotal.toFixed(2)}` : '';
+        const priceDetail = num(r.price_per_unit_sold) > 0
+          ? `Credit -$${originalVal.toFixed(2)} → Charge +$${afsTotal.toFixed(2)} (net ${sign}$${Math.abs(diff).toFixed(2)})`
+          : '';
         const detail = [priceDetail, ...adj].filter(Boolean).join(' · ');
         return { label: `${r.material || '—'} (${r.sku || 'N/A'})`, detail, net: num(r.price_per_unit_sold) > 0 ? `${sign}$${Math.abs(diff).toFixed(2)}` : '—', diff };
       });
