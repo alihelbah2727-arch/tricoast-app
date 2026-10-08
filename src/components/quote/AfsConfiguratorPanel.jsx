@@ -1285,9 +1285,9 @@ export default function AfsConfiguratorPanel({
               {servicesSection}
             </>
           )}
-          {!loading && removedBlock && <div className="mt-2">{removedBlock}</div>}
-          {!loading && removedServiceBlock && <div className="mt-2">{removedServiceBlock}</div>}
-          {!loading && previewBlock && <div className="mt-2">{previewBlock}</div>}
+          {!loading && !isSold && removedBlock && <div className="mt-2">{removedBlock}</div>}
+          {!loading && !isSold && removedServiceBlock && <div className="mt-2">{removedServiceBlock}</div>}
+          {!loading && !isSold && previewBlock && <div className="mt-2">{previewBlock}</div>}
         </div>
 
         {/* sticky action bar */}
@@ -1425,12 +1425,12 @@ export default function AfsConfiguratorPanel({
               <div className="px-5 py-3 space-y-2.5">
                 {materialsSection}
                 {servicesSection}
-                {!loading && removedBlock && <div className="mt-2">{removedBlock}</div>}
-                {!loading && removedServiceBlock && <div className="mt-2">{removedServiceBlock}</div>}
+                {!loading && !isSold && removedBlock && <div className="mt-2">{removedBlock}</div>}
+                {!loading && !isSold && removedServiceBlock && <div className="mt-2">{removedServiceBlock}</div>}
               </div>
             </>
           )}
-          {!loading && previewBlock && (
+          {!loading && !isSold && previewBlock && (
             <div className="mx-5 mb-3">{previewBlock}</div>
           )}
         </div>
