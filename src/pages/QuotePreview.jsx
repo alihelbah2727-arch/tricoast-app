@@ -1110,51 +1110,61 @@ export default function QuotePreview() {
     <div>
       <div className="flex items-center justify-between mb-6">
         <div className="flex gap-2 flex-wrap items-center">
-          <ContractPDF quote={frenchMode ? frenchData.quote : quoteWithPhone} services={frenchMode ? frenchData.services : services} materials={frenchMode ? frenchData.materials : materials} report={report} sourceQuotes={(frenchMode ? frenchData.sourceQuotes : sourceQuotes).filter(Boolean)} onPreview={(html) => handleOpenContractPreview(html)} />
-          <ScopeOfWorkPDF quote={frenchMode ? frenchData.quote : quote} services={frenchMode ? frenchData.services : services} materials={frenchMode ? frenchData.materials : materials} sourceQuotes={frenchMode ? frenchData.sourceQuotes : sourceQuotes} />
-          <Button variant="outline" onClick={() => setShowQuoteLinkDialog(true)} disabled={hasPendingCustomItems || sendBlocked} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : sendBlockedTitle}>
-            <Download className="w-4 h-4" /> Send Quote Link
-          </Button>
-          <Button variant="outline" onClick={() => { if (!quote?.rep_signature) { setShowRepSignFirstDialog(true); } else { setShowContractLinkDialog(true); } }} disabled={sendingContractLink || hasPendingCustomItems || sendBlocked} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : sendBlockedTitle}>
-            {sendingContractLink ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-            {sendingContractLink ? 'Sending...' : 'Send Contract Link'}
-          </Button>
-          <Button variant="outline" onClick={() => setShowUploadContractDialog(true)} className="gap-2 border-emerald-300 text-emerald-700 hover:bg-emerald-50">
-            <Upload className="w-4 h-4" /> Upload Signed Contract
-          </Button>
-          {/* Invite Customer button hidden for now */}
-          <Button onClick={() => {
-            const html = buildScopeHTML(undefined, {}, frenchMode ? frenchData : {});
-            const w = window.open('', '_blank');
-            w.document.write(html);
-            w.document.close();
-            setTimeout(() => w.print(), 400);
-          }} className="gap-2">
-            <Printer className="w-4 h-4" /> Print / Download
-          </Button>
-          <Button
-            variant={frenchMode ? 'default' : 'outline'}
-            onClick={handleToggleFrench}
-            disabled={translatingFr}
-            className="gap-2"
-            title="Toggle French translation for the quote preview, scope & contract"
-          >
-            {translatingFr ? <Loader2 className="w-4 h-4 animate-spin" /> : <Languages className="w-4 h-4" />}
-            {translatingFr ? 'Translating…' : frenchMode ? 'Back to English' : 'Translate FR'}
-          </Button>
-          <Button variant="default" onClick={() => navigate(`/quote/${id}`)} className="gap-2">
-            <Edit className="w-4 h-4" /> Edit Quote
-          </Button>
-          {quote?.parent_quote_id && (
-            <Button variant="outline" onClick={() => navigate(`/quote/${quote.parent_quote_id}`)} className="gap-2" title="Open the parent quote this add-on was created from">
-              <ArrowLeft className="w-4 h-4" /> Back to Parent Quote
+          {/* Documents group */}
+          <div className="flex gap-2 flex-wrap items-center">
+            <ContractPDF quote={frenchMode ? frenchData.quote : quoteWithPhone} services={frenchMode ? frenchData.services : services} materials={frenchMode ? frenchData.materials : materials} report={report} sourceQuotes={(frenchMode ? frenchData.sourceQuotes : sourceQuotes).filter(Boolean)} onPreview={(html) => handleOpenContractPreview(html)} />
+            <ScopeOfWorkPDF quote={frenchMode ? frenchData.quote : quote} services={frenchMode ? frenchData.services : services} materials={frenchMode ? frenchData.materials : materials} sourceQuotes={frenchMode ? frenchData.sourceQuotes : sourceQuotes} />
+            <Button onClick={() => {
+              const html = buildScopeHTML(undefined, {}, frenchMode ? frenchData : {});
+              const w = window.open('', '_blank');
+              w.document.write(html);
+              w.document.close();
+              setTimeout(() => w.print(), 400);
+            }} className="gap-2">
+              <Printer className="w-4 h-4" /> Print / Download
             </Button>
-          )}
-          {(quote?.status === 'Sold' || quote?.status === 'Sold Paid in Full') && (
-            <Button onClick={() => setShowAfsPanel(true)} className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600">
-              <GitBranch className="w-4 h-4" /> Material AFS/Add-on/Credits
+          </div>
+          <div className="h-7 w-px bg-border mx-1 last:hidden" />
+          {/* Send & Sign group */}
+          <div className="flex gap-2 flex-wrap items-center">
+            <Button variant="outline" onClick={() => setShowQuoteLinkDialog(true)} disabled={hasPendingCustomItems || sendBlocked} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : sendBlockedTitle}>
+              <Download className="w-4 h-4" /> Send Quote Link
             </Button>
-          )}
+            <Button variant="outline" onClick={() => { if (!quote?.rep_signature) { setShowRepSignFirstDialog(true); } else { setShowContractLinkDialog(true); } }} disabled={sendingContractLink || hasPendingCustomItems || sendBlocked} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : sendBlockedTitle}>
+              {sendingContractLink ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+              {sendingContractLink ? 'Sending...' : 'Send Contract Link'}
+            </Button>
+            <Button variant="outline" onClick={() => setShowUploadContractDialog(true)} className="gap-2 border-emerald-300 text-emerald-700 hover:bg-emerald-50">
+              <Upload className="w-4 h-4" /> Upload Signed Contract
+            </Button>
+          </div>
+          <div className="h-7 w-px bg-border mx-1 last:hidden" />
+          {/* Quote actions group */}
+          <div className="flex gap-2 flex-wrap items-center">
+            <Button variant="default" onClick={() => navigate(`/quote/${id}`)} className="gap-2">
+              <Edit className="w-4 h-4" /> Edit Quote
+            </Button>
+            <Button
+              variant={frenchMode ? 'default' : 'outline'}
+              onClick={handleToggleFrench}
+              disabled={translatingFr}
+              className="gap-2"
+              title="Toggle French translation for the quote preview, scope & contract"
+            >
+              {translatingFr ? <Loader2 className="w-4 h-4 animate-spin" /> : <Languages className="w-4 h-4" />}
+              {translatingFr ? 'Translating…' : frenchMode ? 'Back to English' : 'Translate FR'}
+            </Button>
+            {quote?.parent_quote_id && (
+              <Button variant="outline" onClick={() => navigate(`/quote/${quote.parent_quote_id}`)} className="gap-2" title="Open the parent quote this add-on was created from">
+                <ArrowLeft className="w-4 h-4" /> Back to Parent Quote
+              </Button>
+            )}
+            {(quote?.status === 'Sold' || quote?.status === 'Sold Paid in Full') && (
+              <Button onClick={() => setShowAfsPanel(true)} className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600">
+                <GitBranch className="w-4 h-4" /> Material AFS/Add-on/Credits
+              </Button>
+            )}
+          </div>
         </div>
       </div>
 
