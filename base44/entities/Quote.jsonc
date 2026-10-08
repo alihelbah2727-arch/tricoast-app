@@ -378,6 +378,11 @@
       "default": false,
       "description": "When true, the contract PDF / signing page uses the TriCoast private contract template instead of the Home Depot Proposal & Agreement. Copied from the source Lead at quote creation; can also be edited directly on the quote."
     },
+    "afs_pricing_visible": {
+      "type": "boolean",
+      "default": true,
+      "description": "AFS add-on only. When false, the AFS contract hides adjustment totals and pricing columns/headers (Original Price, New Price, Amount, Sub Total, Tax, Total Payable) so the contract can be sent without dollar figures \u2014 scope and adjustment line items still show. Defaults true so existing AFS contracts keep showing pricing."
+    },
     "documentation_status": {
       "type": "string",
       "enum": [

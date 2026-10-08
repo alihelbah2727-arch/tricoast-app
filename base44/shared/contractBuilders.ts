@@ -83,13 +83,17 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
   // notation). Non-AFS add-ons keep the original single-table layout (total on
   // the first row).
   const isAfs = quote.renovation_type === 'AFS Add-on';
+  // Per-contract pricing visibility: when false the AFS contract hides all
+  // adjustment totals and pricing columns/headers so it can be sent without
+  // dollar figures (scope + adjustment line items still show). Defaults shown.
+  const hidePricing = isAfs && quote.afs_pricing_visible === false;
   const fmtLineAmt = (v: any) => {
     const n = Number(v || 0);
     if (isAfs && n < 0) return `($${Math.abs(n).toFixed(2)})`;
     return formatCurrency(n);
   };
 
-  const colCount = isAfs ? 5 : 4;
+  const colCount = isAfs ? (hidePricing ? 2 : 5) : 4;
   const isRemovalRow = (s: any) => /^Removed after signing|^Removed service/.test((s.line_item_name || ''));
   const isAdditionRow = (s: any) => /^Added after signing|^Added service/.test((s.line_item_name || ''));
   // AFS change layout for the customer: removed items first (red), then added
@@ -109,6 +113,13 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     const newPrice = hasNew ? Number(s.approved_unit_price) : null;
     const originalPrice = hasNew ? (newPrice! - Number(s.unit_price || 0)) : null;
     const color = afsRowColor(s);
+    if (hidePricing) {
+      return `
+    <tr style="color:${color};">
+      <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.quantity || 1}</td>
+      <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.line_item_name}</td>
+    </tr>`;
+    }
     return `
     <tr style="color:${color};">
       <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.quantity || 1}</td>
@@ -123,7 +134,11 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
   const materialItems = isAfs ? afsSort(mainItems.filter(isMaterialAdjustment)) : [];
   const serviceItems = isAfs ? afsSort(mainItems.filter((s: any) => !isMaterialAdjustment(s))) : mainItems;
 
-  const afsColumnHeaderHtml = `
+  const afsColumnHeaderHtml = hidePricing ? `
+    <tr>
+      <th style="width:50px;">Quantity</th>
+      <th>Description</th>
+    </tr>` : `
     <tr>
       <th style="width:50px;">Quantity</th>
       <th>Description</th>
@@ -175,6 +190,40 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
   const repSig = quote.rep_signature || '';
   const repSigDate = quote.rep_signature_date || '';
   const repName = quote.sales_rep_name || '';
+
+  const customerInfoTableHtml = `
+        <table style="width:100%; border-collapse:collapse;">
+          <tr><td style="border:1px solid #999; padding:4px 8px; font-size:11px;"><span style="font-size:9px; color:#555;">Customer Name:</span> ${quote.customer_name || ''}</td></tr>
+          <tr><td style="border:1px solid #999; padding:4px 8px; font-size:11px;"><span style="font-size:9px; color:#555;">Address:</span> ${streetAddr}</td></tr>
+          <tr><td style="border:1px solid #999; padding:4px 8px; font-size:11px;"><span style="font-size:9px; color:#555;">City:</span> ${city}</td></tr>
+          <tr><td style="border:1px solid #999; padding:4px 8px; font-size:11px;"><span style="font-size:9px; color:#555;">Postal Code:</span> ${postalProvince}</td></tr>
+          <tr><td style="border:1px solid #999; padding:4px 8px; font-size:11px;"><span style="font-size:9px; color:#555;">Telephone No:</span> ${quote.customer_phone || ''}</td></tr>
+        </table>`;
+  const totalsTableHtml = hidePricing ? '' : `
+      <td style="width:40%; vertical-align:top;">
+        <table style="width:100%; border-collapse:collapse;">
+          <tr>
+            <td class="totals-cell"><strong>Amount:</strong></td>
+            <td class="totals-cell" style="text-align:right;">${formatCurrency(subtotal)}</td>
+          </tr>
+          <tr>
+            <td class="totals-cell"><strong>Credit Due:</strong></td>
+            <td class="totals-cell" style="text-align:right;">&nbsp;</td>
+          </tr>
+          <tr>
+            <td class="totals-cell"><strong>Sub Total:</strong></td>
+            <td class="totals-cell" style="text-align:right;">${formatCurrency(subtotal)}</td>
+          </tr>
+          <tr>
+            <td class="totals-cell"><strong>${taxLabel}:</strong></td>
+            <td class="totals-cell" style="text-align:right;">${formatCurrency(taxAmount)}</td>
+          </tr>
+          <tr>
+            <td class="totals-cell" style="background:#f0f0f0;"><strong>TOTAL PAYABLE<br>or CREDITED:</strong><br><small>(Circle above)</small></td>
+            <td class="totals-cell" style="text-align:right; background:#f0f0f0; font-size:14px;"><strong>${formatCurrency(total)}</strong></td>
+          </tr>
+        </table>
+      </td>`;
 
   return `<!DOCTYPE html>
 <html>
@@ -258,39 +307,10 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
 
   <table style="width:100%; margin-bottom:14px;">
     <tr>
-      <td style="width:60%; vertical-align:top; padding-right:12px;">
-        <table style="width:100%; border-collapse:collapse;">
-          <tr><td style="border:1px solid #999; padding:4px 8px; font-size:11px;"><span style="font-size:9px; color:#555;">Customer Name:</span> ${quote.customer_name || ''}</td></tr>
-          <tr><td style="border:1px solid #999; padding:4px 8px; font-size:11px;"><span style="font-size:9px; color:#555;">Address:</span> ${streetAddr}</td></tr>
-          <tr><td style="border:1px solid #999; padding:4px 8px; font-size:11px;"><span style="font-size:9px; color:#555;">City:</span> ${city}</td></tr>
-          <tr><td style="border:1px solid #999; padding:4px 8px; font-size:11px;"><span style="font-size:9px; color:#555;">Postal Code:</span> ${postalProvince}</td></tr>
-          <tr><td style="border:1px solid #999; padding:4px 8px; font-size:11px;"><span style="font-size:9px; color:#555;">Telephone No:</span> ${quote.customer_phone || ''}</td></tr>
-        </table>
+      <td style="width:${hidePricing ? '100' : '60'}%; vertical-align:top; padding-right:12px;">
+        ${customerInfoTableHtml}
       </td>
-      <td style="width:40%; vertical-align:top;">
-        <table style="width:100%; border-collapse:collapse;">
-          <tr>
-            <td class="totals-cell"><strong>Amount:</strong></td>
-            <td class="totals-cell" style="text-align:right;">${formatCurrency(subtotal)}</td>
-          </tr>
-          <tr>
-            <td class="totals-cell"><strong>Credit Due:</strong></td>
-            <td class="totals-cell" style="text-align:right;">&nbsp;</td>
-          </tr>
-          <tr>
-            <td class="totals-cell"><strong>Sub Total:</strong></td>
-            <td class="totals-cell" style="text-align:right;">${formatCurrency(subtotal)}</td>
-          </tr>
-          <tr>
-            <td class="totals-cell"><strong>${taxLabel}:</strong></td>
-            <td class="totals-cell" style="text-align:right;">${formatCurrency(taxAmount)}</td>
-          </tr>
-          <tr>
-            <td class="totals-cell" style="background:#f0f0f0;"><strong>TOTAL PAYABLE<br>or CREDITED:</strong><br><small>(Circle above)</small></td>
-            <td class="totals-cell" style="text-align:right; background:#f0f0f0; font-size:14px;"><strong>${formatCurrency(total)}</strong></td>
-          </tr>
-        </table>
-      </td>
+      ${totalsTableHtml}
     </tr>
   </table>
 

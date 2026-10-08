@@ -8,7 +8,7 @@ export default async function(req) {
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await req.json();
-    const { quoteId, taxRate, afsItems, parentQuote, mode, addonId: targetAddonId, materialLines, removedItems, serviceAfsItems, removedServiceItems } = body || {};
+    const { quoteId, taxRate, afsItems, parentQuote, mode, addonId: targetAddonId, materialLines, removedItems, serviceAfsItems, removedServiceItems, pricingVisible } = body || {};
     if (!quoteId || quoteId === 'new') return Response.json({ error: 'quoteId required' }, { status: 400 });
 
     // Authorize: caller must be the parent quote's sales rep or an admin/manager/finance
@@ -190,6 +190,7 @@ export default async function(req) {
           notes: `AFS Add-on:\n${notesLines.join('\n')}`,
           sales_rep_email: parent.sales_rep_email || '',
           sales_rep_name: parent.sales_rep_name || '',
+          afs_pricing_visible: pricingVisible !== false,
         };
         await base44.asServiceRole.entities.Quote.update(existing.id, { ...shared, quote_date: today });
         addonId = existing.id;
@@ -216,6 +217,7 @@ export default async function(req) {
         notes: `AFS Add-on:\n${notesLines.join('\n')}`,
         sales_rep_email: parent.sales_rep_email || '',
         sales_rep_name: parent.sales_rep_name || '',
+        afs_pricing_visible: pricingVisible !== false,
       };
       const created = await base44.asServiceRole.entities.Quote.create({
         quote_number: `TC-${today.replace(/-/g, '')}-${Math.floor(1000 + Math.random() * 9000)}`,

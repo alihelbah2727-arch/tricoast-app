@@ -251,6 +251,7 @@ export default function AfsConfiguratorPanel({
   const [serviceRows, setServiceRows] = useState([]);
   const [removedServiceRows, setRemovedServiceRows] = useState([]);
   const [removedRows, setRemovedRows] = useState([]);
+  const [pricingVisible, setPricingVisible] = useState(true);
   const [servicesExpanded, setServicesExpanded] = useState(false);
   const [materialsExpanded, setMaterialsExpanded] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -372,6 +373,7 @@ export default function AfsConfiguratorPanel({
           setServiceRows(loadedServiceRows);
           setRemovedRows(deducedRemovedRows);
           setRemovedServiceRows(deducedRemovedServiceRows);
+          setPricingVisible(existingAfsAddOn?.afs_pricing_visible !== false);
           initialSnapshotRef.current = JSON.stringify({ rows: loadedRows, svc: loadedServiceRows, removed: deducedRemovedRows, removedSvc: deducedRemovedServiceRows });
           // Restore any locally-saved draft so unsaved edits survive a page
           // refresh or leaving/reopening the configurator. The committed
@@ -708,6 +710,7 @@ export default function AfsConfiguratorPanel({
         quoteId,
         taxRate: parentQuote.tax_rate || 13,
         mode,
+        pricingVisible,
         addonId: mode === 'update' ? existingAfsAddOn?.id : undefined,
         afsItems,
         materialLines,
@@ -1097,6 +1100,20 @@ export default function AfsConfiguratorPanel({
             <span className="px-2 py-0.5 rounded-full" style={{ background: C.amberBadgeBg, color: C.amberBadgeText }}>
               Δ Subtotal ${(totals.subtotal || 0).toFixed(2)}
             </span>
+            <button
+              type="button"
+              onClick={() => setPricingVisible(v => !v)}
+              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold transition-colors"
+              style={{
+                background: pricingVisible ? '#ecfdf5' : '#f1f5f9',
+                color: pricingVisible ? C.emerald : C.textSecondary,
+                border: `1px solid ${pricingVisible ? C.emerald : C.border}`,
+              }}
+              title="Show or hide pricing on the AFS contract"
+            >
+              <span className="w-1.5 h-1.5 rounded-full" style={{ background: pricingVisible ? C.emerald : '#94a3b8' }} />
+              {pricingVisible ? 'Pricing shown' : 'Pricing hidden'}
+            </button>
             {isDirty && (
               <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full" style={{ background: C.amberBadgeBg }}>
                 <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: C.amber }} />
@@ -1287,6 +1304,20 @@ export default function AfsConfiguratorPanel({
                 {totals.subtotal >= 0 ? '+' : '-'}${Math.abs(totals.subtotal).toFixed(2)}
               </div>
             </div>
+            <button
+              type="button"
+              onClick={() => setPricingVisible(v => !v)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold transition-colors"
+              style={{
+                background: pricingVisible ? '#ecfdf5' : '#f1f5f9',
+                color: pricingVisible ? C.emerald : C.textSecondary,
+                border: `1px solid ${pricingVisible ? C.emerald : C.border}`,
+              }}
+              title="Show or hide pricing on the AFS contract"
+            >
+              <span className="w-1.5 h-1.5 rounded-full" style={{ background: pricingVisible ? C.emerald : '#94a3b8' }} />
+              {pricingVisible ? 'Pricing shown' : 'Pricing hidden'}
+            </button>
             {isDirty && (
               <div className="flex items-center gap-1.5 px-2 py-1 rounded-full" style={{ background: C.amberBadgeBg }}>
                 <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: C.amber }} />
