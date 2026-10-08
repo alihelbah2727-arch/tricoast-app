@@ -50,6 +50,7 @@ import QuoteEngagementWidget from '@/components/quote/QuoteEngagementWidget';
 import RoughMaterialsTab from '@/components/quote/RoughMaterialsTab';
 import MergeQuotesDialog from '@/components/MergeQuotesDialog';
 import AfsUpdateFromAddon from '@/components/quote/AfsUpdateFromAddon';
+import MaterialAfsSidePanel from '@/components/quote/MaterialAfsSidePanel';
 import JobActivityDrawer from '@/components/quote/JobActivityDrawer';
 import QuoteLabelEditor from '@/components/quote/QuoteLabelEditor';
 import RepAssignPicker from '@/components/quote/RepAssignPicker';
@@ -199,6 +200,7 @@ export default function QuoteBuilder() {
   const [showStrataDialogTop, setShowStrataDialogTop] = useState(false);
   const [activityOpen, setActivityOpen] = useState(false);
   const [showMergeDialog, setShowMergeDialog] = useState(false);
+  const [materialAfsOpen, setMaterialAfsOpen] = useState(false);
   const [showCatalogOverview, setShowCatalogOverview] = useState(false);
   const [showPreviewSaveDialog, setShowPreviewSaveDialog] = useState(false);
 
@@ -1365,6 +1367,19 @@ export default function QuoteBuilder() {
             </Button>
           )}
 
+          {/* Material AFS / Add-on / Credits — opens the side panel that manages
+              AFS price/credit adjustments and customer add-ons for this quote.
+              Shown only on parent quotes (an AFS add-on child uses "Update AFS"). */}
+          {!isNew && !quote.parent_quote_id && (
+            <Button
+              onClick={() => setMaterialAfsOpen(true)}
+              className="gap-2 rounded-full bg-[#088755] text-white hover:bg-[#088755]/90 shadow-sm"
+              title="Configure material AFS, add-ons, and credits"
+            >
+              <GitBranch className="w-4 h-4" /> Material AFS/Add-on/Credits
+            </Button>
+          )}
+
           {/* Update AFS — shown only when viewing an AFS add-on quote, so the
               user can adjust the AFS configuration without going back to the
               original parent quote. */}
@@ -2282,6 +2297,17 @@ export default function QuoteBuilder() {
 
       {!isNew && (
         <JobActivityDrawer quoteId={id} quote={quote} open={activityOpen} onOpenChange={setActivityOpen} />
+      )}
+
+      {!isNew && !quote.parent_quote_id && (
+        <MaterialAfsSidePanel
+          open={materialAfsOpen}
+          onClose={() => setMaterialAfsOpen(false)}
+          onSaved={() => setMaterialAfsOpen(false)}
+          quoteId={id}
+          parentQuote={quote}
+          sourceMaterialItems={existingMaterials}
+        />
       )}
     </div>
   );
