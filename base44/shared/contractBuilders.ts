@@ -93,7 +93,7 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     return formatCurrency(n);
   };
 
-  const colCount = isAfs ? (hidePricing ? 2 : 5) : 4;
+  const colCount = isAfs ? (hidePricing ? 2 : 4) : 4;
   const isRemovalRow = (s: any) => /^Removed after signing|^Removed service/.test((s.line_item_name || ''));
   const isAdditionRow = (s: any) => /^Added after signing|^Added service/.test((s.line_item_name || ''));
   // AFS change layout for the customer: removed items first (red), then added
@@ -111,22 +111,34 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     const lineAmt = Number(s.total_price != null ? s.total_price : (s.unit_price || 0));
     const hasNew = typeof s.approved_unit_price === 'number' && (s.approved_unit_price !== 0 || isRemovalRow(s));
     const newPrice = hasNew ? Number(s.approved_unit_price) : null;
-    const originalPrice = hasNew ? (newPrice! - Number(s.unit_price || 0)) : null;
     const color = afsRowColor(s);
-    const basisMatch = (s.description || '').match(/·\s*(Unit Price|Allowance)\s*$/i);
-    const basisLabel = basisMatch ? basisMatch[1] : '';
+    // SKU + material description live in the ServiceLineItem description, which
+    // the AFS configurator writes as "<note> (SKU: <sku>) · <basis> || <matDesc>".
+    // The " || <matDesc>" tail is the material's own description; the SKU is in
+    // the "(SKU: …)" parenthetical. Shown as secondary detail beneath the row
+    // description so the change detail stays in the table (no separate notes
+    // preview block).
+    const descRaw: string = s.description || '';
+    const descParts = descRaw.split(' || ');
+    const mainDesc = descParts[0] || '';
+    const matDesc = (descParts[1] || '').trim();
+    const skuMatch = mainDesc.match(/\(SKU:\s*([^)]+)\)/i);
+    const sku = skuMatch ? skuMatch[1].trim() : '';
+    const esc = (v: any) => String(v || '').replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>');
+    const detailHtml = (sku || matDesc)
+      ? `<div style="font-size:9px;color:#6B7280;font-weight:400;line-height:1.3;margin-top:2px;">${sku ? `SKU: ${esc(sku)}` : ''}${sku && matDesc ? ' &middot; ' : ''}${matDesc ? `Desc: ${esc(matDesc)}` : ''}</div>`
+      : '';
     if (hidePricing) {
       return `
     <tr style="color:${color};">
       <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.quantity || 1}</td>
-      <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.line_item_name}</td>
+      <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.line_item_name}${detailHtml}</td>
     </tr>`;
     }
     return `
     <tr style="color:${color};">
       <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.quantity || 1}</td>
-      <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.line_item_name}</td>
-      <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${originalPrice != null ? formatCurrency(originalPrice) : '—'}${basisLabel ? `<div style="font-size:8px;color:#6B7280;font-weight:400;line-height:1.2;margin-top:1px;">${basisLabel}</div>` : ''}</td>
+      <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.line_item_name}${detailHtml}</td>
       <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${newPrice != null ? formatCurrency(newPrice) : '—'}</td>
       <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${fmtLineAmt(lineAmt)}</td>
     </tr>`;
@@ -144,7 +156,6 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     <tr>
       <th style="width:50px;">Quantity</th>
       <th>Description</th>
-      <th style="width:90px; text-align:right;">Original Price</th>
       <th style="width:90px; text-align:right;">New Price</th>
       <th style="width:90px; text-align:right;">Amount</th>
     </tr>`;
