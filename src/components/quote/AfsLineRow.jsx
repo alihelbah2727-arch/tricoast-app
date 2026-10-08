@@ -129,12 +129,16 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
             <div className="text-[10px] uppercase tracking-wide" style={{ color: C.textSecondary }}>
               Qty {num(row.quantity).toFixed(2)}
             </div>
-            <div className="text-sm font-semibold mt-0.5" style={{ color: C.textPrimary }}>
-              ${num(row.unit_price).toFixed(2)}
-            </div>
-            <div className="text-[10px] mt-0.5" style={{ color: C.textSecondary }}>
-              Allowance ${num(row.material_allowance).toFixed(2)}
-            </div>
+            {num(row.unit_price) > 0 && (
+              <div className="text-sm font-semibold mt-0.5" style={{ color: C.textPrimary }}>
+                <span className="text-[9px] uppercase tracking-wide font-medium mr-1" style={{ color: C.textSecondary }}>Unit Price</span>${num(row.unit_price).toFixed(2)}
+              </div>
+            )}
+            {num(row.material_allowance) > 0 && (
+              <div className="text-[10px] mt-0.5" style={{ color: C.textSecondary }}>
+                <span className="font-medium">Allowance</span> ${num(row.material_allowance).toFixed(2)}
+              </div>
+            )}
           </div>
         </div>
 
