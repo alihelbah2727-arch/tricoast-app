@@ -130,6 +130,30 @@ export default function QuoteRow({
         </div>
         {q.quote_label && <div className="text-xs font-medium text-primary bg-primary/10 px-1 py-0.5 rounded-full inline-block mt-0.5 truncate max-w-full">{q.quote_label}</div>}
         {q.lead_id && !/^[a-f0-9]{24}$/.test(q.lead_id) && <div className="text-xs text-muted-foreground font-mono">Lead: {q.lead_id}</div>}
+        {(() => {
+          const info = (() => {
+            if (q.status === 'Sold' || q.status === 'Sold Paid in Full') {
+              const signedDate = q.customer_signature_date || q.sold_date;
+              if (signedDate) {
+                const d = new Date(signedDate.length === 10 ? signedDate + 'T12:00:00' : signedDate);
+                return { date: format(d, 'MMM d yy'), label: 'signed', color: 'text-emerald-700' };
+              }
+              return q.quote_date ? { date: format(new Date(q.quote_date + 'T12:00:00'), 'MMM d yy'), label: null, color: 'text-muted-foreground' } : null;
+            }
+            if (q.status === 'Sent' && q.last_sent_at) {
+              const d = new Date(q.last_sent_at);
+              return { date: format(d, 'MMM d yy'), label: 'sent', color: 'text-purple-700' };
+            }
+            return q.quote_date ? { date: format(new Date(q.quote_date + 'T12:00:00'), 'MMM d yy'), label: null, color: 'text-muted-foreground' } : null;
+          })();
+          if (!info) return null;
+          return (
+            <div className="text-[11px] flex items-center gap-1 mt-0.5">
+              <span className={`font-medium ${info.color}`}>{info.date}</span>
+              {info.label && <span className="text-[9px] text-muted-foreground/60">{info.label}</span>}
+            </div>
+          );
+        })()}
       </td>
       <td className="px-2 py-3 text-xs">
         <div className="font-medium truncate flex items-center gap-1.5">
@@ -206,31 +230,6 @@ export default function QuoteRow({
             </div>
           );
         })() : <span className="text-xs text-muted-foreground">—</span>}
-      </td>
-      <td className="px-2 py-3 text-xs text-muted-foreground">
-        {(q.status === 'Sold' || q.status === 'Sold Paid in Full') ? (() => {
-          const signedDate = q.customer_signature_date || q.sold_date;
-          if (signedDate) {
-            const d = new Date(signedDate.length === 10 ? signedDate + 'T12:00:00' : signedDate);
-            return (
-              <div>
-                <div className="font-medium text-emerald-700">{format(d, 'MMM d yy')}</div>
-                <div className="text-[10px] text-muted-foreground/60">signed</div>
-              </div>
-            );
-          }
-          return q.quote_date ? format(new Date(q.quote_date + 'T12:00:00'), 'MMM d yy') : '—';
-        })() : (q.status === 'Sent' && q.last_sent_at) ? (() => {
-          const d = new Date(q.last_sent_at);
-          return (
-            <div>
-              <div className="font-medium text-purple-700">{format(d, 'MMM d yy')}</div>
-              <div className="text-[10px] text-muted-foreground/60">sent</div>
-            </div>
-          );
-        })() : (
-          q.quote_date ? format(new Date(q.quote_date + 'T12:00:00'), 'MMM d yy') : '—'
-        )}
       </td>
     </tr>
   );
