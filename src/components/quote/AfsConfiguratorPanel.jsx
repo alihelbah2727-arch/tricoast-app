@@ -393,7 +393,12 @@ export default function AfsConfiguratorPanel({
                   (Array.isArray(draft.removed) && draft.removed.length > 0) ||
                   (Array.isArray(draft.removedSvc) && draft.removedSvc.length > 0)
                 );
-              if (hasDraftWork && Array.isArray(draft.rows)) {
+              // Only re-apply a draft that was saved for the SAME add-on being
+              // edited now (or a create-mode draft when there's no add-on). A draft
+              // left over from a since-archived/deleted AFS would otherwise
+              // re-hydrate stale "what changed" rows against a fresh parent load.
+              const currentAddonId = existingAfsAddOn?.id || null;
+              if (hasDraftWork && Array.isArray(draft.rows) && draft.addonId === currentAddonId) {
                 setRows(draft.rows.map(recompute));
                 setServiceRows(Array.isArray(draft.svc) ? draft.svc : []);
                 setRemovedRows(Array.isArray(draft.removed) ? draft.removed : []);
@@ -429,6 +434,7 @@ export default function AfsConfiguratorPanel({
       }
       localStorage.setItem(`afs-configurator-draft-${quoteId}`, JSON.stringify({
         rows, svc: serviceRows, removed: removedRows, removedSvc: removedServiceRows,
+        addonId: existingAfsAddOn?.id || null,
       }));
     } catch (e) { /* storage full / unavailable — ignore */ }
   }, [open, quoteId, loading, rows, serviceRows, removedRows, removedServiceRows]);

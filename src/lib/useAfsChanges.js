@@ -22,7 +22,7 @@ export function useAfsChanges(quoteId) {
     queryKey: ['afs-addons-for-material-order', quoteId],
     queryFn: async () => {
       const children = await base44.entities.Quote.filter({ parent_quote_id: quoteId });
-      return (children || []).filter((q) => q.renovation_type === 'AFS Add-on');
+      return (children || []).filter((q) => q.renovation_type === 'AFS Add-on' && !q.is_deleted);
     },
     enabled: !!quoteId,
     staleTime: 120000,

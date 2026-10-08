@@ -73,7 +73,7 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
   });
 
   const afsAddOns = useMemo(
-    () => (childAddOns || []).filter(a => a.renovation_type === 'AFS Add-on'),
+    () => (childAddOns || []).filter(a => a.renovation_type === 'AFS Add-on' && !a.is_deleted),
     [childAddOns]
   );
   const existingAfsAddOn = afsAddOns.length
