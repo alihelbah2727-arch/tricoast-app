@@ -274,6 +274,17 @@ export default function QuoteBuilder() {
     placeholderData: (prev) => prev,
   });
 
+  // AFS add-on quotes are managed through their preview + the AFS configurator,
+  // never the Quote Builder. If someone lands on /quote/:id for an AFS add-on,
+  // send them to its preview instead.
+  useEffect(() => {
+    if (isNew) return;
+    const q = existingQuote?.[0];
+    if (q && q.parent_quote_id && q.renovation_type === 'AFS Add-on') {
+      navigate(`/quote-preview/${id}`, { replace: true });
+    }
+  }, [existingQuote, id, isNew, navigate]);
+
   // Unfiltered quote list for the merge dialog — must include all active non-merged quotes regardless of current UI filters
   const { data: allMergeableQuotes = [] } = useQuery({
     queryKey: ['quotes-for-merge', user?.email],

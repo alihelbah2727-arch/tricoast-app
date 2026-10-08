@@ -155,6 +155,10 @@ export default function QuotePreview() {
     return () => clearTimeout(t);
   }, [quote, quoteLoading, quoteError, refetchQuote]);
 
+  // AFS add-on quotes are adjusted via their preview + the AFS configurator,
+  // not the Quote Builder — builder-entry controls are hidden for them.
+  const isAfsAddon = !!quote?.parent_quote_id && quote?.renovation_type === 'AFS Add-on';
+
   const mergedFromIds = quote?.merged_from_quote_ids || [];
   const { data: sourceQuotes = [] } = useQuery({
     queryKey: ['sourceQuotes', mergedFromIds.join(',')],
@@ -1183,9 +1187,11 @@ export default function QuotePreview() {
           <div className="h-7 w-px bg-border mx-1 last:hidden" />
           {/* Quote actions group */}
           <div className="flex gap-2 flex-wrap items-center">
-            <Button variant="default" onClick={() => navigate(`/quote/${id}`)} className="gap-2">
-              <Edit className="w-4 h-4" /> Edit Quote
-            </Button>
+            {!isAfsAddon && (
+              <Button variant="default" onClick={() => navigate(`/quote/${id}`)} className="gap-2">
+                <Edit className="w-4 h-4" /> Edit Quote
+              </Button>
+            )}
             <Button
               variant={frenchMode ? 'default' : 'outline'}
               onClick={handleToggleFrench}
@@ -1201,11 +1207,7 @@ export default function QuotePreview() {
                 <ArrowLeft className="w-4 h-4" /> Back to Parent Quote
               </Button>
             )}
-            {quote?.parent_quote_id && quote?.renovation_type === 'AFS Add-on' && (
-              <Button variant="outline" onClick={() => navigate(`/quote/${id}?afs=1`)} className="gap-2" title="Open the AFS configurator for this add-on — auto-opens the Update AFS modal">
-                <ArrowLeft className="w-4 h-4" /> Back to AFS Configurator
-              </Button>
-            )}
+
             {(quote?.status === 'Sold' || quote?.status === 'Sold Paid in Full') && (
               <Button onClick={() => setShowAfsPanel(true)} className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600">
                 <GitBranch className="w-4 h-4" /> Material AFS/Add-on/Credits
