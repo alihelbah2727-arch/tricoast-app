@@ -114,35 +114,42 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
 
   const set = (field, value) => onUpdate(index, { ...row, [field]: value });
 
+  // Shared material identity block (name, badges, SKU, description) shown in
+  // both the collapsed summary and the expanded editor so the user can always
+  // see what they are editing.
+  const headerIdentity = (
+    <div className="min-w-0 flex-1">
+      <div className="flex items-center gap-2">
+        <div className="text-sm font-semibold truncate" style={{ color: C.textPrimary }}>
+          {row.material || '—'}
+        </div>
+        {isAddon && (
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+            <Package className="w-3 h-3" /> Add-on
+          </span>
+        )}
+      </div>
+      {row.sku ? (
+        isCustomerSupplied ? (
+          <span className="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-teal-50 text-teal-800 border border-teal-200">
+            <Package className="w-3 h-3" /> Customer Supplied
+          </span>
+        ) : (
+          <div className="text-[11px] mt-0.5" style={{ color: C.textSecondary }}>SKU: {row.sku}</div>
+        )
+      ) : null}
+      {row.description ? (
+        <div className="text-[11px] mt-0.5 truncate" style={{ color: C.textSecondary }}>{row.description}</div>
+      ) : null}
+    </div>
+  );
+
   // ---- Read-only summary row ----
   const readOnlyRow = (
     <div className="rounded-md border" style={{ background: '#fff', borderColor: C.border, borderRadius: 6 }}>
       <div className="px-3 py-2.5">
         <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <div className="text-sm font-semibold truncate" style={{ color: C.textPrimary }}>
-                {row.material || '—'}
-              </div>
-              {isAddon && (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                  <Package className="w-3 h-3" /> Add-on
-                </span>
-              )}
-            </div>
-            {row.sku ? (
-              isCustomerSupplied ? (
-                <span className="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-teal-50 text-teal-800 border border-teal-200">
-                  <Package className="w-3 h-3" /> Customer Supplied
-                </span>
-              ) : (
-                <div className="text-[11px] mt-0.5" style={{ color: C.textSecondary }}>SKU: {row.sku}</div>
-              )
-            ) : null}
-            {row.description ? (
-              <div className="text-[11px] mt-0.5 truncate" style={{ color: C.textSecondary }}>{row.description}</div>
-            ) : null}
-          </div>
+          {headerIdentity}
           <div className="text-right shrink-0">
             <div className="text-[10px] uppercase tracking-wide" style={{ color: C.textSecondary }}>
               Qty {num(row.quantity).toFixed(2)}
@@ -220,14 +227,7 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
     >
       <div className="px-3 py-2.5 space-y-2.5">
         <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="text-sm font-semibold truncate" style={{ color: C.textPrimary }}>
-              {row.material || '—'}
-            </div>
-            {row.sku ? (
-              <div className="text-[11px] mt-0.5" style={{ color: C.textSecondary }}>SKU: {row.sku}</div>
-            ) : null}
-          </div>
+          {headerIdentity}
           <div className="flex items-center gap-1 shrink-0">
             {onDelete && (
               <button
