@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { ArrowLeft, Printer, Send, FileSignature, Loader2, Download, ChevronDown, UserPlus, Eye, Upload, Edit, Check, X, Link2, Mail, Languages, GitBranch } from 'lucide-react';
+import { ArrowLeft, Printer, Send, FileSignature, Loader2, Download, ChevronDown, UserPlus, Eye, Upload, Edit, Check, X, Link2, Mail, Languages, GitBranch, RotateCcw } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { formatCurrency, CONSTRUCTION_ORDER, calculateQuoteTotals } from '@/lib/quoteUtils';
 import { buildContractHTML } from '@/lib/contractUtils';
@@ -57,9 +57,13 @@ export default function QuotePreview() {
     }
   };
   const printRef = useRef(null);
+  // Counts automatic refetch attempts when the quote query settles empty —
+  // rides out the brief window where a just-saved AFS add-on isn't readable
+  // yet so the preview doesn't spin forever on a cached empty result.
+  const quoteFetchAttempts = useRef(0);
   const queryClient = useQueryClient();
 
-  const { data: quotes = [] } = useQuery({
+  const { data: quotes = [], isLoading: quoteLoading, isError: quoteError, error: quoteErr, refetch: refetchQuote } = useQuery({
     queryKey: ['quote', id],
     queryFn: () => base44.entities.Quote.filter({ id }),
   });
@@ -133,6 +137,23 @@ export default function QuotePreview() {
   const report = reportData[0] || {};
 
   const quote = quotes[0];
+
+  // Auto-retry when the query settles with no quote (a just-saved AFS add-on
+  // may not be readable for a moment). A few quick refetches clear the
+  // spinner without the user needing to refresh; after that, the loading
+  // block below offers a manual retry button.
+  useEffect(() => {
+    quoteFetchAttempts.current = 0;
+  }, [id]);
+  useEffect(() => {
+    if (quote || quoteLoading || quoteError) return;
+    if (quoteFetchAttempts.current >= 3) return;
+    const t = setTimeout(() => {
+      quoteFetchAttempts.current += 1;
+      refetchQuote();
+    }, 1200);
+    return () => clearTimeout(t);
+  }, [quote, quoteLoading, quoteError, refetchQuote]);
 
   const mergedFromIds = quote?.merged_from_quote_ids || [];
   const { data: sourceQuotes = [] } = useQuery({
@@ -822,9 +843,30 @@ export default function QuotePreview() {
   }, [quote, salesRepUserData]);
 
   if (!quote) {
+    const exhausted = quoteFetchAttempts.current >= 3;
+    const showRetry = exhausted || quoteError;
     return (
-      <div className="flex justify-center py-20">
-        <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
+      <div className="flex flex-col items-center justify-center py-20 gap-3 text-center">
+        {!showRetry ? (
+          <>
+            <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
+            <p className="text-sm text-muted-foreground">Loading quote…</p>
+          </>
+        ) : (
+          <>
+            <p className="text-sm font-medium text-foreground">Couldn't load this quote.</p>
+            <p className="text-xs text-muted-foreground max-w-sm">
+              {quoteError ? (quoteErr?.message || 'An error occurred.') : 'It may still be saving. Try again in a moment.'}
+            </p>
+            <Button
+              variant="outline"
+              onClick={() => { quoteFetchAttempts.current = 0; refetchQuote(); }}
+              className="gap-2"
+            >
+              <RotateCcw className="w-4 h-4" /> Retry
+            </Button>
+          </>
+        )}
       </div>
     );
   }
