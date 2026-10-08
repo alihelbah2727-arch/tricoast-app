@@ -143,16 +143,33 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     // trailing " (#10.10.57)" or " (10.10.57)" parenthetical on notes lines for
     // AFS add-ons created before service numbers were removed from the notes.
     const stripServiceNumber = (l) => l.replace(/\s*\(#?\d+(?:\.\d+)*\)/g, '');
-    const lineHtml = lines.map((l) => {
+    const colorFor = (l) => {
       const t = l.trim();
-      let color = '#374151';
-      if (/^ADDED/i.test(t)) color = '#059669';
-      else if (/^REMOVED/i.test(t)) color = '#DC2626';
-      else if (/Diff\s*\+/i.test(t)) color = '#059669';
-      else if (/Diff\s*-/i.test(t)) color = '#DC2626';
-      else if (/^\s*·/.test(l)) color = '#6B7280';
-      return `<div style="color:${color}; ${l.startsWith('  ') ? 'padding-left:14px;' : ''}">${esc(stripServiceNumber(l)) || '&nbsp;'}</div>`;
-    }).join('');
+      if (/^ADDED/i.test(t)) return '#059669';
+      if (/^REMOVED/i.test(t)) return '#DC2626';
+      if (/Diff\s*\+/i.test(t)) return '#059669';
+      if (/Diff\s*-/i.test(t)) return '#DC2626';
+      if (/^\s*·/.test(l)) return '#6B7280';
+      return '#374151';
+    };
+    // Group each main line with its indented "·" detail sub-lines, then order
+    // the blocks removed → added → other so the preview mirrors the contract
+    // table: removed items first in red, added items after in green.
+    const blocks = [];
+    lines.forEach((l) => {
+      if (/^\s*·/.test(l) && blocks.length) blocks[blocks.length - 1].push(l);
+      else blocks.push([l]);
+    });
+    const bucket = (b) => {
+      const t = (b[0] || '').trim();
+      if (/^REMOVED/i.test(t)) return 0;
+      if (/^ADDED/i.test(t)) return 1;
+      return 2;
+    };
+    const ordered = blocks.sort((a, b) => bucket(a) - bucket(b));
+    const lineHtml = ordered.flat().map((l) =>
+      `<div style="color:${colorFor(l)}; ${l.startsWith('  ') ? 'padding-left:14px;' : ''}">${esc(stripServiceNumber(l)) || '&nbsp;'}</div>`
+    ).join('');
     return `
   <div style="margin-bottom:12px; background:#F3F4F6; border:1px solid #E5E7EB; border-radius:6px; padding:10px 12px;">
     <div style="font-weight:700; font-size:11px; color:#111827; letter-spacing:0.3px; margin-bottom:6px;">CONTRACT NOTES PREVIEW · WHAT CHANGED</div>
