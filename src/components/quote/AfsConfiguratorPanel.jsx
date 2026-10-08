@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
-import { Loader2, X, GitBranch, ArrowRight, MinusCircle, Plus, Trash2, Search, ChevronDown, ChevronRight, Lock, ArrowUpLeft } from 'lucide-react';
+import { Loader2, X, GitBranch, ArrowRight, MinusCircle, Plus, Trash2, Search, ChevronDown, ChevronRight, Lock, ArrowUpLeft, RotateCcw } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useAuth } from '@/lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -258,6 +258,12 @@ export default function AfsConfiguratorPanel({
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const [filter, setFilter] = useState('');
+  const [clearAllOpen, setClearAllOpen] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  // Bumping this re-runs the open/load effect so the configurator resets to the
+  // parent baseline (parent materials/services, no AFS prices, no added/removed
+  // rows) — used by the Clear All action to "start over" in place.
+  const [reloadKey, setReloadKey] = useState(0);
   const initialSnapshotRef = useRef('');
   const handleCreateRef = useRef(null);
   // Tracks whether the pointer-down that produced a drawer-backdrop click
@@ -414,7 +420,7 @@ export default function AfsConfiguratorPanel({
     })();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, mode, existingAfsAddOn?.id]);
+  }, [open, mode, existingAfsAddOn?.id, reloadKey]);
 
   // Auto-persist the working state to localStorage so unsaved edits survive a
   // page refresh or leaving/reopening the configurator. The draft is cleared on
@@ -819,6 +825,59 @@ export default function AfsConfiguratorPanel({
     await runSave(p.afsItems, p.materialLines, [], [], []);
   };
 
+  // Explicit "Clear All" from the top toolbar: wipe every AFS adjustment
+  // (including saved ones on an existing add-on) and reset the configurator to
+  // the parent baseline so the user can start over. A confirmation prompt
+  // guards the destructive removal.
+  const handleClearAllConfirm = async () => {
+    setClearAllOpen(false);
+    if (savingRef.current || clearing) return;
+    // Clear saved adjustments on the backend (update mode only — in create mode
+    // there is no add-on to clear yet, so we only reset the local draft).
+    if (existingAfsAddOn?.id) {
+      setClearing(true);
+      try {
+        const result = await base44.functions.invoke('createAfsAddon', {
+          quoteId,
+          taxRate: parentQuote.tax_rate || 13,
+          mode: 'update',
+          addonId: existingAfsAddOn.id,
+          pricingVisible,
+          afsItems: [],
+          materialLines: [],
+          removedItems: [],
+          serviceAfsItems: [],
+          removedServiceItems: [],
+          parentQuote: {
+            customer_id: parentQuote.customer_id, customer_name: parentQuote.customer_name,
+            customer_email: parentQuote.customer_email, customer_phone: parentQuote.customer_phone,
+            customer_address: parentQuote.customer_address, store_number: parentQuote.store_number,
+            store_name: parentQuote.store_name, district: parentQuote.district, region: parentQuote.region,
+          },
+        });
+        const data = result?.data || result;
+        if (!data || data.error) throw new Error(data?.error || 'Failed');
+        queryClient.invalidateQueries({ queryKey: ['quotes'] });
+        queryClient.invalidateQueries({ queryKey: ['childAddOnQuotes', quoteId] });
+        queryClient.removeQueries({ queryKey: ['quote', existingAfsAddOn.id] });
+        queryClient.invalidateQueries({ queryKey: ['serviceLines', existingAfsAddOn.id] });
+        queryClient.invalidateQueries({ queryKey: ['materialLines', existingAfsAddOn.id] });
+        onSaved?.(data);
+        toast.success('All AFS adjustments cleared.');
+      } catch (e) {
+        toast.error('Failed to clear AFS adjustments: ' + (e?.message || 'Unknown error'));
+      } finally {
+        setClearing(false);
+      }
+    } else {
+      toast.success('All AFS adjustments cleared.');
+    }
+    // Reset the configurator to the parent baseline (drop the local draft first
+    // so the reload doesn't re-hydrate it).
+    try { localStorage.removeItem(`afs-configurator-draft-${quoteId}`); } catch (e) { /* ignore */ }
+    setReloadKey((k) => k + 1);
+  };
+
   // Structured preview of what the AFS add-on captures: price changes, additions,
   // and removals. Mirrors the backend notes so the rep sees the exact output.
   const preview = useMemo(() => {
@@ -1091,6 +1150,31 @@ export default function AfsConfiguratorPanel({
     </div>
   );
 
+  // Explicit "Clear All" confirmation (top toolbar). Clears both unsaved
+  // draft edits and any saved adjustments on an existing add-on, then resets
+  // the configurator to the parent baseline so the user can start over.
+  const clearAllCard = clearAllOpen && (
+    <div className="fixed inset-0 z-[70] flex items-center justify-center" style={{ background: 'rgba(15,23,42,0.5)' }}>
+      <div className="mx-4 w-full max-w-sm rounded-lg border shadow-xl p-5" style={{ background: C.white, borderColor: C.border }}>
+        <div className="flex items-center gap-2">
+          <RotateCcw className="w-4 h-4" style={{ color: '#dc2626' }} />
+          <div className="text-sm font-semibold" style={{ color: C.textPrimary }}>Clear all AFS adjustments?</div>
+        </div>
+        <div className="text-xs mt-1.5" style={{ color: C.textSecondary }}>
+          This removes every AFS adjustment{existingAfsAddOn ? ' — including the ones already saved on this add-on —' : ''} and resets the configurator to the original contract so you can start over. This cannot be undone.
+        </div>
+        <div className="flex gap-2 mt-4">
+          <Button variant="outline" onClick={() => setClearAllOpen(false)} disabled={clearing} className="flex-1 h-9 text-xs font-semibold" style={{ borderRadius: 6 }}>
+            Cancel
+          </Button>
+          <Button onClick={handleClearAllConfirm} disabled={clearing} className="flex-1 h-9 text-xs font-semibold gap-1.5" style={{ background: '#dc2626', color: '#fff', borderRadius: 6 }}>
+            {clearing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />} Yes, clear all
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+
   // ---- Mobile: full-viewport modal with stacked edit cards (also used inline) ----
   if (isMobile || inline) {
     return (
@@ -1113,9 +1197,21 @@ export default function AfsConfiguratorPanel({
                 <ArrowUpLeft className="w-3 h-3" /> Back to parent quote
               </button>
             </div>
-            <button onClick={onClose} className="w-9 h-9 flex items-center justify-center rounded-md" style={{ color: '#cbd5e1' }}>
-              <X className="w-5 h-5" />
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setClearAllOpen(true)}
+                disabled={isLocked || clearing || saving || loading}
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                style={{ color: '#fecaca', background: 'rgba(220,38,38,0.12)', border: '1px solid rgba(220,38,38,0.3)' }}
+                title="Remove all AFS adjustments and start over"
+              >
+                <RotateCcw className="w-3.5 h-3.5" /> Clear All
+              </button>
+              <button onClick={onClose} className="w-9 h-9 flex items-center justify-center rounded-md" style={{ color: '#cbd5e1' }}>
+                <X className="w-5 h-5" />
+              </button>
+            </div>
           </div>
           <div className="mt-2 flex items-center gap-2 text-xs">
             <span className="px-2 py-0.5 rounded-full" style={{ background: C.amberBadgeBg, color: C.amberBadgeText }}>
@@ -1218,6 +1314,7 @@ export default function AfsConfiguratorPanel({
           </div>
         </div>
         {clearConfirmCard}
+        {clearAllCard}
       </div>
     );
   }
@@ -1257,9 +1354,21 @@ export default function AfsConfiguratorPanel({
               <ArrowUpLeft className="w-3 h-3" /> Back to parent quote
             </button>
           </div>
-          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-md" style={{ color: '#cbd5e1' }}>
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setClearAllOpen(true)}
+              disabled={isLocked || clearing || saving || loading}
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              style={{ color: '#fecaca', background: 'rgba(220,38,38,0.12)', border: '1px solid rgba(220,38,38,0.3)' }}
+              title="Remove all AFS adjustments and start over"
+            >
+              <RotateCcw className="w-3.5 h-3.5" /> Clear All
+            </button>
+            <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-md" style={{ color: '#cbd5e1' }}>
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {/* Sticky comparison banner */}
@@ -1390,6 +1499,7 @@ export default function AfsConfiguratorPanel({
           </div>
         </div>
         {clearConfirmCard}
+        {clearAllCard}
       </div>
     </div>
   );
