@@ -3,6 +3,7 @@ import { buildReplyTo } from '../../shared/replyToAddress.ts';
 import { buildSenderCc } from '../../shared/ccHelpers.ts';
 import { getUserSignatureHtml } from '../../shared/userSignature.ts';
 import { isKillSwitchArmed } from '../../shared/killSwitch.ts';
+import { normalizeEmailList, normalizeEmail } from '../../shared/normalizeEmail.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -24,15 +25,19 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'RESEND_API_KEY not configured' }, { status: 500 });
     }
 
-    const recipients = Array.isArray(to) ? to : [to];
+    // Normalize all recipients (and the sender's reply address) to lowercase
+    // so outbound email always goes to a clean, canonical address.
+    const recipients = normalizeEmailList(to);
+    const normalizedCc = normalizeEmailList(cc);
+    const normalizedSenderEmail = normalizeEmail(sent_by_email);
 
-    const signatureHtml = await getUserSignatureHtml(base44, sent_by_email, body);
+    const signatureHtml = await getUserSignatureHtml(base44, normalizedSenderEmail, body);
     const emailPayload: Record<string, unknown> = {
       from: `${from_name || 'Tri Coast OS'} <noreply@tricoast-os.com>`,
       to: recipients,
-      cc: buildSenderCc(sent_by_email, recipients, cc),
-      ...(sent_by_email && sent_by_email.includes('@')
-        ? { reply_to: buildReplyTo('g', '', sent_by_email) || sent_by_email }
+      cc: buildSenderCc(normalizedSenderEmail, recipients, normalizedCc),
+      ...(normalizedSenderEmail && normalizedSenderEmail.includes('@')
+        ? { reply_to: buildReplyTo('g', '', normalizedSenderEmail) || normalizedSenderEmail }
         : {}),
       subject,
       html: body.replace(/\n/g, '<br/>') + (signatureHtml || ''),
@@ -65,7 +70,7 @@ Deno.serve(async (req) => {
         type: 'general',
         recipients: recipients.join(', '),
         subject,
-        sent_by_email: sent_by_email || 'system',
+        sent_by_email: normalizedSenderEmail || 'system',
         status: 'failed',
         error_details: errorText,
       });
@@ -76,7 +81,7 @@ Deno.serve(async (req) => {
       type: 'general',
       recipients: recipients.join(', '),
       subject,
-      sent_by_email: sent_by_email || 'system',
+      sent_by_email: normalizedSenderEmail || 'system',
       status: 'success',
     });
 

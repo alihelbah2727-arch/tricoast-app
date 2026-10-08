@@ -5,11 +5,12 @@ import { sendSenderSentCopy } from '../../shared/senderCopy.ts';
 import { getUserSignatureHtml, buildPublicQuoteUrl } from '../../shared/userSignature.ts';
 import { getTriCoastLogoImg } from '../../shared/triCoastLogo.ts';
 import { sendSms, buildQuoteSmsBody } from '../../shared/sendSms.ts';
+import { normalizeEmailList, normalizeEmail } from '../../shared/normalizeEmail.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
 async function sendViaResend({ recipients, subject, body, attachment_url, attachment_name, fromName, replyTo, consultantName, consultantPhone, cc, signatureHtml }) {
-  const validRecipients = (Array.isArray(recipients) ? recipients : [recipients]).filter(Boolean);
+  const validRecipients = normalizeEmailList(recipients);
 
   // Strip out large embedded HTML from the body — only keep the custom message portion
   let cleanBody = body || '';
@@ -119,14 +120,16 @@ Deno.serve(async (req) => {
     }
     const publicQuoteUrl = quote_id ? buildPublicQuoteUrl(quote_id) : '';
     const signatureHtml = await getUserSignatureHtml(base44, user.email, body, publicQuoteUrl);
-    const sentHtml = await sendViaResend({ recipients, subject, body, attachment_url, attachment_name, fromName: displayName, replyTo: buildReplyTo('quote', quote_id, user.email) || user.email, consultantName, consultantPhone, cc: buildSenderCc(user.email, recipients, cc), signatureHtml });
+    const normalizedCc = normalizeEmailList(cc);
+    const sentHtml = await sendViaResend({ recipients, subject, body, attachment_url, attachment_name, fromName: displayName, replyTo: buildReplyTo('quote', quote_id, user.email) || user.email, consultantName, consultantPhone, cc: buildSenderCc(user.email, recipients, normalizedCc), signatureHtml });
 
+    const normalizedRecipients = normalizeEmailList(recipients);
     await base44.asServiceRole.entities.EmailLog.create({
       type: 'quote',
       quote_id: quote_id || '',
       quote_number: quote_number || '',
       customer_name: customer_name || '',
-      recipients: recipients.filter(Boolean).join(', '),
+      recipients: normalizedRecipients.join(', '),
       subject,
       sent_by_email: user.email,
       status: 'success',
@@ -138,7 +141,7 @@ Deno.serve(async (req) => {
       senderEmail: user.email,
       subject,
       html: sentHtml,
-      sentTo: recipients.filter(Boolean).join(', '),
+      sentTo: normalizedRecipients.join(', '),
     });
 
     // Reset engagement tracking so only views from this latest send are counted,

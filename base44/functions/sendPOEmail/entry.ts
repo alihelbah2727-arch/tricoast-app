@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { buildReplyTo } from '../../shared/replyToAddress.ts';
 import { buildSenderCc, getPurchasingRoleCCEmails } from '../../shared/ccHelpers.ts';
 import { getUserSignatureHtml } from '../../shared/userSignature.ts';
+import { normalizeEmailList, normalizeEmail } from '../../shared/normalizeEmail.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 const DOCRAPTOR_API_KEY = Deno.env.get('DOCRAPTOR_API_KEY');
@@ -18,15 +19,15 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Missing required fields: to, subject, body' }, { status: 400 });
     }
 
-    const recipients = Array.isArray(to) ? to.filter(Boolean) : [to].filter(Boolean);
+    const recipients = normalizeEmailList(to);
     if (recipients.length === 0) {
       return Response.json({ error: 'No valid recipients' }, { status: 400 });
     }
 
     // Auto-CC every purchasing (po_orderer) role user on POs sent to vendors.
     const purchasingEmails = await getPurchasingRoleCCEmails(base44);
-    const recipientSet = new Set(recipients.map((r: string) => r.toLowerCase()));
-    const purchasingCc = purchasingEmails.filter((e) => !recipientSet.has(e.toLowerCase()));
+    const recipientSet = new Set(recipients);
+    const purchasingCc = purchasingEmails.filter((e) => !recipientSet.has(normalizeEmail(e)));
 
     const signatureHtml = await getUserSignatureHtml(base44, user.email, body);
     const emailHtml = `<!DOCTYPE html>
