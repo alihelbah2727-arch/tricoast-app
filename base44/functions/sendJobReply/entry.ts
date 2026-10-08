@@ -3,6 +3,7 @@ import { buildReplyTo } from '../../shared/replyToAddress.ts';
 import { buildSenderCc } from '../../shared/ccHelpers.ts';
 import { getUserSignatureHtml } from '../../shared/userSignature.ts';
 import { isKillSwitchArmed } from '../../shared/killSwitch.ts';
+import { normalizeEmailList } from '../../shared/normalizeEmail.ts';
 
 // Roles permitted to reply to a customer from the per-job communications
 // thread (scheduling hub + purchasing hub).
@@ -42,7 +43,7 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'RESEND_API_KEY not configured' }, { status: 500 });
     }
 
-    const recipients = Array.isArray(to) ? to : String(to).split(',').map((s) => s.trim()).filter(Boolean);
+    const recipients = normalizeEmailList(to);
     if (!recipients.length) {
       return Response.json({ error: 'No recipients' }, { status: 400 });
     }

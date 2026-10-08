@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { buildContractHTMLForQuote } from '../../shared/contractBuilders.ts';
 import { htmlToPdfBase64 } from '../../shared/pdfEmail.ts';
+import { normalizeEmailList, normalizeEmail } from '../../shared/normalizeEmail.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -83,7 +84,7 @@ Deno.serve(async (req) => {
         },
         body: JSON.stringify({
           from: 'Tri Coast Renovations <noreply@tricoast-os.com>',
-          to: [quote.sales_rep_email],
+          to: [normalizeEmail(quote.sales_rep_email)],
           subject: `🎉 Contract Signed – ${quote.customer_name} – ${quote.quote_number}`,
           html: repEmailBody,
           attachments: [contractAttachment],
@@ -119,7 +120,7 @@ Deno.serve(async (req) => {
       },
       body: JSON.stringify({
         from: 'Tri Coast Renovations <noreply@tricoast-os.com>',
-        to: customerRecipients,
+        to: normalizeEmailList(customerRecipients),
         subject: `Your Signed Contract – ${quote.renovation_type} – ${quote.quote_number}`,
         html: customerEmailBody,
         attachments: [contractAttachment],

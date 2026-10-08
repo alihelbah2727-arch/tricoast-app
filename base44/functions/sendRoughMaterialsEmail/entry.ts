@@ -4,6 +4,7 @@ import { secrets } from 'base44:runtime';
 import { buildReplyTo } from '../../shared/replyToAddress.ts';
 import { buildSenderCc } from '../../shared/ccHelpers.ts';
 import { getUserSignatureHtml } from '../../shared/userSignature.ts';
+import { normalizeEmailList } from '../../shared/normalizeEmail.ts';
 
 export default async function(req) {
   try {
@@ -16,7 +17,7 @@ export default async function(req) {
 
     const resend = new Resend(secrets.get('RESEND_API_KEY'));
 
-    const recipients = Array.isArray(to) ? to : [to];
+    const recipients = normalizeEmailList(to);
     const ccList = cc ? (Array.isArray(cc) ? cc : [cc]) : [];
 
     const fromName = user.full_name || 'Tri Coast Home Services';

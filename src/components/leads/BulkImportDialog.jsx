@@ -63,7 +63,7 @@ function resolveField(row, fieldKey) {
 function mapRow(row) {
   return {
     customer_name: resolveField(row, 'customer_name'),
-    email: resolveField(row, 'email'),
+    email: (resolveField(row, 'email') || '').trim().toLowerCase(),
     phone: resolveField(row, 'phone'),
     address: resolveField(row, 'address'),
     city: resolveField(row, 'city'),

@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { normalizeEmailList } from '../../shared/normalizeEmail.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 const FROM_ADDRESS = 'Tri Coast OS <noreply@tricoast-os.com>';
@@ -119,7 +120,7 @@ Deno.serve(async (req) => {
 });
 
 async function sendViaResend({ recipients, cc, replyTo, subject, htmlBody }) {
-  const validRecipients = (Array.isArray(recipients) ? recipients : [recipients]).filter(Boolean);
+  const validRecipients = normalizeEmailList(recipients);
   const payload = {
     from: FROM_ADDRESS,
     to: validRecipients,

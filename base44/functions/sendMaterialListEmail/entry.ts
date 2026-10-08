@@ -4,6 +4,7 @@ import { escapeHtml, htmlToPdfBase64 } from '../../shared/pdfEmail.ts';
 import { buildSenderCc } from '../../shared/ccHelpers.ts';
 import { getUserSignatureHtml } from '../../shared/userSignature.ts';
 import { sendSms, buildMaterialListSmsBody } from '../../shared/sendSms.ts';
+import { normalizeEmailList } from '../../shared/normalizeEmail.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
@@ -113,7 +114,7 @@ table { width:100%;border-collapse:collapse;margin-bottom:16px; }
 
     const pdfBase64 = await htmlToPdfBase64(pdfHtml);
 
-    const recipients = [toEmail, ...extraEmails].filter(Boolean);
+    const recipients = normalizeEmailList([toEmail, ...extraEmails]);
     const signatureHtml = await getUserSignatureHtml(base44, user.email, message);
     const subject = `Material List – ${quote.quote_number || quoteId}`;
 

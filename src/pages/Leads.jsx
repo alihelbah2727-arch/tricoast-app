@@ -581,6 +581,7 @@ export default function Leads() {
 
     createMutation.mutate({
       ...form,
+      email: (form.email || '').trim().toLowerCase(),
       booking_id: bookingIdValue,
       source: isPrivateLead ? 'Private Lead' : form.source,
       parent_lead_id: parentLead ? parentLead.id : undefined,
@@ -1042,7 +1043,7 @@ export default function Leads() {
               </div>
               <div>
                 <Label>Email *</Label>
-                <Input value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} placeholder="email@example.com" />
+                <Input value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value.toLowerCase() }))} placeholder="email@example.com" />
               </div>
               <div>
                 <Label>Phone</Label>

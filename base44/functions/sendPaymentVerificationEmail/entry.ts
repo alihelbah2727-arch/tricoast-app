@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { buildReplyTo } from '../../shared/replyToAddress.ts';
+import { normalizeEmailList } from '../../shared/normalizeEmail.ts';
 
 Deno.serve(async (req) => {
     try {
@@ -210,7 +211,7 @@ Deno.serve(async (req) => {
             },
             body: JSON.stringify({
                 from: 'TriCoast Renovations <noreply@tricoast-os.com>',
-                to: allRecipients,
+                to: normalizeEmailList(allRecipients),
                 subject: subject,
                 reply_to: buildReplyTo('quote', quote.id, quote.sales_rep_email) || quote.sales_rep_email,
                 html: `<div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">

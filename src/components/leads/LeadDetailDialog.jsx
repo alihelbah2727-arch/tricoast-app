@@ -146,6 +146,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
       const repUser = allUsers.find(u => u.email === editForm.assigned_to_email);
       const payload = {
         ...editForm,
+        email: (editForm.email || '').trim().toLowerCase(),
         assigned_to_name: repUser?.full_name || repUser?.email || '',
       };
       await base44.entities.Lead.update(lead.id, payload);
@@ -885,7 +886,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                 </div>
                 <div>
                   <Label className="text-xs text-muted-foreground mb-1.5 block">Email</Label>
-                  <Input type="email" value={editForm.email} onChange={e => setEditForm(p => ({ ...p, email: e.target.value }))} />
+                  <Input type="email" value={editForm.email} onChange={e => setEditForm(p => ({ ...p, email: e.target.value.toLowerCase() }))} />
                 </div>
                 <div>
                   <Label className="text-xs text-muted-foreground mb-1.5 block">Phone</Label>

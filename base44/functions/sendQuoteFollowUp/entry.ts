@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { buildReplyTo } from '../../shared/replyToAddress.ts';
 import { getUserSignatureHtml, buildPublicQuoteUrl } from '../../shared/userSignature.ts';
+import { normalizeEmail, normalizeEmailList } from '../../shared/normalizeEmail.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 const LOGO_URL = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png';
@@ -28,7 +29,7 @@ async function sendViaResend({ to, subject, html, replyTo, fromName }) {
     headers: { 'Authorization': `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       from: `${fromName || 'Tri Coast Renovations'} <noreply@tricoast-os.com>`,
-      to: [to],
+      to: [normalizeEmail(to)],
       reply_to: replyTo,
       subject,
       html,

@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { buildReplyTo } from '../../shared/replyToAddress.ts';
 import { buildSenderCc } from '../../shared/ccHelpers.ts';
+import { normalizeEmail } from '../../shared/normalizeEmail.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -25,7 +26,7 @@ Deno.serve(async (req) => {
       },
       body: JSON.stringify({
         from: `${user.full_name || 'Tri Coast Renovations'} <noreply@tricoast-os.com>`,
-        to: [to],
+        to: [normalizeEmail(to)],
         cc: buildSenderCc(user.email, [to]),
         reply_to: buildReplyTo('on', '', user.email) || user.email,
         subject,

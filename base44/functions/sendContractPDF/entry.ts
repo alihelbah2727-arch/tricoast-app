@@ -5,6 +5,7 @@ import { sendSenderSentCopy } from '../../shared/senderCopy.ts';
 import { getUserSignatureHtml, buildPublicQuoteUrl } from '../../shared/userSignature.ts';
 import { getTriCoastLogoImg } from '../../shared/triCoastLogo.ts';
 import { sendSms, buildContractSmsBody } from '../../shared/sendSms.ts';
+import { normalizeEmailList } from '../../shared/normalizeEmail.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
@@ -58,7 +59,7 @@ Deno.serve(async (req) => {
 
     const { to, subject, verbiage, quoteNumber, quote_id, customer_name, cc, send_sms, sms_phones, sms_phone, sms_link } = await req.json();
 
-    const recipients = (Array.isArray(to) ? to : [to]).filter(Boolean);
+    const recipients = normalizeEmailList(to);
     if (!recipients.length) return Response.json({ error: 'No recipients provided' }, { status: 400 });
 
     const emailSubject = subject || `Contract for Signing – ${quoteNumber}`;
