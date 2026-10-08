@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { X, Plus, Loader2, Paperclip, RotateCcw, Mail } from 'lucide-react';
+import { X, Plus, Loader2, Paperclip, RotateCcw, Mail, FileText } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
@@ -132,7 +132,7 @@ Tri Coast Renovations`,
   },
 };
 
-export default function SendEmailDialog({ open, onClose, onSend, sending, title, primaryEmail, type = 'quote', quoteData = {}, attachments = [], onOpenInOutlook, openingInOutlook }) {
+export default function SendEmailDialog({ open, onClose, onSend, sending, title, primaryEmail, type = 'quote', quoteData = {}, attachments = [], onOpenInOutlook, openingInOutlook, onPreviewContract }) {
   const { user } = useAuth();
   const { recent: recentTo, record: recordTo } = useRecentToEmails();
   const [editablePrimaryEmail, setEditablePrimaryEmail] = useState(primaryEmail || '');
@@ -491,7 +491,12 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
           </TabsContent>
         </Tabs>
 
-        <DialogFooter className="sm:justify-end">
+        <DialogFooter className="sm:justify-between">
+          {onPreviewContract ? (
+            <Button variant="outline" onClick={onPreviewContract} type="button" className="gap-2">
+              <FileText className="w-4 h-4" /> Preview Contract
+            </Button>
+          ) : <span />}
           <div className="flex gap-2">
             <Button variant="outline" onClick={handleClose}>Cancel</Button>
             <Button onClick={handleSend} disabled={sending || openingInOutlook || (!editablePrimaryEmail && extraEmails.length === 0) || !message.trim() || (sendSms && !smsPhone.trim() && extraSmsPhones.length === 0)}>

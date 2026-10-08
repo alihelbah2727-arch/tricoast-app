@@ -11,6 +11,7 @@ import { ArrowLeft, Printer, Send, FileSignature, Loader2, Download, ChevronDown
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { formatCurrency, CONSTRUCTION_ORDER, calculateQuoteTotals } from '@/lib/quoteUtils';
 import { buildContractHTML } from '@/lib/contractUtils';
+import { buildContractHtmlForQuote } from '@/lib/buildContractHtmlForQuote';
 import { buildMergedGroups } from '@/lib/mergedQuoteGroups';
 import { evaluateDocumentationStatus } from '@/lib/attachmentUtils';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
@@ -864,6 +865,18 @@ export default function QuotePreview() {
     w.document.write(html);
     w.document.close();
     setTimeout(() => w.print(), 250);
+  };
+
+  // Preview the contract from inside the Send Contract Link dialog, using the
+  // same region / add-on / private routing as the Contract PDF button.
+  const handlePreviewContractFromSend = () => {
+    const { html } = buildContractHtmlForQuote(
+      frenchMode ? frenchData.quote : quoteWithPhone,
+      frenchMode ? frenchData.services : services,
+      frenchMode ? frenchData.materials : materials,
+      (frenchMode ? frenchData.sourceQuotes : sourceQuotes).filter(Boolean)
+    );
+    handleOpenContractPreview(html);
   };
 
   const handleUploadSignedContract = async () => {
@@ -1822,6 +1835,7 @@ export default function QuotePreview() {
         quoteData={quote}
         onOpenInOutlook={handleOpenInOutlookContract}
         openingInOutlook={openingContractInOutlook}
+        onPreviewContract={handlePreviewContractFromSend}
       />
 
       {/* Rep Must Sign First Dialog */}
