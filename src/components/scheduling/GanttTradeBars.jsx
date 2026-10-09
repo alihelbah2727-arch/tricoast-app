@@ -249,7 +249,7 @@ export default function GanttTradeBars({
     <div ref={containerRef} className="relative space-y-1">
       <GanttDependencies trades={trades} windowStart={windowStart} daysVisible={daysVisible} />
 
-      {trades.map(tr => {
+      {trades.map((tr, i) => {
         const baseStyle = getBarStyle(tr.start, tr.end);
         let style = baseStyle;
         if (drag && drag.taskId === tr.taskId) {
@@ -283,7 +283,7 @@ export default function GanttTradeBars({
         return (
           <div key={tr.id} className="relative">
             {isMs ? (
-              <div className="relative h-5">
+              <div className="relative h-5" data-gantt-bar={i}>
                 <GanttJobPopover
                   quote={quote}
                   trade={tr.trade}
@@ -317,7 +317,7 @@ export default function GanttTradeBars({
                 />
               </div>
             ) : (
-              <div className="relative h-5">
+              <div className="relative h-5" data-gantt-bar={i}>
                 <GanttJobPopover
                   quote={quote}
                   trade={tr.trade}

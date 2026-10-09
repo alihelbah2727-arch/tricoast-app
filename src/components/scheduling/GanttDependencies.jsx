@@ -1,31 +1,45 @@
 import React, { useMemo, useRef, useState, useLayoutEffect } from 'react';
 import { differenceInDays } from 'date-fns';
 
-const ROW_H = 20; // h-5
-const GAP = 4;    // space-y-1
-
 /**
  * Absolute overlay that draws elbow connectors between tasks linked via `depends_on`.
- * Measures its own width so arrow geometry matches the bar grid exactly.
+ * Measures the real rendered bar positions from the DOM (via `data-gantt-bar`)
+ * so the arrowheads line up with the bars exactly — including when rows have
+ * baseline sub-rows that make some rows taller than the base pitch.
  */
 export default function GanttDependencies({ trades, windowStart, daysVisible }) {
   const wrapRef = useRef(null);
-  const [width, setWidth] = useState(0);
+  const [geo, setGeo] = useState({ width: 0, height: 0, centers: {} });
 
   useLayoutEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(entries => {
-      for (const e of entries) setWidth(e.contentRect.width);
-    });
-    ro.observe(el);
-    setWidth(el.getBoundingClientRect().width);
-    return () => ro.disconnect();
-  }, []);
+    const parent = el.parentElement;
+    if (!parent) return;
 
-  const height = trades.length * (ROW_H + GAP);
+    const measure = () => {
+      const parentRect = parent.getBoundingClientRect();
+      const bars = parent.querySelectorAll('[data-gantt-bar]');
+      const centers = {};
+      bars.forEach(b => {
+        const idx = b.getAttribute('data-gantt-bar');
+        if (idx == null) return;
+        const r = b.getBoundingClientRect();
+        // Vertical center of the bar, in the overlay's coordinate space
+        // (the overlay is absolute inset-0 of the same parent).
+        centers[idx] = r.top - parentRect.top + r.height / 2;
+      });
+      setGeo({ width: parentRect.width, height: parent.scrollHeight, centers });
+    };
+
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(parent);
+    return () => ro.disconnect();
+  }, [trades, windowStart, daysVisible]);
 
   const arrows = useMemo(() => {
+    const { width, centers } = geo;
     if (!width) return [];
     const idToIndex = {};
     trades.forEach((tr, i) => { if (tr.taskId) idToIndex[tr.taskId] = i; });
@@ -40,21 +54,29 @@ export default function GanttDependencies({ trades, windowStart, daysVisible }) 
         // skip if both ends are fully outside the visible window
         if (predEndOffset < 0 && depStartOffset < 0) return;
         if (predEndOffset >= daysVisible && depStartOffset >= daysVisible) return;
-        const px = (Math.max(0, Math.min(daysVisible, predEndOffset)) / daysVisible) * width;
+
+        // Predecessor's trailing edge = the END of its end-day cell (the bar's
+        // right edge), hence +1. Dependent's leading edge = start of its
+        // start-day cell. Both match getBarStyle's inclusive day math.
+        const px = (Math.max(0, Math.min(daysVisible, predEndOffset + 1)) / daysVisible) * width;
         const dx = (Math.max(0, Math.min(daysVisible, depStartOffset)) / daysVisible) * width;
-        const py = pi * (ROW_H + GAP) + ROW_H / 2;
-        const dy = di * (ROW_H + GAP) + ROW_H / 2;
+
+        const py = centers[pi] ?? pi * 24;
+        const dy = centers[di] ?? di * 24;
         out.push({ px, dx, py, dy });
       });
     });
     return out;
-  }, [trades, width, windowStart, daysVisible]);
+  }, [trades, geo, windowStart, daysVisible]);
 
   return (
-    <div ref={wrapRef} className="absolute inset-0 top-0 pointer-events-none z-10" style={{ height }}>
-      {width > 0 && arrows.length > 0 && (
-        <svg width={width} height={height} className="block" style={{ overflow: 'visible' }}>
+    <div ref={wrapRef} className="absolute inset-0 top-0 pointer-events-none z-10" style={{ height: geo.height || undefined }}>
+      {geo.width > 0 && arrows.length > 0 && (
+        <svg width={geo.width} height={geo.height} className="block" style={{ overflow: 'visible' }}>
           {arrows.map((a, i) => {
+            // Elbow that always sits a little past the predecessor's right edge,
+            // but never past the dependent's start (collapses to an L when bars
+            // are adjacent so the line never back-tracks).
             const elbowX = Math.min(a.px + 10, a.dx);
             const headX = a.dx;
             const d = `M ${a.px} ${a.py} L ${elbowX} ${a.py} L ${elbowX} ${a.dy} L ${headX - 4} ${a.dy}`;
