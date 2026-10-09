@@ -593,6 +593,7 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
                   title={!schedulingGate.gatesMet ? schedulingGate.reason : undefined}
                   onChange={e => setDeliveryDate(e.target.value)}
                   onBlur={async () => {
+                    const wasEmpty = !quote?.customer_delivery_date;
                     if (deliveryDate === (quote?.customer_delivery_date || '')) return;
                     setSavingDelivery(true);
                     try {
@@ -603,6 +604,12 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
                         catch { /* notification is best-effort */ }
                       }
                       toast.success(deliveryDate ? 'Delivery date saved' : 'Delivery date cleared');
+                      // Auto-prompt for the delivery time window whenever a
+                      // delivery date is newly filled in (not when editing an
+                      // existing date) and no time is set yet.
+                      if (deliveryDate && wasEmpty && !quote?.customer_delivery_time) {
+                        setEditingDeliveryTime(true);
+                      }
                     } catch (e) {
                       toast.error(schedulingErrorMessage(e, 'Failed to save delivery date'));
                     }
