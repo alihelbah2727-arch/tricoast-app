@@ -51,17 +51,61 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
     setGenerating(true);
     setStatus(null);
     try {
+      const scheduled = generateSchedule(tpl.tasks || [], projectStart);
+      const schedulable = scheduled.filter(t => t.start_date && t.end_date);
+      if (schedulable.length === 0) {
+        setStatus({ type: 'error', msg: 'Template has no schedulable tasks.' });
+        setGeneratedTasks([]);
+        setGenerating(false);
+        return;
+      }
+      setGeneratedTasks(schedulable);
+      setJustGenerated(schedulable.length);
+      setStatus({ type: 'success', msg: `${schedulable.length} tasks generated starting ${projectStart}. Review and edit the dates below, then click Save Schedule.` });
+    } catch (e) {
+      setStatus({ type: 'error', msg: e?.message || 'Failed to generate schedule.' });
+    }
+    setGenerating(false);
+  };
+
+  const shiftTaskStart = (idx, newStart) => {
+    setGeneratedTasks(prev => prev.map((t, i) => {
+      if (i !== idx || !t.start_date || !t.end_date) return t;
+      const oldStart = new Date(t.start_date + 'T12:00:00');
+      const newStartDate = new Date(newStart + 'T12:00:00');
+      const delta = Math.round((newStartDate - oldStart) / 86400000);
+      const oldEnd = new Date(t.end_date + 'T12:00:00');
+      const newEnd = new Date(oldEnd.getTime() + delta * 86400000);
+      return { ...t, start_date: newStart, end_date: newEnd.toISOString().slice(0, 10) };
+    }));
+  };
+
+  const setTaskEnd = (idx, newEnd) => {
+    setGeneratedTasks(prev => prev.map((t, i) => {
+      if (i !== idx || !t.start_date) return t;
+      const start = new Date(t.start_date + 'T12:00:00');
+      const end = new Date(newEnd + 'T12:00:00');
+      const duration = Math.max(1, Math.round((end - start) / 86400000) + 1);
+      return { ...t, end_date: newEnd, duration_days: duration };
+    }));
+  };
+
+  const [savingSchedule, setSavingSchedule] = useState(false);
+
+  const saveSchedule = async () => {
+    if (!canEdit || generatedTasks.length === 0) return;
+    const tpl = selectedTemplate;
+    setSavingSchedule(true);
+    try {
       const existing = await base44.entities.ScheduleTask.filter({ quote_id: quote.id });
       if (existing.length) {
         await base44.entities.ScheduleTask.deleteMany({ quote_id: quote.id });
       }
-      const scheduled = generateSchedule(tpl.tasks || [], projectStart);
-      setGeneratedTasks(scheduled);
-      const records = scheduled
+      const records = generatedTasks
         .filter(t => t.start_date && t.end_date)
         .map(t => ({
           quote_id: quote.id,
-          template_id: tpl.id,
+          template_id: tpl?.id,
           task_id: t.task_id,
           name: t.name,
           trade: t.trade || 'General',
@@ -78,8 +122,8 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
           assigned_contractor_name: '',
         }));
       if (records.length === 0) {
-        setStatus({ type: 'error', msg: 'Template has no schedulable tasks.' });
-        setGenerating(false);
+        setStatus({ type: 'error', msg: 'No valid tasks to save.' });
+        setSavingSchedule(false);
         return;
       }
       await base44.entities.ScheduleTask.bulkCreate(records);
@@ -87,13 +131,12 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
       queryClient.invalidateQueries({ queryKey: ['gantt-schedule-tasks'] });
       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
       onSaved?.();
-      setJustGenerated(records.length);
-      setStatus({ type: 'success', msg: `Generated ${records.length} tasks starting ${projectStart}. View them in the Gantt timeline on the dashboard.` });
-      toast.success(`Schedule generated (${records.length} tasks)`);
+      setStatus({ type: 'success', msg: `Saved ${records.length} tasks. View them in the Gantt timeline on the dashboard.` });
+      toast.success(`Schedule saved (${records.length} tasks)`);
     } catch (e) {
-      setStatus({ type: 'error', msg: e?.message || 'Failed to generate schedule.' });
+      setStatus({ type: 'error', msg: e?.message || 'Failed to save schedule.' });
     }
-    setGenerating(false);
+    setSavingSchedule(false);
   };
 
   const buttonDisabled = !canEdit || generating || !projectStart || !selectedTemplate;
@@ -147,22 +190,61 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
       {status?.type === 'success' && (
         <p className="text-[11px] text-emerald-700 flex items-start gap-1"><CheckCircle2 className="w-3 h-3 mt-0.5 shrink-0" /> {status.msg}</p>
       )}
-      {/* Generated task list — visible in the dialog before you click Schedule */}
+      {/* Generated task list — visible in the dialog, dates editable before Save */}
       {generatedTasks.length > 0 && (
         <div className="rounded-lg border border-teal-200 bg-white overflow-hidden">
           <p className="px-2.5 py-1.5 text-[11px] font-semibold text-teal-800 bg-teal-50/60 border-b border-teal-100 flex items-center gap-1.5">
-            <CheckCircle2 className="w-3 h-3" /> {generatedTasks.length} tasks generated — review then click <span className="font-semibold underline">Schedule</span>
+            <CheckCircle2 className="w-3 h-3" /> {generatedTasks.length} tasks generated — edit dates then click <span className="font-semibold underline">Save Schedule</span>
           </p>
-          <div className="max-h-48 overflow-y-auto divide-y divide-border/60">
+          <div className="max-h-56 overflow-y-auto divide-y divide-border/60">
+            <div className="flex items-center gap-2 px-2.5 py-1 text-[10px] font-medium text-muted-foreground bg-muted/30 border-b border-border/60">
+              <span className="w-4 shrink-0" />
+              <span className="shrink-0 w-16">Trade</span>
+              <span className="flex-1">Task</span>
+              <span className="shrink-0 w-[88px]">Start</span>
+              <span className="shrink-0 w-[88px]">End</span>
+              <span className="shrink-0 w-7 text-right">Days</span>
+            </div>
             {generatedTasks.map((t, i) => (
               <div key={t.task_id || i} className="flex items-center gap-2 px-2.5 py-1.5 text-[11px]">
                 <span className="text-muted-foreground/60 w-4 text-right shrink-0">{i + 1}</span>
-                <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium shrink-0 ${TRADE_STYLES[t.trade] || TRADE_STYLES.General}`}>{t.trade}</span>
-                <span className="font-medium truncate flex-1">{t.name}</span>
-                <span className="text-muted-foreground whitespace-nowrap shrink-0">{formatRange(t.start_date, t.end_date)}</span>
-                <span className="text-muted-foreground/60 w-7 text-right shrink-0">{t.duration_days}d</span>
+                <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium shrink-0 w-16 text-center truncate ${TRADE_STYLES[t.trade] || TRADE_STYLES.General}`}>{t.trade}</span>
+                <span className="font-medium truncate flex-1" title={t.name}>{t.name}</span>
+                <input
+                  type="date"
+                  value={t.start_date || ''}
+                  onChange={e => shiftTaskStart(i, e.target.value)}
+                  className="shrink-0 w-[88px] h-7 text-[11px] border border-input rounded px-1 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                />
+                <input
+                  type="date"
+                  value={t.end_date || ''}
+                  onChange={e => setTaskEnd(i, e.target.value)}
+                  className="shrink-0 w-[88px] h-7 text-[11px] border border-input rounded px-1 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                />
+                <span className="shrink-0 w-7 text-right text-muted-foreground/60">{t.duration_days}d</span>
               </div>
             ))}
+          </div>
+          <div className="flex items-center justify-end gap-2 px-2.5 py-2 border-t border-teal-100 bg-teal-50/40">
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-8 text-xs"
+              onClick={() => { setGeneratedTasks([]); setStatus(null); }}
+              disabled={savingSchedule}
+            >
+              Discard
+            </Button>
+            <Button
+              size="sm"
+              className="h-8 text-xs gap-1.5 bg-teal-600 hover:bg-teal-700 text-white border-0"
+              onClick={saveSchedule}
+              disabled={savingSchedule}
+            >
+              {savingSchedule ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+              {savingSchedule ? 'Saving...' : 'Save Schedule'}
+            </Button>
           </div>
         </div>
       )}
