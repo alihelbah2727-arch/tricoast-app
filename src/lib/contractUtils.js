@@ -13,6 +13,10 @@ export const isBC = (region) => {
     r === 'victoria' || r === 'kelowna';
 };
 
+// Customer-facing contract wording should not include the phrase "after signing".
+// Applied at render time so both legacy stored line items and new ones display cleanly.
+const stripAfterSigning = (str) => (str || '').replace(/\s*after signing\s*/gi, ' ').replace(/\s{2,}/g, ' ').trim();
+
 export const buildAddOnContractHTML = (quote, services, materials, signatureData = null) => {
   const logoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/1ee799ab9_image.png';
   const hdLogoUrl = 'https://media.base44.com/files/public/69ebcaa8425be0da00726f40/107600b0c_ADD-ONSignedContract-Haraldson.pdf';
@@ -56,7 +60,7 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     const lineAmt = Number(s.total_price != null ? s.total_price : (s.unit_price || 0));
     return `
     <tr>
-      <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;" colspan="2">${getDesc(s) || s.line_item_name}</td>
+      <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;" colspan="2">${stripAfterSigning(getDesc(s) || s.line_item_name)}</td>
       <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${fmtLineAmt(lineAmt)}</td>
     </tr>`;
   };
@@ -100,13 +104,13 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
       return `
     <tr style="color:${color};">
       <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.quantity || 1}</td>
-      <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.line_item_name}${detailHtml}</td>
+      <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${stripAfterSigning(s.line_item_name)}${detailHtml}</td>
     </tr>`;
     }
     return `
     <tr style="color:${color};">
       <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.quantity || 1}</td>
-      <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.line_item_name}${detailHtml}</td>
+      <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${stripAfterSigning(s.line_item_name)}${detailHtml}</td>
       <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${newPrice != null ? formatCurrency(newPrice) : '—'}</td>
       <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${fmtLineAmt(lineAmt)}</td>
     </tr>`;
