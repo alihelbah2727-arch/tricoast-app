@@ -81,6 +81,19 @@ export default function SchedulingTreeHub() {
     enabled: false, staleTime: 120000, refetchOnWindowFocus: false,
   });
 
+  // Store → district lookup. Quotes created from leads without a district fall
+  // back to their store's district so district filtering still places them.
+  const { data: storeCatalog = [] } = useQuery({
+    queryKey: ['scheduling-store-districts'],
+    queryFn: () => base44.entities.StoreCatalog.list(null, 1000),
+    staleTime: 300000, refetchOnWindowFocus: false,
+  });
+  const districtByStore = useMemo(() => {
+    const m = {};
+    storeCatalog.forEach(s => { if (s.store_number && s.district) m[String(s.store_number)] = String(s.district); });
+    return m;
+  }, [storeCatalog]);
+
   // Maps
   const reportMap = useMemo(() => { const m = {}; quoteReports.forEach(r => { if (r.quote_id) m[r.quote_id] = r; }); return m; }, [quoteReports]);
   const itemsByQuote = useMemo(() => { const m = {}; materialLineItems.forEach(i => { (m[i.quote_id] = m[i.quote_id] || []).push(i); }); return m; }, [materialLineItems]);
@@ -269,7 +282,9 @@ export default function SchedulingTreeHub() {
         return tc && typeof tc === 'object' && Object.values(tc).some(v => v === sub);
       });
     }
-    if (activeDistricts && activeDistricts.size > 0) result = result.filter(j => activeDistricts.has(j.quote.district));
+    if (activeDistricts && activeDistricts.size > 0) {
+      result = result.filter(j => activeDistricts.has(j.quote.district || districtByStore[String(j.quote.store_number)]));
+    }
 
     if (search) {
       const s = search.toLowerCase();
@@ -311,7 +326,7 @@ export default function SchedulingTreeHub() {
       else if (cat === 'complete') result = result.filter(j => j.readyForStart);
     }
     return result;
-  }, [jobsWithChildren, filters, search, activeQuickView, activeMetric, drilldown, showSeparateAddOns, activeDistricts]);
+  }, [jobsWithChildren, filters, search, activeQuickView, activeMetric, drilldown, showSeparateAddOns, activeDistricts, districtByStore]);
 
   // Group into tree (Territory → Start Week → Job)
   const tree = useMemo(() => buildSchedulingTree(filteredJobs), [filteredJobs]);

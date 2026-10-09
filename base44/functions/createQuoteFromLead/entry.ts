@@ -27,6 +27,13 @@ Deno.serve(async (req) => {
     const leads = await base44.asServiceRole.entities.Lead.filter({ id: lead_id });
     const lead = leads[0];
 
+    // Leads often arrive without a district; fall back to the store's district.
+    let storeDistrict = '';
+    if (lead && !lead.district && lead.store_number) {
+      const stores = await base44.asServiceRole.entities.StoreCatalog.filter({ store_number: String(lead.store_number) });
+      storeDistrict = stores?.[0]?.district ? String(stores[0].district) : '';
+    }
+
     if (!lead) {
       return Response.json({ error: 'Lead not found' }, { status: 404 });
     }
@@ -93,7 +100,7 @@ Deno.serve(async (req) => {
       concierge_info: lead.concierge_info || '',
       store_number: lead.store_number || '',
       store_name: lead.store_name || '',
-      district: lead.district || '',
+      district: lead.district || storeDistrict || '',
       region: lead.region || '',
       renovation_type: lead.renovation_type || '',
       sales_rep_name: lead.assigned_to_name || '',
