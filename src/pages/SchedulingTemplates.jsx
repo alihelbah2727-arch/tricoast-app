@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, Trash2, ArrowUp, ArrowDown, Save, Loader2, ListChecks, AlertTriangle } from 'lucide-react';
+import { Plus, Trash2, ArrowUp, ArrowDown, Save, Loader2, ListChecks, AlertTriangle, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function SchedulingTemplates() {
@@ -30,6 +30,28 @@ export default function SchedulingTemplates() {
   const startEdit = (tpl) => {
     setSelectedId(tpl.id);
     setDraft(JSON.parse(JSON.stringify({ ...tpl, tasks: tpl.tasks || [] })));
+  };
+
+  const startNew = () => {
+    setSelectedId(null);
+    setDraft({
+      name: 'New Template',
+      renovation_type: RENOVATION_TYPES[0],
+      description: '',
+      is_active: true,
+      tasks: [],
+    });
+  };
+
+  const duplicateTemplate = (tpl) => {
+    setSelectedId(null);
+    setDraft(JSON.parse(JSON.stringify({
+      name: `${tpl.name} (Copy)`,
+      renovation_type: tpl.renovation_type,
+      description: tpl.description || '',
+      is_active: tpl.is_active !== false,
+      tasks: (tpl.tasks || []).map((t) => ({ ...t })),
+    })));
   };
 
   const newTaskId = () => {
@@ -127,9 +149,14 @@ export default function SchedulingTemplates() {
           same_day_with_prev: !!t.same_day_with_prev,
         })),
       };
-      await base44.entities.SchedulingTemplate.update(draft.id, payload);
+      if (draft.id) {
+        await base44.entities.SchedulingTemplate.update(draft.id, payload);
+      } else {
+        const created = await base44.entities.SchedulingTemplate.create(payload);
+        setSelectedId(created.id);
+      }
       queryClient.invalidateQueries({ queryKey: ['scheduling-templates'] });
-      toast.success('Template saved');
+      toast.success(draft.id ? 'Template saved' : 'Template created');
     } catch (e) {
       toast.error('Failed to save template');
     }
@@ -160,19 +187,30 @@ export default function SchedulingTemplates() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Template list */}
         <div className="space-y-2">
+          <Button onClick={startNew} variant="default" size="sm" className="w-full gap-1.5">
+            <Plus className="w-4 h-4" /> New Template
+          </Button>
           {isLoading && <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />}
           {templates.map((tpl) => (
-            <button
+            <div
               key={tpl.id}
-              onClick={() => startEdit(tpl)}
-              className={`w-full text-left border rounded-lg p-3 transition-colors ${
+              className={`border rounded-lg p-3 transition-colors group ${
                 selectedId === tpl.id ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/50'
               }`}
             >
-              <p className="font-semibold text-sm">{tpl.name}</p>
-              <p className="text-xs text-muted-foreground">{tpl.renovation_type}</p>
-              <p className="text-xs text-muted-foreground/70 mt-0.5">{tpl.tasks?.length || 0} tasks</p>
-            </button>
+              <button onClick={() => startEdit(tpl)} className="w-full text-left">
+                <p className="font-semibold text-sm">{tpl.name}</p>
+                <p className="text-xs text-muted-foreground">{tpl.renovation_type}</p>
+                <p className="text-xs text-muted-foreground/70 mt-0.5">{tpl.tasks?.length || 0} tasks</p>
+              </button>
+              <button
+                onClick={() => duplicateTemplate(tpl)}
+                className="mt-1.5 flex items-center gap-1 text-[11px] text-muted-foreground hover:text-primary transition-colors"
+                title="Duplicate this template"
+              >
+                <Copy className="w-3 h-3" /> Duplicate
+              </button>
+            </div>
           ))}
         </div>
 
@@ -180,7 +218,7 @@ export default function SchedulingTemplates() {
         <div className="lg:col-span-2">
           {!draft ? (
             <div className="border border-dashed rounded-lg p-10 text-center text-muted-foreground text-sm">
-              Select a template to edit its tasks.
+              Select a template to edit, or click <strong>New Template</strong> to create one.
             </div>
           ) : (
             <div className="border rounded-lg p-4 space-y-4">
@@ -279,7 +317,7 @@ export default function SchedulingTemplates() {
               <div className="flex justify-end pt-2 border-t">
                 <Button onClick={save} disabled={saving} className="gap-1.5">
                   {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                  Save Template
+                  {draft.id ? 'Save Template' : 'Create Template'}
                 </Button>
               </div>
             </div>
