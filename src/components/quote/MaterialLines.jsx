@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
-import { Plus, AlertCircle, ChevronDown, Check, PackagePlus, Sparkles } from 'lucide-react';
+import { Plus, AlertCircle, ChevronDown, Check, Sparkles } from 'lucide-react';
 import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
 import ETAChangeDialog from '@/components/materialorders/ETAChangeDialog';
 import MaterialSearch from '@/components/quote/MaterialSearch';
@@ -33,7 +33,6 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   const [newMaterialName, setNewMaterialName] = useState('');
   const [addingFor, setAddingFor] = useState(null);
 
-  const [showOptionalCatalog, setShowOptionalCatalog] = useState(false);
   const [expandedRows, setExpandedRows] = useState(new Set());
   const [etaChangeDialog, setEtaChangeDialog] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
@@ -68,21 +67,6 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   };
 
   const addRow = () => setMaterialItems(prev => [...prev, blankRow(false)]);
-
-  const addOptionalRow = () => setMaterialItems(prev => [...prev, blankRow(true)]);
-
-  const addOptionalFromCatalog = (catalogMaterial) => {
-    setMaterialItems(prev => [...prev, {
-      ...blankRow(true),
-      material: catalogMaterial.name,
-      sku: catalogMaterial.sku || '',
-      store: catalogMaterial.store || '',
-      description: catalogMaterial.description || '',
-      unit_price: typeof catalogMaterial.unit_price === 'number' && catalogMaterial.unit_price > 0 ? catalogMaterial.unit_price : 0,
-      _key: Date.now() + Math.random(),
-    }]);
-    setShowOptionalCatalog(false);
-  };
 
   const makeRequired = (idx) => updateRow(idx, 'is_optional', false);
 
@@ -157,11 +141,6 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
         <Button variant="outline" onClick={addRow} className="gap-2">
           <Plus className="w-4 h-4" /> Add Material Line
         </Button>
-        {!isSold && (
-          <Button variant="outline" onClick={addOptionalRow} className="gap-2 border-amber-400 text-amber-700 hover:bg-amber-50">
-            <Sparkles className="w-4 h-4" /> Add Optional Material
-          </Button>
-        )}
       </div>
     );
   }
@@ -255,17 +234,9 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
       {!readOnly && (
         <div className="mt-4 flex items-center gap-3 flex-wrap">
           {!isSold && (
-            <>
-              <Button variant="outline" size="sm" onClick={addRow} className="gap-2">
-                <Plus className="w-4 h-4" /> Add Material Line
-              </Button>
-              <Button variant="outline" size="sm" onClick={addOptionalRow} className="gap-2 border-amber-400 text-amber-700 hover:bg-amber-50">
-                <Sparkles className="w-4 h-4" /> Add Optional Material
-              </Button>
-              <Button variant="ghost" size="sm" onClick={() => setShowOptionalCatalog(true)} className="gap-2 text-amber-700 hover:bg-amber-50">
-                <PackagePlus className="w-4 h-4" /> Browse Catalog (Optional)
-              </Button>
-            </>
+            <Button variant="outline" size="sm" onClick={addRow} className="gap-2">
+              <Plus className="w-4 h-4" /> Add Material Line
+            </Button>
           )}
         </div>
       )}
@@ -283,39 +254,6 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAddDialog(false)}>Cancel</Button>
             <Button onClick={handleCreateMaterial} disabled={!newMaterialName.trim()}>Add</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Optional catalog gallery */}
-      <Dialog open={showOptionalCatalog} onOpenChange={setShowOptionalCatalog}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader><DialogTitle className="flex items-center gap-2"><PackagePlus className="w-4 h-4 text-amber-600" /> Add Optional Material from Catalog</DialogTitle></DialogHeader>
-          <p className="text-sm text-muted-foreground -mt-2">Select a catalog item to add as an <strong>optional</strong> material line — it will be excluded from the quote total and purchasing until converted to required.</p>
-          <div className="max-h-[55vh] overflow-y-auto">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {finishedMaterials.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => addOptionalFromCatalog(m)}
-                  className="text-left p-3 rounded-lg border border-amber-200 bg-amber-50/40 hover:bg-amber-100/60 hover:border-amber-400 transition-colors"
-                >
-                  <div className="text-sm font-medium text-foreground truncate">{m.name}</div>
-                  {m.sku && <div className="text-xs text-muted-foreground font-mono">{m.sku}</div>}
-                  {typeof m.unit_price === 'number' && m.unit_price > 0 && (
-                    <div className="text-xs text-amber-700 font-semibold mt-0.5">${m.unit_price.toFixed(2)}{m.store ? ` · ${m.store}` : ''}</div>
-                  )}
-                  {m.description && <div className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{m.description}</div>}
-                </button>
-              ))}
-            </div>
-            {finishedMaterials.length === 0 && (
-              <div className="text-center py-8 text-sm text-muted-foreground">No catalog materials available.</div>
-            )}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowOptionalCatalog(false)}>Close</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
