@@ -159,10 +159,6 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
       toast.error('Select at least one scope version, General Labour, or another trade');
       return;
     }
-    if (!toEmail) {
-      toast.error('Assign a subcontractor or enter an email first');
-      return;
-    }
     setPreviewHtml(buildHtml());
     setPreviewing(true);
   };
@@ -479,7 +475,7 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button variant="outline" onClick={handlePreview} disabled={!toEmail || (selectedVersions.length === 0 && !includeGeneralLabour && !Object.values(extraTrades).some(v => Array.isArray(v) && v.length > 0))} className="gap-2">
+          <Button variant="outline" onClick={handlePreview} disabled={selectedVersions.length === 0 && !includeGeneralLabour && !Object.values(extraTrades).some(v => Array.isArray(v) && v.length > 0)} className="gap-2">
             <Eye className="w-4 h-4" /> Preview
           </Button>
           <Button onClick={handleSend} disabled={sending || !toEmail || (selectedVersions.length === 0 && !includeGeneralLabour && !Object.values(extraTrades).some(v => Array.isArray(v) && v.length > 0))} className="gap-2">
