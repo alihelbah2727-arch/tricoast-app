@@ -300,7 +300,7 @@ export default function Customers() {
             </div>
             <div>
               <Label>Email *</Label>
-              <Input value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} placeholder="email@example.com" />
+              <Input type="email" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} placeholder="email@example.com" />
             </div>
             <div>
               <Label>Phone *</Label>

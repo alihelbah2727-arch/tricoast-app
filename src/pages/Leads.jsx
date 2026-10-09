@@ -1041,7 +1041,7 @@ export default function Leads() {
               </div>
               <div>
                 <Label>Email *</Label>
-                <Input value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value.toLowerCase() }))} placeholder="email@example.com" />
+                <Input type="email" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} placeholder="email@example.com" />
               </div>
               <div>
                 <Label>Phone</Label>

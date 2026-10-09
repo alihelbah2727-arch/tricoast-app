@@ -217,7 +217,7 @@ export default function AICallingSettings() {
       <Card className="p-5 space-y-3">
         <p className="text-sm font-semibold">Escalation contacts</p>
         <div className="flex gap-2">
-          <Input value={newEmail} onChange={(e) => setNewEmail(e.target.value)} placeholder="admin@email.com" />
+          <Input type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} placeholder="admin@email.com" />
           <Button variant="outline" size="sm" onClick={() => { if (newEmail.trim()) { upd('escalation_contact_emails', [...(form.escalation_contact_emails || []), newEmail.trim()]); setNewEmail(''); } }}>Add</Button>
         </div>
         <div className="flex flex-wrap gap-1.5">

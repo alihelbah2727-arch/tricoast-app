@@ -204,7 +204,7 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
 
         <div>
           <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Email</Label>
-          <Input value={quote.customer_email || ''} onChange={e => setQuote(p => ({ ...p, customer_email: e.target.value }))} placeholder="customer@email.com" readOnly={readOnly} disabled={readOnly} />
+          <Input type="email" value={quote.customer_email || ''} onChange={e => setQuote(p => ({ ...p, customer_email: e.target.value }))} placeholder="customer@email.com" readOnly={readOnly} disabled={readOnly} />
         </div>
 
         <div>
@@ -283,7 +283,7 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
             </div>
             <div>
               <Label>Email *</Label>
-              <Input value={newCust.email} onChange={e => setNewCust(p => ({ ...p, email: e.target.value }))} placeholder="customer@email.com" />
+              <Input type="email" value={newCust.email} onChange={e => setNewCust(p => ({ ...p, email: e.target.value }))} placeholder="customer@email.com" />
             </div>
             <div>
               <Label>Phone *</Label>

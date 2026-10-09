@@ -341,7 +341,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
               </div>
               <div>
                 <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Email *</Label>
-                <Input placeholder="Email" value={newLead.email} onChange={e => setNewLead(p => ({ ...p, email: e.target.value }))} />
+                <Input type="email" placeholder="Email" value={newLead.email} onChange={e => setNewLead(p => ({ ...p, email: e.target.value }))} />
               </div>
               <div className="col-span-2">
                 <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Address</Label>

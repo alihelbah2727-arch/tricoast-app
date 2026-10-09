@@ -2,8 +2,21 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
-const Input = React.forwardRef(({ className, type, ...props }, ref) => {
+const Input = React.forwardRef(({ className, type, onChange, ...props }, ref) => {
   const isNumber = type === 'number';
+  const isEmail = type === 'email';
+
+  // Email autocorrect: normalize the typed value to trimmed lowercase on every
+  // change so canonical addresses are saved and routed consistently across the OS.
+  const handleChange = (e) => {
+    if (isEmail) {
+      const raw = e.target.value;
+      const normalized = raw.toLowerCase().trim();
+      if (normalized !== raw) e.target.value = normalized;
+    }
+    onChange?.(e);
+  };
+
   return (
     (<input
       type={isNumber ? 'text' : type}
@@ -13,6 +26,7 @@ const Input = React.forwardRef(({ className, type, ...props }, ref) => {
         className
       )}
       ref={ref}
+      onChange={isEmail ? handleChange : onChange}
       {...props} />)
   );
 })

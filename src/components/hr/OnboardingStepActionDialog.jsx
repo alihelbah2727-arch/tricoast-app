@@ -58,7 +58,7 @@ export default function OnboardingStepActionDialog({ open, step, employee, onOpe
         <div className="space-y-3">
           <div className="space-y-1">
             <label className="text-xs font-medium text-muted-foreground">To</label>
-            <Input value={to} onChange={e => setTo(e.target.value)} placeholder="recipient@email.com" />
+            <Input type="email" value={to} onChange={e => setTo(e.target.value)} placeholder="recipient@email.com" />
           </div>
           <div className="space-y-1">
             <label className="text-xs font-medium text-muted-foreground">Subject</label>

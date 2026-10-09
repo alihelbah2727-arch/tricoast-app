@@ -239,7 +239,7 @@ export default function Warranties() {
               </div>
               <div>
                 <Label>Email</Label>
-                <Input value={form.customer_email} onChange={e => setForm(p => ({ ...p, customer_email: e.target.value }))} placeholder="Customer email" />
+                <Input type="email" value={form.customer_email} onChange={e => setForm(p => ({ ...p, customer_email: e.target.value }))} placeholder="Customer email" />
               </div>
               <div className="col-span-2">
                 <Label>Address</Label>

@@ -34,7 +34,7 @@ export default function EmailToInput({
     : 'bg-primary/10 text-primary';
 
   const addEmail = (email) => {
-    const trimmed = (email || '').trim().replace(/,|;/g, '');
+    const trimmed = (email || '').trim().replace(/,|;/g, '').toLowerCase();
     if (!trimmed) return;
     if (multiple) {
       if (!emails.includes(trimmed)) onChange([...emails, trimmed]);
@@ -76,7 +76,7 @@ export default function EmailToInput({
             type="text"
             placeholder={emails.length === 0 ? (placeholder || 'email@example.com') : ''}
             value={input}
-            onChange={e => { setInput(e.target.value); setShowSug(true); }}
+            onChange={e => { setInput(e.target.value.toLowerCase().trim()); setShowSug(true); }}
             onKeyDown={handleKeyDown}
             onFocus={() => setShowSug(true)}
             onBlur={() => setTimeout(() => setShowSug(false), 150)}
@@ -109,7 +109,7 @@ export default function EmailToInput({
         type="text"
         placeholder={placeholder || 'email@example.com'}
         value={singleVal}
-        onChange={e => { onChange(e.target.value); setShowSug(true); }}
+        onChange={e => { onChange(e.target.value.toLowerCase().trim()); setShowSug(true); }}
         onKeyDown={handleKeyDown}
         onFocus={() => setShowSug(true)}
         onBlur={() => setTimeout(() => setShowSug(false), 150)}
