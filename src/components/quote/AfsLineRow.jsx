@@ -39,7 +39,6 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
 
   const diff = rowDiff(row);
   const hasAfs = num(row.price_per_unit_sold) > 0;
-  const isCustomerSupplied = row.sku === 'Customer Supplied';
   const isAddon = row._origin === 'added';
 
   // When a material is picked from the dropdown, auto-fill the catalog-derived
@@ -124,11 +123,14 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
 
   const set = (field, value) => onUpdate(index, { ...row, [field]: value });
 
-  // Header shows the original sold-contract SKU/description when the live
-  // editable fields have been blanked for a replacement edit, so the material
-  // stays identifiable while the user enters the new values.
-  const displaySku = row.sku || row._orig_sku || '';
-  const displayDescription = row.description || row._orig_description || '';
+  // The header always shows the ORIGINAL sold-contract material (name, SKU,
+  // description), never the live edited values, so editing the change fields
+  // doesn't alter it. Added lines have no originals and use their live values.
+  const hasOrig = row._origin !== 'added';
+  const displayMaterial = (hasOrig && row._orig_material) || row.material || '';
+  const displaySku = (hasOrig && row._orig_sku) || (hasOrig ? '' : row.sku) || '';
+  const displayDescription = (hasOrig && row._orig_description) || (hasOrig ? '' : row.description) || '';
+  const displayIsCustomerSupplied = displaySku === 'Customer Supplied';
 
   // ---- Material summary header (read-only) ----
   // Shown collapsed, and also pinned at the top of the inline editor so the
@@ -139,7 +141,7 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <div className="text-sm font-semibold truncate" style={{ color: C.textPrimary }}>
-              {row.material || '—'}
+              {displayMaterial || '—'}
             </div>
             {isAddon && (
               <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
@@ -148,7 +150,7 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
             )}
           </div>
           {displaySku ? (
-            isCustomerSupplied ? (
+            displayIsCustomerSupplied ? (
               <span className="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-teal-50 text-teal-800 border border-teal-200">
                 <Package className="w-3 h-3" /> Customer Supplied
               </span>
