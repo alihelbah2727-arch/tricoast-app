@@ -46,10 +46,11 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
   // its own figure at the end of the row with negatives in brackets (accounting
   // notation). Non-AFS add-ons keep the original single-table layout.
   const isAfs = quote.renovation_type === 'AFS Add-on';
-  // Per-contract pricing visibility: when false the AFS contract hides all
-  // adjustment totals and pricing columns/headers so it can be sent without
-  // dollar figures (scope + adjustment line items still show). Defaults shown.
-  const hidePricing = isAfs && quote.afs_pricing_visible === false;
+  // Per-contract pricing visibility: when false the AFS contract hides SERVICE
+  // adjustment pricing (price columns + headings) so service changes can be
+  // sent without dollar figures. MATERIAL adjustments always show their
+  // pricing, regardless of this toggle. Defaults shown.
+  const hideServicePricing = isAfs && quote.afs_pricing_visible === false;
   const fmtLineAmt = (v) => {
     const n = Number(v || 0);
     if (isAfs && n < 0) return `($${Math.abs(n).toFixed(2)})`;
@@ -65,7 +66,6 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     </tr>`;
   };
 
-  const colCount = isAfs ? (hidePricing ? 2 : 4) : 4;
   const isRemovalRow = (s) => /^Removed after signing|^Removed service/.test((s.line_item_name || ''));
   const isAdditionRow = (s) => /^Added after signing|^Added service/.test((s.line_item_name || ''));
   // AFS change layout for the customer: removed items first (red), then added
@@ -79,7 +79,7 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     return 0;
   });
   const afsRowColor = (s) => isRemovalRow(s) ? '#DC2626' : (isAdditionRow(s) ? '#059669' : '#1f2937');
-  const afsRowHtml = (s) => {
+  const afsRowHtml = (s, hide) => {
     const lineAmt = Number(s.total_price != null ? s.total_price : (s.unit_price || 0));
     const hasNew = typeof s.approved_unit_price === 'number' && (s.approved_unit_price !== 0 || isRemovalRow(s));
     const newPrice = hasNew ? Number(s.approved_unit_price) : null;
@@ -100,7 +100,7 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     const detailHtml = (sku || matDesc)
       ? `<div style="font-size:9px;color:#6B7280;font-weight:400;line-height:1.3;margin-top:2px;">${sku ? `SKU: ${sku}` : ''}${sku && matDesc ? ' &middot; ' : ''}${matDesc ? `Desc: ${matDesc}` : ''}</div>`
       : '';
-    if (hidePricing) {
+    if (hide) {
       return `
     <tr style="color:${color};">
       <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.quantity || 1}</td>
@@ -120,7 +120,14 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
   const materialItems = isAfs ? afsSort(mainItems.filter(isMaterialAdjustment)) : [];
   const serviceItems = isAfs ? afsSort(mainItems.filter((s) => !isMaterialAdjustment(s))) : mainItems;
 
-  const afsColumnHeaderHtml = hidePricing ? `
+  // Table column count: materials always show 4 columns (qty, description,
+  // new price, amount). Services show 4 columns unless service pricing is
+  // hidden, in which case they show 2. The table's column count is the max
+  // across sections, so it's 4 whenever materials exist or service pricing is
+  // shown; only an all-service, service-pricing-hidden contract is 2 wide.
+  const colCount = isAfs ? ((materialItems.length > 0 || !hideServicePricing) ? 4 : 2) : 4;
+
+  const afsColumnHeaderHtml = (hide) => hide ? `
     <tr>
       <th style="width:50px;">Quantity</th>
       <th>Description</th>
@@ -145,10 +152,10 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
   let lineItemsBodyHtml;
   if (isAfs) {
     const matSection = materialItems.length > 0
-      ? sectionHeaderHtml('MATERIAL CHANGES / ADD-ONS') + afsColumnHeaderHtml + materialItems.map(afsRowHtml).join('')
+      ? sectionHeaderHtml('MATERIAL CHANGES / ADD-ONS') + afsColumnHeaderHtml(false) + materialItems.map((s) => afsRowHtml(s, false)).join('')
       : '';
     const svcSection = serviceItems.length > 0
-      ? sectionHeaderHtml('SERVICE LINE CHANGES / ADD-ONS') + afsColumnHeaderHtml + serviceItems.map(afsRowHtml).join('')
+      ? sectionHeaderHtml('SERVICE LINE CHANGES / ADD-ONS') + afsColumnHeaderHtml(hideServicePricing) + serviceItems.map((s) => afsRowHtml(s, hideServicePricing)).join('')
       : '';
     lineItemsBodyHtml = matSection + svcSection;
   } else {
@@ -186,7 +193,7 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
   // Pricing-hidden AFS contracts keep the summary (Sub Total / Tax / Total
   // Payable) visible — only the line-level adjustment amounts and the
   // "Amount"/"Credit Due" adjustment rows are omitted.
-  const totalsTableHtml = hidePricing ? `
+  const totalsTableHtml = hideServicePricing ? `
       <td style="width:40%; vertical-align:top;">
         <table style="width:100%; border-collapse:collapse;">
           <tr>

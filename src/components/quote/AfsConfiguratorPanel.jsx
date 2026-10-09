@@ -1251,10 +1251,10 @@ export default function AfsConfiguratorPanel({
                 color: pricingVisible ? C.emerald : C.textSecondary,
                 border: `1px solid ${pricingVisible ? C.emerald : C.border}`,
               }}
-              title="Show or hide pricing on the AFS contract"
+              title="Show or hide service pricing on the AFS contract (material pricing always shows)"
             >
               <span className="w-1.5 h-1.5 rounded-full" style={{ background: pricingVisible ? C.emerald : '#94a3b8' }} />
-              {pricingVisible ? 'Pricing shown' : 'Pricing hidden'}
+              {pricingVisible ? 'Service pricing shown' : 'Service pricing hidden'}
             </button>
             {isDirty && (
               <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full" style={{ background: C.amberBadgeBg }}>
@@ -1478,10 +1478,10 @@ export default function AfsConfiguratorPanel({
                 color: pricingVisible ? C.emerald : C.textSecondary,
                 border: `1px solid ${pricingVisible ? C.emerald : C.border}`,
               }}
-              title="Show or hide pricing on the AFS contract"
+              title="Show or hide service pricing on the AFS contract (material pricing always shows)"
             >
               <span className="w-1.5 h-1.5 rounded-full" style={{ background: pricingVisible ? C.emerald : '#94a3b8' }} />
-              {pricingVisible ? 'Pricing shown' : 'Pricing hidden'}
+              {pricingVisible ? 'Service pricing shown' : 'Service pricing hidden'}
             </button>
             {isDirty && (
               <div className="flex items-center gap-1.5 px-2 py-1 rounded-full" style={{ background: C.amberBadgeBg }}>
