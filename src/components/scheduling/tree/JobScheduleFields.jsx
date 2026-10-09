@@ -37,21 +37,22 @@ export default function JobScheduleFields({ quote, p1Verified }) {
   const deliveryInputDisabled = !schedulingGate.gatesMet || !canEdit;
   const jobStartDisabled = !schedulingGate.gatesMet || !deliveryDate || !canEdit;
 
-  const saveDeliveryDate = async () => {
+  const saveDeliveryDate = async (newDate) => {
     const wasEmpty = !quote?.customer_delivery_date;
-    if (deliveryDate === (quote?.customer_delivery_date || '')) return;
+    const value = newDate ?? deliveryDate;
+    if (value === (quote?.customer_delivery_date || '')) return;
     setSavingDelivery(true);
     try {
-      await base44.functions.invoke('updateSchedulingStep', { quote_id: quoteId, fields: { customer_delivery_date: deliveryDate || null } });
+      await base44.functions.invoke('updateSchedulingStep', { quote_id: quoteId, fields: { customer_delivery_date: value || null } });
       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
-      if (deliveryDate) {
-        try { await base44.functions.invoke('notifyCustomerDeliveryDate', { quoteId, deliveryDate }); }
+      if (value) {
+        try { await base44.functions.invoke('notifyCustomerDeliveryDate', { quoteId, deliveryDate: value }); }
         catch { /* best-effort */ }
       }
-      toast.success(deliveryDate ? 'Delivery date saved' : 'Delivery date cleared');
-      // Auto-prompt for the delivery time window whenever a delivery date is
+      toast.success(value ? 'Delivery date saved' : 'Delivery date cleared');
+      // Auto-prompt for the delivery time window the moment a delivery date is
       // newly filled in (not when editing an existing date) and no time is set yet.
-      if (deliveryDate && wasEmpty && !quote?.customer_delivery_time) {
+      if (value && wasEmpty && !quote?.customer_delivery_time) {
         setEditingDeliveryTime(true);
       }
     } catch (e) {
@@ -113,8 +114,7 @@ export default function JobScheduleFields({ quote, p1Verified }) {
             value={deliveryDate}
             disabled={deliveryInputDisabled}
             title={!schedulingGate.gatesMet ? schedulingGate.reason : undefined}
-            onChange={e => setDeliveryDate(e.target.value)}
-            onBlur={saveDeliveryDate}
+            onChange={e => { setDeliveryDate(e.target.value); saveDeliveryDate(e.target.value); }}
           />
           {savingDelivery && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
         </div>

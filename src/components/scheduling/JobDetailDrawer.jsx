@@ -591,29 +591,31 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
                   value={deliveryDate}
                   disabled={!schedulingGate.gatesMet || (user?.role !== 'admin' && user?.role !== 'scheduling')}
                   title={!schedulingGate.gatesMet ? schedulingGate.reason : undefined}
-                  onChange={e => setDeliveryDate(e.target.value)}
-                  onBlur={async () => {
+                  onChange={e => {
                     const wasEmpty = !quote?.customer_delivery_date;
-                    if (deliveryDate === (quote?.customer_delivery_date || '')) return;
+                    const newDate = e.target.value;
+                    setDeliveryDate(newDate);
+                    if (newDate === (quote?.customer_delivery_date || '')) return;
                     setSavingDelivery(true);
-                    try {
-                      await base44.functions.invoke('updateSchedulingStep', { quote_id: quoteId, fields: { customer_delivery_date: deliveryDate || null } });
-                      queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
-                      if (deliveryDate) {
-                        try { await base44.functions.invoke('notifyCustomerDeliveryDate', { quoteId, deliveryDate }); }
-                        catch { /* notification is best-effort */ }
+                    (async () => {
+                      try {
+                        await base44.functions.invoke('updateSchedulingStep', { quote_id: quoteId, fields: { customer_delivery_date: newDate || null } });
+                        queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+                        if (newDate) {
+                          try { await base44.functions.invoke('notifyCustomerDeliveryDate', { quoteId, deliveryDate: newDate }); }
+                          catch { /* notification is best-effort */ }
+                        }
+                        toast.success(newDate ? 'Delivery date saved' : 'Delivery date cleared');
+                        // Auto-prompt for the delivery time window the moment a
+                        // delivery date is newly filled in and no time is set yet.
+                        if (newDate && wasEmpty && !quote?.customer_delivery_time) {
+                          setEditingDeliveryTime(true);
+                        }
+                      } catch (e2) {
+                        toast.error(schedulingErrorMessage(e2, 'Failed to save delivery date'));
                       }
-                      toast.success(deliveryDate ? 'Delivery date saved' : 'Delivery date cleared');
-                      // Auto-prompt for the delivery time window whenever a
-                      // delivery date is newly filled in (not when editing an
-                      // existing date) and no time is set yet.
-                      if (deliveryDate && wasEmpty && !quote?.customer_delivery_time) {
-                        setEditingDeliveryTime(true);
-                      }
-                    } catch (e) {
-                      toast.error(schedulingErrorMessage(e, 'Failed to save delivery date'));
-                    }
-                    setSavingDelivery(false);
+                      setSavingDelivery(false);
+                    })();
                   }}
                 />
                 {savingDelivery && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
