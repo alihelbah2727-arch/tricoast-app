@@ -732,6 +732,28 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                 min={format(new Date(), 'yyyy-MM-dd')}
               />
             </div>
+            {selectedTrades.length > 0 && (
+              <div className="mt-3 pt-3 border-t border-border/60 space-y-1.5">
+                <Label className="text-[11px] text-muted-foreground block mb-1">
+                  Per-trade start dates
+                </Label>
+                {selectedTrades.map(trade => {
+                  const c = TRADE_COLORS[trade] || { bg: 'bg-slate-50', text: 'text-slate-700', border: 'border-slate-200' };
+                  return (
+                    <div key={trade} className="flex items-center gap-2">
+                      <span className={`text-[11px] font-semibold px-2 py-0.5 rounded shrink-0 w-28 truncate ${c.bg} ${c.text}`}>{trade}</span>
+                      <Input
+                        type="date"
+                        value={tradeDates[trade] || ''}
+                        onChange={e => handleTradeDate(trade, e.target.value)}
+                        className="h-8 text-xs flex-1"
+                        min={format(new Date(), 'yyyy-MM-dd')}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Panel 2 — Send Scopes */}
