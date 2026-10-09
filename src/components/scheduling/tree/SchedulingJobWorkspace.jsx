@@ -38,6 +38,7 @@ function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verif
   const conflicts = getConflictReasons(q);
   const eta = materialEtaByQuote[q.id] || { total: 0, withEta: 0, delivered: 0 };
   const urgency = paymentUrgency[q.id];
+  const inStockCount = (job.materials || []).filter(m => m.source === 'Stock').length;
 
   return (
     <div className="space-y-3">
@@ -95,6 +96,7 @@ function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verif
         <Card className="p-3">
           <div className="flex items-center gap-2"><Package className="w-4 h-4 text-blue-500" /><span className="text-xs font-semibold">Materials ETA</span></div>
           <p className="text-xs text-muted-foreground mt-1">{eta.total > 0 ? `${eta.withEta}/${eta.total} ETA · ${eta.delivered} delivered` : 'No online materials'}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{inStockCount > 0 ? `${inStockCount} in stock` : 'None in stock'}</p>
         </Card>
         <Card className="p-3">
           <div className="flex items-center gap-2"><AlertTriangle className={`w-4 h-4 ${conflicts.length > 0 ? 'text-red-500' : 'text-muted-foreground'}`} /><span className="text-xs font-semibold">Conflicts</span></div>
