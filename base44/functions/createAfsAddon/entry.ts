@@ -51,11 +51,14 @@ export default async function(req) {
       const originalVal = num(it.retail) > 0 ? num(it.retail) : num(it.total_allowance);
       const afsTotal = num(it.price_per_unit_sold) * qty;
       const isAdded = (it.origin || 'parent') === 'added';
-      // A parent row with no AFS sold price carries no price adjustment — its
-      // quantity/SKU/description changes are detail-only (captured in the
-      // contract notes), so the diff is 0 to avoid inventing a price delta
-      // in the add-on totals.
-      const diff = (isAdded || num(it.price_per_unit_sold) > 0) ? (afsTotal - originalVal) : 0;
+      // A replacement (SKU or material-name change) records a full credit for
+      // the original material and a $0 charge for the new SKU when no AFS price
+      // is set, so the net adjustment is the negative original value. Other
+      // parent rows with no AFS sold price carry no price adjustment — their
+      // quantity/description changes are detail-only (captured in the contract
+      // notes), so the diff is 0 to avoid inventing a price delta.
+      const isRepl = isReplacement(it);
+      const diff = (isAdded || num(it.price_per_unit_sold) > 0 || isRepl) ? (afsTotal - originalVal) : 0;
       return { qty, originalVal, afsTotal, diff };
     };
     const computeRemoved = (it) => {
@@ -103,9 +106,10 @@ export default async function(req) {
     const changeLines = items.filter((it) => (it.origin || 'parent') !== 'added').flatMap((it) => {
       const { originalVal, afsTotal, diff } = compute(it);
       const hasPriceChange = num(it.price_per_unit_sold) > 0 && Math.abs(diff) > 0;
-      // A replacement (SKU or material-name change) with an AFS price set also
-      // produces a full credit + full charge, even when the price is unchanged.
-      const isRepl = isReplacement(it) && num(it.price_per_unit_sold) > 0;
+      // A replacement (SKU or material-name change) produces a full credit for
+      // the original and a full charge for the new SKU, even when the AFS price
+      // is unchanged or blank (the charge is then $0).
+      const isRepl = isReplacement(it);
       const fieldAdj = [];
       if (it.orig_material && it.orig_material !== (it.material || '')) fieldAdj.push(`Material name: "${it.orig_material}" → "${it.material || ''}"`);
       if (it.orig_sku && it.orig_sku !== (it.sku || '')) fieldAdj.push(`SKU: "${it.orig_sku}" → "${it.sku || ''}"`);
@@ -301,10 +305,11 @@ export default async function(req) {
     // Only priced adjustments become ServiceLineItems — a name/SKU/description-
     // only change carries no price impact, so it lives in the contract notes
     // (see changeLines above) rather than as a $0 line item.
-    // Include replacement rows (SKU/material-name change) with an AFS price set
-    // even when the net diff is 0, so the credit + charge ServiceLineItems are
-    // created and the replacement shows up as two entries on the contract.
-    const pricedItems = items.filter((it) => num(it.price_per_unit_sold) > 0 && (Math.abs(compute(it).diff) > 0 || isReplacement(it)));
+    // Include replacement rows (SKU/material-name change) even when the AFS
+    // price is blank or the net diff is 0, so the credit + charge
+    // ServiceLineItems are created and the replacement shows up as two entries
+    // on the contract. With a blank AFS price the charge line is $0.
+    const pricedItems = items.filter((it) => Math.abs(compute(it).diff) > 0 || isReplacement(it));
     if (pricedItems.length > 0) {
       await Promise.all(pricedItems.flatMap((it) => {
         const { originalVal, afsTotal } = compute(it);

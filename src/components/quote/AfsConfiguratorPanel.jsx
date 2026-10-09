@@ -67,9 +67,11 @@ const recompute = (row) => row;
 
 const rowDiff = (row) => {
   // A parent (original) material with no AFS sold price entered yet is not an
-  // adjustment — it should not pull the subtotal to a full credit while the
-  // replacement price is blank. Genuine credits are tracked in removedRows.
-  if (row._origin !== 'added' && num(row.price_per_unit_sold) <= 0) return 0;
+  // adjustment — unless it is a replacement (SKU or material-name change), in
+  // which case the original is credited in full and the new SKU gets a $0
+  // charge, so the net adjustment is the negative original value. Genuine
+  // credits for removed rows are tracked in removedRows.
+  if (row._origin !== 'added' && num(row.price_per_unit_sold) <= 0 && !isReplacement(row)) return 0;
   const originalVal = num(row.retail) > 0 ? num(row.retail) : num(row.total_allowance);
   const afsTotal = num(row.price_per_unit_sold) * (num(row.quantity) || 1);
   return afsTotal - originalVal;
@@ -911,7 +913,7 @@ export default function AfsConfiguratorPanel({
     // scope/detail tweaks, not after-sale billing changes, so they are
     // excluded from the "what changed" preview.
     const changes = rows
-      .filter((r) => r._origin !== 'added' && num(r.price_per_unit_sold) > 0 && (Math.abs(rowDiff(r)) > 0 || isReplacement(r)))
+      .filter((r) => r._origin !== 'added' && (isReplacement(r) || (num(r.price_per_unit_sold) > 0 && Math.abs(rowDiff(r)) > 0)))
       .map((r) => {
         const originalVal = num(r.retail) > 0 ? num(r.retail) : num(r.total_allowance);
         const afsTotal = num(r.price_per_unit_sold) * (num(r.quantity) || 1);
@@ -922,11 +924,14 @@ export default function AfsConfiguratorPanel({
         if (r._orig_sku && String(r._orig_sku) !== String(r.sku || '')) adj.push(`SKU: "${r._orig_sku}"→"${r.sku || ''}"`);
         if (r._orig_description && String(r._orig_description) !== String(r.description || '')) adj.push(`Description changed`);
         if (r._orig_quantity != null && String(r.quantity ?? '').trim() !== '' && Math.abs(num(r._orig_quantity) - num(r.quantity)) > 0.0001) adj.push(`Qty: ${num(r._orig_quantity)} → ${num(r.quantity)}`);
-        const priceDetail = num(r.price_per_unit_sold) > 0
+        // A replacement shows the credit + charge even with a blank AFS price
+        // (the charge is then $0); a non-replacement only shows it when priced.
+        const showPricing = num(r.price_per_unit_sold) > 0 || isReplacement(r);
+        const priceDetail = showPricing
           ? `Credit -$${originalVal.toFixed(2)} → Charge +$${afsTotal.toFixed(2)} (net ${sign}$${Math.abs(diff).toFixed(2)})`
           : '';
         const detail = [priceDetail, ...adj].filter(Boolean).join(' · ');
-        return { label: `${r.material || '—'} (${r.sku || 'N/A'})`, detail, net: num(r.price_per_unit_sold) > 0 ? `${sign}$${Math.abs(diff).toFixed(2)}` : '—', diff };
+        return { label: `${r.material || '—'} (${r.sku || 'N/A'})`, detail, net: showPricing ? `${sign}$${Math.abs(diff).toFixed(2)}` : '—', diff };
       });
     const additions = rows
       .filter((r) => r._origin === 'added' && num(r.price_per_unit_sold) > 0)
