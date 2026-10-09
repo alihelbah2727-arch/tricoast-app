@@ -198,6 +198,23 @@ interface DayAppts {
   count: number;
 }
 
+// Convert a personal CallingAvailabilityBlock into the [startMin, endMin) window
+// it occupies on `date` (naive local wall-clock, matching the rest of the engine).
+// Returns null when the block doesn't touch that date. A block spanning past the
+// day edges is clamped to 0 / 24h so the whole day is treated as blocked.
+function blockSpanForDate(block: any, date: string): { startMin: number; endMin: number } | null {
+  const s = String(block?.start_at || "").slice(0, 16);
+  const e = String(block?.end_at || "").slice(0, 16);
+  if (!s || !e) return null;
+  const sd = s.slice(0, 10);
+  const ed = e.slice(0, 10);
+  if (ed < date || sd > date) return null;
+  const startMin = sd < date ? 0 : parseHM(s.slice(11, 16));
+  const endMin = ed > date ? 24 * 60 : parseHM(e.slice(11, 16));
+  if (startMin == null || endMin == null || endMin <= startMin) return null;
+  return { startMin, endMin };
+}
+
 function windowToMinutes(window: string, dur: number): { start: number; end: number } | null {
   const base =
     window === "morning" ? 9 * 60 :
@@ -262,6 +279,19 @@ export async function consultantAppointmentsForDate(
     const acts = await base44.asServiceRole.entities.LeadActivity.filter({ type: "follow_up" }, "follow_up_date", 500);
     for (const a of acts) {
       if (a.follow_up_date && String(a.follow_up_date).slice(0, 10) === date && a.lead_id && leadById[a.lead_id]) count++;
+    }
+  } catch { /* best-effort */ }
+
+  // Personal availability blocks — exclude any candidate slot overlapping the
+  // rep's blocked windows. These are timed commitments (no coords) so they only
+  // trip the hard conflict check, not the travel-time check, and don't count
+  // toward the daily appointment cap.
+  try {
+    const blocks = await base44.asServiceRole.entities.CallingAvailabilityBlock.filter({ rep_email: email });
+    for (const b of blocks || []) {
+      const span = blockSpanForDate(b, date);
+      if (!span) continue;
+      timed.push({ startMin: span.startMin, endMin: span.endMin, coords: null, title: b.title || "Blocked time", kind: "availability_block" });
     }
   } catch { /* best-effort */ }
 

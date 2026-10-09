@@ -12,9 +12,10 @@ import {
 import {
   ChevronLeft, ChevronRight, CalendarDays, Clock, Truck, CreditCard,
   HardHat, FileText, PhoneCall, AlertCircle, RefreshCw, Search, X, Users, Plus,
-  Package, CalendarClock, Filter, GitBranch, Trash2
+  Package, CalendarClock, Filter, GitBranch, Trash2, Ban
 } from 'lucide-react';
 import QuickAddDialog from '@/components/calendar/QuickAddDialog';
+import AvailabilityBlockDialog from '@/components/calendar/AvailabilityBlockDialog';
 import GanttChart from '@/components/scheduling/GanttChart';
 import GanttJobPicker from '@/components/scheduling/GanttJobPicker';
 import JobWbsTable from '@/components/scheduling/JobWbsTable';
@@ -38,6 +39,7 @@ const EVENT_TYPES = {
   follow_up:         { label: 'Follow-up',         dot: 'bg-indigo-500',   chip: 'bg-indigo-50 text-indigo-700', icon: PhoneCall },
   delivery_date:     { label: 'Delivery Date',     dot: 'bg-cyan-500',     chip: 'bg-cyan-50 text-cyan-700',     icon: Package },
   tentative_date:    { label: 'Tentative Date',    dot: 'bg-fuchsia-500',  chip: 'bg-fuchsia-50 text-fuchsia-700', icon: CalendarClock },
+  ai_block:          { label: 'AI Block',          dot: 'bg-slate-700',    chip: 'bg-slate-100 text-slate-700 border border-slate-300', icon: Ban },
 };
 
 // Event types that can be dragged on the calendar grid to reschedule
@@ -118,7 +120,7 @@ export default function MasterCalendar() {
   const { data, isLoading, refetch } = useQuery({
     queryKey: ['masterCalendarEvents'],
     queryFn: async () => {
-      const [leads, recentQuotes, soldActive, soldPaid, reports, materials, activities] = await Promise.all([
+      const [leads, recentQuotes, soldActive, soldPaid, reports, materials, activities, blocks] = await Promise.all([
         base44.entities.Lead.list('-created_date', 500),
         base44.entities.Quote.list('-created_date', 500),
         base44.entities.Quote.filter({ status: 'Sold' }, '-sold_date', 1000),
@@ -126,6 +128,7 @@ export default function MasterCalendar() {
         base44.entities.QuoteReport.list('-created_date', 500),
         base44.entities.MaterialLineItem.list('-created_date', 2000),
         base44.entities.LeadActivity.filter({ type: 'follow_up' }, 'follow_up_date', 500),
+        base44.entities.CallingAvailabilityBlock.list('-created_date', 500).catch(() => []),
       ]);
       // Sold jobs are often scheduled long after they're created, so merge all sold quotes in
       // alongside the 500 newest — otherwise their trade/job dates never reach the calendar.
@@ -144,13 +147,14 @@ export default function MasterCalendar() {
         scopedReports = reports.filter(r => qids.has(r.quote_id));
         scopedMaterials = materials.filter(m => qids.has(m.quote_id));
       }
-      return { leads, quotes, reports: scopedReports, materials: scopedMaterials, activities };
+      return { leads, quotes, reports: scopedReports, materials: scopedMaterials, activities, blocks: blocks || [] };
     },
     enabled: !!role && ALLOWED_ROLES.includes(role),
   });
 
   const quoteMap = useMemo(() => (data ? Object.fromEntries(data.quotes.map(q => [q.id, q])) : {}), [data]);
   const leadMap = useMemo(() => (data ? Object.fromEntries(data.leads.map(l => [l.id, l])) : {}), [data]);
+  const blockMap = useMemo(() => (data ? Object.fromEntries((data.blocks || []).map(b => [b.id, b])) : {}), [data]);
 
   const events = useMemo(() => {
     if (!data) return [];
@@ -230,6 +234,27 @@ export default function MasterCalendar() {
       const ctxA = { customer: l?.customer_name || '', rep: l?.assigned_to_name || '', region: l?.region || '', reno: l?.renovation_type || '' };
       push(a.follow_up_date, 'follow_up', `Follow-up — ${l?.customer_name || 'Lead'}`, a.notes || '', '/leads', { kind: 'activity', id: a.id, field: 'follow_up_date' }, ctxA);
     });
+    // Personal AI-calling availability blocks — render on every day they cover
+    // (capped at 14 days so a long block can't flood the grid).
+    (data.blocks || []).forEach(b => {
+      const sd = String(b.start_at || '').slice(0, 10);
+      const ed = String(b.end_at || '').slice(0, 10);
+      if (!sd || !ed) return;
+      const st = String(b.start_at || '').slice(11, 16);
+      const en = String(b.end_at || '').slice(11, 16);
+      const label = b.title || 'AI Calling blocked';
+      let cur = new Date(sd + 'T00:00:00');
+      const endD = new Date(ed + 'T00:00:00');
+      let n = 0;
+      while (cur <= endD && n < 14) {
+        const ds = format(cur, 'yyyy-MM-dd');
+        const isStart = ds === sd, isEnd = ds === ed;
+        const sub = (isStart && isEnd) ? `${st}–${en}` : (isStart ? `from ${st}` : isEnd ? `until ${en}` : 'all day');
+        push(ds, 'ai_block', `🚫 ${label}`, sub, null, { kind: 'block', id: b.id }, { rep: b.rep_name || '' });
+        cur.setDate(cur.getDate() + 1);
+        n++;
+      }
+    });
     return evs;
   }, [data, quoteMap, leadMap]);
 
@@ -289,7 +314,13 @@ export default function MasterCalendar() {
   const [rescheduling, setRescheduling] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const [quickAdd, setQuickAdd] = useState({ open: false, date: null });
+  const [blockDialog, setBlockDialog] = useState({ open: false, block: null, defaultDate: null });
   const draggedEventRef = useRef(null);
+
+  const openBlockFor = (event) => {
+    const b = event?.meta?.id ? blockMap[event.meta.id] : null;
+    setBlockDialog({ open: true, block: b || null, defaultDate: event?.date || null });
+  };
 
   const reschedule = async (event, newDateStr) => {
     const meta = event.meta || {};
@@ -330,9 +361,12 @@ export default function MasterCalendar() {
     const meta = event.meta || {};
     if (!meta.kind || !meta.id) return;
     const isActivity = meta.kind === 'activity';
+    const isBlock = meta.kind === 'block';
     const label = EVENT_TYPES[event.type]?.label || 'event';
     const msg = isActivity
       ? `Delete this follow-up? This permanently removes the activity record.`
+      : isBlock
+      ? `Delete this blocked time? AI calling will be able to schedule into it again.`
       : `Remove this ${label} from the calendar? The underlying record is kept — only its date is cleared.`;
     if (!window.confirm(msg)) return;
     setDeleting(event.title);
@@ -355,8 +389,10 @@ export default function MasterCalendar() {
         await base44.entities.LeadActivity.delete(meta.id);
       } else if (meta.kind === 'report') {
         await base44.entities.QuoteReport.update(meta.id, { [meta.field]: null });
+      } else if (meta.kind === 'block') {
+        await base44.entities.CallingAvailabilityBlock.delete(meta.id);
       }
-      toast.success(isActivity ? 'Follow-up deleted' : `${label} removed from calendar`);
+      toast.success(isActivity ? 'Follow-up deleted' : isBlock ? 'Blocked time removed' : `${label} removed from calendar`);
       await refetch();
     } catch (e) {
       console.error('delete event error', e);
@@ -795,7 +831,7 @@ export default function MasterCalendar() {
                           )}
                         </div>
                       );
-                      return e.link ? <Link key={i} to={e.link}>{content}</Link> : <div key={i}>{content}</div>;
+                      return e.link ? <Link key={i} to={e.link}>{content}</Link> : e.meta?.kind === 'block' ? <button key={i} type="button" onClick={() => openBlockFor(e)} className="text-left w-full">{content}</button> : <div key={i}>{content}</div>;
                     })}
                   </div>
                 </div>
@@ -946,6 +982,9 @@ export default function MasterCalendar() {
                   <RefreshCw className="w-3 h-3 animate-spin" /> saving…
                 </span>
               )}
+              <Button variant="outline" size="sm" onClick={() => setBlockDialog({ open: true, block: null, defaultDate: selectedDateStr })} title="Block a time range from AI calling routing">
+                <Ban className="w-3.5 h-3.5" /> Block time
+              </Button>
               <Button variant="outline" size="sm" onClick={() => setQuickAdd({ open: true, date: selectedDateStr })}>
                 <Plus className="w-3.5 h-3.5" /> Quick add
               </Button>
@@ -979,6 +1018,8 @@ export default function MasterCalendar() {
               );
               return e.link ? (
                 <Link key={i} to={e.link}>{content}</Link>
+              ) : e.meta?.kind === 'block' ? (
+                <button key={i} type="button" onClick={() => openBlockFor(e)} className="text-left w-full">{content}</button>
               ) : (
                 <div key={i}>{content}</div>
               );
@@ -1035,6 +1076,14 @@ export default function MasterCalendar() {
         quotes={data?.quotes || []}
         onClose={() => setQuickAdd({ open: false, date: null })}
         onSaved={async () => { toast.success('Added'); await refetch(); }}
+      />
+
+      <AvailabilityBlockDialog
+        open={blockDialog.open}
+        block={blockDialog.block}
+        defaultDate={blockDialog.defaultDate}
+        onOpenChange={(o) => setBlockDialog((s) => ({ ...s, open: o }))}
+        onSaved={async () => { await refetch(); }}
       />
     </div>
   );
