@@ -201,8 +201,8 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
               <span className="w-4 shrink-0" />
               <span className="shrink-0 w-16">Trade</span>
               <span className="flex-1">Task</span>
-              <span className="shrink-0 w-[88px]">Start</span>
-              <span className="shrink-0 w-[88px]">End</span>
+              <span className="shrink-0 w-[124px]">Start</span>
+              <span className="shrink-0 w-[124px]">End</span>
               <span className="shrink-0 w-7 text-right">Days</span>
             </div>
             {generatedTasks.map((t, i) => (
@@ -214,13 +214,13 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
                   type="date"
                   value={t.start_date || ''}
                   onChange={e => shiftTaskStart(i, e.target.value)}
-                  className="shrink-0 w-[88px] h-7 text-[11px] border border-input rounded px-1 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                  className="shrink-0 w-[124px] h-7 text-[11px] border border-input rounded px-1 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
                 />
                 <input
                   type="date"
                   value={t.end_date || ''}
                   onChange={e => setTaskEnd(i, e.target.value)}
-                  className="shrink-0 w-[88px] h-7 text-[11px] border border-input rounded px-1 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                  className="shrink-0 w-[124px] h-7 text-[11px] border border-input rounded px-1 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
                 />
                 <span className="shrink-0 w-7 text-right text-muted-foreground/60">{t.duration_days}d</span>
               </div>
