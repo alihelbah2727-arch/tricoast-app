@@ -4,7 +4,7 @@ import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts
 import { getTriCoastLogoImg } from '../../shared/triCoastLogo.ts';
 import { findDuplicateClient } from '../../shared/duplicateClientMatch.ts';
 import { deriveLeadTypes } from '../../shared/leadTypeMapper.ts';
-import { isLeadTypePaused } from '../../shared/leadTypeIntake.ts';
+import { isLeadTypeAllowed } from '../../shared/leadTypeIntake.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
@@ -344,22 +344,21 @@ Deno.serve(async (req) => {
           continue;
         }
 
-        // Lead Type intake gate. Two hold-out conditions:
-        //  1. The derived Lead Type is paused in Lead Automation → skip.
-        //  2. No Lead Type could be derived at all (neither the LLM nor the
-        //     service-name keyword map recognized this email) → skip. Only
-        //     explicitly-recognized Lead Types flow into intake, so generic /
-        //     unrecognized Home Depot emails no longer spawn blank-type ("—")
-        //     leads in the Lead Intake tab.
-        if (extracted.lead_type && await isLeadTypePaused(base44, extracted.lead_type)) {
-          console.log(`Lead Type "${extracted.lead_type}" is paused — holding lead out of intake (email "${subject}")`);
-          results.push({ messageId, skipped: true, reason: 'lead_type_paused', lead_type: extracted.lead_type });
-          continue;
-        }
+        // Lead Type intake gate (allow-list). Only Lead Types an admin has
+        // explicitly enabled in Lead Type Intake Controls may enter intake.
+        // Two hold-out conditions:
+        //  1. No Lead Type could be derived at all (neither the LLM nor the
+        //     service-name keyword map recognized this email) → skip.
+        //  2. The derived Lead Type is not on the allow-list → skip.
         const lt = extracted.lead_type ? String(extracted.lead_type).trim() : '';
         if (!lt) {
           console.log(`No recognizable Lead Type — holding lead out of intake (email "${subject}")`);
           results.push({ messageId, skipped: true, reason: 'lead_type_unrecognized' });
+          continue;
+        }
+        if (!(await isLeadTypeAllowed(base44, lt))) {
+          console.log(`Lead Type "${lt}" is not enabled — holding lead out of intake (email "${subject}")`);
+          results.push({ messageId, skipped: true, reason: 'lead_type_not_allowed', lead_type: lt });
           continue;
         }
 

@@ -12,6 +12,7 @@ import {
   safeGet, buildLeadAck, buildErrorAck
 } from '../../shared/hdXmlUtils.ts';
 import { autoAssignRep } from '../../shared/autoAssignRep.ts';
+import { isLeadTypeAllowed, deriveCanonicalLeadType } from '../../shared/leadTypeIntake.ts';
 
 const INTERFACE = 'MI_LeadCreateSAM_oa_OB';
 
@@ -107,7 +108,8 @@ Deno.serve(async (req) => {
     const postalCode = safeGet(lead, 'PostalCode') || safeGet(lead, 'ZipCode');
     const storeNumber = safeGet(lead, 'StoreNumber') || safeGet(lead, 'StoreID') || safeGet(header, 'StoreNumber');
     const storeName = safeGet(lead, 'StoreName');
-    const leadType = mapLeadType(safeGet(lead, 'LeadType') || safeGet(lead, 'ProjectType') || safeGet(lead, 'RenovationType') || '');
+    const rawLeadTypeStr = (safeGet(lead, 'LeadType') || '').trim();
+    const leadType = mapLeadType(rawLeadTypeStr || safeGet(lead, 'ProjectType') || safeGet(lead, 'RenovationType') || '');
     const projectType = safeGet(lead, 'ServiceType') || 'Supply & Install';
     const notes = safeGet(lead, 'Notes') || safeGet(lead, 'Comments');
     const preferredDate = safeGet(lead, 'PreferredDate') || safeGet(lead, 'AppointmentDate');
@@ -183,6 +185,39 @@ Deno.serve(async (req) => {
       });
       return new Response(
         buildLeadAck(hdLeadId, 'Success', 'Lead already exists', existing.id),
+        { status: 200, headers: { 'Content-Type': 'application/xml' } }
+      );
+    }
+
+    // ── LEAD TYPE INTAKE GATE (allow-list) ───────────────────────────────────
+    // Only Lead Types an admin has explicitly enabled in Lead Type Intake
+    // Controls may enter intake. The canonical Lead Type is derived from the
+    // payload's renovation_type and/or raw lead_type (so "Renos for Realtors",
+    // which has no renovation subcategory, is still recognized). Anything not
+    // on the allow-list is held out — no lead is created. We still ACK success
+    // to Home Depot so it does not retry a held-out lead.
+    const gateLeadType = deriveCanonicalLeadType(leadType, rawLeadTypeStr);
+    if (!gateLeadType) {
+      console.log(`[${INTERFACE}] Unrecognized Lead Type (raw "${leadType || rawLeadTypeStr || ''}") — holding lead out of intake (HDLeadID ${hdLeadId})`);
+      await base44.asServiceRole.entities.HDIntegrationLog.update(logId, {
+        processing_status: 'Unrecognized', http_status: 200,
+        error_message: `Unrecognized Lead Type${(leadType || rawLeadTypeStr) ? ` "${leadType || rawLeadTypeStr}"` : ''} — not in canonical map`,
+        duration_ms: Date.now() - startMs,
+      });
+      return new Response(
+        buildLeadAck(hdLeadId, 'Success', 'Lead held out — Lead Type not recognized', ''),
+        { status: 200, headers: { 'Content-Type': 'application/xml' } }
+      );
+    }
+    if (!(await isLeadTypeAllowed(base44, gateLeadType))) {
+      console.log(`[${INTERFACE}] Lead Type "${gateLeadType}" is not enabled — holding lead out of intake (HDLeadID ${hdLeadId})`);
+      await base44.asServiceRole.entities.HDIntegrationLog.update(logId, {
+        processing_status: 'Paused', http_status: 200,
+        error_message: `Lead Type "${gateLeadType}" is not enabled in Lead Type Intake Controls`,
+        duration_ms: Date.now() - startMs,
+      });
+      return new Response(
+        buildLeadAck(hdLeadId, 'Success', `Lead held out — Lead Type "${gateLeadType}" not enabled`, ''),
         { status: 200, headers: { 'Content-Type': 'application/xml' } }
       );
     }

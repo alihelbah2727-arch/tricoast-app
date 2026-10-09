@@ -26,7 +26,9 @@
         "Duplicate",
         "Failed",
         "Queued",
-        "Retrying"
+        "Retrying",
+        "Paused",
+        "Unrecognized"
       ],
       "default": "Received"
     },

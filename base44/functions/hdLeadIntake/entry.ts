@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
-import { isLeadTypePaused, deriveLeadTypeFromRenovation } from '../../shared/leadTypeIntake.ts';
+import { isLeadTypeAllowed, deriveCanonicalLeadType } from '../../shared/leadTypeIntake.ts';
 
 // Province name normalizer — maps abbreviations and common variations
 const PROVINCE_MAP: Record<string, string> = {
@@ -110,7 +110,8 @@ Deno.serve(async (req) => {
     const storeNumber = String(payload.store_number || payload.storeNumber || '').trim();
     const storeName = (payload.store_name || payload.storeName || '').trim();
     const notes = (payload.notes || '').trim();
-    const leadType = mapLeadType(payload.lead_type || payload.leadType || payload.renovation_type || '');
+    const rawLeadTypeStr = (payload.lead_type || payload.leadType || '').trim();
+    const leadType = mapLeadType(rawLeadTypeStr || payload.renovation_type || '');
     const projectType = (payload.project_type || payload.projectType || 'Supply & Install').trim();
     const preferredDate = payload.preferred_appointment_date || payload.preferredDate || '';
     const preferredTime = payload.preferred_appointment_time || payload.preferredTime || '';
@@ -166,39 +167,36 @@ Deno.serve(async (req) => {
       });
     }
 
-    // ─── LEAD TYPE INTAKE GATE ────────────────────────────────────────────
-    // If the Lead Type for this lead is paused in Lead Automation, hold it
-    // out of intake (do not create the lead). HD intake only carries a
-    // renovation_type, so the canonical Lead Type is derived from it. Lead
-    // Types without a control record default to enabled.
-    const gateLeadType = deriveLeadTypeFromRenovation(leadType);
-    if (gateLeadType && await isLeadTypePaused(base44, gateLeadType)) {
-      console.log(`[hdLeadIntake] Lead Type "${gateLeadType}" is paused — holding lead out of intake (booking ${bookingId})`);
-      await base44.asServiceRole.entities.HDLeadIntakeLog.update(logId, {
-        intake_status: 'Paused',
-        error_message: `Lead Type "${gateLeadType}" intake paused`,
-      });
-      return Response.json({
-        status: 'paused',
-        message: `Lead Type "${gateLeadType}" intake is paused`,
-        lead_type: gateLeadType,
-        log_id: logId,
-      });
-    }
-    // Unrecognized Lead Type — neither the payload nor the renovation-type
-    // map produced a canonical Lead Type. Hold it out so blank-type ("—")
-    // leads never reach the Lead Intake table. Only explicitly-recognized
-    // Lead Types flow into intake.
+    // ─── LEAD TYPE INTAKE GATE (allow-list) ───────────────────────────────
+    // Only Lead Types an admin has explicitly enabled in Lead Type Intake
+    // Controls may enter intake. The canonical Lead Type is derived from the
+    // payload's renovation_type and/or raw lead_type (so "Renos for Realtors",
+    // which has no renovation subcategory, is still recognized). Anything not
+    // on the allow-list is held out — no lead or customer is created.
+    const gateLeadType = deriveCanonicalLeadType(leadType, rawLeadTypeStr);
     if (!gateLeadType) {
-      console.log(`[hdLeadIntake] Unrecognized Lead Type (raw "${leadType || ''}") — holding lead out of intake (booking ${bookingId})`);
+      console.log(`[hdLeadIntake] Unrecognized Lead Type (raw "${leadType || rawLeadTypeStr || ''}") — holding lead out of intake (booking ${bookingId})`);
       await base44.asServiceRole.entities.HDLeadIntakeLog.update(logId, {
         intake_status: 'Unrecognized',
-        error_message: `Unrecognized Lead Type${leadType ? ` "${leadType}"` : ''} — not in canonical map`,
+        error_message: `Unrecognized Lead Type${(leadType || rawLeadTypeStr) ? ` "${leadType || rawLeadTypeStr}"` : ''} — not in canonical map`,
       });
       return Response.json({
         status: 'unrecognized',
         message: 'Lead Type not recognized — held out of intake',
-        lead_type: leadType || null,
+        lead_type: leadType || rawLeadTypeStr || null,
+        log_id: logId,
+      });
+    }
+    if (!(await isLeadTypeAllowed(base44, gateLeadType))) {
+      console.log(`[hdLeadIntake] Lead Type "${gateLeadType}" is not enabled — holding lead out of intake (booking ${bookingId})`);
+      await base44.asServiceRole.entities.HDLeadIntakeLog.update(logId, {
+        intake_status: 'Paused',
+        error_message: `Lead Type "${gateLeadType}" is not enabled in Lead Type Intake Controls`,
+      });
+      return Response.json({
+        status: 'paused',
+        message: `Lead Type "${gateLeadType}" is not enabled for intake`,
+        lead_type: gateLeadType,
         log_id: logId,
       });
     }

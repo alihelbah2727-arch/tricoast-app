@@ -21,7 +21,9 @@ export default function LeadTypeIntakeControls() {
       const list = await base44.entities.LeadTypeIntakeControl.list('-updated_date', 200);
       const map = {};
       (list || []).forEach((c) => {
-        if (c.lead_type) map[c.lead_type] = { id: c.id, enabled: c.enabled !== false };
+        // Allow-list semantics: a type is enabled only when its control record
+        // explicitly says so. Types with no record are NOT on the allow-list.
+        if (c.lead_type) map[c.lead_type] = { id: c.id, enabled: c.enabled === true };
       });
       setControls(map);
     } catch (e) {
@@ -61,7 +63,7 @@ export default function LeadTypeIntakeControls() {
     }
   };
 
-  const pausedCount = LEAD_TYPES.filter((t) => controls[t]?.enabled === false).length;
+  const allowedCount = LEAD_TYPES.filter((t) => controls[t]?.enabled === true).length;
 
   return (
     <div className="space-y-5">
@@ -72,13 +74,12 @@ export default function LeadTypeIntakeControls() {
               <ShieldAlert className="w-4 h-4 text-primary" /> Lead Type Intake Controls
             </h2>
             <p className="text-sm text-muted-foreground mt-1">
-              Toggle a Lead Type off to pause intake — incoming leads of that type will be held out and not created.
-              Other Lead Types continue through their existing intake and automation flows.
+              Enabled Lead Types are the intake allow-list — only these types are accepted. Toggle a Lead Type off to hold its incoming leads out of intake (they are not created). Lead Types with no toggle are not accepted.
             </p>
           </div>
           <div className="shrink-0 text-right">
-            <div className="text-2xl font-bold text-foreground">{pausedCount}</div>
-            <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Paused</div>
+            <div className="text-2xl font-bold text-foreground">{allowedCount}</div>
+            <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Allowed</div>
           </div>
         </div>
       </div>
@@ -90,7 +91,7 @@ export default function LeadTypeIntakeControls() {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {LEAD_TYPES.map((leadType) => {
-            const enabled = controls[leadType]?.enabled !== false;
+            const enabled = controls[leadType]?.enabled === true;
             const busy = savingKey === leadType;
             return (
               <div
