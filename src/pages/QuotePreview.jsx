@@ -22,6 +22,7 @@ import { useAuth } from '@/lib/AuthContext';
 import ScopePanel from '@/components/quote/ScopePanel';
 import ScopeOfWorkPDF from '@/components/quote/ScopeOfWorkPDF';
 import ContractPDF from '@/components/quote/ContractPDF';
+import AfsContractPreview from '@/components/quote/AfsContractPreview';
 import SendEmailDialog from '@/components/quote/SendEmailDialog';
 import RepSignatureDialog from '@/components/quote/RepSignatureDialog';
 import PaymentVerificationBanner from '@/components/quote/PaymentVerificationBanner';
@@ -1266,6 +1267,14 @@ export default function QuotePreview() {
         </div>
       )}
 
+      {isAfsAddon ? (
+        <AfsContractPreview
+          quote={frenchMode ? frenchData.quote : quoteWithPhone}
+          services={frenchMode ? frenchData.services : services}
+          materials={frenchMode ? frenchData.materials : materials}
+          sourceQuotes={(frenchMode ? frenchData.sourceQuotes : sourceQuotes).filter(Boolean)}
+        />
+      ) : (
       <div ref={printRef} className="bg-white text-[#111] rounded-xl shadow-lg p-8 max-w-4xl mx-auto">
         {/* Header */}
         <div className="header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px', borderBottom: '3px solid #F26522', paddingBottom: '16px' }}>
@@ -1785,6 +1794,7 @@ export default function QuotePreview() {
           </p>
         </div>
       </div>
+      )}
 
       {/* Quote Views */}
       {quoteViews.length > 0 && (
