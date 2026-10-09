@@ -146,13 +146,14 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
     setSavingPM(false);
   };
 
-  const handleSaveDeliveryTime = async (time, instructions) => {
+  const handleSaveDeliveryTime = async (time, instructions, timeEnd) => {
     setSavingDelivery(true);
     try {
       await base44.functions.invoke('updateSchedulingStep', {
         quote_id: quoteId,
         fields: {
           customer_delivery_time: time || null,
+          customer_delivery_time_end: timeEnd || null,
           customer_delivery_instructions: instructions || null,
         },
       });
@@ -1072,7 +1073,7 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
         quote={quote}
         startDate={jobStartDate}
         deliveryDate={deliveryDate || quote?.customer_delivery_date || ''}
-        onSaved={(t, instr) => handleSaveDeliveryTime(t, instr)}
+        onSaved={(t, instr, tEnd) => handleSaveDeliveryTime(t, instr, tEnd)}
       />
     </div>
   );

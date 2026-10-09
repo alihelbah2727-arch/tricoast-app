@@ -76,12 +76,12 @@ export default function JobScheduleFields({ quote, p1Verified }) {
     setSavingJobStart(false);
   };
 
-  const saveDeliveryTime = async (time, instructions) => {
+  const saveDeliveryTime = async (time, instructions, timeEnd) => {
     setSavingDelivery(true);
     try {
       await base44.functions.invoke('updateSchedulingStep', {
         quote_id: quoteId,
-        fields: { customer_delivery_time: time || null, customer_delivery_instructions: instructions || null },
+        fields: { customer_delivery_time: time || null, customer_delivery_time_end: timeEnd || null, customer_delivery_instructions: instructions || null },
       });
       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
       toast.success(time ? 'Delivery time saved' : 'Delivery time cleared');
@@ -124,12 +124,14 @@ export default function JobScheduleFields({ quote, p1Verified }) {
             className="inline-flex items-center gap-1 text-muted-foreground hover:text-primary transition-colors disabled:opacity-50"
           >
             <Clock className="w-3 h-3" />
-            {quote?.customer_delivery_time || 'Set time'}
+            {quote?.customer_delivery_time
+              ? `${quote.customer_delivery_time}${quote?.customer_delivery_time_end ? ` – ${quote.customer_delivery_time_end}` : ''}`
+              : 'Set time'}
             <PenLine className="w-2.5 h-2.5 opacity-60" />
           </button>
         ) : quote?.customer_delivery_time ? (
           <span className="inline-flex items-center gap-1 text-muted-foreground">
-            <Clock className="w-3 h-3" /> {quote.customer_delivery_time}
+            <Clock className="w-3 h-3" /> {quote.customer_delivery_time}{quote?.customer_delivery_time_end ? ` – ${quote.customer_delivery_time_end}` : ''}
           </span>
         ) : null}
       </div>
@@ -160,8 +162,9 @@ export default function JobScheduleFields({ quote, p1Verified }) {
         open={editingDeliveryTime}
         onOpenChange={setEditingDeliveryTime}
         currentTime={quote?.customer_delivery_time || ''}
+        currentTimeEnd={quote?.customer_delivery_time_end || ''}
         currentInstructions={quote?.customer_delivery_instructions || ''}
-        onSave={async (time, instructions) => { await saveDeliveryTime(time, instructions); setEditingDeliveryTime(false); }}
+        onSave={async (time, instructions, timeEnd) => { await saveDeliveryTime(time, instructions, timeEnd); setEditingDeliveryTime(false); }}
       />
     </div>
   );

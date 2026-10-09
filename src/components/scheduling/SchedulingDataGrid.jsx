@@ -172,9 +172,9 @@ export default function SchedulingDataGrid({
     setSavingDate(null);
   };
 
-  const saveDeliveryTime = async (quoteId, deliveryTime, instructions) => {
+  const saveDeliveryTime = async (quoteId, deliveryTime, instructions, deliveryTimeEnd) => {
     try {
-      await base44.functions.invoke('updateSchedulingStep', { quote_id: quoteId, fields: { customer_delivery_time: deliveryTime || null, customer_delivery_instructions: instructions || null } });
+      await base44.functions.invoke('updateSchedulingStep', { quote_id: quoteId, fields: { customer_delivery_time: deliveryTime || null, customer_delivery_time_end: deliveryTimeEnd || null, customer_delivery_instructions: instructions || null } });
       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
       toast.success(deliveryTime ? 'Delivery time saved' : 'Delivery time cleared');
     } catch (e) {
@@ -720,7 +720,7 @@ export default function SchedulingDataGrid({
         quote={deliveryTimePrompt ? rows.find((r) => r.id === deliveryTimePrompt.quoteId) : null}
         startDate={deliveryTimePrompt?.startDate || ''}
         deliveryDate={deliveryTimePrompt?.deliveryDate || ''}
-        onSaved={(t, instr) => deliveryTimePrompt && saveDeliveryTime(deliveryTimePrompt.quoteId, t, instr)}
+        onSaved={(t, instr, tEnd) => deliveryTimePrompt && saveDeliveryTime(deliveryTimePrompt.quoteId, t, instr, tEnd)}
       />
     </div>
   );

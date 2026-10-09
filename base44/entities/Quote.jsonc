@@ -274,7 +274,11 @@
     },
     "customer_delivery_time": {
       "type": "string",
-      "description": "Customer-requested delivery time-of-day (e.g. '09:00', 'morning', '1:00 PM') captured by scheduling right after the job start date is set. Pair with customer_delivery_date for the full delivery window."
+      "description": "Customer-requested delivery start time-of-day (e.g. '09:00', 'morning', '1:00 PM') captured by scheduling right after the job start date is set. Pair with customer_delivery_date for the full delivery window."
+    },
+    "customer_delivery_time_end": {
+      "type": "string",
+      "description": "Customer-requested delivery end time-of-day (e.g. '12:00', '5:00 PM') capturing the close of the delivery window. Pair with customer_delivery_time for the full delivery time range."
     },
     "customer_delivery_instructions": {
       "type": "string",
