@@ -77,7 +77,12 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
       // cost difference and contract notes still reflect the material being
       // replaced. Cancel restores the snapshot; save commits the replacement,
       // which flows through the existing AFS add-on save to the quote/contract.
-      if (row._origin === 'parent' && !(num(row.price_per_unit_sold) > 0)) {
+      const alreadyEdited =
+        (row._orig_sku != null && String(row._orig_sku) !== String(row.sku || '')) ||
+        (row._orig_material && String(row._orig_material) !== String(row.material || '')) ||
+        (row._orig_description && String(row._orig_description) !== String(row.description || '')) ||
+        (row._orig_quantity != null && String(row.quantity ?? '').trim() !== '' && Math.abs(num(row._orig_quantity) - num(row.quantity)) > 0.0001);
+      if (row._origin === 'parent' && !(num(row.price_per_unit_sold) > 0) && !alreadyEdited) {
         // First edit of an original sold-contract line: open the replacement
         // form with blank fields so the user enters the new material/price from
         // scratch. If the row already carries a saved AFS price (a restored

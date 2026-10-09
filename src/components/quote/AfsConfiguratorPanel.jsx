@@ -908,12 +908,11 @@ export default function AfsConfiguratorPanel({
   // Structured preview of what the AFS add-on captures: price changes, additions,
   // and removals. Mirrors the backend notes so the rep sees the exact output.
   const preview = useMemo(() => {
-    // Only show parent rows with an actual AFS price adjustment — rows with
-    // field-only edits (name/SKU/description/qty) but no AFS sold price are
-    // scope/detail tweaks, not after-sale billing changes, so they are
-    // excluded from the "what changed" preview.
+    // Show parent rows with a price adjustment, a replacement, or a field-only
+    // edit (name/SKU/description/qty) so saved detail changes are visible even
+    // when no AFS sold price is entered.
     const changes = rows
-      .filter((r) => r._origin !== 'added' && (isReplacement(r) || (num(r.price_per_unit_sold) > 0 && Math.abs(rowDiff(r)) > 0)))
+      .filter((r) => r._origin !== 'added' && (isReplacement(r) || hasFieldChange(r) || (num(r.price_per_unit_sold) > 0 && Math.abs(rowDiff(r)) > 0)))
       .map((r) => {
         const originalVal = num(r.retail) > 0 ? num(r.retail) : num(r.total_allowance);
         const afsTotal = num(r.price_per_unit_sold) * (num(r.quantity) || 1);
@@ -931,7 +930,7 @@ export default function AfsConfiguratorPanel({
           ? `Credit -$${originalVal.toFixed(2)} → Charge +$${afsTotal.toFixed(2)} (net ${sign}$${Math.abs(diff).toFixed(2)})`
           : '';
         const detail = [priceDetail, ...adj].filter(Boolean).join(' · ');
-        return { label: `${r.material || '—'} (${r.sku || 'N/A'})`, detail, net: showPricing ? `${sign}$${Math.abs(diff).toFixed(2)}` : '—', diff };
+        return { label: `${r.material || '—'} (${r.sku || 'N/A'})`, detail, net: showPricing ? `${sign}$${Math.abs(diff).toFixed(2)}` : '—', diff: showPricing ? diff : 0 };
       });
     const additions = rows
       .filter((r) => r._origin === 'added' && num(r.price_per_unit_sold) > 0)
