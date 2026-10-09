@@ -91,7 +91,8 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     const mainDesc = descParts[0] || '';
     const matDesc = (descParts[1] || '').trim();
     const skuMatch = mainDesc.match(/\(SKU:\s*([^)]+)\)/i);
-    const sku = skuMatch ? skuMatch[1].trim() : '';
+    const rawSku = skuMatch ? skuMatch[1].trim() : '';
+    const sku = /^n\/a$/i.test(rawSku) ? '' : rawSku;
     const detailHtml = (sku || matDesc)
       ? `<div style="font-size:9px;color:#6B7280;font-weight:400;line-height:1.3;margin-top:2px;">${sku ? `SKU: ${sku}` : ''}${sku && matDesc ? ' &middot; ' : ''}${matDesc ? `Desc: ${matDesc}` : ''}</div>`
       : '';

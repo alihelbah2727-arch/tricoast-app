@@ -120,7 +120,7 @@ export default async function(req) {
         // Represent a material change as a full credit for the old material
         // and a full charge for the replacement, so the contract notes show
         // both line items rather than a single net-difference line.
-        lines.push(`REMOVED ${it.orig_material || it.material} (${it.orig_sku || it.sku || ''}): Credit -$${originalVal.toFixed(2)}`);
+        lines.push(`REMOVED ${it.orig_material || it.material} (${it.orig_sku || ''}): Credit -$${originalVal.toFixed(2)}`);
         lines.push(`ADDED ${it.material} (${it.sku || ''}): Charge +$${afsTotal.toFixed(2)}`);
       } else if (fieldAdj.length) {
         lines.push(`${it.material} (${it.sku || ''}) — detail adjustment:`);
@@ -342,7 +342,7 @@ export default async function(req) {
             category: 'AFS Adjustment',
             service_type: 'AFS Adjustment',
             line_item_name: `Removed after signing — ${it.orig_material || it.material}`,
-            description: `Credit — ${it.orig_material || it.material} (SKU: ${it.orig_sku || it.sku || 'N/A'}) · ${basisLabel} || ${it.orig_description || it.description || ''}`,
+            description: `Credit — ${it.orig_material || it.material} (SKU: ${it.orig_sku || 'N/A'}) · ${basisLabel} || ${it.orig_description || ''}`,
             quantity: 1,
             unit_price: -originalVal,
             total_price: -originalVal,
