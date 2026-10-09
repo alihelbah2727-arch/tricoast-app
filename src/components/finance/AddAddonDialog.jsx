@@ -48,8 +48,15 @@ export default function AddAddonDialog({ open, onOpenChange, parentQuote, onSave
     setSaving(true);
     try {
       const today = new Date().toISOString().slice(0, 10);
+      // Inherit district/store/region from the real parent so the add-on shows up
+      // in the same scheduling district as its parent job.
+      const parent = await base44.entities.Quote.get(parentQuote.id);
       const newQuote = await base44.entities.Quote.create({
         parent_quote_id: parentQuote.id,
+        district: parent?.district || '',
+        store_number: parent?.store_number || '',
+        store_name: parent?.store_name || '',
+        region: parent?.region || '',
         quote_number: quoteNumber.trim(),
         customer_name: parentQuote.customerName,
         customer_email: parentQuote.customerEmail || '',
