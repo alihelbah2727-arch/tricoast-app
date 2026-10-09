@@ -670,22 +670,26 @@ export default function SchedulingTreeHub() {
               {showDistrictFilter && (
                 <div className="flex flex-wrap gap-2">
                   {assignedDistricts.map(d => {
-                    const isActive = !!activeDistricts && activeDistricts.size < assignedDistricts.length && activeDistricts.has(d);
+                    const isActive = !!activeDistricts && activeDistricts.has(d);
                     return (
                       <button key={d} onClick={() => setActiveDistricts(prev => {
                         // Single-select: clicking a district filters the tree to
-                        // every job in that district. Clicking the already-selected
-                        // district restores all assigned districts.
+                        // just that district. Clicking the already-selected
+                        // district (when it's the only one) clears the selection.
                         if (prev && prev.size === 1 && prev.has(d)) {
-                          return new Set(assignedDistricts);
+                          return new Set();
                         }
                         return new Set([d]);
                       })} className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-all ${isActive ? 'bg-teal-500 text-white border-teal-500' : 'bg-card text-muted-foreground border-border hover:border-teal-400'}`}>{d}</button>
                     );
                   })}
                   <button
-                    onClick={() => setActiveDistricts(new Set(assignedDistricts))}
-                    className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-all ${activeDistricts && activeDistricts.size >= assignedDistricts.length ? 'bg-teal-500 text-white border-teal-500' : 'border-dashed border-muted-foreground/40 text-muted-foreground hover:border-primary/60'}`}
+                    onClick={() => setActiveDistricts(prev => (
+                      prev && prev.size >= assignedDistricts.length && assignedDistricts.every(d => prev.has(d))
+                        ? new Set()
+                        : new Set(assignedDistricts)
+                    ))}
+                    className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-all ${activeDistricts && activeDistricts.size >= assignedDistricts.length && assignedDistricts.every(d => activeDistricts.has(d)) ? 'bg-teal-500 text-white border-teal-500' : 'border-dashed border-muted-foreground/40 text-muted-foreground hover:border-primary/60'}`}
                   >Show All</button>
                 </div>
               )}
