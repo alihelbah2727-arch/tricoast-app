@@ -41,7 +41,7 @@ const hasFieldChange = (r) => {
   // as a quantity adjustment against the original.
   const qtyChanged = oq != null && String(r.quantity ?? '').trim() !== '' && Math.abs(num(oq) - num(r.quantity)) > 0.0001;
   return (om && String(om) !== String(r.material || ''))
-    || (os && String(os) !== String(r.sku || ''))
+    || (String(os || '') !== String(r.sku || ''))
     || (od && String(od) !== String(r.description || ''))
     || qtyChanged;
 };
@@ -52,7 +52,7 @@ const hasFieldChange = (r) => {
 // backend isReplacement() so the preview matches the recorded contract notes.
 const isReplacement = (r) => {
   if (!r || r._origin === 'added') return false;
-  return !!(r._orig_sku && String(r._orig_sku) !== String(r.sku || ''))
+  return (String(r._orig_sku || '') !== String(r.sku || ''))
     || !!(r._orig_material && String(r._orig_material) !== String(r.material || ''));
 };
 

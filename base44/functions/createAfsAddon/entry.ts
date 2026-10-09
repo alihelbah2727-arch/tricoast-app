@@ -87,7 +87,7 @@ export default async function(req) {
     // so the contract hides the replacement instead of showing both items.
     const isReplacement = (it) => {
       if ((it.origin || 'parent') === 'added') return false;
-      return !!(it.orig_sku && it.orig_sku !== (it.sku || '')) ||
+      return (String(it.orig_sku || '') !== String(it.sku || '')) ||
              !!(it.orig_material && it.orig_material !== (it.material || ''));
     };
 
