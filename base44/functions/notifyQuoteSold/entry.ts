@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
 import { buildContractHTMLForQuote } from '../../shared/contractBuilders.ts';
 import { htmlToPdfBase64 } from '../../shared/pdfEmail.ts';
+import { schedulingUserCoversDistrict } from '../../shared/districtRecipients.ts';
 
 async function sendResendEmail(to: string[], subject: string, html: string, attachments?: any[]) {
   const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
@@ -98,7 +99,11 @@ Deno.serve(async (req) => {
       const repUser = allUsers.find((u: any) => u.email === repEmailEarly);
       targetRegion = repUser?.region || '';
     }
-    const schedulingUsers = allUsers.filter(u => u.role === 'scheduling' && enabledRoles.includes('scheduling'));
+    // Scheduling coordinators are only notified about quotes in their own districts.
+    const schedulingUsers = allUsers.filter(u =>
+      u.role === 'scheduling' && enabledRoles.includes('scheduling') &&
+      schedulingUserCoversDistrict(u, (data as any)?.district)
+    );
     const financeUsers = allUsers.filter(u => u.role === 'finance' && enabledRoles.includes('finance'));
     const contractAdminUsers = allUsers.filter(u => u.role === 'contract_admin' && enabledRoles.includes('contract_admin'));
     const salesManagerUsers = allUsers.filter((u: any) => {

@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { buildReplyTo } from '../../shared/replyToAddress.ts';
 import { normalizeEmailList } from '../../shared/normalizeEmail.ts';
+import { schedulingUserCoversDistrict } from '../../shared/districtRecipients.ts';
 
 Deno.serve(async (req) => {
     try {
@@ -21,7 +22,10 @@ Deno.serve(async (req) => {
 
         // Get recipients: Customer, Scheduling role users, and Payment Notification Recipients from settings
         const allUsers = await base44.entities.User.list();
-        const schedulingUsers = allUsers.filter(u => u.role === 'scheduling').map(u => u.email).filter(Boolean);
+        // Only scheduling users who cover this quote's district are notified.
+        const schedulingUsers = allUsers
+            .filter(u => u.role === 'scheduling' && schedulingUserCoversDistrict(u, quote.district))
+            .map(u => u.email).filter(Boolean);
 
         // Determine coordinator based on the quote's district, matched against each
         // scheduling user's assigned_districts. When the quote's district field is empty,

@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
+import { filterRecipientsByQuoteDistrict } from '../../shared/districtRecipients.ts';
 
 // Suppress repeat notifications within this window so chunked note-typing
 // (autosave fires every few seconds) and bulk photo uploads don't spam
@@ -148,7 +149,10 @@ export default async function(req) {
       </div>
     </div>`;
 
-    const eligibleRecipients = await filterRecipientsByNotificationRule(base44, 'scope_change_for_scheduling', recipients);
+    const eligibleRecipients = filterRecipientsByQuoteDistrict(
+      await filterRecipientsByNotificationRule(base44, 'scope_change_for_scheduling', recipients),
+      quote,
+    );
     if (eligibleRecipients.length === 0) {
       return Response.json({ success: true, message: 'Flag set; scope-change notification disabled by notification rules.', notified: 0 });
     }

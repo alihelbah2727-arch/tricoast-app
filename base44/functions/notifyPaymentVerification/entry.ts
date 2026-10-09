@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
 import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
+import { filterRecipientsByQuoteDistrict } from '../../shared/districtRecipients.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -38,7 +39,10 @@ Deno.serve(async (req) => {
       u.role === 'scheduling' || u.role === 'po_orderer'
     );
 
-    const eligibleTargetUsers = await filterRecipientsByNotificationRule(base44, 'payment_verification', targetUsers);
+    const eligibleTargetUsers = filterRecipientsByQuoteDistrict(
+      await filterRecipientsByNotificationRule(base44, 'payment_verification', targetUsers),
+      quote,
+    );
 
     // Determine coordinator based on quote district
     const quoteDistrict = quote.district;

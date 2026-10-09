@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { schedulingUserCoversDistrict } from '../../shared/districtRecipients.ts';
 
 const THRESHOLDS = [
   { days: 60, emoji: '🚨', label: 'CRITICAL', color: '#dc3545', borderColor: '#dc3545', bg: '#f8d7da', checkStartDate: true },
@@ -68,7 +69,8 @@ Deno.serve(async (req) => {
     // Sort by severity (most critical first)
     alerts.sort((a, b) => b.daysElapsed - a.daysElapsed);
 
-    // Build summary email body once
+    // Build a district-scoped summary email for a given set of alerts
+    const buildEmail = (alerts) => {
     const criticalCount = alerts.filter(a => a.threshold.label === 'CRITICAL').length;
     const urgentCount = alerts.filter(a => a.threshold.label === 'Urgent').length;
     const overdueCount = alerts.filter(a => a.threshold.label === 'Overdue').length;
@@ -136,6 +138,8 @@ Deno.serve(async (req) => {
     `;
 
     const subject = `${criticalCount > 0 ? '🚨 CRITICAL' : '⚠️'} Scheduling Alert — ${alerts.length} job(s) unscheduled`;
+    return { subject, emailBody };
+    };
 
     let emailsSent = 0;
     let notificationsCreated = 0;
@@ -143,8 +147,11 @@ Deno.serve(async (req) => {
     // Create in-app notifications per user per alert (kept as-is for granularity)
     // Send ONE summary email per scheduling user
     for (const user of schedulingUsers) {
+      const userAlerts = alerts.filter(a => schedulingUserCoversDistrict(user, a.quote.district));
+      if (userAlerts.length === 0) continue;
+      const { subject, emailBody } = buildEmail(userAlerts);
       // In-app notifications per quote
-      for (const { quote, daysElapsed, threshold } of alerts) {
+      for (const { quote, daysElapsed, threshold } of userAlerts) {
         await base44.asServiceRole.entities.Notification.create({
           user_email: user.email,
           quote_id: quote.id,

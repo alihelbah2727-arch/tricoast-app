@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
 import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
 import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
+import { filterRecipientsByQuoteDistrict } from '../../shared/districtRecipients.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -27,9 +28,11 @@ Deno.serve(async (req) => {
     let quoteContext = '';
     let quoteNumber = '';
     let customerName = '';
+    let etaQuote = null;
     if (quoteId) {
       const quotes = await base44.asServiceRole.entities.Quote.filter({ id: quoteId });
       const quote = quotes[0];
+      etaQuote = quote || null;
       if (quote) {
         quoteNumber = quote.quote_number || '';
         customerName = quote.customer_name || '';
@@ -52,7 +55,8 @@ Deno.serve(async (req) => {
     // Get all scheduling and admin users
     const allUsers = await base44.asServiceRole.entities.User.list();
     const schedulingUsers = allUsers.filter(u => u.role === 'scheduling' || u.role === 'admin');
-    const eligibleSchedulingUsers = await filterRecipientsByNotificationRule(base44, 'eta_changed', schedulingUsers);
+    const ruleFiltered = await filterRecipientsByNotificationRule(base44, 'eta_changed', schedulingUsers);
+    const eligibleSchedulingUsers = etaQuote ? filterRecipientsByQuoteDistrict(ruleFiltered, etaQuote) : ruleFiltered;
 
     // 1. In-app notifications
     const notifications = eligibleSchedulingUsers.map(u =>

@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
 import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
+import { filterRecipientsByQuoteDistrict } from '../../shared/districtRecipients.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -89,7 +90,7 @@ Deno.serve(async (req) => {
           ? new Date(startDate + 'T12:00:00').toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' })
           : 'unknown date';
 
-        for (const u of eligibleSchedulingUsers) {
+        for (const u of filterRecipientsByQuoteDistrict(eligibleSchedulingUsers, quote)) {
           notifications.push(
             base44.asServiceRole.entities.Notification.create({
               user_email: u.email,

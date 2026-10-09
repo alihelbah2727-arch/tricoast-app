@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { secrets } from 'base44:runtime';
 import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
+import { schedulingUserCoversDistrict } from '../../shared/districtRecipients.ts';
 
 export default async function(req) {
   try {
@@ -123,8 +124,10 @@ export default async function(req) {
     }
 
     // Notify scheduling with a full summary
-    if (eligibleSchedulingUsers.length > 0 && unacceptedQuotes.length > 0) {
-      const summaryRows = unacceptedQuotes.map(j => {
+    // Scheduling users receive only jobs in their own districts; admins and CC
+    // recipients receive the full list.
+    const buildDigest = (jobs) => {
+      const summaryRows = jobs.map(j => {
         const tc = j.trade_contractors || {};
         const contractors = [...new Set(Object.values(tc).filter(n => n))].join(', ');
         return `
@@ -142,7 +145,7 @@ export default async function(req) {
         <div style="font-family:Inter,sans-serif;max-width:700px;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;">
           <div style="background:#1e3a5f;padding:24px 32px;">
             <h1 style="color:#fff;font-size:22px;margin:0;font-weight:700;">📋 Weekly: Unaccepted Job Report</h1>
-            <p style="color:#fff;opacity:0.9;margin:6px 0 0;font-size:14px;">${unacceptedQuotes.length} assigned job${unacceptedQuotes.length > 1 ? 's' : ''} pending contractor acceptance</p>
+            <p style="color:#fff;opacity:0.9;margin:6px 0 0;font-size:14px;">${jobs.length} assigned job${jobs.length > 1 ? 's' : ''} pending contractor acceptance</p>
           </div>
           <div style="padding:28px 32px;">
             <p style="color:#475569;font-size:14px;margin-bottom:20px;">The following sold jobs have been assigned to contractors but have not been accepted yet. Contractors have been notified via email.</p>
@@ -165,14 +168,33 @@ export default async function(req) {
         </div>
       `;
 
-      const schedulingEmails = [...new Set([...eligibleSchedulingUsers.map(u => u.email), ...ccEmails])].filter(Boolean);
-      await resend.emails.send({
-        from: 'Tri Coast OS <no-reply@tricoastos.com>',
-        to: schedulingEmails,
-        subject: `📋 Weekly Report: ${unacceptedQuotes.length} Unaccepted Job${unacceptedQuotes.length > 1 ? 's' : ''} Need Attention`,
+      return {
         html: schedulingHtml,
-      });
-      emailsSent++;
+        subject: `📋 Weekly Report: ${jobs.length} Unaccepted Job${jobs.length > 1 ? 's' : ''} Need Attention`,
+      };
+    };
+
+    if (unacceptedQuotes.length > 0) {
+      const sentTo = new Set();
+      // Per-user digests
+      for (const u of eligibleSchedulingUsers) {
+        if (!u.email) continue;
+        const jobs = u.role === 'scheduling'
+          ? unacceptedQuotes.filter(q => schedulingUserCoversDistrict(u, q.district))
+          : unacceptedQuotes;
+        if (jobs.length === 0) continue;
+        const { html, subject } = buildDigest(jobs);
+        await resend.emails.send({ from: 'Tri Coast OS <no-reply@tricoastos.com>', to: [u.email], subject, html });
+        sentTo.add(u.email);
+        emailsSent++;
+      }
+      // CC recipients receive the full list
+      const ccOnly = [...new Set(ccEmails)].filter(e => e && !sentTo.has(e));
+      if (ccOnly.length > 0) {
+        const { html, subject } = buildDigest(unacceptedQuotes);
+        await resend.emails.send({ from: 'Tri Coast OS <no-reply@tricoastos.com>', to: ccOnly, subject, html });
+        emailsSent++;
+      }
     }
 
     return Response.json({ message: `Notified ${emailsSent} parties about ${unacceptedQuotes.length} unaccepted jobs`, count: unacceptedQuotes.length, emailsSent });

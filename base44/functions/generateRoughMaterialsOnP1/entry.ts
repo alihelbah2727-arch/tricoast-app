@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
+import { schedulingUserCoversDistrict } from '../../shared/districtRecipients.ts';
 
 // Wrap external requests with a timeout so a stalled provider can't hold the
 // function open past the platform's 120s proxy read timeout.
@@ -180,7 +181,7 @@ Deno.serve(async (req) => {
       if (RESEND_API_KEY) {
         const allUsers = await base44.asServiceRole.entities.User.list();
         const adminEmails = allUsers
-          .filter((u: any) => u.role === 'admin' || u.role === 'scheduling')
+          .filter((u: any) => u.role === 'admin' || (u.role === 'scheduling' && schedulingUserCoversDistrict(u, quote.district)))
           .map((u: any) => u.email)
           .filter(Boolean);
 
