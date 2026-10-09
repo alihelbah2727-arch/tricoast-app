@@ -867,7 +867,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                         </div>
                       </div>
                       )}
-                      {!sent && hasRecipient && (
+                      {!sent && (
                         <div className="px-3 py-2 bg-muted/20 space-y-2">
                           <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">Scope Versions (select one or more)</p>
                         <div className="grid grid-cols-2 gap-1">
