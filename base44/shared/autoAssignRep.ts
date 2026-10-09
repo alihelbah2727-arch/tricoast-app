@@ -60,6 +60,28 @@ function storeCoversRenovation(types: string[], renovationType: string | null | 
   return types.some((t) => leadTypeCoversRenovation(t, String(renovationType)));
 }
 
+// Resolve each store rep's effective target percentage (0-100) for a given
+// renovation type: a per-lead-type override (lead_type_rep_percentages) takes
+// precedence over the store's default rep_percentages. Both arrays are parallel
+// to representative_emails. Returns one entry per rep with { email, pct }.
+function resolveStoreRepPercents(store: any, renovationType: string | null | undefined) {
+  const emails: string[] = Array.isArray(store.representative_emails) ? store.representative_emails.filter(Boolean) : [];
+  const n = emails.length;
+  let pcts: (number | undefined)[] = Array.isArray(store.rep_percentages) ? store.rep_percentages.slice(0, n) : [];
+  while (pcts.length < n) pcts.push(undefined);
+  if (renovationType) {
+    const overrides = store.lead_type_rep_percentages || {};
+    for (const [key, arr] of Object.entries(overrides)) {
+      if (Array.isArray(arr) && leadTypeCoversRenovation(key, renovationType)) {
+        pcts = (arr as any[]).slice(0, n);
+        while (pcts.length < n) pcts.push(undefined);
+        break; // first matching per-lead-type override wins
+      }
+    }
+  }
+  return emails.map((e, i) => ({ email: e, pct: Number(pcts[i]) || 0 }));
+}
+
 export interface LeadRouteContext {
   renovation_type?: string | null;
   project_type?: string | null;
@@ -232,6 +254,21 @@ export async function autoAssignRep(
         // LeadTypeAssignment rows. Only applied when at least one rep holds a
         // positive share for the type (all-zero means even split).
         let storeReps: string[] = (Array.isArray(store.representative_emails) ? store.representative_emails : []).filter(Boolean);
+        // Honor the store's own allocation: drop reps whose effective percentage
+        // for this lead type (per-lead-type override if present, else the store
+        // default) is 0 — but only when at least one rep on the store holds a
+        // positive share (all-zero / empty means even split).
+        if (ctx.renovation_type && storeReps.length > 0) {
+          const resolved = resolveStoreRepPercents(store, ctx.renovation_type);
+          const hasPositive = resolved.some((r) => r.pct > 0);
+          if (hasPositive) {
+            const blocked = new Set<string>();
+            for (const r of resolved) {
+              if (r.pct <= 0) blocked.add(norm(r.email));
+            }
+            storeReps = storeReps.filter((e) => !blocked.has(norm(e)));
+          }
+        }
         if (ctx.renovation_type) {
           const typeRows = leadTypeAssignments.filter(
             (a: any) => a.rep_email && leadTypeCoversRenovation(String(a.renovation_type), String(ctx.renovation_type))
