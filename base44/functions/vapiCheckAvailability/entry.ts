@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.48';
 import { getSettings, extractVapiToolCall } from '../../shared/aiCalling.ts';
-import { ensureLeadCoordinates, findRouteAwareSlots, nextWorkingDates, findBestAppointment } from '../../shared/routeScheduling.ts';
+import { ensureLeadCoordinates, findRouteAwareSlots, nextWorkingDates, findBestAppointment, selectSpreadSlots } from '../../shared/routeScheduling.ts';
 
 /**
  * Vapi `checkAvailability` tool target — route-aware.
@@ -57,7 +57,8 @@ Deno.serve(async (req) => {
         const daySlots = await findRouteAwareSlots({
           base44, leadCoords, consultantEmail, consultantName, date, settings,
         });
-        slots.push(...daySlots.slice(0, 2));
+        // Offer well-spaced times on this day rather than two nearly-adjacent slots.
+        slots.push(...selectSpreadSlots(daySlots, 2));
         if (slots.length >= 4) break;
       }
     }

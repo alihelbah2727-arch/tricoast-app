@@ -395,6 +395,42 @@ export async function findRouteAwareSlots(opts: FindSlotsOpts): Promise<RouteSlo
   return slots;
 }
 
+const SPREAD_MIN_GAP_MIN = 120; // minutes between offered same-day start times
+
+/**
+ * From an already-ranked list of slots, pick up to `maxCount` that are spread
+ * apart in time so the caller is offered genuinely different appointment windows
+ * instead of several nearly-adjacent times. Spacing is enforced per date: two
+ * offered slots on the same date must differ by at least `minGapMin` minutes
+ * (by start time). Ranking order (lowest driving, then earliest) is preserved —
+ * a slot is only skipped when it sits too close to one already offered that day.
+ * If too few survive the gap rule, the remainder is filled from the leftover
+ * ranked slots so the caller is never left with a single option.
+ */
+export function selectSpreadSlots<T extends RouteSlot>(
+  slots: T[],
+  maxCount: number,
+  minGapMin: number = SPREAD_MIN_GAP_MIN,
+): T[] {
+  if (!slots.length || maxCount <= 0) return [];
+  const picked: T[] = [];
+  const used: boolean[] = new Array(slots.length).fill(false);
+  // First pass: enforce the minimum same-date gap.
+  for (let i = 0; i < slots.length && picked.length < maxCount; i++) {
+    const s = slots[i];
+    const tooClose = picked.some(
+      (p) => p.date === s.date && Math.abs(p.start_min - s.start_min) < minGapMin,
+    );
+    if (!tooClose) { picked.push(s); used[i] = true; }
+  }
+  // Second pass: fill from the remaining ranked slots (best first) when the
+  // gap rule left us short, so the caller always has more than one choice.
+  for (let i = 0; i < slots.length && picked.length < maxCount; i++) {
+    if (!used[i]) { picked.push(slots[i]); used[i] = true; }
+  }
+  return picked;
+}
+
 function isAllowedDay(date: string, callingDays: string[]): boolean {
   const d = new Date(date + "T00:00:00");
   return callingDays.includes(DAY_KEYS[d.getDay()]);
@@ -591,8 +627,11 @@ export async function findBestAppointment(opts: {
     (ruleRank[a.rule] ?? 9) - (ruleRank[b.rule] ?? 9) ||
     a.start_min - b.start_min,
   );
-  all.forEach((o, i) => (o.rank = i + 1));
-  return { lead_coords: leadCoords, options: all.slice(0, 8) };
+  // Spread the ranked options apart so callers get distinct windows, not
+  // several near-identical times from different consultants on the same day.
+  const spread = selectSpreadSlots(all, 8);
+  spread.forEach((o, i) => (o.rank = i + 1));
+  return { lead_coords: leadCoords, options: spread };
 }
 
 /**
