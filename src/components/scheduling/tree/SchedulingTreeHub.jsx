@@ -81,6 +81,27 @@ export default function SchedulingTreeHub() {
     enabled: false, staleTime: 120000, refetchOnWindowFocus: false,
   });
 
+  // Scheduling coordinators (Lori, Olivia) own specific districts via
+  // `assigned_districts` on their user profile. Map each district to the
+  // owning scheduler's first name so each job can show a Lori/Olivia label.
+  const { data: schedulingUsers = [] } = useQuery({
+    queryKey: ['scheduling-coordinators'],
+    queryFn: () => base44.entities.User.filter({ role: 'scheduling' }),
+    staleTime: 300000, refetchOnWindowFocus: false,
+  });
+  const SCHEDULER_NAMES = new Set(['lori', 'olivia']);
+  const schedulerByDistrict = useMemo(() => {
+    const m = {};
+    const norm = (v) => String(v ?? '').trim().toLowerCase();
+    schedulingUsers.forEach((u) => {
+      const firstName = norm((u.full_name || '').split(' ')[0] || '');
+      if (!SCHEDULER_NAMES.has(firstName)) return;
+      const districts = Array.isArray(u.assigned_districts) ? u.assigned_districts : [];
+      districts.forEach((d) => { const dn = norm(d); if (dn) m[dn] = firstName.charAt(0).toUpperCase() + firstName.slice(1); });
+    });
+    return m;
+  }, [schedulingUsers]);
+
   // Store → district lookup. Quotes created from leads without a district fall
   // back to their store's district so district filtering still places them.
   const { data: storeCatalog = [] } = useQuery({
@@ -181,8 +202,9 @@ export default function SchedulingTreeHub() {
       lastChecklistUpdate: q.updated_date,
       addOnType: getAddOnType(q),
       parentQuoteNumber: q.parent_quote_id ? (quotesById[q.parent_quote_id]?.quote_number || '') : '',
+      schedulerLabel: schedulerByDistrict[String(q.district || '').trim().toLowerCase()] || schedulerByDistrict[String(districtByStore[String(q.store_number)] || '').trim().toLowerCase()] || null,
     };
-  }), [activeP1Scoped, reportMap, itemsByQuote, completedSet, quotesById]);
+  }), [activeP1Scoped, reportMap, itemsByQuote, completedSet, quotesById, schedulerByDistrict, districtByStore]);
 
   // Folded-in (default): add-on / AFS quotes nest under their parent job.
   const [showSeparateAddOns, setShowSeparateAddOns] = useState(() => {

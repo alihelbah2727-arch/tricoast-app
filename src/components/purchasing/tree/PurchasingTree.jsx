@@ -111,6 +111,11 @@ export function JobRow({ job, depth, selected, onSelect, focused, rowKey }) {
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 min-w-0">
           <span className="font-medium truncate">{job.quote.customer_name}</span>
+          {job.schedulerLabel && (
+            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 font-semibold shrink-0" title={`Scheduler: ${job.schedulerLabel} (by district)`}>
+              {job.schedulerLabel}
+            </span>
+          )}
           {job.addOnType && <AddOnTypeBadge quote={job.quote} />}
           {!job.addOnType && job.childJobs?.length > 0 && (
             <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold shrink-0">
