@@ -487,12 +487,6 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
   };
 
   const handlePreview = (trade) => {
-    const contractorName = getTradeContractor(trade);
-    const hasManualEmail = !!(manualEmails[trade] || '').trim();
-    if (!contractorName && !hasManualEmail) {
-      toast.error('Assign a subcontractor or enter an email first');
-      return;
-    }
     if (getSelectedLabels(trade).length === 0 && !includeGeneralLabour[trade]) {
       toast.error('Select at least one scope version or enable General Labour');
       return;
@@ -932,7 +926,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                             variant="outline"
                             className="h-8 text-xs gap-1.5 flex-1"
                             onClick={() => handlePreview(trade)}
-                            disabled={!hasRecipient || (getSelectedLabels(trade).length === 0 && !includeGeneralLabour[trade])}
+                            disabled={getSelectedLabels(trade).length === 0 && !includeGeneralLabour[trade]}
                           >
                             <Eye className="w-3.5 h-3.5" /> Preview
                           </Button>
