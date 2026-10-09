@@ -33,6 +33,7 @@ import { weekBucketToMonday } from './schedulingTree';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { CheckSquare } from 'lucide-react';
+import { useAllUsers } from '@/lib/useAllUsers';
 
 const SEL_KEY = 'scheduling-tree-selected';
 const SEARCH_KEY = 'schedulingSearch';
@@ -84,23 +85,23 @@ export default function SchedulingTreeHub() {
   // Scheduling coordinators (Lori, Olivia) own specific districts via
   // `assigned_districts` on their user profile. Map each district to the
   // owning scheduler's first name so each job can show a Lori/Olivia label.
-  const { data: schedulingUsers = [] } = useQuery({
-    queryKey: ['scheduling-coordinators'],
-    queryFn: () => base44.entities.User.filter({ role: 'scheduling' }),
-    staleTime: 300000, refetchOnWindowFocus: false,
-  });
+  // useAllUsers goes through the service-role `listAllUsers` helper, so the
+  // map populates for scheduling-role users too (the built-in User entity is
+  // RLS-restricted to each user's own record for non-admins).
+  const { data: allUsers = [] } = useAllUsers(null, { enabled: true });
   const SCHEDULER_NAMES = new Set(['lori', 'olivia']);
   const schedulerByDistrict = useMemo(() => {
     const m = {};
     const norm = (v) => String(v ?? '').trim().toLowerCase();
-    schedulingUsers.forEach((u) => {
+    allUsers.forEach((u) => {
+      if ((u.role || '').toLowerCase() !== 'scheduling') return;
       const firstName = norm((u.full_name || '').split(' ')[0] || '');
       if (!SCHEDULER_NAMES.has(firstName)) return;
-      const districts = Array.isArray(u.assigned_districts) ? u.assigned_districts : [];
+      const districts = Array.isArray(u.assigned_districts) ? u.assigned_districts : (u.data?.assigned_districts || []);
       districts.forEach((d) => { const dn = norm(d); if (dn) m[dn] = firstName.charAt(0).toUpperCase() + firstName.slice(1); });
     });
     return m;
-  }, [schedulingUsers]);
+  }, [allUsers]);
 
   // Store → district lookup. Quotes created from leads without a district fall
   // back to their store's district so district filtering still places them.
