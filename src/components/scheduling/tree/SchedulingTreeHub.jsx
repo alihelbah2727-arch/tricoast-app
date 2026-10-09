@@ -603,10 +603,9 @@ export default function SchedulingTreeHub() {
         </div>
       </div>
 
-      {/* Daily briefing — sticky so it stays visible when a job is selected
-          and the tree auto-scrolls the selected row into view. */}
+      {/* Daily briefing */}
       {!isLoading && quotes.length > 0 && (
-        <div className="mt-4 sticky top-14 z-10 bg-background pb-1">
+        <div className="mt-4">
           <DailyBriefingOverview
             quotes={jobsWithChildren.map(j => j.quote)}
             quoteReports={quoteReports}

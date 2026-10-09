@@ -178,30 +178,7 @@ export default function SchedulingJobWorkspace({
       </div>
 
       {view === 'detail' && (
-        job ? (
-          <>
-          {showCompare && (
-            <SideBySideCompare primary={job.quote} secondary={pinnedJob} onClear={clearPin} />
-          )}
-          <JobDetail
-           job={job}
-           allQuotes={filteredQuotes}
-           materialEtaByQuote={materialEtaByQuote}
-           paymentUrgency={paymentUrgencyByQuote}
-           p1Verified={payment1VerifiedByQuote[job.quote.id] === true}
-           p2Verified={!!quoteReports.find(r => r.quote_id === job.quote.id)?.payment_2_verified}
-           onOpenScope={onOpenScope}
-           onSendScopes={onSendScopes}
-           onSchedule={onSchedule}
-           onOpenFullDrawer={onOpenFullDrawer}
-           onScheduleOpen={onScheduleOpen}
-           onSendGeneralLabour={onSendGeneralLabour}
-           pinnedJob={pinnedJob}
-           onPinCurrent={pinCurrent}
-           onClearPin={clearPin}
-           />
-          </>
-        ) : (
+        <>
           <DailyActivityOverview
             quotes={filteredQuotes}
             quoteReports={quoteReports}
@@ -212,7 +189,31 @@ export default function SchedulingJobWorkspace({
             onScheduleOpen={onScheduleOpenDefault}
             onFilterNeedsAction={onFilterNeedsAction}
           />
-        )
+          {job && (
+            <>
+            {showCompare && (
+              <SideBySideCompare primary={job.quote} secondary={pinnedJob} onClear={clearPin} />
+            )}
+            <JobDetail
+              job={job}
+              allQuotes={filteredQuotes}
+              materialEtaByQuote={materialEtaByQuote}
+              paymentUrgency={paymentUrgencyByQuote}
+              p1Verified={payment1VerifiedByQuote[job.quote.id] === true}
+              p2Verified={!!quoteReports.find(r => r.quote_id === job.quote.id)?.payment_2_verified}
+              onOpenScope={onOpenScope}
+              onSendScopes={onSendScopes}
+              onSchedule={onSchedule}
+              onOpenFullDrawer={onOpenFullDrawer}
+              onScheduleOpen={onScheduleOpen}
+              onSendGeneralLabour={onSendGeneralLabour}
+              pinnedJob={pinnedJob}
+              onPinCurrent={pinCurrent}
+              onClearPin={clearPin}
+              />
+            </>
+          )}
+        </>
       )}
 
     </div>
