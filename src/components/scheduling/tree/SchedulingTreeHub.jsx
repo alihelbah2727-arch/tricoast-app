@@ -269,7 +269,7 @@ export default function SchedulingTreeHub() {
         return tc && typeof tc === 'object' && Object.values(tc).some(v => v === sub);
       });
     }
-    if (activeDistricts && activeDistricts.size > 0) result = result.filter(j => activeDistricts.has(j.quote.district) || (!j.quote.district && activeDistricts.has(j.quote.region)));
+    if (activeDistricts && activeDistricts.size > 0) result = result.filter(j => activeDistricts.has(j.quote.district));
 
     if (search) {
       const s = search.toLowerCase();
@@ -669,7 +669,7 @@ export default function SchedulingTreeHub() {
                     );
                   })}
                   <button
-                    onClick={() => setActiveDistricts(prev => (prev && prev.size >= assignedDistricts.length ? new Set() : new Set(assignedDistricts)))}
+                    onClick={() => setActiveDistricts(new Set(assignedDistricts))}
                     className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-all ${activeDistricts && activeDistricts.size >= assignedDistricts.length ? 'bg-teal-500 text-white border-teal-500' : 'border-dashed border-muted-foreground/40 text-muted-foreground hover:border-primary/60'}`}
                   >Show All</button>
                 </div>
