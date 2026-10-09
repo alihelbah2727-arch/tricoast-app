@@ -95,7 +95,7 @@ export default function SchedulingTreeHub() {
     const norm = (v) => String(v ?? '').trim().toLowerCase();
     allUsers.forEach((u) => {
       if ((u.role || '').toLowerCase() !== 'scheduling') return;
-      const firstName = norm((u.full_name || '').split(' ')[0] || '');
+      const firstName = norm((u.full_name || '').split(/[\s._@-]+/)[0] || '');
       if (!SCHEDULER_NAMES.has(firstName)) return;
       const districts = Array.isArray(u.assigned_districts) ? u.assigned_districts : (u.data?.assigned_districts || []);
       districts.forEach((d) => { const dn = norm(d); if (dn) m[dn] = firstName.charAt(0).toUpperCase() + firstName.slice(1); });
