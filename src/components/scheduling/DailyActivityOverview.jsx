@@ -142,8 +142,10 @@ function buildPendingItems({ quotes, payment1VerifiedByQuote, materialEtaByQuote
   return pending.slice(0, 10); // cap at 10 so it doesn't overwhelm
 }
 
-function ActivityRow({ item }) {
+function ActivityRow({ item, schedulerLabelByQuoteId = {} }) {
   const Icon = item.icon;
+  const quoteId = item.linkTo ? item.linkTo.split('/').pop() : null;
+  const schedulerLabel = quoteId ? schedulerLabelByQuoteId[quoteId] : null;
   return (
     <div className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-muted/40 transition-colors group">
       <div className={`p-1.5 rounded-md ${item.bg} shrink-0`}>
@@ -153,6 +155,11 @@ function ActivityRow({ item }) {
         <p className="text-xs font-medium text-foreground truncate">{item.label}</p>
         {item.sub && <p className="text-xs text-muted-foreground font-mono">{item.sub}</p>}
       </div>
+      {schedulerLabel && (
+        <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 font-semibold shrink-0" title={`Scheduler: ${schedulerLabel} (by district)`}>
+          {schedulerLabel}
+        </span>
+      )}
       {item.ts && (
         <span className="text-xs text-muted-foreground shrink-0 mr-1">
           {isToday(new Date(item.ts)) ? format(new Date(item.ts), 'h:mm a') : format(new Date(item.ts), 'MMM d')}
@@ -227,7 +234,7 @@ function CallCustomerDialog({ quote, onClose, onConfirm, saving }) {
   );
 }
 
-export default function DailyActivityOverview({ quotes, quoteReports, materialLineItems, payment1VerifiedByQuote, materialEtaByQuote, onScopeOpen, onScheduleOpen, onFilterNeedsAction }) {
+export default function DailyActivityOverview({ quotes, quoteReports, materialLineItems, payment1VerifiedByQuote, materialEtaByQuote, schedulerLabelByQuoteId = {}, onScopeOpen, onScheduleOpen, onFilterNeedsAction }) {
   const [open, setOpen] = useState(true);
   const [tab, setTab] = useState('pending');
   const [markingActioned, setMarkingActioned] = useState(null);
@@ -365,12 +372,12 @@ export default function DailyActivityOverview({ quotes, quoteReports, materialLi
             {tab === 'pending' && (
               pending.length === 0
                 ? <p className="text-xs text-muted-foreground text-center py-6">🎉 All caught up — no pending actions!</p>
-                : pending.map(item => <ActivityRow key={item.id} item={item} />)
+                : pending.map(item => <ActivityRow key={item.id} item={item} schedulerLabelByQuoteId={schedulerLabelByQuoteId} />)
             )}
             {tab === 'activity' && (
               activity.length === 0
                 ? <p className="text-xs text-muted-foreground text-center py-6">No activity recorded today yet.</p>
-                : activity.map(item => <ActivityRow key={item.id} item={item} />)
+                : activity.map(item => <ActivityRow key={item.id} item={item} schedulerLabelByQuoteId={schedulerLabelByQuoteId} />)
             )}
           </div>
         </div>

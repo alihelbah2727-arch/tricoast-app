@@ -214,6 +214,11 @@ export default function SchedulingTreeHub() {
   useEffect(() => { try { sessionStorage.setItem('scheduling-tree-separate-addons', showSeparateAddOns ? '1' : '0'); } catch {} }, [showSeparateAddOns]);
 
   const jobsById = useMemo(() => { const m = {}; jobs.forEach(j => { m[j.quote.id] = j; }); return m; }, [jobs]);
+  const schedulerLabelByQuoteId = useMemo(() => {
+    const m = {};
+    jobs.forEach(j => { if (j.schedulerLabel) m[j.quote.id] = j.schedulerLabel; });
+    return m;
+  }, [jobs]);
   const jobsWithChildren = useMemo(() => jobs.map(j => ({
     ...j,
     childJobs: showSeparateAddOns ? [] : (childQuotesByParent[j.quote.id] || []).map(cq => jobsById[cq.id]).filter(Boolean),
@@ -811,6 +816,7 @@ export default function SchedulingTreeHub() {
                 paymentUrgencyByQuote={paymentUrgencyByQuote}
                 payment1VerifiedByQuote={payment1VerifiedByQuote}
                 quoteReports={quoteReports} materialLineItems={materialLineItems} materialOrders={materialOrders}
+                schedulerLabelByQuoteId={schedulerLabelByQuoteId}
                 onOpenScope={() => selectedJob && openScope(selectedJob)}
                 onSendScopes={() => selectedJob && openSendScopes(selectedJob)}
                 onSchedule={() => selectedJob && openSchedule(selectedJob)}

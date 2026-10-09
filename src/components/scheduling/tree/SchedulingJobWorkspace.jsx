@@ -154,7 +154,7 @@ export default function SchedulingJobWorkspace({
   job, view, setView, filteredQuotes, payment1ByQuote, payment2ByQuote, poOrderedByQuote, contractSignedByQuote,
   materialEtaByQuote, paymentUrgencyByQuote, payment1VerifiedByQuote, quoteReports, materialLineItems, materialOrders,
   onOpenScope, onSendScopes, onSchedule, onOpenFullDrawer, onSendGeneralLabour,
-  onScopeOpenDefault, onScheduleOpenDefault, onFilterNeedsAction,
+  onScopeOpenDefault, onScheduleOpenDefault, onFilterNeedsAction, schedulerLabelByQuoteId,
 }) {
   const onScheduleOpen = onScheduleOpenDefault;
 
@@ -185,6 +185,7 @@ export default function SchedulingJobWorkspace({
             materialLineItems={materialLineItems}
             payment1VerifiedByQuote={payment1VerifiedByQuote}
             materialEtaByQuote={materialEtaByQuote}
+            schedulerLabelByQuoteId={schedulerLabelByQuoteId}
             onScopeOpen={onScopeOpenDefault}
             onScheduleOpen={onScheduleOpenDefault}
             onFilterNeedsAction={onFilterNeedsAction}
