@@ -46,6 +46,16 @@ const hasFieldChange = (r) => {
     || qtyChanged;
 };
 
+// A parent row whose SKU or material name changed is a *replacement* — the
+// original material is credited back in full and the new SKU is charged in
+// full, even when the AFS sold price is unchanged (diff == 0). Mirrors the
+// backend isReplacement() so the preview matches the recorded contract notes.
+const isReplacement = (r) => {
+  if (!r || r._origin === 'added') return false;
+  return !!(r._orig_sku && String(r._orig_sku) !== String(r.sku || ''))
+    || !!(r._orig_material && String(r._orig_material) !== String(r.material || ''));
+};
+
 // `retail` and `total_allowance` are the ORIGINAL line totals (the sold
 // contract's baseline), captured at clone time. They must NOT be recalculated
 // from the live, editable quantity — otherwise a pure quantity change with the
@@ -901,7 +911,7 @@ export default function AfsConfiguratorPanel({
     // scope/detail tweaks, not after-sale billing changes, so they are
     // excluded from the "what changed" preview.
     const changes = rows
-      .filter((r) => r._origin !== 'added' && num(r.price_per_unit_sold) > 0 && Math.abs(rowDiff(r)) > 0)
+      .filter((r) => r._origin !== 'added' && num(r.price_per_unit_sold) > 0 && (Math.abs(rowDiff(r)) > 0 || isReplacement(r)))
       .map((r) => {
         const originalVal = num(r.retail) > 0 ? num(r.retail) : num(r.total_allowance);
         const afsTotal = num(r.price_per_unit_sold) * (num(r.quantity) || 1);

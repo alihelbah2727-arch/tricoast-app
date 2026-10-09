@@ -77,6 +77,17 @@ export default async function(req) {
       return { originalVal, diff: -originalVal };
     };
 
+    // A parent row whose SKU or material name changed is a *replacement* — the
+    // original material is credited back in full and the new SKU is charged in
+    // full, even when the AFS sold price is unchanged (diff == 0). Without this,
+    // a SKU-only change produces a detail-adjustment note and no priced lines,
+    // so the contract hides the replacement instead of showing both items.
+    const isReplacement = (it) => {
+      if ((it.origin || 'parent') === 'added') return false;
+      return !!(it.orig_sku && it.orig_sku !== (it.sku || '')) ||
+             !!(it.orig_material && it.orig_material !== (it.material || ''));
+    };
+
     const itemsDiff = items.reduce((sum, it) => sum + compute(it).diff, 0);
     const removedDiffTotal = removed.reduce((sum, it) => sum + computeRemoved(it).diff, 0);
     const sItemsDiff = sItems.reduce((sum, it) => sum + computeService(it).diff, 0);
@@ -92,13 +103,16 @@ export default async function(req) {
     const changeLines = items.filter((it) => (it.origin || 'parent') !== 'added').flatMap((it) => {
       const { originalVal, afsTotal, diff } = compute(it);
       const hasPriceChange = num(it.price_per_unit_sold) > 0 && Math.abs(diff) > 0;
+      // A replacement (SKU or material-name change) with an AFS price set also
+      // produces a full credit + full charge, even when the price is unchanged.
+      const isRepl = isReplacement(it) && num(it.price_per_unit_sold) > 0;
       const fieldAdj = [];
       if (it.orig_material && it.orig_material !== (it.material || '')) fieldAdj.push(`Material name: "${it.orig_material}" → "${it.material || ''}"`);
       if (it.orig_sku && it.orig_sku !== (it.sku || '')) fieldAdj.push(`SKU: "${it.orig_sku}" → "${it.sku || ''}"`);
       if (it.orig_description && it.orig_description !== (it.description || '')) fieldAdj.push(`Description: "${it.orig_description}" → "${it.description || ''}"`);
       if (it.orig_quantity != null && Math.abs((num(it.orig_quantity) || 0) - (num(it.quantity) || 0)) > 0.0001) fieldAdj.push(`Quantity: ${num(it.orig_quantity) || 0} → ${num(it.quantity) || 0}`);
       const lines = [];
-      if (hasPriceChange) {
+      if (hasPriceChange || isRepl) {
         // Represent a material change as a full credit for the old material
         // and a full charge for the replacement, so the contract notes show
         // both line items rather than a single net-difference line.
@@ -287,7 +301,10 @@ export default async function(req) {
     // Only priced adjustments become ServiceLineItems — a name/SKU/description-
     // only change carries no price impact, so it lives in the contract notes
     // (see changeLines above) rather than as a $0 line item.
-    const pricedItems = items.filter((it) => num(it.price_per_unit_sold) > 0 && Math.abs(compute(it).diff) > 0);
+    // Include replacement rows (SKU/material-name change) with an AFS price set
+    // even when the net diff is 0, so the credit + charge ServiceLineItems are
+    // created and the replacement shows up as two entries on the contract.
+    const pricedItems = items.filter((it) => num(it.price_per_unit_sold) > 0 && (Math.abs(compute(it).diff) > 0 || isReplacement(it)));
     if (pricedItems.length > 0) {
       await Promise.all(pricedItems.flatMap((it) => {
         const { originalVal, afsTotal } = compute(it);
