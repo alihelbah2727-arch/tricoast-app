@@ -416,7 +416,8 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
         }
         onOpenChange(false);
       } else if (dateType === 'confirmed') {
-        // Keep the dialog open so the user can send scopes from the Send Scopes section below.
+        toast.success(`Confirmed start dates saved for ${selectedTrades.join(', ')}`);
+        onOpenChange(false);
       } else {
         onOpenChange(false);
       }
