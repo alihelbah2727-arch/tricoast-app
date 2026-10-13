@@ -12,14 +12,28 @@ Deno.serve(async (req) => {
       return Response.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { list_id } = await req.json().catch(() => ({} as any));
+    const { list_id, approve } = await req.json().catch(() => ({} as any));
     if (!list_id) {
       return Response.json({ error: "list_id is required" }, { status: 400 });
     }
 
-    const list = await base44.asServiceRole.entities.RoughMaterialList.get(list_id);
+    let list = await base44.asServiceRole.entities.RoughMaterialList.get(list_id);
     if (!list) {
       return Response.json({ error: "List not found" }, { status: 404 });
+    }
+
+    // Approval runs here (service role) so project managers / PO orderers are
+    // not blocked by client-side RLS when approving.
+    if (approve && list.status !== "approved") {
+      const allowed = ["admin", "po_orderer", "project_manager"];
+      if (!allowed.includes(user.role)) {
+        return Response.json({ error: "You do not have permission to approve rough materials." }, { status: 403 });
+      }
+      list = await base44.asServiceRole.entities.RoughMaterialList.update(list_id, {
+        status: "approved",
+        approved_by: user.full_name || user.email || "",
+        approved_at: new Date().toISOString(),
+      });
     }
 
     let original: any[] = [];
@@ -31,6 +45,7 @@ Deno.serve(async (req) => {
     if (!Array.isArray(original) || original.length === 0) {
       return Response.json({
         success: true,
+        approved: !!approve,
         note: null,
         reason: "No original snapshot to compare against (list predates the feedback loop).",
       });
@@ -104,6 +119,7 @@ Deno.serve(async (req) => {
     if (lines.length === 0) {
       return Response.json({
         success: true,
+        approved: !!approve,
         note: null,
         reason: "No changes detected between the advisor's original output and the edited list.",
       });
@@ -134,7 +150,7 @@ Deno.serve(async (req) => {
       learnings_captured_at: new Date().toISOString(),
     });
 
-    return Response.json({ success: true, note: noteText, changes: lines.length });
+    return Response.json({ success: true, approved: !!approve, note: noteText, changes: lines.length });
   } catch (e) {
     return Response.json(
       { error: "Failed to capture learnings", details: (e as Error).message },

@@ -184,15 +184,13 @@ export default function RoughMaterialDetail({ listId, onBack }) {
           return;
         }
       }
-      if (list.status !== 'approved') {
-        await base44.entities.RoughMaterialList.update(list.id, {
-          status: 'approved',
-          approved_by: user?.full_name || user?.email || '',
-          approved_at: new Date().toISOString(),
-        });
-        queryClient.invalidateQueries({ queryKey: ['roughMaterialList', listId] });
-      }
-      const res = await base44.functions.invoke('captureRoughMaterialLearnings', { list_id: list.id });
+      const r = await base44.functions.invoke('captureRoughMaterialLearnings', {
+        list_id: list.id,
+        approve: list.status !== 'approved',
+      });
+      const res = r?.data || r;
+      queryClient.invalidateQueries({ queryKey: ['roughMaterialList', listId] });
+      queryClient.invalidateQueries({ queryKey: ['roughMaterialLists'] });
       if (res?.note) {
         toast({
           title: 'Learnings captured',
@@ -205,7 +203,7 @@ export default function RoughMaterialDetail({ listId, onBack }) {
         });
       }
     } catch (e) {
-      toast({ variant: 'destructive', title: 'Failed to capture learnings', description: e.message });
+      toast({ variant: 'destructive', title: 'Failed to approve', description: e?.response?.data?.error || e?.response?.data?.details || e.message });
     } finally {
       setCapturing(false);
     }

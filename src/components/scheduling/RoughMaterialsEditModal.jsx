@@ -104,23 +104,20 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
         );
         if (!ok) { setApproving(false); return; }
       }
-      if (latestList.status !== 'approved') {
-        await base44.entities.RoughMaterialList.update(latestList.id, {
-          status: 'approved',
-          approved_by: user?.full_name || user?.email || 'PM',
-          approved_at: new Date().toISOString(),
-        });
-        queryClient.invalidateQueries({ queryKey: ['roughMaterialLists', quote?.quote_number] });
-      }
-      const res = await base44.functions.invoke('captureRoughMaterialLearnings', { list_id: latestList.id });
+      const r = await base44.functions.invoke('captureRoughMaterialLearnings', {
+        list_id: latestList.id,
+        approve: latestList.status !== 'approved',
+      });
+      const res = r?.data || r;
+      queryClient.invalidateQueries({ queryKey: ['roughMaterialLists', quote?.quote_number] });
       if (res?.note) {
         toast.success(`Learnings captured — ${res.changes} correction(s) saved to the advisor's memory`);
       } else {
-        toast.success('Approved — no changes to learn from', res?.reason || 'The edited list matches the advisor\u2019s original output.');
+        toast.success('Approved — no changes to learn from');
       }
       setApproved(true);
     } catch (e) {
-      toast.error('Failed to approve', e?.message || 'Something went wrong');
+      toast.error(e?.response?.data?.error || e?.response?.data?.details || e?.message || 'Failed to approve');
     }
     setApproving(false);
   };
