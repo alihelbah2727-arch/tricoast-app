@@ -4,7 +4,22 @@
 
 const norm = (s: unknown) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
-type TemplateRow = { sku: string; name: string; rank: number };
+type TemplateRow = { sku: string; name: string; rank: number; label: string };
+
+// Full catalog (display name + SKU) in sheet order, for the Add Item dropdown.
+export async function loadTemplateCatalog(base44: any): Promise<{ name: string; sku: string }[]> {
+  const { accessToken } = await base44.asServiceRole.connectors.getConnection('googlesheets');
+  const rows = await loadTemplateRows(accessToken);
+  const seen = new Set<string>();
+  const out: { name: string; sku: string }[] = [];
+  for (const r of rows) {
+    const key = `${r.label.toLowerCase()}|${r.sku}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ name: r.label, sku: r.sku });
+  }
+  return out;
+}
 
 async function loadTemplateRows(accessToken: string): Promise<TemplateRow[]> {
   const raw = Deno.env.get('ROUGH_MATERIAL_TEMPLATE_SHEET_ID') || '';
@@ -27,7 +42,7 @@ async function loadTemplateRows(accessToken: string): Promise<TemplateRow[]> {
     const sku = (r[5] || '').trim();
     if (!name || name.toUpperCase() === 'ITEM') continue;
     if (!unit && (!sku || sku.toUpperCase() === 'SKU')) { rank++; continue; } // section header still occupies a rank
-    out.push({ sku, name: norm(name), rank: rank++ });
+    out.push({ sku, name: norm(name), label: name, rank: rank++ });
   }
   return out;
 }

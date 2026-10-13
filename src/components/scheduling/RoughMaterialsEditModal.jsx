@@ -14,6 +14,7 @@ import SendRoughMaterialsEmailDialog from '@/components/roughmaterials/SendRough
 import InlineRoughMaterialGenerator from '@/components/roughmaterials/InlineRoughMaterialGenerator';
 import JobScopeAttachmentsContent from '@/components/scheduling/JobScopeAttachmentsContent';
 import ConfidenceReasonRow from '@/components/roughmaterials/ConfidenceReasonRow';
+import RoughMaterialNamePicker from '@/components/roughmaterials/RoughMaterialNamePicker';
 
 export default function RoughMaterialsEditModal({ quote, open, onClose }) {
   const queryClient = useQueryClient();
@@ -225,10 +226,12 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
                           <React.Fragment key={item.id || i}>
                           <tr className={`border-b border-border/50 ${i % 2 === 0 ? '' : 'bg-muted/10'}`}>
                             <td className="py-1.5 px-2">
-                              <Input
-                                value={item.description || ''}
-                                onChange={e => updateLocal(item.id, 'description', e.target.value)}
-                                className="h-7 text-xs"
+                              <RoughMaterialNamePicker
+                                value={item.description}
+                                onTextChange={v => updateLocal(item.id, 'description', v)}
+                                onPick={c => setLocalItems(prev => (prev ?? fetchedItems).map(it =>
+                                  it.id === item.id ? { ...it, description: c.name, sku: c.sku } : it
+                                ))}
                               />
                             </td>
                             <td className="py-1.5 px-2">
