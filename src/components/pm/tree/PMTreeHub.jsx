@@ -40,6 +40,37 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
     [quotes, archivedSet]
   );
 
+  // Archived search + selected archived job (opens in the PM workspace).
+  const [archivedSearch, setArchivedSearch] = useState('');
+  const [selectedArchivedId, setSelectedArchivedId] = useState(null);
+  const filteredArchivedQuotes = useMemo(() => {
+    const s = archivedSearch.trim().toLowerCase();
+    if (!s) return archivedQuotes;
+    return archivedQuotes.filter(q =>
+      (q.quote_number || '').toLowerCase().includes(s) ||
+      (q.customer_name || '').toLowerCase().includes(s) ||
+      (q.customer_address || '').toLowerCase().includes(s) ||
+      (q.renovation_type || '').toLowerCase().includes(s)
+    );
+  }, [archivedQuotes, archivedSearch]);
+  const selectedArchivedJob = useMemo(() => {
+    const q = archivedQuotes.find(x => x.id === selectedArchivedId);
+    if (!q) return null;
+    const report = reportMap[q.id];
+    const materials = itemsByQuote[q.id] || [];
+    const progressPct = getProgressPct(q, materials, report);
+    return {
+      quote: q, report, materials,
+      stage: getPMStage(q, report, materials),
+      progressPct, readinessPct: progressPct, readyForStart: true,
+      outstandingTaskCount: 0, pendingApprovals: 0, unassignedTrades: 0, exceptions: 0,
+      daysRemaining: daysUntilStart(q), startWeek: getStartWeek(q), territory: getJobTerritory(q),
+      lastChecklistUpdate: q.updated_date,
+      addOnType: getAddOnType(q),
+      childJobs: [],
+    };
+  }, [archivedQuotes, selectedArchivedId, reportMap, itemsByQuote]);
+
   // PM assignment scope
   const myJobs = useMemo(() => {
     if (!user) return [];
@@ -416,17 +447,25 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
       </div>
 
       {scope === 'archived' ? (
-        <div className="border border-border rounded-lg bg-card overflow-hidden">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-3">
+        <div className="border border-border rounded-lg bg-card overflow-hidden self-start">
           <div className="px-3 py-2 border-b bg-muted/30">
             <span className="text-sm font-semibold">Archived Jobs</span>
             <span className="text-xs text-muted-foreground ml-2">P3 verified / Sold Paid in Full — read only</span>
+            <input
+              type="text"
+              value={archivedSearch}
+              onChange={(e) => setArchivedSearch(e.target.value)}
+              placeholder="Search archived jobs by quote #, customer, address..."
+              className="mt-2 w-full h-8 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            />
           </div>
-          {archivedQuotes.length === 0 ? (
-            <div className="p-10 text-center text-sm text-muted-foreground">No archived jobs.</div>
+          {filteredArchivedQuotes.length === 0 ? (
+            <div className="p-10 text-center text-sm text-muted-foreground">{archivedQuotes.length === 0 ? 'No archived jobs.' : 'No archived jobs match your search.'}</div>
           ) : (
-            <div className="divide-y">
-              {archivedQuotes.map(q => (
-                <div key={q.id} className="flex items-center justify-between gap-3 px-3 py-2.5 hover:bg-muted/40 transition-colors">
+            <div className="divide-y max-h-[60vh] overflow-y-auto">
+              {filteredArchivedQuotes.map(q => (
+                <div key={q.id} className={`flex items-center justify-between gap-3 px-3 py-2.5 hover:bg-muted/40 transition-colors ${selectedArchivedId === q.id ? 'bg-primary/5' : ''}`}>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-mono text-xs font-bold text-primary">{q.quote_number}</span>
@@ -435,11 +474,20 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
                     </div>
                     <p className="text-xs text-muted-foreground">{q.renovation_type || '—'}{q.customer_address ? ` · ${q.customer_address}` : ''}</p>
                   </div>
-                  <a href={`#/quote/${q.id}`} className="text-xs text-primary hover:underline shrink-0">Open</a>
+                  <button onClick={() => setSelectedArchivedId(q.id)} className="text-xs text-primary hover:underline shrink-0">Open</button>
                 </div>
               ))}
             </div>
           )}
+        </div>
+        <div className="border border-border rounded-lg bg-card p-4 overflow-y-auto" style={{ maxHeight: 'calc(100vh - 320px)' }}>
+          <PMJobWorkspace
+            job={selectedArchivedJob}
+            roughLists={roughMaterialLists}
+            childQuotes={[]}
+            materialsByQuote={itemsByQuote}
+          />
+        </div>
         </div>
       ) : (
       <>
