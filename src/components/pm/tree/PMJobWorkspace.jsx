@@ -7,11 +7,12 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
 import {
-  ExternalLink, HardHat, CalendarDays, Package, User, Hammer, FileText,
+  ExternalLink, HardHat, CalendarDays, Package, PackagePlus, User, Hammer, FileText,
   CheckCircle2, XCircle, Loader2, Pencil, Send, Zap, AlertTriangle, Star,
 } from 'lucide-react';
 import StatusPill from '@/components/StatusPill';
 import RoughMaterialsEditModal from '@/components/scheduling/RoughMaterialsEditModal';
+import MaterialRequestDialog from '@/components/quote/MaterialRequestDialog';
 import JobDetailDrawer from '@/components/scheduling/JobDetailDrawer';
 import JobDiscussionPanel from '@/components/shared/JobDiscussionPanel';
 import PMChildAddOnsPanel from './PMChildAddOnsPanel';
@@ -69,6 +70,7 @@ export default function PMJobWorkspace({ job, roughLists, childQuotes = [], mate
   const [quote, setQuote] = useState(job?.quote || null);
   const [showRoughMaterials, setShowRoughMaterials] = useState(false);
   const [showDetail, setShowDetail] = useState(false);
+  const [showMaterialRequest, setShowMaterialRequest] = useState(false);
   const [showNote, setShowNote] = useState(false);
   const [noteText, setNoteText] = useState('');
   const [noteSaving, setNoteSaving] = useState(false);
@@ -179,6 +181,9 @@ export default function PMJobWorkspace({ job, roughLists, childQuotes = [], mate
         <div className="flex items-center gap-1.5 shrink-0">
           <Button size="sm" variant="outline" className="h-8 text-xs gap-1 text-amber-700 border-amber-200 hover:bg-amber-50" onClick={() => setShowRoughMaterials(true)}>
             <Hammer className="w-3.5 h-3.5" /> Rough Materials
+          </Button>
+          <Button size="sm" variant="outline" className="h-8 text-xs gap-1 text-orange-700 border-orange-200 hover:bg-orange-50" onClick={() => setShowMaterialRequest(true)}>
+            <PackagePlus className="w-3.5 h-3.5" /> Request Materials
           </Button>
           <Button size="sm" variant="secondary" className="h-8 text-xs gap-1" onClick={() => setShowDetail(true)}>
             <FileText className="w-3.5 h-3.5" /> Details
@@ -352,6 +357,12 @@ export default function PMJobWorkspace({ job, roughLists, childQuotes = [], mate
       {showRoughMaterials && (
         <RoughMaterialsEditModal quote={quote} open={showRoughMaterials} onClose={() => setShowRoughMaterials(false)} />
       )}
+      <MaterialRequestDialog
+        open={showMaterialRequest}
+        onClose={() => setShowMaterialRequest(false)}
+        quote={quote}
+        onSubmitted={() => queryClient.invalidateQueries({ queryKey: ['pm-dashboard-quotes'] })}
+      />
       {showDetail && (
         <JobDetailDrawer quote={quote} onClose={() => setShowDetail(false)} />
       )}
