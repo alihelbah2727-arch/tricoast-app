@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useAuth } from '@/lib/AuthContext';
-import { Loader2, ChevronsDownUp, ChevronsUpDown, X, BookOpen, HardHat, AlertTriangle } from 'lucide-react';
+import { Loader2, ChevronsDownUp, ChevronsUpDown, X, BookOpen, HardHat, AlertTriangle, ShieldCheck } from 'lucide-react';
 import {
   PM_STAGES, getPMStage, getProgressPct, countBadge, parseNodeKey,
   getStartWeek, getJobTerritory, daysUntilStart, getEarliestTradeStart,
@@ -13,6 +13,7 @@ import PMJobWorkspace from './PMJobWorkspace';
 import PurchasingTree from '@/components/purchasing/tree/PurchasingTree';
 import PMHubManual from './PMHubManual';
 import EscalationsPanel from '@/components/escalations/EscalationsPanel';
+import Warranties from '@/pages/Warranties';
 import { computeArchivedSet } from '@/lib/jobArchived';
 import { getAddOnType } from '@/lib/quoteUtils';
 import { quotesByIdMap, buildChildQuotesByParent } from '@/lib/purchasingAddOnLink';
@@ -441,8 +442,14 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
           >
             <AlertTriangle className="w-4 h-4" /> Escalations
           </button>
+          <button
+            onClick={() => { setScope('warranties'); setActiveQuickView(null); setActiveMetric(null); }}
+            className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all inline-flex items-center gap-1.5 ${scope === 'warranties' ? 'bg-sky-600 text-white border-sky-600' : 'bg-card border-border text-muted-foreground hover:border-sky-400'}`}
+          >
+            <ShieldCheck className="w-4 h-4" /> Warranties
+          </button>
         </div>
-        {scope !== 'archived' && scope !== 'escalations' && (
+        {scope !== 'archived' && scope !== 'escalations' && scope !== 'warranties' && (
           <button
             onClick={() => setShowSeparateAddOns(v => !v)}
             className={`px-3 py-2 rounded-lg text-xs font-medium border transition-all ${showSeparateAddOns ? 'bg-primary/10 text-primary border-primary/30' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
@@ -455,6 +462,8 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
 
       {scope === 'escalations' ? (
         <EscalationsPanel embedded />
+      ) : scope === 'warranties' ? (
+        <Warranties embedded />
       ) : scope === 'archived' ? (
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-3">
         <div className="border border-border rounded-lg bg-card overflow-hidden self-start">

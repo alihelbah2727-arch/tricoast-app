@@ -59,7 +59,7 @@ const EMPTY_FORM = {
   follow_up_date: '',
 };
 
-export default function Warranties() {
+export default function Warranties({ embedded = false }) {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [showForm, setShowForm] = useState(false);
@@ -128,8 +128,14 @@ export default function Warranties() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Warranties</h1>
-          <p className="text-sm text-muted-foreground mt-1">Manage customer warranties and claims</p>
+          {embedded ? (
+            <p className="text-sm text-muted-foreground">Manage customer warranties and claims</p>
+          ) : (
+            <>
+              <h1 className="text-2xl font-bold">Warranties</h1>
+              <p className="text-sm text-muted-foreground mt-1">Manage customer warranties and claims</p>
+            </>
+          )}
         </div>
         <Button onClick={openCreate} className="gap-2">
           <Plus className="w-4 h-4" /> New Warranty
