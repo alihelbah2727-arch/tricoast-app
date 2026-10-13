@@ -209,6 +209,17 @@ export default function SchedulingTreeHub() {
 
   // Archived jobs get the same summary shape so they can open in the workspace.
   const [selectedArchivedId, setSelectedArchivedId] = useState(null);
+  const [archivedSearch, setArchivedSearch] = useState('');
+  const filteredArchivedQuotes = useMemo(() => {
+    const s = archivedSearch.trim().toLowerCase();
+    if (!s) return archivedQuotes;
+    return archivedQuotes.filter(q =>
+      (q.quote_number || '').toLowerCase().includes(s) ||
+      (q.customer_name || '').toLowerCase().includes(s) ||
+      (q.customer_address || '').toLowerCase().includes(s) ||
+      (q.renovation_type || '').toLowerCase().includes(s)
+    );
+  }, [archivedQuotes, archivedSearch]);
   const selectedArchivedJob = useMemo(() => {
     const q = archivedQuotes.find(x => x.id === selectedArchivedId);
     if (!q) return null;
@@ -684,12 +695,19 @@ export default function SchedulingTreeHub() {
           <div className="px-3 py-2 border-b bg-muted/30">
             <span className="text-sm font-semibold">Archived Jobs</span>
             <span className="text-xs text-muted-foreground ml-2">P3 verified / Sold Paid in Full — read only</span>
+            <input
+              type="text"
+              value={archivedSearch}
+              onChange={(e) => setArchivedSearch(e.target.value)}
+              placeholder="Search archived jobs by quote #, customer, address..."
+              className="mt-2 w-full h-8 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            />
           </div>
-          {archivedQuotes.length === 0 ? (
-            <div className="p-10 text-center text-sm text-muted-foreground">No archived jobs.</div>
+          {filteredArchivedQuotes.length === 0 ? (
+            <div className="p-10 text-center text-sm text-muted-foreground">{archivedQuotes.length === 0 ? 'No archived jobs.' : 'No archived jobs match your search.'}</div>
           ) : (
-            <div className="divide-y">
-              {archivedQuotes.map(q => (
+            <div className="divide-y max-h-[60vh] overflow-y-auto">
+              {filteredArchivedQuotes.map(q => (
                 <div key={q.id} className={`flex items-center justify-between gap-3 px-3 py-2.5 hover:bg-muted/40 transition-colors ${selectedArchivedId === q.id ? 'bg-primary/5' : ''}`}>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
