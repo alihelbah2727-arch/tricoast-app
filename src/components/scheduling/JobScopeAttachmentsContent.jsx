@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Loader2, Paperclip, FileText, ImageIcon, PenLine, ExternalLink, Eye, Package } from 'lucide-react';
 import AttachmentLightbox from '@/components/quote/AttachmentLightbox';
+import GeneralLabourScopeView from '@/components/scheduling/GeneralLabourScopeView';
 import { getScopeDesc, getItemTrade } from '@/lib/getScopeDesc';
 import { formatCurrency } from '@/lib/quoteUtils';
 
@@ -33,7 +34,7 @@ function isImageAtt(att) {
  * Dialog (via JobScopeAttachmentsViewer) or inline as a side panel next to the
  * Rough Materials table.
  */
-export default function JobScopeAttachmentsContent({ quote, initialTab = 'scope', loading: loadingProp }) {
+export default function JobScopeAttachmentsContent({ quote, initialTab = 'scope', loading: loadingProp, generalLabour = false }) {
   const [tab, setTab] = useState(initialTab);
   const [lightboxIndex, setLightboxIndex] = useState(null);
 
@@ -118,7 +119,9 @@ export default function JobScopeAttachmentsContent({ quote, initialTab = 'scope'
         </TabsList>
 
         <TabsContent value="scope" className="flex-1 overflow-y-auto mt-3 pr-1">
-          {totalScopeItems === 0 && !quote?.optional_line_items ? (
+          {generalLabour ? (
+            <GeneralLabourScopeView quote={quote} />
+          ) : totalScopeItems === 0 && !quote?.optional_line_items ? (
             <p className="text-sm text-muted-foreground text-center py-8">No scope of work items found for this job.</p>
           ) : (
             <div className="space-y-4">

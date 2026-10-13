@@ -328,7 +328,7 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
                     <button onClick={() => setScopeViewerOpen(false)} className="text-xs text-muted-foreground hover:text-foreground">✕</button>
                   </div>
                   <div className="flex-1 min-h-0 overflow-y-auto">
-                    <JobScopeAttachmentsContent quote={quote} />
+                    <JobScopeAttachmentsContent quote={quote} generalLabour />
                   </div>
                 </aside>
               )}
