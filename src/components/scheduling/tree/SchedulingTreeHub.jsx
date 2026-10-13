@@ -207,6 +207,23 @@ export default function SchedulingTreeHub() {
     };
   }), [activeP1Scoped, reportMap, itemsByQuote, completedSet, quotesById, schedulerByDistrict, districtByStore]);
 
+  // Archived jobs get the same summary shape so they can open in the workspace.
+  const [selectedArchivedId, setSelectedArchivedId] = useState(null);
+  const selectedArchivedJob = useMemo(() => {
+    const q = archivedQuotes.find(x => x.id === selectedArchivedId);
+    if (!q) return null;
+    const materials = itemsByQuote[q.id] || [];
+    const report = reportMap[q.id];
+    const schedStatus = getSchedulingStatus(q, completedSet);
+    return {
+      quote: q, report, materials, schedStatus,
+      readyForStart: true, readinessPct: 100, progressPct: getProgressPct(q, materials, report),
+      completed: true, outstandingTaskCount: 0, pendingApprovals: 0, unassignedTrades: 0, exceptions: 0,
+      daysRemaining: daysUntilStart(q), startWeek: getStartWeek(q), territory: getJobTerritory(q),
+      stage: getPurchasingStage(q, completedSet), childJobs: [],
+    };
+  }, [archivedQuotes, selectedArchivedId, itemsByQuote, reportMap, completedSet]);
+
   // Folded-in (default): add-on / AFS quotes nest under their parent job.
   const [showSeparateAddOns, setShowSeparateAddOns] = useState(() => {
     try { return sessionStorage.getItem('scheduling-tree-separate-addons') === '1'; } catch { return false; }
@@ -587,6 +604,7 @@ export default function SchedulingTreeHub() {
   const openSchedule = (job) => { setScopePanelAutoSchedule(true); setScopePanelAutoPreviewTrade(null); setScopePanelQuote(job.quote); };
   const openSendScopes = (job) => { setScopePanelAutoSchedule(false); setScopePanelAutoPreviewTrade('Labour'); setScopePanelQuote(job.quote); };
   const openFullDrawer = (job) => { setDetailAutoSchedule(false); setDetailQuote(job.quote); };
+  const workspaceJob = viewMode === 'archived' ? selectedArchivedJob : selectedJob;
 
   return (
     <div>
@@ -661,7 +679,8 @@ export default function SchedulingTreeHub() {
       </div>
 
       {viewMode === 'archived' ? (
-        <div className="border border-border rounded-lg bg-card overflow-hidden mt-3">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-3 mt-3">
+        <div className="border border-border rounded-lg bg-card overflow-hidden self-start">
           <div className="px-3 py-2 border-b bg-muted/30">
             <span className="text-sm font-semibold">Archived Jobs</span>
             <span className="text-xs text-muted-foreground ml-2">P3 verified / Sold Paid in Full — read only</span>
@@ -671,7 +690,7 @@ export default function SchedulingTreeHub() {
           ) : (
             <div className="divide-y">
               {archivedQuotes.map(q => (
-                <div key={q.id} className="flex items-center justify-between gap-3 px-3 py-2.5 hover:bg-muted/40 transition-colors">
+                <div key={q.id} className={`flex items-center justify-between gap-3 px-3 py-2.5 hover:bg-muted/40 transition-colors ${selectedArchivedId === q.id ? 'bg-primary/5' : ''}`}>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-mono text-xs font-bold text-primary">{q.quote_number}</span>
@@ -680,11 +699,34 @@ export default function SchedulingTreeHub() {
                     </div>
                     <p className="text-xs text-muted-foreground">{q.renovation_type || '—'}{q.customer_address ? ` · ${q.customer_address}` : ''}</p>
                   </div>
-                  <a href={`#/quote/${q.id}`} className="text-xs text-primary hover:underline shrink-0">Open</a>
+                  <button onClick={() => { setWorkspaceView('detail'); setSelectedArchivedId(q.id); }} className="text-xs text-primary hover:underline shrink-0">Open</button>
                 </div>
               ))}
             </div>
           )}
+        </div>
+        <div className="border border-border rounded-lg bg-card p-3 overflow-y-auto" style={{ maxHeight: 'calc(100vh - 320px)' }}>
+          <SchedulingJobWorkspace
+            job={workspaceJob}
+            view={workspaceView} setView={setWorkspaceView}
+            filteredQuotes={archivedQuotes}
+            payment1ByQuote={payment1ByQuote} payment2ByQuote={payment2ByQuote}
+            poOrderedByQuote={poOrderedByQuote} contractSignedByQuote={contractSignedByQuote}
+            materialEtaByQuote={materialEtaByQuote}
+            paymentUrgencyByQuote={paymentUrgencyByQuote}
+            payment1VerifiedByQuote={payment1VerifiedByQuote}
+            quoteReports={quoteReports} materialLineItems={materialLineItems} materialOrders={materialOrders}
+            schedulerLabelByQuoteId={schedulerLabelByQuoteId}
+            onOpenScope={() => workspaceJob && openScope(workspaceJob)}
+            onSendScopes={() => workspaceJob && openSendScopes(workspaceJob)}
+            onSchedule={() => workspaceJob && openSchedule(workspaceJob)}
+            onOpenFullDrawer={() => workspaceJob && openFullDrawer(workspaceJob)}
+            onSendGeneralLabour={(q) => setGeneralLabourSendQuote(q)}
+            onScopeOpenDefault={(q) => { setScopePanelAutoSchedule(false); setScopePanelAutoPreviewTrade(null); setScopePanelQuote(q); }}
+            onScheduleOpenDefault={(q) => { setScopePanelAutoSchedule(true); setScopePanelAutoPreviewTrade(null); setScopePanelQuote(q); }}
+            onFilterNeedsAction={() => {}}
+          />
+        </div>
         </div>
       ) : (
         <>
