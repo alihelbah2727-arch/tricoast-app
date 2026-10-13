@@ -291,6 +291,9 @@ export async function buildVapiCallPayload(opts: {
       firstMessage,
       // Hang up after 10s of silence (Vapi's default is 30s).
       silenceTimeoutSeconds: 10,
+      // Only interrupt the AI once the caller says a real word, so throat-clears
+      // and other non-speech sounds don't cut it off (default numWords 0 = any voice).
+      stopSpeakingPlan: { numWords: 1, voiceSeconds: 0.3, backoffSeconds: 1 },
       ...(modelOverride ? { model: modelOverride } : {}),
       variableValues: {
         customer_first_name: first,
