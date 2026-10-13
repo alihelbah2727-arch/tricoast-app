@@ -866,6 +866,8 @@ export default function QuoteBuilder() {
             customer_email: lead.email || '',
             customer_phone: lead.phone || '',
             customer_address: lead.address || '',
+            customer_city: lead.city || '',
+            customer_postal_code: lead.postal_code || '',
             store_number: lead.store_number || '',
             store_name: lead.store_name || '',
             district: lead.district || '',

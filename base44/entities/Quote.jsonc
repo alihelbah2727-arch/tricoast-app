@@ -163,6 +163,14 @@
     "customer_address": {
       "type": "string"
     },
+    "customer_city": {
+      "type": "string",
+      "description": "City of the job site. Copied from the source Lead at quote creation and kept in sync when the lead is edited."
+    },
+    "customer_postal_code": {
+      "type": "string",
+      "description": "Postal code of the job site. Copied from the source Lead at quote creation and kept in sync when the lead is edited."
+    },
     "lockbox_code": {
       "type": "string",
       "description": "Lockbox / key access code for the property site. Copied from the source Lead at quote creation so contractors can access the site."

@@ -44,6 +44,8 @@ export default async function(req: Request): Promise<Response> {
     if (lead.email !== undefined) updates.customer_email = lead.email || '';
     if (lead.customer_name !== undefined) updates.customer_name = lead.customer_name || '';
     if (lead.address !== undefined) updates.customer_address = lead.address || '';
+    if (lead.city !== undefined) updates.customer_city = lead.city || '';
+    if (lead.postal_code !== undefined) updates.customer_postal_code = lead.postal_code || '';
 
     if (Object.keys(updates).length === 0) return Response.json({ updated: 0, reason: 'no contact fields' });
 

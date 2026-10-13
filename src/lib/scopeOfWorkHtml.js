@@ -1,5 +1,6 @@
 import { CONSTRUCTION_ORDER, formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
+import { formatQuoteAddress } from '@/lib/formatQuoteAddress';
 
 export function buildScopeOfWorkHtml(quote, services, materials) {
   const validServices = services
@@ -138,7 +139,7 @@ export function buildScopeOfWorkHtml(quote, services, materials) {
       <div class="meta-box">
         <h4>Customer</h4>
         <p class="name">${quote.customer_name || ''}</p>
-        ${quote.customer_address ? `<p>${quote.customer_address}</p>` : ''}
+        ${formatQuoteAddress(quote) ? `<p>${formatQuoteAddress(quote)}</p>` : ''}
         ${quote.customer_email ? `<p>${quote.customer_email}</p>` : ''}
       </div>
       <div class="meta-box">

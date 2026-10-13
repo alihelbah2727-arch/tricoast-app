@@ -1,5 +1,6 @@
 import { format } from 'date-fns';
 import { getScopeDesc } from '@/lib/getScopeDesc';
+import { formatQuoteAddress } from '@/lib/formatQuoteAddress';
 
 const TRADE_COLORS = {
   Labour:     '#1B2A4A',
@@ -197,7 +198,7 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
     <div class="meta-box">
       <div class="meta-label">Customer</div>
       <div class="meta-value bold">${quote.customer_name || ''}</div>
-      ${quote.customer_address ? `<div class="meta-value">${quote.customer_address}</div>` : ''}
+      ${formatQuoteAddress(quote) ? `<div class="meta-value">${formatQuoteAddress(quote)}</div>` : ''}
       ${quote.customer_phone ? `<div class="meta-value">${quote.customer_phone}</div>` : ''}
     </div>
     <div class="meta-box">

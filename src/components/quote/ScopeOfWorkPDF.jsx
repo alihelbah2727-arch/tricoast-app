@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { FileText } from 'lucide-react';
 import { CONSTRUCTION_ORDER, formatCurrency } from '@/lib/quoteUtils';
 import { buildMergedGroups } from '@/lib/mergedQuoteGroups';
+import { formatQuoteAddress } from '@/lib/formatQuoteAddress';
 import { format } from 'date-fns';
 
 const getTaxLabel = (region) => {
@@ -451,7 +452,7 @@ export default function ScopeOfWorkPDF({ quote, services, materials, sourceQuote
               <div class="meta-box">
                 <h4>Customer</h4>
                 <p class="name">${quote.customer_name || ''}</p>
-                ${quote.customer_address ? `<p>${quote.customer_address}</p>` : ''}
+                ${formatQuoteAddress(quote) ? `<p>${formatQuoteAddress(quote)}</p>` : ''}
                 ${quote.customer_email ? `<p>${quote.customer_email}</p>` : ''}
               </div>
               <div class="meta-box">

@@ -362,7 +362,7 @@ export default function Leads() {
       await base44.entities.Lead.update(id, data);
       // Keep linked quotes' customer phone (and email) in sync when the lead's number changes,
       // so the quote builder SMS dialog shows the updated number.
-      if (data.phone !== undefined && data.phone !== previousPhone) {
+      if ((data.phone !== undefined && data.phone !== previousPhone) || data.city !== undefined || data.postal_code !== undefined) {
         try { await base44.functions.invoke('syncLeadContactToQuotes', { lead_id: id }); } catch {}
       }
       // When the assigned rep changes, email the new consultant a "new lead" notification.

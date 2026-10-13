@@ -1,5 +1,6 @@
 import { format } from 'date-fns';
 import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
+import { formatQuoteAddress } from '@/lib/formatQuoteAddress';
 
 const getTaxLabel = (region) => region === 'British Columbia' ? 'GST' : 'HST';
 
@@ -116,7 +117,7 @@ export function buildGeneralLabourScopeHtml(quote, services = [], materials = []
     <div style="background:#f6f7f8; border-radius:6px; padding:12px;">
       <div style="font-size:9px; text-transform:uppercase; color:#999; font-weight:700; margin-bottom:4px;">Customer</div>
       <div style="font-weight:700; font-size:12px;">${quote.customer_name || ''}</div>
-      ${quote.customer_address ? `<div style="font-size:11px; color:#555; margin-top:2px;">${quote.customer_address}</div>` : ''}
+      ${formatQuoteAddress(quote) ? `<div style="font-size:11px; color:#555; margin-top:2px;">${formatQuoteAddress(quote)}</div>` : ''}
       ${quote.customer_phone ? `<div style="font-size:11px; color:#555;">${quote.customer_phone}</div>` : ''}
     </div>
     <div style="background:#f6f7f8; border-radius:6px; padding:12px;">

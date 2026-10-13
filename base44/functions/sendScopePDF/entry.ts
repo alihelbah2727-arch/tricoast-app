@@ -37,6 +37,10 @@ Deno.serve(async (req) => {
 
     const quotes = await base44.entities.Quote.filter({ id: quoteId });
     const quote = quotes[0];
+    const fullAddress = [quote?.customer_address, quote?.customer_city, quote?.customer_postal_code]
+      .map((v) => (v || '').toString().trim())
+      .filter(Boolean)
+      .join(', ');
     if (!quote) return Response.json({ error: 'Quote not found' }, { status: 404 });
 
     const signatureHtml = await getUserSignatureHtml(base44, user.email, message);
@@ -136,7 +140,7 @@ Deno.serve(async (req) => {
 </style></head><body>
 <div class="header"><div><div class="brand"><span>TriCoast</span> Renovations</div></div></div>
 <div class="meta-grid">
-  <div class="meta-box"><p style="font-weight:700">${escapeHtml(quote.customer_name || '')}</p>${quote.customer_address ? `<p>${escapeHtml(quote.customer_address)}</p>` : ''}</div>
+  <div class="meta-box"><p style="font-weight:700">${escapeHtml(quote.customer_name || '')}</p>${fullAddress ? `<p>${escapeHtml(fullAddress)}</p>` : ''}</div>
   <div class="meta-box"><p style="font-weight:700">${escapeHtml(quote.sales_rep_name || '')}</p><p>Quote: ${escapeHtml(quote.quote_number || '')}</p><p>${escapeHtml(formattedDate)}</p></div>
 </div>
 ${scopeGroupsHtml}${materialsHtml}
@@ -158,7 +162,7 @@ ${scopeGroupsHtml}${materialsHtml}
         </div>
         <p>Please find the <strong>${tradeTitle}</strong> for quote <strong>${escapeHtml(quote.quote_number || quoteId)}</strong> attached.</p>
         <p style="margin-top:12px;color:#555;">Customer: ${escapeHtml(quote.customer_name || '')}</p>
-        ${quote.customer_address ? `<p style="color:#555;">Address: ${escapeHtml(quote.customer_address)}</p>` : ''}
+        ${fullAddress ? `<p style="color:#555;">Address: ${escapeHtml(fullAddress)}</p>` : ''}
         ${message ? `<div style="margin-top:16px;padding:12px 16px;background:#f9f9f9;border-left:3px solid #F26522;border-radius:4px;font-size:13px;color:#333;white-space:pre-wrap;">${escapeHtml(message)}</div>` : ''}
         ${signatureHtml || `<hr style="margin:24px 0;border:none;border-top:1px solid #eee;"/>
         <p style="font-size:12px;color:#999;">Tri Coast Renovations &bull; 1-888-510-RENO (7366)</p>`}
