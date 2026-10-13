@@ -4,7 +4,7 @@ import { Loader2, ChevronsDownUp, ChevronsUpDown, X, BookOpen, HardHat, AlertTri
 import {
   PM_STAGES, getPMStage, getProgressPct, countBadge, parseNodeKey,
   getStartWeek, getJobTerritory, daysUntilStart, getEarliestTradeStart,
-  START_WEEK_TREE, NEXT_6_WEEKS,
+  NEXT_6_WEEKS,
 } from './pmTree';
 import PMSummary from './PMSummary';
 import PMTreeFilters from './PMTreeFilters';
@@ -194,8 +194,7 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
       const n = new Set(prev);
       jobs.forEach(j => {
         n.add(`s:${j.stage}`);
-        n.add(`s:${j.stage}|w:${j.startWeek}`);
-        n.add(`s:${j.stage}|w:${j.startWeek}|t:${j.territory}`);
+        n.add(`s:${j.stage}|t:${j.territory}`);
       });
       return n;
     });
@@ -299,23 +298,17 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
     filteredJobs.forEach(j => { (byStage[j.stage] = byStage[j.stage] || []).push(j); });
     return PM_STAGES.filter(s => byStage[s] && byStage[s].length).map(stage => {
       const stageJobs = byStage[stage];
-      const byWeek = {};
-      stageJobs.forEach(j => { (byWeek[j.startWeek] = byWeek[j.startWeek] || []).push(j); });
-      const weeks = START_WEEK_TREE.filter(w => byWeek[w.value] && byWeek[w.value].length).map(week => {
-        const weekJobs = byWeek[week.value];
-        const byTerr = {};
-        weekJobs.forEach(j => { (byTerr[j.territory] = byTerr[j.territory] || []).push(j); });
-        const territories = Object.keys(byTerr).sort((a, b) => (a === 'unassigned') - (b === 'unassigned')).map(name => {
-          const tJobs = byTerr[name].sort((a, b) => {
-            const da = a.daysRemaining ?? 9999; const db = b.daysRemaining ?? 9999;
-            if (da !== db) return da - db;
-            return b.outstandingTaskCount - a.outstandingTaskCount;
-          });
-          return { name, jobs: tJobs, counts: countBadge(tJobs) };
+      const byTerr = {};
+      stageJobs.forEach(j => { (byTerr[j.territory] = byTerr[j.territory] || []).push(j); });
+      const territories = Object.keys(byTerr).sort((a, b) => (a === 'unassigned') - (b === 'unassigned')).map(name => {
+        const tJobs = byTerr[name].sort((a, b) => {
+          const da = a.daysRemaining ?? 9999; const db = b.daysRemaining ?? 9999;
+          if (da !== db) return da - db;
+          return b.outstandingTaskCount - a.outstandingTaskCount;
         });
-        return { value: week.value, label: week.label, territories, counts: countBadge(weekJobs) };
+        return { name, jobs: tJobs, counts: countBadge(tJobs) };
       });
-      return { name: stage, weeks, counts: countBadge(stageJobs) };
+      return { name: stage, weeks: [], territories, counts: countBadge(stageJobs) };
     });
   }, [filteredJobs]);
 
@@ -323,10 +316,7 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
     const keys = [];
     tree.forEach(s => {
       keys.push(`s:${s.name}`);
-      s.weeks.forEach(w => {
-        keys.push(`s:${s.name}|w:${w.value}`);
-        w.territories.forEach(t => keys.push(`s:${s.name}|w:${w.value}|t:${t.name}`));
-      });
+      s.territories.forEach(t => keys.push(`s:${s.name}|t:${t.name}`));
     });
     return keys;
   }, [tree]);
@@ -372,8 +362,7 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
     setExpanded(prev => {
       const n = new Set(prev);
       n.add(`s:${selectedJob.stage}`);
-      n.add(`s:${selectedJob.stage}|w:${selectedJob.startWeek}`);
-      n.add(`s:${selectedJob.stage}|w:${selectedJob.startWeek}|t:${selectedJob.territory}`);
+      n.add(`s:${selectedJob.stage}|t:${selectedJob.territory}`);
       return n;
     });
   }, [selectedJob]);

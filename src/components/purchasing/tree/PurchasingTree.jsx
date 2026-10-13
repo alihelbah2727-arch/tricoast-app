@@ -182,7 +182,17 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
           list.push({ key: job.quote.id, type: 'job', node: job, parent: sk });
           (job.childJobs || []).forEach(cj => list.push({ key: cj.quote.id, type: 'job', node: cj, parent: job.quote.id }));
         });
-        stage.weeks.forEach(week => {
+        (stage.territories || []).forEach(terr => {
+          const tk = `${sk}|t:${terr.name}`;
+          list.push({ key: tk, type: 'territory', node: terr, parent: sk });
+          if (expanded.has(tk)) {
+            terr.jobs.forEach(job => {
+              list.push({ key: job.quote.id, type: 'job', node: job, parent: tk });
+              (job.childJobs || []).forEach(cj => list.push({ key: cj.quote.id, type: 'job', node: cj, parent: job.quote.id }));
+            });
+          }
+        });
+        (stage.weeks || []).forEach(week => {
           const wk = `${sk}|w:${week.value}`;
           list.push({ key: wk, type: 'week', node: week, parent: sk });
           if (expanded.has(wk)) {
@@ -302,7 +312,50 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
                 ))}
               </div>
             ))}
-            {expanded.has(stageKey) && stage.weeks.map(week => {
+            {expanded.has(stageKey) && (stage.territories || []).map(terr => {
+              const terrKey = `${stageKey}|t:${terr.name}`;
+              return (
+                <div key={terr.name}>
+                  <NodeRow
+                    depth={1}
+                    icon={<MapPin className="w-3.5 h-3.5 text-muted-foreground" />}
+                    label={terr.name === 'unassigned' ? 'Unassigned Territory' : terr.name}
+                    counts={terr.counts}
+                    expanded={expanded.has(terrKey)}
+                    onToggle={() => toggleNode(terrKey)}
+                    focused={focusedKey === terrKey}
+                    rowKey={terrKey}
+                    progress={terr.counts.total ? Math.round(terr.counts.complete / terr.counts.total * 100) : 0}
+                    onBadgeClick={onBadgeDrilldown}
+                    drilldownKey={drilldownKey}
+                  />
+                  {expanded.has(terrKey) && terr.jobs.map(job => (
+                    <div key={job.quote.id}>
+                      <JobRow
+                        job={job}
+                        depth={2}
+                        selected={selectedJobId === job.quote.id}
+                        onSelect={onSelectJob}
+                        focused={focusedKey === job.quote.id}
+                        rowKey={job.quote.id}
+                      />
+                      {(job.childJobs || []).map(cj => (
+                        <JobRow
+                          key={cj.quote.id}
+                          job={cj}
+                          depth={3}
+                          selected={selectedJobId === cj.quote.id}
+                          onSelect={onSelectJob}
+                          focused={focusedKey === cj.quote.id}
+                          rowKey={cj.quote.id}
+                        />
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              );
+            })}
+            {expanded.has(stageKey) && (stage.weeks || []).map(week => {
               const weekKey = `${stageKey}|w:${week.value}`;
               return (
                 <div key={week.value}>
