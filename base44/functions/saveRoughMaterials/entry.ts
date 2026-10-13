@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { lookupPrice, coercePrice } from '../../shared/homeDepotPriceLookup.ts';
 import { deriveConfidence, validateRoughMaterialsList } from '../../shared/roughMaterialConfidence.ts';
+import { sortByTemplateOrder } from '../../shared/roughTemplateOrder.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -11,7 +12,10 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json();
-    const { customer_name, quote_id, quote_number, created_by, date_created, materials } = body;
+    const { customer_name, quote_id, quote_number, created_by, date_created } = body;
+    let materials = body.materials;
+    // Order items to match the Excel template: sections in sheet order, rows in sheet order within each.
+    if (Array.isArray(materials)) materials = await sortByTemplateOrder(base44, materials);
 
     // Coerce unit_price from numeric strings (LLMs often pass "35.44" instead of a number).
     for (const m of materials) {
