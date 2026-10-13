@@ -124,11 +124,15 @@ export default function RoughMaterialDetail({ listId, onBack }) {
       const results = await base44.entities.RoughMaterialList.filter({ id: listId });
       return results[0] || null;
     },
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
   const { data: items = [], isLoading: loadingItems } = useQuery({
     queryKey: ['roughMaterialItems', listId],
     queryFn: () => base44.entities.RoughMaterialItem.filter({ list_id: listId }, 'sort_order', 200),
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
   const { data: validation } = useQuery({

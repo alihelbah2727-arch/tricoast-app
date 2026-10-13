@@ -62,6 +62,15 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
 
   const items = localItems ?? fetchedItems;
 
+  // Refresh the Advisor's shared list + item caches after any PM Hub change
+  const syncAdvisor = (listId = latestList?.id) => {
+    queryClient.invalidateQueries({ queryKey: ['roughMaterialLists'] });
+    if (listId) {
+      queryClient.invalidateQueries({ queryKey: ['roughMaterialList', listId] });
+      queryClient.invalidateQueries({ queryKey: ['roughMaterialItems', listId] });
+    }
+  };
+
   const updateLocal = (id, field, value) => {
     setLocalItems(prev => (prev ?? fetchedItems).map(item =>
       item.id === id ? { ...item, [field]: value } : item
@@ -82,6 +91,7 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
         notes: item.notes,
         sort_order: Number(item.sort_order) || 0,
       });
+      syncAdvisor();
       toast.success('Item saved');
     } catch {
       toast.error('Failed to save item');
@@ -94,7 +104,7 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
     try {
       await base44.entities.RoughMaterialItem.delete(item.id);
       setLocalItems(prev => (prev ?? fetchedItems).filter(i => i.id !== item.id));
-      queryClient.invalidateQueries({ queryKey: ['roughMaterialItems', latestList?.id] });
+      syncAdvisor();
     } catch {
       toast.error('Failed to delete item');
     }
@@ -119,6 +129,7 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
       });
       const res = r?.data || r;
       queryClient.invalidateQueries({ queryKey: ['roughMaterialLists', quote?.quote_number] });
+      syncAdvisor();
       if (res?.note) {
         toast.success(`Learnings captured — ${res.changes} correction(s) saved to the advisor's memory`);
       } else {
@@ -137,6 +148,7 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
     const newItem = { list_id: latestList.id, description: 'New Item', store_qty: 0, shop_qty: 0, unit_price: 0, sort_order: nextOrder };
     const created = await base44.entities.RoughMaterialItem.create(newItem);
     setLocalItems(prev => [...(prev ?? fetchedItems), created]);
+    syncAdvisor();
   };
 
   const totalAmount = items.reduce((sum, item) => {
@@ -174,7 +186,10 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
             <div className="w-full overflow-y-auto">
               <InlineRoughMaterialGenerator
                 quote={quote}
-                onGenerated={() => queryClient.invalidateQueries({ queryKey: ['roughMaterialLists', quote?.quote_number] })}
+                onGenerated={() => {
+                  queryClient.invalidateQueries({ queryKey: ['roughMaterialLists', quote?.quote_number] });
+                  syncAdvisor(null);
+                }}
               />
             </div>
           ) : (
@@ -197,7 +212,7 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
                       variant="ghost"
                       size="sm"
                       className="gap-1.5 text-xs text-amber-700 hover:bg-amber-50"
-                      onClick={() => { onClose(); navigate(`/rough-materials-advisor`); }}
+                      onClick={() => { onClose(); navigate(`/rough-materials-advisor?list=${latestList.id}`); }}
                     >
                       <ExternalLink className="w-3.5 h-3.5" /> Open in Advisor
                     </Button>
