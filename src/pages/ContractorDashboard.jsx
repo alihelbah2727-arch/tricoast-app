@@ -365,7 +365,7 @@ export default function ContractorDashboard() {
   }
 
   return (
-    <div className="space-y-5 max-w-5xl mx-auto">
+    <div className="space-y-5 w-full">
       {/* Scope Document Preview Modal */}
       {previewScope && (
         <div className="fixed inset-0 z-50 flex flex-col bg-black/70" onClick={() => setPreviewScope(null)}>

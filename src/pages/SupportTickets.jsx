@@ -221,7 +221,7 @@ const CATEGORY_CONFIG = {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
           { key: 'open', label: 'Open', color: 'text-red-600', bg: 'bg-red-50' },
           { key: 'in_progress', label: 'In Progress', color: 'text-amber-600', bg: 'bg-amber-50' },

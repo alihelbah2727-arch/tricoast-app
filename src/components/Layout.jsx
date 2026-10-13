@@ -242,7 +242,7 @@ export default function Layout() {
       <CommentSidebarProvider>
         <div className="min-h-screen bg-background">
           <main className="flex-1">
-            <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto pb-6">
+            <div className="w-full min-w-0 p-4 sm:p-6 lg:p-8 pb-6">
               <AnimatedOutlet />
             </div>
           </main>
@@ -253,7 +253,7 @@ export default function Layout() {
 
   return (
     <CommentSidebarProvider>
-      <div className="min-h-screen bg-background flex flex-col">
+      <div className="min-h-screen w-full max-w-full overflow-x-clip bg-background flex flex-col">
 
         {/* Top Navigation Bar */}
         <header ref={headerRef} className="print-hide fixed top-0 left-0 right-0 z-40 bg-secondary text-secondary-foreground shadow-md min-h-14 flex items-center gap-2" style={{ paddingTop: 'env(safe-area-inset-top)', paddingLeft: 'calc(env(safe-area-inset-left) + 1rem)', paddingRight: 'calc(env(safe-area-inset-right) + 1rem)', boxSizing: 'content-box' }}>
@@ -435,10 +435,10 @@ export default function Layout() {
 
         {/* Main content */}
         <main
-          className="flex-1"
+          className="flex-1 min-w-0 w-full overflow-x-clip"
           style={{ paddingTop: `${headerHeight + (isReadOnlyActive ? 40 : 0)}px` }}
         >
-          <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto pb-24 md:pb-6 lg:pb-8">
+          <div className="w-full min-w-0 p-4 sm:p-6 lg:p-8 pb-24 md:pb-6 lg:pb-8">
             {location.pathname !== '/' && !(isUser && location.pathname === '/sales') && location.pathname !== '/scheduling' && !location.pathname.startsWith('/quote/') && (
               <button
                 onClick={() => {

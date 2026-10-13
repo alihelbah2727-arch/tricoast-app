@@ -217,7 +217,7 @@ function EmailLogTab() {
       </div>
 
       {/* Summary */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card className="p-4 flex items-center gap-3">
           <Mail className="w-5 h-5 text-muted-foreground" />
           <div>

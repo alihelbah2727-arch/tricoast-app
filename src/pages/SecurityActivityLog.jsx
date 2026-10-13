@@ -183,7 +183,7 @@ export default function SecurityActivityLog() {
   };
 
   return (
-    <div className="max-w-7xl">
+    <div className="w-full">
       <div className="flex items-center gap-3 mb-8">
         <div className="p-2.5 rounded-xl bg-primary/10">
           <Shield className="w-5 h-5 text-primary" />

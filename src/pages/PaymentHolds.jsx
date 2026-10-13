@@ -45,7 +45,7 @@ export default function PaymentHolds() {
   const totalHolds = restrictedInstallers.length + expiredCredentials.length;
 
   return (
-    <div className="max-w-7xl mx-auto p-6">
+    <div className="w-full">
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
           <ShieldAlert className="w-8 h-8 text-red-600" />

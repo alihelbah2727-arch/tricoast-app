@@ -123,7 +123,7 @@ export default function InstallerMatching() {
   };
 
   return (
-    <div className="p-6 max-w-6xl mx-auto space-y-6">
+    <div className="w-full space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">Installer Matching</h1>
@@ -174,7 +174,7 @@ export default function InstallerMatching() {
               <CardTitle>Matching Summary</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="text-center">
                   <p className="text-2xl font-bold">{report.summary.totalRows}</p>
                   <p className="text-xs text-muted-foreground">Total Rows</p>
