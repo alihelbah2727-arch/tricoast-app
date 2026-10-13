@@ -1226,17 +1226,22 @@ export default function QuoteBuilder() {
 
   const handleLoadTemplate = (template) => {
     // Load service lines from template — ensure total_price is computed
-    const newServices = template.service_lines?.map((line, idx) => ({
-      ...line,
-      _key: `template-${idx}-${Date.now()}`,
-      category: line.category || 'Custom',
-      service_type: line.service_type || line.category || 'Custom',
-      is_optional: line.is_optional ?? false,
-      unit_price: line.unit_price ?? 0,
-      quantity: line.quantity ?? 1,
-      total_price: (line.unit_price ?? 0) * (line.quantity ?? 1),
-      scope_labour_prices: line.scope_labour_prices || { Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0 },
-    })) || [];
+    // Apply the rep's user-specific price adjustment % once to each template service price
+    const adjFactor = 1 + (salesRepUser?.service_price_adjustment_pct || 0) / 100;
+    const newServices = template.service_lines?.map((line, idx) => {
+      const adjustedPrice = Math.round((line.unit_price ?? 0) * adjFactor * 100) / 100;
+      return {
+        ...line,
+        _key: `template-${idx}-${Date.now()}`,
+        category: line.category || 'Custom',
+        service_type: line.service_type || line.category || 'Custom',
+        is_optional: line.is_optional ?? false,
+        unit_price: adjustedPrice,
+        quantity: line.quantity ?? 1,
+        total_price: adjustedPrice * (line.quantity ?? 1),
+        scope_labour_prices: line.scope_labour_prices || { Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0 },
+      };
+    }) || [];
 
     // Load material lines from template — ensure unit_price and material_allowance are preserved
     const newMaterials = template.material_lines?.map((line, idx) => ({
