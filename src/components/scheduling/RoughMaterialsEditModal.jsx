@@ -35,11 +35,19 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
 
   const latestList = [...roughLists].sort((a, b) => new Date(b.created_date) - new Date(a.created_date))[0];
 
+  React.useEffect(() => { setLocalItems(null); }, [latestList?.id]);
+
   const { data: fetchedItems = [], isLoading: loadingItems } = useQuery({
     queryKey: ['roughMaterialItems', latestList?.id],
     queryFn: async () => {
-      const items = await base44.entities.RoughMaterialItem.filter({ list_id: latestList.id });
-      setLocalItems(items);
+      const fetched = await base44.entities.RoughMaterialItem.filter({ list_id: latestList.id }, 'sort_order', 500);
+      // Stable order: by sort_order, ties broken by creation time
+      const items = [...fetched].sort((a, b) =>
+        (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0) ||
+        new Date(a.created_date) - new Date(b.created_date)
+      );
+      // Only seed local rows on first load so a save never reshuffles or overwrites in-progress edits
+      setLocalItems(prev => prev ?? items);
       return items;
     },
     enabled: !!latestList?.id,
@@ -71,8 +79,8 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
         unit_price: Number(item.unit_price) || 0,
         colour: item.colour,
         notes: item.notes,
+        sort_order: Number(item.sort_order) || 0,
       });
-      queryClient.invalidateQueries({ queryKey: ['roughMaterialItems', latestList?.id] });
       toast.success('Item saved');
     } catch {
       toast.error('Failed to save item');
@@ -124,7 +132,8 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
 
   const addItem = async () => {
     if (!latestList?.id) return;
-    const newItem = { list_id: latestList.id, description: 'New Item', store_qty: 0, shop_qty: 0, unit_price: 0 };
+    const nextOrder = Math.max(0, ...items.map(i => Number(i.sort_order) || 0)) + 1;
+    const newItem = { list_id: latestList.id, description: 'New Item', store_qty: 0, shop_qty: 0, unit_price: 0, sort_order: nextOrder };
     const created = await base44.entities.RoughMaterialItem.create(newItem);
     setLocalItems(prev => [...(prev ?? fetchedItems), created]);
   };
