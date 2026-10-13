@@ -7,7 +7,7 @@ import {
   AlertTriangle, CheckCircle2, Clock, Package, Truck,
   ChevronDown, ChevronRight, Zap, ClipboardList,
   Edit, CheckCheck, ArrowRight, Loader2, PencilLine, Sparkles,
-  FileCheck, ShieldCheck, Send, X
+  FileCheck, ShieldCheck, Send, X, Hammer
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -88,6 +88,12 @@ export default function PurchasingActionItems({ onTabChange }) {
     staleTime: 0, refetchOnMount: true, refetchOnWindowFocus: true,
   });
 
+  const { data: roughLists = [] } = useQuery({
+    queryKey: ['purchasing-action-rough-lists'],
+    queryFn: () => base44.entities.RoughMaterialList.filter({ status: 'approved' }, '-updated_date', 500),
+    staleTime: 60000,
+  });
+
   const materialsByQuote = useMemo(() => {
     const m = {};
     materialLineItems.forEach(i => { if (i.quote_id) (m[i.quote_id] = m[i.quote_id] || []).push(i); });
@@ -128,6 +134,14 @@ export default function PurchasingActionItems({ onTabChange }) {
 
   // New add-ons
   const newAddOnQuotes = useMemo(() => quotes.filter(q => getAddOnType(q) && (materialsByQuote[q.id] || []).length === 0), [quotes, materialsByQuote]);
+
+  // Approved rough materials (approved by PM) awaiting purchasing — most recent first, last 60 days
+  const approvedRoughItems = useMemo(() => {
+    const cutoff = Date.now() - 60 * 24 * 60 * 60 * 1000;
+    return roughLists
+      .filter(l => l.status === 'approved' && new Date(l.approved_at || l.updated_date || l.created_date).getTime() >= cutoff)
+      .sort((a, b) => new Date(b.approved_at || b.updated_date) - new Date(a.approved_at || a.updated_date));
+  }, [roughLists]);
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ['purchasing-action-orders'] });
@@ -245,7 +259,27 @@ export default function PurchasingActionItems({ onTabChange }) {
   );
 
   // --- Build tab items ---
+  const quoteByNumber = useMemo(() => {
+    const m = {};
+    quotes.forEach(q => { if (q.quote_number) m[q.quote_number] = q; });
+    return m;
+  }, [quotes]);
+
   const needsItems = [
+    ...approvedRoughItems.map(l => {
+      const q = (l.quote_id && quotes.find(x => x.id === l.quote_id)) || quoteByNumber[l.quote_number];
+      const when = l.approved_at || l.updated_date;
+      return {
+        key: `rough-approved-${l.id}`, icon: Hammer, iconBg: 'bg-emerald-50', iconColor: 'text-emerald-600',
+        label: `Rough materials approved — ${l.customer_name}${l.is_delta ? ' (scope change)' : ''}`,
+        sub: `${l.item_count || 0} item${l.item_count !== 1 ? 's' : ''} · approved${l.approved_by ? ' by ' + l.approved_by : ''}${when ? ' · ' + format(parseISO(when), 'MMM d') : ''} · ${l.quote_number || ''}`,
+        badge: 'Approved', badgeColor: 'bg-emerald-100 text-emerald-700',
+        actions: [
+          ...(q ? [{ label: 'Review & Order', icon: ArrowRight, to: `/material-order/${q.id}`, className: 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' }] : []),
+          { label: 'Rough List', icon: FileCheck, to: '/rough-materials-advisor', className: 'bg-muted hover:bg-muted/80 text-foreground' },
+        ],
+      };
+    }),
     ...incompleteMaterialQuotes.map(q => {
       const n = (materialsByQuote[q.id] || []).filter(m => !canComplete(m)).length;
       return {

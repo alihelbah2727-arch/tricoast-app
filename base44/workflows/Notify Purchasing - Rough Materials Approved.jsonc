@@ -1,0 +1,38 @@
+{
+  "name": "Notify Purchasing - Rough Materials Approved",
+  "description": "When a rough materials list becomes approved, alerts purchasing (PO orderers) by in-app notification and email.",
+  "trigger": {
+    "condition": "${ .trigger.data.status == \"approved\" and .trigger.old_data.status != \"approved\" }",
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "update"
+      ],
+      "entity_name": "RoughMaterialList"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "notify_purchasing_rough_materials_approved",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "notify_purchasing": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "notifyPurchasingRoughMaterialsApproved",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Alert purchasing",
+            "description": "In-app + email"
+          }
+        }
+      }
+    ]
+  }
+}
