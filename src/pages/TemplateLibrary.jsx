@@ -15,6 +15,7 @@ import { useAuth } from '@/lib/AuthContext';
 import ReactMarkdown from 'react-markdown';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { useResolveUserName } from '@/lib/useResolveUserName';
 
 const RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
 
@@ -229,6 +230,8 @@ export default function TemplateLibrary() {
   const [search, setSearch] = useState('');
   const [filterType, setFilterType] = useState('all');
   const [filterVisibility, setFilterVisibility] = useState('all');
+  const [filterConsultant, setFilterConsultant] = useState('all');
+  const resolveName = useResolveUserName();
   const [previewTemplate, setPreviewTemplate] = useState(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
@@ -243,9 +246,16 @@ export default function TemplateLibrary() {
     },
   });
 
+  const consultantEmails = useMemo(
+    () => [...new Set(templates.map(t => t.created_by_email?.toLowerCase()).filter(Boolean))]
+      .sort((a, b) => String(resolveName(a)).localeCompare(String(resolveName(b)))),
+    [templates, resolveName]
+  );
+
   const filtered = useMemo(() => {
     let result = templates;
     if (filterType !== 'all') result = result.filter(t => t.renovation_type === filterType);
+    if (filterConsultant !== 'all') result = result.filter(t => t.created_by_email?.toLowerCase() === filterConsultant);
     if (filterVisibility === 'global') result = result.filter(t => t.is_global);
     if (filterVisibility === 'mine') result = result.filter(t => !t.is_global);
     if (search.trim()) {
@@ -257,7 +267,7 @@ export default function TemplateLibrary() {
       );
     }
     return result;
-  }, [templates, filterType, filterVisibility, search]);
+  }, [templates, filterType, filterConsultant, filterVisibility, search]);
 
   const grouped = useMemo(() => {
     return filtered.reduce((acc, t) => {
@@ -319,6 +329,15 @@ export default function TemplateLibrary() {
           <SelectContent>
             <SelectItem value="all">All Types</SelectItem>
             {RENO_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={filterConsultant} onValueChange={setFilterConsultant}>
+          <SelectTrigger className="w-48">
+            <SelectValue placeholder="All consultants" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Consultants</SelectItem>
+            {consultantEmails.map(email => <SelectItem key={email} value={email}>{resolveName(email)}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={filterVisibility} onValueChange={setFilterVisibility}>
