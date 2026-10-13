@@ -36,6 +36,20 @@ export default function RoughMaterialNamePicker({ value, onTextChange, onPick })
     return () => document.removeEventListener('mousedown', onDown);
   }, []);
 
+  // The modal's scroll lock swallows wheel events on anything portaled outside it,
+  // so scroll the list manually (native listener: React's onWheel is passive).
+  useEffect(() => {
+    const el = listRef.current;
+    if (!open || !el) return;
+    const onWheel = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      el.scrollTop += e.deltaY;
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [open, isLoading]);
+
   const openList = () => {
     const r = inputRef.current?.getBoundingClientRect();
     if (r) {
@@ -65,7 +79,7 @@ export default function RoughMaterialNamePicker({ value, onTextChange, onPick })
         <div
           ref={listRef}
           style={{ position: 'fixed', top: pos.top, left: pos.left, pointerEvents: 'auto' }}
-          className="z-[100] w-[460px] max-w-[90vw] max-h-64 overflow-y-auto rounded-md border bg-popover text-popover-foreground shadow-lg"
+          className="z-[100] w-[460px] max-w-[90vw] max-h-64 overflow-y-auto overscroll-contain rounded-md border bg-popover text-popover-foreground shadow-lg"
         >
           {isLoading ? (
             <div className="flex items-center gap-2 p-3 text-xs text-muted-foreground">
