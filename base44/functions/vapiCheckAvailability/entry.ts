@@ -16,6 +16,8 @@ import { ensureLeadCoordinates, findRouteAwareSlots, nextWorkingDates, findBestA
  * Responds in Vapi's custom-tool shape:
  *   { results: [{ toolCallId, result: "<json string>" }] }
  */
+const MAX_OFFERED = 3;
+
 function vapiResult(toolCallId: string, payload: any) {
   return Response.json({ results: [{ toolCallId, result: JSON.stringify(payload) }] });
 }
@@ -26,11 +28,14 @@ function fmtSlots(slots: any[]): string {
 
 Deno.serve(async (req) => {
   let body: any = {};
+  let toolCallId = '';
   try {
     const base44 = createClientFromRequest(req);
     body = await req.json().catch(() => ({}));
 
-    const { call, toolCallId, args } = extractVapiToolCall(body);
+    const extracted = extractVapiToolCall(body);
+    const { call, args } = extracted;
+    toolCallId = extracted.toolCallId;
     let lead_id = call.metadata?.lead_id || body.lead_id;
     if (!lead_id && call.id) {
       const ll = await base44.asServiceRole.entities.AICallLog.filter({ vapi_call_id: call.id }, '-created_date', 1).catch(() => []);
@@ -54,12 +59,14 @@ Deno.serve(async (req) => {
     let slots: any[] = [];
     if (leadCoords && consultantEmail) {
       for (const date of dates) {
+        // Live availability: re-reads the consultant's calendar for each date.
         const daySlots = await findRouteAwareSlots({
           base44, leadCoords, consultantEmail, consultantName, date, settings,
         });
-        // Offer well-spaced times on this day rather than two nearly-adjacent slots.
-        slots.push(...selectSpreadSlots(daySlots, 2));
-        if (slots.length >= 4) break;
+        // Up to 3 times spread across the day, >= 90 min apart; fewer if fewer fit.
+        const remaining = MAX_OFFERED - slots.length;
+        slots.push(...selectSpreadSlots(daySlots, remaining));
+        if (slots.length >= MAX_OFFERED) break;
       }
     }
 
@@ -67,7 +74,7 @@ Deno.serve(async (req) => {
     // consultants (route-aware) and return the best cross-consultant options.
     if (!slots.length && leadCoords) {
       const best = await findBestAppointment({ base44, lead, settings, daysAhead: 5 });
-      slots = best.options.slice(0, 4);
+      slots = best.options.slice(0, MAX_OFFERED);
     }
 
     if (!slots.length) {
@@ -93,7 +100,7 @@ Deno.serve(async (req) => {
       available_dates: slots.map((s) => s.date),
       consultant: slots[0]?.consultant_name || consultantName,
       renovation_type: lead.renovation_type || '',
-      message: `I have these validated site-visit times available: ${fmtSlots(slots)}. Offer them to the customer as specific date-and-time options and confirm which they prefer. Do not offer any time not in this list.${(slots[0]?.consultant_name || consultantName) ? ` Mention that ${slots[0]?.consultant_name || consultantName}, their assigned consultant, will be doing the site visit.` : ''}`,
+      message: `I have these validated site-visit times available: ${fmtSlots(slots)}. Offer all of them to the customer as specific date-and-time options (they are deliberately spread across the day) and confirm which they prefer. If only one or two times are listed, offer just those. Do not offer any time not in this list.${(slots[0]?.consultant_name || consultantName) ? ` Mention that ${slots[0]?.consultant_name || consultantName}, their assigned consultant, will be doing the site visit.` : ''}`,
     });
   } catch (error) {
     return vapiResult(toolCallId, { error: (error as Error).message });

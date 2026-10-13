@@ -28,11 +28,14 @@ function windowFromHour(h: number): string {
 
 Deno.serve(async (req) => {
   let body: any = {};
+  let toolCallId = '';
   try {
     const base44 = createClientFromRequest(req);
     body = await req.json().catch(() => ({}));
 
-    const { call, toolCallId, args } = extractVapiToolCall(body);
+    const extracted = extractVapiToolCall(body);
+    const { call, args } = extracted;
+    toolCallId = extracted.toolCallId;
     let lead_id = call.metadata?.lead_id || body.lead_id;
     if (!lead_id && call.id) {
       const ll = await base44.asServiceRole.entities.AICallLog.filter({ vapi_call_id: call.id }, '-created_date', 1).catch(() => []);

@@ -24,6 +24,11 @@
 import { autoAssignRep } from "./autoAssignRep.ts";
 
 const OPEN_STATUSES = ["New", "In Progress", "Pending", "On Hold"];
+
+/** Fixed minimum gap (minutes) required between the end of one booked appointment and the start of the next. */
+export const APPT_BUFFER_MIN = 60;
+/** Fixed minimum gap (minutes) between start times offered to a customer on the same day. */
+export const OFFER_MIN_GAP_MIN = 90;
 const DAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 
 export function normalizeAddress(a?: string | null): string {
@@ -349,8 +354,11 @@ export async function findRouteAwareSlots(opts: FindSlotsOpts): Promise<RouteSlo
   // Candidate start times every 30 minutes across the working window.
   for (let s = workStart; s + dur <= workEnd; s += 30) {
     const e = s + dur;
-    // Hard calendar conflict (overlap with a timed commitment).
-    if (timed.some((a) => s < a.endMin && e > a.startMin)) continue;
+    // Hard calendar conflict: overlap with a timed commitment, including the
+    // fixed 60-minute buffer required between booked appointments.
+    const buffered = timed.filter((a) => a.kind !== "availability_block");
+    if (timed.some((a) => a.kind === "availability_block" && s < a.endMin && e > a.startMin)) continue;
+    if (buffered.some((a) => s < a.endMin + APPT_BUFFER_MIN && e + APPT_BUFFER_MIN > a.startMin)) continue;
 
     let prevDrive = { minutes: 0, km: 0, source: "none" };
     let nextDrive = { minutes: 0, km: 0, source: "none" };
@@ -395,7 +403,7 @@ export async function findRouteAwareSlots(opts: FindSlotsOpts): Promise<RouteSlo
   return slots;
 }
 
-const SPREAD_MIN_GAP_MIN = 120; // minutes between offered same-day start times
+const SPREAD_MIN_GAP_MIN = OFFER_MIN_GAP_MIN; // minutes between offered same-day start times
 
 /**
  * From an already-ranked list of slots, pick up to `maxCount` that are spread
@@ -404,8 +412,9 @@ const SPREAD_MIN_GAP_MIN = 120; // minutes between offered same-day start times
  * offered slots on the same date must differ by at least `minGapMin` minutes
  * (by start time). Ranking order (lowest driving, then earliest) is preserved —
  * a slot is only skipped when it sits too close to one already offered that day.
- * If too few survive the gap rule, the remainder is filled from the leftover
- * ranked slots so the caller is never left with a single option.
+ * The gap is never relaxed: if fewer slots satisfy it, fewer are returned.
+ * Within the allowed set, a greedy pass prefers slots that spread the offers
+ * across the morning / midday / afternoon of the day.
  */
 export function selectSpreadSlots<T extends RouteSlot>(
   slots: T[],
@@ -414,21 +423,28 @@ export function selectSpreadSlots<T extends RouteSlot>(
 ): T[] {
   if (!slots.length || maxCount <= 0) return [];
   const picked: T[] = [];
-  const used: boolean[] = new Array(slots.length).fill(false);
-  // First pass: enforce the minimum same-date gap.
-  for (let i = 0; i < slots.length && picked.length < maxCount; i++) {
-    const s = slots[i];
-    const tooClose = picked.some(
-      (p) => p.date === s.date && Math.abs(p.start_min - s.start_min) < minGapMin,
-    );
-    if (!tooClose) { picked.push(s); used[i] = true; }
+  const farEnough = (s: T) =>
+    picked.every((p) => p.date !== s.date || Math.abs(p.start_min - s.start_min) >= minGapMin);
+  // Seed with the best-ranked slot (lowest driving).
+  picked.push(slots[0]);
+  while (picked.length < maxCount) {
+    // Among remaining slots that respect the gap, take the one that sits
+    // farthest (in time) from the already-picked same-day slots; ties keep
+    // ranking order (lowest driving first).
+    let best: T | null = null;
+    let bestDist = -1;
+    for (const s of slots) {
+      if (picked.includes(s) || !farEnough(s)) continue;
+      const dist = Math.min(
+        ...picked.filter((p) => p.date === s.date).map((p) => Math.abs(p.start_min - s.start_min)),
+        Infinity,
+      );
+      if (dist > bestDist) { best = s; bestDist = dist; }
+    }
+    if (!best) break;
+    picked.push(best);
   }
-  // Second pass: fill from the remaining ranked slots (best first) when the
-  // gap rule left us short, so the caller always has more than one choice.
-  for (let i = 0; i < slots.length && picked.length < maxCount; i++) {
-    if (!used[i]) { picked.push(slots[i]); used[i] = true; }
-  }
-  return picked;
+  return picked.sort((a, b) => a.date.localeCompare(b.date) || a.start_min - b.start_min);
 }
 
 function isAllowedDay(date: string, callingDays: string[]): boolean {
@@ -630,6 +646,9 @@ export async function findBestAppointment(opts: {
   // Spread the ranked options apart so callers get distinct windows, not
   // several near-identical times from different consultants on the same day.
   const spread = selectSpreadSlots(all, 8);
+  // Present in rank order (lowest driving first) rather than the chronological
+  // order selectSpreadSlots returns.
+  spread.sort((a, b) => a.score - b.score || a.start_min - b.start_min);
   spread.forEach((o, i) => (o.rank = i + 1));
   return { lead_coords: leadCoords, options: spread };
 }
