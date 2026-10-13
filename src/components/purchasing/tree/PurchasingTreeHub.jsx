@@ -419,10 +419,7 @@ export default function PurchasingTreeHub() {
     <div className="space-y-3">
       <div className="flex items-center gap-3">
         <div className="p-2.5 rounded-xl bg-teal-500/10"><Package className="w-5 h-5 text-teal-600" /></div>
-        <div>
-          <h1 className="text-2xl font-bold">Purchasing Hub</h1>
-          <p className="text-sm text-muted-foreground">Materials · POs · Delivery</p>
-        </div>
+        <p className="text-sm text-muted-foreground">Materials · POs · Delivery</p>
         <button
           onClick={() => setManualOpen(true)}
           className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border border-border bg-card text-muted-foreground hover:border-teal-400 hover:text-foreground transition-colors"
