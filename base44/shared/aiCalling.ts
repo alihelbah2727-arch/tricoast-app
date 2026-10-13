@@ -253,7 +253,11 @@ export async function buildVapiCallPayload(opts: {
       `- Notes: ${leadNotes.slice(0, 1500)}\n\n` +
       `If the notes mention specific project details, timeline preferences, budget concerns, site-access instructions (buzz code, lockbox, parking, concierge), or a secondary contact, acknowledge or confirm that information with the customer during the call when relevant. Do not mention that you are reading from notes.`
     : "";
-  const blocks = [POLICY_BLOCK, notesBlock].filter(Boolean);
+  const consultantName = (consultant?.name || "").toString().trim();
+  const consultantBlock = consultantName
+    ? `ASSIGNED CONSULTANT (must follow): When you offer or confirm a site visit / consultation, tell the customer that ${consultantName}, their assigned TriCoast consultant, will be the one coming out to do the site visit (e.g. "${consultantName}, your assigned consultant, will be visiting you"). Say the name and role once when offering times and again when confirming the booking. Do not invent any other name.`
+    : "";
+  const blocks = [POLICY_BLOCK, consultantBlock, notesBlock].filter(Boolean);
   let modelOverride: Record<string, any> | undefined;
   if (blocks.length) {
     try {

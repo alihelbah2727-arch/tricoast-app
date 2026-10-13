@@ -123,7 +123,7 @@ Deno.serve(async (req) => {
       shifted,
       time_window,
       consultant: consultantName,
-      message: `Site visit booked for ${bookedDate} at ${bookedStart}${shifted ? ` — ${shiftReason}` : ''}.`,
+      message: `Site visit booked for ${bookedDate} at ${bookedStart}${shifted ? ` — ${shiftReason}` : ''}.${consultantName ? ` Tell the customer that ${consultantName}, their assigned consultant, will be conducting the site visit.` : ''}`,
     });
   } catch (error) {
     return vapiResult(toolCallId, { error: (error as Error).message });

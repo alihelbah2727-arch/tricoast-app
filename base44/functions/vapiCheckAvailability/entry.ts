@@ -93,7 +93,7 @@ Deno.serve(async (req) => {
       available_dates: slots.map((s) => s.date),
       consultant: slots[0]?.consultant_name || consultantName,
       renovation_type: lead.renovation_type || '',
-      message: `I have these validated site-visit times available: ${fmtSlots(slots)}. Offer them to the customer as specific date-and-time options and confirm which they prefer. Do not offer any time not in this list.`,
+      message: `I have these validated site-visit times available: ${fmtSlots(slots)}. Offer them to the customer as specific date-and-time options and confirm which they prefer. Do not offer any time not in this list.${(slots[0]?.consultant_name || consultantName) ? ` Mention that ${slots[0]?.consultant_name || consultantName}, their assigned consultant, will be doing the site visit.` : ''}`,
     });
   } catch (error) {
     return vapiResult(toolCallId, { error: (error as Error).message });
