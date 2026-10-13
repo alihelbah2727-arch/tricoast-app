@@ -20,6 +20,7 @@ import FollowUpCalendar from '@/components/leads/FollowUpCalendar';
 import BulkImportDialog from '@/components/leads/BulkImportDialog';
 import UpcomingActivities from '@/components/leads/UpcomingActivities';
 import NonactionedLeadsBanner from '@/components/leads/NonactionedLeadsBanner';
+import MissingLocationBackfill from '@/components/leads/MissingLocationBackfill';
 import LeadsGlobalFilters from '@/components/leads/LeadsGlobalFilters';
 import LeadsSummaryCard from '@/components/leads/LeadsSummaryCard';
 import NewQuoteDialog from '@/components/quote/NewQuoteDialog';
@@ -53,6 +54,8 @@ const EMPTY_FORM = {
   email: '',
   phone: '',
   address: '',
+  city: '',
+  postal_code: '',
   lead_type: '',
   renovation_type: '',
   project_type: '',
@@ -484,6 +487,8 @@ export default function Leads() {
       email: lead.email || '',
       phone: lead.phone || '',
       address: lead.address || '',
+      city: lead.city || '',
+      postal_code: lead.postal_code || '',
       lead_type: lead.lead_type || '',
       renovation_type: lead.renovation_type || '',
       project_type: lead.project_type || '',
@@ -540,7 +545,7 @@ export default function Leads() {
 
   const handleSubmit = async () => {
     const bookingIdValue = isPrivateLead && !form.booking_id ? generatePrivateLeadNumber() : form.booking_id;
-    if (!form.customer_name.trim() || !bookingIdValue || !form.email.trim() || !form.address.trim() || (!isPrivateLead && !form.store_number)) return;
+    if (!form.customer_name.trim() || !bookingIdValue || !form.email.trim() || !form.address.trim() || !form.city.trim() || !form.postal_code.trim() || (!isPrivateLead && !form.store_number)) return;
     if (editingLead) {
       updateMutation.mutate({ id: editingLead.id, data: form, previousPhone: editingLead.phone, previousAssignedEmail: editingLead.assigned_to_email });
       return;
@@ -870,6 +875,12 @@ export default function Leads() {
       )}
 
       {activeView === 'leads' && <>
+      {/* Backfill: existing leads missing city / postal code */}
+      <MissingLocationBackfill
+        leads={leads}
+        onUpdated={() => queryClient.invalidateQueries({ queryKey: ['leads'] })}
+      />
+
       {/* Action items & stale-lead alerts — side by side so they don't stack and split the table */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6 items-start">
         {!isDataAdmin && (
@@ -1052,6 +1063,14 @@ export default function Leads() {
                 <Input value={form.address} onChange={e => { setDuplicateWarning(null); setForm(p => ({ ...p, address: e.target.value })); }} placeholder="Full address" />
               </div>
               <div>
+                <Label>City *</Label>
+                <Input value={form.city} onChange={e => setForm(p => ({ ...p, city: e.target.value }))} placeholder="City" />
+              </div>
+              <div>
+                <Label>Postal Code *</Label>
+                <Input value={form.postal_code} onChange={e => setForm(p => ({ ...p, postal_code: e.target.value.toUpperCase() }))} placeholder="A1A 1A1" />
+              </div>
+              <div>
                 <Label>Lead Type</Label>
                 <Select
                   value={form.lead_type || ''}
@@ -1196,7 +1215,7 @@ export default function Leads() {
           )}
           <DialogFooter>
             <Button variant="outline" onClick={closeForm}>Cancel</Button>
-            <Button onClick={handleSubmit} disabled={!form.customer_name.trim() || (!isPrivateLead && !form.booking_id.trim()) || !form.email.trim() || !form.address.trim() || (!isPrivateLead && !form.store_number) || !!duplicateWarning || createMutation.isPending || updateMutation.isPending}>
+            <Button onClick={handleSubmit} disabled={!form.customer_name.trim() || (!isPrivateLead && !form.booking_id.trim()) || !form.email.trim() || !form.address.trim() || !form.city.trim() || !form.postal_code.trim() || (!isPrivateLead && !form.store_number) || !!duplicateWarning || createMutation.isPending || updateMutation.isPending}>
               {editingLead ? 'Save Changes' : 'Add Lead'}
             </Button>
           </DialogFooter>

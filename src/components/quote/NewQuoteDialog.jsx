@@ -32,10 +32,12 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
   const [createdQuoteId, setCreatedQuoteId] = useState(null);
   const [isPrivateLead, setIsPrivateLead] = useState(false);
   const [privateLeadNumber, setPrivateLeadNumber] = useState('');
+  // City / postal code collected for an existing lead that is missing them
+  const [existingLocation, setExistingLocation] = useState({ city: '', postal_code: '' });
 
   // New lead form
   const [newLead, setNewLead] = useState({
-    customer_name: '', phone: '', email: '', address: '',
+    customer_name: '', phone: '', email: '', address: '', city: '', postal_code: '',
     region: user?.region || '', renovation_type: '', site_visit_date: '',
     booking_id: '', store_number: '', store_name: '',
   });
@@ -81,7 +83,8 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
     setSubmitting(false);
     setCreatedQuoteId(null);
     setIsPrivateLead(false);
-    setNewLead({ customer_name: '', phone: '', email: '', address: '', region: user?.region || '', renovation_type: '', site_visit_date: '', booking_id: '', store_number: '', store_name: '' });
+    setNewLead({ customer_name: '', phone: '', email: '', address: '', city: '', postal_code: '', region: user?.region || '', renovation_type: '', site_visit_date: '', booking_id: '', store_number: '', store_name: '' });
+    setExistingLocation({ city: '', postal_code: '' });
   };
 
   const handleClose = (val) => {
@@ -94,11 +97,21 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
       setError('Please select a lead and enter a site visit date.');
       return;
     }
+    // Backfill: leads missing city / postal code must have them entered before a quote is created
+    const city = (selectedLead.city || existingLocation.city).trim();
+    const postal = (selectedLead.postal_code || existingLocation.postal_code).trim();
+    if (!city || !postal) {
+      setError('City and postal code are required for this lead.');
+      return;
+    }
     setSubmitting(true);
     setError('');
     try {
-      // Update lead with site visit date
-      await base44.entities.Lead.update(selectedLead.id, { site_visit_date: siteVisitDate });
+      // Update lead with site visit date (and fill in any missing city / postal code)
+      const leadUpdate = { site_visit_date: siteVisitDate };
+      if (!selectedLead.city) leadUpdate.city = city;
+      if (!selectedLead.postal_code) leadUpdate.postal_code = postal;
+      await base44.entities.Lead.update(selectedLead.id, leadUpdate);
       // Create quote from lead
       const res = await base44.functions.invoke('createQuoteFromLead', { lead_id: selectedLead.id, force: true });
       const quoteId = res?.data?.quote_id;
@@ -113,8 +126,8 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
 
   const handleFromNewLead = async () => {
     const bookingIdValue = isPrivateLead && !newLead.booking_id ? generatePrivateLeadNumber() : newLead.booking_id;
-    if (!newLead.customer_name || !newLead.site_visit_date || !bookingIdValue || !newLead.email || !newLead.renovation_type) {
-      setError('Customer name, Lead ID#, email, renovation type, and site visit date are required.');
+    if (!newLead.customer_name || !newLead.site_visit_date || !bookingIdValue || !newLead.email || !newLead.renovation_type || !newLead.address.trim() || !newLead.city.trim() || !newLead.postal_code.trim()) {
+      setError('Customer name, Lead ID#, email, address, city, postal code, renovation type, and site visit date are required.');
       return;
     }
 
@@ -148,6 +161,8 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
         phone: newLead.phone,
         email: newLead.email,
         address: newLead.address,
+        city: newLead.city.trim(),
+        postal_code: newLead.postal_code.trim(),
         region: newLead.region,
         renovation_type: newLead.renovation_type,
         site_visit_date: newLead.site_visit_date,
@@ -244,7 +259,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
               ) : filteredLeads.slice(0, 20).map(lead => (
                 <button
                   key={lead.id}
-                  onClick={() => { setSelectedLead(lead); setSiteVisitDate(lead.site_visit_date || ''); }}
+                  onClick={() => { setSelectedLead(lead); setSiteVisitDate(lead.site_visit_date || ''); setExistingLocation({ city: '', postal_code: '' }); }}
                   className={`w-full text-left px-4 py-3 hover:bg-muted/50 transition-colors ${selectedLead?.id === lead.id ? 'bg-primary/5 border-l-2 border-primary' : ''}`}
                 >
                   <p className="font-medium text-sm">{lead.customer_name}</p>
@@ -266,6 +281,24 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
               </div>
             )}
 
+            {selectedLead && (!selectedLead.city || !selectedLead.postal_code) && (
+              <div className="grid grid-cols-2 gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
+                <p className="col-span-2 text-xs text-amber-700">This lead is missing location details. Please add them to continue.</p>
+                {!selectedLead.city && (
+                  <div>
+                    <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">City *</Label>
+                    <Input placeholder="City" value={existingLocation.city} onChange={e => setExistingLocation(p => ({ ...p, city: e.target.value }))} />
+                  </div>
+                )}
+                {!selectedLead.postal_code && (
+                  <div>
+                    <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Postal Code *</Label>
+                    <Input placeholder="A1A 1A1" value={existingLocation.postal_code} onChange={e => setExistingLocation(p => ({ ...p, postal_code: e.target.value.toUpperCase() }))} />
+                  </div>
+                )}
+              </div>
+            )}
+
             {error && <p className="text-sm text-destructive">{error}</p>}
 
             <div className="flex gap-2 pt-1">
@@ -273,7 +306,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
               <Button
                 className="flex-1 gap-2"
                 onClick={handleFromExistingLead}
-                disabled={!selectedLead || !siteVisitDate || submitting}
+                disabled={!selectedLead || !siteVisitDate || submitting || (!(selectedLead.city || existingLocation.city.trim()) || !(selectedLead.postal_code || existingLocation.postal_code.trim()))}
               >
                 {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
                 Create Quote
@@ -344,8 +377,16 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
                 <Input type="email" placeholder="Email" value={newLead.email} onChange={e => setNewLead(p => ({ ...p, email: e.target.value }))} />
               </div>
               <div className="col-span-2">
-                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Address</Label>
+                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Address *</Label>
                 <Input placeholder="Property address" value={newLead.address} onChange={e => setNewLead(p => ({ ...p, address: e.target.value }))} />
+              </div>
+              <div>
+                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">City *</Label>
+                <Input placeholder="City" value={newLead.city} onChange={e => setNewLead(p => ({ ...p, city: e.target.value }))} />
+              </div>
+              <div>
+                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Postal Code *</Label>
+                <Input placeholder="A1A 1A1" value={newLead.postal_code} onChange={e => setNewLead(p => ({ ...p, postal_code: e.target.value.toUpperCase() }))} />
               </div>
               <div>
                 <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Region</Label>
@@ -409,7 +450,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
               <Button
                 className="flex-1 gap-2"
                 onClick={handleFromNewLead}
-                disabled={!newLead.customer_name || !newLead.site_visit_date || submitting}
+                disabled={!newLead.customer_name || !newLead.site_visit_date || !newLead.address.trim() || !newLead.city.trim() || !newLead.postal_code.trim() || submitting}
               >
                 {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
                 Create Lead & Quote
