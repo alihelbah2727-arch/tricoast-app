@@ -199,7 +199,7 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
                     <thead>
                       <tr className="border-b bg-muted/40">
                         <th className="text-left py-2 px-2 text-xs text-muted-foreground font-medium min-w-[180px]">Description</th>
-                        <th className="text-left py-2 px-2 text-xs text-muted-foreground font-medium w-28">SKU</th>
+                        <th className="text-left py-2 px-2 text-xs text-muted-foreground font-medium w-40 min-w-[10rem]">SKU</th>
                         <th className="text-center py-2 px-2 text-xs text-muted-foreground font-medium w-20">Store Qty</th>
                         <th className="text-center py-2 px-2 text-xs text-muted-foreground font-medium w-20">Shop Qty</th>
                         <th className="text-left py-2 px-2 text-xs text-muted-foreground font-medium w-20">Unit</th>
