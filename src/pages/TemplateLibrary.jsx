@@ -116,7 +116,7 @@ function CreateTemplateDialog({ open, onClose, onSaved }) {
 
   const handleClose = () => { reset(); onClose(); };
 
-  const addServiceLine = () => setForm(f => ({ ...f, service_lines: [...f.service_lines, { line_item_name: '', category: '', unit_price: 0, quantity: 1, is_optional: false }] }));
+  const addServiceLine = () => setForm(f => ({ ...f, service_lines: [...f.service_lines, { line_item_name: '', category: '', service_type: '', unit_price: 0, quantity: 1, is_optional: false }] }));
   const updateServiceLine = (i, field, value) => setForm(f => { const lines = [...f.service_lines]; lines[i] = { ...lines[i], [field]: value }; return { ...f, service_lines: lines }; });
   const removeServiceLine = (i) => setForm(f => ({ ...f, service_lines: f.service_lines.filter((_, idx) => idx !== i) }));
 
@@ -182,7 +182,7 @@ function CreateTemplateDialog({ open, onClose, onSaved }) {
               {form.service_lines.map((line, i) => (
                 <div key={i} className="grid grid-cols-12 gap-2 items-center border rounded-lg p-2 bg-muted/20">
                   <Input className="col-span-4 h-8 text-xs" placeholder="Line item name" value={line.line_item_name} onChange={e => updateServiceLine(i, 'line_item_name', e.target.value)} />
-                  <Input className="col-span-3 h-8 text-xs" placeholder="Category" value={line.category} onChange={e => updateServiceLine(i, 'category', e.target.value)} />
+                  <Input className="col-span-3 h-8 text-xs" placeholder="Category" value={line.category} onChange={e => { updateServiceLine(i, 'category', e.target.value); updateServiceLine(i, 'service_type', e.target.value); }} />
                   <Input className="col-span-2 h-8 text-xs" placeholder="Qty" type="number" value={line.quantity} onChange={e => updateServiceLine(i, 'quantity', parseFloat(e.target.value) || 1)} />
                   <Input className="col-span-2 h-8 text-xs" placeholder="Price" type="number" value={line.unit_price} onChange={e => updateServiceLine(i, 'unit_price', parseFloat(e.target.value) || 0)} />
                   <button className="col-span-1 flex justify-center text-muted-foreground hover:text-destructive" onClick={() => removeServiceLine(i)}><X className="w-4 h-4" /></button>

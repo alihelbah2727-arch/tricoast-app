@@ -34,6 +34,7 @@ export default function SaveTemplateDialog({ isOpen, onClose, quote, serviceLine
         description: description.trim(),
         service_lines: serviceLines.map(line => ({
           category: line.category,
+          service_type: line.service_type || line.category,
           line_item_name: line.line_item_name,
           description: line.description,
           unit_price: line.unit_price,

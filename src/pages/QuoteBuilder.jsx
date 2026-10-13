@@ -1230,6 +1230,7 @@ export default function QuoteBuilder() {
       ...line,
       _key: `template-${idx}-${Date.now()}`,
       category: line.category || 'Custom',
+      service_type: line.service_type || line.category || 'Custom',
       is_optional: line.is_optional ?? false,
       unit_price: line.unit_price ?? 0,
       quantity: line.quantity ?? 1,

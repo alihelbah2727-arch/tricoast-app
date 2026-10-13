@@ -33,6 +33,10 @@
           "category": {
             "type": "string"
           },
+          "service_type": {
+            "type": "string",
+            "description": "Service type shown in the Quote Builder service dropdown"
+          },
           "line_item_name": {
             "type": "string"
           },
@@ -113,23 +117,14 @@
           "data.created_by_email": "{{user.email}}"
         },
         {
-
           "user_condition": {
-
             "role": "admin"
-
           }
-
         },
-
         {
-
           "user_condition": {
-
             "role": "sales_manager"
-
           }
-
         }
       ]
     },
