@@ -8,8 +8,8 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    if (!['admin', 'finance'].includes(user.role)) {
-      return Response.json({ error: 'Only admin and finance roles can cancel quotes' }, { status: 403 });
+    if (!['admin', 'finance', 'contract_admin'].includes(user.role)) {
+      return Response.json({ error: 'Only admin, finance and contract admin roles can cancel quotes' }, { status: 403 });
     }
 
     const { quote_id, cancellation_reason, cancellation_reason_category } = await req.json();
@@ -49,10 +49,11 @@ Deno.serve(async (req) => {
 
     // If there's a linked lead, update it to "No Opportunity"
     if (quote.lead_id) {
-      const leads = await base44.entities.Lead.filter({ id: quote.lead_id });
+      // Service role: contract admins have no Lead update access, but the caller's role was verified above.
+      const leads = await base44.asServiceRole.entities.Lead.filter({ id: quote.lead_id });
       if (leads.length > 0) {
         const lead = leads[0];
-        await base44.entities.Lead.update(lead.id, {
+        await base44.asServiceRole.entities.Lead.update(lead.id, {
           status: 'No Opportunity',
           closing_reason_category: 'Project Cancelled',
           closing_reason_notes: cancellation_reason || 'Project cancelled by customer',
