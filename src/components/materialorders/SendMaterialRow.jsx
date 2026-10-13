@@ -2,6 +2,7 @@ import React from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import OnlineFieldsEditor from '@/components/materialorders/OnlineFieldsEditor';
 
 /**
  * One row in the "Select Materials to Send" list.
@@ -17,6 +18,9 @@ export default function SendMaterialRow({
   onToggle,
   onToggleHighlight,
   onOverrideChange,
+  onSourceChange,
+  onEtaChange,
+  onOrderDateChange,
   onOnlineStatusChange,
 }) {
   const o = overrides[material.id] || material;
@@ -37,19 +41,24 @@ export default function SendMaterialRow({
           </div>
         </div>
 
-        {material.source === 'Online' && (
+        {!material._afs && (
           <Select
-            value={material.online_order_status || 'N/A'}
-            onValueChange={(value) => onOnlineStatusChange?.(value)}
+            value={material.source === 'Stock' || material.source === 'Online' ? material.source : 'N/A'}
+            onValueChange={(value) => onSourceChange?.(value)}
           >
-            <SelectTrigger className="h-8 w-32 text-xs">
+            <SelectTrigger
+              className={`h-8 w-28 text-xs ${
+                material.source === 'Online' ? 'border-blue-300 bg-blue-50 text-blue-700'
+                : material.source === 'Stock' ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                : ''
+              }`}
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="N/A">N/A</SelectItem>
-              <SelectItem value="Ordered">Ordered</SelectItem>
-              <SelectItem value="Shipped">Shipped</SelectItem>
-              <SelectItem value="Delivered">Delivered</SelectItem>
+              <SelectItem value="Stock">Stock</SelectItem>
+              <SelectItem value="Online">Online</SelectItem>
             </SelectContent>
           </Select>
         )}
@@ -141,6 +150,14 @@ export default function SendMaterialRow({
           <p className="sm:col-span-4 text-[11px] text-muted-foreground">
             Edits apply to this PO only and won't change the original material order.
           </p>
+          {material.source === 'Online' && !material._afs && (
+            <OnlineFieldsEditor
+              material={material}
+              onEta={onEtaChange}
+              onOrderDate={onOrderDateChange}
+              onOrderStatus={onOnlineStatusChange}
+            />
+          )}
         </div>
       )}
     </div>

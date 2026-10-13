@@ -20,6 +20,9 @@ import VendorPOView from '@/components/materialorders/VendorPOView';
 import MaterialOrderHistory from '@/components/materialorders/MaterialOrderHistory';
 import MaterialOrderActivitySummary from '@/components/materialorders/MaterialOrderActivitySummary';
 import SendMaterialRow from '@/components/materialorders/SendMaterialRow';
+import BulkSourceBar from '@/components/materialorders/BulkSourceBar';
+import ETAChangeDialog from '@/components/materialorders/ETAChangeDialog';
+import useMaterialSourceUpdates from '@/components/materialorders/useMaterialSourceUpdates';
 import SendRoughMaterialRow from '@/components/quote/SendRoughMaterialRow';
 import PreviouslySentPOs from '@/components/materialorders/PreviouslySentPOs';
 import SendPODialog from '@/components/materialorders/SendPODialog';
@@ -252,6 +255,10 @@ export default function MaterialOrder() {
   const setOverrideField = (id, field, value) => {
     setSendOverrides(prev => ({ ...prev, [id]: { ...(prev[id] || {}), [field]: value } }));
   };
+
+  // Purchasing: set Stock / Online source + Online fields (per row or bulk on selected rows).
+  const sourceUpdates = useMaterialSourceUpdates(id, sendableMaterials);
+  const selectedRealIds = [...selectedMaterialIds].filter(mid => !String(mid).startsWith('afs:'));
 
   // ─── Rough Materials selection & PO sending ──────────────────────────────
   useEffect(() => {
@@ -862,6 +869,13 @@ export default function MaterialOrder() {
                 <p className="text-xs text-muted-foreground">{selectedMaterialIds.size} selected</p>
               )}
             </div>
+            <BulkSourceBar
+              count={selectedRealIds.length}
+              onSetSource={(s) => sourceUpdates.setSource(selectedRealIds, s)}
+              onSetEta={(v) => sourceUpdates.requestEta(selectedRealIds, v)}
+              onSetOrderDate={(v) => sourceUpdates.setOrderDate(selectedRealIds, v)}
+              onSetOrderStatus={(v) => sourceUpdates.setOrderStatus(selectedRealIds, v)}
+            />
             <div className="space-y-2">
               {sendableMaterials.map(m => (
                 <SendMaterialRow
@@ -880,7 +894,10 @@ export default function MaterialOrder() {
                   }}
                   onToggleHighlight={() => toggleHighlight(m.id)}
                   onOverrideChange={(field, value) => setOverrideField(m.id, field, value)}
-                  onOnlineStatusChange={(value) => base44.entities.MaterialLineItem.update(m.id, { online_order_status: value })}
+                  onSourceChange={(s) => sourceUpdates.setSource([m.id], s)}
+                  onEtaChange={(v) => sourceUpdates.requestEta([m.id], v)}
+                  onOrderDateChange={(v) => sourceUpdates.setOrderDate([m.id], v)}
+                  onOnlineStatusChange={(v) => sourceUpdates.setOrderStatus([m.id], v)}
                 />
               ))}
             </div>
@@ -1029,6 +1046,17 @@ export default function MaterialOrder() {
           </Card>
         )}
         </>
+      )}
+
+      {sourceUpdates.etaChange && (
+        <ETAChangeDialog
+          open
+          onOpenChange={(v) => { if (!v) sourceUpdates.setEtaChange(null); }}
+          oldEta={sourceUpdates.etaChange.oldEta}
+          newEta={sourceUpdates.etaChange.newEta}
+          materialName={sourceUpdates.etaChange.materialName}
+          onConfirm={sourceUpdates.confirmEta}
+        />
       )}
 
       {/* Change History */}
