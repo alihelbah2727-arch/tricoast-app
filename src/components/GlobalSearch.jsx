@@ -20,66 +20,60 @@ export default function GlobalSearch() {
   const schedulingOnly = user?.role === 'scheduling';
 
   // Search customers and quotes
-  const handleSearch = async (searchTerm) => {
+  const requestIdRef = useRef(0);
+  const debounceRef = useRef(null);
+
+  const handleSearch = (searchTerm) => {
     setQuery(searchTerm);
-    
+    clearTimeout(debounceRef.current);
+
     if (!searchTerm.trim()) {
+      requestIdRef.current += 1;
+      setLoading(false);
       setResults({ customers: [], quotes: [], leads: [] });
       return;
     }
 
     setLoading(true);
+    debounceRef.current = setTimeout(() => runSearch(searchTerm), 250);
+  };
+
+  const runSearch = async (searchTerm) => {
+    const requestId = ++requestIdRef.current;
     try {
-      const searchLower = searchTerm.toLowerCase();
-      
-      // Fetch all customers, quotes, and leads, filter client-side for partial matches
-      const [allCustomers, allQuotes, allLeads] = await Promise.all([
-        base44.entities.Customer.list('-created_date', 1000),
-        base44.entities.Quote.list('-created_date', 2000),
-        base44.entities.Lead.list('-created_date', 2000),
+      const term = searchTerm.trim();
+      const rx = { $regex: term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' };
+      const opts = { sort: '-created_date', limit: 10 };
+
+      const customerQuery = { $or: [{ name: rx }, { email: rx }, { phone: rx }, { address: rx }] };
+      const quoteQuery = { $or: [{ quote_number: rx }, { customer_name: rx }, { customer_email: rx }, { customer_address: rx }, { customer_phone: rx }] };
+      const leadQuery = { $or: [{ customer_name: rx }, { email: rx }, { phone: rx }, { address: rx }, { lead_number: rx }, { booking_id: rx }] };
+
+      if (!canSeeAll) {
+        customerQuery.assigned_to_email = user?.email;
+        quoteQuery.sales_rep_email = user?.email;
+        leadQuery.assigned_to_email = user?.email;
+      }
+
+      const [customerPage, quotePage, leadPage] = await Promise.all([
+        base44.entities.Customer.filter(customerQuery, opts),
+        base44.entities.Quote.filter(quoteQuery, opts),
+        base44.entities.Lead.filter(leadQuery, opts),
       ]);
-      
-      const matchedCustomers = allCustomers.filter(c => {
-        const match = c.name?.toLowerCase().includes(searchLower) ||
-          c.email?.toLowerCase().includes(searchLower) ||
-          c.phone?.includes(searchTerm) ||
-          c.address?.toLowerCase().includes(searchLower);
-        if (!canSeeAll) return match && c.assigned_to_email === user?.email;
-        return match;
-      });
-      
-      const matchedQuotes = allQuotes.filter(q => {
-        const match = q.quote_number?.toLowerCase().includes(searchLower) ||
-          q.customer_name?.toLowerCase().includes(searchLower) ||
-          q.customer_email?.toLowerCase().includes(searchLower) ||
-          q.customer_address?.toLowerCase().includes(searchLower) ||
-          q.customer_phone?.includes(searchTerm);
-        if (!canSeeAll) return match && q.sales_rep_email === user?.email;
-        return match;
-      });
-      
-      const matchedLeads = allLeads.filter(l => {
-        const match = l.customer_name?.toLowerCase().includes(searchLower) ||
-          l.email?.toLowerCase().includes(searchLower) ||
-          l.phone?.includes(searchTerm) ||
-          l.address?.toLowerCase().includes(searchLower) ||
-          l.lead_number?.includes(searchLower) ||
-          l.booking_id?.includes(searchLower);
-        if (!canSeeAll) return match && l.assigned_to_email === user?.email;
-        return match;
-      });
-      
-      setExpanded({ leads: false, customers: false, quotes: false });
+
+      if (requestId !== requestIdRef.current) return;
+      setExpanded({ leads: false, customers: false, quotes: false, scopes: false });
       setResults({
-        customers: matchedCustomers.slice(0, 10),
-        quotes: matchedQuotes.slice(0, 10),
-        leads: matchedLeads.slice(0, 10)
+        customers: customerPage.items || [],
+        quotes: quotePage.items || [],
+        leads: leadPage.items || [],
       });
     } catch (error) {
       console.error('Search error:', error);
+      if (requestId !== requestIdRef.current) return;
       setResults({ customers: [], quotes: [], leads: [] });
     }
-    setLoading(false);
+    if (requestId === requestIdRef.current) setLoading(false);
   };
 
   // Close dropdown when clicking outside
@@ -133,10 +127,7 @@ export default function GlobalSearch() {
         />
         {query && (
           <button
-            onClick={() => {
-              setQuery('');
-              setResults({ customers: [], quotes: [], leads: [] });
-            }}
+            onClick={() => handleSearch('')}
             className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400 hover:text-slate-600"
           >
             <X className="w-4 h-4" />
