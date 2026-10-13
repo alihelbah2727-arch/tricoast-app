@@ -83,7 +83,11 @@ export default function AICallingSettings() {
   }, [questionRows]);
 
   const save = useMutation({
-    mutationFn: async () => base44.functions.invoke('saveAICallingSettings', { settings: form, questions }),
+    mutationFn: async () => {
+      // Store selection is managed on the AI Calling page — never overwrite it from here.
+      const { store_filter_enabled, allowed_store_numbers, ...rest } = form;
+      return base44.functions.invoke('saveAICallingSettings', { settings: rest, questions });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['aiCallingSettings'] });
       queryClient.invalidateQueries({ queryKey: ['aiQuestions'] });

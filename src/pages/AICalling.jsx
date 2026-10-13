@@ -14,6 +14,7 @@ import { format } from 'date-fns';
 import CallingAnalytics from '@/components/ai-calling/CallingAnalytics';
 import LiveListenPlayer from '@/components/ai-calling/LiveListenPlayer';
 import { Combobox } from '@/components/ui/combobox';
+import StoreSelector from '@/components/ai-calling/StoreSelector';
 
 const STATUS_BADGE = {
   queued: 'bg-[#eef0ff] text-[#4f48a9]',
@@ -308,6 +309,8 @@ export default function AICalling() {
           ))}
         </div>
       </section>
+
+      <StoreSelector />
 
       {/* Filters */}
       <section className="mt-[25px]">

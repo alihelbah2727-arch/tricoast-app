@@ -78,6 +78,13 @@ export function isLeadEligible(
   if (lead.ai_do_not_call) return { eligible: false, reason: "Lead marked Do Not Call" };
   if (!ELIGIBLE_STATUSES.includes(lead.status)) return { eligible: false, reason: `Status ${lead.status} not eligible` };
   if (lead.ai_qualified_at) return { eligible: false, reason: "Lead already qualified" };
+  // Store allow-list: once an admin has saved a store selection, only leads from
+  // the selected stores may be queued or called (empty selection = none).
+  if (settings.store_filter_enabled) {
+    const allowed: string[] = Array.isArray(settings.allowed_store_numbers) ? settings.allowed_store_numbers : [];
+    const store = String(lead.store_number ?? "").trim();
+    if (!store || !allowed.includes(store)) return { eligible: false, reason: "Store not enabled for AI calling" };
+  }
   // Automatic enqueues skip the calling-hours gate so leads created outside
   // the window are deferred (queued) rather than dropped; the scheduled
   // processor re-checks hours before placing the actual call.
@@ -117,6 +124,8 @@ export async function getSettings(base44: any): Promise<any> {
     geo_optimization_enabled: s.geo_optimization_enabled ?? true,
     geo_weight: typeof s.geo_weight === "number" ? s.geo_weight : 0.5,
     service_territories: Array.isArray(s.service_territories) ? s.service_territories : [],
+    store_filter_enabled: s.store_filter_enabled ?? false,
+    allowed_store_numbers: Array.isArray(s.allowed_store_numbers) ? s.allowed_store_numbers.map((x: any) => String(x).trim()) : [],
   };
 }
 

@@ -176,6 +176,19 @@
       "default": [],
       "description": "Regions the company services. Leads outside these territories are flagged by the route-aware engine."
     },
+    "store_filter_enabled": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, only leads from stores listed in allowed_store_numbers are eligible for AI calls (an empty list means no store is eligible). When false or never saved, all stores are eligible (legacy behavior)."
+    },
+    "allowed_store_numbers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Store numbers (from Lead Automation's store catalog) whose leads are eligible for AI calls. Only enforced when store_filter_enabled is true."
+    },
     "updated_by_email": {
       "type": "string"
     }
