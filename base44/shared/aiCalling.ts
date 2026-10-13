@@ -289,6 +289,8 @@ export async function buildVapiCallPayload(opts: {
       // a top-level serverUrl ("property serverUrl should not exist").
       ...(webhookUrl ? { serverUrl: webhookUrl } : {}),
       firstMessage,
+      // Hang up after 10s of silence (Vapi's default is 30s).
+      silenceTimeoutSeconds: 10,
       ...(modelOverride ? { model: modelOverride } : {}),
       variableValues: {
         customer_first_name: first,
