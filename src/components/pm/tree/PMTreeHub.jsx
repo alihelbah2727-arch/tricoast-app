@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useAuth } from '@/lib/AuthContext';
-import { Loader2, ChevronsDownUp, ChevronsUpDown, X, BookOpen, HardHat } from 'lucide-react';
+import { Loader2, ChevronsDownUp, ChevronsUpDown, X, BookOpen, HardHat, AlertTriangle } from 'lucide-react';
 import {
   PM_STAGES, getPMStage, getProgressPct, countBadge, parseNodeKey,
   getStartWeek, getJobTerritory, daysUntilStart, getEarliestTradeStart,
@@ -12,6 +12,7 @@ import PMJobWorkspace from './PMJobWorkspace';
 // Reuse the generic tree renderer (it only needs job objects with the right shape).
 import PurchasingTree from '@/components/purchasing/tree/PurchasingTree';
 import PMHubManual from './PMHubManual';
+import EscalationsPanel from '@/components/escalations/EscalationsPanel';
 import { computeArchivedSet } from '@/lib/jobArchived';
 import { getAddOnType } from '@/lib/quoteUtils';
 import { quotesByIdMap, buildChildQuotesByParent } from '@/lib/purchasingAddOnLink';
@@ -434,8 +435,14 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
           >
             Archived ({archivedQuotes.length})
           </button>
+          <button
+            onClick={() => { setScope('escalations'); setActiveQuickView(null); setActiveMetric(null); }}
+            className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all inline-flex items-center gap-1.5 ${scope === 'escalations' ? 'bg-red-600 text-white border-red-600' : 'bg-card border-border text-muted-foreground hover:border-red-400'}`}
+          >
+            <AlertTriangle className="w-4 h-4" /> Escalations
+          </button>
         </div>
-        {scope !== 'archived' && (
+        {scope !== 'archived' && scope !== 'escalations' && (
           <button
             onClick={() => setShowSeparateAddOns(v => !v)}
             className={`px-3 py-2 rounded-lg text-xs font-medium border transition-all ${showSeparateAddOns ? 'bg-primary/10 text-primary border-primary/30' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
@@ -446,7 +453,9 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
         )}
       </div>
 
-      {scope === 'archived' ? (
+      {scope === 'escalations' ? (
+        <EscalationsPanel embedded />
+      ) : scope === 'archived' ? (
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-3">
         <div className="border border-border rounded-lg bg-card overflow-hidden self-start">
           <div className="px-3 py-2 border-b bg-muted/30">
