@@ -362,7 +362,7 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
                   className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
                 >
                   {approving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-                  {latestList.status === 'approved' ? 'Capture Learnings' : 'Approve & Learn'}
+                  {latestList.status === 'approved' ? 'Capture Learnings' : 'Approve & Save'}
                 </Button>
               )
             )}

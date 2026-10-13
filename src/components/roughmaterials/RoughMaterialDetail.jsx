@@ -342,7 +342,7 @@ export default function RoughMaterialDetail({ listId, onBack }) {
               disabled={capturing}
             >
               <Sparkles className="w-3.5 h-3.5" />
-              {list?.status === 'approved' ? 'Capture Learnings' : 'Approve & Learn'}
+              {list?.status === 'approved' ? 'Capture Learnings' : 'Approve & Save'}
             </Button>
           )}
           <Button variant="outline" size="sm" className="gap-1.5 text-xs shrink-0" onClick={handlePrint}>
