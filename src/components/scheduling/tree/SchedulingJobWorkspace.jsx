@@ -96,6 +96,13 @@ function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verif
         <Card className="p-3">
           <div className="flex items-center gap-2"><Package className="w-4 h-4 text-blue-500" /><span className="text-xs font-semibold">Materials ETA</span></div>
           <p className="text-xs text-muted-foreground mt-1">{eta.total > 0 ? `${eta.withEta}/${eta.total} ETA · ${eta.delivered} delivered` : 'No online materials'}</p>
+          {eta.earliest && (
+            <p className="text-xs font-medium text-foreground mt-0.5">
+              {eta.earliest === eta.latest
+                ? `ETA ${format(new Date(`${eta.earliest}T12:00:00`), 'MMM d, yyyy')}`
+                : `ETA ${format(new Date(`${eta.earliest}T12:00:00`), 'MMM d')} – ${format(new Date(`${eta.latest}T12:00:00`), 'MMM d, yyyy')}`}
+            </p>
+          )}
           <p className="text-xs text-muted-foreground mt-0.5">{inStockCount > 0 ? `${inStockCount} in stock` : 'None in stock'}</p>
         </Card>
         <Card className="p-3">
