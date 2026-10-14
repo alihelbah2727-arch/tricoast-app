@@ -1,9 +1,9 @@
 import React, { useMemo } from 'react';
 
 /**
- * Per-scheduler breakdown for the Scheduling role. Each sold job is owned by
- * the scheduler who first called the customer (called_customer_by); jobs not
- * yet called by anyone fall into an "Unassigned" team backlog. For each owner
+ * Per-scheduler breakdown for the Scheduling role. Each active sold job is owned
+ * by the scheduler whose assigned districts include the job's district; jobs in
+ * no scheduler's district fall into an "Unassigned" team backlog. For each owner
  * we show their completion metrics so management can compare who's keeping up.
  */
 function deriveHealth(metrics) {
@@ -25,25 +25,12 @@ const CHIP = {
   neutral: 'border-slate-200 bg-white text-foreground',
 };
 
-export default function SchedulerBreakdown({ soldQuotes, nameByEmail, onDrilldown }) {
-  const resolveName = (email) => {
-    if (!email) return '';
-    return nameByEmail[email.toLowerCase()] || email;
-  };
-
+export default function SchedulerBreakdown({ ownership, onDrilldown }) {
   const groups = useMemo(() => {
-    const map = {}; // ownerKey -> { name, jobs: [] }
-    const unassigned = { name: 'Unassigned (team backlog)', jobs: [] };
-    soldQuotes.forEach(q => {
-      const owner = (q.called_customer_by || '').toLowerCase();
-      if (!owner) { unassigned.jobs.push(q); return; }
-      if (!map[owner]) map[owner] = { name: resolveName(q.called_customer_by), jobs: [] };
-      map[owner].jobs.push(q);
-    });
-    const owners = Object.values(map).sort((a, b) => b.jobs.length - a.jobs.length);
-    if (unassigned.jobs.length) owners.push(unassigned);
+    const owners = [...ownership.groups];
+    if (ownership.backlog.length) owners.push({ name: 'Unassigned (team backlog)', jobs: ownership.backlog });
     return owners;
-  }, [soldQuotes, nameByEmail]);
+  }, [ownership]);
 
   if (!groups.length) {
     return <p className="text-sm text-muted-foreground">No sold jobs to attribute yet.</p>;
@@ -68,7 +55,7 @@ export default function SchedulerBreakdown({ soldQuotes, nameByEmail, onDrilldow
           const isBacklog = g.name.startsWith('Unassigned');
           const metrics = isBacklog
             ? [
-                { key: 'total', label: 'Jobs Not Called', value: total, tone: total > 0 ? 'bad' : 'good', recs: jobs },
+                { key: 'total', label: 'Jobs With No Scheduler', value: total, tone: total > 0 ? 'bad' : 'good', recs: jobs },
               ]
             : [
                 { key: 'total', label: 'Jobs Owned', value: total, tone: 'neutral', recs: jobs },

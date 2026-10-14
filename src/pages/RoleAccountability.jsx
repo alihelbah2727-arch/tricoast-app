@@ -10,6 +10,8 @@ import PersonBreakdown from '@/components/role-accountability/PersonBreakdown';
 import { Button } from '@/components/ui/button';
 import DateRangeFilter, { getDateBounds } from '@/components/shared/DateRangeFilter';
 import { exportToExcel } from '@/lib/exportExcel';
+import { useAllUsers } from '@/lib/useAllUsers';
+import { getActiveSoldQuotes, buildDistrictByStore, groupJobsBySchedulerDistrict } from '@/lib/schedulerDistrictOwnership';
 
 const AUTHORIZED_ROLES = ['admin', 'sales_manager', 'data_admin', 'finance', 'contract_admin'];
 
@@ -97,6 +99,16 @@ export default function RoleAccountability() {
     staleTime: 120000,
   });
 
+  // Scheduler ownership is district-based: needs every user's assigned_districts
+  // (service-role helper, so it works for every authorized role) and the store → district map.
+  const { data: directoryUsers = [] } = useAllUsers(null, { enabled: isAuthorized });
+  const { data: storeCatalog = [] } = useQuery({
+    queryKey: ['role-accountability-store-districts'],
+    queryFn: () => base44.entities.StoreCatalog.list(null, 1000),
+    enabled: isAuthorized,
+    staleTime: 300000,
+  });
+
   const { data: roughListsRaw = [] } = useQuery({
     queryKey: ['role-accountability-rough-lists'],
     queryFn: () => base44.entities.RoughMaterialList.list('-created_date', 1000),
@@ -152,9 +164,9 @@ export default function RoleAccountability() {
 
   const quoteById = useMemo(() => {
     const map = {};
-    [...soldQuotes, ...activeQuotes].forEach(q => { if (q.id) map[q.id] = q; });
+    [...soldQuotesRaw, ...activeQuotes].forEach(q => { if (q.id) map[q.id] = q; });
     return map;
-  }, [soldQuotes, activeQuotes]);
+  }, [soldQuotesRaw, activeQuotes]);
 
   const today = new Date().toISOString().slice(0, 10);
 
@@ -176,18 +188,25 @@ export default function RoleAccountability() {
     return { metrics, ...deriveHealth(metrics) };
   }, [activeQuotes, soldQuotes]);
 
+  // --- Scheduling: active sold jobs (not archived / deactivated) owned by district ---
+  const activeSoldQuotes = useMemo(() => getActiveSoldQuotes(soldQuotesRaw, quoteReports), [soldQuotesRaw, quoteReports]);
+  const schedulerOwnership = useMemo(
+    () => groupJobsBySchedulerDistrict(activeSoldQuotes, directoryUsers, buildDistrictByStore(storeCatalog)),
+    [activeSoldQuotes, directoryUsers, storeCatalog]
+  );
+
   // --- Scheduling metrics ---
   const schedulingMetrics = useMemo(() => {
-    const notCalledArr = soldQuotes.filter(q => !q.called_customer);
-    const noTentativeArr = soldQuotes.filter(q => !q.called_tentative_start);
-    const noConfirmedArr = soldQuotes.filter(q => !q.called_confirmed_start);
-    const needAcceptanceArr = soldQuotes.filter(q => {
+    const notCalledArr = activeSoldQuotes.filter(q => !q.called_customer);
+    const noTentativeArr = activeSoldQuotes.filter(q => !q.called_tentative_start);
+    const noConfirmedArr = activeSoldQuotes.filter(q => !q.called_confirmed_start);
+    const needAcceptanceArr = activeSoldQuotes.filter(q => {
       if (!q.job_start_date) return false;
       const days = daysAgo(q.job_start_date);
       return !q.contractor_acceptance_verified && days !== null && days <= 14 && days > -60;
     });
-    const scopeChangesArr = soldQuotes.filter(q => q.scope_change_for_scheduling);
-    const unsentScopesArr = soldQuotes.filter(q => {
+    const scopeChangesArr = activeSoldQuotes.filter(q => q.scope_change_for_scheduling);
+    const unsentScopesArr = activeSoldQuotes.filter(q => {
       const assigned = Object.keys(q.trade_contractors || {}).length;
       const sent = (q.scope_sent_trades || []).length;
       return assigned > 0 && sent < assigned;
@@ -201,7 +220,7 @@ export default function RoleAccountability() {
       { key: 'unsentScopes', label: 'Unsent Trade Scopes', value: unsentScopesArr.length, tone: unsentScopesArr.length > 0 ? 'bad' : 'good', type: 'quote', drilldown: unsentScopesArr },
     ];
     return { metrics, ...deriveHealth(metrics) };
-  }, [soldQuotes]);
+  }, [activeSoldQuotes]);
 
   // --- Purchasing metrics ---
   const purchasingMetrics = useMemo(() => {
@@ -354,19 +373,12 @@ export default function RoleAccountability() {
     return owners;
   }, [soldQuotes, pendingMaterialRequests, nameByEmail]);
 
-  // Scheduling per-person rows (owner = called_customer_by) — used for the
-  // Excel export's Per Person sheet; the on-screen scheduling breakdown is
-  // rendered by SchedulerBreakdown using the same soldQuotes set.
+  // Scheduling per-person rows (owner = scheduler assigned to the job's district) —
+  // used for the Excel export's Per Person sheet; the on-screen scheduling
+  // breakdown is rendered by SchedulerBreakdown from the same ownership groups.
   const schedulingExportRows = useMemo(() => {
-    const groups = {};
-    const backlog = [];
-    soldQuotes.forEach(q => {
-      const owner = (q.called_customer_by || '').toLowerCase();
-      if (!owner) { backlog.push(q); return; }
-      if (!groups[owner]) groups[owner] = { name: nameByEmail[owner] || q.called_customer_by, jobs: [] };
-      groups[owner].jobs.push(q);
-    });
-    const owners = Object.values(groups).map(g => {
+    const { groups, backlog } = schedulerOwnership;
+    const owners = groups.map(g => {
       const jobs = g.jobs;
       return { name: g.name, metrics: [
         { label: 'Jobs Owned', value: jobs.length },
@@ -376,9 +388,9 @@ export default function RoleAccountability() {
         { label: 'Unsent Scopes', value: jobs.filter(q => { const a = Object.keys(q.trade_contractors || {}).length; const s = (q.scope_sent_trades || []).length; return a > 0 && s < a; }).length },
       ] };
     });
-    if (backlog.length) owners.push({ name: 'Unassigned', metrics: [{ label: 'Jobs Not Called', value: backlog.length }] });
+    if (backlog.length) owners.push({ name: 'Unassigned', metrics: [{ label: 'Jobs With No Scheduler', value: backlog.length }] });
     return owners;
-  }, [soldQuotes, nameByEmail]);
+  }, [schedulerOwnership]);
 
   if (!isAuthorized) {
     return (
@@ -485,7 +497,7 @@ export default function RoleAccountability() {
             onDrilldown={openDrilldown}
           >
             {s.title === 'Scheduling' && (
-              <SchedulerBreakdown soldQuotes={soldQuotes} nameByEmail={nameByEmail} onDrilldown={openDrilldown} />
+              <SchedulerBreakdown ownership={schedulerOwnership} onDrilldown={openDrilldown} />
             )}
             {s.breakdownKind === 'person' && s.breakdown && (
               <PersonBreakdown rows={s.breakdown} onDrilldown={openDrilldown} />
