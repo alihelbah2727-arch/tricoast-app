@@ -56,7 +56,7 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
 
   const { data: validation } = useQuery({
     queryKey: ['roughMaterialValidation', latestList?.id],
-    queryFn: () => base44.functions.invoke('validateRoughMaterials', { list_id: latestList.id }),
+    queryFn: () => base44.functions.invoke('validateRoughMaterials', { list_id: latestList.id }).catch(() => null),
     enabled: !!latestList?.id && (fetchedItems.length > 0),
   });
 

@@ -137,13 +137,13 @@ export default function RoughMaterialDetail({ listId, onBack }) {
 
   const { data: validation } = useQuery({
     queryKey: ['roughMaterialValidation', listId],
-    queryFn: () => base44.functions.invoke('validateRoughMaterials', { list_id: listId }),
+    queryFn: () => base44.functions.invoke('validateRoughMaterials', { list_id: listId }).catch(() => null),
     enabled: !!listId && items.length > 0,
   });
 
   const { data: priceChanges } = useQuery({
     queryKey: ['roughMaterialPriceChanges', listId],
-    queryFn: () => base44.functions.invoke('checkRoughMaterialPriceChanges', { list_id: listId }),
+    queryFn: () => base44.functions.invoke('checkRoughMaterialPriceChanges', { list_id: listId }).catch(() => null),
     enabled: !!listId && items.length > 0,
     staleTime: 5 * 60 * 1000,
   });

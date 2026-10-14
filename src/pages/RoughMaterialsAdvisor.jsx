@@ -50,6 +50,7 @@ export default function RoughMaterialsAdvisor() {
     queryKey: ['roughMaterialLists'],
     queryFn: () => base44.entities.RoughMaterialList.list('-created_date', 50),
     refetchInterval: 30000,
+    refetchIntervalInBackground: false,
     // Always re-read saved lists on open so PM Hub changes show up immediately
     staleTime: 0,
     refetchOnMount: 'always',
