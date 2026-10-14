@@ -13,7 +13,6 @@ import {
 } from '../../shared/hdXmlUtils.ts';
 import { autoAssignRep } from '../../shared/autoAssignRep.ts';
 import { isLeadTypeAllowed, deriveCanonicalLeadType } from '../../shared/leadTypeIntake.ts';
-import { isStorePaused } from '../../shared/storeIntake.ts';
 
 const INTERFACE = 'MI_LeadCreateSAM_oa_OB';
 
@@ -186,22 +185,6 @@ Deno.serve(async (req) => {
       });
       return new Response(
         buildLeadAck(hdLeadId, 'Success', 'Lead already exists', existing.id),
-        { status: 200, headers: { 'Content-Type': 'application/xml' } }
-      );
-    }
-
-    // ── STORE INTAKE GATE ────────────────────────────────────────────────────
-    // A store an admin has paused in Store Intake Controls holds ALL of its
-    // leads out of intake. We still ACK success so Home Depot does not retry.
-    if (await isStorePaused(base44, storeNumber)) {
-      console.log(`[${INTERFACE}] Store "${storeNumber}" is paused — holding lead out of intake (HDLeadID ${hdLeadId})`);
-      await base44.asServiceRole.entities.HDIntegrationLog.update(logId, {
-        processing_status: 'Paused', http_status: 200,
-        error_message: `Store ${storeNumber} is paused in Store Intake Controls`,
-        duration_ms: Date.now() - startMs,
-      });
-      return new Response(
-        buildLeadAck(hdLeadId, 'Success', `Lead held out — Store ${storeNumber} paused`, ''),
         { status: 200, headers: { 'Content-Type': 'application/xml' } }
       );
     }

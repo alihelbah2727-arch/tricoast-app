@@ -1,6 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { isLeadTypeAllowed, deriveCanonicalLeadType } from '../../shared/leadTypeIntake.ts';
-import { isStorePaused } from '../../shared/storeIntake.ts';
 
 // Province name normalizer — maps abbreviations and common variations
 const PROVINCE_MAP: Record<string, string> = {
@@ -164,23 +163,6 @@ Deno.serve(async (req) => {
         status: 'duplicate',
         message: 'Lead already exists',
         existing_lead_id: dupeId,
-        log_id: logId,
-      });
-    }
-
-    // ─── STORE INTAKE GATE ────────────────────────────────────────────────
-    // A store an admin has paused in Store Intake Controls holds ALL of its
-    // leads out of intake — no lead or customer is created.
-    if (await isStorePaused(base44, storeNumber)) {
-      console.log(`[hdLeadIntake] Store "${storeNumber}" is paused — holding lead out of intake (booking ${bookingId})`);
-      await base44.asServiceRole.entities.HDLeadIntakeLog.update(logId, {
-        intake_status: 'Paused',
-        error_message: `Store ${storeNumber} is paused in Store Intake Controls`,
-      });
-      return Response.json({
-        status: 'paused',
-        message: `Store ${storeNumber} is paused for intake`,
-        store_number: storeNumber,
         log_id: logId,
       });
     }
