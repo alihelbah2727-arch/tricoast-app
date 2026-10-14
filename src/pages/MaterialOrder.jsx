@@ -29,6 +29,12 @@ import SendPODialog from '@/components/materialorders/SendPODialog';
 import MaterialOrderEditTab from '@/components/materialorders/MaterialOrderEditTab';
 import AfsChangesSection from '@/components/materialorders/AfsChangesSection';
 import { useAfsChanges } from '@/lib/useAfsChanges';
+import CombinedPOView from '@/components/materialorders/CombinedPOView';
+import { combinedPOTotal } from '@/lib/combinedPOHtml';
+import useCombinedPO from '@/components/materialorders/useCombinedPO';
+
+// Purchasing-only: HD Quotes + Finished + Rough on one screen, one combined PO.
+const COMBINED_PO_TYPE = { key: 'combined', label: 'Combined PO', icon: Package, description: 'HD quotes, finished & rough materials together — review and send one PO' };
 
 const PO_TYPES = [
   { key: 'finished', label: 'Finished Materials PO', icon: Hammer, description: 'Material allowances & products from the quote' },
@@ -450,6 +456,12 @@ export default function MaterialOrder() {
     });
   };
 
+  const combinedPO = useCombinedPO({
+    id, quote, lead, creatorUser, user, queryClient, storeCatalog, targetStoreNumber, deliveryType,
+    roughItems, selectedRoughIds, roughSendOverrides, setSelectedRoughIds,
+    buildItemsToSend, afsSendMaterials, setSelectedMaterialIds,
+  });
+
   // --- Send PO (uses the same SendPODialog as standalone PO sends) ---
   const handleSendPO = async (primary, ccEmails, message, selectedStore, selectedVendor, customerAddress) => {
     if (!primary || !primary.trim()) {
@@ -624,7 +636,7 @@ export default function MaterialOrder() {
         <div className="max-w-xl mx-auto mt-12">
           <p className="text-center text-muted-foreground mb-8 text-sm">Select the type of purchase order to generate:</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {PO_TYPES.map(pt => (
+            {(isPurchasing ? [COMBINED_PO_TYPE, ...PO_TYPES] : PO_TYPES).map(pt => (
               <button
                 key={pt.key}
                 onClick={() => setPoType(pt.key)}
@@ -644,7 +656,7 @@ export default function MaterialOrder() {
   }
 
   // ─── Shared Header ───────────────────────────────────────────────────────
-  const poLabel = poType === 'finished' ? 'Finished Materials PO' : poType === 'vendor' ? 'Vendor POs' : poType === 'edit' ? 'HD Quotes' : 'Rough Materials PO';
+  const poLabel = poType === 'combined' ? 'Combined PO' : poType === 'finished' ? 'Finished Materials PO' : poType === 'vendor' ? 'Vendor POs' : poType === 'edit' ? 'HD Quotes' : 'Rough Materials PO';
 
   const PrintHeader = () => {
     const poStore = storeCatalog.find(s => s.store_number === targetStoreNumber);
@@ -695,7 +707,7 @@ export default function MaterialOrder() {
         </div>
         <div className="flex gap-2 flex-wrap items-center">
         <Button variant="outline" onClick={() => setPoType(null)}>Change Type</Button>
-          {poType !== 'edit' && (
+          {poType !== 'edit' && poType !== 'combined' && (
             <Button variant="outline" onClick={() => setShowSendDialog(true)} className="gap-2">
               <Send className="w-4 h-4" /> Send to Vendor
             </Button>
@@ -705,7 +717,7 @@ export default function MaterialOrder() {
               <MessageSquare className="w-4 h-4" /> Message Creator
             </Button>
           )}
-          {poType !== 'edit' && (
+          {poType !== 'edit' && poType !== 'combined' && (
             <Button onClick={handlePrint} className="gap-2">
               <Printer className="w-4 h-4" /> Print / PDF
             </Button>
@@ -906,6 +918,47 @@ export default function MaterialOrder() {
           </>
           )}
 
+      {/* ─── Combined PO (purchasing only): HD Quotes + Finished + Rough ─── */}
+      {poType === 'combined' && isPurchasing && (
+        <CombinedPOView
+          quote={quote}
+          materials={materials}
+          storeCatalog={storeCatalog}
+          finished={{
+            items: sendableMaterials,
+            selectedIds: selectedMaterialIds,
+            highlightedIds,
+            overrides: sendOverrides,
+            onToggle: (mid) => setSelectedMaterialIds(prev => { const n = new Set(prev); n.has(mid) ? n.delete(mid) : n.add(mid); return n; }),
+            onHighlight: toggleHighlight,
+            onOverride: setOverrideField,
+            sourceUpdates,
+            selectedRealIds,
+          }}
+          rough={{
+            items: roughItems,
+            selectedIds: selectedRoughIds,
+            highlightedIds: highlightedRoughIds,
+            overrides: roughSendOverrides,
+            onToggle: (rid) => setSelectedRoughIds(prev => { const n = new Set(prev); n.has(rid) ? n.delete(rid) : n.add(rid); return n; }),
+            onHighlight: toggleRoughHighlight,
+            onOverride: setRoughOverrideField,
+            polling: pollingForItems,
+            hasList: !!latestRoughList,
+            generating: generatingRough,
+            onGenerate: handleGenerateRoughMaterials,
+            onRefresh: () => {
+              queryClient.invalidateQueries({ queryKey: ['roughMaterialLists', quote?.quote_number] });
+              queryClient.invalidateQueries({ queryKey: ['roughMaterialItems', latestRoughList?.id] });
+            },
+          }}
+          combined={{
+            total: combinedPOTotal(buildItemsToSend(), combinedPO.buildRoughItems()),
+            onSend: () => combinedPO.setOpen(true),
+          }}
+        />
+      )}
+
           {/* ─── Vendor POs ────────────────────────────────────────────────── */}
       {poType === 'vendor' && (
         <VendorPOView quote={quote} materials={materials} />
@@ -1088,6 +1141,26 @@ export default function MaterialOrder() {
           return generateFinishedPOHtml(quoteForPo, items, poStoreInfo, deliveryType, lead?.lead_number, creatorUser?.full_name, vendorInfo);
         }}
       />
+
+      {isPurchasing && (
+        <SendPODialog
+          open={combinedPO.open}
+          onClose={() => combinedPO.setOpen(false)}
+          onSend={combinedPO.onSend}
+          sending={combinedPO.sending}
+          poNumber={`${quote.quote_number} — Combined`}
+          vendors={vendors}
+          stores={storeCatalog}
+          defaultCustomerAddress={quote.customer_address || ''}
+          poDetails={(() => {
+            const f = buildItemsToSend();
+            const r = combinedPO.buildRoughItems();
+            return { quoteNumber: `${quote.quote_number} — Combined`, customerName: quote.customer_name, total: combinedPOTotal(f, r), itemCount: f.length + r.length };
+          })()}
+          topContent={<PreviouslySentPOs quoteId={id} />}
+          onBuildPreview={combinedPO.onBuildPreview}
+        />
+      )}
 
       <SendPODialog
         open={showRoughSendDialog}
