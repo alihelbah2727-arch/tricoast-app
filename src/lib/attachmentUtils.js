@@ -28,6 +28,16 @@ export function canMarkSoldWithImages(attachments = [], quote = {}) {
   return hasDrawingOrPhoto(attachments);
 }
 
+// Send gate: a contract cannot be sent until at least one picture or drawing is
+// attached. Add-on/child quotes are exempt (they never carry their own pictures).
+export const CONTRACT_REQUIRES_IMAGE_MESSAGE =
+  'Add at least one picture or drawing to this quote (Drawings & Photos) before sending the contract.';
+
+export function canSendContractWithImages(attachments = [], quote = {}) {
+  if (quote?.parent_quote_id) return true;
+  return hasDrawingOrPhoto(attachments);
+}
+
 // A finished material line item is considered to have a SKU when it has a
 // material name AND a non-empty sku string. Empty placeholder rows (no
 // material name) are ignored so they don't spuriously flag the quote.

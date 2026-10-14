@@ -13,7 +13,7 @@ import { formatCurrency, CONSTRUCTION_ORDER, calculateQuoteTotals } from '@/lib/
 import { buildContractHTML } from '@/lib/contractUtils';
 import { buildContractHtmlForQuote } from '@/lib/buildContractHtmlForQuote';
 import { buildMergedGroups } from '@/lib/mergedQuoteGroups';
-import { evaluateDocumentationStatus, canMarkSoldWithImages, SOLD_REQUIRES_IMAGE_MESSAGE } from '@/lib/attachmentUtils';
+import { evaluateDocumentationStatus, canMarkSoldWithImages, SOLD_REQUIRES_IMAGE_MESSAGE, canSendContractWithImages, CONTRACT_REQUIRES_IMAGE_MESSAGE } from '@/lib/attachmentUtils';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import { translateQuoteToFrench, buildFrenchData } from '@/lib/quoteFrench';
 import { useToast } from '@/components/ui/use-toast';
@@ -360,6 +360,10 @@ export default function QuotePreview() {
   };
 
   const sendContractLink = async (recipients, customMessage, _attachments = [], cc = [], sms = {}) => {
+    if (!canSendContractWithImages(attachments, quote)) {
+      toast({ title: CONTRACT_REQUIRES_IMAGE_MESSAGE, variant: 'destructive' });
+      return;
+    }
     setShowContractLinkDialog(false);
     setSendingContractLink(true);
     const signingUrl = `${window.location.origin}/sign-contract/${id}`;
@@ -1081,6 +1085,10 @@ export default function QuotePreview() {
   // Mirror of handleOpenInOutlookQuote for the contract link — drops the Sign Your
   // Contract button into a shared-mailbox Outlook draft for the rep to review.
   const handleOpenInOutlookContract = async (recipients, verbiage, _selectedAttachments = [], cc = []) => {
+    if (!canSendContractWithImages(attachments, quote)) {
+      toast({ title: CONTRACT_REQUIRES_IMAGE_MESSAGE, variant: 'destructive' });
+      return;
+    }
     setOpeningContractInOutlook(true);
     setShowContractLinkDialog(false);
     try {
@@ -1182,7 +1190,7 @@ export default function QuotePreview() {
             <Button variant="default" onClick={() => setShowQuoteLinkDialog(true)} disabled={hasPendingCustomItems || sendBlocked} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : sendBlockedTitle}>
               <Download className="w-4 h-4" /> Send Quote Link
             </Button>
-            <Button variant="default" onClick={() => { if (!quote?.rep_signature) { setShowRepSignFirstDialog(true); } else { setShowContractLinkDialog(true); } }} disabled={sendingContractLink || hasPendingCustomItems || sendBlocked} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : sendBlockedTitle}>
+            <Button variant="default" onClick={() => { if (!canSendContractWithImages(attachments, quote)) { toast({ title: CONTRACT_REQUIRES_IMAGE_MESSAGE, variant: 'destructive' }); return; } if (!quote?.rep_signature) { setShowRepSignFirstDialog(true); } else { setShowContractLinkDialog(true); } }} disabled={sendingContractLink || hasPendingCustomItems || sendBlocked || !canSendContractWithImages(attachments, quote)} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : !canSendContractWithImages(attachments, quote) ? CONTRACT_REQUIRES_IMAGE_MESSAGE : sendBlockedTitle}>
               {sendingContractLink ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
               {sendingContractLink ? 'Sending...' : 'Send Contract Link'}
             </Button>

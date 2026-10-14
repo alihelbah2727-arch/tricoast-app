@@ -62,6 +62,26 @@ Deno.serve(async (req) => {
     const recipients = normalizeEmailList(to);
     if (!recipients.length) return Response.json({ error: 'No recipients provided' }, { status: 400 });
 
+    // Send gate: a contract can't go out until the quote has at least one picture or drawing.
+    // Add-on/child quotes never carry their own pictures, so they are exempt.
+    if (quote_id) {
+      const [gateQuote] = await base44.asServiceRole.entities.Quote.filter({ id: quote_id });
+      if (gateQuote && !gateQuote.parent_quote_id) {
+        const gateAtts = await base44.asServiceRole.entities.QuoteAttachment.filter({ quote_id });
+        const imageExt = /\.(jpe?g|png|gif|webp|bmp|heic|heif|tiff?|avif|svg)$/i;
+        const hasImage = gateAtts.some((a: any) =>
+          a.attachment_type === 'Drawing' || a.attachment_type === 'Photo' ||
+          (typeof a.file_type === 'string' && a.file_type.startsWith('image/')) ||
+          (a.file_name && imageExt.test(a.file_name)));
+        if (!hasImage) {
+          return Response.json({
+            error: 'Add at least one picture or drawing to this quote (Drawings & Photos) before sending the contract.',
+            code: 'MISSING_IMAGES',
+          }, { status: 422 });
+        }
+      }
+    }
+
     const emailSubject = subject || `Contract for Signing – ${quoteNumber}`;
     const displayName = user.full_name
       ? user.full_name.replace(/[._]/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).trim()
