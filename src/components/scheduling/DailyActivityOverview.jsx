@@ -5,12 +5,19 @@ import {
   ChevronDown, ChevronRight, Zap, CalendarClock, DollarSign, FileText,
   ArrowRight, Loader2, Phone, X
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { getAddOnType } from '@/lib/quoteUtils';
+import OverviewItemList from '@/components/scheduling/OverviewItemList';
+
+/** Adds quote id, parent id and add-on type to an overview item (derived from its link). */
+function tagItem(item, quotes) {
+  const quoteId = item.linkTo ? item.linkTo.split('/').pop() : null;
+  const q = quotes.find(x => x.id === quoteId);
+  return { ...item, quoteId, parentQuoteId: q?.parent_quote_id || null, addOnType: q ? getAddOnType(q) : null };
+}
 
 /**
  * Builds a list of notable activity items across all quotes for "today's" overview.
@@ -98,7 +105,7 @@ function buildDailyActivity({ quotes, quoteReports, materialLineItems, leadByQuo
 
   // Sort by timestamp descending (most recent first)
   activities.sort((a, b) => new Date(b.ts) - new Date(a.ts));
-  return activities;
+  return activities.map(a => tagItem(a, quotes));
 }
 
 /**
@@ -140,54 +147,7 @@ function buildPendingItems({ quotes, payment1VerifiedByQuote, materialEtaByQuote
     }
   });
 
-  return pending.slice(0, 10); // cap at 10 so it doesn't overwhelm
-}
-
-function ActivityRow({ item, schedulerLabelByQuoteId = {} }) {
-  const Icon = item.icon;
-  const quoteId = item.linkTo ? item.linkTo.split('/').pop() : null;
-  const schedulerLabel = quoteId ? schedulerLabelByQuoteId[quoteId] : null;
-  return (
-    <div className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-muted/40 transition-colors group">
-      <div className={`p-1.5 rounded-md ${item.bg} shrink-0`}>
-        <Icon className={`w-3.5 h-3.5 ${item.color}`} />
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-xs font-medium text-foreground truncate">{item.label}</p>
-        {item.sub && <p className="text-xs text-muted-foreground font-mono">{item.sub}</p>}
-      </div>
-      {schedulerLabel && (
-        <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 font-semibold shrink-0" title={`Scheduler: ${schedulerLabel} (by district)`}>
-          {schedulerLabel}
-        </span>
-      )}
-      {item.ts && (
-        <span className="text-xs text-muted-foreground shrink-0 mr-1">
-          {isToday(new Date(item.ts)) ? format(new Date(item.ts), 'h:mm a') : format(new Date(item.ts), 'MMM d')}
-        </span>
-      )}
-      {item.actions?.map((action, i) =>
-        action.to ? (
-          <Link key={i} to={action.to}>
-            <button className={`flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors ${action.className || 'bg-muted hover:bg-muted/80 text-foreground'}`}>
-              {action.icon && <action.icon className="w-3 h-3" />}
-              {action.label}
-            </button>
-          </Link>
-        ) : (
-          <button
-            key={i}
-            onClick={e => { e.stopPropagation(); action.onClick?.(); }}
-            disabled={action.loading}
-            className={`flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors disabled:opacity-50 ${action.className || 'bg-muted hover:bg-muted/80 text-foreground'}`}
-          >
-            {action.loading ? <Loader2 className="w-3 h-3 animate-spin" /> : action.icon && <action.icon className="w-3 h-3" />}
-            {action.label}
-          </button>
-        )
-      )}
-    </div>
-  );
+  return pending.map(p => tagItem(p, quotes));
 }
 
 function CallCustomerDialog({ quote, onClose, onConfirm, saving }) {
@@ -245,8 +205,8 @@ export default function DailyActivityOverview({ quotes: allQuotes, quoteReports,
   const [calledIds, setCalledIds] = useState(() => new Set());
   const queryClient = useQueryClient();
 
-  // Add-on / AFS quotes live under their parent job, never as standalone overview items.
-  const quotes = useMemo(() => allQuotes.filter(q => !getAddOnType(q)), [allQuotes]);
+  // Add-on / AFS quotes are included; they nest under their parent job in the list.
+  const quotes = allQuotes;
 
   const { data: leads = [] } = useQuery({
     queryKey: ['leads-for-scheduling-grid'],
@@ -298,8 +258,18 @@ export default function DailyActivityOverview({ quotes: allQuotes, quoteReports,
   const activity = buildDailyActivity({ quotes, quoteReports, materialLineItems, leadByQuoteId });
   const rawPending = buildPendingItems({ quotes: quotes.filter(q => !calledIds.has(q.id)), payment1VerifiedByQuote, materialEtaByQuote, leadByQuoteId });
 
+  // Cap at 10 parent rows so the list stays compact; nested add-on rows ride along with their parent.
+  const cappedPending = (() => {
+    let parentCount = 0;
+    return rawPending.filter(i => {
+      if (i.parentQuoteId && rawPending.some(p => p.quoteId === i.parentQuoteId)) return true;
+      parentCount += 1;
+      return parentCount <= 10;
+    });
+  })();
+
   // Inject actions into pending items
-  const pending = rawPending.map(item => {
+  const pending = cappedPending.map(item => {
     if (item.id.startsWith('action-')) {
       const quoteId = item.id.replace('action-', '');
       const q = quotes.find(q => q.id === quoteId);
@@ -380,12 +350,12 @@ export default function DailyActivityOverview({ quotes: allQuotes, quoteReports,
             {tab === 'pending' && (
               pending.length === 0
                 ? <p className="text-xs text-muted-foreground text-center py-6">🎉 All caught up — no pending actions!</p>
-                : pending.map(item => <ActivityRow key={item.id} item={item} schedulerLabelByQuoteId={schedulerLabelByQuoteId} />)
+                : <OverviewItemList items={pending} schedulerLabelByQuoteId={schedulerLabelByQuoteId} />
             )}
             {tab === 'activity' && (
               activity.length === 0
                 ? <p className="text-xs text-muted-foreground text-center py-6">No activity recorded today yet.</p>
-                : activity.map(item => <ActivityRow key={item.id} item={item} schedulerLabelByQuoteId={schedulerLabelByQuoteId} />)
+                : <OverviewItemList items={activity} schedulerLabelByQuoteId={schedulerLabelByQuoteId} />
             )}
           </div>
         </div>
