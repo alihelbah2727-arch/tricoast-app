@@ -712,9 +712,6 @@ export default function SchedulingTreeHub() {
 
       {viewMode === 'tracker' ? (
         <MaterialsPOTracker
-          quotes={quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full')}
-          materialLineItems={materialLineItems}
-          materialOrders={materialOrders}
           onOpenJob={(q) => { setDetailAutoSchedule(false); setDetailQuote(q); }}
         />
       ) : viewMode === 'archived' ? (

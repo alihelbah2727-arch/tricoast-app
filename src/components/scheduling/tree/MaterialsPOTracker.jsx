@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { format, differenceInCalendarDays } from 'date-fns';
-import { Package, Send, Search } from 'lucide-react';
+import { Package, Send, Search, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import useTrackerData from './useTrackerData';
 
 const fmt = (d) => (d ? format(new Date(`${String(d).slice(0, 10)}T12:00:00`), 'MMM d, yyyy') : '—');
 
@@ -28,33 +29,35 @@ function FilterChips({ value, onChange, options }) {
   );
 }
 
-export default function MaterialsPOTracker({ quotes, materialLineItems, materialOrders, onOpenJob }) {
+export default function MaterialsPOTracker({ onOpenJob }) {
   const [tab, setTab] = useState('eta');
   const [etaFilter, setEtaFilter] = useState('open');
   const [poFilter, setPoFilter] = useState('all');
   const [search, setSearch] = useState('');
+  const { data, isLoading } = useTrackerData();
 
   const quoteById = useMemo(() => {
     const m = new Map();
-    quotes.forEach(q => m.set(q.id, q));
+    (data?.quotes || []).forEach(q => m.set(q.id, q));
     return m;
-  }, [quotes]);
+  }, [data]);
 
-  const etaRows = useMemo(() => materialLineItems
-    .filter(m => m.source === 'Online' && quoteById.has(m.quote_id))
-    .map(m => ({ ...m, quote: quoteById.get(m.quote_id), delivered: m.online_order_status === 'Delivered' || m.received_on_site }))
-    .sort((a, b) => (a.eta || '9999').localeCompare(b.eta || '9999')), [materialLineItems, quoteById]);
+  // Online materials on any live job (not cancelled / merged / archived-deleted).
+  const etaRows = useMemo(() => (data?.onlineLines || [])
+    .map(m => ({ ...m, quote: quoteById.get(m.quote_id) || null, delivered: m.online_order_status === 'Delivered' || m.received_on_site }))
+    .filter(m => m.quote && !['Cancelled', 'Merged'].includes(m.quote.status) && !m.quote.is_deleted)
+    .sort((a, b) => (a.eta || '9999').localeCompare(b.eta || '9999')), [data, quoteById]);
 
-  // POs linked to a sold job, plus standalone POs (no job) that have been sent,
+  // POs on live jobs, plus standalone POs (no job) that have been sent,
   // so every PO that went out shows up here.
-  const poRows = useMemo(() => materialOrders
+  const poRows = useMemo(() => (data?.orders || [])
     .map(o => ({
       ...o,
       quote: o.quote_id ? quoteById.get(o.quote_id) || null : null,
       sentDate: o.po_email_sent_date || o.final_order_sent_date || null,
     }))
-    .filter(o => (o.quote_id ? !!o.quote : !!o.sentDate))
-    .sort((a, b) => (b.sentDate || '').localeCompare(a.sentDate || '')), [materialOrders, quoteById]);
+    .filter(o => (o.quote_id ? (!!o.quote && !['Cancelled', 'Merged'].includes(o.quote.status) && !o.quote.is_deleted) : !!o.sentDate))
+    .sort((a, b) => (b.sentDate || '').localeCompare(a.sentDate || '')), [data, quoteById]);
 
   const q = search.trim().toLowerCase();
   const matchesQuote = (quote) => !q || [quote?.quote_number, quote?.customer_name, quote?.customer_address].some(v => (v || '').toLowerCase().includes(q));
@@ -77,6 +80,10 @@ export default function MaterialsPOTracker({ quotes, materialLineItems, material
   const missingCount = etaRows.filter(r => !r.eta && !r.delivered).length;
   const openCount = etaRows.filter(r => !r.delivered).length;
   const sentCount = poRows.filter(r => r.sentDate).length;
+
+  if (isLoading) {
+    return <div className="flex justify-center py-16"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>;
+  }
 
   return (
     <div className="mt-3 border border-border rounded-lg bg-card overflow-hidden">
@@ -140,6 +147,9 @@ export default function MaterialsPOTracker({ quotes, materialLineItems, material
                   <td className="px-3 py-2">
                     <button onClick={() => onOpenJob(r.quote)} className="text-primary hover:underline font-medium">{r.quote.quote_number}</button>
                     <div className="text-muted-foreground">{r.quote.customer_name}</div>
+                    {!['Sold', 'Sold Paid in Full'].includes(r.quote.status) && (
+                      <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-muted text-muted-foreground">{r.quote.status}</span>
+                    )}
                   </td>
                   <td className="px-3 py-2">{r.material}<span className="text-muted-foreground"> · {r.quantity ?? 1} {r.qty_unit || 'Each'}</span></td>
                   <td className="px-3 py-2 font-mono text-muted-foreground">{r.sku || '—'}</td>
