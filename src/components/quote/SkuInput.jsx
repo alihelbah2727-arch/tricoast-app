@@ -25,10 +25,11 @@ export default function SkuInput({ value, onChange, disabled, className = 'h-7 t
         className={`${className} rounded-r-none ${isCustomerSupplied ? 'bg-teal-50 border-teal-300 text-teal-800 font-medium' : ''}`}
         value={isCustomerSupplied ? 'Customer Supplied' : (value || '')}
         onChange={e => {
-          // Typing replaces the "Customer Supplied" marker with free text.
-          onChange(e.target.value);
+          // Typing replaces the "Customer Supplied" marker with free text (max 12 chars).
+          onChange(e.target.value.slice(0, 12));
         }}
         placeholder={placeholder}
+        maxLength={isCustomerSupplied ? undefined : 12}
         readOnly={disabled}
         disabled={disabled}
       />
