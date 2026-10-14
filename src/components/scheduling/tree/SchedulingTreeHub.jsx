@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useCommentSidebar } from '@/lib/CommentSidebarContext';
 import { Loader2, ChevronsDownUp, ChevronsUpDown, X, CalendarClock, BookOpen } from 'lucide-react';
+import MaterialsPOTracker from '@/components/scheduling/tree/MaterialsPOTracker';
 import { getAddOnType } from '@/lib/quoteUtils';
 import { quotesByIdMap, buildChildQuotesByParent } from '@/lib/purchasingAddOnLink';
 import { computeP1VerifiedMap } from '@/lib/p1Verified';
@@ -282,7 +283,7 @@ export default function SchedulingTreeHub() {
   const [selectedJobId, setSelectedJobId] = useState(() => sessionStorage.getItem(SEL_KEY) || null);
   const [activeSavedViewName, setActiveSavedViewName] = useState(null);
   const [workspaceView, setWorkspaceView] = useState('detail');
-  const [viewMode, setViewMode] = useState('active'); // 'active' | 'archived'
+  const [viewMode, setViewMode] = useState('active'); // 'active' | 'archived' | 'tracker'
   const [expanded, setExpanded] = useState(() => new Set());
   // Remembers the selected job id at the time of a manual "Collapse all" so the
   // auto-reveal effect doesn't re-expand it while data loads churn `selectedJob`.
@@ -690,6 +691,13 @@ export default function SchedulingTreeHub() {
           >
             Archived ({archivedQuotes.length})
           </button>
+          <button
+            onClick={() => setViewMode(viewMode === 'tracker' ? 'active' : 'tracker')}
+            className={`px-3.5 py-1.5 rounded-lg text-sm font-medium border transition-all ${viewMode === 'tracker' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
+            title="Track every online material ETA and which POs have been sent"
+          >
+            Materials ETAs &amp; POs
+          </button>
         </div>
         {viewMode === 'active' && (
           <button
@@ -702,7 +710,14 @@ export default function SchedulingTreeHub() {
         )}
       </div>
 
-      {viewMode === 'archived' ? (
+      {viewMode === 'tracker' ? (
+        <MaterialsPOTracker
+          quotes={quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full')}
+          materialLineItems={materialLineItems}
+          materialOrders={materialOrders}
+          onOpenJob={(q) => { setDetailAutoSchedule(false); setDetailQuote(q); }}
+        />
+      ) : viewMode === 'archived' ? (
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-3 mt-3">
         <div className="border border-border rounded-lg bg-card overflow-hidden self-start">
           <div className="px-3 py-2 border-b bg-muted/30">
