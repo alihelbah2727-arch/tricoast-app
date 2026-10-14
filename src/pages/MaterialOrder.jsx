@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, Printer, Package, Wrench, Hammer, MessageSquare, Loader2, Store, Building2, Send, RefreshCw, Sparkles, ClipboardList } from 'lucide-react';
+import { ArrowLeft, Printer, Package, Wrench, Hammer, MessageSquare, Loader2, Store, Send, RefreshCw, Sparkles } from 'lucide-react';
 import { generateFinishedPOHtml } from '@/lib/poHtmlUtils';
 import { getPOBrandHeaderHtml } from '@/lib/poBrands';
 import { formatCurrency } from '@/lib/quoteUtils';
@@ -39,8 +39,6 @@ const COMBINED_PO_TYPE = { key: 'combined', label: 'Combined PO', icon: Package,
 const PO_TYPES = [
   { key: 'finished', label: 'Finished Materials PO', icon: Hammer, description: 'Material allowances & products from the quote' },
   { key: 'rough', label: 'Rough Materials PO', icon: Wrench, description: 'Plumbing, electrical & labour cost breakdown by service' },
-  { key: 'vendor', label: 'Vendor POs', icon: Building2, description: 'Assign line items to vendors and generate separate POs per vendor' },
-  { key: 'edit', label: 'HD Quotes', icon: ClipboardList, description: 'Record Home Depot order info, sub-orders & confirmations' },
 ];
 
 export default function MaterialOrder() {
