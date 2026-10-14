@@ -1190,7 +1190,7 @@ export default function QuotePreview() {
             <Button variant="default" onClick={() => setShowQuoteLinkDialog(true)} disabled={hasPendingCustomItems || sendBlocked} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : sendBlockedTitle}>
               <Download className="w-4 h-4" /> Send Quote Link
             </Button>
-            <Button variant="default" onClick={() => { if (!canSendContractWithImages(attachments, quote)) { toast({ title: CONTRACT_REQUIRES_IMAGE_MESSAGE, variant: 'destructive' }); return; } if (!quote?.rep_signature) { setShowRepSignFirstDialog(true); } else { setShowContractLinkDialog(true); } }} disabled={sendingContractLink || hasPendingCustomItems || sendBlocked || !canSendContractWithImages(attachments, quote)} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : !canSendContractWithImages(attachments, quote) ? CONTRACT_REQUIRES_IMAGE_MESSAGE : sendBlockedTitle}>
+            <Button variant="default" onClick={() => { if (!canSendContractWithImages(attachments, quote)) { toast({ title: CONTRACT_REQUIRES_IMAGE_MESSAGE, variant: 'destructive' }); return; } if (!quote?.rep_signature) { setShowRepSignFirstDialog(true); } else { setShowContractLinkDialog(true); } }} disabled={sendingContractLink || hasPendingCustomItems || sendBlocked} className={`gap-2 ${!canSendContractWithImages(attachments, quote) ? 'opacity-60' : ''}`} title={hasPendingCustomItems ? 'Custom line items pending approval' : !canSendContractWithImages(attachments, quote) ? CONTRACT_REQUIRES_IMAGE_MESSAGE : sendBlockedTitle}>
               {sendingContractLink ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
               {sendingContractLink ? 'Sending...' : 'Send Contract Link'}
             </Button>
@@ -1261,6 +1261,12 @@ export default function QuotePreview() {
         <div className="mb-4 flex items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-amber-800 text-sm font-medium">
           <span className="text-amber-500 text-lg">⚠️</span>
           Cannot send quote or contract — one or more custom line items are still pending approval.
+        </div>
+      )}
+      {!canSendContractWithImages(attachments, quote) && (
+        <div className="mb-4 flex items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-amber-800 text-sm font-medium">
+          <span className="text-amber-500 text-lg">📷</span>
+          {CONTRACT_REQUIRES_IMAGE_MESSAGE}
         </div>
       )}
       {sendBlocked && (
