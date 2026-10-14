@@ -9,11 +9,11 @@ import { toast } from 'sonner';
 
 const sameSet = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
 
-export default function StoreSelector() {
+export default function StoreSelector({ defaultOpen = false, className = 'mt-[25px]' }) {
   const qc = useQueryClient();
   const { user } = useAuth();
   const canEdit = ['admin', 'data_admin'].includes(user?.role);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [search, setSearch] = useState('');
   const [picked, setPicked] = useState(new Set());
 
@@ -67,7 +67,7 @@ export default function StoreSelector() {
   const loading = storesLoading || settingsLoading;
 
   return (
-    <section className="mt-[25px]">
+    <section className={className}>
       <div className="border border-[#e0e5f4] rounded-[14px] bg-[#f8f9ff]">
         <button
           type="button"

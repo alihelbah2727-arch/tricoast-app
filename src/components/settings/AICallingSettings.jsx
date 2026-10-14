@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PhoneCall, Save, Plus, Trash2, Loader2, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
+import StoreSelector from '@/components/ai-calling/StoreSelector';
 
 const DAYS = [
   { v: 'mon', l: 'Mon' }, { v: 'tue', l: 'Tue' }, { v: 'wed', l: 'Wed' },
@@ -133,6 +134,9 @@ export default function AICallingSettings() {
           </div>
           <Switch checked={form.automatic_calling_enabled} onCheckedChange={(v) => upd('automatic_calling_enabled', v)} />
         </div>
+
+        {/* Saves on its own (separate Save button) — choose which stores' leads get automatic calls. */}
+        <StoreSelector defaultOpen className="" />
 
         <div>
           <Label className="text-xs">Allowed calling days</Label>
