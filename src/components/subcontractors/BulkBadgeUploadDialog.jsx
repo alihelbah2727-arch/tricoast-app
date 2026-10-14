@@ -2,7 +2,7 @@ import React, { useState, useMemo, useRef } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Upload, X, Check, AlertTriangle, Loader2, BadgeCheck, Image as ImageIcon } from 'lucide-react';
+import { Upload, X, Check, AlertTriangle, Loader2, BadgeCheck, Image as ImageIcon, FileText } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 
@@ -36,7 +36,7 @@ export default function BulkBadgeUploadDialog({ open, onClose, subcontractor, in
 
   const addFiles = (fileList) => {
     const additions = Array.from(fileList)
-      .filter(f => /\.(jpg|jpeg|png|webp)$/i.test(f.name))
+      .filter(f => /\.(jpg|jpeg|png|webp|pdf)$/i.test(f.name))
       .map(file => {
         const installer = installerByName.get(normalizeName(file.name));
         return {
@@ -47,7 +47,7 @@ export default function BulkBadgeUploadDialog({ open, onClose, subcontractor, in
         };
       });
     if (additions.length === 0) {
-      toast.error('Please select JPEG/PNG image files only');
+      toast.error('Please select JPEG/PNG image or PDF files only');
       return;
     }
     setRows(prev => [...prev, ...additions]);
@@ -72,7 +72,7 @@ export default function BulkBadgeUploadDialog({ open, onClose, subcontractor, in
   const handleSave = async () => {
     const toSave = rows.filter(r => r.installerId);
     if (toSave.length === 0) {
-      toast.error('Assign each image to an installer first');
+      toast.error('Assign each file to an installer first');
       return;
     }
     setSaving(true);
@@ -159,8 +159,8 @@ export default function BulkBadgeUploadDialog({ open, onClose, subcontractor, in
     }
 
     setSaving(false);
-    if (success > 0) toast.success(`${success} badge image(s) attached`);
-    if (skipped > 0) toast.error(`${skipped} image(s) could not be saved`);
+    if (success > 0) toast.success(`${success} badge file(s) attached`);
+    if (skipped > 0) toast.error(`${skipped} file(s) could not be saved`);
     onSaved?.();
     // Clean up preview URLs
     setRows(prev => { prev.forEach(r => URL.revokeObjectURL(r.previewUrl)); return []; });
@@ -179,21 +179,21 @@ export default function BulkBadgeUploadDialog({ open, onClose, subcontractor, in
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <BadgeCheck className="w-4 h-4 text-primary" />
-            Bulk Upload Badge Images
+            Bulk Upload Badge Files
           </DialogTitle>
           <p className="text-sm text-muted-foreground">
-            Select JPEG/PNG badge images. Each image is auto-matched to an installer by filename (e.g. <span className="font-medium">John Smith.jpg</span> → John Smith). Unmatched images can be assigned manually.
+            Select JPEG/PNG badge images or PDF files. Each file is auto-matched to an installer by filename (e.g. <span className="font-medium">John Smith.pdf</span> → John Smith). Unmatched files can be assigned manually.
           </p>
         </DialogHeader>
 
         <div className="flex items-center gap-2 flex-wrap">
           <Button variant="outline" size="sm" className="gap-1.5" onClick={() => inputRef.current?.click()}>
-            <Upload className="w-3.5 h-3.5" /> Select Images
+            <Upload className="w-3.5 h-3.5" /> Select Files
           </Button>
           <input
             ref={inputRef}
             type="file"
-            accept=".jpg,.jpeg,.png,.webp"
+            accept=".jpg,.jpeg,.png,.webp,.pdf,application/pdf"
             multiple
             className="hidden"
             onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }}
@@ -210,7 +210,7 @@ export default function BulkBadgeUploadDialog({ open, onClose, subcontractor, in
           {rows.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-10 text-center">
               <ImageIcon className="w-10 h-10 text-muted-foreground/30 mb-2" />
-              <p className="text-sm text-muted-foreground">No images selected yet. Click "Select Images" above.</p>
+              <p className="text-sm text-muted-foreground">No files selected yet. Click "Select Files" above.</p>
             </div>
           ) : (
             rows.map((row, idx) => {
@@ -219,7 +219,14 @@ export default function BulkBadgeUploadDialog({ open, onClose, subcontractor, in
               const wasAuto = row.autoMatched && matched;
               return (
                 <div key={idx} className={`flex items-start gap-3 p-2.5 rounded-lg border ${matched ? 'border-emerald-200 bg-emerald-50/40' : 'border-amber-200 bg-amber-50/40'}`}>
-                  <img src={row.previewUrl} alt={row.file.name} className="w-14 h-14 object-cover rounded border bg-muted shrink-0" />
+                  {/\.pdf$/i.test(row.file.name) ? (
+                    <div className="w-14 h-14 rounded border bg-red-50 flex flex-col items-center justify-center shrink-0 text-red-600">
+                      <FileText className="w-6 h-6" />
+                      <span className="text-[9px] font-bold">PDF</span>
+                    </div>
+                  ) : (
+                    <img src={row.previewUrl} alt={row.file.name} className="w-14 h-14 object-cover rounded border bg-muted shrink-0" />
+                  )}
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate">{row.file.name}</p>
                     <div className="mt-1.5">
