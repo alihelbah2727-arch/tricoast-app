@@ -3,6 +3,9 @@ import { Input } from '@/components/ui/input';
 import { Loader2, MapPin, X } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 
+// Session cache so repeated/backspaced queries don't hit the lookup service again.
+const suggestionCache = new Map();
+
 /**
  * Single address field with type-ahead suggestions.
  * onChange(text) fires while typing; onSelect({label, lat, lng}) fires when a suggestion is picked.
@@ -22,7 +25,7 @@ export default function AddressAutocompleteInput({ value, onChange, onSelect, on
       return;
     }
     const q = (value || '').trim();
-    if (q.length < 3) {
+    if (q.length < 4) {
       setSuggestions([]);
       setOpen(false);
       return;
@@ -31,9 +34,14 @@ export default function AddressAutocompleteInput({ value, onChange, onSelect, on
     const t = setTimeout(async () => {
       setLoading(true);
       try {
-        const res = await base44.functions.invoke('suggestAddresses', { query: q });
+        const key = q.toLowerCase();
+        let list = suggestionCache.get(key);
+        if (!list) {
+          const res = await base44.functions.invoke('suggestAddresses', { query: q });
+          list = res.data?.suggestions || [];
+          suggestionCache.set(key, list);
+        }
         if (id !== reqId.current) return;
-        const list = res.data?.suggestions || [];
         setSuggestions(list);
         setActive(-1);
         setOpen(list.length > 0);
@@ -42,7 +50,7 @@ export default function AddressAutocompleteInput({ value, onChange, onSelect, on
       } finally {
         if (id === reqId.current) setLoading(false);
       }
-    }, 350);
+    }, 600);
     return () => clearTimeout(t);
   }, [value]);
 
