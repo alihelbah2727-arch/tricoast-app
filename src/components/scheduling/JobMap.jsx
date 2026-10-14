@@ -366,10 +366,10 @@ export default function JobMap({ events, data, isLoading }) {
     });
   const fitPoints = [
     ...pinned.map((g) => [g.coord.lat, g.coord.lng]),
-    ...((adHocRoute?.stops || []).map((s) => [s.lat, s.lng])),
+    ...((adHocRoute || []).flatMap((r) => r.stops.map((s) => [s.lat, s.lng]))),
   ];
   const pointsKey = fitPoints.map((p) => `${p[0]},${p[1]}`).join('|');
-  const allRoutes = adHocRoute ? [...routes, adHocRoute] : routes;
+  const allRoutes = adHocRoute?.length ? [...routes, ...adHocRoute] : routes;
 
   if (isLoading) {
     return (
@@ -436,7 +436,7 @@ export default function JobMap({ events, data, isLoading }) {
             <FitBounds points={fitPoints} pointsKey={pointsKey} />
             <PinClusters pinned={pinned} />
             {showRoutes && <RouteLinesLayer routes={allRoutes} />}
-            {!showRoutes && adHocRoute && <RouteLinesLayer routes={[adHocRoute]} />}
+            {!showRoutes && adHocRoute?.length > 0 && <RouteLinesLayer routes={adHocRoute} />}
           </MapContainer>
         </div>
       </Card>

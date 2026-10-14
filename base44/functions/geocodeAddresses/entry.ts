@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { addressVariants } from '../../shared/addressVariants.ts';
 
 const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
 const MAX_PER_CALL = 20;
@@ -43,33 +44,37 @@ export default async function(req: Request): Promise<Response> {
 
     const uncached = unique.filter((u) => !cache[u.key]).slice(0, MAX_PER_CALL);
     for (const u of uncached) {
-      try {
-        const url = `${NOMINATIM_URL}?format=json&limit=1&q=${encodeURIComponent(u.raw)}`;
-        const resp = await fetch(url, {
-          headers: { 'User-Agent': 'TriCoast-OS/1.0 (tricoast-os.base44.app)' },
-        });
-        if (resp.ok) {
-          const data: any = await resp.json();
-          if (Array.isArray(data) && data.length && data[0].lat && data[0].lon) {
-            const lat = parseFloat(data[0].lat);
-            const lng = parseFloat(data[0].lon);
-            cache[u.key] = { lat, lng };
-            try {
-              await base44.asServiceRole.entities.GeocodeCache.create({
-                address_key: u.key,
-                lat,
-                lng,
-                source: 'nominatim',
-              });
-            } catch {
-              /* ignore duplicate / create error */
+      // Try the address as typed, then simpler variants (no unit prefix, no postal code, + Canada).
+      for (const variant of addressVariants(u.raw).slice(0, 6)) {
+        try {
+          const url = `${NOMINATIM_URL}?format=json&limit=1&q=${encodeURIComponent(variant)}`;
+          const resp = await fetch(url, {
+            headers: { 'User-Agent': 'TriCoast-OS/1.0 (tricoast-os.base44.app)' },
+          });
+          if (resp.ok) {
+            const data: any = await resp.json();
+            if (Array.isArray(data) && data.length && data[0].lat && data[0].lon) {
+              const lat = parseFloat(data[0].lat);
+              const lng = parseFloat(data[0].lon);
+              cache[u.key] = { lat, lng };
+              try {
+                await base44.asServiceRole.entities.GeocodeCache.create({
+                  address_key: u.key,
+                  lat,
+                  lng,
+                  source: 'nominatim',
+                });
+              } catch {
+                /* ignore duplicate / create error */
+              }
             }
           }
+        } catch {
+          /* skip individual geocode failure */
         }
-      } catch {
-        /* skip individual geocode failure */
+        await new Promise((r) => setTimeout(r, DELAY_MS));
+        if (cache[u.key]) break;
       }
-      await new Promise((r) => setTimeout(r, DELAY_MS));
     }
 
     const results = unique.map((u) => ({

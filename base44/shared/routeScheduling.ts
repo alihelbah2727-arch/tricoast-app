@@ -22,6 +22,7 @@
  */
 
 import { autoAssignRep } from "./autoAssignRep.ts";
+import { addressVariants } from "./addressVariants.ts";
 
 const OPEN_STATUSES = ["New", "In Progress", "Pending", "On Hold"];
 
@@ -80,24 +81,29 @@ export async function geocodeAddress(base44: any, address: string): Promise<{ la
       return { lat: cached[0].lat, lng: cached[0].lng };
     }
   } catch { /* cache miss is non-fatal */ }
-  try {
-    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(address)}`;
-    const controller = new AbortController();
-    const t = setTimeout(() => controller.abort(), 5000);
-    const resp = await fetch(url, { signal: controller.signal, headers: { "User-Agent": "TriCoast-OS/1.0 (tricoast-os.base44.app)" } });
-    clearTimeout(t);
-    if (resp.ok) {
-      const data: any = await resp.json();
-      if (Array.isArray(data) && data.length && data[0].lat && data[0].lon) {
-        const lat = parseFloat(data[0].lat);
-        const lng = parseFloat(data[0].lon);
-        try {
-          await base44.asServiceRole.entities.GeocodeCache.create({ address_key: key, lat, lng, source: "nominatim" });
-        } catch { /* ignore duplicate */ }
-        return { lat, lng };
+  // Try the address as written, then progressively simpler variants (no unit prefix,
+  // no postal code, + Canada) so messy lead addresses still resolve.
+  for (const variant of addressVariants(address).slice(0, 6)) {
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(variant)}`;
+      const controller = new AbortController();
+      const t = setTimeout(() => controller.abort(), 5000);
+      const resp = await fetch(url, { signal: controller.signal, headers: { "User-Agent": "TriCoast-OS/1.0 (tricoast-os.base44.app)" } });
+      clearTimeout(t);
+      if (resp.ok) {
+        const data: any = await resp.json();
+        if (Array.isArray(data) && data.length && data[0].lat && data[0].lon) {
+          const lat = parseFloat(data[0].lat);
+          const lng = parseFloat(data[0].lon);
+          try {
+            await base44.asServiceRole.entities.GeocodeCache.create({ address_key: key, lat, lng, source: "nominatim" });
+          } catch { /* ignore duplicate */ }
+          return { lat, lng };
+        }
       }
-    }
-  } catch { /* network failure — fall through */ }
+    } catch { /* network failure — try the next variant */ }
+    await new Promise((r) => setTimeout(r, 300));
+  }
   return null;
 }
 
@@ -666,6 +672,7 @@ export async function consultantRoutesForRange(opts: {
   startDate: string;
   endDate: string;
   settings: any;
+  consultantEmail?: string;
 }): Promise<{
   routes: Array<{
     consultant_email: string;
@@ -680,15 +687,20 @@ export async function consultantRoutesForRange(opts: {
   alerts: Array<{ consultant_email: string; consultant_name: string; date: string; message: string }>;
 }> {
   const { base44, startDate, endDate, settings } = opts;
+  const onlyEmail = opts.consultantEmail ? String(opts.consultantEmail).trim().toLowerCase() : "";
   const dur = Number(settings.consultation_duration_minutes) || 60;
   const maxDrive = Number(settings.max_drive_minutes) || 60;
 
-  const [leads, quotes] = await Promise.all([
+  const [allLeads, allQuotes] = await Promise.all([
     base44.asServiceRole.entities.Lead.list("-created_date", 1000).catch(() => []),
     base44.asServiceRole.entities.Quote.list("-created_date", 1000).catch(() => []),
   ]);
+  // When a single consultant is requested, keep only their leads/quotes so every
+  // site visit for that consultant on the chosen day(s) becomes a stop.
+  const leads = onlyEmail ? allLeads.filter((l: any) => String(l.assigned_to_email || "").trim().toLowerCase() === onlyEmail) : allLeads;
+  const quotes = onlyEmail ? allQuotes.filter((q: any) => String(q.sales_rep_email || "").trim().toLowerCase() === onlyEmail) : allQuotes;
   const leadById: Record<string, any> = {};
-  for (const l of leads) leadById[l.id] = l;
+  for (const l of allLeads) leadById[l.id] = l;
 
   const inRange = (d?: string | null) => {
     const s = d ? String(d).slice(0, 10) : null;
@@ -702,6 +714,7 @@ export async function consultantRoutesForRange(opts: {
   const addrSet = new Set<string>();
   const needGeo = (addr: string) => { if (addr && !addrSet.has(addr)) { addrSet.add(addr); addrToGeo.push(addr); } };
 
+  let untimedSeq = 0;
   for (const l of leads) {
     if (!inRange(l.site_visit_date)) continue;
     let start = parseHM(l.site_visit_start_time);
@@ -710,7 +723,13 @@ export async function consultantRoutesForRange(opts: {
         l.site_visit_time_window === "afternoon" ? 13 * 60 :
         l.site_visit_time_window === "evening" ? 17 * 60 : 9 * 60;
     }
-    if (start == null) continue;
+    // A single-consultant day route must include EVERY site visit that day. Visits
+    // with no time set start at 9:00 and are spaced one consultation apart, in order.
+    if (start == null) {
+      if (!onlyEmail) continue;
+      start = 9 * 60 + untimedSeq * dur;
+      untimedSeq++;
+    }
     const coords = (typeof l.latitude === "number" && typeof l.longitude === "number") ? { lat: l.latitude, lng: l.longitude } : null;
     const addr = coords ? null : leadAddress(l);
     if (addr) needGeo(addr);

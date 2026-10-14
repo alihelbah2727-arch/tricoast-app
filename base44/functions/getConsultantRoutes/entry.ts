@@ -16,10 +16,10 @@ Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
     const body = await req.json().catch(() => ({}));
-    const { start_date, end_date } = body;
+    const { start_date, end_date, consultant_email } = body;
     if (!start_date || !end_date) return Response.json({ error: 'start_date and end_date required' }, { status: 400 });
     const settings = await getSettings(base44);
-    const result = await consultantRoutesForRange({ base44, startDate: start_date, endDate: end_date, settings });
+    const result = await consultantRoutesForRange({ base44, startDate: start_date, endDate: end_date, settings, consultantEmail: consultant_email });
     return Response.json({ ok: true, ...result });
   } catch (error) {
     return Response.json({ error: (error as Error).message }, { status: 500 });
