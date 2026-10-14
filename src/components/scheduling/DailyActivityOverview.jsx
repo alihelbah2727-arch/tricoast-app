@@ -10,6 +10,7 @@ import { base44 } from '@/api/base44Client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { getAddOnType } from '@/lib/quoteUtils';
 
 /**
  * Builds a list of notable activity items across all quotes for "today's" overview.
@@ -112,7 +113,7 @@ function buildPendingItems({ quotes, payment1VerifiedByQuote, materialEtaByQuote
     const leadIdDisplay = lead?.lead_number || q.lead_id?.slice(-6) || q.quote_number;
 
     // P1 verified but tentative start not yet called
-    if (p1 && !q.called_tentative_start) {
+    if (p1 && !q.called_tentative_start && !q.called_customer) {
       pending.push({
         id: `schedule-${q.id}`,
         icon: CalendarDays,
@@ -234,13 +235,21 @@ function CallCustomerDialog({ quote, onClose, onConfirm, saving }) {
   );
 }
 
-export default function DailyActivityOverview({ quotes, quoteReports, materialLineItems, payment1VerifiedByQuote, materialEtaByQuote, schedulerLabelByQuoteId = {}, onScopeOpen, onScheduleOpen, onFilterNeedsAction }) {
+export default function DailyActivityOverview({ quotes: allQuotes, quoteReports, materialLineItems, payment1VerifiedByQuote, materialEtaByQuote, schedulerLabelByQuoteId = {}, onScopeOpen, onScheduleOpen, onFilterNeedsAction }) {
   const [open, setOpen] = useState(true);
   const [tab, setTab] = useState('pending');
   const [markingActioned, setMarkingActioned] = useState(null);
   const [callingCustomer, setCallingCustomer] = useState(null);
   const [callDialogQuote, setCallDialogQuote] = useState(null);
+  // Quotes marked called this session — hidden immediately, before the refetch lands.
+  const [calledIds, setCalledIds] = useState(() => new Set());
   const queryClient = useQueryClient();
+
+  // Add-on / AFS quotes live under their parent job, never as standalone overview items.
+  const quotes = useMemo(
+    () => allQuotes.filter(q => !getAddOnType(q) && !calledIds.has(q.id)),
+    [allQuotes, calledIds]
+  );
 
   const { data: leads = [] } = useQuery({
     queryKey: ['leads-for-scheduling-grid'],
@@ -269,9 +278,10 @@ export default function DailyActivityOverview({ quotes, quoteReports, materialLi
     if (!quoteId) return;
     setCallingCustomer(quoteId);
     try {
-      const updates = { called_customer: true };
+      const nowIso = new Date().toISOString();
+      const updates = { called_customer: true, called_customer_at: nowIso, called_tentative_start: true, called_tentative_start_at: nowIso };
       if (note?.trim()) {
-        const q = quotes.find(q => q.id === quoteId);
+        const q = allQuotes.find(q => q.id === quoteId);
         const existingNotes = q?.scheduling_notes || [];
         updates.scheduling_notes = [...existingNotes, {
           text: note.trim(),
@@ -280,6 +290,7 @@ export default function DailyActivityOverview({ quotes, quoteReports, materialLi
         }];
       }
       await base44.entities.Quote.update(quoteId, updates);
+      setCalledIds(prev => new Set(prev).add(quoteId));
       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
       toast.success('Marked as called — customer contacted');
     } catch { toast.error('Failed to update'); }
