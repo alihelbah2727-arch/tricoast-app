@@ -38,6 +38,23 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Quote is not in a signable state' }, { status: 403 });
     }
 
+    // Sale gate: a quote can't be sold without at least one picture or drawing.
+    // Add-on/child quotes never carry their own pictures, so they are exempt.
+    if (!existingQuote.parent_quote_id) {
+      const attachments = await base44.asServiceRole.entities.QuoteAttachment.filter({ quote_id: targetQuoteId });
+      const imageExt = /\.(jpe?g|png|gif|webp|bmp|heic|heif|tiff?|avif|svg)$/i;
+      const hasImage = attachments.some((a: any) =>
+        a.attachment_type === 'Drawing' || a.attachment_type === 'Photo' ||
+        (typeof a.file_type === 'string' && a.file_type.startsWith('image/')) ||
+        (a.file_name && imageExt.test(a.file_name)));
+      if (!hasImage) {
+        return Response.json({
+          error: 'This quote cannot be signed yet because it has no pictures or drawings attached. Please contact your sales representative.',
+          code: 'MISSING_IMAGES',
+        }, { status: 422 });
+      }
+    }
+
     const updateData: Record<string, unknown> = { customer_signature, customer_signature_date, status: 'Sold' };
     if (customer_printed_name) updateData.customer_printed_name = customer_printed_name;
 

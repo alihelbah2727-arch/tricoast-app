@@ -14,7 +14,7 @@ import SiteVisitTimeWindowDialog, { formatSiteVisitWindow } from '@/components/q
 export default function QuoteDetailsFields({
   quote, setQuote, report, setReport,
   isSold, isAdmin, isSalesRep, canEditRep,
-  effectiveTaxRates, hasPendingCustomItems,
+  effectiveTaxRates, hasPendingCustomItems, hasImages = true,
   handleTopCondoToggle,
   renoTypes, canadianRegions,
   missingFields,
@@ -107,6 +107,7 @@ export default function QuoteDetailsFields({
             quote={quote}
             hasPendingCustomItems={hasPendingCustomItems}
             isAdmin={isAdmin}
+            hasImages={hasImages}
             onChange={v => setQuote(p => ({ ...p, status: v }))}
           />
         </div>

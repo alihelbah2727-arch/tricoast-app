@@ -2,6 +2,7 @@ import React from 'react';
 import { toast } from 'sonner';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
+import { SOLD_REQUIRES_IMAGE_MESSAGE } from '@/lib/attachmentUtils';
 
 const STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'];
 const SOLD_STATUSES = ['Sold', 'Sold Paid in Full'];
@@ -15,7 +16,7 @@ const isContractSigned = (q) =>
  * Blocks manual selection of "Sold" / "Sold Paid in Full" until the contract is signed,
  * and blocks "Sent" while custom line items are pending approval.
  */
-export default function QuoteStatusSelect({ quote, hasPendingCustomItems, onChange, readOnly, isAdmin }) {
+export default function QuoteStatusSelect({ quote, hasPendingCustomItems, onChange, readOnly, isAdmin, hasImages = true }) {
   if (readOnly) {
     return <Input value={quote.status} readOnly className="bg-muted/50" />;
   }
@@ -27,6 +28,10 @@ export default function QuoteStatusSelect({ quote, hasPendingCustomItems, onChan
   const handleSelect = (v) => {
     if (v === 'Sent' && hasPendingCustomItems) {
       toast.error('Cannot mark as Sent: custom line items are pending approval');
+      return;
+    }
+    if (SOLD_STATUSES.includes(v) && !SOLD_STATUSES.includes(quote.status) && !hasImages) {
+      toast.error(SOLD_REQUIRES_IMAGE_MESSAGE);
       return;
     }
     if (SOLD_STATUSES.includes(v) && !soldAllowed) {

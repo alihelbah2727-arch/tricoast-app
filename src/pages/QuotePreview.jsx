@@ -13,7 +13,7 @@ import { formatCurrency, CONSTRUCTION_ORDER, calculateQuoteTotals } from '@/lib/
 import { buildContractHTML } from '@/lib/contractUtils';
 import { buildContractHtmlForQuote } from '@/lib/buildContractHtmlForQuote';
 import { buildMergedGroups } from '@/lib/mergedQuoteGroups';
-import { evaluateDocumentationStatus } from '@/lib/attachmentUtils';
+import { evaluateDocumentationStatus, canMarkSoldWithImages, SOLD_REQUIRES_IMAGE_MESSAGE } from '@/lib/attachmentUtils';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import { translateQuoteToFrench, buildFrenchData } from '@/lib/quoteFrench';
 import { useToast } from '@/components/ui/use-toast';
@@ -928,6 +928,11 @@ export default function QuotePreview() {
 
   const handleUploadSignedContract = async () => {
     if (!contractUploadFile) return;
+    const alreadySold = ['Sold', 'Sold Paid in Full'].includes(quote?.status);
+    if (!alreadySold && !canMarkSoldWithImages(attachments, quote)) {
+      toast({ title: 'Cannot mark as Sold', description: SOLD_REQUIRES_IMAGE_MESSAGE, variant: 'destructive' });
+      return;
+    }
     setUploadingContract(true);
     const { file_url } = await base44.integrations.Core.UploadFile({ file: contractUploadFile });
     const today = new Date().toISOString().slice(0, 10);

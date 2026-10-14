@@ -36,7 +36,7 @@ import { useNavigationGuard } from '@/lib/NavigationGuardContext';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
 import { useAutoSave } from '@/lib/useAutoSave';
 import { formatDateISO } from '@/lib/dateUtils';
-import { hasDrawingOrPhoto as hasDrawingOrPhotoAttachment, documentationIncompleteReason } from '@/lib/attachmentUtils';
+import { hasDrawingOrPhoto as hasDrawingOrPhotoAttachment, documentationIncompleteReason, canMarkSoldWithImages, SOLD_REQUIRES_IMAGE_MESSAGE } from '@/lib/attachmentUtils';
 import QuoteActivityLog from '@/components/quote/QuoteActivityLog';
 import QuoteActivityPanel from '@/components/quote/QuoteActivityPanel';
 import QuoteComments from '@/components/quote/QuoteComments';
@@ -469,6 +469,15 @@ export default function QuoteBuilder() {
       }
 
       const soldStatus = ['Sold', 'Sold Paid in Full'].includes(quoteForSave.status);
+      // Sale gate: a quote can't newly become Sold without at least one picture or drawing.
+      const wasAlreadySold = ['Sold', 'Sold Paid in Full'].includes(existingQuote?.[0]?.status);
+      if (soldStatus && !wasAlreadySold && !canMarkSoldWithImages(existingAttachments, quoteForSave)) {
+        setQuote_raw(prev => ({ ...prev, status: existingQuote?.[0]?.status || 'Pending' }));
+        toast.error(SOLD_REQUIRES_IMAGE_MESSAGE);
+        savingLockRef.current = false;
+        setSaving(false);
+        return false;
+      }
       // Add-on/child quotes (AFS, regular add-ons, credit-back add-ons) skip the
       // documentation-completeness check entirely — they never carry their own
       // drawings/SKUs, so they're never flagged and don't block commission.
@@ -1730,6 +1739,7 @@ export default function QuoteBuilder() {
                 canEditRep={canEditRep}
                 effectiveTaxRates={effectiveTaxRates}
                 hasPendingCustomItems={hasPendingCustomItems}
+                hasImages={canMarkSoldWithImages(existingAttachments, quote)}
                 handleTopCondoToggle={handleTopCondoToggle}
                 renoTypes={RENO_TYPES}
                 canadianRegions={CANADIAN_REGIONS}

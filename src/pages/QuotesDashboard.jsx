@@ -20,7 +20,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import QuotesFilterBar from '@/components/quote/QuotesFilterBar';
 import { formatCurrency, generateQuoteNumber, getAddOnType } from '@/lib/quoteUtils';
 import { buildChildQuotesByParent } from '@/lib/purchasingAddOnLink';
-import { evaluateDocumentationStatus } from '@/lib/attachmentUtils';
+import { evaluateDocumentationStatus, canMarkSoldWithImages, SOLD_REQUIRES_IMAGE_MESSAGE } from '@/lib/attachmentUtils';
 import { computeArchivedSet } from '@/lib/jobArchived';
 import DeletedArchiveTab from '@/components/quote/DeletedArchiveTab';
 import { toast } from 'sonner';
@@ -385,6 +385,11 @@ export default function QuotesDashboard() {
         const q = quotes.find(x => x.id === quoteId);
         const signed = q && ((q.rep_signature && q.rep_signature_date && q.customer_signature && q.customer_signature_date) || q.signed_contract_url);
         if (!signed) throw new Error('Contract must be signed before marking as Sold');
+        const alreadySold = currentStatus === 'Sold' || currentStatus === 'Sold Paid in Full';
+        if (!alreadySold && !q?.parent_quote_id) {
+          const imgs = await base44.entities.QuoteAttachment.filter({ quote_id: quoteId });
+          if (!canMarkSoldWithImages(imgs, q)) throw new Error(SOLD_REQUIRES_IMAGE_MESSAGE);
+        }
       }
       const updates = { status };
       const transitioningToSold = (status === 'Sold' || status === 'Sold Paid in Full') && currentStatus !== 'Sold' && currentStatus !== 'Sold Paid in Full';

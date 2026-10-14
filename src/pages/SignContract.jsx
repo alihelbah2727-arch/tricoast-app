@@ -202,7 +202,9 @@ export default function SignContract() {
       // Verify the backend actually saved the signature — invoke does not throw on non-200
       const resultData = result?.data ?? result;
       if (!resultData?.success || resultData?.error) {
-        throw new Error(resultData?.error || 'The server did not confirm the signature was saved.');
+        const e = new Error(resultData?.error || 'The server did not confirm the signature was saved.');
+        e.userFacing = resultData?.code === 'MISSING_IMAGES';
+        throw e;
       }
 
       // Fire notification email — non-blocking, never prevent submission from completing
@@ -223,7 +225,9 @@ export default function SignContract() {
       setSubmitted(true);
     } catch (err) {
       console.error('Submission failed:', err);
-      setError('Something went wrong while submitting. Please try again.');
+      const body = err?.response?.data;
+      if (body?.code === 'MISSING_IMAGES') setError(body.error);
+      else setError(err?.userFacing ? err.message : 'Something went wrong while submitting. Please try again.');
     } finally {
       setSubmitting(false);
     }
