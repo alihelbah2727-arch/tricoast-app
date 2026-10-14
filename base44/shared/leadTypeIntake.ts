@@ -71,12 +71,31 @@ export function deriveCanonicalLeadType(
 // Load every Lead Type intake control and return the set of Lead Types that
 // are currently enabled (the allow-list). Runs as the service role so it works
 // from any intake function regardless of the calling user.
-export async function getAllowedLeadTypes(base44: any): Promise<Set<string>> {
+//
+// Controls come in two scopes:
+//  - global   : record with no store_number — applies to every store
+//  - override : record with a store_number — applies only to that store and
+//               takes precedence over the global record for the same Lead Type
+// When `storeNumber` is given, a store override (enabled OR paused) wins; if the
+// store has no override for the type, the global setting decides. When no store
+// number is given, only the global records are considered.
+export async function getAllowedLeadTypes(base44: any, storeNumber?: string | null): Promise<Set<string>> {
   try {
-    const controls = await base44.asServiceRole.entities.LeadTypeIntakeControl.list('-updated_date', 200);
-    const allowed = new Set<string>();
+    const controls = await base44.asServiceRole.entities.LeadTypeIntakeControl.list('-updated_date', 2000);
+    const store = storeNumber ? String(storeNumber).trim() : '';
+    const globalEnabled = new Map<string, boolean>();
+    const storeEnabled = new Map<string, boolean>();
     for (const c of controls || []) {
-      if (c && c.lead_type && c.enabled === true) allowed.add(c.lead_type);
+      if (!c || !c.lead_type) continue;
+      const cStore = c.store_number ? String(c.store_number).trim() : '';
+      if (!cStore) globalEnabled.set(c.lead_type, c.enabled === true);
+      else if (store && cStore === store) storeEnabled.set(c.lead_type, c.enabled === true);
+    }
+    const allowed = new Set<string>();
+    for (const [lt, on] of globalEnabled) if (on) allowed.add(lt);
+    for (const [lt, on] of storeEnabled) {
+      if (on) allowed.add(lt);
+      else allowed.delete(lt);
     }
     return allowed;
   } catch (e) {
@@ -86,11 +105,16 @@ export async function getAllowedLeadTypes(base44: any): Promise<Set<string>> {
   }
 }
 
-// True when the given Lead Type is on the allow-list (enabled). When the
-// control store cannot be read (fail open), every recognized type is allowed.
-export async function isLeadTypeAllowed(base44: any, leadType: string | null | undefined): Promise<boolean> {
+// True when the given Lead Type is on the allow-list (enabled) for the given
+// store (store override first, then the global setting). When the control store
+// cannot be read (fail open), every recognized type is allowed.
+export async function isLeadTypeAllowed(
+  base44: any,
+  leadType: string | null | undefined,
+  storeNumber?: string | null
+): Promise<boolean> {
   if (!leadType) return false;
-  const allowed = await getAllowedLeadTypes(base44);
+  const allowed = await getAllowedLeadTypes(base44, storeNumber);
   if (allowed === null) return true; // fail open
   return allowed.has(String(leadType).trim());
 }

@@ -187,15 +187,15 @@ Deno.serve(async (req) => {
         log_id: logId,
       });
     }
-    if (!(await isLeadTypeAllowed(base44, gateLeadType))) {
-      console.log(`[hdLeadIntake] Lead Type "${gateLeadType}" is not enabled — holding lead out of intake (booking ${bookingId})`);
+    if (!(await isLeadTypeAllowed(base44, gateLeadType, storeNumber))) {
+      console.log(`[hdLeadIntake] Lead Type "${gateLeadType}" is not enabled for store ${storeNumber} — holding lead out of intake (booking ${bookingId})`);
       await base44.asServiceRole.entities.HDLeadIntakeLog.update(logId, {
         intake_status: 'Paused',
-        error_message: `Lead Type "${gateLeadType}" is not enabled in Lead Type Intake Controls`,
+        error_message: `Lead Type "${gateLeadType}" is not enabled for store ${storeNumber} in Lead Type Intake Controls`,
       });
       return Response.json({
         status: 'paused',
-        message: `Lead Type "${gateLeadType}" is not enabled for intake`,
+        message: `Lead Type "${gateLeadType}" is not enabled for intake at store ${storeNumber}`,
         lead_type: gateLeadType,
         log_id: logId,
       });

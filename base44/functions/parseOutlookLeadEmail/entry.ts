@@ -356,9 +356,9 @@ Deno.serve(async (req) => {
           results.push({ messageId, skipped: true, reason: 'lead_type_unrecognized' });
           continue;
         }
-        if (!(await isLeadTypeAllowed(base44, lt))) {
-          console.log(`Lead Type "${lt}" is not enabled — holding lead out of intake (email "${subject}")`);
-          results.push({ messageId, skipped: true, reason: 'lead_type_not_allowed', lead_type: lt });
+        if (!(await isLeadTypeAllowed(base44, lt, extracted.store_number))) {
+          console.log(`Lead Type "${lt}" is not enabled for store ${extracted.store_number || '(none)'} — holding lead out of intake (email "${subject}")`);
+          results.push({ messageId, skipped: true, reason: 'lead_type_not_allowed', lead_type: lt, store_number: extracted.store_number || null });
           continue;
         }
 
