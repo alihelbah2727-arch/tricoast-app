@@ -918,6 +918,10 @@ export default function AfsConfiguratorPanel({
     await clearDraft();
     skipNextSave();
     setReloadKey((k) => k + 1);
+    // Clear All also removes the saved contingency (the reload would otherwise
+    // re-read the stale value from the prop).
+    setContingencyEnabled(false);
+    setContingencyAmount('');
   };
 
   // Structured preview of what the AFS add-on captures: price changes, additions,
@@ -1101,6 +1105,16 @@ export default function AfsConfiguratorPanel({
       </div>
     </div>
   );
+  const contingencyControl = (compact) => (
+    <AfsContingencyControl
+      compact={compact}
+      enabled={contingencyEnabled}
+      amount={contingencyAmount}
+      disabled={isLocked}
+      onEnabledChange={setContingencyEnabled}
+      onAmountChange={setContingencyAmount}
+    />
+  );
   const actionLabel = saving
     ? (mode === 'update' ? 'Updating AFS Add-on...' : 'Creating AFS Add-on...')
     : (mode === 'update' ? 'Update AFS Add-on' : 'Create AFS Add-on');
@@ -1271,6 +1285,7 @@ export default function AfsConfiguratorPanel({
               <span className="w-1.5 h-1.5 rounded-full" style={{ background: pricingVisible ? C.emerald : '#94a3b8' }} />
               {pricingVisible ? 'Service pricing shown' : 'Service pricing hidden'}
             </button>
+            {contingencyControl(true)}
             {isDirty && (
               <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full" style={{ background: C.amberBadgeBg }}>
                 <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: C.amber }} />
@@ -1498,6 +1513,7 @@ export default function AfsConfiguratorPanel({
               <span className="w-1.5 h-1.5 rounded-full" style={{ background: pricingVisible ? C.emerald : '#94a3b8' }} />
               {pricingVisible ? 'Service pricing shown' : 'Service pricing hidden'}
             </button>
+            {contingencyControl(false)}
             {isDirty && (
               <div className="flex items-center gap-1.5 px-2 py-1 rounded-full" style={{ background: C.amberBadgeBg }}>
                 <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: C.amber }} />
