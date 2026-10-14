@@ -22,6 +22,7 @@ import MaterialOrderActivitySummary from '@/components/materialorders/MaterialOr
 import SendMaterialRow from '@/components/materialorders/SendMaterialRow';
 import BulkSourceBar from '@/components/materialorders/BulkSourceBar';
 import ETAChangeDialog from '@/components/materialorders/ETAChangeDialog';
+import SentOnlineEtaCard from '@/components/materialorders/SentOnlineEtaCard';
 import useMaterialSourceUpdates from '@/components/materialorders/useMaterialSourceUpdates';
 import SendRoughMaterialRow from '@/components/quote/SendRoughMaterialRow';
 import PreviouslySentPOs from '@/components/materialorders/PreviouslySentPOs';
@@ -261,7 +262,7 @@ export default function MaterialOrder() {
   };
 
   // Purchasing: set Stock / Online source + Online fields (per row or bulk on selected rows).
-  const sourceUpdates = useMaterialSourceUpdates(id, sendableMaterials);
+  const sourceUpdates = useMaterialSourceUpdates(id, [...sendableMaterials, ...alreadySentMaterials]);
   const selectedRealIds = [...selectedMaterialIds].filter(mid => !String(mid).startsWith('afs:'));
 
   // ─── Rough Materials selection & PO sending ──────────────────────────────
@@ -913,6 +914,11 @@ export default function MaterialOrder() {
             </div>
           </Card>
           )}
+
+          <SentOnlineEtaCard
+            materials={alreadySentMaterials}
+            onEtaChange={(mid, v) => sourceUpdates.requestEta([mid], v)}
+          />
           </>
           )}
 
