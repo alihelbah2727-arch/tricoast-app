@@ -246,10 +246,7 @@ export default function DailyActivityOverview({ quotes: allQuotes, quoteReports,
   const queryClient = useQueryClient();
 
   // Add-on / AFS quotes live under their parent job, never as standalone overview items.
-  const quotes = useMemo(
-    () => allQuotes.filter(q => !getAddOnType(q) && !calledIds.has(q.id)),
-    [allQuotes, calledIds]
-  );
+  const quotes = useMemo(() => allQuotes.filter(q => !getAddOnType(q)), [allQuotes]);
 
   const { data: leads = [] } = useQuery({
     queryKey: ['leads-for-scheduling-grid'],
@@ -299,7 +296,7 @@ export default function DailyActivityOverview({ quotes: allQuotes, quoteReports,
   };
 
   const activity = buildDailyActivity({ quotes, quoteReports, materialLineItems, leadByQuoteId });
-  const rawPending = buildPendingItems({ quotes, payment1VerifiedByQuote, materialEtaByQuote, leadByQuoteId });
+  const rawPending = buildPendingItems({ quotes: quotes.filter(q => !calledIds.has(q.id)), payment1VerifiedByQuote, materialEtaByQuote, leadByQuoteId });
 
   // Inject actions into pending items
   const pending = rawPending.map(item => {
