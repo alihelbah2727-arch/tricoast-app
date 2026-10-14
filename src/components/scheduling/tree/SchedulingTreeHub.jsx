@@ -66,11 +66,24 @@ export default function SchedulingTreeHub() {
     queryFn: () => base44.entities.QuoteReport.list(null, 3000),
     enabled: fetchStage >= 1, staleTime: 120000, refetchOnWindowFocus: false,
   });
-  const { data: materialLineItems = [] } = useQuery({
+  const { data: baseMaterialLineItems = [] } = useQuery({
     queryKey: ['scheduling-material-line-items'],
     queryFn: () => base44.entities.MaterialLineItem.list(null, 2000),
     enabled: fetchStage >= 2, staleTime: 120000, refetchOnWindowFocus: false,
   });
+  // The table holds far more than 2,000 lines, so recent Online lines (and the ETAs
+  // purchasing enters on them) can fall outside the page above. Load every Online
+  // line separately — it is a small set — and merge by id.
+  const { data: onlineMaterialLineItems = [] } = useQuery({
+    queryKey: ['scheduling-online-material-line-items'],
+    queryFn: () => base44.entities.MaterialLineItem.filter({ source: 'Online' }, '-updated_date', 1000),
+    enabled: fetchStage >= 2, staleTime: 30000, refetchOnWindowFocus: true,
+  });
+  const materialLineItems = useMemo(() => {
+    const byId = new Map(baseMaterialLineItems.map(m => [m.id, m]));
+    onlineMaterialLineItems.forEach(m => byId.set(m.id, m));
+    return Array.from(byId.values());
+  }, [baseMaterialLineItems, onlineMaterialLineItems]);
   const { data: materialOrders = [] } = useQuery({
     queryKey: ['scheduling-material-orders'],
     queryFn: () => base44.entities.MaterialOrder.list(null, 500),

@@ -34,7 +34,17 @@ export default function MaterialsStatusPanel() {
 
   const { data: allMaterials = [], isLoading: loadingMaterials } = useQuery({
     queryKey: ['all-materials-for-status-panel'],
-    queryFn: () => base44.entities.MaterialLineItem.list('-created_date', 2000),
+    queryFn: async () => {
+      // Online lines (and their ETAs) are a small set; always include them so they
+      // are never cut off by the page limit on the large material table.
+      const [recent, online] = await Promise.all([
+        base44.entities.MaterialLineItem.list('-created_date', 2000),
+        base44.entities.MaterialLineItem.filter({ source: 'Online' }, '-updated_date', 1000),
+      ]);
+      const byId = new Map(recent.map(m => [m.id, m]));
+      online.forEach(m => byId.set(m.id, m));
+      return Array.from(byId.values());
+    },
     enabled: !!user,
   });
 

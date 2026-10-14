@@ -241,6 +241,8 @@ export default function MaterialOrderEdit() {
       queryClient.invalidateQueries({ queryKey: ['materialOrder', id] });
       queryClient.invalidateQueries({ queryKey: ['allMaterials'] });
       queryClient.invalidateQueries({ queryKey: ['poMaterials', id] });
+      queryClient.invalidateQueries({ queryKey: ['scheduling-online-material-line-items'] });
+      queryClient.invalidateQueries({ queryKey: ['scheduling-material-line-items'] });
       // Standalone POs feed their own list view (totals + generated PO HTML) from a
       // separate query key — invalidate it so edits here surface there without a
       // manual refresh.
@@ -304,6 +306,8 @@ export default function MaterialOrderEdit() {
     setMaterials(updated);
     if (item.id) {
       await base44.entities.MaterialLineItem.update(item.id, { eta: newEta, eta_change_reason: reason, reason });
+      queryClient.invalidateQueries({ queryKey: ['scheduling-online-material-line-items'] });
+      queryClient.invalidateQueries({ queryKey: ['scheduling-material-line-items'] });
     }
     setEtaChangeDialog(null);
   };

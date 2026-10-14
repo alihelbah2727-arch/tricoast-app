@@ -15,7 +15,11 @@ export default function useMaterialSourceUpdates(quoteId, materials) {
   const queryClient = useQueryClient();
   const [etaChange, setEtaChange] = useState(null); // { ids, newEta, oldEta, materialName }
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['materialLines', quoteId] });
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ['materialLines', quoteId] });
+    queryClient.invalidateQueries({ queryKey: ['scheduling-online-material-line-items'] });
+    queryClient.invalidateQueries({ queryKey: ['scheduling-material-line-items'] });
+  };
   const byId = (id) => materials.find((m) => m.id === id);
 
   const save = async (ids, patch) => {
