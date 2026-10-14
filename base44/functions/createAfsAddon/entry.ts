@@ -16,7 +16,7 @@ export default async function(req) {
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await req.json();
-    const { quoteId, taxRate, afsItems, parentQuote, mode, addonId: targetAddonId, materialLines, removedItems, serviceAfsItems, removedServiceItems, pricingVisible } = body || {};
+    const { quoteId, taxRate, afsItems, parentQuote, mode, addonId: targetAddonId, materialLines, removedItems, serviceAfsItems, removedServiceItems, pricingVisible, contingencyEnabled, contingencyAmount } = body || {};
     if (!quoteId || quoteId === 'new') return Response.json({ error: 'quoteId required' }, { status: 400 });
 
     // Authorize: caller must be the parent quote's sales rep or an authorized role.
@@ -46,6 +46,11 @@ export default async function(req) {
     const sRemoved = Array.isArray(removedServiceItems) ? removedServiceItems : [];
     const rate = parseFloat(taxRate) || parent.tax_rate || 13;
     const num = (v) => parseFloat(v) || 0;
+    // Internal-only AFS contingency. Stored on its own fields and deliberately
+    // kept out of totalDiff / tax / total, line items and contract notes so it
+    // never appears on the AFS quote or contract.
+    const afsContingencyEnabled = contingencyEnabled === true && num(contingencyAmount) > 0;
+    const afsContingencyAmount = afsContingencyEnabled ? Math.round(num(contingencyAmount) * 100) / 100 : 0;
     const compute = (it) => {
       const qty = num(it.quantity) || 1;
       const originalVal = num(it.retail) > 0 ? num(it.retail) : num(it.total_allowance);
@@ -232,6 +237,8 @@ export default async function(req) {
           tax_amount: 0,
           total: 0,
           notes: 'AFS Add-on cleared — no adjustments remaining.',
+          afs_contingency_enabled: afsContingencyEnabled,
+          afs_contingency_amount: afsContingencyAmount,
           quote_date: today,
         });
         action = 'cleared';
@@ -499,6 +506,8 @@ export default async function(req) {
       sales_rep_email: parent.sales_rep_email || '',
       sales_rep_name: parent.sales_rep_name || '',
       afs_pricing_visible: pricingVisible !== false,
+      afs_contingency_enabled: afsContingencyEnabled,
+      afs_contingency_amount: afsContingencyAmount,
       quote_date: today,
     });
     // Sync the createdQuote snapshot used by the PO alert so it reflects the

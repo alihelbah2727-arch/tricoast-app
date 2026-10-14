@@ -11,6 +11,7 @@ import AfsLineRow from '@/components/quote/AfsLineRow';
 import AfsServiceRow from '@/components/quote/AfsServiceRow';
 import { useServiceCatalog } from '@/lib/useServiceCatalog';
 import { useAfsDraft } from '@/lib/useAfsDraft';
+import AfsContingencyControl from '@/components/quote/AfsContingencyControl';
 
 // Design contract palette (enterprise AFS configurator)
 const C = {
@@ -280,6 +281,10 @@ export default function AfsConfiguratorPanel({
   const [removedRows, setRemovedRows] = useState([]);
   const { status: draftStatus, loadedDraft, saveState: saveDraft, clearDraft, skipNextSave } = useAfsDraft(quoteId, existingAfsAddOn?.id);
   const [pricingVisible, setPricingVisible] = useState(true);
+  // Internal-only contingency: saved on the add-on but never shown on the AFS
+  // quote/contract nor included in its totals.
+  const [contingencyEnabled, setContingencyEnabled] = useState(false);
+  const [contingencyAmount, setContingencyAmount] = useState('');
   const [servicesExpanded, setServicesExpanded] = useState(false);
   const [materialsExpanded, setMaterialsExpanded] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -419,7 +424,11 @@ export default function AfsConfiguratorPanel({
           setRemovedRows(deducedRemovedRows);
           setRemovedServiceRows(deducedRemovedServiceRows);
           setPricingVisible(existingAfsAddOn?.afs_pricing_visible !== false);
-          initialSnapshotRef.current = JSON.stringify({ rows: loadedRows, svc: loadedServiceRows, removed: deducedRemovedRows, removedSvc: deducedRemovedServiceRows, pricingVisible: existingAfsAddOn?.afs_pricing_visible !== false });
+          const loadedContEnabled = !!existingAfsAddOn?.afs_contingency_enabled;
+          const loadedContAmount = loadedContEnabled && num(existingAfsAddOn?.afs_contingency_amount) > 0 ? String(existingAfsAddOn.afs_contingency_amount) : '';
+          setContingencyEnabled(loadedContEnabled);
+          setContingencyAmount(loadedContAmount);
+          initialSnapshotRef.current = JSON.stringify({ rows: loadedRows, svc: loadedServiceRows, removed: deducedRemovedRows, removedSvc: deducedRemovedServiceRows, pricingVisible: existingAfsAddOn?.afs_pricing_visible !== false, contingencyEnabled: loadedContEnabled, contingencyAmount: loadedContAmount });
           // Restore any server-saved personal draft so unsaved edits survive a
           // page refresh, device switch, or leaving/reopening the configurator.
           // The committed snapshot stays as the isDirty baseline, so the
@@ -442,6 +451,8 @@ export default function AfsConfiguratorPanel({
               setRemovedRows(Array.isArray(draft.removed) ? draft.removed : []);
               setRemovedServiceRows(Array.isArray(draft.removedSvc) ? draft.removedSvc : []);
               if (typeof draft.pricingVisible === 'boolean') setPricingVisible(draft.pricingVisible);
+              if (typeof draft.contingencyEnabled === 'boolean') setContingencyEnabled(draft.contingencyEnabled);
+              if (draft.contingencyAmount != null) setContingencyAmount(String(draft.contingencyAmount));
             }
           }
         }
@@ -467,8 +478,8 @@ export default function AfsConfiguratorPanel({
     (!removedRows || removedRows.length === 0) &&
     (!removedServiceRows || removedServiceRows.length === 0);
   if (allEmpty) return;
-  saveDraft({ rows, svc: serviceRows, removed: removedRows, removedSvc: removedServiceRows, pricingVisible });
-  }, [open, quoteId, loading, rows, serviceRows, removedRows, removedServiceRows, pricingVisible, saveDraft]);
+  saveDraft({ rows, svc: serviceRows, removed: removedRows, removedSvc: removedServiceRows, pricingVisible, contingencyEnabled, contingencyAmount });
+  }, [open, quoteId, loading, rows, serviceRows, removedRows, removedServiceRows, pricingVisible, contingencyEnabled, contingencyAmount, saveDraft]);
 
   const updateRow = (idx, field, value) => {
     setRows(prev => {
@@ -615,8 +626,8 @@ export default function AfsConfiguratorPanel({
 
   // Unsaved-change signal: rows have diverged from the snapshot captured at load.
   const isDirty = useMemo(
-    () => JSON.stringify({ rows, svc: serviceRows, removed: removedRows, removedSvc: removedServiceRows, pricingVisible }) !== initialSnapshotRef.current,
-    [rows, serviceRows, removedRows, removedServiceRows, pricingVisible]
+    () => JSON.stringify({ rows, svc: serviceRows, removed: removedRows, removedSvc: removedServiceRows, pricingVisible, contingencyEnabled, contingencyAmount }) !== initialSnapshotRef.current,
+    [rows, serviceRows, removedRows, removedServiceRows, pricingVisible, contingencyEnabled, contingencyAmount]
   );
 
   // Ctrl/Cmd+S anywhere in the panel triggers the primary save action.
@@ -750,6 +761,8 @@ export default function AfsConfiguratorPanel({
         taxRate: parentQuote.tax_rate || 13,
         mode,
         pricingVisible,
+        contingencyEnabled,
+        contingencyAmount: num(contingencyAmount),
         addonId: mode === 'update' ? existingAfsAddOn?.id : undefined,
         afsItems,
         materialLines,
@@ -867,6 +880,8 @@ export default function AfsConfiguratorPanel({
           mode: 'update',
           addonId: existingAfsAddOn.id,
           pricingVisible,
+          contingencyEnabled: false,
+          contingencyAmount: 0,
           afsItems: [],
           materialLines: [],
           removedItems: [],

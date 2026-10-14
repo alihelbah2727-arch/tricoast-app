@@ -395,6 +395,16 @@
       "default": true,
       "description": "AFS add-on only. When false, the AFS contract hides adjustment totals and pricing columns/headers (Original Price, New Price, Amount, Sub Total, Tax, Total Payable) so the contract can be sent without dollar figures \u2014 scope and adjustment line items still show. Defaults true so existing AFS contracts keep showing pricing."
     },
+    "afs_contingency_enabled": {
+      "type": "boolean",
+      "default": false,
+      "description": "AFS add-on only. Internal-only contingency toggle set from the AFS configurator. Deliberately separate from contingency_enabled so it is never added to the quote totals and never appears on the AFS quote or contract."
+    },
+    "afs_contingency_amount": {
+      "type": "number",
+      "default": 0,
+      "description": "AFS add-on only. Internal-only contingency price (pre-tax) set from the AFS configurator. Never included in subtotal / tax / total, line items, contract notes or any customer-facing document."
+    },
     "documentation_status": {
       "type": "string",
       "enum": [
