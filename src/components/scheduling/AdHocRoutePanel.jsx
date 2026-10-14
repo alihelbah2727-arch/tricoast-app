@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { Loader2, Route as RouteIcon, X } from 'lucide-react';
+import { Loader2, Plus, Route as RouteIcon, X } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import ConsultantDayRouteForm from '@/components/scheduling/ConsultantDayRouteForm';
+import AddressAutocompleteInput from '@/components/scheduling/AddressAutocompleteInput';
 import { buildDrivingLegs } from '@/lib/buildDrivingLegs';
 
 function normalizeAddress(a) {
@@ -23,7 +23,8 @@ const MODES = [
  */
 export default function AdHocRoutePanel({ onAdHocRoute }) {
   const [mode, setMode] = useState('addresses');
-  const [raw, setRaw] = useState('');
+  // Each row: { text, lat?, lng? } — lat/lng are present when a suggestion was picked.
+  const [rows, setRows] = useState([{ text: '' }, { text: '' }]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -38,26 +39,32 @@ export default function AdHocRoutePanel({ onAdHocRoute }) {
   const plot = async () => {
     setError('');
     setNotice('');
-    const addresses = raw
-      .split('\n')
-      .map((l) => l.trim())
-      .filter(Boolean);
-    if (addresses.length < 2) {
-      setError('Enter at least 2 addresses (one per line) to route between them.');
+    const entered = rows.map((r) => ({ ...r, text: r.text.trim() })).filter((r) => r.text);
+    if (entered.length < 2) {
+      setError('Enter at least 2 addresses to route between them.');
       return;
     }
     setBusy(true);
     try {
-      const geoRes = await base44.functions.invoke('geocodeAddresses', { addresses });
-      const results = geoRes.data?.results || [];
+      // Only geocode rows that weren't picked from the suggestions list.
+      const toGeocode = entered.filter((r) => typeof r.lat !== 'number').map((r) => r.text);
+      let results = [];
+      if (toGeocode.length) {
+        const geoRes = await base44.functions.invoke('geocodeAddresses', { addresses: toGeocode });
+        results = geoRes.data?.results || [];
+      }
       const coords = [];
       const unresolved = [];
-      for (const addr of addresses) {
-        const hit = results.find((r) => normalizeAddress(r.address) === normalizeAddress(addr));
+      for (const r of entered) {
+        if (typeof r.lat === 'number' && typeof r.lng === 'number') {
+          coords.push({ lat: r.lat, lng: r.lng, title: r.text });
+          continue;
+        }
+        const hit = results.find((x) => normalizeAddress(x.address) === normalizeAddress(r.text));
         if (typeof hit?.lat === 'number' && typeof hit?.lng === 'number') {
-          coords.push({ lat: hit.lat, lng: hit.lng, title: addr });
+          coords.push({ lat: hit.lat, lng: hit.lng, title: r.text });
         } else {
-          unresolved.push(addr);
+          unresolved.push(r.text);
         }
       }
       if (coords.length < 2) {
@@ -87,8 +94,11 @@ export default function AdHocRoutePanel({ onAdHocRoute }) {
     }
   };
 
+  const updateRow = (i, patch) => setRows((rs) => rs.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
+  const removeRow = (i) => setRows((rs) => (rs.length > 2 ? rs.filter((_, idx) => idx !== i) : rs.map((r, idx) => (idx === i ? { text: '' } : r))));
+
   const clear = () => {
-    setRaw('');
+    setRows([{ text: '' }, { text: '' }]);
     setError('');
     setNotice('');
     onAdHocRoute?.(null);
@@ -122,13 +132,25 @@ export default function AdHocRoutePanel({ onAdHocRoute }) {
 
       {mode === 'addresses' ? (
         <>
-          <Textarea
-            value={raw}
-            onChange={(e) => setRaw(e.target.value)}
-            placeholder={'Enter one address per line, e.g.\n123 King St W, Toronto, ON\n456 Bloor St E, Toronto, ON\n789 Yonge St, Toronto, ON'}
-            rows={4}
-            className="text-xs"
-          />
+          <div className="space-y-1.5">
+            {rows.map((r, i) => (
+              <AddressAutocompleteInput
+                key={i}
+                value={r.text}
+                placeholder={i === 0 ? 'Start typing an address, e.g. 123 King St W, Toronto' : `Stop ${i + 1}`}
+                onChange={(text) => updateRow(i, { text, lat: undefined, lng: undefined })}
+                onSelect={(s) => updateRow(i, { text: s.label, lat: s.lat, lng: s.lng })}
+                onRemove={rows.length > 2 || r.text ? () => removeRow(i) : undefined}
+              />
+            ))}
+            <button
+              type="button"
+              onClick={() => setRows((rs) => [...rs, { text: '' }])}
+              className="text-xs text-primary hover:underline inline-flex items-center gap-1"
+            >
+              <Plus className="w-3 h-3" /> Add stop
+            </button>
+          </div>
           {notice && <p className="text-xs text-emerald-600">{notice}</p>}
           {error && <p className="text-xs text-destructive">{error}</p>}
           <Button size="sm" onClick={plot} disabled={busy} className="gap-1.5 w-full">
