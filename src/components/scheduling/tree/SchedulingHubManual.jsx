@@ -19,7 +19,7 @@ const SECTIONS = [
     points: [
       'Active — the full sold pipeline in your current view.',
       'Needs Action — jobs that are not yet ready to start.',
-      'Ready to Schedule — jobs cleared to go on the calendar.',
+      'Ready to Schedule — jobs cleared to go on the calendar. Requires purchasing to have entered an ETA on every online material.',
       'Conflicts — scheduling clashes that need your attention.',
       'Unassigned Trades — jobs missing a contractor on at least one trade.',
       'Starting This Week / Overdue — jobs kicking off (or past due) right now.',

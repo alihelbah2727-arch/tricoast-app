@@ -75,7 +75,7 @@ export default function SchedulingTreeHub() {
   // The table holds far more than 2,000 lines, so recent Online lines (and the ETAs
   // purchasing enters on them) can fall outside the page above. Load every Online
   // line separately — it is a small set — and merge by id.
-  const { data: onlineMaterialLineItems = [] } = useQuery({
+  const { data: onlineMaterialLineItems = [], isSuccess: onlineLinesLoaded } = useQuery({
     queryKey: ['scheduling-online-material-line-items'],
     queryFn: () => base44.entities.MaterialLineItem.filter({ source: 'Online' }, '-updated_date', 1000),
     enabled: fetchStage >= 2, staleTime: 30000, refetchOnWindowFocus: true,
@@ -192,12 +192,17 @@ export default function SchedulingTreeHub() {
   const jobs = useMemo(() => activeP1Scoped.map(q => {
     const report = reportMap[q.id];
     const materials = itemsByQuote[q.id] || [];
-    const schedStatus = getSchedulingStatus(q, completedSet);
+    const onlineMats = materials.filter(m => m.source === 'Online');
+    const missingEta = onlineMats.filter(m => !m.eta).length;
+    // Ready to Schedule requires purchasing to have entered an ETA on every online
+    // material. Enforced here from live line items so a stale scheduling_ready flag
+    // can't show a job as ready while an online ETA is still missing.
+    let schedStatus = getSchedulingStatus(q, completedSet);
+    // Until the online lines have loaded, ETAs are unknown — don't show Ready yet.
+    if (schedStatus === 'Ready to Schedule' && (!onlineLinesLoaded || missingEta > 0)) schedStatus = 'Needs Action';
     const readyForStart = schedStatus === 'Scheduled' || schedStatus === 'Completed';
     const conflicts = hasSchedulingConflict(q);
     const unassignedTrades = hasUnassignedTrades(q) ? 1 : 0;
-    const onlineMats = materials.filter(m => m.source === 'Online');
-    const missingEta = onlineMats.filter(m => !m.eta).length;
     const progressPct = getProgressPct(q, materials, report);
     const outstandingTaskCount = (readyForStart ? 0 : 1) + unassignedTrades + (conflicts ? 1 : 0) + missingEta;
     return {
@@ -219,7 +224,7 @@ export default function SchedulingTreeHub() {
       parentQuoteNumber: q.parent_quote_id ? (quotesById[q.parent_quote_id]?.quote_number || '') : '',
       schedulerLabel: schedulerByDistrict[String(q.district || '').trim().toLowerCase()] || schedulerByDistrict[String(districtByStore[String(q.store_number)] || '').trim().toLowerCase()] || null,
     };
-  }), [activeP1Scoped, reportMap, itemsByQuote, completedSet, quotesById, schedulerByDistrict, districtByStore]);
+  }), [activeP1Scoped, reportMap, itemsByQuote, completedSet, quotesById, schedulerByDistrict, districtByStore, onlineLinesLoaded]);
 
   // Archived jobs get the same summary shape so they can open in the workspace.
   const [selectedArchivedId, setSelectedArchivedId] = useState(null);

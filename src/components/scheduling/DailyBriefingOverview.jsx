@@ -17,7 +17,6 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
     
     const needsAction = soldQuotes.filter(q => !q.scheduling_notified);
     const actioned = soldQuotes.filter(q => q.scheduling_notified);
-    const readyToSchedule = soldQuotes.filter(q => q.scheduling_ready);
     const docFlagged = soldQuotes.filter(q => q.documentation_status === 'flagged');
     const scopeChanges = soldQuotes.filter(q => q.scope_change_for_scheduling);
 
@@ -27,6 +26,11 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
       if (!materialsByQuote[m.quote_id]) materialsByQuote[m.quote_id] = [];
       materialsByQuote[m.quote_id].push(m);
     });
+
+    // Ready to Schedule also requires purchasing to have entered an ETA on every online material.
+    const readyToSchedule = soldQuotes.filter(q =>
+      q.scheduling_ready && !(materialsByQuote[q.id] || []).some(m => m.source === 'Online' && !m.eta)
+    );
 
     const totalAllowance = soldQuotes.reduce((sum, q) =>
       sum + (materialsByQuote[q.id] || []).reduce((s, m) => s + (m.total_allowance || 0), 0), 0
@@ -164,7 +168,7 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
               <span className="text-xs font-medium text-muted-foreground">Ready to Schedule</span>
             </div>
             <p className="text-xl font-bold text-emerald-600">{stats.readyToSchedule}</p>
-            <p className="text-[10px] text-muted-foreground mt-0.5">scheduling_ready = true</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">Docs complete and online ETAs entered</p>
           </div>
 
         </div>
