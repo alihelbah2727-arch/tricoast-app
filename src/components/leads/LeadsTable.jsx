@@ -3,7 +3,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Pencil, Trash2, ChevronDown, ChevronUp, ChevronsUpDown, GitBranch, ExternalLink, Eye, AlertTriangle } from 'lucide-react';
 import { format } from 'date-fns';
-import LeadProgressBar from '@/components/leads/LeadProgressBar';
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip';
 import QuickActionsToolbar from '@/components/leads/QuickActionsToolbar';
 
@@ -148,9 +147,6 @@ function LeadRow({ lead, isChild, parentBookingId, isAdmin, allQuotes, allReport
         <td className="px-2 py-3 text-xs text-muted-foreground truncate">
           {lead.assigned_to_name || '—'}
         </td>
-        <td className="px-2 py-3">
-          <LeadProgressBar lead={lead} quote={latestQuote} report={report} materialOrder={materialOrder} onlineOrderDateByQuote={onlineOrderDateByQuote} />
-        </td>
         <td className="px-2 py-3 text-xs text-muted-foreground">
           {lead.created_date ? format(new Date(lead.created_date), 'MMM d yy') : '—'}
         </td>
@@ -294,7 +290,6 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
                   <span className={`ml-1 ${latestQuote.status === 'Sold' ? 'text-emerald-600' : 'text-muted-foreground'}`}>{latestQuote.status}</span>
                 </div>
               )}
-              <LeadProgressBar lead={lead} quote={latestQuote} report={report} materialOrder={materialOrder} onlineOrderDateByQuote={onlineOrderDateByQuote} />
               <div className="flex items-center gap-1 pt-1" onClick={e => e.stopPropagation()}>
                 <QuickActionsToolbar
                   lead={lead}
@@ -328,7 +323,6 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
               <th className="w-[130px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('renovation_type')}><div className="flex items-center gap-1">Renovation<SortIcon column="renovation_type" sortCol={sortCol} sortDir={sortDir} /></div></th>
               <th className="w-[80px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('store_number')}><div className="flex items-center gap-1">Store<SortIcon column="store_number" sortCol={sortCol} sortDir={sortDir} /></div></th>
               <th className="w-[110px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('assigned_to_name')}><div className="flex items-center gap-1">Assigned<SortIcon column="assigned_to_name" sortCol={sortCol} sortDir={sortDir} /></div></th>
-              <th className="w-[160px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('status')}><div className="flex items-center gap-1">Progress<SortIcon column="status" sortCol={sortCol} sortDir={sortDir} /></div></th>
               <th className="w-[90px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('created_date')}><div className="flex items-center gap-1">Created<SortIcon column="created_date" sortCol={sortCol} sortDir={sortDir} /></div></th>
               <th className="w-[160px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Notes</th>
               <th className="w-[210px] px-2 py-3 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider pr-3 sticky right-0 z-10 bg-muted/50 border-l border-border">Actions</th>
