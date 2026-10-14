@@ -7,6 +7,7 @@ import DuplicatesReview from '@/components/leads/DuplicatesReview';
 import LeadAutomationStats from '@/components/leads/LeadAutomationStats';
 import LeadIntakeTab from '@/components/leads/LeadIntakeTab';
 import LeadTypeIntakeControls from '@/components/leads/LeadTypeIntakeControls';
+import StoreIntakeControls from '@/components/leads/StoreIntakeControls';
 import { Workflow, Users, Store, Copy, Inbox, ArrowUpRight, ShieldAlert } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -61,7 +62,10 @@ export default function LeadAutomation() {
         <TabsContent value="capacity" className="mt-6"><RepCapacityManager /></TabsContent>
         <TabsContent value="routing" className="mt-6"><RoutingRulesTabs /></TabsContent>
         <TabsContent value="intake" className="mt-6"><LeadIntakeTab /></TabsContent>
-        <TabsContent value="controls" className="mt-6"><LeadTypeIntakeControls /></TabsContent>
+        <TabsContent value="controls" className="mt-6 space-y-8">
+          <LeadTypeIntakeControls />
+          <StoreIntakeControls />
+        </TabsContent>
         <TabsContent value="duplicates" className="mt-6"><DuplicatesReview /></TabsContent>
       </Tabs>
     </div>

@@ -1,0 +1,81 @@
+{
+  "name": "StoreIntakeControl",
+  "type": "object",
+  "description": "Per-store intake toggle. One record per store number. When enabled=false the store is paused and every incoming lead for that store is held out of intake (not created) at every lead-intake entry point (Home Depot JSON API, Home Depot XML API, parsed Outlook email). A store with no record is not restricted by this control and falls through to the Lead Type intake controls. Admins/data_admins toggle these from Lead Automation > Intake Controls.",
+  "properties": {
+    "store_number": {
+      "type": "string",
+      "description": "Store number this control applies to (matches Lead.store_number / StoreCatalog.store_number). Unique per record."
+    },
+    "store_name": {
+      "type": "string",
+      "description": "Store name snapshot for display"
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "When true, leads for this store flow through intake normally (subject to Lead Type controls). When false, all incoming leads for this store are held out (not created)."
+    },
+    "updated_by_email": {
+      "type": "string",
+      "description": "Email of the user who last toggled this control"
+    }
+  },
+  "required": [
+    "store_number"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -5,6 +5,7 @@ import { getTriCoastLogoImg } from '../../shared/triCoastLogo.ts';
 import { findDuplicateClient } from '../../shared/duplicateClientMatch.ts';
 import { deriveLeadTypes } from '../../shared/leadTypeMapper.ts';
 import { isLeadTypeAllowed } from '../../shared/leadTypeIntake.ts';
+import { isStorePaused } from '../../shared/storeIntake.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
@@ -341,6 +342,14 @@ Deno.serve(async (req) => {
         if (!extracted?.is_lead) {
           console.log(`Email "${subject}" does not appear to be a lead, skipping`);
           results.push({ messageId, skipped: true, reason: 'not_a_lead' });
+          continue;
+        }
+
+        // Store intake gate. A store an admin has paused in Store Intake
+        // Controls holds ALL of its leads out of intake.
+        if (await isStorePaused(base44, extracted.store_number)) {
+          console.log(`Store "${extracted.store_number}" is paused — holding lead out of intake (email "${subject}")`);
+          results.push({ messageId, skipped: true, reason: 'store_paused', store_number: extracted.store_number });
           continue;
         }
 
