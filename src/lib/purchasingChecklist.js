@@ -18,6 +18,20 @@ export const PURCHASING_STAGES = [
   'New',
 ];
 
+// Hover-help text for each purchasing stage. Shown on hover / keyboard focus
+// over the stage node in the Purchasing tree so users can see what a stage
+// means without opening another view.
+export const PURCHASING_STAGE_INFO = {
+  'Tentative': 'Sold jobs that are not yet confirmed — no start date and no booked trade dates. These need scheduling attention before purchasing can proceed.',
+  'Confirmed': 'Jobs with a confirmed schedule — start date set, trades booked, or work already in progress. Purchasing is active for these jobs.',
+  'Purchasing Complete': 'All purchasing checklist items are done — materials ordered, received, and ready for install. The job is ready to start.',
+  'New': 'P1-verified jobs that have not been actioned yet — no start date and no booked trades. Held until scheduling picks them up.',
+};
+
+export function getPurchasingStageInfo(stage) {
+  return PURCHASING_STAGE_INFO[stage] || '';
+}
+
 // Start-week buckets, ordered most-urgent → least-urgent (matches the tree order).
 export const START_WEEK_TREE = [
   { value: 'this_week', label: 'Starting This Week' },

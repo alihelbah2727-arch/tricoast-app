@@ -2,8 +2,9 @@ import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react'
 import { ChevronRight, ChevronDown, Circle, AlertTriangle, Clock, FileClock, MapPin, CornerDownRight, CalendarDays, Truck, Package } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
-import { readinessColor } from '@/lib/purchasingChecklist';
+import { readinessColor, getPurchasingStageInfo } from '@/lib/purchasingChecklist';
 import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
+import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip';
 
 // Rolled-up summary badges for a tree node.
 export function Badges({ counts, nodeKey, onBadgeClick }) {
@@ -59,7 +60,7 @@ function nodeAccent(counts) {
   return 'blue';
 }
 
-function NodeRow({ depth, icon, label, sublabel, counts, expanded, onToggle, selected, onSelect, accent, focused, rowKey, progress, sticky, accentColor, onBadgeClick, drilldownKey }) {
+function NodeRow({ depth, icon, label, sublabel, counts, expanded, onToggle, selected, onSelect, accent, focused, rowKey, progress, sticky, accentColor, onBadgeClick, drilldownKey, infoText }) {
   const pad = { paddingLeft: `${depth * 16 + 10}px` };
   return (
     <div
@@ -72,7 +73,22 @@ function NodeRow({ depth, icon, label, sublabel, counts, expanded, onToggle, sel
         {expanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
       </button>
       {icon}
-      <span className="font-medium truncate flex-1 min-w-0">{label}</span>
+      <span className="font-medium truncate flex-1 min-w-0">
+        {infoText ? (
+          <TooltipProvider delayDuration={200} skipDelayDuration={0}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span tabIndex={0} className="underline decoration-dotted decoration-muted-foreground/40 underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring rounded">
+                  {label}
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" className="max-w-xs text-left font-normal leading-relaxed">
+                {infoText}
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        ) : label}
+      </span>
       {sublabel && <span className="text-[11px] text-muted-foreground truncate hidden sm:inline">{sublabel}</span>}
       {progress != null && <MiniProgress pct={progress} />}
       <Badges counts={counts} nodeKey={rowKey} onBadgeClick={onBadgeClick} />
@@ -337,6 +353,7 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
               accentColor={nodeAccent(stage.counts)}
               onBadgeClick={onBadgeDrilldown}
               drilldownKey={drilldownKey}
+              infoText={getPurchasingStageInfo(stage.name)}
             />
             {expanded.has(stageKey) && (stage.directJobs || []).map(job => (
               <div key={job.quote.id}>
