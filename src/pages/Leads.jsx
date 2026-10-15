@@ -545,7 +545,7 @@ export default function Leads() {
 
   const handleSubmit = async () => {
     const bookingIdValue = isPrivateLead && !form.booking_id ? generatePrivateLeadNumber() : form.booking_id;
-    if (!form.customer_name.trim() || !bookingIdValue || !form.email.trim() || !form.address.trim() || !form.city.trim() || !form.postal_code.trim() || (!isPrivateLead && !form.store_number)) return;
+    if (!form.customer_name.trim() || !bookingIdValue || !form.email.trim() || !form.address.trim() || !form.city.trim() || !form.postal_code.trim() || (!isPrivateLead && !form.store_number) || !form.lead_type) return;
     if (editingLead) {
       updateMutation.mutate({ id: editingLead.id, data: form, previousPhone: editingLead.phone, previousAssignedEmail: editingLead.assigned_to_email });
       return;
@@ -1071,7 +1071,7 @@ export default function Leads() {
                 <Input value={form.postal_code} onChange={e => setForm(p => ({ ...p, postal_code: e.target.value.toUpperCase() }))} placeholder="A1A 1A1" />
               </div>
               <div>
-                <Label>Lead Type</Label>
+                <Label>Lead Type *</Label>
                 <Select
                   value={form.lead_type || ''}
                   onValueChange={v => {
@@ -1215,7 +1215,7 @@ export default function Leads() {
           )}
           <DialogFooter>
             <Button variant="outline" onClick={closeForm}>Cancel</Button>
-            <Button onClick={handleSubmit} disabled={!form.customer_name.trim() || (!isPrivateLead && !form.booking_id.trim()) || !form.email.trim() || !form.address.trim() || !form.city.trim() || !form.postal_code.trim() || (!isPrivateLead && !form.store_number) || !!duplicateWarning || createMutation.isPending || updateMutation.isPending}>
+            <Button onClick={handleSubmit} disabled={!form.customer_name.trim() || (!isPrivateLead && !form.booking_id.trim()) || !form.email.trim() || !form.address.trim() || !form.city.trim() || !form.postal_code.trim() || !form.lead_type || (!isPrivateLead && !form.store_number) || !!duplicateWarning || createMutation.isPending || updateMutation.isPending}>
               {editingLead ? 'Save Changes' : 'Add Lead'}
             </Button>
           </DialogFooter>
