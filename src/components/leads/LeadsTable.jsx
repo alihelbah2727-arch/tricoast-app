@@ -6,6 +6,7 @@ import { format } from 'date-fns';
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip';
 import QuickActionsToolbar from '@/components/leads/QuickActionsToolbar';
 import MergedDuplicatesSummary from '@/components/leads/MergedDuplicatesSummary';
+import { resolveLeadType } from '@/lib/leadTypeMap';
 
 function MissingInfoBadge({ missingFields, size = 'w-3 h-3' }) {
   if (!missingFields.length) return null;
@@ -57,6 +58,9 @@ function LeadRow({ lead, isChild, parentBookingId, isAdmin, allQuotes, allReport
   const report = allReports.find(r => r.quote_id === latestQuote?.id);
   const materialOrder = allMaterialOrders.find(mo => mo.quote_id === latestQuote?.id);
   const hasChildren = duplicateLeads && duplicateLeads.length > 0;
+  // Lead type may be blank on the lead — derive it from the lead's (or its
+  // latest quote's) renovation type so the column is never empty.
+  const effectiveLeadType = resolveLeadType(lead, quotes);
   // Child rows carry the parent's lead ID when their own booking_id is a bogus
   // database hash or missing — never show the raw Mongo _id on a child card.
   const displayBookingId = isChild && isHashBookingId(lead.booking_id)
@@ -133,8 +137,8 @@ function LeadRow({ lead, isChild, parentBookingId, isAdmin, allQuotes, allReport
           {lead.email && <div className="text-xs truncate">{lead.email}</div>}
         </td>
         <td className="px-2 py-3">
-          {lead.lead_type ? (
-            <Badge variant="outline" className="text-xs truncate block max-w-full">{lead.lead_type}</Badge>
+          {effectiveLeadType ? (
+            <Badge variant="outline" className="text-xs truncate block max-w-full">{effectiveLeadType}</Badge>
           ) : <span className="text-muted-foreground text-xs">—</span>}
         </td>
         <td className="px-2 py-3 text-xs text-muted-foreground">
@@ -208,7 +212,10 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
   const sorted = [...topLevel].sort((a, b) => {
     let av = a[sortCol] || '';
     let bv = b[sortCol] || '';
-    if (sortCol === 'created_date') {
+    if (sortCol === 'lead_type') {
+      av = resolveLeadType(a, allQuotes.filter(q => q.lead_id === a.id)).toLowerCase();
+      bv = resolveLeadType(b, allQuotes.filter(q => q.lead_id === b.id)).toLowerCase();
+    } else if (sortCol === 'created_date') {
       av = new Date(av).getTime() || 0;
       bv = new Date(bv).getTime() || 0;
     } else {
@@ -284,7 +291,7 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
                 {lead.phone && <span>{lead.phone}</span>}
                 {lead.store_number && <span>Store {lead.store_number}</span>}
                 {lead.assigned_to_name && <span>Rep: {lead.assigned_to_name}</span>}
-                {lead.lead_type && <Badge variant="outline" className="text-xs">{lead.lead_type}</Badge>}
+                {(() => { const lt = resolveLeadType(lead, allQuotes.filter(q => q.lead_id === lead.id)); return lt ? <Badge variant="outline" className="text-xs">{lt}</Badge> : null; })()}
               </div>
               {latestQuote && (
                 <div className="text-xs">

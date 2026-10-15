@@ -48,3 +48,32 @@ export const LEAD_TYPE_RENOVATION_MAP = {
 // Falls back to the full renovation type list when the lead type is unset or unknown.
 export const renovationTypesForLeadType = (leadType) =>
   (leadType && LEAD_TYPE_RENOVATION_MAP[leadType]) || RENOVATION_TYPES;
+
+// Priority reverse map: renovation_type → canonical lead_type.
+// When a renovation type sits under multiple lead types (e.g. Basement Bath New
+// Build is in both Bathroom and Basement), the entry here is the most specific
+// primary categorization and mirrors the intake mapper in leadTypeMapper.ts.
+export const LEAD_TYPE_BY_RENOVATION = {
+  '3PC Bathroom': 'Bathroom',
+  '4 Piece Bathroom': 'Bathroom',
+  'Powder Room': 'Bathroom',
+  'Basement Bath New Build': 'Basement',
+  'Full Kitchen Renovation': 'Kitchen',
+  'Home Renos': 'Accessible Homes',
+  'Miscellaneous Fees': 'Purchase Order',
+  'Tub to Shower Conversion': 'Tub to Shower Conversion',
+  'Tile Install': 'Tiles',
+};
+
+// Returns the canonical lead type for a renovation type, or null when unmapped.
+export const leadTypeForRenovationType = (renovationType) =>
+  (renovationType && LEAD_TYPE_BY_RENOVATION[renovationType]) || null;
+
+// Resolve the display lead type for a lead: prefer the lead's own lead_type,
+// then derive it from the lead's renovation_type, then fall back to the latest
+// associated quote's renovation_type. Returns '' when nothing can be derived.
+export const resolveLeadType = (lead, quotes = []) => {
+  if (lead?.lead_type) return lead.lead_type;
+  const reno = lead?.renovation_type || quotes?.[0]?.renovation_type;
+  return leadTypeForRenovationType(reno) || '';
+};
