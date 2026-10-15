@@ -108,6 +108,7 @@ export default function QuoteDetailsFields({
             hasPendingCustomItems={hasPendingCustomItems}
             isAdmin={isAdmin}
             hasImages={hasImages}
+            readOnly={isSold && !isAdmin}
             onChange={v => setQuote(p => ({ ...p, status: v }))}
           />
         </div>
