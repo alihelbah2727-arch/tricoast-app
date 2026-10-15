@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { CHECKLIST_SECTIONS, ITEM_STATUSES, readinessColor, daysUntilStart, getJobStartDate } from '@/lib/purchasingChecklist';
+import { CHECKLIST_STEPS } from '@/components/purchasing/PurchasingChecklist';
 import { computePurchasingChecklistSteps } from '@/lib/purchasingChecklistSteps';
 import JobOrdersPanel from './JobOrdersPanel';
 import JobAttachmentsPanel from './JobAttachmentsPanel';
@@ -25,7 +26,7 @@ function StatusPill({ status }) {
   return <span className={`text-[10px] font-medium rounded-full px-2 py-0.5 ${m.cls}`}>{m.label}</span>;
 }
 
-function ReadinessBar({ pct, readyForStart }) {
+function ReadinessBar({ pct, readyForStart, completedCount, totalCount }) {
   const c = readinessColor(pct);
   const bar = { emerald: 'bg-emerald-500', blue: 'bg-blue-500', amber: 'bg-amber-500', red: 'bg-red-500' }[c];
   return (
@@ -33,7 +34,10 @@ function ReadinessBar({ pct, readyForStart }) {
       <div className="flex-1 h-2.5 rounded-full bg-muted overflow-hidden">
         <div className={`h-full ${bar} transition-all`} style={{ width: `${pct}%` }} />
       </div>
-      <span className="text-sm font-bold w-10 text-right">{pct}%</span>
+      {completedCount != null && totalCount != null && (
+        <span className="text-xs font-medium text-muted-foreground tabular-nums whitespace-nowrap">{completedCount}/{totalCount}</span>
+      )}
+      <span className="text-sm font-bold w-10 text-right tabular-nums">{pct}%</span>
       {readyForStart ? (
         <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">
           <ShieldCheck className="w-3.5 h-3.5" /> Ready for Start
@@ -203,7 +207,12 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
           </div>
         )}
         <div className="mt-2.5">
-          <ReadinessBar pct={moChecklist.pct} readyForStart={moChecklist.allDone} />
+          <ReadinessBar
+            pct={moChecklist.pct}
+            readyForStart={moChecklist.allDone}
+            completedCount={moChecklist.completedCount}
+            totalCount={CHECKLIST_STEPS.length}
+          />
         </div>
       </div>
 
