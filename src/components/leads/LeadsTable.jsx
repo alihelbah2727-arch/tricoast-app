@@ -132,8 +132,8 @@ function LeadRow({ lead, isChild, parentBookingId, isAdmin, allQuotes, allReport
           {lead.email && <div className="text-xs truncate">{lead.email}</div>}
         </td>
         <td className="px-2 py-3">
-          {lead.renovation_type ? (
-            <Badge variant="outline" className="text-xs truncate block max-w-full">{lead.renovation_type}</Badge>
+          {lead.lead_type ? (
+            <Badge variant="outline" className="text-xs truncate block max-w-full">{lead.lead_type}</Badge>
           ) : <span className="text-muted-foreground text-xs">—</span>}
         </td>
         <td className="px-2 py-3 text-xs text-muted-foreground">
@@ -281,7 +281,7 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
                 {lead.phone && <span>{lead.phone}</span>}
                 {lead.store_number && <span>Store {lead.store_number}</span>}
                 {lead.assigned_to_name && <span>Rep: {lead.assigned_to_name}</span>}
-                {lead.renovation_type && <Badge variant="outline" className="text-xs">{lead.renovation_type}</Badge>}
+                {lead.lead_type && <Badge variant="outline" className="text-xs">{lead.lead_type}</Badge>}
               </div>
               {latestQuote && (
                 <div className="text-xs">
@@ -320,7 +320,7 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
               <th className="w-[120px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('lead_number')}><div className="flex items-center gap-1">Lead ID<SortIcon column="lead_number" sortCol={sortCol} sortDir={sortDir} /></div></th>
               <th className="w-[160px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('customer_name')}><div className="flex items-center gap-1">Customer<SortIcon column="customer_name" sortCol={sortCol} sortDir={sortDir} /></div></th>
               <th className="w-[130px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('phone')}><div className="flex items-center gap-1">Contact<SortIcon column="phone" sortCol={sortCol} sortDir={sortDir} /></div></th>
-              <th className="w-[130px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('renovation_type')}><div className="flex items-center gap-1">Renovation<SortIcon column="renovation_type" sortCol={sortCol} sortDir={sortDir} /></div></th>
+              <th className="w-[130px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('lead_type')}><div className="flex items-center gap-1">Lead Type<SortIcon column="lead_type" sortCol={sortCol} sortDir={sortDir} /></div></th>
               <th className="w-[80px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('store_number')}><div className="flex items-center gap-1">Store<SortIcon column="store_number" sortCol={sortCol} sortDir={sortDir} /></div></th>
               <th className="w-[110px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('assigned_to_name')}><div className="flex items-center gap-1">Assigned<SortIcon column="assigned_to_name" sortCol={sortCol} sortDir={sortDir} /></div></th>
               <th className="w-[90px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('created_date')}><div className="flex items-center gap-1">Created<SortIcon column="created_date" sortCol={sortCol} sortDir={sortDir} /></div></th>
