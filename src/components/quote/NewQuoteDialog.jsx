@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -23,6 +23,7 @@ const REGIONS = ['Ontario', 'British Columbia', 'Calgary', 'Edmonton'];
 export default function NewQuoteDialog({ open, onOpenChange }) {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [mode, setMode] = useState(null); // 'existing' | 'new'
   const [leadSearch, setLeadSearch] = useState('');
   const [selectedLead, setSelectedLead] = useState(null);
@@ -147,6 +148,21 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
     setSubmitting(true);
     setError('');
     try {
+      // Server-side duplicate guard: the in-memory `leads` list above is a stale
+      // snapshot and is NOT refreshed when a previous attempt created a lead but
+      // then failed to create the quote. Without this live check, every retry
+      // passed the stale dupe check and created another orphan lead (one user
+      // produced 9 identical leads for the same booking_id in ~75s). Query the
+      // DB fresh so a retry immediately sees the lead it just created.
+      if (bookingIdValue) {
+        const fresh = await base44.entities.Lead.filter({ booking_id: bookingIdValue }, '-created_date', 5);
+        if (fresh && fresh.length > 0) {
+          setError(`A lead for ${newLead.customer_name} already exists (Lead ID: ${bookingIdValue}). Please use "From an Existing Lead" to create a quote under it.`);
+          setSubmitting(false);
+          return;
+        }
+      }
+
       // Find existing parent lead for same customer (same name or email)
       const parentLead = leads.find(l =>
         !l.parent_lead_id && (
@@ -177,6 +193,12 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
         date_lead_captured: new Date().toISOString().split('T')[0],
         parent_lead_id: parentLead ? parentLead.id : undefined,
       });
+      // Refresh the leads cache the moment a lead is committed, even if the
+      // quote creation below fails — otherwise the stale cache hides this lead
+      // from the dupe check and a retry creates another orphan lead.
+      queryClient.invalidateQueries({ queryKey: ['leads-for-quote-dialog'] });
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
+
       // Create quote from new lead
       const res = await base44.functions.invoke('createQuoteFromLead', { lead_id: lead.id });
       const quoteId = res?.data?.quote_id;
