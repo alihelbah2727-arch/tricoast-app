@@ -11,6 +11,7 @@ export default function CommissionMarkPaidButton({
   commissionShare = 0,
   commissionPaid = 0,
   saving = false,
+  disabled = false,
   onMarkPaid,
 }) {
   if (commissionShare <= 0) return null;
@@ -19,7 +20,7 @@ export default function CommissionMarkPaidButton({
   return (
     <button
       type="button"
-      disabled={saving}
+      disabled={saving || disabled}
       onClick={(e) => {
         e.stopPropagation();
         onMarkPaid(fullyPaid ? 0 : commissionShare);

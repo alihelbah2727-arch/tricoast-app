@@ -6,7 +6,7 @@ import { Wallet, CheckCircle2 } from 'lucide-react';
  * payment installment (commission_paid_1/2/3 on the QuoteReport).
  * Shows a dollar input that commits on blur/Enter; highlights when non-zero.
  */
-export default function CommissionPaidChip({ amount = 0, onSave, saving }) {
+export default function CommissionPaidChip({ amount = 0, onSave, saving, disabled }) {
   const [val, setVal] = useState(amount ? String(amount) : '');
 
   useEffect(() => {
@@ -14,6 +14,7 @@ export default function CommissionPaidChip({ amount = 0, onSave, saving }) {
   }, [amount]);
 
   const commit = () => {
+    if (disabled) return;
     const n = parseFloat(val);
     const cleaned = isNaN(n) ? 0 : Math.round(n * 100) / 100;
     if (cleaned !== (amount || 0)) onSave(cleaned);
@@ -37,7 +38,7 @@ export default function CommissionPaidChip({ amount = 0, onSave, saving }) {
           onBlur={commit}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.target.blur(); } }}
           placeholder="0"
-          disabled={saving}
+          disabled={saving || disabled}
           className="h-6 w-20 pl-4 pr-1 text-xs rounded border border-input bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50"
         />
       </div>

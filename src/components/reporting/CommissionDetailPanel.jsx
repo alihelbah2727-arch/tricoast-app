@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import CommissionPaidChip from '@/components/finance/CommissionPaidChip';
 import CommissionMarkPaidButton from '@/components/finance/CommissionMarkPaidButton';
 import { computeMilestones, computePaidStatus } from '@/lib/commissionPaidStatus';
-import { ChevronDown, ChevronRight, Search, CheckCircle2, Clock, AlertCircle, X, ExternalLink, Upload, Link2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, Search, CheckCircle2, Clock, AlertCircle, AlertTriangle, Lock, X, ExternalLink, Upload, Link2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { exportToExcel } from '@/lib/exportExcel';
@@ -76,6 +76,18 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
   };
 
   const handleUpdateCommissionPaid = async (quote, field, value) => {
+    // Documentation hold: while a quote's documentation is flagged, the
+    // commission for that job cannot be paid out. Guard both the inline
+    // chip and the mark-paid button so a stale/disabled control can't
+    // still write a payout through the shared handler.
+    if (quote.documentationStatus === 'flagged') {
+      toast({
+        variant: 'destructive',
+        title: 'Commission payout held',
+        description: 'Documentation for this job is flagged. Resolve the flag before paying commission.',
+      });
+      return;
+    }
     const key = `${quote.id}|${field}`;
     setSavingPayoutKey(key);
     try {
@@ -245,6 +257,8 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
         totalCommissionPaid,
         deductions: ded,
         netCommission: commissionTotal - ded,
+        documentationStatus: q.documentation_status || 'pending',
+        documentationNotes: q.documentation_notes || '',
       });
 
       map[key].totalCommission += commissionTotal;
@@ -475,9 +489,24 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                           </tr>
                         </thead>
                         <tbody>
-                          {r.quotes.map((q, i) => (
-                            <tr key={q.id} className={`border-t hover:bg-muted/10 transition-colors ${i % 2 === 1 ? 'bg-muted/5' : ''}`}>
-                              <td className="px-4 py-3 font-mono font-medium text-primary">{q.quoteNumber}</td>
+                          {r.quotes.map((q, i) => {
+                            const docHeld = q.documentationStatus === 'flagged';
+                            return (
+                            <React.Fragment key={q.id}>
+                            <tr className={`border-t hover:bg-muted/10 transition-colors ${i % 2 === 1 ? 'bg-muted/5' : ''} ${docHeld ? 'bg-red-50/40' : ''}`}>
+                              <td className="px-4 py-3 font-mono font-medium text-primary">
+                                <div className="flex items-center gap-1">
+                                  {q.quoteNumber}
+                                  {docHeld && (
+                                    <span
+                                      title="Documentation flagged — commission payout held"
+                                      className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded-full bg-red-100 text-red-700 text-[9px] font-semibold border border-red-200 whitespace-nowrap"
+                                    >
+                                      <Lock className="w-2.5 h-2.5" /> Doc Hold
+                                    </span>
+                                  )}
+                                </div>
+                              </td>
                               <td className="px-4 py-3 font-medium">{q.customerName}</td>
                               <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{q.renovationType || '—'}</td>
                               <td className="px-4 py-3 text-muted-foreground hidden lg:table-cell">{q.quoteDate || '—'}</td>
@@ -515,12 +544,14 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                                     <CommissionPaidChip
                                       amount={m.commissionPaid}
                                       saving={savingPayoutKey === `${q.id}|${m.commissionPaidKey}`}
+                                      disabled={docHeld}
                                       onSave={(v) => handleUpdateCommissionPaid(q, m.commissionPaidKey, v)}
                                     />
                                     <CommissionMarkPaidButton
                                       commissionShare={m.commissionShare}
                                       commissionPaid={m.commissionPaid}
                                       saving={savingPayoutKey === `${q.id}|${m.commissionPaidKey}`}
+                                      disabled={docHeld}
                                       onMarkPaid={(v) => handleUpdateCommissionPaid(q, m.commissionPaidKey, v)}
                                     />
                                   </div>
@@ -616,7 +647,24 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                                 </div>
                               </td>
                             </tr>
-                          ))}
+                            {docHeld && (
+                              <tr className="bg-red-50/30">
+                                <td colSpan={20} className="px-4 py-2.5">
+                                  <div className="flex items-start gap-2 text-xs">
+                                    <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                                    <div>
+                                      <span className="font-semibold text-red-700">Commission payout held — documentation flagged.</span>
+                                      <span className="text-red-600/80 ml-1">
+                                        {q.documentationNotes || 'Documentation for this job is incomplete. Resolve the flag before paying commission.'}
+                                      </span>
+                                    </div>
+                                  </div>
+                                </td>
+                              </tr>
+                            )}
+                            </React.Fragment>
+                          );
+                          })}
                         </tbody>
                         <tfoot>
                           <tr className="border-t-2 bg-muted/20">
