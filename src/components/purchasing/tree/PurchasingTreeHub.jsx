@@ -180,7 +180,7 @@ export default function PurchasingTreeHub() {
   const p1VerifiedJobs = useMemo(() => jobsFinal.filter(j => p1Map[j.quote.id] === true), [jobsFinal, p1Map]);
 
   // Filter state
-  const [filters, setFilters] = useState({ startWeek: 'next_6_weeks' });
+  const [filters, setFilters] = useState({ startWeek: '' });
   const [search, setSearch] = useState(() => {
     try { return sessionStorage.getItem('purchasingSearch') || ''; } catch { return ''; }
   });
