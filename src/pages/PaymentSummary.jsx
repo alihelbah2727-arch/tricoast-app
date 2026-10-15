@@ -16,6 +16,8 @@ import PaymentAgingBreakdown from '@/components/finance/PaymentAgingBreakdown';
 import DeclinedPaymentDialog from '@/components/finance/DeclinedPaymentDialog';
 import ConsultantCommissionPanel from '@/components/finance/ConsultantCommissionPanel';
 import AddAddonDialog from '@/components/finance/AddAddonDialog';
+import PaymentJobCard from '@/components/finance/PaymentJobCard';
+import CancelledJobsList from '@/components/finance/CancelledJobsList';
 import { differenceInDays } from 'date-fns';
 import { toast } from 'sonner';
 
@@ -78,6 +80,11 @@ export default function PaymentSummary() {
   const { data: paidQuotes = [], isLoading: loadingPaid } = useQuery({
     queryKey: ['payment-summary-paid'],
     queryFn: () => base44.entities.Quote.filter({ status: 'Sold Paid in Full' }, '-created_date', 2000),
+  });
+
+  const { data: cancelledQuotes = [], isLoading: loadingCancelled } = useQuery({
+    queryKey: ['payment-summary-cancelled'],
+    queryFn: () => base44.entities.Quote.filter({ status: 'Cancelled' }, '-cancelled_at', 2000),
   });
 
   const quotes = useMemo(() => [...soldQuotes, ...paidQuotes], [soldQuotes, paidQuotes]);
@@ -192,6 +199,7 @@ export default function PaymentSummary() {
       });
       queryClient.invalidateQueries({ queryKey: ['payment-summary-sold'] });
       queryClient.invalidateQueries({ queryKey: ['payment-summary-paid'] });
+      queryClient.invalidateQueries({ queryKey: ['payment-summary-cancelled'] });
       toast.success(`Job cancelled — ${cancelDialog?.row?.customerName || ''} (${cancelDialog?.row?.quoteNumber || ''})`);
       setCancelDialog(null);
       setCancelReason('');
@@ -376,10 +384,16 @@ export default function PaymentSummary() {
     });
   }, [quotes, reportMap, addonQuoteMap, creditByQuoteId]);
 
-  const allReps = useMemo(() => [...new Set(rows.map(r => r.salesRepName).filter(n => n !== '—'))].sort(), [rows]);
+  // P3-verified jobs leave the active payment list and move to the Archived
+  // Payments tab. A job is "archived" once its final installment (P3) is
+  // verified; un-verifying P3 returns it to the active list.
+  const activeRows = useMemo(() => rows.filter(r => !r.p3Verified), [rows]);
+  const archivedRows = useMemo(() => rows.filter(r => r.p3Verified), [rows]);
+
+  const allReps = useMemo(() => [...new Set(activeRows.map(r => r.salesRepName).filter(n => n !== '—'))].sort(), [activeRows]);
 
   const filtered = useMemo(() => {
-    return rows.filter(r => {
+    return activeRows.filter(r => {
       if (filterStatus === 'p1_verified' && !r.p1Verified) return false;
       else if (filterStatus === 'p2_verified' && !r.p2Verified) return false;
       else if (filterStatus === 'p3_verified' && !r.p3Verified) return false;
@@ -405,7 +419,21 @@ export default function PaymentSummary() {
       if (!b.quoteDateSold) return -1;
       return new Date(b.quoteDateSold) - new Date(a.quoteDateSold);
     });
-  }, [rows, filterStatus, filterRep, filterAging, filterConsultantPaid, filterConfirmedStart, filterDateFrom, filterDateTo, search]);
+  }, [activeRows, filterStatus, filterRep, filterAging, filterConsultantPaid, filterConfirmedStart, filterDateFrom, filterDateTo, search]);
+
+  const [archivedSearch, setArchivedSearch] = useState('');
+  const archivedFiltered = useMemo(() => {
+    return archivedRows.filter(r => {
+      if (!archivedSearch) return true;
+      const s = archivedSearch.toLowerCase();
+      return r.customerName?.toLowerCase().includes(s) || r.quoteNumber?.toLowerCase().includes(s) || r.salesRepName?.toLowerCase().includes(s);
+    }).sort((a, b) => {
+      if (!a.p3Date && !b.p3Date) return 0;
+      if (!a.p3Date) return 1;
+      if (!b.p3Date) return -1;
+      return new Date(b.p3Date) - new Date(a.p3Date);
+    });
+  }, [archivedRows, archivedSearch]);
 
   const kpis = useMemo(() => {
     const totalProjected = filtered.reduce((s, r) => s + r.total, 0);
@@ -449,6 +477,20 @@ export default function PaymentSummary() {
             className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors ${activeTab === 'payments' ? 'bg-background shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
           >
             Payments
+          </button>
+          <button
+            onClick={() => setActiveTab('cancelled')}
+            className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors flex items-center gap-1.5 ${activeTab === 'cancelled' ? 'bg-background shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+          >
+            <Ban className="w-3.5 h-3.5" />
+            Cancelled Jobs
+          </button>
+          <button
+            onClick={() => setActiveTab('archived')}
+            className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors flex items-center gap-1.5 ${activeTab === 'archived' ? 'bg-background shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+          >
+            <BadgeCheck className="w-3.5 h-3.5" />
+            Archived Payments
           </button>
           <button
             onClick={() => setActiveTab('cards')}
@@ -541,7 +583,7 @@ export default function PaymentSummary() {
         </div>
       )}
 
-      {activeTab !== 'cards' && <>
+      {activeTab === 'payments' && <>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -568,7 +610,7 @@ export default function PaymentSummary() {
       </div>
 
       {/* Aging Breakdown */}
-      <PaymentAgingBreakdown rows={rows} activeAging={filterAging} onAgingFilter={setFilterAging} />
+      <PaymentAgingBreakdown rows={activeRows} activeAging={filterAging} onAgingFilter={setFilterAging} />
 
 
       {/* Filters */}
@@ -672,250 +714,98 @@ export default function PaymentSummary() {
       ) : (
         <div className="space-y-3">
           {filtered.map(row => (
-            <Card key={row.id} className="overflow-hidden hover:shadow-md transition-shadow">
-              {/* Top row: identity + totals + status */}
-              <div
-                className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 cursor-pointer hover:bg-muted/20 border-b"
-                onClick={() => navigate(`/quote-preview/${row.id}`)}
-              >
-                <span className="font-mono font-semibold text-primary text-sm">{row.quoteNumber}</span>
-                {row.addonQuotes.length === 1 && (
-                  <button
-                    onClick={e => { e.stopPropagation(); navigate(`/quote-preview/${row.addonQuotes[0].id}?contract=true`); }}
-                    title={`Add-on: ${row.addonQuotes[0].quote_number}`}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-colors"
-                  >
-                    <GitBranch className="w-3 h-3" />
-                    Add-On: {row.addonQuotes[0].quote_number}
-                  </button>
-                )}
-                {row.addonQuotes.length > 1 && row.addonQuotes.map(addon => (
-                  <button
-                    key={addon.id}
-                    onClick={e => { e.stopPropagation(); navigate(`/quote-preview/${addon.id}?contract=true`); }}
-                    title={`Add-on: ${addon.quote_number}`}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-colors"
-                  >
-                    <GitBranch className="w-3 h-3" />
-                    Add-On: {addon.quote_number}
-                  </button>
-                ))}
-                <span className="font-semibold text-sm">{row.customerName}</span>
-                <span className="text-xs text-muted-foreground">{row.salesRepName}</span>
-                <span className="text-xs text-muted-foreground">{row.renovationType}</span>
-                {row.quoteDateSold && (
-                  <span className="text-xs text-muted-foreground">Sold: {new Date(row.quoteDateSold + 'T00:00:00').toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' })}</span>
-                )}
-                {row.confirmedStartBooked && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-700 border border-teal-200">
-                    <CalendarCheck className="w-3 h-3" />
-                    {row.jobStartDate
-                      ? `Job Start: ${new Date(row.jobStartDate + 'T00:00:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}`
-                      : 'Confirmed Start Booked'}
-                  </span>
-                )}
-                <div className="ml-auto flex items-center gap-3 flex-wrap">
-                  <div className="text-right">
-                    <div className="text-xs text-muted-foreground">Total</div>
-                    <div className="text-sm font-bold">{formatCurrency(row.total)}</div>
-                  </div>
-                  <div className="text-right">
-                    <div className="text-xs text-muted-foreground">Collected</div>
-                    <div className="text-sm font-semibold text-emerald-600">{formatCurrency(row.collected)}</div>
-                  </div>
-                  <div className="text-right">
-                    <div className="text-xs text-muted-foreground">Outstanding</div>
-                    <div className={`text-sm font-semibold ${row.outstanding > 0 ? 'text-amber-600' : 'text-muted-foreground'}`}>
-                      {row.outstanding > 0 ? formatCurrency(row.outstanding) : '—'}
-                    </div>
-                  </div>
-                  <StatusBadge received={row.collected} outstanding={row.outstanding} />
-                </div>
-              </div>
-
-              {/* Bottom row: payment actions */}
-              <div className="px-4 py-3" onClick={e => e.stopPropagation()}>
-                {row.p1 === 0 && row.p2 === 0 && row.p3 === 0 ? (
-                  <span className="text-xs text-muted-foreground italic">No payment amounts set — open quote to configure payments.</span>
-                ) : (
-                  <div className="flex flex-wrap gap-x-2 gap-y-3 items-start">
-                    {/* Payment installment columns */}
-                    <div className="flex flex-wrap gap-x-1 gap-y-3 flex-1 min-w-0 items-start">
-                      {[
-                        { amount: row.p1, date: row.p1Date, dateField: 'payment_1_date', verified: row.p1Verified, verifyField: 'payment_1_verified', status: row.p1Status, statusField: 'payment_1_status', declinedNotes: row.p1DeclinedNotes, reprocessDate: row.p1ReprocessDate, notesField: 'payment_1_declined_notes', reprocessField: 'payment_1_reprocess_date', label: 'P1', commissionPaid: row.commissionPaid1, commissionPaidField: 'commission_paid_1' },
-                        { amount: row.p2, date: row.p2Date, dateField: 'payment_2_date', verified: row.p2Verified, verifyField: 'payment_2_verified', status: row.p2Status, statusField: 'payment_2_status', declinedNotes: row.p2DeclinedNotes, reprocessDate: row.p2ReprocessDate, notesField: 'payment_2_declined_notes', reprocessField: 'payment_2_reprocess_date', label: 'P2', commissionPaid: row.commissionPaid2, commissionPaidField: 'commission_paid_2' },
-                        { amount: row.p3, date: row.p3Date, dateField: 'payment_3_date', verified: row.p3Verified, verifyField: 'payment_3_verified', status: row.p3Status, statusField: 'payment_3_status', declinedNotes: row.p3DeclinedNotes, reprocessDate: row.p3ReprocessDate, notesField: 'payment_3_declined_notes', reprocessField: 'payment_3_reprocess_date', label: 'P3', commissionPaid: row.commissionPaid3, commissionPaidField: 'commission_paid_3' },
-                      ].map((m, i) => {
-                        if (!m.amount) return null;
-                        return (
-                          <div key={i} className="flex flex-col gap-1.5 min-w-[180px] bg-muted/30 rounded-lg p-2.5 border border-border/50">
-                            {/* Label + amount */}
-                            <div className="flex items-center justify-between gap-2">
-                              <span className={`text-xs font-bold ${m.date ? 'text-emerald-700' : 'text-amber-600'}`}>
-                                {m.label}
-                              </span>
-                              <span className="text-sm font-semibold text-foreground">{formatCurrency(m.amount)}</span>
-                            </div>
-                            {/* Date input */}
-                            <input
-                              type="date"
-                              value={m.date || ''}
-                              onChange={e => handleUpdateDate(row, m.dateField, e.target.value)}
-                              className="h-7 text-xs border border-input rounded px-2 bg-background focus:outline-none focus:ring-1 focus:ring-ring w-full"
-                            />
-                            {/* Action buttons */}
-                            <div className="flex items-center gap-1 flex-wrap">
-                              <button
-                                title={m.status === 'Declined' ? 'Open decline notes' : 'Mark as Declined'}
-                                onClick={async () => {
-                                  if (m.status !== 'Declined') {
-                                    await handleSetPaymentStatus(row, m.statusField, 'Declined');
-                                  }
-                                  setDeclinedDialog({ row, paymentLabel: `${m.label} · ${formatCurrency(m.amount)}`, notesField: m.notesField, reprocessField: m.reprocessField, declinedNotes: m.declinedNotes, reprocessDate: m.reprocessDate });
-                                }}
-                                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-semibold transition-colors ${
-                                  m.status === 'Declined' ? 'bg-red-100 text-red-700 hover:bg-red-200' : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                                }`}
-                              >
-                                <XCircle className="w-3 h-3" />
-                                Declined
-                              </button>
-                              <button
-                                title={m.status === 'Processed' ? 'Click to clear Processed' : 'Mark as Processed'}
-                                onClick={() => handleSetPaymentStatus(row, m.statusField, m.status === 'Processed' ? '' : 'Processed')}
-                                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-semibold transition-colors ${
-                                  m.status === 'Processed' ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                                }`}
-                              >
-                                <CheckCircle2 className="w-3 h-3" />
-                                Processed
-                              </button>
-                              <button
-                                title={m.verified ? `${m.label} verified — click to remove` : `Click to verify ${m.label}`}
-                                onClick={() => handleToggleVerified(row.reportId, m.verifyField, m.verified, row.id)}
-                                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-semibold transition-colors ${
-                                  m.verified ? 'bg-blue-100 text-blue-700 hover:bg-blue-200' : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                                }`}
-                              >
-                                <ShieldCheck className="w-3 h-3" />
-                                {m.verified ? 'Verified' : 'Verify'}
-                              </button>
-                            </div>
-                            {/* Re-process badge */}
-                            {m.status === 'Declined' && m.reprocessDate && (
-                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200 w-fit">
-                                <RefreshCw className="w-3 h-3" />
-                                Re-process: {new Date(m.reprocessDate + 'T00:00:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}
-                              </span>
-                            )}
-                            {/* Commission payout is managed in Reporting → Commissions → Detailed Breakdown */}
-                          </div>
-                        );
-                      })}
-
-                      <div className="flex flex-col gap-1.5 min-w-[180px] bg-indigo-50/50 rounded-lg p-2.5 border border-indigo-200/50">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-bold text-indigo-700 flex items-center gap-1">
-                            <MinusCircle className="w-3.5 h-3.5" />
-                            Credits
-                          </span>
-                          <span className={`text-sm font-semibold ${row.creditTotal > 0 ? 'text-indigo-700' : 'text-muted-foreground/60'}`}>
-                            {row.creditTotal > 0 ? `−${formatCurrency(row.creditTotal)}` : '—'}
-                          </span>
-                        </div>
-                        <div className="text-[11px] text-muted-foreground">
-                          {row.creditItemsByAddon.length > 0
-                            ? `${row.creditItemsByAddon.length} credit${row.creditItemsByAddon.length !== 1 ? 's' : ''} applied`
-                            : 'No credits applied'}
-                        </div>
-                        {row.creditItemsByAddon.map(c => (
-                          <div key={c.quote_id} className="flex items-center justify-between gap-1 text-[11px]">
-                            <span className="text-muted-foreground truncate font-mono">{c.is_parent ? 'This quote' : c.quote_number}</span>
-                            <span className="font-medium text-indigo-700 shrink-0">−{formatCurrency(c.credit)}</span>
-                          </div>
-                        ))}
-                        <button
-                          onClick={() => setCreditDialog({ row, amount: '', description: '' })}
-                          className="inline-flex items-center justify-center gap-1 px-2 py-1 text-xs font-semibold rounded bg-indigo-100 text-indigo-700 hover:bg-indigo-200 transition-colors w-full"
-                        >
-                          <Plus className="w-3 h-3" />
-                          Add Credit
-                        </button>
-                      </div>
-
-                      {row.p1EmailSent && (
-                        <div className="flex items-center gap-1 text-xs text-emerald-600 self-end pb-1">
-                          <CheckCircle2 className="w-3 h-3" />
-                          <span>Email sent {row.p1EmailSentAt ? new Date(row.p1EmailSentAt).toLocaleDateString() : ''}</span>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Actions: mark paid + cancel + editable commission */}
-                    <ConsultantCommissionPanel
-                      row={row}
-                      markingPaidId={markingPaidId}
-                      cancelling={cancelling}
-                      onMarkPaidInFull={(e) => handleMarkPaidInFull(row, e)}
-                      onOpenCancel={() => { setCancelReason(''); setCancelDialog({ row }); }}
-                    />
-                  </div>
-                )}
-              </div>
-              {/* Add-on contracts — sub-row below parent (always shown so finance can add add-ons) */}
-              <div className="border-t bg-purple-50/50 px-4 py-3" onClick={e => e.stopPropagation()}>
-                <div className="flex flex-wrap gap-x-2 gap-y-3 items-start">
-                  <div className="flex flex-wrap gap-x-1 gap-y-3 flex-1 min-w-0">
-                    {row.addonQuotes.map(addon => (
-                      <div key={addon.id} className="flex flex-col gap-1.5 min-w-[200px] bg-white rounded-lg p-2.5 border border-purple-200">
-                        <div className="flex items-center justify-between gap-2">
-                          <button
-                            onClick={e => { e.stopPropagation(); navigate(`/quote-preview/${addon.id}`); }}
-                            className="text-xs font-bold text-purple-700 hover:underline"
-                          >
-                            Add-on · {addon.quote_number}
-                          </button>
-                          <span className="text-sm font-semibold text-foreground">{formatCurrency(addon.total || 0)}</span>
-                        </div>
-                        <input
-                          type="date"
-                          value={row.addonPaymentDate || ''}
-                          onChange={e => handleUpdateDate(row, 'addon_payment_date', e.target.value)}
-                          className="h-7 text-xs border border-input rounded px-2 bg-background focus:outline-none focus:ring-1 focus:ring-ring w-full"
-                        />
-                        <div className="flex items-center gap-1">
-                          <button
-                            title={row.addonPaymentVerified ? 'Add-on verified — click to remove' : 'Click to verify add-on payment'}
-                            onClick={() => handleToggleVerified(row.reportId, 'addon_payment_verified', row.addonPaymentVerified, row.id)}
-                            className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-semibold transition-colors ${
-                              row.addonPaymentVerified ? 'bg-purple-100 text-purple-700 hover:bg-purple-200' : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                            }`}
-                          >
-                            <ShieldCheck className="w-3 h-3" />
-                            {row.addonPaymentVerified ? 'Verified' : 'Verify'}
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                    {row.addonQuotes.length === 0 && (
-                      <span className="text-xs text-muted-foreground italic self-center">No add-on contracts linked yet.</span>
-                    )}
-                  </div>
-                  <button
-                    onClick={() => setAddonDialog({ row })}
-                    className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded bg-purple-100 text-purple-700 hover:bg-purple-200 transition-colors border border-purple-200"
-                  >
-                    <Plus className="w-3 h-3" />
-                    Add Add-on
-                  </button>
-                </div>
-              </div>
-            </Card>
+            <PaymentJobCard
+              key={row.id}
+              row={row}
+              onUpdateDate={handleUpdateDate}
+              onSetPaymentStatus={handleSetPaymentStatus}
+              onToggleVerified={handleToggleVerified}
+              onMarkPaidInFull={handleMarkPaidInFull}
+              onOpenCancel={(r) => { setCancelReason(''); setCancelDialog({ row: r }); }}
+              onOpenCredit={(r) => setCreditDialog({ row: r, amount: '', description: '' })}
+              onOpenDeclined={(r, paymentLabel, notesField, reprocessField, declinedNotes, reprocessDate) => setDeclinedDialog({ row: r, paymentLabel, notesField, reprocessField, declinedNotes, reprocessDate })}
+              onOpenAddon={(r) => setAddonDialog({ row: r })}
+              markingPaidId={markingPaidId}
+              cancelling={cancelling}
+            />
           ))}
         </div>
       )}
 
       </>}
+
+      {/* Cancelled Jobs Tab */}
+      {activeTab === 'cancelled' && (
+        loadingCancelled ? (
+          <div className="flex justify-center py-20">
+            <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
+          </div>
+        ) : (
+          <CancelledJobsList quotes={cancelledQuotes} reportMap={reportMap} />
+        )
+      )}
+
+      {/* Archived Payments Tab — jobs whose P3 payment has been verified */}
+      {activeTab === 'archived' && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <Card className="p-5">
+              <p className="text-xs text-muted-foreground mb-1">Archived (P3 Verified)</p>
+              <p className="text-xl font-bold text-primary">{archivedFiltered.length}</p>
+              <p className="text-xs text-muted-foreground mt-1">completed payment records</p>
+            </Card>
+            <Card className="p-5">
+              <p className="text-xs text-muted-foreground mb-1">Total Value</p>
+              <p className="text-xl font-bold">{formatCurrency(archivedFiltered.reduce((s, r) => s + r.total, 0))}</p>
+            </Card>
+            <Card className="p-5">
+              <p className="text-xs text-muted-foreground mb-1">Total Collected</p>
+              <p className="text-xl font-bold text-emerald-600">{formatCurrency(archivedFiltered.reduce((s, r) => s + r.collected, 0))}</p>
+            </Card>
+            <Card className="p-5">
+              <p className="text-xs text-muted-foreground mb-1">Outstanding Balance</p>
+              <p className="text-xl font-bold text-amber-600">{formatCurrency(archivedFiltered.reduce((s, r) => s + Math.max(r.outstanding, 0), 0))}</p>
+            </Card>
+          </div>
+
+          <Card className="p-4">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input placeholder="Search archived payments by customer, quote #, or rep..." value={archivedSearch} onChange={e => setArchivedSearch(e.target.value)} className="pl-9" />
+            </div>
+          </Card>
+
+          {loadingQuotes ? (
+            <div className="flex justify-center py-20">
+              <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
+            </div>
+          ) : archivedFiltered.length === 0 ? (
+            <Card className="p-16 text-center">
+              <BadgeCheck className="w-12 h-12 text-muted-foreground/30 mx-auto mb-4" />
+              <p className="text-muted-foreground">No archived payments yet. Jobs move here once their P3 payment is verified.</p>
+            </Card>
+          ) : (
+            <div className="space-y-3">
+              {archivedFiltered.map(row => (
+                <PaymentJobCard
+                  key={row.id}
+                  row={row}
+                  onUpdateDate={handleUpdateDate}
+                  onSetPaymentStatus={handleSetPaymentStatus}
+                  onToggleVerified={handleToggleVerified}
+                  onMarkPaidInFull={handleMarkPaidInFull}
+                  onOpenCancel={(r) => { setCancelReason(''); setCancelDialog({ row: r }); }}
+                  onOpenCredit={(r) => setCreditDialog({ row: r, amount: '', description: '' })}
+                  onOpenDeclined={(r, paymentLabel, notesField, reprocessField, declinedNotes, reprocessDate) => setDeclinedDialog({ row: r, paymentLabel, notesField, reprocessField, declinedNotes, reprocessDate })}
+                  onOpenAddon={(r) => setAddonDialog({ row: r })}
+                  markingPaidId={markingPaidId}
+                  cancelling={cancelling}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       <Dialog open={!!cancelDialog} onOpenChange={(open) => { if (!open) { setCancelDialog(null); setCancelReason(''); } }}>
         <DialogContent className="max-w-md">
