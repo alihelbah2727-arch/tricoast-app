@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
-import { ChevronRight, ChevronDown, Circle, AlertTriangle, Clock, FileClock, MapPin, CornerDownRight, CalendarDays } from 'lucide-react';
+import { ChevronRight, ChevronDown, Circle, AlertTriangle, Clock, FileClock, MapPin, CornerDownRight, CalendarDays, Truck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { readinessColor } from '@/lib/purchasingChecklist';
@@ -142,6 +142,36 @@ export function JobRow({ job, depth, selected, onSelect, focused, rowKey }) {
       <div className="flex items-center gap-1.5 shrink-0">
         {job.exceptions > 0 && <AlertTriangle className="w-3.5 h-3.5 text-red-500" />}
         {job.pendingApprovals > 0 && <FileClock className="w-3.5 h-3.5 text-purple-500" />}
+        {job.eta && (() => {
+          const allHaveEta = job.eta.total > 0 && job.eta.withEta === job.eta.total;
+          const allDelivered = job.eta.total > 0 && job.eta.delivered === job.eta.total;
+          const tone = allDelivered
+            ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
+            : allHaveEta
+              ? 'text-blue-700 bg-blue-50 border-blue-200'
+              : 'text-amber-700 bg-amber-50 border-amber-200';
+          const etaText = job.eta.earliest
+            ? (job.eta.earliest === job.eta.latest
+                ? `ETA ${format(new Date(job.eta.earliest + 'T12:00:00'), 'MMM d')}`
+                : `ETA ${format(new Date(job.eta.earliest + 'T12:00:00'), 'MMM d')}-${format(new Date(job.eta.latest + 'T12:00:00'), 'MMM d')}`)
+            : `${job.eta.total} online, no ETA`;
+          const titleParts = [
+            `Online materials: ${job.eta.total}`,
+            `With ETA: ${job.eta.withEta}`,
+            `Delivered: ${job.eta.delivered}`,
+          ];
+          if (job.eta.earliest) titleParts.push(`Earliest ETA: ${job.eta.earliest}`);
+          if (job.eta.latest) titleParts.push(`Latest ETA: ${job.eta.latest}`);
+          return (
+            <span
+              className={`hidden lg:inline-flex items-center gap-0.5 text-[10px] rounded px-1 py-px border ${tone}`}
+              title={titleParts.join(' · ')}
+            >
+              <Truck className="w-3 h-3" />
+              {etaText}
+            </span>
+          );
+        })()}
         {job.outstandingTaskCount > 0 && (
           <span className="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded px-1 py-px">{job.outstandingTaskCount}</span>
         )}
