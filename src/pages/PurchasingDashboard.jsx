@@ -21,6 +21,8 @@ import LatestMaterialEdits from '@/components/purchasing/LatestMaterialEdits';
 import PurchasingRoughMaterials from '@/components/purchasing/PurchasingRoughMaterials';
 import PurchasingMaterialRequests from '@/components/purchasing/PurchasingMaterialRequests';
 import StandalonePOsTab from '@/components/purchasing/StandalonePOsTab';
+import P1VerifiedTab from '@/components/purchasing/P1VerifiedTab';
+import { BadgeCheck } from 'lucide-react';
 
 const PRIMARY_TABS = [
   { id: 'tree',      label: 'Job Tree',              icon: ListTree },
@@ -30,6 +32,7 @@ const PRIMARY_TABS = [
   { id: 'rough',     label: 'Rough Materials',       icon: Hammer },
   { id: 'edits',     label: 'Material Edits',         icon: History },
   { id: 'sold',      label: 'Sold Quotes',            icon: FileText },
+  { id: 'p1',        label: 'P1 Verified',            icon: BadgeCheck },
   { id: 'po',        label: 'PO Tracking',            icon: ClipboardList },
   { id: 'status',    label: 'Materials Status',       icon: PackageSearch },
 ];
@@ -116,6 +119,7 @@ export default function PurchasingDashboard() {
         {activeTab === 'rough'   && <PurchasingRoughMaterials />}
         {activeTab === 'edits'   && <LatestMaterialEdits />}
         {activeTab === 'sold'    && <SoldQuotesList />}
+        {activeTab === 'p1'      && <P1VerifiedTab />}
         {activeTab === 'po'      && <POTracking />}
         {activeTab === 'status'  && <MaterialsStatus />}
         {activeTab === 'arrived' && <ArrivedMaterialsReport />}
