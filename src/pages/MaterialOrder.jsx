@@ -875,9 +875,24 @@ export default function MaterialOrder() {
           {sendableMaterials.length > 0 && (
           <Card className="p-4 mt-4">
             <div className="flex items-center justify-between mb-3">
-              <h4 className="text-sm font-semibold">Select Materials to Send</h4>
+              <div className="flex items-center gap-3">
+                <input
+                  type="checkbox"
+                  checked={selectedMaterialIds.size === sendableMaterials.length}
+                  onChange={(e) => {
+                    setSelectedMaterialIds(e.target.checked ? new Set(sendableMaterials.map(m => m.id)) : new Set());
+                  }}
+                  className="w-4 h-4 rounded border-gray-300 text-primary focus:ring-primary"
+                />
+                <h4 className="text-sm font-semibold">Select Materials to Send</h4>
+              </div>
               {selectedMaterialIds.size > 0 && (
-                <p className="text-xs text-muted-foreground">{selectedMaterialIds.size} selected</p>
+                <button
+                  className="text-xs text-muted-foreground hover:text-foreground hover:underline"
+                  onClick={() => setSelectedMaterialIds(new Set())}
+                >
+                  {selectedMaterialIds.size} selected · Clear
+                </button>
               )}
             </div>
             <BulkSourceBar

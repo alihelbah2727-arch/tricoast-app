@@ -63,7 +63,34 @@ export default function CombinedPOView({
       {/* 2 — Finished */}
       <Card className="p-4">
         <SectionHeader icon={Hammer} title="Finished Materials" count={fItems.length} tone="bg-blue-100 text-blue-700">
-          {fSel.size > 0 && <p className="text-xs text-muted-foreground">{fSel.size} selected</p>}
+          <div className="flex items-center gap-3">
+            {fSel.size > 0 && (
+              <button
+                className="text-xs text-muted-foreground hover:text-foreground hover:underline"
+                onClick={() => fItems.forEach(m => fSel.has(m.id) && fToggle(m.id))}
+              >
+                {fSel.size} selected · Clear
+              </button>
+            )}
+            {fItems.length > 0 && (
+              <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={fSel.size === fItems.length && fItems.length > 0}
+                  onChange={(e) => {
+                    fItems.forEach(m => {
+                      const want = e.target.checked;
+                      const has = fSel.has(m.id);
+                      if (want && !has) fToggle(m.id);
+                      if (!want && has) fToggle(m.id);
+                    });
+                  }}
+                  className="w-4 h-4 rounded border-gray-300 text-primary focus:ring-primary"
+                />
+                Select All
+              </label>
+            )}
+          </div>
         </SectionHeader>
         {fItems.length === 0 ? (
           <p className="text-sm text-muted-foreground py-6 text-center">No unsent finished materials on this job.</p>
