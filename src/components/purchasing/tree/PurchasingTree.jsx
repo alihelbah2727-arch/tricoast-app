@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
-import { ChevronRight, ChevronDown, Circle, AlertTriangle, Clock, FileClock, MapPin, CornerDownRight, CalendarDays, Truck } from 'lucide-react';
+import { ChevronRight, ChevronDown, Circle, AlertTriangle, Clock, FileClock, MapPin, CornerDownRight, CalendarDays, Truck, Package } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { readinessColor } from '@/lib/purchasingChecklist';
@@ -169,6 +169,25 @@ export function JobRow({ job, depth, selected, onSelect, focused, rowKey }) {
             >
               <Truck className="w-3 h-3" />
               {etaText}
+            </span>
+          );
+        })()}
+        {job.materialsProgress && (() => {
+          const { delivered, required } = job.materialsProgress;
+          const allDelivered = delivered === required;
+          const noneDelivered = delivered === 0;
+          const tone = allDelivered
+            ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
+            : noneDelivered
+              ? 'text-amber-700 bg-amber-50 border-amber-200'
+              : 'text-blue-700 bg-blue-50 border-blue-200';
+          return (
+            <span
+              className={`hidden lg:inline-flex items-center gap-0.5 text-[10px] rounded px-1 py-px border font-semibold ${tone}`}
+              title={`Required materials delivered: ${delivered}/${required}${allDelivered ? ' — all delivered' : ''}`}
+            >
+              <Package className="w-3 h-3" />
+              {delivered}/{required} delivered
             </span>
           );
         })()}

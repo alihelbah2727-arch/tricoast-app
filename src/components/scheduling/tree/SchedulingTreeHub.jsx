@@ -236,16 +236,22 @@ export default function SchedulingTreeHub() {
       earliest: etaDates[0] || null,
       latest: etaDates[etaDates.length - 1] || null,
     } : null;
-    // Ready to Schedule is now driven entirely by material readiness — the
-    // scheduling_ready flag is no longer a prerequisite. A job is ready when
-    // every PO material has been sent (per-line po_sent_date or the parent PO's
-    // po_email_sent_date) AND every Online material has an ETA. Until the online
-    // lines have loaded, ETAs are unknown so the job stays Needs Action.
-    const poMaterials = materials.filter(m => m.material_order_id);
-    const allPoSent = poMaterials.length === 0 ||
-      poMaterials.every(m => m.po_sent_date || poSentByOrderId[m.material_order_id]);
+    // Ready to Schedule is driven by material readiness: every REQUIRED material
+    // (non-optional, has a material name) must have been sent on a PO (per-line
+    // po_sent_date, or its parent MaterialOrder's po_email_sent_date) AND every
+    // Online material must have an ETA. Optional materials are excluded from
+    // both the readiness gate and the delivered count. Until the online lines
+    // have loaded, ETAs are unknown so the job stays Needs Action.
+    const requiredMats = materials.filter(m => m.material && !m.is_optional);
+    const allRequiredSent = requiredMats.length === 0 ||
+      requiredMats.every(m => m.po_sent_date || (m.material_order_id && poSentByOrderId[m.material_order_id]));
     const allOnlineHaveEta = onlineMats.length === 0 || onlineMats.every(m => m.eta);
-    const materialReady = onlineLinesLoaded && materials.length > 0 && allPoSent && allOnlineHaveEta;
+    const materialReady = onlineLinesLoaded && materials.length > 0 && allRequiredSent && allOnlineHaveEta;
+    // Delivered/required count for the tree-row chip (required materials only).
+    // A material counts as delivered when the contractor confirmed receipt
+    // (received_on_site) or its online order status reached Delivered.
+    const materialsDelivered = requiredMats.filter(m => m.received_on_site || m.online_order_status === 'Delivered').length;
+    const materialsProgress = requiredMats.length > 0 ? { delivered: materialsDelivered, required: requiredMats.length } : null;
     let schedStatus = getSchedulingStatus(q, completedSet, materialReady);
     const readyForStart = schedStatus === 'Scheduled' || schedStatus === 'Completed';
     const conflicts = hasSchedulingConflict(q);
@@ -258,6 +264,7 @@ export default function SchedulingTreeHub() {
       readinessPct: progressPct,
       progressPct,
       eta,
+      materialsProgress,
       completed: completedSet.has(q.id),
       outstandingTaskCount,
       pendingApprovals: 0,
