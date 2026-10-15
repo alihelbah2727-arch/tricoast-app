@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/use-toast';
 import { Search, CheckCircle2, Circle, ChevronDown, ChevronRight, ExternalLink, PenLine, Undo2 } from 'lucide-react';
 import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
+import { computePurchasingChecklistSteps } from '@/lib/purchasingChecklistSteps';
 
 export const CHECKLIST_STEPS = [
   { key: 'p1_verified',            label: 'P1 Payment Verified',                     description: 'Finance has verified the first payment' },
@@ -34,61 +35,10 @@ function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, ro
   const [reason, setReason] = useState('');
   const navigate = useNavigate();
 
-  const { steps, poSentState } = useMemo(() => {
-    // "PO Sent to Vendor" is tracked per material line item: a line is "sent"
-    // once it has a po_sent_date (stamped by the Send PO / Send Selected flows).
-    // The step is complete (green) when every material on the job has been sent.
-    // It is partial (yellow) once at least one material is sent but not all.
-    // Optional materials (is_optional) are not ordered, so exclude them from PO-sent readiness.
-    const items = materialLineItems.filter(m => m.quote_id === quote.id && !m.is_optional);
-    const poItems = items.filter(m => m.material);
-    const poTotal = poItems.length;
-    const poSent = poItems.filter(m => m.po_sent_date).length;
-    const poComplete = poTotal > 0 && poSent === poTotal;
-    const anyOrdered = !!materialOrder?.po_email_sent_date
-      || !!materialOrder?.finished_vendor_order_date
-      || !!materialOrder?.rough_vendor_order_date;
-    const poDone = poComplete || anyOrdered;
-    const poPartial = !poDone && poSent > 0;
-
-    const onlineItems = items.filter(m => m.source === 'Online');
-    const hasOnlineOrderDate = onlineItems.length > 0 && onlineItems.every(m => m.eta);
-    const onlineReceived = !!materialOrder?.online_order_received;
-    const hasRoughMaterials = roughMaterialLists.some(r => r.quote_id === quote.id);
-
-    const roughApproved = roughMaterialLists.filter(r => r.quote_id === quote.id).some(r => r.status === 'approved') || !!materialOrder?.rough_materials_approved_date;
-
-    return {
-      steps: {
-        p1_verified:         !!report?.payment_1_verified,
-        po_sent:             poDone,
-        quotes_received:     !!materialOrder?.quotes_received_date,
-        online_order_placed: onlineItems.length === 0 || (hasOnlineOrderDate && onlineReceived),
-        rough_materials:     hasRoughMaterials,
-        rough_approved:      roughApproved,
-        final_order_sent:    !!materialOrder?.final_order_sent_date || !!materialOrder?.finished_vendor_order_date || !!materialOrder?.rough_vendor_order_date,
-        order_confirmation:  !!materialOrder?.order_confirmation_received_date,
-        materials_delivered: !!materialOrder?.materials_arrived_date,
-      },
-      poSentState: {
-        total: poTotal,
-        sent: poSent,
-        done: poDone,
-        partial: poPartial,
-        unsent: poItems.filter(m => !m.po_sent_date).map(m => m.material),
-      },
-    };
-  }, [quote, report, materialOrder, materialLineItems, roughMaterialLists]); // eslint-disable-line
-
-  const overrides = (materialOrder && materialOrder.checklist_overrides) || {};
-  const effective = useMemo(() => {
-    const e = {};
-    CHECKLIST_STEPS.forEach(s => {
-      const has = Object.prototype.hasOwnProperty.call(overrides, s.key);
-      e[s.key] = has ? !!overrides[s.key] : steps[s.key];
-    });
-    return e;
-  }, [steps, overrides]); // eslint-disable-line
+  const { steps, poSentState, overrides, effective } = useMemo(
+    () => computePurchasingChecklistSteps({ quote, report, materialOrder, materialLineItems, roughMaterialLists }),
+    [quote, report, materialOrder, materialLineItems, roughMaterialLists],
+  );
 
   // Visual state for the PO Sent step: green when complete, amber when partial,
   // grey when nothing has been sent yet. Manual overrides force done/none.
@@ -409,31 +359,14 @@ export default function PurchasingChecklist() {
   const baseQuotes = showP1Only ? p1Quotes : quotes;
 
   const getCompletedCount = (q) => {
-    const report = reportMap[q.id];
-    const materialOrder = materialOrderMap[q.id];
-    const items = materialLineItems.filter(m => m.quote_id === q.id && !m.is_optional);
-    const onlineItems = items.filter(m => m.source === 'Online');
-    const onlineReceivedDone = onlineItems.length === 0 || (onlineItems.every(m => m.eta) && !!materialOrder?.online_order_received);
-    const anyOrdered = !!materialOrder?.po_email_sent_date || !!materialOrder?.finished_vendor_order_date || !!materialOrder?.rough_vendor_order_date;
-    const poItems = items.filter(m => m.material);
-    const poDone = (poItems.length > 0 && poItems.every(m => m.po_sent_date)) || anyOrdered;
-    const hasRoughMaterials = roughMaterialLists.some(r => r.quote_id === q.id);
-    const allArrived = items.length > 0 && items.every(m => m.received_on_site);
-    const roughApproved = roughMaterialLists.filter(r => r.quote_id === q.id).some(r => r.status === 'approved') || !!materialOrder?.rough_materials_approved_date;
-    const keys = ['p1_verified','po_sent','quotes_received','online_order_placed','rough_materials','rough_approved','final_order_sent','order_confirmation','materials_delivered'];
-    const overrides = (materialOrder && materialOrder.checklist_overrides) || {};
-    const derived = [
-      !!report?.payment_1_verified,
-      poDone,
-      !!materialOrder?.quotes_received_date,
-      onlineReceivedDone,
-      hasRoughMaterials,
-      roughApproved,
-      !!materialOrder?.final_order_sent_date || !!materialOrder?.finished_vendor_order_date || !!materialOrder?.rough_vendor_order_date,
-      !!materialOrder?.order_confirmation_received_date,
-      !!materialOrder?.materials_arrived_date,
-    ];
-    return derived.map((v, i) => (Object.prototype.hasOwnProperty.call(overrides, keys[i]) ? !!overrides[keys[i]] : v)).filter(Boolean).length;
+    const { completedCount } = computePurchasingChecklistSteps({
+      quote: q,
+      report: reportMap[q.id],
+      materialOrder: materialOrderMap[q.id],
+      materialLineItems,
+      roughMaterialLists,
+    });
+    return completedCount;
   };
 
   const filtered = useMemo(() => {

@@ -132,6 +132,9 @@ export default function PurchasingTreeHub() {
       return {
         quote: q,
         checklist,
+        report: reportMap[q.id],
+        lineItems: itemsByQuote[q.id] || [],
+        roughLists: roughByQuote[q.id] || [],
         readinessPct: checklist.readinessPct,
         readyForStart: checklist.readyForStart,
         outstandingTaskCount: checklist.outstandingTaskCount,

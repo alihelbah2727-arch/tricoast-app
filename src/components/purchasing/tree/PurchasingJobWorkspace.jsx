@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { CHECKLIST_SECTIONS, ITEM_STATUSES, readinessColor, daysUntilStart, getJobStartDate } from '@/lib/purchasingChecklist';
+import { computePurchasingChecklistSteps } from '@/lib/purchasingChecklistSteps';
 import JobOrdersPanel from './JobOrdersPanel';
 import JobAttachmentsPanel from './JobAttachmentsPanel';
 import PoIframeModal from './PoIframeModal';
@@ -143,6 +144,16 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
   const days = daysUntilStart(q);
   const contractors = (q.trade_contractors && Object.values(q.trade_contractors).filter(Boolean)) || [];
 
+  // Progress bar reflects the 9-step Material Orders checklist (the same steps
+  // shown in the Material Orders tab), not the 8-section purchasing readiness.
+  const moChecklist = computePurchasingChecklistSteps({
+    quote: q,
+    report: job.report,
+    materialOrder: orders[0],
+    materialLineItems: job.lineItems,
+    roughMaterialLists: job.roughLists,
+  });
+
   return (
     <div className="flex flex-col h-full">
       {/* Sticky header */}
@@ -192,7 +203,7 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
           </div>
         )}
         <div className="mt-2.5">
-          <ReadinessBar pct={checklist.readinessPct} readyForStart={checklist.readyForStart} />
+          <ReadinessBar pct={moChecklist.pct} readyForStart={moChecklist.allDone} />
         </div>
       </div>
 

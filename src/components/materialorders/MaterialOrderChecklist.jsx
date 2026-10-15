@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/use-toast';
 import { CheckCircle2, PenLine, Undo2 } from 'lucide-react';
 import { CHECKLIST_STEPS, StepBadge } from '@/components/purchasing/PurchasingChecklist';
+import { computePurchasingChecklistSteps } from '@/lib/purchasingChecklistSteps';
 
 // Compact purchasing checklist embedded directly inside a Material Order row.
 // Ties the 9-step Purchasing Hub checklist to the PO so everything lives on
@@ -22,45 +23,10 @@ export default function MaterialOrderChecklist({ quote, materialOrder, materialL
     staleTime: 30000,
   });
 
-  const { steps, poSentState } = useMemo(() => {
-    const items = (materialLineItems || []).filter(m => m.quote_id === quote.id);
-    const poItems = items.filter(m => m.material);
-    const poTotal = poItems.length;
-    const poSent = poItems.filter(m => m.po_sent_date).length;
-    const poComplete = poTotal > 0 && poSent === poTotal;
-    const anyOrdered = !!materialOrder?.po_email_sent_date || !!materialOrder?.finished_vendor_order_date || !!materialOrder?.rough_vendor_order_date;
-    const poDone = poComplete || anyOrdered;
-    const poPartial = !poDone && poSent > 0;
-    const onlineItems = items.filter(m => m.source === 'Online');
-    const hasOnlineOrderDate = onlineItems.length > 0 && onlineItems.every(m => m.eta);
-    const onlineReceived = !!materialOrder?.online_order_received;
-    const hasRoughMaterials = roughMaterialLists.some(r => r.quote_id === quote.id);
-    const roughApproved = roughMaterialLists.filter(r => r.quote_id === quote.id).some(r => r.status === 'approved') || !!materialOrder?.rough_materials_approved_date;
-    return {
-      steps: {
-        p1_verified:         !!report?.payment_1_verified,
-        po_sent:             poDone,
-        quotes_received:     !!materialOrder?.quotes_received_date,
-        online_order_placed: onlineItems.length === 0 || (hasOnlineOrderDate && onlineReceived),
-        rough_materials:     hasRoughMaterials,
-        rough_approved:      roughApproved,
-        final_order_sent:    !!materialOrder?.final_order_sent_date || !!materialOrder?.finished_vendor_order_date || !!materialOrder?.rough_vendor_order_date,
-        order_confirmation:  !!materialOrder?.order_confirmation_received_date,
-        materials_delivered: !!materialOrder?.materials_arrived_date,
-      },
-      poSentState: { total: poTotal, sent: poSent, done: poDone, partial: poPartial, unsent: poItems.filter(m => !m.po_sent_date).map(m => m.material) },
-    };
-  }, [quote, report, materialOrder, materialLineItems, roughMaterialLists]); // eslint-disable-line
-
-  const overrides = (materialOrder && materialOrder.checklist_overrides) || {};
-  const effective = useMemo(() => {
-    const e = {};
-    CHECKLIST_STEPS.forEach(s => {
-      const has = Object.prototype.hasOwnProperty.call(overrides, s.key);
-      e[s.key] = has ? !!overrides[s.key] : steps[s.key];
-    });
-    return e;
-  }, [steps, overrides]); // eslint-disable-line
+  const { steps, poSentState, overrides, effective } = useMemo(
+    () => computePurchasingChecklistSteps({ quote, report, materialOrder, materialLineItems, roughMaterialLists }),
+    [quote, report, materialOrder, materialLineItems, roughMaterialLists],
+  );
 
   const poSentDisplayState = useMemo(() => {
     if (Object.prototype.hasOwnProperty.call(overrides, 'po_sent')) return overrides['po_sent'] ? 'done' : 'none';
@@ -71,7 +37,7 @@ export default function MaterialOrderChecklist({ quote, materialOrder, materialL
 
   const onlineOrderDisplayState = useMemo(() => {
     if (Object.prototype.hasOwnProperty.call(overrides, 'online_order_placed')) return overrides['online_order_placed'] ? 'done' : 'none';
-    const onlineItems = (materialLineItems || []).filter(m => m.quote_id === quote.id && m.source === 'Online');
+    const onlineItems = (materialLineItems || []).filter(m => m.quote_id === quote.id && m.source === 'Online' && !m.is_optional);
     if (onlineItems.length === 0) return 'done';
     if (!onlineItems.every(m => m.eta)) return 'none';
     return materialOrder?.online_order_received ? 'done' : 'partial';
