@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -18,6 +18,7 @@ import LeadProgressBar from '@/components/leads/LeadProgressBar';
 import { HoverCard, HoverCardTrigger, HoverCardContent } from '@/components/ui/hover-card';
 import { toast } from 'sonner';
 import { getCriticalGates, schedulingErrorMessage } from '@/lib/schedulingGates';
+import { useAllUsers } from '@/lib/useAllUsers';
 
 const ACTION_CONFIG = {
   quote_created:        { label: 'Quote Created',        color: 'bg-blue-100 text-blue-700' },
@@ -124,12 +125,18 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
     enabled: !!quoteId,
   });
 
-  const { data: allUsers = [] } = useQuery({
-    queryKey: ['all-users-for-pm'],
-    queryFn: () => base44.entities.User.filter({ role: 'project_manager' }),
-    select: (data) => [...data].sort((a, b) => (a.full_name || '').localeCompare(b.full_name || '')),
-    staleTime: 120000,
-  });
+  // Project managers for the assignment dropdown. The built-in User entity is
+  // RLS-restricted to each user's own record for non-admins (scheduling role),
+  // so a direct User.filter returns nothing for them. useAllUsers goes through
+  // the service-role listAllUsers helper and returns the full directory; we then
+  // filter to project_manager client-side so the dropdown populates for everyone.
+  const { data: allUsersRaw = [] } = useAllUsers(null, { enabled: true });
+  const allUsers = useMemo(
+    () => allUsersRaw
+      .filter(u => (u.role || '').toLowerCase() === 'project_manager')
+      .sort((a, b) => (a.full_name || '').localeCompare(b.full_name || '')),
+    [allUsersRaw]
+  );
 
   const handleSavePM = async () => {
     setSavingPM(true);
