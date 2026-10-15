@@ -270,7 +270,7 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
             openPo(`/material-order-edit/${id}`, `Edit PO · ${allOrders.find(o => o.id === id)?.order_number || ''}`);
           }}
         />
-        <JobAttachmentsPanel orders={orders} quoteId={q.id} />
+        <JobAttachmentsPanel orders={orders} quoteId={q.id} quoteNumber={q.quote_number} canEdit={canEdit} />
         <JobDiscussionPanel quoteId={q.id} />
       </div>
       <PoIframeModal url={poIframe?.url} title={poIframe?.title} onClose={() => setPoIframe(null)} />
