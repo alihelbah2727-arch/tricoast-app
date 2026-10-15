@@ -13,14 +13,26 @@ Deno.serve(async (req) => {
       const quoteId = data?.id || event?.entity_id;
       if (!quoteId) return Response.json({ ok: true, skipped: 'no quote id' });
 
-      const actorEmail = data?.updated_by || data?.created_by || 'system';
+      let actorEmail = data?.updated_by || data?.created_by || 'system';
+      // Service-role backend functions (saveQuoteLineItems, workflows, etc.) write
+      // via asServiceRole, so the entity event carries the platform service account
+      // email (service+<id>@no-reply.base44.com) instead of the real user. The real
+      // caller is already captured by the explicit audit log those functions write
+      // (e.g. line_items_saved), so here we surface "System" rather than the raw
+      // base44 email on the activity feed.
+      const isServiceAccount = typeof actorEmail === 'string' && (actorEmail.includes('@no-reply.base44.com') || actorEmail.startsWith('service+'));
+      if (isServiceAccount) actorEmail = 'system';
 
       // Resolve actor name
       let actorName = actorEmail;
-      try {
-        const users = await base44.asServiceRole.entities.User.filter({ email: actorEmail });
-        if (users.length > 0) actorName = users[0].full_name || actorEmail;
-      } catch (_) {}
+      if (actorEmail === 'system') {
+        actorName = 'System';
+      } else {
+        try {
+          const users = await base44.asServiceRole.entities.User.filter({ email: actorEmail });
+          if (users.length > 0) actorName = users[0].full_name || actorEmail;
+        } catch (_) {}
+      }
 
       if (eventType === 'create') {
         await base44.asServiceRole.entities.QuoteActivityLog.create({
@@ -63,12 +75,18 @@ Deno.serve(async (req) => {
     // ── MaterialLineItem changes ───────────────────────────────────────────────
     if (entityName === 'MaterialLineItem' && data?.quote_id) {
       const quoteId = data.quote_id;
-      const actorEmail = data.created_by || 'system';
+      let actorEmail = data.created_by || 'system';
+      const isServiceAccount = typeof actorEmail === 'string' && (actorEmail.includes('@no-reply.base44.com') || actorEmail.startsWith('service+'));
+      if (isServiceAccount) actorEmail = 'system';
       let actorName = actorEmail;
-      try {
-        const users = await base44.asServiceRole.entities.User.filter({ email: actorEmail });
-        if (users.length > 0) actorName = users[0].full_name || actorEmail;
-      } catch (_) {}
+      if (actorEmail === 'system') {
+        actorName = 'System';
+      } else {
+        try {
+          const users = await base44.asServiceRole.entities.User.filter({ email: actorEmail });
+          if (users.length > 0) actorName = users[0].full_name || actorEmail;
+        } catch (_) {}
+      }
 
       let quote = null;
       try {
@@ -90,12 +108,18 @@ Deno.serve(async (req) => {
     // ── ServiceLineItem changes (custom items only) ────────────────────────────
     if (entityName === 'ServiceLineItem' && data?.is_custom && data?.quote_id) {
       const quoteId = data.quote_id;
-      const actorEmail = data.created_by || 'system';
+      let actorEmail = data.created_by || 'system';
+      const isServiceAccount = typeof actorEmail === 'string' && (actorEmail.includes('@no-reply.base44.com') || actorEmail.startsWith('service+'));
+      if (isServiceAccount) actorEmail = 'system';
       let actorName = actorEmail;
-      try {
-        const users = await base44.asServiceRole.entities.User.filter({ email: actorEmail });
-        if (users.length > 0) actorName = users[0].full_name || actorEmail;
-      } catch (_) {}
+      if (actorEmail === 'system') {
+        actorName = 'System';
+      } else {
+        try {
+          const users = await base44.asServiceRole.entities.User.filter({ email: actorEmail });
+          if (users.length > 0) actorName = users[0].full_name || actorEmail;
+        } catch (_) {}
+      }
 
       let quote = null;
       try {

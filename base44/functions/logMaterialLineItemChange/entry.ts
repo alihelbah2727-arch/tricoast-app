@@ -57,12 +57,19 @@ Deno.serve(async (req) => {
       if (quote && SOLD_STATUSES.includes(quote.status)) emailPending = true;
     } catch {}
 
-    const actorEmail = data.updated_by || data.created_by || 'unknown';
-    let actorName = actorEmail;
-    try {
-      const users = await withRetry(() => base44.asServiceRole.entities.User.filter({ email: actorEmail }));
-      if (users[0]?.full_name) actorName = users[0].full_name;
-    } catch {}
+    let actorEmail = data.updated_by || data.created_by || 'unknown';
+    // Service-role backend functions write via asServiceRole, so the entity event
+    // carries the platform service account email instead of the real user. Surface
+    // "System" rather than the raw base44 email on the activity feed.
+    const isServiceAccount = typeof actorEmail === 'string' && (actorEmail.includes('@no-reply.base44.com') || actorEmail.startsWith('service+'));
+    if (isServiceAccount) actorEmail = 'system';
+    let actorName = actorEmail === 'system' ? 'System' : actorEmail;
+    if (actorEmail !== 'system') {
+      try {
+        const users = await withRetry(() => base44.asServiceRole.entities.User.filter({ email: actorEmail }));
+        if (users[0]?.full_name) actorName = users[0].full_name;
+      } catch {}
+    }
 
     const baseLog = {
       quote_id: quoteId,
