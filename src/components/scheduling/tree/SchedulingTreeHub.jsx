@@ -53,6 +53,13 @@ export default function SchedulingTreeHub() {
     staleTime: 120000, refetchOnWindowFocus: false,
   });
   const [fetchStage, setFetchStage] = useState(0);
+  // Stagger secondary queries (reports, material lines, material orders) so
+  // they don't all fire at once and hit the app rate limit. fetchStage must NOT
+  // be in the dependency array: setFetchStage(1) triggers a re-render, and if
+  // fetchStage were a dep the effect cleanup would run before the stage-2/3
+  // timeouts fire — leaving fetchStage stuck at 1 so the online-material query
+  // (enabled: fetchStage >= 2) never loads and every Ready-to-Schedule job gets
+  // downgraded to Needs Action because onlineLinesLoaded stays false.
   useEffect(() => {
     if (quotes.length > 0 && fetchStage === 0) {
       setFetchStage(1);
@@ -60,7 +67,7 @@ export default function SchedulingTreeHub() {
       const t2 = setTimeout(() => setFetchStage(3), 700);
       return () => { clearTimeout(t); clearTimeout(t2); };
     }
-  }, [quotes.length, fetchStage]);
+  }, [quotes.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const { data: quoteReports = [] } = useQuery({
     queryKey: ['scheduling-quote-reports', 'v2-3000'],
