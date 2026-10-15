@@ -12,8 +12,9 @@ import JobScheduleFields from '@/components/scheduling/tree/JobScheduleFields';
 import SchedulingEmailActions from '@/components/scheduling/SchedulingEmailActions';
 import SideBySideCompare from '@/components/scheduling/tree/SideBySideCompare';
 import { Combobox } from '@/components/ui/combobox';
-import { Pin, PinOff } from 'lucide-react';
+import { Pin, PinOff, Archive } from 'lucide-react';
 import { getConflictReasons, getAssignedContractors } from '@/lib/schedulingCascade';
+import ArchiveJobDialog from '@/components/scheduling/tree/ArchiveJobDialog';
 
 const PIN_KEY = 'scheduling-compare-pinned';
 
@@ -31,7 +32,7 @@ function InfoRow({ label, value }) {
   );
 }
 
-function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verified, p2Verified, onOpenScope, onSendScopes, onSchedule, onOpenFullDrawer, onScheduleOpen, onSendGeneralLabour, pinnedJob, onPinCurrent, onClearPin }) {
+function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verified, p2Verified, onOpenScope, onSendScopes, onSchedule, onOpenFullDrawer, onScheduleOpen, onSendGeneralLabour, pinnedJob, onPinCurrent, onClearPin, onArchive }) {
   const q = job.quote;
   const tradeStarts = q.trade_start_dates || {};
   const contractors = getAssignedContractors(q);
@@ -154,6 +155,11 @@ function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verif
           </Button>
         )}
         <SchedulingEmailActions quote={q} allQuotes={allQuotes} onScheduleOpen={onScheduleOpen} variant="stepper" />
+        {onArchive && (
+          <Button size="sm" variant="outline" onClick={() => onArchive(q)} className="gap-1.5 text-amber-700 border-amber-300 hover:bg-amber-50">
+            <Archive className="w-3.5 h-3.5" /> Archive
+          </Button>
+        )}
       </div>
     </div>
   );
@@ -164,9 +170,11 @@ export default function SchedulingJobWorkspace({
   materialEtaByQuote, paymentUrgencyByQuote, payment1VerifiedByQuote, quoteReports, materialLineItems, materialOrders,
   onOpenScope, onSendScopes, onSchedule, onOpenFullDrawer, onSendGeneralLabour,
   onScopeOpenDefault, onScheduleOpenDefault, onFilterNeedsAction, schedulerLabelByQuoteId,
+  onArchiveJob,
 }) {
   const onScheduleOpen = onScheduleOpenDefault;
 
+  const [archiveDialog, setArchiveDialog] = useState(null);
   const [pinnedJobId, setPinnedJobId] = useState(() => { try { return sessionStorage.getItem(PIN_KEY) || null; } catch { return null; } });
   const pinnedJob = useMemo(() => filteredQuotes.find(q => q.id === pinnedJobId) || null, [filteredQuotes, pinnedJobId]);
   const pinCurrent = () => { try { sessionStorage.setItem(PIN_KEY, job?.quote?.id || ''); } catch {} setPinnedJobId(job?.quote?.id || null); };
@@ -220,12 +228,22 @@ export default function SchedulingJobWorkspace({
               pinnedJob={pinnedJob}
               onPinCurrent={pinCurrent}
               onClearPin={clearPin}
+              onArchive={onArchiveJob ? (q) => setArchiveDialog(q) : undefined}
               />
-            </>
-          )}
-        </>
-      )}
+              </>
+              )}
+              </>
+              )}
 
-    </div>
-  );
-}
+              {archiveDialog && (
+              <ArchiveJobDialog
+              open={!!archiveDialog}
+              onOpenChange={(o) => { if (!o) setArchiveDialog(null); }}
+              quote={archiveDialog}
+              mode="archive"
+              onDone={onArchiveJob}
+              />
+              )}
+              </div>
+              );
+              }

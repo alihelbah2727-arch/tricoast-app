@@ -361,6 +361,20 @@
       "type": "boolean",
       "default": true
     },
+    "manually_archived": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, scheduling has manually archived this job as complete/done. The job leaves the active scheduling tree and appears in the Archived tab. Independent of the soft-delete (is_deleted) flag, so the record stays fully recoverable and is not moved to the Deleted Archive. Cleared by the Unarchive action to return the job to active scheduling."
+    },
+    "manually_archived_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when scheduling manually archived this job from the Scheduling Hub."
+    },
+    "manually_archived_by": {
+      "type": "string",
+      "description": "Email of the user who manually archived this job from the Scheduling Hub."
+    },
     "is_deleted": {
       "type": "boolean",
       "default": false,

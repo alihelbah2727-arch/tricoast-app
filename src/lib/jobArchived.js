@@ -25,7 +25,12 @@ export function computeArchivedSet(quotes = [], quoteReports = []) {
     if (r.quote_id && r.payment_3_verified) archived.add(r.quote_id);
   });
 
-  // 3. Propagate to add-on children: parent archived ⇒ child archived.
+  // 3. Quotes manually archived from the Scheduling Hub.
+  quotes.forEach(q => {
+    if (q.manually_archived) archived.add(q.id);
+  });
+
+  // 4. Propagate to add-on children: parent archived ⇒ child archived.
   const addonsByParent = {};
   quotes.forEach(q => {
     if (q.parent_quote_id) {

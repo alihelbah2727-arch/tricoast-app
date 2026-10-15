@@ -31,6 +31,8 @@ import BulkActionBar from './BulkActionBar';
 import SchedulingHubManual from './SchedulingHubManual';
 import ConflictResolutionPanel from './ConflictResolutionPanel';
 import { weekBucketToMonday } from './schedulingTree';
+import ArchiveJobDialog from '@/components/scheduling/tree/ArchiveJobDialog';
+import { ArchiveRestore } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { CheckSquare } from 'lucide-react';
@@ -332,6 +334,10 @@ export default function SchedulingTreeHub() {
   const [generalLabourSendQuote, setGeneralLabourSendQuote] = useState(null);
   const [manualOpen, setManualOpen] = useState(false);
   const [conflictPanelOpen, setConflictPanelOpen] = useState(false);
+  const [unarchiveQuote, setUnarchiveQuote] = useState(null);
+  const refreshScheduling = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+  }, [queryClient]);
 
   // Services for the General Labour scope preview (fetched on demand when the
   // user opens the General Labour preview from the job workspace). Uses the
@@ -763,10 +769,18 @@ export default function SchedulingTreeHub() {
                       <span className="font-mono text-xs font-bold text-primary">{q.quote_number}</span>
                       <span className="text-sm font-semibold truncate">{q.customer_name}</span>
                       {q.parent_quote_id && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-semibold shrink-0">Add-On</span>}
+                      {q.manually_archived && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 font-semibold shrink-0">Manual</span>}
                     </div>
                     <p className="text-xs text-muted-foreground">{q.renovation_type || '—'}{q.customer_address ? ` · ${q.customer_address}` : ''}</p>
                   </div>
-                  <button onClick={() => { setWorkspaceView('detail'); setSelectedArchivedId(q.id); }} className="text-xs text-primary hover:underline shrink-0">Open</button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {q.manually_archived && (
+                      <button onClick={() => setUnarchiveQuote(q)} className="text-xs text-emerald-600 hover:underline flex items-center gap-1" title="Return this job to the active scheduling tree">
+                        <ArchiveRestore className="w-3.5 h-3.5" /> Restore
+                      </button>
+                    )}
+                    <button onClick={() => { setWorkspaceView('detail'); setSelectedArchivedId(q.id); }} className="text-xs text-primary hover:underline">Open</button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -934,11 +948,12 @@ export default function SchedulingTreeHub() {
                 onScopeOpenDefault={(q) => { setScopePanelAutoSchedule(false); setScopePanelAutoPreviewTrade(null); setScopePanelQuote(q); }}
                 onScheduleOpenDefault={(q) => { setScopePanelAutoSchedule(true); setScopePanelAutoPreviewTrade(null); setScopePanelQuote(q); }}
                 onFilterNeedsAction={() => setActiveQuickView('needs_action')}
-              />
-            </div>
-          </div>
-        </>
-      )}
+                onArchiveJob={refreshScheduling}
+                />
+                </div>
+                </div>
+                </>
+                )}
 
       {/* Dialogs */}
       {detailQuote && (
@@ -968,6 +983,15 @@ export default function SchedulingTreeHub() {
           showAllContractors
           getScopeHtml={() => buildGeneralLabourScopeHtml(generalLabourSendQuote, generalLabourServices, [])}
           autoPreview
+        />
+      )}
+      {unarchiveQuote && (
+        <ArchiveJobDialog
+          open={!!unarchiveQuote}
+          onOpenChange={(o) => { if (!o) setUnarchiveQuote(null); }}
+          quote={unarchiveQuote}
+          mode="unarchive"
+          onDone={refreshScheduling}
         />
       )}
       <SchedulingHubManual open={manualOpen} onOpenChange={setManualOpen} />
