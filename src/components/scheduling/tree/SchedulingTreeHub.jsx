@@ -321,17 +321,22 @@ export default function SchedulingTreeHub() {
     childJobs: showSeparateAddOns ? [] : (childQuotesByParent[j.quote.id] || []).map(cq => jobsById[cq.id]).filter(Boolean),
   })), [jobs, childQuotesByParent, jobsById, showSeparateAddOns]);
 
-  // Daily Briefing is scoped to Lori's and Olivia's districts only — jobs in
-  // any other (or unassigned) district are excluded from the briefing counts.
+  // Daily Briefing reflects the full active sold pipeline — independent of the
+  // hub's filters (P1 scope toggle, search, territory/stage/week/PM/consultant/
+  // subcontractor filters, district chips, quick views, metrics, drilldown) so
+  // filtering the work tree never alters the briefing counts. It keeps the
+  // inherent scheduler-district ownership scoping (Lori's & Olivia's districts)
+  // and still excludes archived jobs. Derived from `soldQuotes` (the active
+  // sold list, both P1-verified and pending-P1) rather than `activeP1Scoped` so
+  // the P1 toggle and search bar don't leak in.
   const briefingQuotes = useMemo(() => {
     const norm = (v) => String(v ?? '').trim().toLowerCase();
-    return jobsWithChildren
-      .map(j => j.quote)
+    return soldQuotes
       .filter(q => {
         const district = norm(q.district) || norm(districtByStore[String(q.store_number)] || '');
         return !!district && Object.prototype.hasOwnProperty.call(schedulerByDistrict, district);
       });
-  }, [jobsWithChildren, schedulerByDistrict, districtByStore]);
+  }, [soldQuotes, schedulerByDistrict, districtByStore]);
 
   // District scope (scheduling users auto-select their assigned districts).
   const [activeDistricts, setActiveDistricts] = useState(null);
