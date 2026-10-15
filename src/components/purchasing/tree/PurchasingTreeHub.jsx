@@ -176,9 +176,11 @@ export default function PurchasingTreeHub() {
     return list.map(j => ({ ...j, stage: getPurchasingStage(j.quote, completeSet) }));
   }, [jobs, completeSet, archivedSet, showSeparateAddOns]);
   const archivedJobs = useMemo(() => jobs.filter(j => archivedSet.has(j.quote.id) && j.quote.status !== 'Cancelled'), [jobs, archivedSet]);
+  // Active jobs with Payment 1 verified — surfaced in the dedicated P1 Verified view.
+  const p1VerifiedJobs = useMemo(() => jobsFinal.filter(j => p1Map[j.quote.id] === true), [jobsFinal, p1Map]);
 
   // Filter state
-  const [filters, setFilters] = useState({ startWeek: 'next_6_weeks', p1Verified: false });
+  const [filters, setFilters] = useState({ startWeek: 'next_6_weeks' });
   const [search, setSearch] = useState(() => {
     try { return sessionStorage.getItem('purchasingSearch') || ''; } catch { return ''; }
   });
@@ -189,7 +191,7 @@ export default function PurchasingTreeHub() {
   const [activeMetric, setActiveMetric] = useState(null);
   const [drilldown, setDrilldown] = useState(null);
   const [selectedJobId, setSelectedJobId] = useState(() => sessionStorage.getItem(SEL_KEY) || null);
-  const [viewMode, setViewMode] = useState('active'); // 'active' | 'archived'
+  const [viewMode, setViewMode] = useState('active'); // 'active' | 'p1_verified' | 'archived'
   const [linkingAddOns, setLinkingAddOns] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
   // Tree loads collapsed on every page load.
@@ -246,7 +248,9 @@ export default function PurchasingTreeHub() {
     if (f.exceptionsOnly) result = result.filter(j => j.exceptions > 0);
     if (f.needsApproval) result = result.filter(j => j.pendingApprovals > 0);
     if (f.overdueTasks) result = result.filter(j => j.daysRemaining !== null && j.daysRemaining < 0 && !j.readyForStart);
-    if (f.p1Verified) result = result.filter(j => p1Map[j.quote.id] === true);
+    // The dedicated P1 Verified view narrows the active tree to jobs whose
+    // Payment 1 is verified (replaces the old "P1 Verified only" checkbox).
+    if (viewMode === 'p1_verified') result = result.filter(j => p1Map[j.quote.id] === true);
 
     if (search) {
       const s = search.toLowerCase();
@@ -299,7 +303,7 @@ export default function PurchasingTreeHub() {
     }
 
     return result;
-  }, [jobsFinal, filters, search, activeQuickView, activeMetric, drilldown, user, ordersByQuote, p1Map]);
+  }, [jobsFinal, filters, search, activeQuickView, activeMetric, drilldown, user, ordersByQuote, p1Map, viewMode]);
   filteredJobsRef.current = filteredJobs;
 
   // Group into tree
@@ -443,13 +447,19 @@ export default function PurchasingTreeHub() {
             Active ({jobsFinal.length})
           </button>
           <button
+            onClick={() => setViewMode('p1_verified')}
+            className={`px-3.5 py-1.5 rounded-lg text-sm font-medium border transition-all ${viewMode === 'p1_verified' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
+          >
+            P1 Verified ({p1VerifiedJobs.length})
+          </button>
+          <button
             onClick={() => setViewMode('archived')}
             className={`px-3.5 py-1.5 rounded-lg text-sm font-medium border transition-all ${viewMode === 'archived' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
           >
             Archived ({archivedJobs.length})
           </button>
         </div>
-        {viewMode === 'active' && (
+        {viewMode !== 'archived' && (
           <div className="flex items-center gap-2">
             <button
               onClick={() => setShowSeparateAddOns(v => !v)}
