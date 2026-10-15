@@ -5,6 +5,7 @@ import { Pencil, Trash2, ChevronDown, ChevronUp, ChevronsUpDown, GitBranch, Exte
 import { format } from 'date-fns';
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip';
 import QuickActionsToolbar from '@/components/leads/QuickActionsToolbar';
+import MergedDuplicatesSummary from '@/components/leads/MergedDuplicatesSummary';
 
 function MissingInfoBadge({ missingFields, size = 'w-3 h-3' }) {
   if (!missingFields.length) return null;
@@ -50,12 +51,12 @@ function SortIcon({ column, sortCol, sortDir }) {
 // rows fall back to their parent's real booking ID in that case.
 const isHashBookingId = (v) => !v || /^[0-9a-f]{24}$/i.test(String(v));
 
-function LeadRow({ lead, isChild, parentBookingId, isAdmin, allQuotes, allReports, allMaterialOrders, onlineOrderDateByQuote, onOpen, onEdit, onDelete, onQuickEmail, onQuickLogCall, onQuickCreateQuote, onQuickMoveToSold, children, expanded, onToggleExpand }) {
+function LeadRow({ lead, isChild, parentBookingId, isAdmin, allQuotes, allReports, allMaterialOrders, onlineOrderDateByQuote, onOpen, onEdit, onDelete, onQuickEmail, onQuickLogCall, onQuickCreateQuote, onQuickMoveToSold, duplicateLeads, expanded, onToggleExpand }) {
   const quotes = allQuotes.filter(q => q.lead_id === lead.id);
   const latestQuote = quotes[0];
   const report = allReports.find(r => r.quote_id === latestQuote?.id);
   const materialOrder = allMaterialOrders.find(mo => mo.quote_id === latestQuote?.id);
-  const hasChildren = children && children.length > 0;
+  const hasChildren = duplicateLeads && duplicateLeads.length > 0;
   // Child rows carry the parent's lead ID when their own booking_id is a bogus
   // database hash or missing — never show the raw Mongo _id on a child card.
   const displayBookingId = isChild && isHashBookingId(lead.booking_id)
@@ -117,7 +118,7 @@ function LeadRow({ lead, isChild, parentBookingId, isAdmin, allQuotes, allReport
                 {missingFields.length > 0 && <span className="inline-flex" onClick={e => e.stopPropagation()}><MissingInfoBadge missingFields={missingFields} /></span>}
                 {hasChildren && (
                   <span className="text-xs text-muted-foreground font-normal flex items-center gap-0.5 shrink-0">
-                    <GitBranch className="w-3 h-3" />{children.length}
+                    <GitBranch className="w-3 h-3" />{duplicateLeads.length}
                   </span>
                 )}
               </div>
@@ -175,7 +176,9 @@ function LeadRow({ lead, isChild, parentBookingId, isAdmin, allQuotes, allReport
           </div>
         </td>
       </tr>
-      {expanded && children}
+      {expanded && hasChildren && (
+        <MergedDuplicatesSummary parent={lead} duplicates={duplicateLeads} onOpen={onOpen} />
+      )}
     </>
   );
 }
@@ -303,8 +306,33 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
                 </Button>
               </div>
               {leadChildren.length > 0 && (
-                <div className="text-xs text-muted-foreground flex items-center gap-1">
-                  <GitBranch className="w-3 h-3" /> {leadChildren.length} related lead{leadChildren.length !== 1 ? 's' : ''}
+                <div className="pt-1">
+                  <button
+                    className="text-xs text-primary hover:underline flex items-center gap-1 font-medium"
+                    onClick={(e) => { e.stopPropagation(); toggleExpand(lead.id); }}
+                  >
+                    <GitBranch className="w-3 h-3" />
+                    {leadChildren.length} merged duplicate{leadChildren.length !== 1 ? 's' : ''}
+                    {expandedRows[lead.id] ? <ChevronDown className="w-3 h-3" /> : <ChevronDown className="w-3 h-3 -rotate-90" />}
+                  </button>
+                  {expandedRows[lead.id] && (
+                    <div className="mt-2 space-y-1.5">
+                      {leadChildren.map(dup => (
+                        <div
+                          key={dup.id}
+                          className="text-xs rounded-md border border-border/60 bg-muted/20 px-2 py-1.5 cursor-pointer hover:bg-muted/40"
+                          onClick={(e) => { e.stopPropagation(); onOpen(dup); }}
+                        >
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-mono text-primary font-semibold">#{dup.booking_id || '—'}</span>
+                            {dup.status && <span className="text-[10px] text-muted-foreground">{dup.status}</span>}
+                            {dup.store_number && <span className="text-[10px] text-muted-foreground">Store {dup.store_number}</span>}
+                          </div>
+                          {dup.notes && <div className="text-[11px] text-muted-foreground mt-0.5 line-clamp-1">{dup.notes}</div>}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -348,28 +376,7 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
                   onQuickLogCall={onQuickLogCall}
                   onQuickCreateQuote={onQuickCreateQuote}
                   onQuickMoveToSold={onQuickMoveToSold}
-                  expanded={isExpanded}
-                  onToggleExpand={() => toggleExpand(lead.id)}
-                  children={leadChildren.map(child => (
-                    <LeadRow
-                      key={child.id}
-                      lead={child}
-                      isChild
-                      parentBookingId={lead.booking_id}
-                      isAdmin={isAdmin}
-                      allQuotes={allQuotes}
-                      allReports={allReports}
-                      allMaterialOrders={allMaterialOrders}
-                      onlineOrderDateByQuote={onlineOrderDateByQuote}
-                      onOpen={onOpen}
-                      onEdit={onEdit}
-                      onDelete={onDelete}
-                      onQuickEmail={onQuickEmail}
-                      onQuickLogCall={onQuickLogCall}
-                      onQuickCreateQuote={onQuickCreateQuote}
-                      onQuickMoveToSold={onQuickMoveToSold}
-                    />
-                  ))}
+                  duplicateLeads={leadChildren}
                 />
               );
             })}
