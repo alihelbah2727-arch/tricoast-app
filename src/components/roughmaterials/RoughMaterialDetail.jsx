@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { ArrowLeft, Download, Calendar, FileText, Printer, Mail, Plus, Trash2, Sparkles } from 'lucide-react';
 import SendRoughMaterialsEmailDialog from './SendRoughMaterialsEmailDialog';
 import RoughMaterialSummary from './RoughMaterialSummary';
+import RoughMaterialNamePicker from './RoughMaterialNamePicker';
 
 const EDITABLE_FIELDS = ['description', 'sku', 'store_qty', 'shop_qty', 'colour', 'unit', 'unit_price', 'notes'];
 const NUMBER_FIELDS = ['store_qty', 'shop_qty', 'unit_price'];
@@ -435,7 +436,14 @@ export default function RoughMaterialDetail({ listId, onBack }) {
               {items.map((item, idx) => (
                 <tr key={item.id} className="hover:bg-muted/20 group">
                   <td className="px-3 py-2 text-muted-foreground text-xs">{idx + 1}</td>
-                  <EditableCell value={item.description} field="description" onSave={(f, v) => saveField(item.id, f, v)} />
+                  <td className="px-2 py-2">
+                    <RoughMaterialNamePicker
+                      value={item.description}
+                      onTextChange={() => {}}
+                      onPick={c => { saveField(item.id, 'description', c.name); if (c.sku) saveField(item.id, 'sku', c.sku); }}
+                      onBlur={v => { if (v !== item.description) saveField(item.id, 'description', v); }}
+                    />
+                  </td>
                   <EditableCell value={item.sku} field="sku" onSave={(f, v) => saveField(item.id, f, v)} />
                   <td className="px-3 py-2">
                     <ConfidenceBadge item={item} />
