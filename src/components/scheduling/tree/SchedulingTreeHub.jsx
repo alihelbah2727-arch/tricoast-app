@@ -271,6 +271,18 @@ export default function SchedulingTreeHub() {
     childJobs: showSeparateAddOns ? [] : (childQuotesByParent[j.quote.id] || []).map(cq => jobsById[cq.id]).filter(Boolean),
   })), [jobs, childQuotesByParent, jobsById, showSeparateAddOns]);
 
+  // Daily Briefing is scoped to Lori's and Olivia's districts only — jobs in
+  // any other (or unassigned) district are excluded from the briefing counts.
+  const briefingQuotes = useMemo(() => {
+    const norm = (v) => String(v ?? '').trim().toLowerCase();
+    return jobsWithChildren
+      .map(j => j.quote)
+      .filter(q => {
+        const district = norm(q.district) || norm(districtByStore[String(q.store_number)] || '');
+        return !!district && Object.prototype.hasOwnProperty.call(schedulerByDistrict, district);
+      });
+  }, [jobsWithChildren, schedulerByDistrict, districtByStore]);
+
   // District scope (scheduling users auto-select their assigned districts).
   const [activeDistricts, setActiveDistricts] = useState(null);
   const [showDistrictFilter, setShowDistrictFilter] = useState(true);
@@ -660,7 +672,7 @@ export default function SchedulingTreeHub() {
       {!isLoading && quotes.length > 0 && (
         <div className="mt-4">
           <DailyBriefingOverview
-            quotes={jobsWithChildren.map(j => j.quote)}
+            quotes={briefingQuotes}
             quoteReports={quoteReports}
             materialLineItems={materialLineItems}
             materialOrders={materialOrders}
