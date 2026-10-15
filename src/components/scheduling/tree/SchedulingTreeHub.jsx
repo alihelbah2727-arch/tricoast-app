@@ -141,7 +141,22 @@ export default function SchedulingTreeHub() {
 
   // Maps
   const reportMap = useMemo(() => { const m = {}; quoteReports.forEach(r => { if (r.quote_id) m[r.quote_id] = r; }); return m; }, [quoteReports]);
-  const itemsByQuote = useMemo(() => { const m = {}; materialLineItems.forEach(i => { (m[i.quote_id] = m[i.quote_id] || []).push(i); }); return m; }, [materialLineItems]);
+  // Resolve a line item's owning quote. Most line items carry quote_id directly,
+  // but materials added directly on a Purchase Order only carry
+  // material_order_id — and some POs link to their quote via order_number ===
+  // quote_number rather than quote_id. Attribute those PO-linked line items back
+  // to their job so the Scheduling Hub's ETA / materials views see them.
+  const quoteIdByNumber = useMemo(() => { const m = {}; quotes.forEach(q => { if (q.quote_number) m[q.quote_number] = q.id; }); return m; }, [quotes]);
+  const quoteIdByOrderId = useMemo(() => {
+    const m = {};
+    materialOrders.forEach(o => {
+      if (o.quote_id) { m[o.id] = o.quote_id; return; }
+      if (o.order_number && quoteIdByNumber[o.order_number]) m[o.id] = quoteIdByNumber[o.order_number];
+    });
+    return m;
+  }, [materialOrders, quoteIdByNumber]);
+  const resolveItemQuoteId = useCallback((i) => i.quote_id || (i.material_order_id ? quoteIdByOrderId[i.material_order_id] : null), [quoteIdByOrderId]);
+  const itemsByQuote = useMemo(() => { const m = {}; materialLineItems.forEach(i => { const qid = resolveItemQuoteId(i); if (qid) (m[qid] = m[qid] || []).push(i); }); return m; }, [materialLineItems, resolveItemQuoteId]);
   const payment1VerifiedByQuote = useMemo(() => computeP1VerifiedMap(quotes, quoteReports), [quotes, quoteReports]);
   const archivedSet = useMemo(() => computeArchivedSet(quotes, quoteReports), [quotes, quoteReports]);
   const completedSet = useMemo(() => {
@@ -203,6 +218,17 @@ export default function SchedulingTreeHub() {
     const materials = itemsByQuote[q.id] || [];
     const onlineMats = materials.filter(m => m.source === 'Online');
     const missingEta = onlineMats.filter(m => !m.eta).length;
+    // ETA summary for the tree row chip — earliest/latest ETA date across this
+    // job's online materials (including PO-linked ones attributed via
+    // resolveItemQuoteId). Null when there are no online materials.
+    const etaDates = onlineMats.filter(m => m.eta).map(m => String(m.eta).slice(0, 10)).sort();
+    const eta = onlineMats.length > 0 ? {
+      total: onlineMats.length,
+      withEta: onlineMats.filter(m => m.eta).length,
+      delivered: onlineMats.filter(m => m.online_order_status === 'Delivered').length,
+      earliest: etaDates[0] || null,
+      latest: etaDates[etaDates.length - 1] || null,
+    } : null;
     // Ready to Schedule requires purchasing to have entered an ETA on every online
     // material. Enforced here from live line items so a stale scheduling_ready flag
     // can't show a job as ready while an online ETA is still missing.
@@ -219,6 +245,7 @@ export default function SchedulingTreeHub() {
       schedStatus, readyForStart,
       readinessPct: progressPct,
       progressPct,
+      eta,
       completed: completedSet.has(q.id),
       outstandingTaskCount,
       pendingApprovals: 0,
@@ -603,7 +630,7 @@ export default function SchedulingTreeHub() {
   const payment2ByQuote = useMemo(() => { const m = {}; quoteReports.forEach(r => { if (r.quote_id && r.payment_2_date && r.payment_2_verified) m[r.quote_id] = r.payment_2_date; }); return m; }, [quoteReports]);
   const contractSignedByQuote = useMemo(() => { const m = {}; quotes.forEach(q => { if (q.id && q.customer_signature_date) m[q.id] = q.customer_signature_date; }); return m; }, [quotes]);
   const poOrderedByQuote = useMemo(() => { const m = {}; materialLineItems.forEach(item => { if (!item.quote_id || !item.material_order_id) return; const mo = materialOrders.find(o => o.id === item.material_order_id); if (!mo) return; const d = [mo.finished_vendor_order_date, mo.rough_vendor_order_date].filter(Boolean).sort()[0]; if (d) m[item.quote_id] = d; }); return m; }, [materialLineItems, materialOrders]);
-  const materialEtaByQuote = useMemo(() => { const m = {}; materialLineItems.forEach(item => { if (!item.quote_id || item.source !== 'Online') return; if (!m[item.quote_id]) m[item.quote_id] = { total: 0, withEta: 0, delivered: 0 }; m[item.quote_id].total++; if (item.eta) { m[item.quote_id].withEta++; const d = String(item.eta).slice(0, 10); const s = m[item.quote_id]; if (!s.earliest || d < s.earliest) s.earliest = d; if (!s.latest || d > s.latest) s.latest = d; } if (item.online_order_status === 'Delivered') m[item.quote_id].delivered++; }); return m; }, [materialLineItems]);
+  const materialEtaByQuote = useMemo(() => { const m = {}; materialLineItems.forEach(item => { if (item.source !== 'Online') return; const qid = resolveItemQuoteId(item); if (!qid) return; if (!m[qid]) m[qid] = { total: 0, withEta: 0, delivered: 0 }; m[qid].total++; if (item.eta) { m[qid].withEta++; const d = String(item.eta).slice(0, 10); const s = m[qid]; if (!s.earliest || d < s.earliest) s.earliest = d; if (!s.latest || d > s.latest) s.latest = d; } if (item.online_order_status === 'Delivered') m[qid].delivered++; }); return m; }, [materialLineItems, resolveItemQuoteId]);
   const paymentUrgencyByQuote = useMemo(() => {
     const m = {}; const now = Date.now();
     quoteReports.forEach(r => {
