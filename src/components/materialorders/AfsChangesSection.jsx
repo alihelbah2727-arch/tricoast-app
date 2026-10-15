@@ -3,9 +3,56 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
-import { GitBranch, ExternalLink, Send } from 'lucide-react';
+import { GitBranch, ExternalLink, Send, Printer } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { useToast } from '@/components/ui/use-toast';
+
+// Builds a clean, print-ready HTML document for the AFS material changes and
+// opens it in a new window so the browser print dialog prints only the change
+// details (not the surrounding PO page).
+function printAfsChanges(rows, addons, netTotal) {
+  const now = new Date().toLocaleString();
+  const addonLabels = addons.map((a) => a.quote_number || 'Add-on').join(', ');
+  const body = rows.map((r) => {
+    const ct = CHANGE_TYPES[r.type] || CHANGE_TYPES.adjusted;
+    return `<tr>
+      <td>${ct.label}</td>
+      <td>${(r.material || '—').replace(/</g, '<')}</td>
+      <td>${(r.sku || '—').replace(/</g, '<')}</td>
+      <td style="text-align:center">${r.qty}</td>
+      <td style="text-align:right">${r.original > 0 ? formatCurrency(r.original) : '—'}</td>
+      <td style="text-align:right">${r.type === 'removed' ? '—' : formatCurrency(r.newPrice)}</td>
+      <td>${(r.addonNumber || 'Add-on').replace(/</g, '<')}</td>
+      <td style="text-align:right; font-weight:600; color:${r.amount >= 0 ? '#047857' : '#b91c1c'}">${r.amount >= 0 ? '+' : '-'}${formatCurrency(Math.abs(r.amount))}</td>
+    </tr>`;
+  }).join('');
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>AFS Material Changes</title>
+    <style>
+      body { font-family: Arial, Helvetica, sans-serif; color: #1f2937; padding: 32px; }
+      h1 { font-size: 18px; margin: 0 0 4px; }
+      .meta { font-size: 12px; color: #6b7280; margin-bottom: 20px; }
+      table { width: 100%; border-collapse: collapse; font-size: 12px; }
+      th { text-align: left; font-weight: 600; color: #6b7280; border-bottom: 1px solid #e5e7eb; padding: 8px 10px; }
+      td { border-bottom: 1px solid #f3f4f6; padding: 8px 10px; }
+      .net { margin-top: 16px; text-align: right; font-size: 14px; }
+      .net b { font-size: 16px; color: ${netTotal >= 0 ? '#047857' : '#b91c1c'}; }
+    </style>
+  </head><body>
+    <h1>AFS Material Changes</h1>
+    <div class="meta">Add-on${addons.length !== 1 ? 's' : ''}: ${addonLabels} · Printed ${now}</div>
+    <table><thead><tr>
+      <th>Type</th><th>Material</th><th>SKU</th><th style="text-align:center">Qty</th>
+      <th style="text-align:right">Original</th><th style="text-align:right">New AFS</th><th>Add-on</th><th style="text-align:right">Diff</th>
+    </tr></thead><tbody>${body}</tbody></table>
+    <div class="net">Net AFS total: <b>${netTotal >= 0 ? '+' : '-'}${formatCurrency(Math.abs(netTotal))}</b></div>
+  </body></html>`;
+  const w = window.open('', '_blank', 'width=900,height=700');
+  if (!w) return;
+  w.document.write(html);
+  w.document.close();
+  w.focus();
+  setTimeout(() => w.print(), 250);
+}
 import AfsInlineEdit from '@/components/materialorders/AfsInlineEdit';
 import AfsContractNotesPreview from '@/components/materialorders/AfsContractNotesPreview';
 
@@ -219,6 +266,13 @@ export default function AfsChangesSection({ quoteId, onSendAfsPO }) {
               {netTotal >= 0 ? '+' : '-'}{formatCurrency(Math.abs(netTotal))}
             </div>
           </div>
+          <button
+            onClick={() => printAfsChanges(rows, addons, netTotal)}
+            className="inline-flex items-center gap-1.5 text-xs font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground rounded-md px-3 py-1.5 print-hide"
+            title="Print AFS material changes"
+          >
+            <Printer className="w-3.5 h-3.5" /> Print
+          </button>
           {onSendAfsPO && poRows.length > 0 && (
             <button
               onClick={() => onSendAfsPO(poRows)}
