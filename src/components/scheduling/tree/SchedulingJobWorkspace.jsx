@@ -40,6 +40,13 @@ function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verif
   const eta = materialEtaByQuote[q.id] || { total: 0, withEta: 0, delivered: 0 };
   const urgency = paymentUrgency[q.id];
   const inStockCount = (job.materials || []).filter(m => m.source === 'Stock').length;
+  // Required materials sent/delivered counts for the Materials ETA card.
+  // `sent` mirrors the tree-row badge (PO-sent + received + online-delivered).
+  // `delivered` is the subset actually received on site or online-delivered.
+  const requiredMats = (job.materials || []).filter(m => m.material && !m.is_optional);
+  const sentCount = job.materialsProgress?.delivered ?? 0;
+  const sentRequired = job.materialsProgress?.required ?? requiredMats.length;
+  const deliveredCount = requiredMats.filter(m => m.received_on_site || m.online_order_status === 'Delivered').length;
 
   return (
     <div className="space-y-3">
@@ -96,7 +103,18 @@ function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verif
       <div className="grid sm:grid-cols-3 gap-3">
         <Card className="p-3">
           <div className="flex items-center gap-2"><Package className="w-4 h-4 text-blue-500" /><span className="text-xs font-semibold">Materials ETA</span></div>
-          <p className="text-xs text-muted-foreground mt-1">{eta.total > 0 ? `${eta.withEta}/${eta.total} ETA · ${eta.delivered} delivered` : 'No online materials'}</p>
+          {sentRequired > 0 ? (
+            <p className="text-xs text-muted-foreground mt-1">
+              <span className="font-semibold text-foreground">{sentCount}/{sentRequired} sent</span>
+              <span className="mx-1">·</span>
+              <span className="font-semibold text-foreground">{deliveredCount}/{sentRequired} delivered</span>
+            </p>
+          ) : (
+            <p className="text-xs text-muted-foreground mt-1">No materials</p>
+          )}
+          {eta.total > 0 && (
+            <p className="text-xs text-muted-foreground mt-0.5">{eta.withEta}/{eta.total} online ETA</p>
+          )}
           {eta.earliest && (
             <p className="text-xs font-medium text-foreground mt-0.5">
               {eta.earliest === eta.latest
