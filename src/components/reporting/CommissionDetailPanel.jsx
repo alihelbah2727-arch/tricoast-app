@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import CommissionPaidChip from '@/components/finance/CommissionPaidChip';
 import CommissionMarkPaidButton from '@/components/finance/CommissionMarkPaidButton';
 import { computeMilestones, computePaidStatus } from '@/lib/commissionPaidStatus';
-import { ChevronDown, ChevronRight, Search, CheckCircle2, Clock, AlertCircle, AlertTriangle, Lock, X, ExternalLink, Upload, Link2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, Search, CheckCircle2, Clock, AlertCircle, AlertTriangle, Lock, X, ExternalLink, Upload, Link2, Archive, BadgeCheck } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { exportToExcel } from '@/lib/exportExcel';
@@ -68,6 +68,7 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
   const [savingPayoutKey, setSavingPayoutKey] = useState(null);
   const [savingPercentId, setSavingPercentId] = useState(null);
   const [savingOverrideId, setSavingOverrideId] = useState(null);
+  const [markingPaidFullId, setMarkingPaidFullId] = useState(null);
   const [payoutPercent, setPayoutPercent] = useState({});
 
   const invalidateReporting = () => {
@@ -160,6 +161,24 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
       toast({ variant: 'destructive', title: 'Failed to update override', description: e?.message || 'Unknown error' });
     } finally {
       setSavingOverrideId(null);
+    }
+  };
+
+  const handleMarkPaidInFullAndArchive = async (quote) => {
+    if (markingPaidFullId) return;
+    setMarkingPaidFullId(quote.id);
+    try {
+      await base44.functions.invoke('updateFinancialFields', {
+        quote_id: quote.id,
+        quote_fields: { status: 'Sold Paid in Full' },
+      });
+      await base44.functions.invoke('archiveQuote', { quote_id: quote.id });
+      invalidateReporting();
+      toast({ title: 'Marked Paid in Full and archived', description: quote.customerName || '' });
+    } catch (e) {
+      toast({ variant: 'destructive', title: 'Failed to mark Paid in Full / archive', description: e?.message || 'Unknown error' });
+    } finally {
+      setMarkingPaidFullId(null);
     }
   };
 
@@ -663,6 +682,19 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                                       </span>
                                     );
                                   })()}
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-6 text-[10px] gap-1 px-2 text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+                                    disabled={markingPaidFullId === q.id || docHeld}
+                                    onClick={() => handleMarkPaidInFullAndArchive(q)}
+                                  >
+                                    {markingPaidFullId === q.id ? (
+                                      <span className="inline-flex items-center gap-1"><Archive className="w-2.5 h-2.5" /> Archiving…</span>
+                                    ) : (
+                                      <span className="inline-flex items-center gap-1"><BadgeCheck className="w-2.5 h-2.5" /> Paid in Full</span>
+                                    )}
+                                  </Button>
                                 </div>
                               </td>
                             </tr>
