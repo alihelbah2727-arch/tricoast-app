@@ -155,6 +155,13 @@ export default function SchedulingTreeHub() {
     });
     return m;
   }, [materialOrders, quoteIdByNumber]);
+  // Whether a MaterialOrder's PO email has been sent — used to mark a job's PO
+  // materials as sent without requiring a per-line po_sent_date on every item.
+  const poSentByOrderId = useMemo(() => {
+    const m = {};
+    materialOrders.forEach(o => { if (o.id) m[o.id] = !!o.po_email_sent_date; });
+    return m;
+  }, [materialOrders]);
   const resolveItemQuoteId = useCallback((i) => i.quote_id || (i.material_order_id ? quoteIdByOrderId[i.material_order_id] : null), [quoteIdByOrderId]);
   const itemsByQuote = useMemo(() => { const m = {}; materialLineItems.forEach(i => { const qid = resolveItemQuoteId(i); if (qid) (m[qid] = m[qid] || []).push(i); }); return m; }, [materialLineItems, resolveItemQuoteId]);
   const payment1VerifiedByQuote = useMemo(() => computeP1VerifiedMap(quotes, quoteReports), [quotes, quoteReports]);
@@ -229,12 +236,17 @@ export default function SchedulingTreeHub() {
       earliest: etaDates[0] || null,
       latest: etaDates[etaDates.length - 1] || null,
     } : null;
-    // Ready to Schedule requires purchasing to have entered an ETA on every online
-    // material. Enforced here from live line items so a stale scheduling_ready flag
-    // can't show a job as ready while an online ETA is still missing.
-    let schedStatus = getSchedulingStatus(q, completedSet);
-    // Until the online lines have loaded, ETAs are unknown — don't show Ready yet.
-    if (schedStatus === 'Ready to Schedule' && (!onlineLinesLoaded || missingEta > 0)) schedStatus = 'Needs Action';
+    // Ready to Schedule is now driven entirely by material readiness — the
+    // scheduling_ready flag is no longer a prerequisite. A job is ready when
+    // every PO material has been sent (per-line po_sent_date or the parent PO's
+    // po_email_sent_date) AND every Online material has an ETA. Until the online
+    // lines have loaded, ETAs are unknown so the job stays Needs Action.
+    const poMaterials = materials.filter(m => m.material_order_id);
+    const allPoSent = poMaterials.length === 0 ||
+      poMaterials.every(m => m.po_sent_date || poSentByOrderId[m.material_order_id]);
+    const allOnlineHaveEta = onlineMats.length === 0 || onlineMats.every(m => m.eta);
+    const materialReady = onlineLinesLoaded && materials.length > 0 && allPoSent && allOnlineHaveEta;
+    let schedStatus = getSchedulingStatus(q, completedSet, materialReady);
     const readyForStart = schedStatus === 'Scheduled' || schedStatus === 'Completed';
     const conflicts = hasSchedulingConflict(q);
     const unassignedTrades = hasUnassignedTrades(q) ? 1 : 0;
@@ -260,7 +272,7 @@ export default function SchedulingTreeHub() {
       parentQuoteNumber: q.parent_quote_id ? (quotesById[q.parent_quote_id]?.quote_number || '') : '',
       schedulerLabel: schedulerByDistrict[String(q.district || '').trim().toLowerCase()] || schedulerByDistrict[String(districtByStore[String(q.store_number)] || '').trim().toLowerCase()] || null,
     };
-  }), [activeP1Scoped, reportMap, itemsByQuote, completedSet, quotesById, schedulerByDistrict, districtByStore, onlineLinesLoaded]);
+  }), [activeP1Scoped, reportMap, itemsByQuote, completedSet, quotesById, schedulerByDistrict, districtByStore, onlineLinesLoaded, poSentByOrderId]);
 
   // Archived jobs get the same summary shape so they can open in the workspace.
   const [selectedArchivedId, setSelectedArchivedId] = useState(null);
@@ -280,7 +292,9 @@ export default function SchedulingTreeHub() {
     if (!q) return null;
     const materials = itemsByQuote[q.id] || [];
     const report = reportMap[q.id];
-    const schedStatus = getSchedulingStatus(q, completedSet);
+    // Archived jobs are done — treat as material-ready so the status reads
+    // Completed/Ready rather than Needs Action in the read-only workspace.
+    const schedStatus = getSchedulingStatus(q, completedSet, true);
     return {
       quote: q, report, materials, schedStatus,
       readyForStart: true, readinessPct: 100, progressPct: getProgressPct(q, materials, report),

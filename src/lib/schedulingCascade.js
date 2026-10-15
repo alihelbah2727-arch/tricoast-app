@@ -170,7 +170,11 @@ export function hasUnassignedTrades(q) {
   return scheduledTrades.some(k => !tc[k]);
 }
 
-export function getSchedulingStatus(q, completedSet) {
+// Scheduling status is derived from trade start dates and material readiness.
+// `materialReady` is computed by the caller from live material line items
+// (all PO materials sent AND every Online material has an ETA) — the legacy
+// scheduling_ready flag is no longer a prerequisite.
+export function getSchedulingStatus(q, completedSet, materialReady = false) {
   if (completedSet?.has(q.id)) return 'Completed';
   const dates = q.trade_start_dates || {};
   // Only a *confirmed* trade start date counts as Scheduled. Tentative-only
@@ -181,6 +185,6 @@ export function getSchedulingStatus(q, completedSet) {
     return typeof v === 'object' ? v?.type === 'confirmed' : false;
   });
   if (hasConfirmed) return 'Scheduled';
-  if (q.scheduling_ready) return 'Ready to Schedule';
+  if (materialReady) return 'Ready to Schedule';
   return 'Needs Action';
 }
