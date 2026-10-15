@@ -28,14 +28,14 @@ export function canMarkSoldWithImages(attachments = [], quote = {}) {
   return hasDrawingOrPhoto(attachments);
 }
 
-// Send gate: a contract cannot be sent until at least one picture or drawing is
-// attached. Add-on/child quotes are exempt (they never carry their own pictures).
+// Send gate: REMOVED — a contract may be sent even when no picture or drawing
+// is attached. Kept as a no-op helper so existing call sites stay valid; it now
+// always permits sending (add-on quotes were already exempt).
 export const CONTRACT_REQUIRES_IMAGE_MESSAGE =
   'Add at least one picture or drawing to this quote (Drawings & Photos) before sending the contract.';
 
-export function canSendContractWithImages(attachments = [], quote = {}) {
-  if (quote?.parent_quote_id) return true;
-  return hasDrawingOrPhoto(attachments);
+export function canSendContractWithImages(_attachments = [], _quote = {}) {
+  return true;
 }
 
 // A finished material line item is considered to have a SKU when it has a
