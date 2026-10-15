@@ -190,20 +190,20 @@ export function JobRow({ job, depth, selected, onSelect, focused, rowKey }) {
         })()}
         {job.materialsProgress && (() => {
           const { delivered, required } = job.materialsProgress;
-          const allDelivered = delivered === required;
-          const noneDelivered = delivered === 0;
-          const tone = allDelivered
+          const allSent = delivered === required;
+          const noneSent = delivered === 0;
+          const tone = allSent
             ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
-            : noneDelivered
+            : noneSent
               ? 'text-amber-700 bg-amber-50 border-amber-200'
               : 'text-blue-700 bg-blue-50 border-blue-200';
           return (
             <span
               className={`hidden lg:inline-flex items-center gap-0.5 text-[10px] rounded px-1 py-px border font-semibold ${tone}`}
-              title={`Required materials delivered: ${delivered}/${required}${allDelivered ? ' — all delivered' : ''}`}
+              title={`Required materials sent: ${delivered}/${required}${allSent ? ' — all sent' : ''}`}
             >
               <Package className="w-3 h-3" />
-              {delivered}/{required} delivered
+              {delivered}/{required} sent
             </span>
           );
         })()}
