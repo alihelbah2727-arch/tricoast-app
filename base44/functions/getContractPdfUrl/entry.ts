@@ -377,7 +377,7 @@ Deno.serve(async (req) => {
     </div>
   </div>
   <table class='totals-table'>
-    <tr><th>PAID ON SIGNING (40%)</th><th>PAID ON JOB START (40%)</th><th>PAID ON COMPLETION (20%)</th><th>TOTAL PAYABLE</th></tr>
+    <tr><th>Due upon Signing (40%)</th><th>Due Upon Delivery (40%)</th><th>Due upon Completion (20%)</th><th>TOTAL PAYABLE</th></tr>
     <tr><td>${formatCurrency(payment1)}</td><td>${formatCurrency(payment2)}</td><td>${formatCurrency(payment3)}</td><td>${formatCurrency(total)}</td></tr>
   </table>
   <div class='sig-row'>

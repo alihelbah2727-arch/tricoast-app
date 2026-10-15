@@ -306,7 +306,7 @@ export function buildContractHtml(quote: any, services: any[], materials: any[])
       <div class="payment-block"><span class="payment-label">PRODUCTS AND SERVICES</span><br>SUB TOTAL ${formatCurrency(subtotal)}<br>GST / HST ${formatCurrency(taxAmount)}<br><br><strong>TOTAL ${formatCurrency(total)}</strong></div>
     </div>
     <table class="totals-table">
-      <tr><th>PAID ON SIGNING<br>Payment #1 – 40%</th><th>PAID ON JOB START<br>Payment #2 – 40%</th><th>PAID ON COMPLETION<br>Payment #3 – 20%</th><th class="right">TOTAL PAYABLE</th></tr>
+      <tr><th>Due upon Signing<br>Payment #1 – 40%</th><th>Due Upon Delivery<br>Payment #2 – 40%</th><th>Due upon Completion<br>Payment #3 – 20%</th><th class="right">TOTAL PAYABLE</th></tr>
       <tr><td>${formatCurrency(payment1)}</td><td>${formatCurrency(payment2)}</td><td>${formatCurrency(payment3)}</td><td>${formatCurrency(total)}</td></tr>
     </table>
     <div class="signature-area">
