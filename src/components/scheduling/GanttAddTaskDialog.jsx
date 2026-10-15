@@ -84,6 +84,7 @@ export default function GanttAddTaskDialog({ quote, nextSequence, onClose }) {
         is_milestone: isMilestone,
       });
       queryClient.invalidateQueries({ queryKey: ['gantt-schedule-tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['masterCalendarEvents'] });
       toast.success('Task added to schedule');
       onClose?.();
     } catch (e) {

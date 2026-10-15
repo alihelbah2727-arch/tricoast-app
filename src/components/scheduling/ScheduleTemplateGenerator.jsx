@@ -130,6 +130,7 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
       queryClient.invalidateQueries({ queryKey: ['job-schedule-tasks', quote.id] });
       queryClient.invalidateQueries({ queryKey: ['gantt-schedule-tasks'] });
       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+      queryClient.invalidateQueries({ queryKey: ['masterCalendarEvents'] });
       onSaved?.();
       setStatus({ type: 'success', msg: `Saved ${records.length} tasks. View them in the Gantt timeline on the dashboard.` });
       toast.success(`Schedule saved (${records.length} tasks)`);

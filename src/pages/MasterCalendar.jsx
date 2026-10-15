@@ -12,7 +12,7 @@ import {
 import {
   ChevronLeft, ChevronRight, CalendarDays, Clock, Truck, CreditCard,
   HardHat, FileText, PhoneCall, AlertCircle, RefreshCw, Search, X, Users, Plus,
-  Package, CalendarClock, Filter, GitBranch, Trash2, Ban
+  Package, CalendarClock, Filter, GitBranch, Trash2, Ban, CalendarRange
 } from 'lucide-react';
 import QuickAddDialog from '@/components/calendar/QuickAddDialog';
 import AvailabilityBlockDialog from '@/components/calendar/AvailabilityBlockDialog';
@@ -40,6 +40,7 @@ const EVENT_TYPES = {
   delivery_date:     { label: 'Delivery Date',     dot: 'bg-cyan-500',     chip: 'bg-cyan-50 text-cyan-700',     icon: Package },
   tentative_date:    { label: 'Tentative Date',    dot: 'bg-fuchsia-500',  chip: 'bg-fuchsia-50 text-fuchsia-700', icon: CalendarClock },
   ai_block:          { label: 'AI Block',          dot: 'bg-slate-700',    chip: 'bg-slate-100 text-slate-700 border border-slate-300', icon: Ban },
+  gantt_task:        { label: 'Gantt Task',        dot: 'bg-lime-500',     chip: 'bg-lime-50 text-lime-700',     icon: CalendarRange },
 };
 
 // Event types that can be dragged on the calendar grid to reschedule
@@ -120,7 +121,7 @@ export default function MasterCalendar() {
   const { data, isLoading, refetch } = useQuery({
     queryKey: ['masterCalendarEvents'],
     queryFn: async () => {
-      const [leads, recentQuotes, soldActive, soldPaid, reports, materials, activities, blocks] = await Promise.all([
+      const [leads, recentQuotes, soldActive, soldPaid, reports, materials, activities, blocks, tasks] = await Promise.all([
         base44.entities.Lead.list('-created_date', 500),
         base44.entities.Quote.list('-created_date', 500),
         base44.entities.Quote.filter({ status: 'Sold' }, '-sold_date', 1000),
@@ -129,6 +130,7 @@ export default function MasterCalendar() {
         base44.entities.MaterialLineItem.list('-created_date', 2000),
         base44.entities.LeadActivity.filter({ type: 'follow_up' }, 'follow_up_date', 500),
         base44.entities.CallingAvailabilityBlock.list('-created_date', 500).catch(() => []),
+        base44.entities.ScheduleTask.list('-start_date', 2000).catch(() => []),
       ]);
       // Sold jobs are often scheduled long after they're created, so merge all sold quotes in
       // alongside the 500 newest — otherwise their trade/job dates never reach the calendar.
@@ -142,12 +144,14 @@ export default function MasterCalendar() {
       // consultant's own quotes so the calendar shows only their records.
       let scopedReports = reports;
       let scopedMaterials = materials;
+      let scopedTasks = tasks || [];
       if (role === 'user') {
         const qids = new Set(quotes.map(q => q.id));
         scopedReports = reports.filter(r => qids.has(r.quote_id));
         scopedMaterials = materials.filter(m => qids.has(m.quote_id));
+        scopedTasks = (tasks || []).filter(t => qids.has(t.quote_id));
       }
-      return { leads, quotes, reports: scopedReports, materials: scopedMaterials, activities, blocks: blocks || [] };
+      return { leads, quotes, reports: scopedReports, materials: scopedMaterials, activities, blocks: blocks || [], tasks: scopedTasks };
     },
     enabled: !!role && ALLOWED_ROLES.includes(role),
   });
@@ -254,6 +258,22 @@ export default function MasterCalendar() {
         cur.setDate(cur.getDate() + 1);
         n++;
       }
+    });
+    // Gantt-scheduled template tasks — one event on the task's start date so it
+    // appears in the list & day-agenda views; the grid renders the full date
+    // range as a span (see taskSpans below), so a single chip here is enough.
+    (data.tasks || []).forEach(t => {
+      const startD = asDate(t.start_date);
+      if (!startD) return;
+      const endD = asDate(t.end_date) || startD;
+      const q = t.quote_id ? quoteMap[t.quote_id] : null;
+      const cust = q?.customer_name || q?.quote_number || 'Task';
+      const range = startD !== endD
+        ? `${format(new Date(startD + 'T00:00:00'), 'MMM d')} – ${format(new Date(endD + 'T00:00:00'), 'MMM d, yyyy')}`
+        : format(new Date(startD + 'T00:00:00'), 'MMM d, yyyy');
+      const subParts = [range, t.trade, t.assigned_contractor_name, t.is_milestone ? 'Milestone' : null].filter(Boolean);
+      const ctxT = { customer: q?.customer_name || '', rep: q?.sales_rep_name || '', region: q?.region || '', reno: q?.renovation_type || '', pm: q?.project_manager_name || '', status: q?.status || '', sub: t.assigned_contractor_name || t.trade || '' };
+      push(t.start_date, 'gantt_task', `${t.name || t.trade || 'Task'} — ${cust}`, subParts.join(' · '), q ? `/quote/${q.id}` : null, { kind: 'task', id: t.id, field: 'start_date', trade: t.trade }, ctxT);
     });
     return evs;
   }, [data, quoteMap, leadMap]);
@@ -536,11 +556,33 @@ export default function MasterCalendar() {
       const days = parseDurationDays(q?.projected_duration);
       if (!days || days < 2) return;
       const end = format(addDays(new Date(e.date + 'T00:00:00'), days - 1), 'yyyy-MM-dd');
-      spans.push({ key: e.meta.id, start: e.date, end, days, title: e.title, subtitle: e.subtitle, link: e.link, meta: e.meta, filter: e.filter });
+      spans.push({ key: e.meta.id, start: e.date, end, days, title: e.title, subtitle: e.subtitle, link: e.link, meta: e.meta, filter: e.filter, type: e.type });
     });
     return spans;
   }, [filteredEvents, quoteMap]);
   const spannedQuoteIds = useMemo(() => new Set(jobSpans.map(s => s.key)), [jobSpans]);
+
+  // Gantt task spans — render each scheduled task as a bar covering its
+  // [start_date, end_date] range on the calendar grid, the same way multi-day
+  // job starts render. One-day tasks render as a normal span on their start.
+  const taskSpans = useMemo(() => {
+    if (!data) return [];
+    const spans = [];
+    data.tasks.forEach(t => {
+      const start = asDate(t.start_date);
+      if (!start) return;
+      const end = asDate(t.end_date) || start;
+      const days = Math.round((new Date(end + 'T00:00:00') - new Date(start + 'T00:00:00')) / 86400000) + 1;
+      if (days < 1) return;
+      const q = t.quote_id ? quoteMap[t.quote_id] : null;
+      const cust = q?.customer_name || q?.quote_number || 'Task';
+      const subParts = [q?.quote_number, t.trade, t.assigned_contractor_name, t.is_milestone ? 'Milestone' : null].filter(Boolean);
+      const ctxT = { customer: q?.customer_name || '', rep: q?.sales_rep_name || '', region: q?.region || '', reno: q?.renovation_type || '', pm: q?.project_manager_name || '', status: q?.status || '', sub: t.assigned_contractor_name || t.trade || '' };
+      spans.push({ key: t.id, start, end, days, title: `${t.name || t.trade || 'Task'} — ${cust}`, subtitle: subParts.join(' · '), link: q ? `/quote/${q.id}` : null, meta: { kind: 'task', id: t.id, field: 'start_date', trade: t.trade }, filter: ctxT, type: 'gantt_task' });
+    });
+    return spans;
+  }, [data, quoteMap]);
+  const spannedTaskIds = useMemo(() => new Set(taskSpans.map(s => s.key)), [taskSpans]);
 
   if (role && !ALLOWED_ROLES.includes(role)) {
     return (
@@ -824,7 +866,7 @@ export default function MasterCalendar() {
                             <p className="text-sm font-medium leading-snug">{e.title}</p>
                             {e.subtitle && <p className="text-xs text-muted-foreground truncate mt-0.5">{e.subtitle}</p>}
                           </div>
-                          {e.meta?.kind && e.meta?.id && (
+                          {e.meta?.kind && e.meta?.id && e.meta.kind !== 'task' && (
                             <button type="button" title="Remove from calendar" disabled={!!deleting} onClick={(ev) => { ev.preventDefault(); ev.stopPropagation(); deleteEvent(e); }} className="shrink-0 ml-1 text-muted-foreground/70 hover:text-destructive transition-colors p-1 rounded hover:bg-destructive/10 disabled:opacity-40">
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -899,8 +941,8 @@ export default function MasterCalendar() {
                       </div>
                       <div className="flex flex-col gap-0.5 mt-0.5">
                         {(() => {
-                          const cellSpans = jobSpans.filter(s => ds >= s.start && ds <= s.end);
-                          const otherEvs = dayEvents.filter(e => !(e.type === 'job_start' && spannedQuoteIds.has(e.meta?.id)));
+                          const cellSpans = [...jobSpans, ...taskSpans].filter(s => ds >= s.start && ds <= s.end);
+                          const otherEvs = dayEvents.filter(e => !((e.type === 'job_start' && spannedQuoteIds.has(e.meta?.id)) || (e.type === 'gantt_task' && spannedTaskIds.has(e.meta?.id))));
                           const rows = [
                             ...cellSpans.map(sp => ({ kind: 'span', sp, isStart: sp.start === ds, isEnd: sp.end === ds })),
                             ...otherEvs.map(e => ({ kind: 'ev', e })),
@@ -911,18 +953,19 @@ export default function MasterCalendar() {
                               {rows.slice(0, chipsMax).map((row, i) => {
                                 if (row.kind === 'span') {
                                   const sp = row.sp;
-                                  const cfg = EVENT_TYPES.job_start;
+                                  const cfg = EVENT_TYPES[sp.type] || EVENT_TYPES.job_start;
+                                  const canDragSpan = DRAGGABLE_TYPES.has(sp.type);
                                   const radius = row.isStart && row.isEnd ? 'rounded' : row.isStart ? 'rounded-l' : row.isEnd ? 'rounded-r' : 'rounded-none';
                                   const ml = row.isStart ? '' : '-ml-1.5';
                                   const mr = row.isEnd ? '' : '-mr-1.5';
-                                  const dragEv = { date: sp.start, type: 'job_start', title: sp.title, subtitle: sp.subtitle, link: sp.link, meta: sp.meta, filter: sp.filter };
+                                  const dragEv = { date: sp.start, type: sp.type, title: sp.title, subtitle: sp.subtitle, link: sp.link, meta: sp.meta, filter: sp.filter };
                                   return (
                                     <div
                                       key={'sp' + i}
-                                      title={`${sp.title} · ${sp.days}-day job — drag to reschedule`}
-                                      draggable
-                                      onDragStart={(ev) => handleDragStart(ev, dragEv)}
-                                      className={`flex items-center gap-1 text-[10px] leading-tight px-1 py-0.5 ${cfg.chip} ${radius} ${ml} ${mr} ${!row.isStart ? 'border-l-2 border-emerald-400/70' : ''} cursor-grab active:cursor-grabbing truncate`}
+                                      title={`${sp.title} · ${sp.days}-day ${sp.type === 'gantt_task' ? 'task' : 'job'}${canDragSpan ? ' — drag to reschedule' : ''}`}
+                                      draggable={canDragSpan}
+                                      onDragStart={canDragSpan ? (ev) => handleDragStart(ev, dragEv) : undefined}
+                                      className={`flex items-center gap-1 text-[10px] leading-tight px-1 py-0.5 ${cfg.chip} ${radius} ${ml} ${mr} ${!row.isStart ? 'border-l-2 border-emerald-400/70' : ''} ${canDragSpan ? 'cursor-grab active:cursor-grabbing' : 'cursor-default'} truncate`}
                                     >
                                       <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot} shrink-0 ${row.isStart ? '' : 'invisible'}`} />
                                       <span className="truncate">{row.isStart ? `${sp.title.replace(/^[^—]+—\s*/, '')} · ${sp.days}d` : '↳'}</span>
@@ -1009,7 +1052,7 @@ export default function MasterCalendar() {
                     <p className="text-sm font-medium leading-snug">{e.title}</p>
                     {e.subtitle && <p className="text-xs text-muted-foreground truncate mt-0.5">{e.subtitle}</p>}
                   </div>
-                  {e.meta?.kind && e.meta?.id && (
+                  {e.meta?.kind && e.meta?.id && e.meta.kind !== 'task' && (
                     <button type="button" title="Remove from calendar" disabled={!!deleting} onClick={(ev) => { ev.preventDefault(); ev.stopPropagation(); deleteEvent(e); }} className="shrink-0 ml-1 text-muted-foreground/70 hover:text-destructive transition-colors p-1 rounded hover:bg-destructive/10 disabled:opacity-40">
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>

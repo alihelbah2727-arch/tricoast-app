@@ -71,6 +71,7 @@ export default function GanttTradeBars({
     try {
       await base44.entities.ScheduleTask.update(taskEntityId, { assigned_contractor_name: name || '' });
       queryClient.invalidateQueries({ queryKey: ['gantt-schedule-tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['masterCalendarEvents'] });
       toast.success(name ? `Assigned to ${name}` : 'Assignment cleared');
       if (name) {
         // Fire-and-forget: email the assignee about the newly assigned task.
@@ -135,6 +136,7 @@ export default function GanttTradeBars({
     try {
       await base44.entities.ScheduleTask.bulkUpdate(changed);
       queryClient.invalidateQueries({ queryKey: ['gantt-schedule-tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['masterCalendarEvents'] });
       toast.success(`Rescheduled ${changed.length} task${changed.length > 1 ? 's' : ''}`);
     } catch {
       toast.error('Failed to reschedule tasks');
@@ -146,6 +148,7 @@ export default function GanttTradeBars({
     try {
       await base44.entities.ScheduleTask.delete(taskEntityId);
       queryClient.invalidateQueries({ queryKey: ['gantt-schedule-tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['masterCalendarEvents'] });
       toast.success('Task deleted');
     } catch {
       toast.error('Failed to delete task');
@@ -157,6 +160,7 @@ export default function GanttTradeBars({
     try {
       const res = await base44.entities.ScheduleTask.deleteMany({ quote_id: quoteId, template_id: templateId });
       queryClient.invalidateQueries({ queryKey: ['gantt-schedule-tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['masterCalendarEvents'] });
       toast.success('Schedule deleted');
     } catch {
       toast.error('Failed to delete schedule');
@@ -167,6 +171,7 @@ export default function GanttTradeBars({
     try {
       await base44.entities.ScheduleTask.update(taskEntityId, { status: newStatus });
       queryClient.invalidateQueries({ queryKey: ['gantt-schedule-tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['masterCalendarEvents'] });
       toast.success(`Status set to ${newStatus}`);
     } catch {
       toast.error('Failed to update status');
@@ -179,6 +184,7 @@ export default function GanttTradeBars({
     try {
       await base44.entities.ScheduleTask.update(taskEntityId, { baseline_start_date: t.start_date, baseline_end_date: t.end_date });
       queryClient.invalidateQueries({ queryKey: ['gantt-schedule-tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['masterCalendarEvents'] });
       toast.success('Baseline set to current dates');
     } catch {
       toast.error('Failed to set baseline');
@@ -191,6 +197,7 @@ export default function GanttTradeBars({
     try {
       await base44.entities.ScheduleTask.update(taskEntityId, { is_milestone: !t.is_milestone });
       queryClient.invalidateQueries({ queryKey: ['gantt-schedule-tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['masterCalendarEvents'] });
       toast.success(t.is_milestone ? 'Milestone removed' : 'Marked as milestone');
     } catch {
       toast.error('Failed to update milestone');
@@ -239,6 +246,7 @@ export default function GanttTradeBars({
       });
       if (changed.length) await base44.entities.ScheduleTask.bulkUpdate(changed);
       queryClient.invalidateQueries({ queryKey: ['gantt-schedule-tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['masterCalendarEvents'] });
       toast.success(has ? 'Predecessor removed' : 'Predecessor linked — schedule updated');
     } catch {
       toast.error('Failed to update dependency');
