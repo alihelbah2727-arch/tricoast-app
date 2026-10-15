@@ -259,7 +259,13 @@ export default function SchedulingTreeHub() {
     // Delivered/required count for the tree-row chip (required materials only).
     // A material counts as delivered when the contractor confirmed receipt
     // (received_on_site) or its online order status reached Delivered.
-    const materialsDelivered = requiredMats.filter(m => m.received_on_site || m.online_order_status === 'Delivered').length;
+    // A material counts as delivered when the contractor confirmed receipt, its
+    // online order reached Delivered, OR it has been sent on its PO (per-line
+    // po_sent_date, or the linked MaterialOrder's po_email_sent_date). Sent
+    // counts as delivered so the indicator matches PO records showing all
+    // materials already sent.
+    const isPoSent = (m) => !!(m.po_sent_date || (m.material_order_id && poSentByOrderId[m.material_order_id]));
+    const materialsDelivered = requiredMats.filter(m => m.received_on_site || m.online_order_status === 'Delivered' || isPoSent(m)).length;
     const materialsProgress = requiredMats.length > 0 ? { delivered: materialsDelivered, required: requiredMats.length } : null;
     let schedStatus = getSchedulingStatus(q, completedSet, materialReady);
     const readyForStart = schedStatus === 'Scheduled' || schedStatus === 'Completed';
