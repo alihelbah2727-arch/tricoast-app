@@ -164,6 +164,19 @@ export default function SchedulingTreeHub() {
   }, [materialOrders]);
   const resolveItemQuoteId = useCallback((i) => i.quote_id || (i.material_order_id ? quoteIdByOrderId[i.material_order_id] : null), [quoteIdByOrderId]);
   const itemsByQuote = useMemo(() => { const m = {}; materialLineItems.forEach(i => { const qid = resolveItemQuoteId(i); if (qid) (m[qid] = m[qid] || []).push(i); }); return m; }, [materialLineItems, resolveItemQuoteId]);
+  // Earliest PO delivery date per quote — used as the material ETA for jobs whose
+  // materials come via a Purchase Order (no Online lines). POs linked to a quote
+  // via quote_id, or via order_number === quote_number, both attribute here.
+  const deliveryDateByQuote = useMemo(() => {
+    const m = {};
+    materialOrders.forEach(o => {
+      const qid = o.quote_id || (o.order_number ? quoteIdByNumber[o.order_number] : null);
+      if (!qid || !o.delivery_date) return;
+      const d = String(o.delivery_date).slice(0, 10);
+      if (!m[qid] || d < m[qid]) m[qid] = d;
+    });
+    return m;
+  }, [materialOrders, quoteIdByNumber]);
   const payment1VerifiedByQuote = useMemo(() => computeP1VerifiedMap(quotes, quoteReports), [quotes, quoteReports]);
   const archivedSet = useMemo(() => computeArchivedSet(quotes, quoteReports), [quotes, quoteReports]);
   const completedSet = useMemo(() => {
@@ -227,14 +240,22 @@ export default function SchedulingTreeHub() {
     const missingEta = onlineMats.filter(m => !m.eta).length;
     // ETA summary for the tree row chip — earliest/latest ETA date across this
     // job's online materials (including PO-linked ones attributed via
-    // resolveItemQuoteId). Null when there are no online materials.
+    // resolveItemQuoteId). Falls back to the Purchase Order's delivery_date when
+    // there are no online materials (or no online ETA set) so jobs whose
+    // materials arrive via a PO still surface a material ETA. Null only when the
+    // job has neither online materials nor a PO delivery date.
     const etaDates = onlineMats.filter(m => m.eta).map(m => String(m.eta).slice(0, 10)).sort();
-    const eta = onlineMats.length > 0 ? {
+    const poDelivery = deliveryDateByQuote[q.id] || null;
+    const onlineEarliest = etaDates[0] || null;
+    const onlineLatest = etaDates[etaDates.length - 1] || null;
+    const earliest = [onlineEarliest, poDelivery].filter(Boolean).sort()[0] || null;
+    const latest = [onlineLatest, poDelivery].filter(Boolean).sort().pop() || null;
+    const eta = (onlineMats.length > 0 || poDelivery) ? {
       total: onlineMats.length,
       withEta: onlineMats.filter(m => m.eta).length,
       delivered: onlineMats.filter(m => m.online_order_status === 'Delivered').length,
-      earliest: etaDates[0] || null,
-      latest: etaDates[etaDates.length - 1] || null,
+      earliest,
+      latest,
     } : null;
     // Ready to Schedule is driven by material readiness: every REQUIRED material
     // (non-optional, has a material name) must have been sent on a PO (per-line
@@ -279,7 +300,7 @@ export default function SchedulingTreeHub() {
       parentQuoteNumber: q.parent_quote_id ? (quotesById[q.parent_quote_id]?.quote_number || '') : '',
       schedulerLabel: schedulerByDistrict[String(q.district || '').trim().toLowerCase()] || schedulerByDistrict[String(districtByStore[String(q.store_number)] || '').trim().toLowerCase()] || null,
     };
-  }), [activeP1Scoped, reportMap, itemsByQuote, completedSet, quotesById, schedulerByDistrict, districtByStore, onlineLinesLoaded, poSentByOrderId]);
+  }), [activeP1Scoped, reportMap, itemsByQuote, completedSet, quotesById, schedulerByDistrict, districtByStore, onlineLinesLoaded, poSentByOrderId, deliveryDateByQuote]);
 
   // Archived jobs get the same summary shape so they can open in the workspace.
   const [selectedArchivedId, setSelectedArchivedId] = useState(null);
