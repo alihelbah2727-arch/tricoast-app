@@ -67,6 +67,7 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
   const { toast } = useToast();
   const [savingPayoutKey, setSavingPayoutKey] = useState(null);
   const [savingPercentId, setSavingPercentId] = useState(null);
+  const [savingOverrideId, setSavingOverrideId] = useState(null);
   const [payoutPercent, setPayoutPercent] = useState({});
 
   const invalidateReporting = () => {
@@ -143,6 +144,22 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
       toast({ variant: 'destructive', title: 'Failed to update commission', description: e?.message || 'Unknown error' });
     } finally {
       setSavingPercentId(null);
+    }
+  };
+
+  const handleToggleDocOverride = async (quote, next) => {
+    setSavingOverrideId(quote.id);
+    try {
+      await base44.functions.invoke('updateFinancialFields', {
+        quote_id: quote.id,
+        quote_fields: { commission_override_by_finance: next },
+      });
+      invalidateReporting();
+      toast({ title: next ? 'Documentation hold overridden' : 'Documentation hold restored' });
+    } catch (e) {
+      toast({ variant: 'destructive', title: 'Failed to update override', description: e?.message || 'Unknown error' });
+    } finally {
+      setSavingOverrideId(null);
     }
   };
 
@@ -259,6 +276,7 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
         netCommission: commissionTotal - ded,
         documentationStatus: q.documentation_status || 'pending',
         documentationNotes: q.documentation_notes || '',
+        commissionOverrideByFinance: !!q.commission_override_by_finance,
       });
 
       map[key].totalCommission += commissionTotal;
@@ -490,7 +508,8 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                         </thead>
                         <tbody>
                           {r.quotes.map((q, i) => {
-                            const docHeld = q.documentationStatus === 'flagged';
+                            const docFlagged = q.documentationStatus === 'flagged';
+                            const docHeld = docFlagged && !q.commissionOverrideByFinance;
                             return (
                             <React.Fragment key={q.id}>
                             <tr className={`border-t hover:bg-muted/10 transition-colors ${i % 2 === 1 ? 'bg-muted/5' : ''} ${docHeld ? 'bg-red-50/40' : ''}`}>
@@ -647,17 +666,33 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                                 </div>
                               </td>
                             </tr>
-                            {docHeld && (
-                              <tr className="bg-red-50/30">
+                            {docFlagged && (
+                              <tr className={docHeld ? 'bg-red-50/30' : 'bg-amber-50/30'}>
                                 <td colSpan={20} className="px-4 py-2.5">
-                                  <div className="flex items-start gap-2 text-xs">
-                                    <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-                                    <div>
-                                      <span className="font-semibold text-red-700">Commission payout held — documentation flagged.</span>
-                                      <span className="text-red-600/80 ml-1">
-                                        {q.documentationNotes || 'Documentation for this job is incomplete. Resolve the flag before paying commission.'}
-                                      </span>
+                                  <div className="flex items-center justify-between gap-3 text-xs">
+                                    <div className="flex items-start gap-2">
+                                      <AlertTriangle className={`w-4 h-4 shrink-0 mt-0.5 ${docHeld ? 'text-red-600' : 'text-amber-600'}`} />
+                                      <div>
+                                        <span className={`font-semibold ${docHeld ? 'text-red-700' : 'text-amber-700'}`}>
+                                          {docHeld ? 'Commission payout held — documentation flagged.' : 'Documentation hold overridden by finance.'}
+                                        </span>
+                                        <span className={`ml-1 ${docHeld ? 'text-red-600/80' : 'text-amber-600/80'}`}>
+                                          {q.documentationNotes || 'Documentation for this job is incomplete. Resolve the flag before paying commission.'}
+                                        </span>
+                                      </div>
                                     </div>
+                                    <button
+                                      type="button"
+                                      disabled={savingOverrideId === q.id}
+                                      onClick={() => handleToggleDocOverride(q, !q.commissionOverrideByFinance)}
+                                      className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-md font-medium border transition-colors disabled:opacity-50 ${
+                                        docHeld
+                                          ? 'bg-red-600 text-white border-red-600 hover:bg-red-700'
+                                          : 'bg-amber-100 text-amber-800 border-amber-300 hover:bg-amber-200'
+                                      }`}
+                                    >
+                                      {savingOverrideId === q.id ? 'Saving…' : docHeld ? 'Override hold' : 'Restore hold'}
+                                    </button>
                                   </div>
                                 </td>
                               </tr>
