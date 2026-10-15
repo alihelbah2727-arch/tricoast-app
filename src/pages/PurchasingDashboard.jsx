@@ -20,9 +20,11 @@ import MaterialReturns from '@/components/purchasing/MaterialReturns';
 import LatestMaterialEdits from '@/components/purchasing/LatestMaterialEdits';
 import PurchasingRoughMaterials from '@/components/purchasing/PurchasingRoughMaterials';
 import PurchasingMaterialRequests from '@/components/purchasing/PurchasingMaterialRequests';
+import StandalonePOsTab from '@/components/purchasing/StandalonePOsTab';
 
 const PRIMARY_TABS = [
   { id: 'tree',      label: 'Job Tree',              icon: ListTree },
+  { id: 'standalone', label: 'Standalone POs',       icon: FileText },
   { id: 'orders',    label: 'Material Orders',       icon: Package },
   { id: 'pmreq',     label: 'PM Requests',           icon: PackagePlus },
   { id: 'rough',     label: 'Rough Materials',       icon: Hammer },
@@ -108,6 +110,7 @@ export default function PurchasingDashboard() {
       {/* Tab Content */}
       <div className="pt-1">
         {activeTab === 'tree'    && <PurchasingTreeHub />}
+        {activeTab === 'standalone' && <StandalonePOsTab />}
         {activeTab === 'orders'  && <MaterialOrders />}
         {activeTab === 'pmreq'   && <PurchasingMaterialRequests />}
         {activeTab === 'rough'   && <PurchasingRoughMaterials />}
