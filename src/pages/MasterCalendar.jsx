@@ -968,7 +968,7 @@ export default function MasterCalendar() {
                                       className={`flex items-center gap-1 text-[10px] leading-tight px-1 py-0.5 ${cfg.chip} ${radius} ${ml} ${mr} ${!row.isStart ? 'border-l-2 border-emerald-400/70' : ''} ${canDragSpan ? 'cursor-grab active:cursor-grabbing' : 'cursor-default'} truncate`}
                                     >
                                       <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot} shrink-0 ${row.isStart ? '' : 'invisible'}`} />
-                                      <span className="truncate">{row.isStart ? `${sp.title.replace(/^[^—]+—\s*/, '')} · ${sp.days}d` : '↳'}</span>
+                                      <span className="truncate">{row.isStart ? `${sp.type === 'gantt_task' ? sp.title : sp.title.replace(/^[^—]+—\s*/, '')} · ${sp.days}d` : '↳'}</span>
                                     </div>
                                   );
                                 }
