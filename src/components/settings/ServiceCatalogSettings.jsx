@@ -50,6 +50,8 @@ export default function ServiceCatalogSettings() {
   const [bulkOp, setBulkOp] = useState('add');
   const [showBulkConfirm, setShowBulkConfirm] = useState(false);
   const [bulkUpdating, setBulkUpdating] = useState(false);
+  const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
   const [collapsed, setCollapsed] = useState(true);
 
   const { data: catalog = [], isLoading } = useQuery({
@@ -303,6 +305,38 @@ export default function ServiceCatalogSettings() {
     }
   };
 
+  const handleBulkDelete = async () => {
+    setBulkDeleting(true);
+    setShowBulkDeleteConfirm(false);
+    try {
+      const toDelete = catalog.filter(item => selectedIds.has(item.id));
+      const me = await base44.auth.me();
+      await Promise.all(toDelete.map(async (item) => {
+        try {
+          await base44.entities.ServiceCatalogAuditLog.create({
+            action: 'deleted',
+            user_email: me?.email || '',
+            user_name: me?.full_name || me?.email || '',
+            service_id: item.id || '',
+            line_item: item.line_item || '',
+            region: item.region || '',
+            renovation_type: item.renovation_type || '',
+            title: item.title || '',
+            snapshot: JSON.stringify(item),
+          });
+        } catch {}
+        await base44.entities.Services.delete(item.id);
+      }));
+      toast.success(`Deleted ${toDelete.length} service${toDelete.length !== 1 ? 's' : ''}`);
+      setSelectedIds(new Set());
+      queryClient.invalidateQueries({ queryKey: ['servicesEntity'] });
+    } catch {
+      toast.error('Bulk delete failed');
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
+
   return (
     <>
     <Card className="mt-6 overflow-hidden">
@@ -407,6 +441,18 @@ export default function ServiceCatalogSettings() {
           {bulkUpdating ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
           Apply to {selectedIds.size > 0 ? selectedIds.size : 0} selected
         </Button>
+        {selectedIds.size > 0 && (
+          <Button
+            size="sm"
+            variant="destructive"
+            className="gap-1.5 h-8"
+            disabled={bulkDeleting}
+            onClick={() => setShowBulkDeleteConfirm(true)}
+          >
+            {bulkDeleting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
+            Delete Selected ({selectedIds.size})
+          </Button>
+        )}
         {selectedIds.size > 0 && (
           <button onClick={() => setSelectedIds(new Set())} className="text-xs text-muted-foreground underline">Clear selection</button>
         )}
@@ -544,6 +590,22 @@ export default function ServiceCatalogSettings() {
             <Button variant={bulkOp === 'subtract' ? 'destructive' : 'default'} onClick={handleBulkUpdate}>
               Confirm
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Bulk Delete Confirm Dialog */}
+      <Dialog open={showBulkDeleteConfirm} onOpenChange={setShowBulkDeleteConfirm}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Confirm Bulk Delete</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            This will permanently delete <strong>{selectedIds.size}</strong> selected service{selectedIds.size !== 1 ? 's' : ''}. This cannot be undone.
+          </p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowBulkDeleteConfirm(false)}>Cancel</Button>
+            <Button variant="destructive" onClick={handleBulkDelete}>Delete</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
