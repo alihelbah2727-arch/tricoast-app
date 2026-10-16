@@ -172,7 +172,7 @@ function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verif
             <Pin className="w-3.5 h-3.5" /> Pin to compare
           </Button>
         )}
-        <SchedulingEmailActions quote={q} allQuotes={allQuotes} onScheduleOpen={onScheduleOpen} variant="stepper" />
+        <SchedulingEmailActions quote={q} allQuotes={allQuotes} onScheduleOpen={onScheduleOpen} variant="stepper" readOnly />
         {onArchive && (
           <Button size="sm" variant="outline" onClick={() => onArchive(q)} className="gap-1.5 text-amber-700 border-amber-300 hover:bg-amber-50">
             <Archive className="w-3.5 h-3.5" /> Archive

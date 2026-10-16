@@ -106,7 +106,7 @@ function buildIsmEmailBody(weekQuotes, weekLabel) {
 const ISM_SETTING_KEY = 'ism_email_recipients';
 const SCOPE_TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
-export default function SchedulingEmailActions({ quote, allQuotes = [], compact = false, onScheduleOpen, variant = 'dropdown' }) {
+export default function SchedulingEmailActions({ quote, allQuotes = [], compact = false, onScheduleOpen, variant = 'dropdown', readOnly = false }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
@@ -1146,6 +1146,7 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
         <SchedulingProgressStepper
           actions={actions}
           sending={sending}
+          readOnly={readOnly}
           overrideMode={overrideMode}
           setOverrideMode={(v) => { setOverrideMode(v); toast.info(v ? 'Override enabled — prerequisite locks bypassed.' : 'Override disabled.'); }}
           canOverride={canOverride}

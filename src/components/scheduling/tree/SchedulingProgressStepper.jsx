@@ -35,10 +35,10 @@ function StepIcon({ state }) {
 
 export default function SchedulingProgressStepper({
   actions, sending, overrideMode, setOverrideMode, canOverride, criticalGate,
-  actionTimestamps, scopeTrades, notes, ism,
+  actionTimestamps, scopeTrades, notes, ism, readOnly = false,
 }) {
   const byKey = Object.fromEntries(actions.map(a => [a.key, a]));
-  const overrideActive = overrideMode && canOverride;
+  const overrideActive = !readOnly && overrideMode && canOverride;
 
   const stepStates = STEPS.map((s, idx) => {
     const a = byKey[s.key];
@@ -78,7 +78,7 @@ export default function SchedulingProgressStepper({
                   <span className={`text-sm ${s.isDone ? 'text-muted-foreground line-through' : s.isLocked ? 'text-muted-foreground' : 'font-medium'}`}>
                     <span className="text-muted-foreground/50 mr-1.5">{idx + 1}.</span>{s.label}
                   </span>
-                  <StepRight step={s} sending={sending} overrideActive={overrideActive} />
+                  <StepRight step={s} sending={sending} overrideActive={overrideActive} readOnly={readOnly} />
                 </div>
 
                 {/* Done timestamp for call steps */}
@@ -97,7 +97,7 @@ export default function SchedulingProgressStepper({
                 )}
 
                 {/* Sub-action email button */}
-                {s.subKey && !s.isLocked && (() => {
+                {s.subKey && !s.isLocked && !readOnly && (() => {
                   const sub = byKey[s.subKey];
                   if (!sub) return null;
                   return (
@@ -120,7 +120,15 @@ export default function SchedulingProgressStepper({
                       <span className="text-[10px] text-muted-foreground">No trade scope items</span>
                     ) : scopeTrades.expectedTrades.map(t => {
                       const isSent = scopeTrades.sentTrades.includes(t);
-                      return (
+                      return readOnly ? (
+                        <span
+                          key={t}
+                          className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${isSent ? 'bg-emerald-100 text-emerald-700' : 'bg-muted text-muted-foreground'}`}
+                          title={isSent ? `${t} scope sent` : `${t} scope not sent`}
+                        >
+                          {isSent ? '✓ ' : ''}{t}
+                        </span>
+                      ) : (
                         <button
                           key={t}
                           disabled={s.isLocked}
@@ -142,7 +150,7 @@ export default function SchedulingProgressStepper({
 
       {/* Footer: ISM, Notes, Override */}
       <div className="flex items-center gap-2 px-3 py-2 border-t bg-muted/20 flex-wrap">
-        {ism && (
+        {ism && !readOnly && (
           <button
             onClick={ism.onSend}
             disabled={ism.disabled || sending === 'ism'}
@@ -161,7 +169,7 @@ export default function SchedulingProgressStepper({
             <StickyNote className="w-3 h-3" /> Notes{notes.count > 0 ? ` (${notes.count})` : ''}
           </button>
         )}
-        {canOverride && (
+        {canOverride && !readOnly && (
           <label className="ml-auto flex items-center gap-1.5 text-xs text-amber-800 cursor-pointer select-none">
             <Switch checked={overrideMode} onCheckedChange={setOverrideMode} className="scale-90" />
             Override Locks
@@ -172,12 +180,19 @@ export default function SchedulingProgressStepper({
   );
 }
 
-function StepRight({ step, sending, overrideActive }) {
+function StepRight({ step, sending, overrideActive, readOnly = false }) {
   const a = step.action;
   if (step.isLocked) return <span className="text-[10px] px-1.5 py-0.5 rounded text-amber-700 bg-amber-100">Locked</span>;
   if (step.isDone) {
     if (step.isScope || a?.isCall) return <span className="text-[10px] px-1.5 py-0.5 rounded text-teal-700 bg-teal-100">Done ✓</span>;
     return <span className="text-[10px] px-1.5 py-0.5 rounded text-emerald-700 bg-emerald-100">Sent ✓</span>;
+  }
+  // Read-only: no action buttons — status badges above still show.
+  if (readOnly) {
+    if (step.isScope) return <span className="text-[10px] px-1.5 py-0.5 rounded text-muted-foreground bg-muted">Not sent</span>;
+    if (a?.isCall) return <span className="text-[10px] px-1.5 py-0.5 rounded text-muted-foreground bg-muted">Pending</span>;
+    if (a?.key === 'assign_pm') return <span className="text-[10px] px-1.5 py-0.5 rounded text-muted-foreground bg-muted">Unassigned</span>;
+    return null;
   }
   if (step.isScope) {
     return (
