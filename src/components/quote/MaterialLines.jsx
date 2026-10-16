@@ -147,7 +147,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
 
   const gridCols = !hidePrices
     ? 'grid-cols-[2fr_1fr_48px_64px_72px_72px_72px_28px_28px]'
-    : 'grid-cols-[2fr_1fr_48px_64px_28px_28px]';
+    : 'grid-cols-[2fr_1fr_48px_64px_72px_72px_28px_28px]';
 
   const renderRow = (item, idx) => {
     const rowKey = item._key || item.id || idx;
@@ -192,8 +192,8 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
             <span>SKU</span>
             <span className="text-center">Qty</span>
             <span className="text-center">Unit</span>
-            {!hidePrices && <span className="text-right">Allowance</span>}
-            {!hidePrices && <span className="text-right">Unit $</span>}
+            <span className="text-right">Allowance</span>
+            <span className="text-right">Unit $</span>
             {!hidePrices && <span className="text-right">Retail</span>}
             <span />
             <span />

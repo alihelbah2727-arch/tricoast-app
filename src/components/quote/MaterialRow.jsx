@@ -34,8 +34,8 @@ export default function MaterialRow({
   const editable = !readOnly && !isSold;
   const gridCols = !hidePrices
     ? 'grid-cols-[2fr_1fr_48px_64px_72px_72px_72px_28px_28px]'
-    : 'grid-cols-[2fr_1fr_48px_64px_28px_28px]';
-  const cardGrid = !hidePrices ? 'grid-cols-4 md:grid-cols-2' : 'grid-cols-2';
+    : 'grid-cols-[2fr_1fr_48px_64px_72px_72px_28px_28px]';
+  const cardGrid = 'grid-cols-4 md:grid-cols-2';
 
   return (
     <div className={isOptional ? 'bg-amber-50/40' : (!item._complete ? 'bg-amber-50/30' : '')}>
@@ -60,8 +60,8 @@ export default function MaterialRow({
             <SelectItem value="CZ">CZ</SelectItem>
           </SelectContent>
         </Select>
-        {!hidePrices && <Input className="h-7 text-xs text-right px-2" inputMode="decimal" value={item.material_allowance} onChange={e => onUpdate(idx, 'material_allowance', e.target.value)} onBlur={e => onUpdate(idx, 'material_allowance', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly || isSold} />}
-        {!hidePrices && <Input className="h-7 text-xs text-right px-2" inputMode="decimal" value={item.unit_price} onChange={e => onUpdate(idx, 'unit_price', e.target.value)} onBlur={e => onUpdate(idx, 'unit_price', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly || isSold} />}
+        <Input className="h-7 text-xs text-right px-2" inputMode="decimal" value={item.material_allowance} onChange={e => onUpdate(idx, 'material_allowance', e.target.value)} onBlur={e => onUpdate(idx, 'material_allowance', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly || isSold} />
+        <Input className="h-7 text-xs text-right px-2" inputMode="decimal" value={item.unit_price} onChange={e => onUpdate(idx, 'unit_price', e.target.value)} onBlur={e => onUpdate(idx, 'unit_price', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly || isSold} />
         {!hidePrices && <div className="text-xs font-semibold text-right">${(item.retail || 0).toFixed(2)}</div>}
         <button type="button" className="w-7 h-7 flex items-center justify-center rounded hover:bg-muted text-muted-foreground transition-colors shrink-0" onClick={() => onToggle(rowKey)}>
           <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
@@ -115,18 +115,14 @@ export default function MaterialRow({
               </SelectContent>
             </Select>
           </div>
-          {!hidePrices && (
-            <div>
-              <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Allowance</label>
-              <Input className="h-11 text-xs px-2" inputMode="decimal" value={item.material_allowance} onChange={e => onUpdate(idx, 'material_allowance', e.target.value)} onBlur={e => onUpdate(idx, 'material_allowance', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly || isSold} />
-            </div>
-          )}
-          {!hidePrices && (
-            <div>
-              <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Unit $</label>
-              <Input className="h-11 text-xs px-2" inputMode="decimal" value={item.unit_price} onChange={e => onUpdate(idx, 'unit_price', e.target.value)} onBlur={e => onUpdate(idx, 'unit_price', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly || isSold} />
-            </div>
-          )}
+          <div>
+            <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Allowance</label>
+            <Input className="h-11 text-xs px-2" inputMode="decimal" value={item.material_allowance} onChange={e => onUpdate(idx, 'material_allowance', e.target.value)} onBlur={e => onUpdate(idx, 'material_allowance', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly || isSold} />
+          </div>
+          <div>
+            <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Unit $</label>
+            <Input className="h-11 text-xs px-2" inputMode="decimal" value={item.unit_price} onChange={e => onUpdate(idx, 'unit_price', e.target.value)} onBlur={e => onUpdate(idx, 'unit_price', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly || isSold} />
+          </div>
         </div>
         {!hidePrices && (
           <div className="flex justify-end text-xs font-semibold text-foreground">
