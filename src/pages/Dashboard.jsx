@@ -210,36 +210,6 @@ export default function Dashboard() {
   // Derive new lead count from activeLeads (already fetched) to avoid the capped-at-100 display bug
   const newLeads = useMemo(() => activeLeads.filter(l => l.status === 'New'), [activeLeads]);
 
-  // Accurate active/new lead COUNTS (server-side). The list query above is capped
-  // at 200 records for the pipeline view, so its .length can never reflect the true
-  // total — the KPI would freeze at 200 once active leads exceed the page cap.
-  // These counts mirror the same status + date-range + sales-manager region scope
-  // and drive the KPI numbers so they are always exact.
-  const activeLeadsCountQuery = useMemo(() => {
-    const q = { status: { $nin: ['Lost', 'No Opportunity', 'Sold'] } };
-    if (filterStart && filterEnd) {
-      q.created_date = { $gte: filterStart.toISOString(), $lte: filterEnd.toISOString() };
-    }
-    if (isSalesManager && managerRegions.length > 0) {
-      q.region = { $in: managerRegions };
-    }
-    return q;
-  }, [filterStart, filterEnd, isSalesManager, managerRegions]);
-
-  const { data: activeLeadsCount = 0 } = useQuery({
-    queryKey: ['kpi-active-leads-count', dateRange, startDate, endDate, isSalesManager, managerRegionsString],
-    queryFn: () => base44.entities.Lead.count(activeLeadsCountQuery),
-    enabled: !!user && (isAdmin || isSalesManager),
-    staleTime: 120000,
-  });
-
-  const { data: newLeadsCount = 0 } = useQuery({
-    queryKey: ['kpi-new-leads-count', dateRange, startDate, endDate, isSalesManager, managerRegionsString],
-    queryFn: () => base44.entities.Lead.count({ ...activeLeadsCountQuery, status: 'New' }),
-    enabled: !!user && (isAdmin || isSalesManager),
-    staleTime: 120000,
-  });
-
   const { data: materialOrders = [] } = useQuery({
     queryKey: ['material-orders-home-kpi'],
     queryFn: () => base44.entities.MaterialOrder.list('-created_date', 500),
@@ -270,6 +240,36 @@ export default function Dashboard() {
     return String(user.region).split(',').map(r => r.trim()).filter(Boolean);
   }, [isSalesManager, user?.region]);
   const managerRegionsString = managerRegions.join(', ');
+
+  // Accurate active/new lead COUNTS (server-side). The activeLeads list query is
+  // capped at 200 records for the pipeline view, so its .length can never reflect
+  // the true total — the KPI would freeze at 200 once active leads exceed the cap.
+  // These counts mirror the same status + date-range + sales-manager region scope
+  // and drive the KPI numbers so they are always exact.
+  const activeLeadsCountQuery = useMemo(() => {
+    const q = { status: { $nin: ['Lost', 'No Opportunity', 'Sold'] } };
+    if (filterStart && filterEnd) {
+      q.created_date = { $gte: filterStart.toISOString(), $lte: filterEnd.toISOString() };
+    }
+    if (isSalesManager && managerRegions.length > 0) {
+      q.region = { $in: managerRegions };
+    }
+    return q;
+  }, [filterStart, filterEnd, isSalesManager, managerRegions]);
+
+  const { data: activeLeadsCount = 0 } = useQuery({
+    queryKey: ['kpi-active-leads-count', dateRange, startDate, endDate, isSalesManager, managerRegionsString],
+    queryFn: () => base44.entities.Lead.count(activeLeadsCountQuery),
+    enabled: !!user && (isAdmin || isSalesManager),
+    staleTime: 120000,
+  });
+
+  const { data: newLeadsCount = 0 } = useQuery({
+    queryKey: ['kpi-new-leads-count', dateRange, startDate, endDate, isSalesManager, managerRegionsString],
+    queryFn: () => base44.entities.Lead.count({ ...activeLeadsCountQuery, status: 'New' }),
+    enabled: !!user && (isAdmin || isSalesManager),
+    staleTime: 120000,
+  });
 
   const { data: quoteReports = [] } = useQuery({
     queryKey: ['kpi-quote-reports'],
