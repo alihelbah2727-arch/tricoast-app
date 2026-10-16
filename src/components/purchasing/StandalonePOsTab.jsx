@@ -275,7 +275,7 @@ export default function StandalonePOsTab() {
 
   const { data: vendors = [] } = useQuery({
     queryKey: ['vendors'],
-    queryFn: () => base44.entities.Vendor.list('name', 200),
+    queryFn: () => base44.entities.Vendor.list('name', 1000),
   });
 
   const vendorMap = useMemo(() => {
@@ -495,7 +495,7 @@ export default function StandalonePOsTab() {
           total: (materialsByPO[sendDialogPO.id] || []).reduce((s, m) => s + (m.total_allowance || 0), 0),
           itemCount: (materialsByPO[sendDialogPO.id] || []).length,
         } : null}
-        vendors={vendors.filter(v => v.email)}
+        vendors={vendors}
         defaultCustomerAddress={sendDialogPO?.customer_address || ''}
         onBuildPreview={(selectedStore, selectedVendor, customerAddress) => {
           if (!sendDialogPO) return '<p style="font-family:Arial;padding:24px;color:#888">No PO selected.</p>';
