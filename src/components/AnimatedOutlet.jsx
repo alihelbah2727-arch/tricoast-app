@@ -16,20 +16,21 @@ export default function AnimatedOutlet() {
 
   const x = 28 * dir.current;
 
-  // No mode="wait" — that serialized navigation: the exit animation had to
-  // finish (220ms) before the new route mounted, delaying lazy-chunk fetch
-  // and adding nearly half a second to every page transition. Default sync
-  // mode mounts the new route immediately while the old one fades out, so
-  // navigation feels instant and lazy chunks start downloading right away.
+  // mode="wait" — the outgoing page fully unmounts before the new route mounts,
+  // so the two pages are never on screen at the same time. Earlier we avoided
+  // "wait" to let lazy chunks prefetch during the exit animation, but the
+  // overlap it produced (stacked/ghosted page content) was worse than the
+  // small transition delay. Duration is kept short so navigation still feels
+  // instant.
   return (
-    <AnimatePresence initial={false} custom={dir.current}>
+    <AnimatePresence mode="wait" initial={false} custom={dir.current}>
       <motion.div
         key={location.pathname}
         custom={dir.current}
         initial={{ opacity: 0, x }}
         animate={{ opacity: 1, x: 0 }}
         exit={{ opacity: 0, x: -x }}
-        transition={{ duration: 0.15, ease: [0.4, 0, 0.2, 1] }}
+        transition={{ duration: 0.12, ease: [0.4, 0, 0.2, 1] }}
       >
         <Outlet />
       </motion.div>
