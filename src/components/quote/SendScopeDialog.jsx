@@ -13,6 +13,7 @@ import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 import SignatureManagerDialog from '@/components/settings/SignatureManagerDialog';
 import EmailToInput from '@/components/ui/EmailToInput';
+import RichTextEditor from '@/components/ui/RichTextEditor';
 import { useRecentToEmails } from '@/lib/useRecentToEmails';
 import { getSubcontractorEmail } from '@/lib/subcontractorContact';
 
@@ -262,20 +263,21 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
 
           {/* Message */}
           <div>
-            <Label className="text-xs text-muted-foreground mb-2 block">Message (optional)</Label>
-            <Textarea
-              value={message}
-              onChange={e => setMessage(e.target.value)}
-              placeholder="Add a note to include in the email body..."
-              className="text-sm min-h-[80px] resize-none"
-            />
-            <div className="flex items-center justify-end mt-1.5">
-              <SignatureManagerDialog onInsert={({ plainText }) => {
+            <div className="flex items-center justify-between mb-2">
+              <Label className="text-xs text-muted-foreground">Message (optional)</Label>
+              <SignatureManagerDialog onInsert={({ plainText, html }) => {
+                const insertHtml = html || plainText;
                 setMessage((prev) => prev && prev.includes(plainText)
                   ? prev
-                  : (prev ? prev + (prev.endsWith('\n') ? '\n' : '\n\n') + plainText : plainText));
+                  : (prev ? prev + (prev.endsWith('\n') ? '\n' : '<br/>') + insertHtml : insertHtml));
               }} />
             </div>
+            <RichTextEditor
+              value={message}
+              onChange={setMessage}
+              placeholder="Add a note to include in the email body..."
+              minHeight={120}
+            />
           </div>
 
           {/* Active send settings summary */}
