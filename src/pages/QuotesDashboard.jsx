@@ -150,10 +150,23 @@ export default function QuotesDashboard() {
       filterQuery.is_active = (statusFilter === 'Cancelled' || showInactive) ? false : true;
       // Soft-deleted (archived) quotes live in the Deleted Archive tab — never in active lists.
       filterQuery.is_deleted = { $ne: true };
-      // Default browse: a generous recent pool keeps the table fast. When a
-      // search is active, load the full authorized set so older quotes are
-      // reachable — role/region/status filters still scope authorization.
-      const limit = searchDebounced ? 100000 : 2000;
+      // Search server-side with $regex so we only fetch matching records.
+      // Previously a search tried to load up to 100,000 quotes, which blew the
+      // app's per-minute entity-read budget and triggered 429s across the
+      // whole app — the root cause of "customer info not loading" and
+      // "can't access quotes". The table only renders 15 rows by default, so a
+      // 500-record pool is plenty for browse + sort + add-on folding.
+      if (searchDebounced) {
+        const escaped = searchDebounced.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const re = { $regex: escaped, $options: 'i' };
+        filterQuery.$or = [
+          { customer_name: re }, { quote_number: re }, { customer_email: re },
+          { customer_phone: re }, { customer_address: re }, { sales_rep_name: re },
+          { sales_rep_email: re }, { store_number: re }, { district: re },
+          { region: re }, { quote_label: re },
+        ];
+      }
+      const limit = 500;
       return base44.entities.Quote.filter(filterQuery, '-created_date', limit);
     },
     enabled: !!user,
