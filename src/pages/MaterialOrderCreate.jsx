@@ -109,6 +109,7 @@ export default function MaterialOrderCreate() {
   const [validationErrors, setValidationErrors] = useState([]);
   const [searchParams] = useSearchParams();
   const prefillQuoteId = searchParams.get('quoteId');
+  const fromJobId = searchParams.get('fromJob');
   const [linkedQuote, setLinkedQuote] = useState(null);
 
   const [deliveryType, setDeliveryType] = useState('Delivery');
@@ -178,6 +179,36 @@ export default function MaterialOrderCreate() {
     })();
     return () => { active = false; };
   }, [prefillQuoteId, materialOrders]);
+
+  // Prefill from a job (Purchasing "Create Standalone PO" action): carry the
+  // job's customer/store/lead details into a NEW standalone PO, but deliberately
+  // leave quote_id empty so the PO is unlinked and lands in Standalone POs.
+  useEffect(() => {
+    if (!fromJobId) return;
+    let active = true;
+    (async () => {
+      try {
+        const q = await base44.entities.Quote.get(fromJobId);
+        if (!active) return;
+        setLinkedQuote(q);
+        const addressParts = [q.customer_address, q.customer_city, q.customer_postal_code].filter(Boolean).join(', ');
+        setPO(p => ({
+          ...p,
+          customer_name: q.customer_name || '',
+          customer_email: q.customer_email || '',
+          customer_phone: q.customer_phone || '',
+          customer_address: addressParts || '',
+          buzz_code: q.buzz_code || '',
+          lead_id: q.lead_id || '',
+          store_number: q.store_number || '',
+          store_name: q.store_name || '',
+        }));
+      } catch {
+        toast.error('Failed to load job details');
+      }
+    })();
+    return () => { active = false; };
+  }, [fromJobId]);
 
   const [materials, setMaterials] = useState([]);
 
@@ -359,7 +390,11 @@ export default function MaterialOrderCreate() {
       {linkedQuote && (
         <div className="flex items-center gap-2 px-4 py-2.5 rounded-lg border border-orange-200 bg-orange-50 text-orange-800 text-xs">
           <Sparkles className="w-3.5 h-3.5 shrink-0" />
-          <span>Setting up materials for <strong className="font-semibold">{linkedQuote.quote_number || 'Add-on'}</strong> — {linkedQuote.customer_name}. Saving will link this PO and its line items back to the quote.</span>
+          {fromJobId ? (
+            <span>Standalone PO pre-filled from job <strong className="font-semibold">{linkedQuote.quote_number || '—'}</strong> — {linkedQuote.customer_name}. This PO will <strong>not</strong> be linked to the quote and will appear in Standalone POs.</span>
+          ) : (
+            <span>Setting up materials for <strong className="font-semibold">{linkedQuote.quote_number || 'Add-on'}</strong> — {linkedQuote.customer_name}. Saving will link this PO and its line items back to the quote.</span>
+          )}
         </div>
       )}
 

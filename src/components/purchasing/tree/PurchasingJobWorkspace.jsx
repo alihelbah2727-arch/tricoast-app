@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronDown, ChevronRight, ExternalLink, CheckCircle2, Circle, AlertTriangle, ShieldCheck, Truck, Clock } from 'lucide-react';
+import { ChevronDown, ChevronRight, ExternalLink, CheckCircle2, Circle, AlertTriangle, ShieldCheck, Truck, Clock, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { readinessColor, daysUntilStart, getJobStartDate } from '@/lib/purchasingChecklist';
 import { CHECKLIST_STEPS } from '@/components/purchasing/PurchasingChecklist';
@@ -113,9 +113,22 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
               )}
             </div>
           </div>
-          <Button size="sm" variant="outline" className="gap-1.5 shrink-0" onClick={() => openPo(`/material-order/${q.id}`, `PO · ${q.customer_name}`)}>
-            <ExternalLink className="w-3.5 h-3.5" /> PO Page
-          </Button>
+          <div className="flex gap-1.5 shrink-0">
+            {canEdit && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="gap-1.5"
+                title="Create a standalone purchase order pre-filled with this job's details (not linked to the quote)"
+                onClick={() => navigate(`/material-order-create?fromJob=${q.id}`)}
+              >
+                <Plus className="w-3.5 h-3.5" /> Standalone PO
+              </Button>
+            )}
+            <Button size="sm" variant="outline" className="gap-1.5" onClick={() => openPo(`/material-order/${q.id}`, `PO · ${q.customer_name}`)}>
+              <ExternalLink className="w-3.5 h-3.5" /> PO Page
+            </Button>
+          </div>
         </div>
         {/* Meta grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2.5 text-xs">
