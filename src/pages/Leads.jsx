@@ -1064,7 +1064,7 @@ export default function Leads() {
                 <AddressAutocompleteInput
                   value={form.address}
                   onChange={(v) => { setDuplicateWarning(null); setForm(p => ({ ...p, address: v })); }}
-                  onSelect={(s) => { setDuplicateWarning(null); setForm(p => ({ ...p, address: s.label })); }}
+                  onSelect={(s) => { setDuplicateWarning(null); setForm(p => ({ ...p, address: s.label, city: s.city || p.city, postal_code: s.postcode || p.postal_code })); }}
                   placeholder="Full address"
                   inputClassName="h-9 text-sm pl-8 pr-8 w-full"
                 />

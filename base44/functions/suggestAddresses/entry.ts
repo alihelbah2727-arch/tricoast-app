@@ -25,16 +25,17 @@ function expandQuery(q: string): string {
     .trim();
 }
 
-function formatSuggestion(item: any): string {
+function parseAddress(item: any): { label: string; city: string; postcode: string; province: string } {
   const a = item.address || {};
   const street = [a.house_number, a.road].filter(Boolean).join(' ').trim();
   const city = a.city || a.town || a.village || a.municipality || a.suburb || a.county || '';
   const prov = PROVINCES[a.state] || a.state || '';
   const head = street || a.amenity || a.building || (item.name || '').toString();
-  return [head, city, [prov, a.postcode].filter(Boolean).join(' ')]
+  const label = [head, city, [prov, a.postcode].filter(Boolean).join(' ')]
     .map((s) => (s || '').trim())
     .filter(Boolean)
     .join(', ');
+  return { label, city: (city || '').trim(), postcode: (a.postcode || '').trim(), province: (prov || '').trim() };
 }
 
 async function search(q: string): Promise<any[]> {
@@ -61,15 +62,15 @@ export default async function (req: Request): Promise<Response> {
     if (!items.length && expanded.toLowerCase() !== q.toLowerCase()) items = await search(q);
 
     const seen = new Set<string>();
-    const suggestions: { label: string; lat: number; lng: number }[] = [];
+    const suggestions: { label: string; lat: number; lng: number; city: string; postcode: string; province: string }[] = [];
     for (const it of items) {
       const lat = parseFloat(it.lat);
       const lng = parseFloat(it.lon);
       if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
-      const label = formatSuggestion(it);
-      if (!label || seen.has(label.toLowerCase())) continue;
-      seen.add(label.toLowerCase());
-      suggestions.push({ label, lat, lng });
+      const parsed = parseAddress(it);
+      if (!parsed.label || seen.has(parsed.label.toLowerCase())) continue;
+      seen.add(parsed.label.toLowerCase());
+      suggestions.push({ ...parsed, lat, lng });
     }
     return Response.json({ suggestions });
   } catch (error) {

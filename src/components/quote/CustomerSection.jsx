@@ -218,7 +218,7 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
           <AddressAutocompleteInput
             value={quote.customer_address || ''}
             onChange={(v) => setQuote(p => ({ ...p, customer_address: v }))}
-            onSelect={(s) => setQuote(p => ({ ...p, customer_address: s.label }))}
+            onSelect={(s) => setQuote(p => ({ ...p, customer_address: s.label, customer_city: s.city || p.customer_city, customer_postal_code: s.postcode || p.customer_postal_code }))}
             placeholder="Full address"
             inputClassName="h-9 text-sm pl-8 pr-8 w-full"
           />
