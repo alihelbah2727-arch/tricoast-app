@@ -254,7 +254,7 @@ export default function QuoteBuilder() {
   const isSold = ['Sold', 'Sold Paid in Full'].includes(quote.status);
 
   // Load existing quote
-  const { data: existingQuote, isLoading: loadingQuote, isFetched: quoteFetched } = useQuery({
+  const { data: existingQuote, isLoading: loadingQuote, isFetched: quoteFetched, isError: quoteLoadError, refetch: refetchQuote } = useQuery({
     queryKey: ['quote', id],
     queryFn: async () => {
       // Primary: filter by id — RLS-aware, returns the quote for any user with
@@ -291,6 +291,9 @@ export default function QuoteBuilder() {
     enabled: !isNew,
     staleTime: 30000,
     placeholderData: (prev) => prev,
+    // Tab-switch refetches fire ~10 entity reads at once and blow the per-minute
+    // read budget (429s) — the real-time subscription already keeps the screen live.
+    refetchOnWindowFocus: false,
   });
 
   // AFS add-on quotes are managed through their preview + the AFS configurator,
@@ -365,8 +368,9 @@ export default function QuoteBuilder() {
       return notifs.filter(n => !n.read && (n.quote_id === id));
     },
     enabled: !isNew && !!user?.email,
-    staleTime: 15000,
-    refetchInterval: 30000,
+    staleTime: 45000,
+    refetchInterval: 60000,
+    refetchOnWindowFocus: false,
   });
   const unreadReplyCount = unreadReplies.length;
 
@@ -1301,7 +1305,7 @@ export default function QuoteBuilder() {
     [quote, serviceItems, materialItems, report]
   );
 
-  if (!isNew && loadingQuote) {
+  if (!isNew && loadingQuote && !existingQuote) {
     return (
       <div className="flex justify-center py-20">
         <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
@@ -1309,17 +1313,34 @@ export default function QuoteBuilder() {
     );
   }
 
-  // Only show the "not found" screen on the INITIAL load. Once the quote has
-  // been loaded into state (quoteLoaded.current), a transient background-refetch
-  // failure (429 / network) must never yank the working screen out from under
-  // the user — they keep editing; the next save surfaces any real access loss.
-  if (!isNew && quoteFetched && !loadingQuote && !existingQuote && !quoteLoaded.current) {
-    return (
-      <div className="flex flex-col items-center justify-center py-20 gap-3">
-        <p className="text-muted-foreground text-sm">Quote not found or you don't have permission to view it.</p>
-        <button onClick={() => navigate(-1)} className="text-sm text-primary hover:underline">Go back</button>
-      </div>
-    );
+  // Only show the "not found" / connection screens on the INITIAL load. Once
+  // the quote has been loaded into state (quoteLoaded.current), a transient
+  // background-refetch failure (429 / network) must never yank the working
+  // screen out from under the user — they keep editing; the next save surfaces
+  // any real access loss.
+  if (!isNew && !existingQuote && !quoteLoaded.current) {
+    // A fetch ERROR (429 read-limit / network blip) is NOT a real "not found" —
+    // showing "Quote not found" here is what kicks users out mid-workflow. Show
+    // a connection-issue screen with a Retry so the user re-loads instead.
+    if (quoteLoadError) {
+      return (
+        <div className="flex flex-col items-center justify-center py-20 gap-3 text-center">
+          <p className="text-muted-foreground text-sm">Couldn't load this quote right now (the system is busy — please retry in a moment).</p>
+          <div className="flex gap-3">
+            <button onClick={() => refetchQuote()} className="text-sm text-primary hover:underline">Retry</button>
+            <button onClick={() => navigate(-1)} className="text-sm text-muted-foreground hover:underline">Go back</button>
+          </div>
+        </div>
+      );
+    }
+    if (quoteFetched && !loadingQuote) {
+      return (
+        <div className="flex flex-col items-center justify-center py-20 gap-3">
+          <p className="text-muted-foreground text-sm">Quote not found or you don't have permission to view it.</p>
+          <button onClick={() => navigate(-1)} className="text-sm text-primary hover:underline">Go back</button>
+        </div>
+      );
+    }
   }
 
   return (
