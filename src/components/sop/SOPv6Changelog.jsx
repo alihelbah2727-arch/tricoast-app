@@ -41,8 +41,30 @@ export default function SOPv6Changelog() {
   return (
     <div>
       <Alert type="new">
-        <strong>AUDIT DATE:</strong> September 10, 2026 (v8.0). Captures all changes since v7.0: contract_admin & senior_project_manager roles, unified Messages inbox, Finance Hub tab restructure with manual contract-sign override and QuickBooks sync, Manager Overview tabbed analytics (Leads/Revenue/Profitability/Regions), decoupled contractor assignment, scope-change flagging, automated rough-materials generation on P1 verification and scope change, HR time-off/leave coverage, and ~35 live automations/workflows.
+        <strong>AUDIT DATE:</strong> October 16, 2026 (v9.0). Captures all changes since v8.0: AI Lead Calling (Vapi) with route-aware appointment booking, quote line-item de-duplication, server-side quote search, AFS (After-Signing) configurator with per-user drafts, rough-material list deletion cascade, route planner preferences, lead-type intake controls, manual job archiving, contractor acceptance verification, email normalization, and address validation. 200+ backend functions, 68+ live automations/workflows.
       </Alert>
+
+      <SubSection title="What's New in v9.0 (October 16, 2026)">
+        <Table
+          headers={['Area', 'Change', 'Impact', 'Status']}
+          rows={[
+            ['🆕 AI Lead Calling (Vapi)', 'Full automated outbound qualification-call system. AICallQueue + AICallLog entities drive the /ai-calling dashboard. Vapi integration places calls, transcribes, scores qualification (0-100), and routes outcomes (Hot/Qualified/Nurture/Not Qualified). processAICallQueue, startLeadQualificationCall, receiveVapiCallWebhook, processLeadCallOutcome handle the lifecycle. Consultant identified by name and role in calling scripts. Appointment suggestions in day-spread format (up to 3 times, 90-min minimum gaps). Store filters and route-aware scheduling (findBestAppointment) supported.', 'Automated lead qualification at scale without manual dialing.', '✅ Live'],
+            ['🆕 Route-Aware Appointment Booking', 'findBestAppointment + vapiCheckAvailability + vapiBookAppointment use OSRM drive-time constraints, consultant working hours, max drive minutes, and existing appointments to suggest viable site-visit slots. AI calling scripts present up to 3 appointment options with 90-minute minimum gaps between starts.', 'Smarter, geographically feasible site-visit scheduling.', '✅ Live'],
+            ['🆕 Quote Line-Item De-Duplication', 'saveQuoteLineItems now collapses identical service/material rows (same name, type, price, quantity, optionality) before persisting, and mergeQuotes de-duplicates service and material lines across source quotes before copying into the merged contract. Merged totals computed from the de-duplicated set so shared lines are counted once.', 'Eliminates doubled line items on rapid saves and quote merges.', '✅ Live'],
+            ['🆕 Server-Side Quote Search', 'QuotesDashboard switched from loading up to 100,000 records to server-side $regex search capped at 500 results, preventing read-capacity exhaustion (429 errors) that was making quotes slow/inaccessible.', 'Quotes dashboard stays fast and reliable at scale.', '✅ Live'],
+            ['🆕 AFS (After-Signing) Configurator', 'Dedicated configurator for creating add-on (AFS) quotes from sold parent contracts. AfsConfiguratorDraft entity autosaves per-user, per-parent drafts. Material changes treated as separate full-credit and full-charge entries (not net price difference). Material headers always show _orig_quantity. Header info decoupled from change inputs. Navigation away from AFS preview restricted. AFS add-ons inherit condo info but exclude parent contingency.', 'Structured post-sale scope adjustments with audit trail.', '✅ Live'],
+            ['🆕 Rough Material List Deletion Cascade', 'Admins and Project Managers can delete RoughMaterialList records. Deletion cascades to remove associated RoughMaterialItem and mirror MaterialLineItem records (linked via rough_material_list_id) to prevent orphans.', 'Clean removal of rough material lists without orphaned PO lines.', '✅ Live'],
+            ['🆕 Route Planner Preferences', 'Route planner preferences (start/finish times, shortest/furthest order, office return to 4 Abacus Road, toll/highway avoidance) stored in User.route_planner_prefs. Supports saved defaults and per-route overrides. Public OSRM used with explicit notice that toll/highway avoidance toggles are unsupported and unapplied. StoreCatalog store_hours_open/close validate route finish times (fallback 06:00-22:00).', 'Consistent route planning with saved personal defaults.', '✅ Live'],
+            ['🆕 Lead-Type Intake Controls', 'LeadTypeIntakeControl entity provides per-lead-type intake toggles (global + store-specific overrides). When a lead type is paused, incoming leads of that type are held out (not created) across all intake routes (Outlook email, Home Depot API). Enforced consistently at every lead-intake entry point.', 'Granular control over which lead types flow into the system.', '✅ Live'],
+            ['🆕 Manual Job Archiving', 'Scheduling can manually archive completed jobs (manually_archived flag). Archived jobs leave the active scheduling tree and appear in the Archived tab, independent of the soft-delete flag so the record stays fully recoverable. Unarchive action returns the job to active scheduling.', 'Clean separation of active vs completed jobs in scheduling.', '✅ Live'],
+            ['🆕 Contractor Acceptance Verification', 'Contractors acknowledge/accept job assignments (job_accepted_by_contractor). Scheduling team verifies contractor acceptance (contractor_acceptance_verified) — required before scheduling when within 2 weeks of job start. Weekly unaccepted-job alert (notifyUnacceptedJobs) surfaces jobs not yet accepted.', 'No job starts without confirmed contractor buy-in.', '✅ Live'],
+            ['🆕 Email Normalization & Address Validation', 'All email input fields normalize to trimmed lowercase automatically. Lead creation flows enforce City and Postal Code presence. Shared addressVariants utility normalizes messy Canadian address strings for geocoding consistency. Nominatim geocoding with GeocodeCache caching.', 'Canonical data and consistent routing across the OS.', '✅ Live'],
+            ['🆕 Server-Side KPI Lead Counts', 'Dashboard KPI lead counts switched from list-length to server-side Lead.count() queries to bypass the 200-record page cap, ensuring accurate totals.', 'Accurate dashboard metrics regardless of record volume.', '✅ Live'],
+            ['🆕 Scope Condo Charge (Decoupled)', 'scope_condo_charge_enabled on Quote is a scheduling-only condo surcharge toggle, decoupled from the sales-side condo_charge_enabled so scheduling can apply/remove a condo surcharge on a trade scope without flipping the Quote Builder toggle.', 'Scheduling flexibility without affecting sales-side pricing.', '✅ Live'],
+            ['🆕 Resolved Carried-Forward Issues', 'notifyAdminCustomLineItemPending (asServiceRole fix), contractor job assignment notifications (notifyContractorJobAssigned), and Lead status sync on Quote Sold (syncLeadStatusOnQuoteSold) are now live. Remaining open: notifyTradeScheduled finance notifications, signed contract PDF conversion.', 'Three long-standing open issues closed.', '✅ Live'],
+          ]}
+        />
+      </SubSection>
 
       <SubSection title="What's New in v8.0 (September 10, 2026)">
         <Table
@@ -137,6 +159,7 @@ export default function SOPv6Changelog() {
             ['v6.0', 'Jul 20, 2026', 'VOC, Payroll & Scheduling Ops', 'VOC review workflow, Payroll module, HD Intake dashboard, Quotes Dashboard, Add-On/Credit Back, PM role, scheduling call actions, agent learning, save guard, 85+ functions'],
             ['v7.0', 'Jul 21, 2026', 'Automation & UX Polish', 'Lead auto-progression on interaction, quote footer branding update, filter result counts on Quotes & Leads tables, autoProgressLead backend function added'],
             ['v8.0', 'Sep 10, 2026', 'Roles, Messages & Operational Automation', 'contract_admin & senior_project_manager roles, unified Messages inbox, Finance Hub restructure + manual contract sign override + QuickBooks sync, Manager Overview tabbed analytics (Leads/Revenue/Profitability/Regions), decoupled contractor assignment, scope-change flagging + delta rough materials, automated rough materials on P1, HR time-off/leave coverage, daily ETA & ETA-change alerts, What\'s New role-filtered announcements, Master Calendar map view, 35+ live automations, 150+ backend functions'],
+            ['v9.0', 'Oct 16, 2026', 'AI Calling & Data Reliability', 'AI Lead Calling (Vapi) with route-aware appointment booking, quote line-item de-duplication, server-side quote search, AFS configurator with per-user drafts, rough-material list deletion cascade, route planner preferences, lead-type intake controls, manual job archiving, contractor acceptance verification, email normalization, address validation, server-side KPI counts, 68+ live automations, 200+ backend functions'],
           ]}
         />
       </SubSection>
@@ -145,9 +168,9 @@ export default function SOPv6Changelog() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
           {[
             { label: 'Roles', value: '12' },
-            { label: 'Live Automations', value: '35+' },
-            { label: 'Backend Functions', value: '150+' },
-            { label: 'Known Issues', value: '5' },
+            { label: 'Live Automations', value: '68+' },
+            { label: 'Backend Functions', value: '200+' },
+            { label: 'Known Issues', value: '2' },
           ].map(stat => (
             <div key={stat.label} className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-center">
               <div className="text-2xl font-bold text-orange-500">{stat.value}</div>
@@ -156,17 +179,24 @@ export default function SOPv6Changelog() {
           ))}
         </div>
         <Alert type="success">
-          <strong>v8.0 Audit (September 10, 2026):</strong> Two new roles (contract_admin, senior_project_manager), unified Messages inbox, Finance Hub tab restructure with manual contract-sign override and QuickBooks invoice sync, Manager Overview tabbed analytics (Leads/Revenue/Profitability/Regions), decoupled contractor assignment via scope line items, scope-change flagging with delta rough-materials regeneration, automated rough materials on P1 verification, HR time-off/leave coverage, daily material ETA & ETA-change alerts, role-filtered What's New announcements, Master Calendar map view, and tax rate / passcode security. 35+ live automations, 150+ backend functions confirmed.
+          <strong>v9.0 Audit (October 16, 2026):</strong> AI Lead Calling (Vapi) with route-aware appointment booking, quote line-item de-duplication (saveQuoteLineItems + mergeQuotes), server-side quote search, AFS configurator with per-user drafts, rough-material list deletion cascade, route planner preferences, lead-type intake controls, manual job archiving, contractor acceptance verification, email normalization, address validation, and server-side KPI counts. 68+ live automations, 200+ backend functions confirmed. Three carried-forward issues resolved (custom line item notifications, contractor job assignment notifications, lead status sync on sold).
         </Alert>
       </SubSection>
 
       <SubSection title="Open Issues (Carried Forward + New)">
+        <Alert type="success">
+          <strong>Resolved in v9.0:</strong>
+          <ul className="list-disc list-inside mt-1 space-y-0.5">
+            <li>✅ notifyAdminCustomLineItemPending — switched to base44.asServiceRole.integrations.Core.SendEmail (fixed July 21, 2026).</li>
+            <li>✅ Contractor job assignment notifications — notifyContractorJobAssigned now fires when a trade is assigned with a start date.</li>
+            <li>✅ Lead status sync on Quote Sold — syncLeadStatusOnQuoteSold automation now updates the linked Lead status when a Quote becomes Sold.</li>
+          </ul>
+        </Alert>
         <ol className="text-sm text-slate-700 space-y-2 list-decimal list-inside bg-slate-50 p-4 rounded border">
-          <li><strong>[CARRIED] Fix notifyAdminCustomLineItemPending</strong> — Replace <code>base44.integrations.Core.SendEmail</code> with <code>base44.asServiceRole.integrations.Core.SendEmail</code>.</li>
-          <li><strong>[CARRIED] Fix notifyTradeScheduled finance notifications</strong> — Add <code>u.role === 'finance'</code> to the financeUsers filter.</li>
-          <li><strong>[CARRIED] Convert signed contract email to PDF</strong> — DOCRAPTOR_API_KEY is set — wire into sendSignedContractNotification.</li>
-          <li><strong>[CARRIED] Add contractor job assignment notifications</strong> — No notifications when assigned_contractor_name changes on ScopeLineItem.</li>
-          <li><strong>[CARRIED] Lead status not synced when Quote is Sold</strong> — The linked Lead status stays at its last value when a Quote becomes Sold. Add entity automation on Quote update (status=Sold) to update Lead.status = "Sold". (Note: Lead auto-progression from New → In Progress on interaction was added in v7.0, but Sold sync remains open.)</li>
+          <li><strong>[OPEN] Fix notifyTradeScheduled finance notifications</strong> — Add <code>u.role === 'finance'</code> to the financeUsers filter so Finance role users receive the 2nd-payment verification reminder.</li>
+          <li><strong>[OPEN] Convert signed contract email to PDF</strong> — DOCRAPTOR_API_KEY is set — wire into sendSignedContractNotification so customers receive a PDF instead of an .html attachment.</li>
+          <li><strong>[NEW] Scheduler badges missing for some users</strong> — Some users assigned to districts are missing badges in the Scheduling Hub despite being assigned to districts. Under investigation.</li>
+          <li><strong>[NEW] Inbound email capture inactive since Sept 23</strong> — Outlook lead-email parsing stopped capturing new leads around September 23. Requires connector re-authorization or webhook re-registration. Leads continue to flow via the Home Depot API path in the interim.</li>
         </ol>
       </SubSection>
     </div>

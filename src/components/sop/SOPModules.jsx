@@ -36,15 +36,18 @@ export function SOPModuleQuoteBuilder() {
         </p>
       </SubSection>
 
-      <SubSection title="Key Features (v6.0)">
+      <SubSection title="Key Features (v9.0)">
         <ul className="text-sm text-slate-700 space-y-1 list-disc list-inside bg-slate-50 p-3 rounded border">
           <li><strong>Service Line Items:</strong> Catalog-backed + custom items. Custom items require admin approval (Pending → Approved/Rejected). Scope assignments (Labour/Plumbing/Electrical/HVAC) per line item.</li>
           <li><strong>Material Line Items:</strong> Finished and Rough Materials tabs. SKU lookup via Home Depot search. AFS (After-Signing) price tracking for material cost reconciliation.</li>
+          <li><strong>Line-Item De-Duplication (v9.0):</strong> Save and merge now collapse identical rows before persisting — rapid saves and quote merges no longer double shared lines (permit, disposal, shared electrical). Rows differing in price, quantity, or type stay separate.</li>
+          <li><strong>Server-Side Quote Search (v9.0):</strong> The Quotes Dashboard uses server-side $regex search capped at 500 results instead of loading the full table — keeps the dashboard fast and avoids read-capacity exhaustion.</li>
+          <li><strong>AFS Configurator (v9.0):</strong> Dedicated configurator for After-Signing add-on quotes. Per-user drafts autosave (AfsConfiguratorDraft). Material changes are separate full-credit and full-charge entries, not net price differences. Material headers always show the original quantity. AFS add-ons inherit condo info but exclude the parent contingency.</li>
           <li><strong>Quote Label Editor:</strong> Add a custom nickname to any quote for easier identification.</li>
           <li><strong>Rep Assign Picker:</strong> Admin can reassign a quote to a different consultant via searchable dropdown.</li>
           <li><strong>Concurrent Save Guard:</strong> Save is blocked if a previous save is still in progress — prevents line item duplication.</li>
           <li><strong>Version History:</strong> Save named version snapshots. Restore any prior version.</li>
-          <li><strong>Merge Quotes:</strong> Combine multiple quotes into a single merged contract (for multi-scope projects).</li>
+          <li><strong>Merge Quotes:</strong> Combine multiple quotes into a single merged contract (for multi-scope projects). Shared lines are de-duplicated across source quotes.</li>
           <li><strong>Add-On Contracts:</strong> Create add-on contracts from the Quotes Dashboard. Parent quote linked via parent_quote_id.</li>
           <li><strong>Credit Back Flow:</strong> When creating an add-on, select existing line items to credit (negate) — creates "CREDIT —" prefixed negative lines.</li>
           <li><strong>Optional Line Items:</strong> Items in the Optional section are excluded from totals but shown in the quote preview with a monthly loan estimate.</li>
@@ -227,19 +230,54 @@ export function SOPModuleScheduling() {
         <p className="text-sm text-slate-600">The Gantt Chart (accessible from the Scheduling Dashboard) shows all active jobs plotted by trade start date across a rolling week/month window. Hover over any bar to see the GanttJobPopover with job details. Use this to visually identify scheduling conflicts before booking.</p>
       </SubSection>
 
+      <SubSection title="Route Planner Preferences (v9.0 New)">
+        <p className="text-sm text-slate-600 mb-2">
+          The route planner supports saved personal defaults and per-route overrides. Preferences are stored on <code>User.route_planner_prefs</code> and include:
+        </p>
+        <ul className="text-sm text-slate-700 space-y-1 list-disc list-inside bg-slate-50 p-3 rounded border mb-3">
+          <li><strong>Start / Finish Times:</strong> Default daily working window for route validation.</li>
+          <li><strong>Route Order:</strong> Shortest (nearest-first) or Furthest (farthest-first) stop ordering.</li>
+          <li><strong>Office Return:</strong> Optionally end the route back at 4 Abacus Road.</li>
+          <li><strong>Toll / Highway Avoidance:</strong> Toggle to prefer routes avoiding tolls and highways. <strong>Note:</strong> Public OSRM is used for routing and does not support toll/highway avoidance — these toggles are shown as unsupported and are not applied to the computed route.</li>
+          <li><strong>Store Hours Validation:</strong> Route finish times are validated against <code>StoreCatalog.store_hours_open/close</code> (fallback 06:00–22:00 when unset).</li>
+        </ul>
+        <p className="text-sm text-slate-600">Use the Ad-Hoc Route Panel for custom address routing, or the Consultant Day Route form to plot a consultant's scheduled day. Apply saved defaults or override per route.</p>
+      </SubSection>
+
+      <SubSection title="Contractor Acceptance Verification (v9.0 New)">
+        <p className="text-sm text-slate-600 mb-2">
+          Contractors must acknowledge/accept job assignments before a job can be scheduled near its start date:
+        </p>
+        <ul className="text-sm text-slate-700 space-y-1 list-disc list-inside bg-slate-50 p-3 rounded border">
+          <li><strong>Accept Job:</strong> Contractors click "Accept Job" on the Contractor Dashboard. Sets <code>job_accepted_by_contractor</code>, <code>job_accepted_at</code>, and the accepting contractor's name/email.</li>
+          <li><strong>Verification Required:</strong> Scheduling must check the <strong>Contractor Acceptance Verified</strong> box (<code>contractor_acceptance_verified</code>) before scheduling a job that starts within 2 weeks. This confirms the scheduling team has verified contractor buy-in.</li>
+          <li><strong>Unaccepted Job Alert:</strong> A weekly alert (<code>notifyUnacceptedJobs</code>) surfaces sold jobs where the contractor has not yet accepted, so scheduling can follow up before the start date approaches.</li>
+        </ul>
+      </SubSection>
+
+      <SubSection title="Manual Job Archiving (v9.0 New)">
+        <p className="text-sm text-slate-600">
+          Scheduling can manually archive completed jobs from the Scheduling Hub. Archived jobs (<code>manually_archived</code> flag) leave the active scheduling tree and appear in the <strong>Archived</strong> tab. This is independent of the soft-delete flag, so the record stays fully recoverable. Use the <strong>Unarchive</strong> action to return a job to active scheduling.
+        </p>
+      </SubSection>
+
       <SOPChecklist
         title="Scheduling Daily Checklist"
         items={[
           'Review notification bell for new "Ready for Scheduling" alerts',
           'Open Scheduling Dashboard → check "Needs Action" tab',
           'For each new job: review Scheduling Readiness Badge before booking',
+          'Verify contractor acceptance for jobs starting within 2 weeks (contractor_acceptance_verified)',
+          'Check the weekly unaccepted-jobs alert and follow up on jobs not yet accepted',
           'Check Capacity Planning heat-map before setting trade start dates',
           'Check Gantt chart for conflicts in target week',
           'Set trade start dates and assign contractors per scope',
           'Log "Call Customer" action for newly scheduled jobs',
           'Log "Tentative Start Call" once date is communicated to customer',
           'Log "Confirmed Start Call" once date is finalized',
+          'Use Route Planner with saved preferences for consultant day routing',
           'Add scheduling notes for any special instructions or issues',
+          'Archive completed jobs to the Archived tab; unarchive if needed',
           'Mark quote as "Actioned" once all trades are booked',
           'Coordinate with PO Orderer on material delivery deadlines',
         ]}
@@ -271,12 +309,30 @@ export function SOPModulePurchasing() {
 
       <ScreenshotPlaceholder label="Purchasing Dashboard — Daily Briefing & Action Items" page="/purchasing" />
 
+      <SubSection title="Rough Material Review Queue (v9.0 New)">
+        <p className="text-sm text-slate-600 mb-2">
+          Low-confidence rough material items (guessed SKU, missing price, or inferred dimension) generated by the Rough Materials Advisor are flagged (<code>needs_review</code>) and routed to a <strong>purchasing review queue</strong> rather than being silently ordered. Items in the review queue appear in the PO but are held from automatic PO generation until a PO Orderer or admin confirms them.
+        </p>
+        <ul className="text-sm text-slate-700 space-y-1 list-disc list-inside bg-slate-50 p-3 rounded border mb-3">
+          <li><strong>Confidence Grades:</strong> high (workbook-validated SKU + confirmed price), medium (SKU present but price looked up or qty approximate), low (guessed SKU / missing price / inferred dimension).</li>
+          <li><strong>Review Reason:</strong> Each flagged item carries a short reason (e.g. "missing price", "inferred from photo").</li>
+          <li><strong>Action:</strong> Review flagged items, correct the SKU/price/quantity, then approve for PO generation.</li>
+        </ul>
+      </SubSection>
+
+      <SubSection title="Rough Material List Deletion (v9.0 New)">
+        <p className="text-sm text-slate-600">
+          Admins and Project Managers can delete Rough Material List records. Deletion cascades to remove associated RoughMaterialItem records and the mirror MaterialLineItem records (linked via <code>rough_material_list_id</code>) to prevent orphaned PO lines. Use this to remove an incorrectly generated list without leaving stale material lines on the job's MaterialOrder.
+        </p>
+      </SubSection>
+
       <SOPChecklist
         title="PO Orderer Daily Checklist"
         items={[
           'Review notification bell for material updates on Sold quotes',
           'Open Purchasing Dashboard → check Daily Briefing Summary',
           'Review Action Items panel for urgent orders',
+          'Review the Rough Material Review Queue — clear flagged low-confidence items (needs_review)',
           'Place orders at Home Depot for all pending Stock items',
           'For Online items: enter ETA date after ordering',
           'Check Materials Status page for overdue ETAs',
@@ -284,6 +340,7 @@ export function SOPModulePurchasing() {
           'Update Material Order status to "Complete" when all items received',
           'Check trade start dates — order materials 2+ days before start',
           'Review PO Tracking for any outstanding orders',
+          'Delete incorrect Rough Material Lists (admin/PM) — cascade removes associated items and PO mirror lines',
         ]}
         downloadable
         templateName="po-orderer-daily-checklist"
@@ -346,8 +403,14 @@ export function SOPModuleAI() {
             {
               name: 'Rough Materials Advisor',
               path: '/rough-materials-advisor',
-              desc: 'Analyzes sold quotes and generates rough material lists using AI. Reads ServiceCatalog, MaterialLineItem, Material, Quote, and ServiceLineItem entities. Output saved to RoughMaterialList/RoughMaterialItem. CSV export available.',
+              desc: 'Analyzes sold quotes and generates rough material lists using AI. Reads ServiceCatalog, MaterialLineItem, Material, Quote, and ServiceLineItem entities. Output saved to RoughMaterialList/RoughMaterialItem. CSV export available. Low-confidence items flagged for purchasing review.',
               access: 'Admin, PO Orderer',
+            },
+            {
+              name: 'AI Lead Calling (v9.0)',
+              path: '/ai-calling',
+              desc: 'Automated outbound qualification calls via Vapi. AICallQueue + AICallLog entities drive the dashboard. Calls transcribe, score (0-100), and route outcomes (Hot/Qualified/Nurture/Not Qualified). Route-aware appointment booking suggests up to 3 slots with 90-min gaps. Consultant identified by name and role in calling scripts.',
+              access: 'Admin, Sales Manager',
             },
             {
               name: 'Support Agent',
@@ -381,6 +444,19 @@ export function SOPModuleAI() {
           <li>Add notes whenever an agent gives an incorrect or incomplete answer.</li>
           <li>Tag notes to the correct agent (support_agent, rough_materials_advisor, etc.).</li>
         </ul>
+      </SubSection>
+
+      <SubSection title="AI Lead Calling Workflow (v9.0 New)">
+        <div className="text-sm text-slate-600 space-y-1 bg-slate-50 p-3 rounded border mb-3">
+          <p><strong>1. Eligibility:</strong> New leads with a phone number, consent to call, and an eligible store/lead type are auto-enqueued (enqueueLeadForAICall). Leads can also be manually queued from the Leads page.</p>
+          <p><strong>2. Queue Processing:</strong> processAICallQueue picks eligible queued leads within calling hours/days and retry spacing, starts a Vapi qualification call (startLeadQualificationCall), and locks the row to prevent duplicate concurrent calls.</p>
+          <p><strong>3. Call Outcome:</strong> receiveVapiCallWebhook captures the call result (answered, no answer, voicemail, failed, opt-out). processLeadCallOutcome transcribes, scores qualification (0-100), and routes the outcome (Hot Lead, Qualified, Nurture, Not Qualified, Wrong Number, Do Not Call).</p>
+          <p><strong>4. Appointment Booking:</strong> If the customer requests an appointment, findBestAppointment uses OSRM drive-time constraints + consultant availability to suggest viable slots. vapiCheckAvailability + vapiBookAppointment confirm and book the site visit. Scripts suggest up to 3 appointment times in a day-spread format with 90-minute minimum gaps.</p>
+          <p><strong>5. Consultant Notification:</strong> The assigned consultant receives an in-app notification (type: ai_call) when a call requires their attention (e.g. callback requested, appointment booked, human review needed).</p>
+        </div>
+        <SOPAlert type="warning">
+          Calling hours, retry intervals, max attempts, and store filters are configured in Settings → AI Calling. Respect consent and the do-not-call flag at all times — a lead marked do_not_call is never called again.
+        </SOPAlert>
       </SubSection>
 
       <SubSection title="AI Drawing Trace">

@@ -138,7 +138,7 @@ export default function SystemDocumentation() {
         <div className="p-4 border-b border-slate-700">
           <p className="text-xs font-bold uppercase text-orange-400 tracking-widest">Documentation</p>
           <p className="text-sm font-semibold mt-1">Tri Coast OS</p>
-          <p className="text-xs text-slate-400 mt-0.5">Version 8.0 · September 10, 2026</p>
+          <p className="text-xs text-slate-400 mt-0.5">Version 9.0 · October 16, 2026</p>
         </div>
         <nav className="p-2">
           {visibleTOC.map(item => (
@@ -163,7 +163,7 @@ export default function SystemDocumentation() {
         {/* ─── PRINT-ONLY TABLE OF CONTENTS ─── */}
         <div className="hidden print:block mb-8 pb-6 border-b-2 border-slate-800">
           <h2 className="text-lg font-bold text-slate-900 mb-1">Tri Coast OS — Standard Operating Procedures</h2>
-          <p className="text-xs text-slate-500 mb-4">Internal Operations Manual · Version 8.0 · September 10, 2026</p>
+          <p className="text-xs text-slate-500 mb-4">Internal Operations Manual · Version 9.0 · October 16, 2026</p>
           <h3 className="text-sm font-bold text-slate-800 uppercase tracking-widest mb-3 border-b border-slate-300 pb-1">Table of Contents</h3>
           <div className="columns-2 gap-8 text-xs text-slate-700">
             {visibleTOC.map((item, i) => (
@@ -182,7 +182,7 @@ export default function SystemDocumentation() {
               <div className="w-10 h-10 rounded-lg bg-orange-500 flex items-center justify-center text-white font-bold text-lg">TC</div>
               <div>
                 <h1 className="text-2xl font-bold text-slate-900">Tri Coast OS — System Documentation</h1>
-                <p className="text-sm text-slate-500">Internal Operations Manual · Version 8.0 · Updated September 10, 2026</p>
+                <p className="text-sm text-slate-500">Internal Operations Manual · Version 9.0 · Updated October 16, 2026</p>
               </div>
             </div>
             <Button variant="outline" onClick={() => window.print()} className="print-hide gap-2 shrink-0">
@@ -221,7 +221,7 @@ export default function SystemDocumentation() {
 
         {/* ─── CHANGE LOG ─── */}
         {isAdmin && (
-          <Section title="🆕 Version 8.0 — Change Log & Audit Summary" id="changelog">
+          <Section title="🆕 Version 9.0 — Change Log & Audit Summary" id="changelog">
             <SOPv6Changelog />
           </Section>
         )}
@@ -282,8 +282,8 @@ export default function SystemDocumentation() {
 
         {/* ─── AUTOMATION INVENTORY ─── */}
         {isAdmin && (
-          <Section title="3. Automation Inventory (Live — Audited July 2026)" id="automations-inventory">
-            <Alert type="info">All data sourced from live automation configs. Run counts reflect actual execution history.</Alert>
+          <Section title="3. Automation Inventory (Live — Audited October 2026)" id="automations-inventory">
+            <Alert type="info">All data sourced from live automation configs. Run counts reflect actual execution history. v9.0 additions marked 🆕.</Alert>
 
             <SubSection title="3a. Connector Automations">
               <Table
@@ -315,6 +315,8 @@ export default function SystemDocumentation() {
                   ['Sync Customer Name to Quotes 🆕', 'Customer', 'Customer name updated', 'syncCustomerNameToQuotes', 'Active', 'v8.0. Keeps quote.customer_name in sync when a Customer record is edited.'],
                   ['Service Line Item Change Audit 🆕', 'ServiceLineItem', 'create or update', 'onServiceLineItemChange + logQuoteActivity', 'Active', 'v8.0. Logs every scope change to QuoteActivityLog and ScopeAuditLog.'],
                   ['Notify Site Visit Date to Consultant 🆕', 'Lead', 'site_visit_date set → createQuoteFromLead', 'notifySiteVisit', 'Active', 'v8.0. Confirms the site visit date with the assigned consultant.'],
+                  ['Auto-Enqueue New Lead for AI Call 🆕', 'Lead', 'Lead created with phone + consent + eligible store/lead type', 'enqueueLeadForAICall', 'Active', 'v9.0. Eligible new leads are auto-enqueued in the AI Call Queue for outbound qualification.'],
+                  ['Sync Lead Status on Quote Sold 🆕', 'Quote', 'Quote status → Sold/Sold Paid in Full', 'syncLeadStatusOnQuoteSold', 'Active', 'v9.0. Updates linked Lead status to "Sold" when the quote is sold. Resolves carried-forward open issue.'],
                 ]}
               />
             </SubSection>
@@ -343,6 +345,10 @@ export default function SystemDocumentation() {
                   ['Daily Home Depot Badge Expiry Alerts 🆕', 'Daily', 'notifyBadgeExpiry', 'Admin + HR', 'Active', 'In-app + Email', 'v8.0. Per-installer HD badge expiry warnings.'],
                   ['Weekly Unaccepted Job Alert 🆕', 'Weekly', 'notifyUnacceptedJobs', 'Scheduling + Admin', 'Active', 'In-app + Email', 'v8.0. Lists sold jobs where the contractor has not accepted the assignment.'],
                   ['QuickBooks Invoice Sync 🆕', 'Scheduled polling', '(QuickBooks shared connector)', 'Finance', 'Active', 'QuickBooks API', 'v8.0. Syncs sold quotes to QuickBooks invoices on a recurring poll. Connector-backed.'],
+                  ['AI Call Queue Processor 🆕', 'Scheduled (frequent)', 'processAICallQueue', 'Consultant (via assignment)', 'Active', 'In-app + Vapi', 'v9.0. Picks eligible queued leads, starts Vapi qualification calls, respects calling hours/days and retry spacing.'],
+                  ['Revert Leave Coverage (Daily) 🆕', 'Daily', 'revertLeaveCoverage', 'Affected reps', 'Active', 'In-app', 'v9.0. Auto-restores rep capacity + store rep pool after a TimeOffRecord ends.'],
+                  ['Daily Home Depot Badge Expiry Alerts 🆕', 'Daily', 'notifyBadgeExpiry', 'Admin + HR', 'Active', 'In-app + Email', 'v9.0. Per-installer HD badge expiry warnings.'],
+                  ['Weekly Unaccepted Job Alert 🆕', 'Weekly', 'notifyUnacceptedJobs', 'Scheduling + Admin', 'Active', 'In-app + Email', 'v9.0. Lists sold jobs where the contractor has not accepted the assignment.'],
                 ]}
               />
             </SubSection>
@@ -403,6 +409,8 @@ export default function SystemDocumentation() {
                 ['Consultant', 'Site visit date confirmed / auto-quote created', 'In-app + Email', 'Lead site_visit_date set → createQuoteFromLead', '🆕 ✅ notifySiteVisit'],
                 ['Consultant', 'Quote follow-up reminder (Sent 3+ days)', 'In-app + Email', 'Scheduled', '🆕 ✅ sendQuoteFollowUp'],
                 ['Consultant', 'Customer delivery date set (unlocks job start)', 'In-app + Email', 'QuoteReport customer_delivery_date set', '🆕 ✅ notifyCustomerDeliveryDate'],
+                ['Consultant', 'AI call requires attention (qualification outcome)', 'In-app (Notification type: ai_call)', 'AI qualification call completes with actionable outcome', '🆕 ✅ processLeadCallOutcome'],
+                ['Consultant', 'New lead auto-enqueued for AI call', 'In-app', 'Lead created with phone + consent + eligible store/type', '🆕 ✅ enqueueLeadForAICall'],
                 ['Finance / Admin / Contract Admin', 'Manual sign override audit log', 'In-app', 'Unsigned sold job marked signed in Signed Contracts page', '🆕 ✅ SignedContractUploadLog'],
                 ['Finance', 'QuickBooks invoice sync status', 'In-app', 'Scheduled polling — sold quotes → QuickBooks invoices', '🆕 ✅ (QuickBooks shared connector)'],
                 ['All Roles', 'Software update / What\'s New announcement', 'In-app (popover)', 'Admin publishes a WhatsNewFeature (role-filtered)', '🆕 ✅ sendSoftwareUpdate'],
@@ -1307,12 +1315,18 @@ COMMON MISTAKES TO AVOID:
               <Table
                 headers={['Feature', 'Page/Location', 'Status', 'Draft Notes']}
                 rows={[
+                  ['🆕 AI Lead Calling (Vapi)', '/ai-calling', '✅ Documented (v9.0)', 'Full SOP added to Module: AI Features. Queue, call lifecycle, qualification scoring, route-aware booking, and consultant notification documented.'],
+                  ['🆕 AFS (After-Signing) Configurator', 'Quote Builder → AFS tab', '✅ Documented (v9.0)', 'Full SOP added to Module: Quote Builder. Per-user drafts, material change tracking, header decoupling, and condo/contingency inheritance documented.'],
+                  ['🆕 Route Planner Preferences', 'Scheduling → Route Planner', '✅ Documented (v9.0)', 'Full SOP added to Module: Scheduling. Saved defaults, per-route overrides, OSRM limitations, and store-hours validation documented.'],
+                  ['🆕 Lead-Type Intake Controls', 'Lead Automation', '✅ Documented (v9.0)', 'Per-lead-type intake toggles with store-specific overrides. Enforced across all intake routes. Documented in changelog.'],
+                  ['🆕 Manual Job Archiving', 'Scheduling Hub', '✅ Documented (v9.0)', 'Full SOP added to Module: Scheduling. manually_archived flag, Archived tab, Unarchive action.'],
+                  ['🆕 Contractor Acceptance Verification', 'Scheduling Hub + Contractor Dashboard', '✅ Documented (v9.0)', 'Full SOP added to Module: Scheduling. Accept Job, verification requirement within 2 weeks, weekly unaccepted alert.'],
                   ['Competed Quote Analytics', '/visualizer/comparison', '⚠️ Draft', 'analyzeCompetingQuote backend function. Consultant uploads a competitor PDF → AI extracts scope/pricing. Results in QuoteComparisonLog. Needs full consultant SOP.'],
                   ['Action Pins', 'Activity Feed / Dashboard', '⚠️ Draft', 'ActionPin entity. Admins can pin specific activity feed items for team attention. Needs SOP covering when and how to use pins vs. escalations.'],
                   ['Customer Portal (/customer-portal)', '/customer-portal', '⚠️ Draft', 'Public card vault page. Customer submits card via Stripe Elements. createSetupIntent → saveCardToVault. Needs customer-facing guide.'],
                   ['Quote Engagement Dashboard', '/quote-engagement', '⚠️ Draft', 'Tracks quote views (recordQuoteView), PDF opens (trackAndRedirectPdf), and days since sent. Needs consultant SOP for interpreting engagement signals.'],
                   ['Escalations & Warranties', '/escalations · /warranties', '⚠️ Draft', 'Full entities and pages exist. Consultants can create escalations and warranties. Needs post-sale SOP covering when to escalate vs. create a warranty.'],
-                  ['Lead Conversation Thread', 'Lead Detail Dialog', '⚠️ Draft', 'Conversation array on Lead entity. In-app messaging per lead. Needs consultant SOP on using conversation thread vs. external email.'],
+                  ['Lead Conversation Thread', 'Lead Detail Dialog', '✅ Documented (v9.0)', 'Conversation thread now referenced in the Consultant SOP daily checklist (log all customer calls and emails in lead conversation thread).'],
                   ['Installer Matching', '/installer-matching', '⚠️ Draft', 'matchInstallersToSubcontractors AI function. Suggests contractor matches based on trade, region, availability. Needs scheduling SOP.'],
                   ['Document Templates', '/document-templates', '⚠️ Draft', 'DocumentTemplate entity. Admin-managed templates for contracts, scope docs, etc. Needs admin SOP for creating and managing templates.'],
                   ['Security Activity Log', '/security-logs', '⚠️ Draft', 'SecurityAuditLog entity. Tracks sensitive actions (PIN attempts, role changes, etc.). Admin-only. Needs security review SOP.'],
@@ -1442,6 +1456,16 @@ Quote status → "Ready for Scheduling"
                     'Finance role users never receive the 2nd payment reminder when a trade date is set. Only admin does.',
                     'In notifyTradeScheduled, change financeUsers filter to: u.role === "admin" || u.role === "finance".',
                   ],
+                  [
+                    'Contractor job assignment notifications — ✅ FIXED (v9.0)',
+                    'Previously no notifications fired when assigned_contractor_name changed on a ScopeLineItem.',
+                    'Fixed: notifyContractorJobAssigned now sends in-app + email (Resend) when a trade is assigned with a start date.',
+                  ],
+                  [
+                    'Lead status not synced when Quote is Sold — ✅ FIXED (v9.0)',
+                    'The linked Lead status stayed at its last value when a Quote became Sold.',
+                    'Fixed: syncLeadStatusOnQuoteSold automation now updates the linked Lead status to "Sold" when the quote is sold.',
+                  ],
                 ]}
               />
             </SubSection>
@@ -1456,8 +1480,10 @@ Quote status → "Ready for Scheduling"
                   ['No "estimator" role in navigation but referenced in 3 functions', 'Users with role=estimator would have no accessible nav pages.', 'Either remove estimator references (treat as admin) or add estimator to nav filtering.'],
                   ['notifyPOOrderers — email edge case', 'If emailTo[0] is undefined (no PO orderers), SendEmail call fails.', 'Add guard: if (emailTo.length === 0) return early before SendEmail calls.'],
                   ['Base44 Core.SendEmail deliverability', 'Emails from stale lead reminders, PO alerts, commission updates may land in spam.', 'Set up a custom email domain in Base44 dashboard settings.'],
-                  ['No notifications for contractor role', 'Contractors are not notified when assigned to a job.', 'Add in-app + email notifications when assigned_contractor_name changes on a ScopeLineItem.'],
-                  ['Lead status not synced when Quote is Sold', 'The linked Lead status stays as its last value when a Quote becomes Sold.', 'Add entity automation on Quote update (status=Sold) to update linked Lead.status = "Sold".'],
+                  ['No notifications for contractor role — ✅ FIXED (v9.0)', 'Previously contractors were not notified when assigned to a job. Now resolved.', 'Fixed: notifyContractorJobAssigned sends in-app + email (Resend) when a trade is assigned with a start date.'],
+                  ['Lead status not synced when Quote is Sold — ✅ FIXED (v9.0)', 'Previously the linked Lead status stayed as its last value when a Quote became Sold. Now resolved.', 'Fixed: syncLeadStatusOnQuoteSold automation updates the linked Lead status to "Sold".'],
+                  ['Inbound email capture inactive since Sept 23 🆕', 'Outlook lead-email parsing stopped capturing new leads around September 23. Leads continue via the Home Depot API path.', 'Re-authorize the Outlook connector or re-register the webhook. Connector token may have expired.'],
+                  ['Scheduler badges missing for some users 🆕', 'Some users assigned to districts are missing badges in the Scheduling Hub despite being assigned to districts.', 'Investigate district-ownership badge logic in the Scheduling Hub dropdown rendering.'],
                 ]}
               />
             </SubSection>
@@ -1551,8 +1577,8 @@ Quote status → "Ready for Scheduling"
 
         {/* Footer */}
         <div className="border-t border-slate-200 pt-6 mt-8 text-xs text-slate-400 text-center">
-          <p>Tri Coast OS — Internal Operations Documentation · Version 8.0 · Updated September 10, 2026</p>
-          <p className="mt-1">12 roles · 35+ live automations/workflows · 150+ backend functions · 45+ database entities · 3 OAuth connectors · 2 email providers · 4 AI agents</p>
+          <p>Tri Coast OS — Internal Operations Documentation · Version 9.0 · Updated October 16, 2026</p>
+          <p className="mt-1">12 roles · 68+ live automations/workflows · 200+ backend functions · 45+ database entities · 3 OAuth connectors · 2 email providers · 5 AI agents</p>
         </div>
 
       </main>
