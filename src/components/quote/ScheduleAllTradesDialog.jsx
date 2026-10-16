@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -17,6 +17,7 @@ import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import { getItemTrade } from '@/lib/getScopeDesc';
 import RichMessageEditor from '@/components/ui/RichMessageEditor';
+import { useAllUsers } from '@/lib/useAllUsers';
 
 const SCOPE_VERSIONS = [
   { label: 'Totals & Mgmt Fee', showPrices: true, showLineAmounts: true, showTotals: true, showMgmtFeeOnly: false, hideMgmtFeeFromItems: false },
@@ -96,15 +97,15 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
   // Scheduling > Subcontractors tab filtering so the picker shows the same list.
   const activeContractors = contractors.filter(c => c.is_active !== false && !c.parent_subcontractor_id);
 
-  // Project Managers — used by the "Assign Project Manager" field so a PM can
-  // be assigned right from the Schedule Job Start panel, which marks off the
-  // "Project Manager Assigned" scheduling action item.
-  const { data: projectManagers = [] } = useQuery({
-    queryKey: ['project-managers-schedule-dialog'],
-    queryFn: () => base44.entities.User.filter({ role: 'project_manager' }),
-    enabled: open,
-    staleTime: 120000,
-  });
+  // Project Managers — used by the "Assign Territory Project Manager" field.
+  // Loaded through the service-role listAllUsers helper (via useAllUsers) so
+  // the scheduling role — whose direct User.filter is clipped by RLS to only
+  // their own record — can still see and assign every PM in the directory.
+  const { data: allUsers = [] } = useAllUsers(null, { enabled: open });
+  const projectManagers = useMemo(
+    () => allUsers.filter((u) => u.role === 'project_manager'),
+    [allUsers]
+  );
   const [pmEmail, setPmEmail] = useState(quote?.project_manager_email || '');
 
   // Sync the PM field with the quote whenever the dialog opens (the component
