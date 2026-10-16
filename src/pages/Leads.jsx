@@ -102,6 +102,7 @@ export default function Leads() {
   const [quotePrompt, setQuotePrompt] = useState(null); // { leadId, quoteId }
   const [showNewQuoteDialog, setShowNewQuoteDialog] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [bulkDeleteTarget, setBulkDeleteTarget] = useState(null);
   const [showSiteVisitTimePrompt, setShowSiteVisitTimePrompt] = useState(false);
   const [isPrivateLead, setIsPrivateLead] = useState(false);
   const [privateLeadNumber, setPrivateLeadNumber] = useState('');
@@ -924,6 +925,7 @@ export default function Leads() {
           onOpenTab={(lead, tab) => { setSelectedLeadInitialTab(tab || 'overview'); setSelectedLeadId(lead?.id || null); }}
           onEdit={openEdit}
           onDelete={id => setDeleteTarget(id)}
+          onBulkDelete={ids => setBulkDeleteTarget(ids)}
           onQuickEmail={handleQuickEmail}
           onQuickLogCall={handleQuickLogCall}
           onQuickCreateQuote={handleQuickCreateQuote}
@@ -966,6 +968,18 @@ export default function Leads() {
         onConfirm={() => {
           deleteMutation.mutate(deleteTarget);
           setDeleteTarget(null);
+        }}
+      />
+
+      {/* Bulk Delete Confirmation */}
+      <ConfirmDeleteDialog
+        open={!!bulkDeleteTarget}
+        title={`Delete ${bulkDeleteTarget?.length || 0} lead${(bulkDeleteTarget?.length || 0) !== 1 ? 's' : ''}?`}
+        description={`This will permanently remove ${bulkDeleteTarget?.length || 0} lead${(bulkDeleteTarget?.length || 0) !== 1 ? 's' : ''} and all quotes tied to them, and cannot be undone. Are you sure?`}
+        onCancel={() => setBulkDeleteTarget(null)}
+        onConfirm={() => {
+          (bulkDeleteTarget || []).forEach(id => deleteMutation.mutate(id));
+          setBulkDeleteTarget(null);
         }}
       />
 

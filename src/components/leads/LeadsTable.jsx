@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Pencil, Trash2, ChevronDown, ChevronUp, ChevronsUpDown, GitBranch, ExternalLink, Eye, AlertTriangle } from 'lucide-react';
 import { format } from 'date-fns';
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip';
@@ -52,7 +53,7 @@ function SortIcon({ column, sortCol, sortDir }) {
 // rows fall back to their parent's real booking ID in that case.
 const isHashBookingId = (v) => !v || /^[0-9a-f]{24}$/i.test(String(v));
 
-function LeadRow({ lead, isChild, parentBookingId, isAdmin, allQuotes, allReports, allMaterialOrders, onlineOrderDateByQuote, onOpen, onEdit, onDelete, onQuickEmail, onQuickLogCall, onQuickCreateQuote, onQuickMoveToSold, duplicateLeads, expanded, onToggleExpand }) {
+function LeadRow({ lead, isChild, parentBookingId, isAdmin, allQuotes, allReports, allMaterialOrders, onlineOrderDateByQuote, onOpen, onEdit, onDelete, onQuickEmail, onQuickLogCall, onQuickCreateQuote, onQuickMoveToSold, duplicateLeads, expanded, onToggleExpand, canBulkDelete, isSelected, onToggleSelect }) {
   const quotes = allQuotes.filter(q => q.lead_id === lead.id);
   const latestQuote = quotes[0];
   const report = allReports.find(r => r.quote_id === latestQuote?.id);
@@ -80,6 +81,14 @@ function LeadRow({ lead, isChild, parentBookingId, isAdmin, allQuotes, allReport
         className={`group border-b border-border/50 hover:bg-muted/40 transition-colors cursor-pointer ${isChild ? 'bg-muted/20' : ''}`}
         onClick={() => onOpen(lead)}
       >
+        {canBulkDelete && (
+          <td className="px-2 py-3" onClick={e => e.stopPropagation()}>
+            <Checkbox
+              checked={isSelected}
+              onCheckedChange={(c) => onToggleSelect(lead.id, !!c)}
+            />
+          </td>
+        )}
         <td className="px-2 py-3">
           <div className="flex items-center gap-1">
             <div className="font-mono text-xs text-foreground">
@@ -187,12 +196,44 @@ function LeadRow({ lead, isChild, parentBookingId, isAdmin, allQuotes, allReport
   );
 }
 
-export default function LeadsTable({ leads, allChildren = [], allQuotes, allReports = [], allMaterialOrders = [], onlineOrderDateByQuote = {}, isAdmin, onOpen, onEdit, onDelete, onQuickEmail, onQuickLogCall, onQuickCreateQuote, onQuickMoveToSold, autoExpandIds }) {
+export default function LeadsTable({ leads, allChildren = [], allQuotes, allReports = [], allMaterialOrders = [], onlineOrderDateByQuote = {}, isAdmin, onOpen, onEdit, onDelete, onBulkDelete, onQuickEmail, onQuickLogCall, onQuickCreateQuote, onQuickMoveToSold, autoExpandIds }) {
   const [sortCol, setSortCol] = useState('created_date');
   const [sortDir, setSortDir] = useState('desc');
   const [expandedRows, setExpandedRows] = useState({});
   const [showAll, setShowAll] = useState(false);
+  const [selectedIds, setSelectedIds] = useState(() => new Set());
   const PAGE_SIZE = 15;
+
+  const canBulkDelete = isAdmin && typeof onBulkDelete === 'function';
+
+  const toggleSelect = (id, checked) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (checked) next.add(id); else next.delete(id);
+      return next;
+    });
+  };
+
+  const visibleIds = () => (showAll ? sorted : sorted.slice(0, PAGE_SIZE)).map(l => l.id);
+  const allVisibleSelected = () => {
+    const ids = visibleIds();
+    return ids.length > 0 && ids.every(id => selectedIds.has(id));
+  };
+  const toggleSelectAll = (checked) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (checked) visibleIds().forEach(id => next.add(id));
+      else visibleIds().forEach(id => next.delete(id));
+      return next;
+    });
+  };
+  const clearSelection = () => setSelectedIds(new Set());
+  const handleBulkDelete = () => {
+    const ids = Array.from(selectedIds);
+    if (!ids.length) return;
+    onBulkDelete(ids);
+    clearSelection();
+  };
 
   const toggleExpand = (id) => setExpandedRows(prev => ({ ...prev, [id]: !prev[id] }));
 
@@ -244,6 +285,20 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
 
   return (
     <div className="rounded-xl border bg-card shadow overflow-hidden">
+      {/* Bulk action bar */}
+      {canBulkDelete && selectedIds.size > 0 && (
+        <div className="flex items-center justify-between gap-2 px-4 py-2 bg-destructive/5 border-b border-destructive/20">
+          <span className="text-xs font-medium text-foreground">
+            {selectedIds.size} lead{selectedIds.size !== 1 ? 's' : ''} selected
+          </span>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={clearSelection}>Clear</Button>
+            <Button variant="destructive" size="sm" className="h-7 gap-1.5" onClick={handleBulkDelete}>
+              <Trash2 className="w-3.5 h-3.5" /> Delete selected
+            </Button>
+          </div>
+        </div>
+      )}
       {/* Mobile card view */}
       <div className="block sm:hidden divide-y">
         {visibleRows.map(lead => {
@@ -255,7 +310,15 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
           return (
             <div key={lead.id} className="p-4 space-y-3 hover:bg-muted/30 cursor-pointer" onClick={() => onOpen(lead)}>
               <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
+                <div className="min-w-0 flex items-center gap-2">
+                  {canBulkDelete && (
+                    <Checkbox
+                      checked={selectedIds.has(lead.id)}
+                      onCheckedChange={(c) => toggleSelect(lead.id, !!c)}
+                      onClick={(e) => e.stopPropagation()}
+                    />
+                  )}
+                  <div className="min-w-0">
                   <div className="font-semibold text-sm truncate flex items-center gap-1">
                     {lead.customer_name}
                     {(() => {
@@ -269,6 +332,7 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
                     })()}
                   </div>
                   {lead.address && <div className="text-xs text-muted-foreground truncate mt-0.5">{lead.address}</div>}
+                  </div>
                 </div>
                 <div className="flex items-center gap-1 shrink-0" onClick={e => e.stopPropagation()}>
                   <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onOpen(lead)}>
@@ -352,6 +416,14 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
         <table className="w-full text-sm table-fixed min-w-[900px]">
           <thead className="bg-muted/50 border-b">
             <tr>
+              {canBulkDelete && (
+                <th className="w-[40px] px-2 py-3 text-left">
+                  <Checkbox
+                    checked={allVisibleSelected()}
+                    onCheckedChange={(c) => toggleSelectAll(!!c)}
+                  />
+                </th>
+              )}
               <th className="w-[120px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('lead_number')}><div className="flex items-center gap-1">Lead ID<SortIcon column="lead_number" sortCol={sortCol} sortDir={sortDir} /></div></th>
               <th className="w-[160px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('customer_name')}><div className="flex items-center gap-1">Customer<SortIcon column="customer_name" sortCol={sortCol} sortDir={sortDir} /></div></th>
               <th className="w-[130px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('phone')}><div className="flex items-center gap-1">Contact<SortIcon column="phone" sortCol={sortCol} sortDir={sortDir} /></div></th>
@@ -386,6 +458,9 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
                   duplicateLeads={leadChildren}
                   expanded={isExpanded}
                   onToggleExpand={() => toggleExpand(lead.id)}
+                  canBulkDelete={canBulkDelete}
+                  isSelected={selectedIds.has(lead.id)}
+                  onToggleSelect={toggleSelect}
                 />
               );
             })}
