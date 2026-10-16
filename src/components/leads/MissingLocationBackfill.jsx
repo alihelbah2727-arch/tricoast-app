@@ -104,8 +104,9 @@ export default function MissingLocationBackfill({ leads = [], onUpdated }) {
       const res = await base44.functions.invoke('bulkFillLeadLocations', {
         leads: candidates.map(l => ({ id: l.id, address: l.address, region: l.region, city: l.city, postal_code: l.postal_code })),
       });
+      const rows = res?.data?.results || res?.results || [];
       const map = {};
-      (res?.results || []).forEach(r => { map[r.leadId] = r; });
+      rows.forEach(r => { if (r?.leadId) map[r.leadId] = r; });
       setSuggestions(map);
     } catch (e) {
       setBulkError('Lookup failed. You can still fill each lead manually.');
