@@ -16,6 +16,7 @@ import { regionMatches } from '@/lib/regionUtils';
 import { toast } from 'sonner';
 import LineItemWordingHover from '@/components/quote/LineItemWordingHover';
 import { serviceKeyFor } from '@/lib/useServiceDescriptionPreferences';
+import { dedupeLabels, buildCanonicalLookup, labelKey } from '@/lib/dedupeLabels';
 
 const ALL_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 const ALL_CATEGORIES = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Custom'];
@@ -269,11 +270,16 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
     ? filteredServiceTypes
     : allCatalogServiceTypes.length > 0 ? allCatalogServiceTypes : [];
 
-  const availableServiceTypes = [...new Set([...baseServiceTypes, ...existingServiceTypes, 'Custom'])].sort((a, b) => {
+  // Dedupe case/whitespace variants (e.g. "Add ons / custom finishes" and
+  // "Add ons / Custom Finishes") into a single dropdown option, and build a
+  // lookup that maps any legacy-cased saved row to that canonical option so a
+  // row created before the catalog normalization still resolves correctly.
+  const availableServiceTypes = dedupeLabels([...baseServiceTypes, ...existingServiceTypes, 'Custom']).sort((a, b) => {
     const aIdx = CONSTRUCTION_ORDER.indexOf(a);
     const bIdx = CONSTRUCTION_ORDER.indexOf(b);
     return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
   });
+  const canonicalFor = buildCanonicalLookup(availableServiceTypes);
 
   const updateRow = (idx, field, value) => {
     setServiceItems(prev => {
@@ -322,7 +328,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
       if (field === 'line_item_name') {
       const catalogItem = safeCatalog.find(c => {
         const matchItem = c.line_item === value || c.name === value;
-        const matchServiceType = !updated[idx].service_type || c.service_type === updated[idx].service_type;
+        const matchServiceType = !updated[idx].service_type || labelKey(c.service_type) === labelKey(updated[idx].service_type);
         const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !effectiveReno || c.renovation_type === effectiveReno;
         const matchRegion = regionMatches(c.region, region);
         return matchItem && matchServiceType && matchRenovation && matchRegion;
@@ -596,8 +602,9 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   };
 
   const getFilteredCatalog = (serviceType) => {
+    const key = labelKey(serviceType);
     return safeCatalog.filter(c => {
-      const matchServiceType = c.service_type === serviceType;
+      const matchServiceType = key && labelKey(c.service_type) === key;
       const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !effectiveReno || c.renovation_type === effectiveReno;
       const matchRegion = regionMatches(c.region, region);
       return matchServiceType && matchRenovation && matchRegion;
@@ -988,7 +995,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   const galleryCatalog = safeCatalog.filter(c => {
     const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !effectiveReno || c.renovation_type === effectiveReno;
     const matchRegion = regionMatches(c.region, region);
-    const matchType = !optionalServiceType || c.service_type === optionalServiceType;
+    const matchType = !optionalServiceType || labelKey(c.service_type) === labelKey(optionalServiceType);
     const matchSearch = !optionalSearch || (c.line_item || '').toLowerCase().includes(optionalSearch.toLowerCase());
     return matchRenovation && matchRegion && matchType && matchSearch && c.line_item;
   });
@@ -1200,7 +1207,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                   {(item.is_custom || readOnly) ? (
                     <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
                   ) : (
-                    <Select value={item.service_type || ''} onValueChange={v => updateRow(idx, 'service_type', v)}>
+                    <Select value={canonicalFor(item.service_type) || ''} onValueChange={v => updateRow(idx, 'service_type', v)}>
                       <SelectTrigger className="h-7 text-xs"><SelectValue placeholder="Service" /></SelectTrigger>
                       <SelectContent>{availableServiceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}</SelectContent>
                     </Select>
@@ -1240,7 +1247,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                       {(item.is_custom || readOnly) ? (
                         <div className="h-11 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
                       ) : (
-                        <Select value={item.service_type || ''} onValueChange={v => updateRow(idx, 'service_type', v)}>
+                        <Select value={canonicalFor(item.service_type) || ''} onValueChange={v => updateRow(idx, 'service_type', v)}>
                           <SelectTrigger className="h-11 text-xs"><SelectValue placeholder="Service" /></SelectTrigger>
                           <SelectContent>{availableServiceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}</SelectContent>
                         </Select>
@@ -1491,7 +1498,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                       {bulkMode && <Checkbox checked={selectedIdxs.has(idx)} onCheckedChange={() => toggleSelect(idx)} />}
                       <div className="w-28 shrink-0">
                         {(item.is_custom || readOnly) ? <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
-                          : <Select value={item.service_type || ''} onValueChange={v => updateRow(idx, 'service_type', v)}><SelectTrigger className="h-7 text-xs"><SelectValue placeholder="Service" /></SelectTrigger><SelectContent>{availableServiceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}</SelectContent></Select>}
+                          : <Select value={canonicalFor(item.service_type) || ''} onValueChange={v => updateRow(idx, 'service_type', v)}><SelectTrigger className="h-7 text-xs"><SelectValue placeholder="Service" /></SelectTrigger><SelectContent>{availableServiceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}</SelectContent></Select>}
                       </div>
                       <div className="flex-1 min-w-0">
                         <LineItemWordingHover item={item}>
@@ -1518,7 +1525,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                           <div>
                             <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Service</label>
                             {(item.is_custom || readOnly) ? <div className="h-11 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
-                              : <Select value={item.service_type || ''} onValueChange={v => updateRow(idx, 'service_type', v)}><SelectTrigger className="h-11 text-xs"><SelectValue placeholder="Service" /></SelectTrigger><SelectContent>{availableServiceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}</SelectContent></Select>}
+                              : <Select value={canonicalFor(item.service_type) || ''} onValueChange={v => updateRow(idx, 'service_type', v)}><SelectTrigger className="h-11 text-xs"><SelectValue placeholder="Service" /></SelectTrigger><SelectContent>{availableServiceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}</SelectContent></Select>}
                           </div>
                           <div>
                             <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Line Item</label>
