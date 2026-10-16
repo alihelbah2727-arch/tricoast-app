@@ -40,7 +40,6 @@ const TRADE_COLORS = {
 
 export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, suggestedDate, onSaved }) {
   const queryClient = useQueryClient();
-  const [applyAllDate, setApplyAllDate] = useState(suggestedDate || '');
   const [tradeDates, setTradeDates] = useState({});
   const [tradeTimes, setTradeTimes] = useState({});
   const [dateType, setDateType] = useState('tentative');
@@ -185,25 +184,8 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
   // line items, and editable via the per-trade subcontractor picker below).
   const getTradeContractor = (trade) => contractorAssignments[trade] || '';
 
-  // When applyAllDate changes, push it to all currently selected trades
-  const handleApplyAllDate = (date) => {
-    setApplyAllDate(date);
-    setTradeDates(prev => {
-      const next = { ...prev };
-      selectedTrades.forEach(t => { next[t] = date; });
-      return next;
-    });
-  };
-
   const toggleTrade = (trade) => {
-    setSelectedTrades(prev => {
-      const next = prev.includes(trade) ? prev.filter(t => t !== trade) : [...prev, trade];
-      // Seed the new trade's date with applyAllDate if set
-      if (!prev.includes(trade) && applyAllDate) {
-        setTradeDates(d => ({ ...d, [trade]: applyAllDate }));
-      }
-      return next;
-    });
+    setSelectedTrades(prev => prev.includes(trade) ? prev.filter(t => t !== trade) : [...prev, trade]);
   };
 
   const handleContractorChange = (trade, contractorName) => {
@@ -253,7 +235,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
 
   // Earliest selected trade date — used to anchor a generated construction schedule
   const earliestSelectedDate = selectedTrades.map(t => tradeDates[t]).filter(Boolean).sort()[0] || '';
-  const generateStart = earliestSelectedDate || applyAllDate || suggestedDate || '';
+  const generateStart = earliestSelectedDate || suggestedDate || '';
 
   const handleSave = async () => {
     if (selectedTrades.length === 0) {
@@ -604,7 +586,6 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
 
   const handleOpenChange = (val) => {
     if (!val) {
-      setApplyAllDate(suggestedDate || '');
       setTradeDates({});
       setTradeTimes({});
       setDateType('tentative');
@@ -714,18 +695,6 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                   </button>
                 );
               })}
-            </div>
-            <div>
-              <Label className="text-[11px] text-muted-foreground mb-1 block">
-                Apply one date to all selected trades (optional)
-              </Label>
-              <Input
-                type="date"
-                value={applyAllDate}
-                onChange={e => handleApplyAllDate(e.target.value)}
-                className="h-9 text-sm"
-                min={format(new Date(), 'yyyy-MM-dd')}
-              />
             </div>
             {selectedTrades.length > 0 && (
               <div className="mt-3 pt-3 border-t border-border/60 space-y-1.5">
