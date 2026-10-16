@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Loader2, Plus, Route as RouteIcon, X } from 'lucide-react';
+import { Loader2, Plus, Route as RouteIcon, X, Settings2 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import ConsultantDayRouteForm from '@/components/scheduling/ConsultantDayRouteForm';
 import AddressAutocompleteInput from '@/components/scheduling/AddressAutocompleteInput';
+import RoutePlannerPreferences from '@/components/scheduling/RoutePlannerPreferences';
 import { buildDrivingLegs } from '@/lib/buildDrivingLegs';
+import { mergePrefs, orderStops, getOfficeCoord, validateFinishTime } from '@/lib/routePlannerPrefs';
 
 function normalizeAddress(a) {
   return (a || '').toString().trim().toLowerCase().replace(/\s+/g, ' ');
@@ -20,14 +22,41 @@ const MODES = [
  *  - Entered addresses: geocodes every line and routes through all of them in order.
  *  - Consultant's day: routes every site visit for one consultant on one date.
  * Emits the route(s) (RouteLinesLayer shape) via onAdHocRoute.
+ *
+ * Preferences (start/finish time, route order, office return, avoid tolls/highways)
+ * are loaded as saved defaults from the user profile and can be overridden per route.
  */
 export default function AdHocRoutePanel({ onAdHocRoute }) {
   const [mode, setMode] = useState('addresses');
-  // Each row: { text, lat?, lng? } — lat/lng are present when a suggestion was picked.
   const [rows, setRows] = useState([{ text: '' }, { text: '' }]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [prefs, setPrefs] = useState(mergePrefs());
+  const [prefsOpen, setPrefsOpen] = useState(true);
+  const [savingPrefs, setSavingPrefs] = useState(false);
+
+  // Load saved default preferences from the user profile.
+  useEffect(() => {
+    (async () => {
+      try {
+        const me = await base44.auth.me();
+        if (me?.route_planner_prefs) setPrefs(mergePrefs(me.route_planner_prefs));
+      } catch (e) { /* ignore — defaults used */ }
+    })();
+  }, []);
+
+  const saveDefaults = async () => {
+    setSavingPrefs(true);
+    try {
+      await base44.auth.updateMe({ route_planner_prefs: prefs });
+      setNotice('Saved as your default route preferences.');
+    } catch (e) {
+      setError(e?.message || 'Could not save preferences.');
+    } finally {
+      setSavingPrefs(false);
+    }
+  };
 
   const switchMode = (m) => {
     setMode(m);
@@ -44,9 +73,17 @@ export default function AdHocRoutePanel({ onAdHocRoute }) {
       setError('Enter at least 2 addresses to route between them.');
       return;
     }
+
+    // Validate finish time against store hours. Ad-hoc addresses have no store,
+    // so this uses the default window and reports it.
+    const fv = validateFinishTime(prefs.finish_time, null);
+    if (!fv.ok) {
+      setError(fv.message);
+      return;
+    }
+
     setBusy(true);
     try {
-      // Only geocode rows that weren't picked from the suggestions list.
       const toGeocode = entered.filter((r) => typeof r.lat !== 'number').map((r) => r.text);
       let results = [];
       if (toGeocode.length) {
@@ -72,18 +109,41 @@ export default function AdHocRoutePanel({ onAdHocRoute }) {
         return;
       }
 
-      const legs = await buildDrivingLegs(coords);
+      // Apply route ordering (first stop stays as the start anchor).
+      const ordered = orderStops(coords, prefs.route_order);
+
+      // Optionally append the office as the final stop.
+      let finalCoords = ordered;
+      if (prefs.return_to_office) {
+        const office = await getOfficeCoord();
+        if (office) {
+          finalCoords = [...ordered, office];
+        } else {
+          setError('Could not locate the office (4 Abacus Road) on the map — skipping office return.');
+        }
+      }
+
+      const legs = await buildDrivingLegs(finalCoords, { avoid_tolls: prefs.avoid_tolls, avoid_highways: prefs.avoid_highways });
       onAdHocRoute?.([
         {
           consultant_name: 'Custom route',
           date: '',
           inefficient: false,
-          stops: coords.map((c) => ({ lat: c.lat, lng: c.lng, title: c.title, start: '', end: '' })),
+          stops: finalCoords.map((c) => ({ lat: c.lat, lng: c.lng, title: c.title, start: '', end: '' })),
           legs,
         },
       ]);
       const total = legs.reduce((s, l) => s + (l.drive_min || 0), 0);
-      setNotice(`Routed ${coords.length} stops · ${total} min total drive.`);
+      const orderLabel = prefs.route_order === 'furthest_first' ? 'furthest→shortest' : 'shortest→furthest';
+      const parts = [
+        `Routed ${finalCoords.length} stops · ${total} min total drive · ${orderLabel}`,
+        `${prefs.start_time}–${prefs.finish_time}`,
+        prefs.return_to_office ? 'returns to office' : null,
+      ].filter(Boolean);
+      setNotice(parts.join(' · '));
+      if (prefs.avoid_tolls || prefs.avoid_highways) {
+        setNotice((n) => `${n} · Note: toll/highway avoidance is recorded but not applied (OSRM public server limitation).`);
+      }
       if (unresolved.length) {
         setError(`Skipped ${unresolved.length} unresolved address${unresolved.length !== 1 ? 'es' : ''}: ${unresolved.join('; ')}`);
       }
@@ -110,9 +170,18 @@ export default function AdHocRoutePanel({ onAdHocRoute }) {
         <div className="text-xs font-semibold flex items-center gap-1.5">
           <RouteIcon className="w-3.5 h-3.5" /> Route planner
         </div>
-        <button onClick={clear} className="text-muted-foreground hover:text-foreground" title="Clear">
-          <X className="w-3.5 h-3.5" />
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            onClick={() => setPrefsOpen((v) => !v)}
+            className="text-muted-foreground hover:text-foreground"
+            title="Route preferences"
+          >
+            <Settings2 className="w-3.5 h-3.5" />
+          </button>
+          <button onClick={clear} className="text-muted-foreground hover:text-foreground" title="Clear">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
 
       <div className="inline-flex rounded-md border border-border p-0.5 bg-muted/40">
@@ -132,6 +201,15 @@ export default function AdHocRoutePanel({ onAdHocRoute }) {
 
       {mode === 'addresses' ? (
         <>
+          {prefsOpen && (
+            <RoutePlannerPreferences
+              prefs={prefs}
+              onChange={setPrefs}
+              onSave={saveDefaults}
+              saving={savingPrefs}
+              showOrderToggle
+            />
+          )}
           <div className="space-y-1.5">
             {rows.map((r, i) => (
               <AddressAutocompleteInput

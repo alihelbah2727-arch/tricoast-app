@@ -1,7 +1,7 @@
 {
   "name": "StoreCatalog",
   "type": "object",
-  "description": "Unified store record for lead automation. Holds the store identity plus the routing fields (status, lead types, assigned reps, address) used to auto-assign inbound leads.",
+  "description": "Unified store record for lead automation. Holds the store identity plus the routing fields (status, lead types, assigned reps, address, store hours) used to auto-assign inbound leads.",
   "properties": {
     "store_number": {
       "type": "string",
@@ -16,6 +16,14 @@
     "address": {
       "type": "string",
       "description": "Store street address"
+    },
+    "store_hours_open": {
+      "type": "string",
+      "description": "Store opening time (HH:MM, 24h). Used by the route planner to validate the route finish time aligns with store hours. When empty, the planner falls back to a default 06:00\u201322:00 window."
+    },
+    "store_hours_close": {
+      "type": "string",
+      "description": "Store closing time (HH:MM, 24h). Used by the route planner to validate the route finish time aligns with store hours. When empty, the planner falls back to a default 06:00\u201322:00 window."
     },
     "status": {
       "type": "string",

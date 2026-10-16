@@ -4,9 +4,12 @@
  * Falls back to a straight line (and a rough estimate) if OSRM is unavailable.
  *
  * coords: [{ lat, lng }, ...] in visiting order
+ * options: { avoid_tolls, avoid_highways } — recorded by the caller; the public
+ *          OSRM demo server does not support toll/highway avoidance, so they are
+ *          NOT applied to the route geometry. The planner surfaces this honestly.
  * returns: [{ geometry: [[lat,lng],...], drive_min, km }, ...]  (coords.length - 1 legs)
  */
-export async function buildDrivingLegs(coords) {
+export async function buildDrivingLegs(coords, options = {}) {
   const pairs = [];
   for (let i = 0; i < coords.length - 1; i++) pairs.push([coords[i], coords[i + 1]]);
 

@@ -107,6 +107,8 @@ const EMPTY = {
   store_name: '',
   district: '',
   address: '',
+  store_hours_open: '',
+  store_hours_close: '',
   status: 'Active',
   lead_types: [],
   representative_emails: [],
@@ -209,6 +211,8 @@ export default function StoreManagement() {
       store_name: s.store_name || '',
       district: s.district || '',
       address: s.address || '',
+      store_hours_open: s.store_hours_open || '',
+      store_hours_close: s.store_hours_close || '',
       status: s.status || 'Active',
       lead_types: Array.isArray(s.lead_types) ? s.lead_types : [],
       representative_emails: repsArr,
@@ -248,6 +252,8 @@ export default function StoreManagement() {
       store_name: form.store_name,
       district: form.district,
       address: form.address,
+      store_hours_open: form.store_hours_open || null,
+      store_hours_close: form.store_hours_close || null,
       status: form.status,
       lead_types: form.lead_types,
       representative_emails: form.representative_emails,
@@ -450,6 +456,26 @@ export default function StoreManagement() {
                   rows={2}
                   className="text-sm resize-none"
                 />
+              </div>
+              <div>
+                <Label className="text-[11px] text-muted-foreground mb-1.5 block">Store hours</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  <Input
+                    type="time"
+                    value={form.store_hours_open || ''}
+                    onChange={(e) => setForm({ ...form, store_hours_open: e.target.value })}
+                    className="h-9 text-xs"
+                    placeholder="06:00"
+                  />
+                  <Input
+                    type="time"
+                    value={form.store_hours_close || ''}
+                    onChange={(e) => setForm({ ...form, store_hours_close: e.target.value })}
+                    className="h-9 text-xs"
+                    placeholder="22:00"
+                  />
+                </div>
+                <p className="text-[10px] text-muted-foreground mt-1">Used by the route planner to validate the finish time. Leave blank to use the default 06:00–22:00 window.</p>
               </div>
             </div>
 

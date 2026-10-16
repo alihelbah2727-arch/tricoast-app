@@ -96,6 +96,35 @@
       "type": "boolean",
       "default": false,
       "description": "Whether the user has passed the role-PIN security verification for this session. Set to true by PasscodeGate on a correct PIN, cleared on logout/inactivity timeout. Read by AuthContext to restore verification state across refreshes."
+    },
+    "route_planner_prefs": {
+      "type": "object",
+      "default": {},
+      "description": "Saved default preferences for the maps route planner: start_time, finish_time, route_order ('nearest_first' | 'furthest_first'), return_to_office, avoid_tolls, avoid_highways. Loaded as defaults and overridden per-route in the planner. Written via auth.updateMe.",
+      "properties": {
+        "start_time": {
+          "type": "string"
+        },
+        "finish_time": {
+          "type": "string"
+        },
+        "route_order": {
+          "type": "string",
+          "enum": [
+            "nearest_first",
+            "furthest_first"
+          ]
+        },
+        "return_to_office": {
+          "type": "boolean"
+        },
+        "avoid_tolls": {
+          "type": "boolean"
+        },
+        "avoid_highways": {
+          "type": "boolean"
+        }
+      }
     }
   }
 }
