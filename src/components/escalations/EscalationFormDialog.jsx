@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileText, User } from 'lucide-react';
+import { FileText, User, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -12,6 +12,8 @@ export const STATUSES = ['Open', 'In Progress', 'Resolved', 'Closed'];
 
 export default function EscalationFormDialog({
   open, onOpenChange, editing, form, setForm,
+  leadSearch, setLeadSearch, filteredLeads,
+  onSelectLead, onClearLead,
   quoteSearch, setQuoteSearch, customerSearch, setCustomerSearch,
   filteredQuotes, filteredCustomers,
   onSelectQuote, onSelectCustomer, onClearQuote, onClearCustomer,
@@ -29,14 +31,45 @@ export default function EscalationFormDialog({
             <Input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} placeholder="Short description of the issue" />
           </div>
 
+          {/* Link to Lead */}
+          <div>
+            <Label className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> Link to Lead</Label>
+            <div className="relative">
+              <Input
+                value={leadSearch}
+                onChange={e => { setLeadSearch(e.target.value); if (form.linked_lead_id) onClearLead(); }}
+                placeholder="Search by lead number, customer, email or address..."
+              />
+              {form.linked_lead_id && (
+                <button onClick={onClearLead} className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground hover:text-foreground">✕</button>
+              )}
+            </div>
+            {leadSearch && !form.linked_lead_id && filteredLeads.length > 0 && (
+              <div className="border rounded-lg mt-1 max-h-40 overflow-y-auto bg-white shadow-md z-10">
+                {filteredLeads.map(l => (
+                  <button key={l.id} onClick={() => onSelectLead(l)}
+                    className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 border-b last:border-0">
+                    {l.lead_number && <span className="font-mono text-primary text-xs mr-2">#{l.lead_number}</span>}
+                    <span className="font-medium">{l.customer_name}</span>
+                    {l.lead_type && <span className="text-muted-foreground ml-1 text-xs">· {l.lead_type}</span>}
+                    {l.address && <span className="text-muted-foreground ml-1 text-xs">· {l.address}</span>}
+                  </button>
+                ))}
+              </div>
+            )}
+            {form.linked_lead_id && (
+              <p className="text-xs text-emerald-600 mt-1 flex items-center gap-1">✓ Linked to lead</p>
+            )}
+          </div>
+
           {/* Link to Quote */}
           <div>
-            <Label className="flex items-center gap-1"><FileText className="w-3.5 h-3.5" /> Link to Quote</Label>
+            <Label className="flex items-center gap-1"><FileText className="w-3.5 h-3.5" /> Link to Quote / Job</Label>
             <div className="relative">
               <Input
                 value={quoteSearch}
                 onChange={e => { setQuoteSearch(e.target.value); if (form.linked_quote_id) onClearQuote(); }}
-                placeholder="Search by quote number or customer..."
+                placeholder={form.linked_lead_id ? "Search this lead's quotes..." : 'Search by quote number or customer...'}
               />
               {form.linked_quote_id && (
                 <button onClick={onClearQuote} className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground hover:text-foreground">✕</button>
@@ -53,6 +86,11 @@ export default function EscalationFormDialog({
                   </button>
                 ))}
               </div>
+            )}
+            {quoteSearch && !form.linked_quote_id && filteredQuotes.length === 0 && (
+              <p className="text-xs text-muted-foreground mt-1">
+                {form.linked_lead_id ? 'No quotes found for this lead.' : 'No quotes found.'}
+              </p>
             )}
             {form.linked_quote_id && (
               <p className="text-xs text-emerald-600 mt-1 flex items-center gap-1">✓ Linked to quote {form.quote_number}</p>

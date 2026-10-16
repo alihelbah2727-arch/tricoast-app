@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Plus, AlertTriangle, Search, ExternalLink, User, ChevronDown, Wrench } from 'lucide-react';
+import { Plus, AlertTriangle, Search, ExternalLink, User, ChevronDown, Wrench, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
@@ -29,6 +29,7 @@ const EMPTY_FORM = {
   title: '',
   customer_name: '',
   quote_number: '',
+  linked_lead_id: '',
   linked_quote_id: '',
   linked_customer_id: '',
   description: '',
@@ -52,6 +53,7 @@ export default function EscalationsPanel({ embedded = false }) {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [leadSearch, setLeadSearch] = useState('');
   const [quoteSearch, setQuoteSearch] = useState('');
   const [customerSearch, setCustomerSearch] = useState('');
   const queryClient = useQueryClient();
@@ -67,10 +69,21 @@ export default function EscalationsPanel({ embedded = false }) {
     queryFn: () => base44.entities.Quote.list('-created_date', 500),
   });
 
+  const { data: leads = [] } = useQuery({
+    queryKey: ['leads-escalation-lookup'],
+    queryFn: () => base44.entities.Lead.list('-created_date', 500),
+  });
+
   const { data: customers = [] } = useQuery({
     queryKey: ['customers-escalation-lookup'],
     queryFn: () => base44.entities.Customer.list('-created_date', 500),
   });
+
+  const leadMap = useMemo(() => {
+    const m = {};
+    leads.forEach(l => { m[l.id] = l; });
+    return m;
+  }, [leads]);
 
   const quoteMap = useMemo(() => {
     const m = {};
@@ -84,15 +97,32 @@ export default function EscalationsPanel({ embedded = false }) {
     return m;
   }, [customers]);
 
+  const filteredLeads = useMemo(() => {
+    const pool = leads;
+    if (!leadSearch) return pool.slice(0, 20);
+    const q = leadSearch.toLowerCase();
+    return pool.filter(l =>
+      l.lead_number?.toLowerCase().includes(q) ||
+      l.customer_name?.toLowerCase().includes(q) ||
+      l.email?.toLowerCase().includes(q) ||
+      l.phone?.toLowerCase().includes(q) ||
+      l.address?.toLowerCase().includes(q)
+    ).slice(0, 20);
+  }, [leads, leadSearch]);
+
   const filteredQuotes = useMemo(() => {
-    if (!quoteSearch) return quotes.slice(0, 20);
+    // When a lead is selected, restrict quote choices to that lead's quotes.
+    const pool = form.linked_lead_id
+      ? quotes.filter(qu => qu.lead_id === form.linked_lead_id)
+      : quotes;
+    if (!quoteSearch) return pool.slice(0, 20);
     const q = quoteSearch.toLowerCase();
-    return quotes.filter(qu =>
+    return pool.filter(qu =>
       qu.quote_number?.toLowerCase().includes(q) ||
       qu.customer_name?.toLowerCase().includes(q) ||
       qu.renovation_type?.toLowerCase().includes(q)
     ).slice(0, 20);
-  }, [quotes, quoteSearch]);
+  }, [quotes, quoteSearch, form.linked_lead_id]);
 
   const filteredCustomers = useMemo(() => {
     if (!customerSearch) return customers.slice(0, 20);
@@ -112,6 +142,7 @@ export default function EscalationsPanel({ embedded = false }) {
       setShowForm(false);
       setEditing(null);
       setForm(EMPTY_FORM);
+      setLeadSearch('');
       setQuoteSearch('');
       setCustomerSearch('');
     },
@@ -120,6 +151,7 @@ export default function EscalationsPanel({ embedded = false }) {
   const openCreate = () => {
     setEditing(null);
     setForm(EMPTY_FORM);
+    setLeadSearch('');
     setQuoteSearch('');
     setCustomerSearch('');
     setShowForm(true);
@@ -131,6 +163,7 @@ export default function EscalationsPanel({ embedded = false }) {
       title: e.title || '',
       customer_name: e.customer_name || '',
       quote_number: e.quote_number || '',
+      linked_lead_id: e.linked_lead_id || '',
       linked_quote_id: e.linked_quote_id || '',
       linked_customer_id: e.linked_customer_id || '',
       description: e.description || '',
@@ -147,9 +180,33 @@ export default function EscalationsPanel({ embedded = false }) {
     });
     const linkedQuote = e.linked_quote_id ? quoteMap[e.linked_quote_id] : null;
     setQuoteSearch(linkedQuote ? `${linkedQuote.quote_number} – ${linkedQuote.customer_name}` : '');
+    const linkedLead = e.linked_lead_id ? leadMap[e.linked_lead_id] : null;
+    setLeadSearch(linkedLead
+      ? `${linkedLead.lead_number ? '#' + linkedLead.lead_number + ' – ' : ''}${linkedLead.customer_name}${linkedLead.address ? ' – ' + linkedLead.address : ''}`
+      : '');
     const linkedCustomer = e.linked_customer_id ? customerMap[e.linked_customer_id] : null;
     setCustomerSearch(linkedCustomer ? linkedCustomer.name : '');
     setShowForm(true);
+  };
+
+  const handleSelectLead = (lead) => {
+    // Selecting a lead restricts the quote picker to that lead's quotes.
+    // Changing the lead clears any previously selected quote so it can't dangle.
+    setForm(p => ({
+      ...p,
+      linked_lead_id: lead.id,
+      linked_quote_id: '',
+      quote_number: '',
+      customer_name: p.customer_name || lead.customer_name || '',
+    }));
+    setLeadSearch(`${lead.lead_number ? '#' + lead.lead_number + ' – ' : ''}${lead.customer_name}${lead.address ? ' – ' + lead.address : ''}`);
+    setQuoteSearch('');
+  };
+
+  const clearLead = () => {
+    setForm(p => ({ ...p, linked_lead_id: '', linked_quote_id: '', quote_number: '' }));
+    setLeadSearch('');
+    setQuoteSearch('');
   };
 
   const handleSelectQuote = (quote) => {
@@ -174,6 +231,11 @@ export default function EscalationsPanel({ embedded = false }) {
   const clearQuote = () => {
     setForm(p => ({ ...p, linked_quote_id: '', quote_number: '' }));
     setQuoteSearch('');
+  };
+
+  const handleQuoteSearchChange = (val) => {
+    setQuoteSearch(val);
+    if (form.linked_quote_id) clearQuote();
   };
 
   const clearCustomer = () => {
@@ -253,6 +315,7 @@ export default function EscalationsPanel({ embedded = false }) {
         <div className="grid gap-3">
           {filtered.map(e => {
             const linkedCustomer = e.linked_customer_id ? customerMap[e.linked_customer_id] : null;
+            const linkedLead = e.linked_lead_id ? leadMap[e.linked_lead_id] : null;
             const isExpanded = expandedId === e.id;
             return (
               <Card key={e.id} className="overflow-hidden hover:shadow-md transition-shadow">
@@ -288,6 +351,18 @@ export default function EscalationsPanel({ embedded = false }) {
                     <div className={`grid gap-6 ${e.linked_quote_id ? 'lg:grid-cols-2' : 'grid-cols-1'}`}>
                       <div className="space-y-3">
                         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Issue Details</p>
+                        {linkedLead && (
+                          <div className="flex items-start gap-1.5 text-xs">
+                            <MapPin className="w-3.5 h-3.5 text-primary mt-0.5 shrink-0" />
+                            <span className="text-muted-foreground">
+                              Lead{' '}
+                              {linkedLead.lead_number && <span className="font-mono text-primary">#{linkedLead.lead_number}</span>}
+                              {linkedLead.lead_number && ' – '}
+                              <span className="font-medium text-foreground">{linkedLead.customer_name}</span>
+                              {linkedLead.address && <span className="text-muted-foreground"> · {linkedLead.address}</span>}
+                            </span>
+                          </div>
+                        )}
                         {e.description && (
                           <p className="text-sm text-foreground leading-relaxed">{e.description}</p>
                         )}
@@ -358,6 +433,11 @@ export default function EscalationsPanel({ embedded = false }) {
         editing={editing}
         form={form}
         setForm={setForm}
+        leadSearch={leadSearch}
+        setLeadSearch={setLeadSearch}
+        filteredLeads={filteredLeads}
+        onSelectLead={handleSelectLead}
+        onClearLead={clearLead}
         quoteSearch={quoteSearch}
         setQuoteSearch={setQuoteSearch}
         customerSearch={customerSearch}

@@ -14,6 +14,10 @@
       "type": "string",
       "description": "Associated quote number"
     },
+    "linked_lead_id": {
+      "type": "string",
+      "description": "ID of the linked Lead entity record. When set, the quote picker is restricted to this lead's quotes."
+    },
     "linked_quote_id": {
       "type": "string",
       "description": "ID of the linked Quote entity record"
