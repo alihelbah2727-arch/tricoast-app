@@ -121,6 +121,12 @@
   }
 }
 
+/* Rich-text editor (react-quill-new) — ensure the editable area is tall enough
+   to be visible/clickable inside narrow dialogs and the toolbar wraps cleanly. */
+.ql-toolbar.ql-snow { flex-wrap: wrap; }
+.ql-container.ql-snow { min-height: 110px; font-size: 14px; }
+.ql-editor.ql-snow { min-height: 100px; }
+
 /* Animations for the AI Calling live-monitoring panel */
 @keyframes rise {
   from { opacity: 0; transform: translateY(14px); }
