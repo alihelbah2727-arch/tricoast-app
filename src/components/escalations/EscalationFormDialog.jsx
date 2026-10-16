@@ -115,10 +115,6 @@ export default function EscalationFormDialog({
               <Label>Date Raised</Label>
               <Input type="date" value={form.date_raised} onChange={e => setForm(p => ({ ...p, date_raised: e.target.value }))} />
             </div>
-            <div>
-              <Label>Assigned To</Label>
-              <Input value={form.assigned_to} onChange={e => setForm(p => ({ ...p, assigned_to: e.target.value }))} placeholder="Name or email" />
-            </div>
           </div>
           <div>
             <Label>Description</Label>

@@ -39,7 +39,6 @@ const EMPTY_FORM = {
   validity: 'Valid',
   priority: 'Medium',
   status: 'Open',
-  assigned_to: '',
   date_raised: new Date().toISOString().split('T')[0],
   date_resolved: '',
   resolution_notes: '',
@@ -142,7 +141,6 @@ export default function EscalationsPanel({ embedded = false }) {
       validity: e.validity || 'Valid',
       priority: e.priority || 'Medium',
       status: e.status || 'Open',
-      assigned_to: e.assigned_to || '',
       date_raised: e.date_raised || '',
       date_resolved: e.date_resolved || '',
       resolution_notes: e.resolution_notes || '',
@@ -279,7 +277,6 @@ export default function EscalationsPanel({ embedded = false }) {
                     <div className="flex flex-col items-end gap-2 shrink-0">
                       <div className="text-right text-xs text-muted-foreground">
                         {e.date_raised && <p>Raised: {format(new Date(e.date_raised), 'MMM d, yyyy')}</p>}
-                        {e.assigned_to && <p className="mt-0.5">Assigned: {e.assigned_to}</p>}
                       </div>
                       <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
                     </div>
