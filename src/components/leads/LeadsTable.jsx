@@ -384,6 +384,8 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
                   onQuickCreateQuote={onQuickCreateQuote}
                   onQuickMoveToSold={onQuickMoveToSold}
                   duplicateLeads={leadChildren}
+                  expanded={isExpanded}
+                  onToggleExpand={() => toggleExpand(lead.id)}
                 />
               );
             })}
