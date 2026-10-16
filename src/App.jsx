@@ -14,6 +14,7 @@ import ProtectedRoute from '@/components/ProtectedRoute';
 import Layout from '@/components/Layout';
 import PullToRefresh from '@/components/PullToRefresh';
 import ChunkErrorBoundary from '@/components/ChunkErrorBoundary';
+import RealtimeSyncProvider from '@/components/RealtimeSyncProvider';
 
 // Lazily-loaded pages — reduces initial bundle size for native mobile deployment.
 const Login = lazy(() => import('@/pages/Login'));
@@ -237,7 +238,9 @@ function App() {
               <AuthProvider>
                 <LanguageProvider>
                   <NavigationGuardProvider>
-                    <AuthenticatedApp />
+                    <RealtimeSyncProvider>
+                      <AuthenticatedApp />
+                    </RealtimeSyncProvider>
                   </NavigationGuardProvider>
                 </LanguageProvider>
               </AuthProvider>
