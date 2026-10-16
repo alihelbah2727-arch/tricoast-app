@@ -110,7 +110,10 @@ export default function PasscodeGate() {
       const inputHash = btoa(passcode);
       
       if (inputHash === storedPinHash) {
-        await base44.auth.updateMe({ passcode_verified: true });
+        // Persist verification state so it survives refreshes. Best-effort:
+        // if this throws (e.g. transient error), still let the user through —
+        // the in-memory context flag is the source of truth for this session.
+        try { await base44.auth.updateMe({ passcode_verified: true }); } catch (e) { console.warn('updateMe passcode_verified failed:', e?.message); }
         await base44.entities.RolePIN.update(rolePinRecord.id, {
           failed_attempts: 0,
           locked_until: null,

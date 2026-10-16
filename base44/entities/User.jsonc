@@ -91,6 +91,11 @@
       "type": "boolean",
       "default": false,
       "description": "When true, custom line items added by this rep are auto-approved (do not require manager approval)."
+    },
+    "passcode_verified": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the user has passed the role-PIN security verification for this session. Set to true by PasscodeGate on a correct PIN, cleared on logout/inactivity timeout. Read by AuthContext to restore verification state across refreshes."
     }
   }
 }

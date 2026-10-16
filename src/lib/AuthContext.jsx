@@ -199,6 +199,8 @@ export const AuthProvider = ({ children }) => {
     setIsAuthenticated(false);
     setIsPasscodeVerified(false);
     clearTimer();
+    // Clear the persisted verification flag so the next login re-prompts the gate
+    try { base44.auth.updateMe({ passcode_verified: false }); } catch (e) { /* best-effort */ }
     
     if (shouldRedirect) {
       // Use the SDK's logout method which handles token cleanup and redirect
