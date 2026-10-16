@@ -1,16 +1,24 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronDown, ChevronRight, ExternalLink, CheckCircle2, Circle, AlertTriangle, ShieldCheck, Truck, Clock, Plus } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ChevronDown, ChevronRight, ExternalLink, CheckCircle2, Circle, AlertTriangle, ShieldCheck, Truck, Clock, Plus, Send, FileText, Loader2, X } from 'lucide-react';
+import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
+import { toast } from 'sonner';
 import { readinessColor, daysUntilStart, getJobStartDate } from '@/lib/purchasingChecklist';
 import { CHECKLIST_STEPS } from '@/components/purchasing/PurchasingChecklist';
 import { computePurchasingChecklistSteps } from '@/lib/purchasingChecklistSteps';
+import { formatCurrency } from '@/lib/quoteUtils';
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip';
+import { buildPOHtml, resolvePOVendor } from '@/lib/buildPOHtml';
 import JobMaterialOrdersChecklist from './JobMaterialOrdersChecklist';
 import JobOrdersPanel from './JobOrdersPanel';
 import JobAttachmentsPanel from './JobAttachmentsPanel';
 import PoIframeModal from './PoIframeModal';
 import JobDiscussionPanel from '@/components/shared/JobDiscussionPanel';
+import CreateStandalonePODialog from './CreateStandalonePODialog';
+import SendPODialog from '@/components/materialorders/SendPODialog';
+import POModalPreview from '@/components/materialorders/POModalPreview';
 
 function ReadinessBar({ pct, readyForStart, completedCount, totalCount, effective }) {
   const c = readinessColor(pct);
@@ -69,8 +77,42 @@ function ReadinessBar({ pct, readyForStart, completedCount, totalCount, effectiv
 
 export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, orders, childOrders = [], childQuoteByOrder = {} }) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [poIframe, setPoIframe] = useState(null);
+  const [showCreatePO, setShowCreatePO] = useState(false);
+  const [createdPO, setCreatedPO] = useState(null);
+  const [createdMaterials, setCreatedMaterials] = useState([]);
+  const [sendOpen, setSendOpen] = useState(false);
+  const [previewPO, setPreviewPO] = useState(null);
+  const [sending, setSending] = useState(false);
+  const sendPORef = useRef(null);
+
   const openPo = (path, title) => setPoIframe({ url: `${path}${path.includes('?') ? '&' : '?'}embedded=1`, title });
+
+  const { data: vendors = [] } = useQuery({
+    queryKey: ['vendors'],
+    queryFn: () => base44.entities.Vendor.list('name', 500),
+  });
+  const { data: storeCatalog = [] } = useQuery({
+    queryKey: ['storeCatalog'],
+    queryFn: () => base44.entities.StoreCatalog.list('store_number', 500),
+  });
+
+  const vendorMap = useMemo(() => {
+    const map = {};
+    vendors.forEach(v => { map[v.id] = v; if (v.name) map[v.name] = v; });
+    return map;
+  }, [vendors]);
+
+  const createdTotal = useMemo(() => createdMaterials.reduce((s, m) => s + ((m.unit_price || 0) * (m.quantity || 1)), 0), [createdMaterials]);
+  const previewHtml = useMemo(() => {
+    if (!previewPO) return '';
+    const poMaterials = createdPO?.id === previewPO.id ? createdMaterials : [];
+    if (!poMaterials.length) return '';
+    const vendor = previewPO.vendor_name ? (vendorMap[previewPO.vendor_name] || { name: previewPO.vendor_name, email: previewPO.vendor_email || null, phone: null, address: null }) : null;
+    return buildPOHtml(previewPO, poMaterials, null, vendor, previewPO.brand || 'TriCoast');
+  }, [previewPO, createdPO, createdMaterials, vendorMap]);
+
   if (!job) {
     return (
       <div className="h-full flex flex-col items-center justify-center text-center text-muted-foreground p-8">
@@ -84,8 +126,6 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
   const days = daysUntilStart(q);
   const contractors = (q.trade_contractors && Object.values(q.trade_contractors).filter(Boolean)) || [];
 
-  // Progress bar reflects the 9-step Material Orders checklist (the same steps
-  // shown in the Material Orders tab), not the 8-section purchasing readiness.
   const moChecklist = computePurchasingChecklistSteps({
     quote: q,
     report: job.report,
@@ -93,6 +133,51 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
     materialLineItems: job.lineItems,
     roughMaterialLists: job.roughLists,
   });
+
+  const handleCreated = (po, mats) => {
+    setCreatedPO(po);
+    setCreatedMaterials(mats);
+  };
+
+  const sendPOEmail = async (toEmail, ccEmails, message, selectedStore, selectedVendor, customerAddress) => {
+    const po = sendPORef.current;
+    if (!po) return;
+    setSendOpen(false);
+    setSending(true);
+    try {
+      const poMaterials = createdPO?.id === po.id ? createdMaterials : [];
+      const effectiveVendor = resolvePOVendor(po, poMaterials, selectedVendor, vendorMap);
+      const storeLabel = selectedStore ? ` — Store #${selectedStore.store_number} ${selectedStore.store_name}` : '';
+      const messageBlock = message ? `<p style="background:#f8f9fa;border-left:3px solid #F26522;padding:10px 14px;margin:16px 0;font-style:italic;color:#444">${message}</p>` : '';
+      const vendorBlock = effectiveVendor ? `<p><strong>Vendor:</strong> ${effectiveVendor.name}${effectiveVendor.phone ? ` &middot; ${effectiveVendor.phone}` : ''}${effectiveVendor.email ? ` &middot; ${effectiveVendor.email}` : ''}</p>` : '';
+      const body = `<p>Please find the attached Purchase Order <strong>${po.order_number}</strong> for <strong>${po.customer_name}</strong>.</p>${vendorBlock}${messageBlock}<p>Best regards,<br/>Tri Coast Renovations<br/>+1 (888) 510-7366</p>`;
+      const poHtml = buildPOHtml(
+        { ...po, customer_address: customerAddress != null ? customerAddress : po.customer_address },
+        poMaterials,
+        selectedStore,
+        effectiveVendor,
+        po.brand || 'TriCoast'
+      );
+      const recipients = [toEmail, ...ccEmails].filter(Boolean);
+      if (effectiveVendor) {
+        try {
+          await base44.entities.MaterialOrder.update(po.id, { vendor_name: effectiveVendor.name, vendor_email: effectiveVendor.email || '' });
+          queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
+        } catch { /* non-fatal */ }
+      }
+      await base44.functions.invoke('sendPOEmail', { to: recipients, subject: `Purchase Order ${po.order_number} — ${po.customer_name}${storeLabel} from Tri Coast Renovations`, body, po_html: poHtml, po_filename: `${po.order_number}.pdf`, quote_number: po.order_number, customer_name: po.customer_name });
+      const sentIds = poMaterials.map(m => m.id).filter(Boolean);
+      if (sentIds.length > 0) {
+        const now = new Date().toISOString();
+        try { await base44.entities.MaterialLineItem.bulkUpdate(sentIds.map(id => ({ id, po_sent_date: now, po_sent_to: toEmail || '' }))); } catch { /* non-fatal */ }
+      }
+      try {
+        await base44.entities.MaterialOrder.update(po.id, { po_email_sent_date: new Date().toISOString().split('T')[0] });
+        queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
+      } catch { /* non-fatal */ }
+      toast.success(`PO sent to ${recipients.join(', ')}`);
+    } catch { toast.error('Failed to send PO'); } finally { setSending(false); }
+  };
 
   return (
     <div className="flex flex-col h-full">
@@ -120,7 +205,7 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
                 variant="outline"
                 className="gap-1.5"
                 title="Create a standalone purchase order pre-filled with this job's details (not linked to the quote)"
-                onClick={() => navigate(`/material-order-create?fromJob=${q.id}`)}
+                onClick={() => setShowCreatePO(true)}
               >
                 <Plus className="w-3.5 h-3.5" /> Standalone PO
               </Button>
@@ -166,6 +251,37 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
         </div>
       </div>
 
+      {/* Newly created standalone PO confirmation card */}
+      {createdPO && (
+        <div className="flex items-center gap-3 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2.5 mb-3">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <div className="flex-1 min-w-0">
+            <div className="text-xs font-semibold text-emerald-800">
+              Standalone PO created: <span className="font-mono">{createdPO.order_number}</span>
+            </div>
+            <div className="text-[11px] text-emerald-700">
+              {createdPO.customer_name} · {createdMaterials.length} item(s) · {formatCurrency(createdTotal)} · not linked to quote
+            </div>
+          </div>
+          <div className="flex gap-1 shrink-0">
+            <Button size="sm" variant="outline" className="h-7 px-2 gap-1 text-xs" onClick={() => setPreviewPO(createdPO)}>
+              <FileText className="w-3.5 h-3.5" /> Preview
+            </Button>
+            <Button
+              size="sm"
+              className="h-7 px-2 gap-1 text-xs"
+              disabled={sending}
+              onClick={() => { sendPORef.current = createdPO; setSendOpen(true); }}
+            >
+              {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />} Send to Vendor
+            </Button>
+            <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => { setCreatedPO(null); setCreatedMaterials([]); }}>
+              <X className="w-3.5 h-3.5" />
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* Exceptions banner */}
       {checklist.exceptions > 0 && (
         <div className="flex items-center gap-2 bg-red-50 border border-red-200 rounded-lg px-3 py-2 mb-3">
@@ -197,6 +313,53 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
         <JobDiscussionPanel quoteId={q.id} />
       </div>
       <PoIframeModal url={poIframe?.url} title={poIframe?.title} onClose={() => setPoIframe(null)} />
+
+      <CreateStandalonePODialog
+        open={showCreatePO}
+        onClose={() => setShowCreatePO(false)}
+        job={job}
+        vendors={vendors}
+        stores={storeCatalog}
+        onCreated={handleCreated}
+      />
+
+      <SendPODialog
+        open={sendOpen}
+        onClose={() => setSendOpen(false)}
+        onSend={sendPOEmail}
+        sending={sending}
+        defaultEmail={sendPORef.current?.vendor_email || sendPORef.current?.customer_email || ''}
+        poNumber={sendPORef.current?.order_number || ''}
+        poDetails={sendPORef.current ? {
+          quoteNumber: sendPORef.current.order_number,
+          customerName: sendPORef.current.customer_name,
+          total: createdTotal,
+          itemCount: createdMaterials.length,
+        } : null}
+        vendors={vendors.filter(v => v.email)}
+        stores={storeCatalog}
+        defaultCustomerAddress={sendPORef.current?.customer_address || ''}
+        onBuildPreview={(selectedStore, selectedVendor, customerAddress) => {
+          const po = sendPORef.current;
+          if (!po) return '<p style="font-family:Arial;padding:24px;color:#888">No PO selected.</p>';
+          const poMats = createdMaterials;
+          if (!poMats.length) return '<p style="font-family:Arial;padding:24px;color:#888">No materials on this PO.</p>';
+          return buildPOHtml(
+            { ...po, customer_address: customerAddress != null ? customerAddress : po.customer_address },
+            poMats,
+            selectedStore,
+            resolvePOVendor(po, poMats, selectedVendor, vendorMap),
+            po.brand || 'TriCoast'
+          );
+        }}
+      />
+
+      <POModalPreview
+        open={!!previewPO}
+        onClose={() => setPreviewPO(null)}
+        poHtml={previewHtml}
+        title={previewPO ? `PO — ${previewPO.order_number} (${previewPO.customer_name})` : ''}
+      />
     </div>
   );
 }
