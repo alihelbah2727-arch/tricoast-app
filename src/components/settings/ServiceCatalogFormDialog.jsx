@@ -140,6 +140,10 @@ export default function ServiceCatalogFormDialog({ open, onOpenChange, editing, 
 
   const handleSave = async () => {
     if (!form.line_item.trim()) { toast.error('Line item name is required'); return; }
+    if (!editing) {
+      if (!form.title || form.title === '__custom__') { toast.error('Please select a service type'); return; }
+      if (form.renovation_types.length === 0) { toast.error('Please select a renovation type'); return; }
+    }
     if (form.title === '__custom__') { toast.error('Please enter a service type name'); return; }
     setSaving(true);
     try {
@@ -260,12 +264,12 @@ export default function ServiceCatalogFormDialog({ open, onOpenChange, editing, 
   const isOverride = !!overrideSeed;
 
   const addLabel = useMemo(() => {
-    const tCount = (form.titles?.length > 0 ? form.titles.length : 1);
-    const rtCount = form.renovation_types.length > 0 ? form.renovation_types.length : 1;
+    const hasTitle = form.title && form.title !== '__custom__';
+    const hasReno = form.renovation_types.length > 0;
+    if (!hasTitle || !hasReno) return 'Add Service';
     const rCount = form.regions.length > 0 ? form.regions.length : 1;
-    const total = tCount * rtCount * rCount;
-    return total > 1 ? `Add Services (${total} records)` : 'Add Service';
-  }, [form.titles, form.renovation_types, form.regions]);
+    return rCount > 1 ? `Add Services (${rCount} records)` : 'Add Service';
+  }, [form.title, form.renovation_types, form.regions]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -299,29 +303,17 @@ export default function ServiceCatalogFormDialog({ open, onOpenChange, editing, 
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2">
               <Label className="text-xs text-muted-foreground mb-1 block">
-                Service Type{!editing && 's'} {!editing && <span className="text-primary font-normal">(select one or more)</span>}
+                Service Type
               </Label>
               <div className="grid grid-cols-3 gap-1.5 border rounded-md p-2 bg-muted/20">
                 {[...serviceTypes, '__custom__'].map(t => (
                   <label key={t} className="flex items-center gap-2 text-sm cursor-pointer hover:text-foreground">
                     <input
-                      type="checkbox"
+                      type="radio"
+                      name="catalog-service-type"
                       className="rounded"
-                      checked={t === '__custom__' ? form.title === '__custom__' : (editing ? form.title === t : (form.titles || []).includes(t))}
-                      onChange={() => {
-                        if (editing) {
-                          set('title', t);
-                        } else {
-                          if (t === '__custom__') {
-                            set('title', form.title === '__custom__' ? '' : '__custom__');
-                          } else {
-                            setForm(p => {
-                              const titles = p.titles || [];
-                              return { ...p, titles: titles.includes(t) ? titles.filter(x => x !== t) : [...titles, t] };
-                            });
-                          }
-                        }
-                      }}
+                      checked={t === '__custom__' ? form.title === '__custom__' : form.title === t}
+                      onChange={() => set('title', t === '__custom__' ? '__custom__' : t)}
                     />
                     {t === '__custom__' ? 'Other (custom)' : t}
                   </label>
@@ -330,9 +322,6 @@ export default function ServiceCatalogFormDialog({ open, onOpenChange, editing, 
               {form.title === '__custom__' && (
                 <Input className="mt-1.5" value={form._customTitle || ''} onChange={e => setForm(p => ({ ...p, _customTitle: e.target.value, title: e.target.value === '' ? '__custom__' : e.target.value }))} placeholder="e.g. Plumbing" />
               )}
-              {!editing && (form.titles || []).length > 0 && (
-                <p className="text-xs text-muted-foreground mt-1">{(form.titles || []).length} selected</p>
-              )}
             </div>
             <div className="col-span-2">
               <Label className="text-xs text-muted-foreground mb-1 block">Line Item *</Label>
@@ -340,24 +329,22 @@ export default function ServiceCatalogFormDialog({ open, onOpenChange, editing, 
             </div>
             <div className="col-span-2">
               <Label className="text-xs text-muted-foreground mb-1 block">
-                Renovation Type{!editing && 's'} {!editing && <span className="text-primary font-normal">(select one or more)</span>}
+                Renovation Type
               </Label>
               <div className="grid grid-cols-2 gap-1.5 border rounded-md p-2 bg-muted/20">
                 {RENOVATION_TYPES.map(t => (
                   <label key={t} className="flex items-center gap-2 text-sm cursor-pointer hover:text-foreground">
                     <input
-                      type="checkbox"
+                      type="radio"
+                      name="catalog-reno-type"
                       className="rounded"
                       checked={(form.renovation_types || []).includes(t)}
-                      onChange={() => toggleMulti('renovation_types', t)}
+                      onChange={() => set('renovation_types', [t])}
                     />
                     {t}
                   </label>
                 ))}
               </div>
-              {!editing && form.renovation_types.length > 0 && (
-                <p className="text-xs text-muted-foreground mt-1">{form.renovation_types.length} selected</p>
-              )}
             </div>
             <div className="col-span-2">
               <Label className="text-xs text-muted-foreground mb-1 block">
