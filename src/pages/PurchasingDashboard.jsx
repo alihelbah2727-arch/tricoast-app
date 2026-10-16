@@ -6,21 +6,25 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/AuthContext';
 import MergePOsDialog from '@/components/materialorders/MergePOsDialog';
-import PurchasingTreeHub from '@/components/purchasing/tree/PurchasingTreeHub';
-import MaterialOrders from './MaterialOrders';
-import MaterialsStatus from './MaterialsStatus';
-import ArrivedMaterialsReport from './ArrivedMaterialsReport';
-import PurchasingVendors from './PurchasingVendors';
-import POTracking from './POTracking';
-import InvoiceReconciliation from './InvoiceReconciliation';
-import SoldQuotesList from '@/components/purchasing/SoldQuotesList';
-import PurchasingActionItems from '@/components/purchasing/PurchasingActionItems';
-import DailyBriefingSummary from '@/components/purchasing/DailyBriefingSummary';
-import MaterialReturns from '@/components/purchasing/MaterialReturns';
-import LatestMaterialEdits from '@/components/purchasing/LatestMaterialEdits';
-import PurchasingRoughMaterials from '@/components/purchasing/PurchasingRoughMaterials';
-import PurchasingMaterialRequests from '@/components/purchasing/PurchasingMaterialRequests';
-import StandalonePOsTab from '@/components/purchasing/StandalonePOsTab';
+import { Suspense } from 'react';
+import { lazyRetry as lazy } from '@/lib/lazyRetry';
+// Lazy-load tab content so the Purchasing Hub only downloads the active
+// tab's code — not all 13 tabs and their transitive dependencies at once.
+const PurchasingTreeHub = lazy(() => import('@/components/purchasing/tree/PurchasingTreeHub'));
+const MaterialOrders = lazy(() => import('./MaterialOrders'));
+const MaterialsStatus = lazy(() => import('./MaterialsStatus'));
+const ArrivedMaterialsReport = lazy(() => import('./ArrivedMaterialsReport'));
+const PurchasingVendors = lazy(() => import('./PurchasingVendors'));
+const POTracking = lazy(() => import('./POTracking'));
+const InvoiceReconciliation = lazy(() => import('./InvoiceReconciliation'));
+const SoldQuotesList = lazy(() => import('@/components/purchasing/SoldQuotesList'));
+const PurchasingActionItems = lazy(() => import('@/components/purchasing/PurchasingActionItems'));
+const DailyBriefingSummary = lazy(() => import('@/components/purchasing/DailyBriefingSummary'));
+const MaterialReturns = lazy(() => import('@/components/purchasing/MaterialReturns'));
+const LatestMaterialEdits = lazy(() => import('@/components/purchasing/LatestMaterialEdits'));
+const PurchasingRoughMaterials = lazy(() => import('@/components/purchasing/PurchasingRoughMaterials'));
+const PurchasingMaterialRequests = lazy(() => import('@/components/purchasing/PurchasingMaterialRequests'));
+const StandalonePOsTab = lazy(() => import('@/components/purchasing/StandalonePOsTab'));
 
 const PRIMARY_TABS = [
   { id: 'tree',      label: 'Job Tree',              icon: ListTree },
@@ -97,31 +101,37 @@ export default function PurchasingDashboard() {
       </div>
 
       {/* Daily Briefing */}
-      <DailyBriefingSummary onGoToRequests={setActiveTab} />
+      <Suspense fallback={<div className="flex justify-center py-8"><div className="w-6 h-6 border-[3px] border-muted border-t-primary rounded-full animate-spin" /></div>}>
+        <DailyBriefingSummary onGoToRequests={setActiveTab} />
+      </Suspense>
 
       {/* Action Items */}
-      <PurchasingActionItems onTabChange={setActiveTab} />
+      <Suspense fallback={<div className="flex justify-center py-8"><div className="w-6 h-6 border-[3px] border-muted border-t-primary rounded-full animate-spin" /></div>}>
+        <PurchasingActionItems onTabChange={setActiveTab} />
+      </Suspense>
 
       {/* Primary Tab Bar */}
       {renderTabBar(PRIMARY_TABS)}
       {/* Secondary Tab Bar */}
       {renderTabBar(SECONDARY_TABS)}
 
-      {/* Tab Content */}
+      {/* Tab Content — lazy-loaded per tab */}
       <div className="pt-1">
-        {activeTab === 'tree'    && <PurchasingTreeHub />}
-        {activeTab === 'standalone' && <StandalonePOsTab />}
-        {activeTab === 'orders'  && <MaterialOrders />}
-        {activeTab === 'pmreq'   && <PurchasingMaterialRequests />}
-        {activeTab === 'rough'   && <PurchasingRoughMaterials />}
-        {activeTab === 'edits'   && <LatestMaterialEdits />}
-        {activeTab === 'sold'    && <SoldQuotesList />}
-        {activeTab === 'po'      && <POTracking />}
-        {activeTab === 'status'  && <MaterialsStatus />}
-        {activeTab === 'arrived' && <ArrivedMaterialsReport />}
-        {activeTab === 'recon'   && <InvoiceReconciliation />}
-        {activeTab === 'returns' && <MaterialReturns />}
-        {activeTab === 'vendors' && <PurchasingVendors />}
+        <Suspense fallback={<div className="flex justify-center py-20"><div className="w-7 h-7 border-[3px] border-muted border-t-primary rounded-full animate-spin" /></div>}>
+          {activeTab === 'tree'    && <PurchasingTreeHub />}
+          {activeTab === 'standalone' && <StandalonePOsTab />}
+          {activeTab === 'orders'  && <MaterialOrders />}
+          {activeTab === 'pmreq'   && <PurchasingMaterialRequests />}
+          {activeTab === 'rough'   && <PurchasingRoughMaterials />}
+          {activeTab === 'edits'   && <LatestMaterialEdits />}
+          {activeTab === 'sold'    && <SoldQuotesList />}
+          {activeTab === 'po'      && <POTracking />}
+          {activeTab === 'status'  && <MaterialsStatus />}
+          {activeTab === 'arrived' && <ArrivedMaterialsReport />}
+          {activeTab === 'recon'   && <InvoiceReconciliation />}
+          {activeTab === 'returns' && <MaterialReturns />}
+          {activeTab === 'vendors' && <PurchasingVendors />}
+        </Suspense>
       </div>
 
       <MergePOsDialog

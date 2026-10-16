@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
@@ -6,22 +6,25 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Settings, Plus, Trash2, GripVertical, Save, DollarSign, List, Wrench, RefreshCw, Store, Shield, Bot, GitCompare, Percent, CalendarClock, Sparkles, PhoneCall } from 'lucide-react';
 import { toast } from 'sonner';
-import FinancialSettings from '@/components/settings/FinancialSettings';
-import SoftwareUpdatePanel from '@/components/settings/SoftwareUpdatePanel';
-import SharePointExportPanel from '@/components/settings/SharePointExportPanel';
-import ServiceCatalogSettings from '@/components/settings/ServiceCatalogSettings';
-import PaymentNotificationSettings from '@/components/settings/PaymentNotificationSettings';
-import NotificationRulesSettings from '@/components/settings/NotificationRulesSettings';
-import StoreCatalogSettings from '@/components/settings/StoreCatalogSettings';
-import CompetingQuoteStandardsSettings from '@/components/settings/CompetingQuoteStandardsSettings';
-import SecuritySettings from '@/components/settings/SecuritySettings';
-import IsmRecipientsSettings from '@/components/settings/IsmRecipientsSettings';
-import NotificationCCSettings from '@/components/settings/NotificationCCSettings';
-import WhatsNewSettings from '@/components/settings/WhatsNewSettings';
-import AICallingSettings from '@/components/settings/AICallingSettings';
+import { lazyRetry as lazy } from '@/lib/lazyRetry';
+// Lazy-load all settings tab panels so opening Settings only downloads the
+// active tab's code — not all 13 panels and their dependencies at once.
+const FinancialSettings = lazy(() => import('@/components/settings/FinancialSettings'));
+const SoftwareUpdatePanel = lazy(() => import('@/components/settings/SoftwareUpdatePanel'));
+const SharePointExportPanel = lazy(() => import('@/components/settings/SharePointExportPanel'));
+const ServiceCatalogSettings = lazy(() => import('@/components/settings/ServiceCatalogSettings'));
+const PaymentNotificationSettings = lazy(() => import('@/components/settings/PaymentNotificationSettings'));
+const NotificationRulesSettings = lazy(() => import('@/components/settings/NotificationRulesSettings'));
+const StoreCatalogSettings = lazy(() => import('@/components/settings/StoreCatalogSettings'));
+const CompetingQuoteStandardsSettings = lazy(() => import('@/components/settings/CompetingQuoteStandardsSettings'));
+const SecuritySettings = lazy(() => import('@/components/settings/SecuritySettings'));
+const IsmRecipientsSettings = lazy(() => import('@/components/settings/IsmRecipientsSettings'));
+const NotificationCCSettings = lazy(() => import('@/components/settings/NotificationCCSettings'));
+const WhatsNewSettings = lazy(() => import('@/components/settings/WhatsNewSettings'));
+const AICallingSettings = lazy(() => import('@/components/settings/AICallingSettings'));
 import { Link, useSearchParams } from 'react-router-dom';
-import TaxRateSettings from '@/pages/TaxRateSettings';
-import SchedulingTemplates from '@/pages/SchedulingTemplates';
+const TaxRateSettings = lazy(() => import('@/pages/TaxRateSettings'));
+const SchedulingTemplates = lazy(() => import('@/pages/SchedulingTemplates'));
 
 const TABS = [
   { id: 'reno', label: 'Renovation Types', icon: List },
@@ -203,77 +206,79 @@ export default function SettingsPage() {
         </Card>
       )}
 
-      {activeTab === 'financial' && <FinancialSettings />}
-      {activeTab === 'taxes' && <TaxRateSettings />}
-      {activeTab === 'catalog' && <ServiceCatalogSettings />}
-      {activeTab === 'stores' && <StoreCatalogSettings />}
-      {activeTab === 'scheduling' && <SchedulingTemplates />}
-      {activeTab === 'notifications' && (
-        <div className="space-y-8">
-          <NotificationCCSettings />
-          <NotificationRulesSettings />
-          <PaymentNotificationSettings />
-          <IsmRecipientsSettings />
-        </div>
-      )}
-      {activeTab === 'competing' && <CompetingQuoteStandardsSettings />}
-      {activeTab === 'security' && (
-        <div className="space-y-6">
+      <Suspense fallback={<div className="flex justify-center py-20"><div className="w-7 h-7 border-[3px] border-muted border-t-primary rounded-full animate-spin" /></div>}>
+        {activeTab === 'financial' && <FinancialSettings />}
+        {activeTab === 'taxes' && <TaxRateSettings />}
+        {activeTab === 'catalog' && <ServiceCatalogSettings />}
+        {activeTab === 'stores' && <StoreCatalogSettings />}
+        {activeTab === 'scheduling' && <SchedulingTemplates />}
+        {activeTab === 'notifications' && (
+          <div className="space-y-8">
+            <NotificationCCSettings />
+            <NotificationRulesSettings />
+            <PaymentNotificationSettings />
+            <IsmRecipientsSettings />
+          </div>
+        )}
+        {activeTab === 'competing' && <CompetingQuoteStandardsSettings />}
+        {activeTab === 'security' && (
+          <div className="space-y-6">
+            <Card className="p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="p-2 rounded-lg bg-primary/10">
+                  <Shield className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-semibold">Role PIN Management</h2>
+                  <p className="text-sm text-muted-foreground">
+                    Configure and manage PINs for each user role
+                  </p>
+                </div>
+              </div>
+              <p className="text-sm text-muted-foreground mb-4">
+                Use the dedicated PIN management page to add, edit, or remove role-based PINs.
+              </p>
+              <Link to="/role-pin-management">
+                <Button className="gap-2">
+                  <Shield className="w-4 h-4" />
+                  Open PIN Manager
+                </Button>
+              </Link>
+            </Card>
+            <SecuritySettings />
+          </div>
+        )}
+        {activeTab === 'agent' && (
           <Card className="p-6">
             <div className="flex items-center gap-3 mb-4">
               <div className="p-2 rounded-lg bg-primary/10">
-                <Shield className="w-5 h-5 text-primary" />
+                <Bot className="w-5 h-5 text-primary" />
               </div>
               <div>
-                <h2 className="text-lg font-semibold">Role PIN Management</h2>
-                <p className="text-sm text-muted-foreground">
-                  Configure and manage PINs for each user role
-                </p>
+                <h2 className="text-lg font-semibold">Agent Learning Notes</h2>
+                <p className="text-sm text-muted-foreground">Manage rules and corrections for the Rough Materials Advisor agent</p>
               </div>
             </div>
             <p className="text-sm text-muted-foreground mb-4">
-              Use the dedicated PIN management page to add, edit, or remove role-based PINs.
+              Use the dedicated Agent Learning page to add, edit, or export learning rules.
             </p>
-            <Link to="/role-pin-management">
+            <Link to="/agent-learning">
               <Button className="gap-2">
-                <Shield className="w-4 h-4" />
-                Open PIN Manager
+                <Bot className="w-4 h-4" />
+                Open Agent Learning
               </Button>
             </Link>
           </Card>
-          <SecuritySettings />
-        </div>
-      )}
-      {activeTab === 'agent' && (
-        <Card className="p-6">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 rounded-lg bg-primary/10">
-              <Bot className="w-5 h-5 text-primary" />
-            </div>
-            <div>
-              <h2 className="text-lg font-semibold">Agent Learning Notes</h2>
-              <p className="text-sm text-muted-foreground">Manage rules and corrections for the Rough Materials Advisor agent</p>
-            </div>
-          </div>
-          <p className="text-sm text-muted-foreground mb-4">
-            Use the dedicated Agent Learning page to add, edit, or export learning rules.
-          </p>
-          <Link to="/agent-learning">
-            <Button className="gap-2">
-              <Bot className="w-4 h-4" />
-              Open Agent Learning
-            </Button>
-          </Link>
-        </Card>
-      )}
-      {activeTab === 'system' && (
-        <div className="space-y-6">
-          <SoftwareUpdatePanel />
+        )}
+        {activeTab === 'system' && (
+          <div className="space-y-6">
+            <SoftwareUpdatePanel />
 <SharePointExportPanel />
-        </div>
-      )}
-      {activeTab === 'ai-calling' && <AICallingSettings />}
-      {activeTab === 'whats-new' && <WhatsNewSettings />}
+          </div>
+        )}
+        {activeTab === 'ai-calling' && <AICallingSettings />}
+        {activeTab === 'whats-new' && <WhatsNewSettings />}
+      </Suspense>
     </div>
   );
 }

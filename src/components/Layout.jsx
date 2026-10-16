@@ -1,10 +1,11 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useNavigationGuard } from '@/lib/NavigationGuardContext';
 import {   LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, CalendarDays, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, UserX, Sun, Moon,   Workflow, MessageSquare, ClipboardList, PhoneCall } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import NotificationBell from '@/components/NotificationBell';
 import WhatsNewPopover from '@/components/WhatsNewPopover';
 import RoleSwitcher from '@/components/RoleSwitcher';
@@ -17,6 +18,28 @@ import AnimatedOutlet from '@/components/AnimatedOutlet';
 import MobileTabBar from '@/components/MobileTabBar';
 import { useReadOnlyMode } from '@/lib/useReadOnlyMode';
 import { useTheme } from '@/lib/useTheme';
+
+// Module-level NavLink — stable component type so React doesn't remount
+// every nav link on each Layout render. The guarded-navigate callback is
+// supplied per-render via a ref, so the component stays stable but always
+// calls the latest guard check.
+const _navGuardRef = { current: null };
+function NavLink({ path, className, onClick, children }) {
+  const location = useLocation();
+  const active = location.pathname === path;
+  return (
+    <button
+      aria-current={active ? 'page' : undefined}
+      className={className}
+      onClick={() => {
+        onClick?.();
+        _navGuardRef.current?.(path);
+      }}
+    >
+      {children}
+    </button>
+  );
+}
 
 // Nav groups definition — each group can be a direct link or a dropdown
 const NAV_GROUPS = [
@@ -67,24 +90,47 @@ export default function Layout() {
   const { checkGuard } = useNavigationGuard();
   const readOnlyState = useReadOnlyMode();
   const { theme, toggle: toggleTheme } = useTheme();
+  const { user } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState(null);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [isSalesManager, setIsSalesManager] = useState(false);
-  const [isScheduling, setIsScheduling] = useState(false);
-  const [isPOOrderer, setIsPOOrderer] = useState(false);
-  const [isContractor, setIsContractor] = useState(false);
-  const [isSubcontractor, setIsSubcontractor] = useState(false);
-  const [isFinance, setIsFinance] = useState(false);
-  const [isProjectManager, setIsProjectManager] = useState(false);
-  const [isDataAdmin, setIsDataAdmin] = useState(false);
-  const [isContractAdmin, setIsContractAdmin] = useState(false);
-  const [isOperationsManager, setIsOperationsManager] = useState(false);
-  const [userEmail, setUserEmail] = useState('');
   const dropdownRefs = useRef({});
   const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
   const headerRef = useRef(null);
   const [headerHeight, setHeaderHeight] = useState(56);
+
+  // Derive all role flags from the authenticated user in one pass — replaces
+  // 12 separate useState calls + a redundant base44.auth.me() network request
+  // (AuthContext already fetched the user and called recordFirstSignIn).
+  const role = user?.role;
+  const { isAdmin, isSalesManager, isScheduling, isPOOrderer, isContractor,
+    isSubcontractor, isFinance, isProjectManager, isDataAdmin, isContractAdmin,
+    isOperationsManager, userEmail } = useMemo(() => ({
+      isAdmin: role === 'admin',
+      isSalesManager: role === 'sales_manager',
+      isScheduling: role === 'scheduling',
+      isPOOrderer: role === 'po_orderer',
+      isContractor: role === 'contractor',
+      isSubcontractor: role === 'subcontractor',
+      isFinance: role === 'finance',
+      isProjectManager: role === 'project_manager',
+      isDataAdmin: role === 'data_admin',
+      isContractAdmin: role === 'contract_admin',
+      isOperationsManager: role === 'operations_manager',
+      userEmail: user?.email || '',
+  }), [role, user?.email]);
+
+  // Role-based landing-page redirect — runs once when the user becomes available.
+  useEffect(() => {
+    if (!user) return;
+    const r = user.role;
+    const path = window.location.pathname;
+    if (path !== '/') return;
+    if (r === 'data_admin') navigate('/');
+    else if (r === 'operations_manager') navigate('/operations-manager');
+    else if (r === 'po_orderer') navigate('/purchasing');
+    else if (r === 'scheduling') navigate('/scheduling');
+    else if (r === 'project_manager') navigate('/project-manager');
+  }, [user, navigate]);
 
   // Unread mentions + comments — drives the Messages nav link badge.
   const { data: messagesUnread = [] } = useQuery({
@@ -106,31 +152,9 @@ export default function Layout() {
     }
     // if guard returns false, it handled showing the dialog itself
   };
-
-  useEffect(() => {
-    base44.auth.me().then(u => {
-      setIsAdmin(u?.role === 'admin');
-      setIsSalesManager(u?.role === 'sales_manager');
-      setIsScheduling(u?.role === 'scheduling');
-      setIsPOOrderer(u?.role === 'po_orderer');
-      setIsContractor(u?.role === 'contractor');
-      setIsSubcontractor(u?.role === 'subcontractor');
-      setIsFinance(u?.role === 'finance');
-      setIsProjectManager(u?.role === 'project_manager');
-      setIsDataAdmin(u?.role === 'data_admin');
-      setIsContractAdmin(u?.role === 'contract_admin');
-      setIsOperationsManager(u?.role === 'operations_manager');
-      setUserEmail(u?.email || '');
-      if (u && !u.first_sign_in_date) {
-        base44.functions.invoke('recordFirstSignIn', {}).catch(() => {});
-      }
-      if (u?.role === 'data_admin' && window.location.pathname === '/') navigate('/');
-      if (u?.role === 'operations_manager' && window.location.pathname === '/') navigate('/operations-manager');
-      if (u?.role === 'po_orderer' && window.location.pathname === '/') navigate('/purchasing');
-      if (u?.role === 'scheduling' && window.location.pathname === '/') navigate('/scheduling');
-      if (u?.role === 'project_manager' && window.location.pathname === '/') navigate('/project-manager');
-    });
-  }, []);
+  // Keep the module-level ref pointing at the latest guardedNavigate so
+  // the stable NavLink component always calls the current guard.
+  _navGuardRef.current = guardedNavigate;
 
   useEffect(() => {
     const handler = (e) => {
@@ -215,21 +239,9 @@ export default function Layout() {
       return group.type === 'dropdown' ? { ...group, items: group.items.filter(filterItem) } : group;
     });
 
-  const NavLink = ({ path, className, onClick, children }) => {
-    const active = location.pathname === path;
-    return (
-      <button
-        aria-current={active ? 'page' : undefined}
-        className={className}
-        onClick={() => {
-          onClick?.();
-          guardedNavigate(path);
-        }}
-      >
-        {children}
-      </button>
-    );
-  };
+  // NavLink is defined at module scope (below) so it's a stable component
+  // type — defining it inside Layout's body recreated the type on every
+  // render, forcing React to unmount/remount all nav links each time.
 
   const isReadOnlyActive = !!readOnlyState.active;
 

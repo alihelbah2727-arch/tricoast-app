@@ -6,7 +6,11 @@ import {
   CreditCard, Clock, ExternalLink, Send, Zap, Users, Search,
   Package, ShoppingCart, Percent, Bell, BookOpen, TrendingUp, ChevronRight, Receipt
 } from 'lucide-react';
-import Payroll from '@/pages/Payroll';
+import { lazyRetry as lazy } from '@/lib/lazyRetry';
+// Lazy-load the two full-page tab components so the Finance Hub only
+// downloads them when their tab is opened.
+const Payroll = lazy(() => import('@/pages/Payroll'));
+const FinanceJobSearch = lazy(() => import('@/components/finance/FinanceJobSearch'));
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -21,7 +25,6 @@ import SubcontractorInvoicesPanel from '@/components/finance/SubcontractorInvoic
 import SubcontractorPayablesPanel from '@/components/finance/SubcontractorPayablesPanel';
 import CommissionDeductionsPanel from '@/components/finance/CommissionDeductionsPanel';
 import HighMaterialCostPanel from '@/components/finance/HighMaterialCostPanel';
-import FinanceJobSearch from '@/components/finance/FinanceJobSearch';
 import { computeArchivedSet } from '@/lib/jobArchived';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { useAuth } from '@/lib/AuthContext';
