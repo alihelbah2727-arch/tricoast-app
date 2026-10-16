@@ -94,6 +94,7 @@ export default function QuotesDashboard() {
     queryFn: () => base44.entities.QuoteReport.list('-created_date', 300),
     enabled: !!user && (isAdmin || isEstimator || isFinance),
     staleTime: 60000,
+    refetchOnWindowFocus: false,
   });
 
   const reportMap = useMemo(() => {
@@ -170,6 +171,7 @@ export default function QuotesDashboard() {
       return base44.entities.Quote.filter(filterQuery, '-created_date', limit);
     },
     enabled: !!user,
+    refetchOnWindowFocus: false,
   });
 
   // Archived jobs (P3 verified / Sold Paid in Full; add-ons inherit parent).

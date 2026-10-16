@@ -323,6 +323,7 @@ export default function QuoteBuilder() {
     queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: id }),
     enabled: !isNew,
     staleTime: 0,
+    refetchOnWindowFocus: false,
   });
 
   const { data: existingMaterialsRaw = [] } = useQuery({
@@ -330,6 +331,7 @@ export default function QuoteBuilder() {
     queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: id }),
     enabled: !isNew,
     staleTime: 0,
+    refetchOnWindowFocus: false,
   });
   // Hide AFS-archived snapshots — they are record-keeping for the AFS
   // configurator, not real material lines for this quote's Materials tab.
@@ -342,18 +344,21 @@ export default function QuoteBuilder() {
     queryKey: ['quoteReport', id],
     queryFn: () => base44.entities.QuoteReport.filter({ quote_id: id }),
     enabled: !isNew,
+    refetchOnWindowFocus: false,
   });
 
   const { data: existingAttachments = [] } = useQuery({
     queryKey: ['attachments', id],
     queryFn: () => base44.entities.QuoteAttachment.filter({ quote_id: id }),
     enabled: !isNew,
+    refetchOnWindowFocus: false,
   });
 
   const { data: scopeLineItems = [] } = useQuery({
     queryKey: ['scopeLineItems', id],
     queryFn: () => base44.entities.ScopeLineItem.filter({ quote_id: id }),
     enabled: !isNew,
+    refetchOnWindowFocus: false,
   });
 
   // Unread customer-reply notifications for this quote — drives the badge on the Communication tab
@@ -386,8 +391,9 @@ export default function QuoteBuilder() {
       return logs.sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
     },
     enabled: !isNew,
-    staleTime: 15000,
-    refetchInterval: 30000,
+    staleTime: 45000,
+    refetchInterval: 60000,
+    refetchOnWindowFocus: false,
   });
 
   const lastSeenKey = `comm_last_seen_${id}_${user?.email || 'anon'}`;
