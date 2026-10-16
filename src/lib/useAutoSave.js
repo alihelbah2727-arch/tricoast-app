@@ -94,15 +94,43 @@ export function useAutoSave(
         setAutoSaveStatus('saving');
 
         try {
-          await saveCallback();
-          setAutoSaveStatus('saved');
-          // Clear "saved" indicator after 2 seconds
-          setTimeout(() => setAutoSaveStatus('idle'), 2000);
+          const ok = await saveCallback();
+          if (ok === false) {
+            // Save returned false = validation incomplete (expected while the
+            // user is still editing). Don't flag as error and don't retry —
+            // just go idle and let the next change re-schedule.
+            setAutoSaveStatus('idle');
+          } else {
+            setAutoSaveStatus('saved');
+            setTimeout(() => setAutoSaveStatus('idle'), 2000);
+          }
         } catch (error) {
           console.error('Auto-save failed:', error);
           setAutoSaveStatus('error');
-          // Retry after 5 seconds on error
-          setTimeout(() => setAutoSaveStatus('idle'), 5000);
+          isSavingRef.current = false;
+          // Retry after 8 seconds on error. Re-scheduling (not just flipping to
+          // 'idle') actually re-runs the save — otherwise a failed save sticks
+          // as "save failed" until the user makes another edit.
+          timeoutRef.current = setTimeout(async () => {
+            isSavingRef.current = true;
+            setAutoSaveStatus('saving');
+            try {
+              const ok = await saveCallback();
+              if (ok === false) {
+                setAutoSaveStatus('idle');
+              } else {
+                setAutoSaveStatus('saved');
+                setTimeout(() => setAutoSaveStatus('idle'), 2000);
+              }
+            } catch (retryErr) {
+              console.error('Auto-save retry failed:', retryErr);
+              setAutoSaveStatus('error');
+              setTimeout(() => setAutoSaveStatus('idle'), 5000);
+            } finally {
+              isSavingRef.current = false;
+            }
+          }, 8000);
+          return;
         } finally {
           isSavingRef.current = false;
         }

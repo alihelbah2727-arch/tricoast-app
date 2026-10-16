@@ -625,10 +625,18 @@ export default function QuoteBuilder() {
         }
       }
 
-      queryClient.invalidateQueries({ queryKey: ['quotes'] });
-      queryClient.invalidateQueries({ queryKey: ['quote', quoteId] });
-      queryClient.invalidateQueries({ queryKey: ['quoteReport', quoteId] });
-      queryClient.invalidateQueries({ queryKey: ['attachments', quoteId] });
+      // Auto-save must NOT invalidate cross-view queries — invalidating the
+      // 500-record ['quotes'] dashboard list on every 5s auto-save re-reads
+      // hundreds of records each tick and exhausts the app's per-minute read
+      // budget, which then 429s the NEXT quote a user opens ("system is busy").
+      // Auto-save only updates the in-memory line-item cache (already set above);
+      // a manual save refreshes the dashboard / report / attachment views.
+      if (!isAutoSave) {
+        queryClient.invalidateQueries({ queryKey: ['quotes'] });
+        queryClient.invalidateQueries({ queryKey: ['quote', quoteId] });
+        queryClient.invalidateQueries({ queryKey: ['quoteReport', quoteId] });
+        queryClient.invalidateQueries({ queryKey: ['attachments', quoteId] });
+      }
       queryClient.setQueryData(['serviceLines', quoteId], savedServices);
       queryClient.setQueryData(['materialLines', quoteId], savedMaterials);
 
@@ -649,6 +657,10 @@ export default function QuoteBuilder() {
       return true;
     } catch (e) {
       console.error('Save failed:', e);
+      // For auto-save, re-throw so useAutoSave retries (a transient 429 / network
+      // blip shouldn't silently drop the edit). For manual save, show the toast
+      // and return false so the button handler can react.
+      if (isAutoSave) throw e;
       toast.error('Save failed — please try again');
       return false;
     } finally {
