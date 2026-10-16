@@ -257,15 +257,17 @@ export default function QuoteBuilder() {
   const { data: existingQuote, isLoading: loadingQuote, isFetched: quoteFetched } = useQuery({
     queryKey: ['quote', id],
     queryFn: async () => {
+      // Primary: filter by id — RLS-aware, returns the quote for any user with
+      // read access (creator, assigned rep, or an authorized role).
+      let primary = null;
+      let primaryError = null;
       try {
-        // Primary: filter by id — RLS-aware, returns the quote for any user with
-        // read access (creator, assigned rep, or an authorized role). Mirrors the
-        // pattern used by QuotePreview, which reliably loads for admins/managers.
-        // (Quote.get was used previously but offered only a sales_rep_email fallback,
-        //  so admins/managers/creators hit the "no permission" screen on any hiccup.)
-        const results = await base44.entities.Quote.filter({ id });
-        if (results && results.length > 0) return results;
-      } catch {}
+        primary = await base44.entities.Quote.filter({ id });
+      } catch (e) {
+        primaryError = e; // transient (429 / network) — decide after the fallback
+      }
+      if (primary && primary.length > 0) return primary;
+
       // Fallback: retry via sales_rep_email match (for quotes where user is assigned rep)
       try {
         const me = await base44.auth.me();
@@ -274,7 +276,16 @@ export default function QuoteBuilder() {
           const match = results.find(r => r.id === id);
           if (match) return [match];
         }
-      } catch {}
+      } catch (e) {
+        // swallow fallback error; the primary decision below still applies
+      }
+
+      // If the primary lookup threw (e.g. a transient 429 / network blip during a
+      // background refetch), surface it as a fetch ERROR rather than "not found".
+      // react-query then keeps the previously-loaded quote via placeholderData
+      // (and retries), so a mid-workflow rate-limit never wipes the working screen.
+      if (primaryError) throw primaryError;
+      // Both lookups genuinely returned empty — real "not found / no permission".
       return null;
     },
     enabled: !isNew,
@@ -1298,7 +1309,11 @@ export default function QuoteBuilder() {
     );
   }
 
-  if (!isNew && quoteFetched && !loadingQuote && !existingQuote) {
+  // Only show the "not found" screen on the INITIAL load. Once the quote has
+  // been loaded into state (quoteLoaded.current), a transient background-refetch
+  // failure (429 / network) must never yank the working screen out from under
+  // the user — they keep editing; the next save surfaces any real access loss.
+  if (!isNew && quoteFetched && !loadingQuote && !existingQuote && !quoteLoaded.current) {
     return (
       <div className="flex flex-col items-center justify-center py-20 gap-3">
         <p className="text-muted-foreground text-sm">Quote not found or you don't have permission to view it.</p>
