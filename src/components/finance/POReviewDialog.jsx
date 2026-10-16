@@ -8,7 +8,7 @@ export default function POReviewDialog({ po, onClose }) {
   const navigate = useNavigate();
   if (!po) return null;
 
-  const src = `${window.location.origin}/material-order-edit/${po.id}`;
+  const src = `${window.location.origin}/material-order-edit/${po.id}?embedded=1`;
 
   return (
     <Dialog open={!!po} onOpenChange={(o) => !o && onClose()}>

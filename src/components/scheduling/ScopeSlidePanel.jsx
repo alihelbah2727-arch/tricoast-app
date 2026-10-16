@@ -252,7 +252,7 @@ export default function ScopeSlidePanel({ quote, materialLineItems, onSendGenera
   // the first click.
   useEffect(() => {
     if (quoteOpen && quoteIframeRef.current && quote?.id) {
-      quoteIframeRef.current.src = `/quote-preview/${quote.id}`;
+      quoteIframeRef.current.src = `/quote-preview/${quote.id}?embedded=1`;
     }
   }, [quoteOpen, quote?.id]);
 
