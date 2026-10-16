@@ -15,6 +15,7 @@ import ServiceCatalogFormDialog from '@/components/settings/ServiceCatalogFormDi
 import ServiceCatalogList from '@/components/settings/ServiceCatalogList';
 
 import { REGION_TO_PRICING_REGION } from '@/lib/regionUtils';
+import { dedupeLabels } from '@/lib/dedupeLabels';
 
 const ALL_REGIONS = ['Ontario','GTA','Ottawa','British Columbia','Vancouver - Mainland','Victoria','Kelowna','Alberta','Calgary','Edmonton','Red Deer','Quebec','Montreal','Quebec City'];
 
@@ -80,18 +81,18 @@ export default function ServiceCatalogSettings() {
     enabled: !collapsed,
   });
 
-  const serviceTypes = useMemo(() => [...new Set(catalog.map(c => c.title).filter(Boolean))].sort(), [catalog]);
+  const serviceTypes = useMemo(() => dedupeLabels(catalog.map(c => c.title)).sort((a, b) => a.localeCompare(b)), [catalog]);
   const renoTypes = useMemo(() => [...new Set(catalog.map(c => c.renovation_type).filter(Boolean))].sort(), [catalog]);
   const renovationToServiceTypes = useMemo(() => {
     const map = {};
     catalog.forEach(c => {
       const rt = c.renovation_type || 'General';
       if (!c.title) return;
-      if (!map[rt]) map[rt] = new Set();
-      map[rt].add(c.title);
+      if (!map[rt]) map[rt] = [];
+      map[rt].push(c.title);
     });
     const out = {};
-    Object.keys(map).forEach(rt => { out[rt] = [...map[rt]].sort(); });
+    Object.keys(map).forEach(rt => { out[rt] = dedupeLabels(map[rt]).sort((a, b) => a.localeCompare(b)); });
     return out;
   }, [catalog]);
   const regions = useMemo(() => {

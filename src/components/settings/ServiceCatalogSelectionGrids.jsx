@@ -1,6 +1,7 @@
 import React, { memo, useMemo } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { dedupeLabels } from '@/lib/dedupeLabels';
 
 const RENOVATION_TYPES = ['3PC Bathroom','4 Piece Bathroom','Powder Room','Basement Bath New Build','Full Kitchen Renovation','Miscellaneous Fees','Tub to Shower Conversion','Tile Install'];
 const ALL_REGIONS = ['Ontario','GTA','Ottawa','British Columbia','Vancouver - Mainland','Victoria','Kelowna','Alberta','Calgary','Edmonton','Red Deer','Quebec','Montreal','Quebec City'];
@@ -39,9 +40,11 @@ export const ServiceTypeGroupedGrid = memo(function ServiceTypeGroupedGrid({
           const services = renovationToServiceTypes?.[rt] || [];
           // Show the currently-selected title under its group even if it isn't
           // in the catalog map yet (e.g. editing a custom/renamed service).
-          const list = value && value !== '__custom__' && renovationValue === rt && !services.includes(value)
-            ? [value, ...services]
-            : services;
+          const list = dedupeLabels(
+            value && value !== '__custom__' && renovationValue === rt && !services.includes(value)
+              ? [value, ...services]
+              : services
+          );
           return (
             <div key={rt}>
               <div className="text-xs font-semibold px-1 text-foreground/80">{rt}</div>
