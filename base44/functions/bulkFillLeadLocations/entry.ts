@@ -56,8 +56,8 @@ export default async function (req: Request): Promise<Response> {
         confidence: gotSomething ? 'high' : 'low',
       });
 
-      // Nominatim rate limit: max 1 request per second. Sleep ~1.1s between leads.
-      await new Promise((r) => setTimeout(r, 1100));
+      // Nominatim rate limit: max 1 request per second. Sleep ~1s between leads.
+      await new Promise((r) => setTimeout(r, 1000));
     }
 
     return Response.json({ results });

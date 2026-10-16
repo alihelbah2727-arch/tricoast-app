@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { MapPin, ChevronDown, ChevronUp, Loader2, Check, Sparkles, AlertTriangle } from 'lucide-react';
 import { Card } from '@/components/ui/card';
@@ -15,6 +15,14 @@ function BackfillRow({ lead, suggestion, onSaved }) {
   const needCity = isBlank(lead.city);
   const needPostal = isBlank(lead.postal_code);
   const ready = (!needCity || city.trim()) && (!needPostal || postal.trim());
+
+  // When a bulk-fill suggestion arrives for this row, drop it into the inputs
+  // so the user can review/edit before saving. Never overwrite a populated field.
+  useEffect(() => {
+    if (!suggestion) return;
+    if (needCity && suggestion.city) setCity(suggestion.city);
+    if (needPostal && suggestion.postal_code) setPostal(suggestion.postal_code);
+  }, [suggestion]);
 
   const save = async () => {
     setSaving(true);
@@ -88,7 +96,9 @@ export default function MissingLocationBackfill({ leads = [], onUpdated }) {
   const runBulkFill = async () => {
     setBulkError('');
     setBulkLoading(true);
-    const candidates = missing.slice(0, 50).filter(l => (l.address || '').trim());
+    // Cap at 8 per batch — Nominatim allows ~1 request/sec, so a larger batch
+    // would exceed the backend function timeout. The user can click again for more.
+    const candidates = missing.slice(0, 8).filter(l => (l.address || '').trim());
     setBulkProgress({ done: 0, total: candidates.length });
     try {
       const res = await base44.functions.invoke('bulkFillLeadLocations', {
@@ -172,7 +182,7 @@ export default function MissingLocationBackfill({ leads = [], onUpdated }) {
               <BackfillRow key={l.id} lead={l} suggestion={suggestions[l.id]} onSaved={handleSaved} />
             ))}
             {missing.length > 50 && (
-              <p className="text-xs text-muted-foreground text-center py-2">Showing first 50 — complete these to see more.</p>
+              <p className="text-xs text-muted-foreground text-center py-2">Showing first 50 of {missing.length}.</p>
             )}
           </div>
         </div>
