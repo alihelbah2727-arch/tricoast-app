@@ -10,9 +10,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Plus, Trash2, Loader2, Save, PackageCheck, ClipboardList, FileText, ExternalLink, PlusCircle, ShoppingCart, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Loader2, Save, PackageCheck, ClipboardList, FileText, ExternalLink, PlusCircle, ShoppingCart, CheckCircle2, AlertTriangle, Send } from 'lucide-react';
 import { Combobox } from '@/components/ui/combobox';
 import { useToast } from '@/components/ui/use-toast';
+import { toast as sonnerToast } from 'sonner';
 import { formatCurrency } from '@/lib/quoteUtils';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
 import ETAChangeDialog from '@/components/materialorders/ETAChangeDialog';
@@ -20,8 +21,10 @@ import POApprovalBanner from '@/components/materialorders/POApprovalBanner';
 import MaterialsNotReceivedDialog from '@/components/materialorders/MaterialsNotReceivedDialog';
 import POAuditLogPanel from '@/components/materialorders/POAuditLog';
 import HDOrderAttachments from '@/components/materialorders/HDOrderAttachments';
+import SendPODialog from '@/components/materialorders/SendPODialog';
 import { useAuth } from '@/lib/AuthContext';
 import { PO_BRANDS } from '@/lib/poBrands';
+import { buildPOHtml, resolvePOVendor } from '@/lib/buildPOHtml';
 
 export default function MaterialOrderEdit() {
   const { id } = useParams();
@@ -52,6 +55,8 @@ export default function MaterialOrderEdit() {
   const [validationErrors, setValidationErrors] = useState([]);
   const [etaChangeDialog, setEtaChangeDialog] = useState(null);
   const [showNotReceivedDialog, setShowNotReceivedDialog] = useState(false);
+  const [sendDialogOpen, setSendDialogOpen] = useState(false);
+  const [sendingPO, setSendingPO] = useState(false);
 
   const [po, setPO] = useState(null);
   const [materials, setMaterials] = useState([]);
@@ -404,6 +409,65 @@ export default function MaterialOrderEdit() {
   const totalAmount = materials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
   const finishedMats = materials.filter(m => m.material_type !== 'Rough');
   const roughMats = materials.filter(m => m.material_type === 'Rough');
+
+  // Vendor lookup map (by id and name) for the send-PO vendor resolver.
+  const vendorMap = {};
+  vendors.forEach(v => { vendorMap[v.id] = v; if (v.name) vendorMap[v.name] = v; });
+
+  // Send PO to vendor — reuses the same sendPOEmail backend flow + branded PO
+  // HTML builder as the Material Orders / Standalone POs tabs so the vendor
+  // receives an identical document and email regardless of where it's sent.
+  const sendPOEmail = async (toEmail, ccEmails, message, selectedStore, selectedVendor, customerAddress) => {
+    setSendDialogOpen(false);
+    setSendingPO(true);
+    try {
+      const effectiveVendor = resolvePOVendor(po, materials, selectedVendor, vendorMap);
+      const storeLabel = selectedStore ? ` — Store #${selectedStore.store_number} ${selectedStore.store_name}` : '';
+      const messageBlock = message ? `<p style="background:#f8f9fa;border-left:3px solid #F26522;padding:10px 14px;margin:16px 0;font-style:italic;color:#444">${message}</p>` : '';
+      const storeBlock = selectedStore ? `<p><strong>Store:</strong> #${selectedStore.store_number} — ${selectedStore.store_name}${selectedStore.district ? ` (${selectedStore.district})` : ''}</p>` : '';
+      const vendorBlock = effectiveVendor ? `<p><strong>Vendor:</strong> ${effectiveVendor.name}${effectiveVendor.contact_person ? ` — ${effectiveVendor.contact_person}` : ''}${effectiveVendor.phone ? ` &middot; ${effectiveVendor.phone}` : ''}${effectiveVendor.email ? ` &middot; ${effectiveVendor.email}` : ''}</p>` : '';
+      const body = `<p>Please find the attached Purchase Order <strong>${po.order_number}</strong> for <strong>${po.customer_name}</strong>.</p>${vendorBlock}${storeBlock}${messageBlock}<p>Best regards,<br/>Tri Coast Renovations<br/>+1 (888) 510-7366</p>`;
+      const effectiveStoreNumber = selectedStore?.store_number || po.target_store_number;
+      const poHtml = buildPOHtml(
+        { quote_number: po.order_number, customer_name: po.customer_name, customer_address: customerAddress != null ? customerAddress : po.customer_address, order_date: po.order_date, store_number: effectiveStoreNumber },
+        materials,
+        selectedStore,
+        effectiveVendor,
+        po.brand || 'TriCoast'
+      );
+      const recipients = [toEmail, ...ccEmails].filter(Boolean);
+      // Persist the selected/resolved vendor on the PO so its name shows on the
+      // record — done BEFORE sending so a send failure won't lose it.
+      if (effectiveVendor) {
+        try {
+          await base44.entities.MaterialOrder.update(id, { vendor_name: effectiveVendor.name, vendor_email: effectiveVendor.email || '' });
+          queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
+          queryClient.invalidateQueries({ queryKey: ['materialOrder', id] });
+        } catch { /* non-fatal */ }
+      }
+      await base44.functions.invoke('sendPOEmail', { to: recipients, subject: `Purchase Order ${po.order_number} — ${po.customer_name}${storeLabel} from Tri Coast Renovations`, body, po_html: poHtml, po_filename: `${po.order_number}.pdf`, quote_number: po.order_number, customer_name: po.customer_name });
+      // Stamp sent line items + PO-level send date.
+      const sentIds = materials.map(m => m.id).filter(Boolean);
+      if (sentIds.length > 0) {
+        const now = new Date().toISOString();
+        try {
+          await base44.entities.MaterialLineItem.bulkUpdate(sentIds.map(mid => ({ id: mid, po_sent_date: now, po_sent_to: toEmail || '' })));
+        } catch { /* non-fatal */ }
+      }
+      try {
+        await base44.entities.MaterialOrder.update(id, { po_email_sent_date: new Date().toISOString().split('T')[0] });
+        queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
+        queryClient.invalidateQueries({ queryKey: ['materialOrder', id] });
+        queryClient.invalidateQueries({ queryKey: ['poMaterials', id] });
+      } catch { /* non-fatal */ }
+      await logAuditEntry('sent', `PO sent to ${recipients.join(', ')}`, null, { to: recipients });
+      sonnerToast.success(`PO sent to ${recipients.join(', ')}`);
+    } catch (err) {
+      sonnerToast.error('Failed to send PO: ' + (err?.message || err));
+    } finally {
+      setSendingPO(false);
+    }
+  };
 
   // POs under the same job: same order_number (quote link) or same customer.
   const jobSiblingPOs = allMaterialOrders.filter(mo =>
@@ -986,7 +1050,45 @@ export default function MaterialOrderEdit() {
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           {saving ? 'Saving...' : 'Save Changes'}
         </Button>
+        <Button
+          onClick={() => setSendDialogOpen(true)}
+          disabled={saving || sendingPO || materials.length === 0}
+          className="gap-2"
+          title={materials.length === 0 ? 'Add at least one material before sending' : 'Send this PO to the vendor'}
+        >
+          {sendingPO ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+          {sendingPO ? 'Sending...' : 'Send PO'}
+        </Button>
       </div>
+
+      <SendPODialog
+        open={sendDialogOpen}
+        onClose={() => setSendDialogOpen(false)}
+        onSend={sendPOEmail}
+        sending={sendingPO}
+        defaultEmail={po.vendor_email || po.customer_email || ''}
+        poNumber={po.order_number || ''}
+        vendors={vendors.filter(v => v.email)}
+        stores={storeCatalog}
+        poDetails={{
+          quoteNumber: po.order_number,
+          customerName: po.customer_name,
+          total: totalAmount,
+          itemCount: materials.length,
+        }}
+        defaultCustomerAddress={po.customer_address || ''}
+        onBuildPreview={(selectedStore, selectedVendor, customerAddress) => {
+          if (materials.length === 0) return '<p style="font-family:Arial;padding:24px;color:#888">No materials on this PO.</p>';
+          const effectiveStoreNumber = selectedStore?.store_number || po.target_store_number;
+          return buildPOHtml(
+            { quote_number: po.order_number, customer_name: po.customer_name, customer_address: customerAddress != null ? customerAddress : po.customer_address, order_date: po.order_date, store_number: effectiveStoreNumber },
+            materials,
+            selectedStore,
+            resolvePOVendor(po, materials, selectedVendor, vendorMap),
+            po.brand || 'TriCoast'
+          );
+        }}
+      />
 
       <MaterialsNotReceivedDialog
         open={showNotReceivedDialog}
