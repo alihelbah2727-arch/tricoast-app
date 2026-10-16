@@ -330,6 +330,7 @@ export default function ServiceCatalogFormDialog({ open, onOpenChange, editing, 
             <RegionsGrid
               value={form.regions}
               onToggle={toggleRegion}
+              onSetRegions={(regions) => set('regions', regions)}
               editing={!!editing}
             />
             <div>

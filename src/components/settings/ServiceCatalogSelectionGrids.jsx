@@ -118,27 +118,79 @@ export const RenovationTypeGrid = memo(function RenovationTypeGrid({ value, onSe
   );
 });
 
-export const RegionsGrid = memo(function RegionsGrid({ value, onToggle, editing }) {
+// Province groupings for quick multi-select. Clicking a group toggles every
+// region in it (selecting all, or clearing if already fully selected), so a
+// user can bulk-assign a whole province without ticking each box one by one.
+const REGION_GROUPS = [
+  { label: 'Ontario', regions: ['Ontario', 'GTA', 'Ottawa'] },
+  { label: 'BC', regions: ['British Columbia', 'Vancouver - Mainland', 'Victoria', 'Kelowna'] },
+  { label: 'Alberta', regions: ['Alberta', 'Calgary', 'Edmonton', 'Red Deer'] },
+  { label: 'Quebec', regions: ['Quebec', 'Montreal', 'Quebec City'] },
+];
+
+export const RegionsGrid = memo(function RegionsGrid({ value, onToggle, onSetRegions, editing }) {
+  const selected = value || [];
+
+  const bulkToggle = (regions) => {
+    if (!onSetRegions) return;
+    const allSelected = regions.every(r => selected.includes(r));
+    const next = allSelected
+      ? selected.filter(r => !regions.includes(r))
+      : [...new Set([...selected, ...regions])];
+    onSetRegions(next);
+  };
+
   return (
     <div className="col-span-2">
-      <Label className="text-xs text-muted-foreground mb-1 block">
-        Regions <span className="text-primary font-normal">(select one or more{editing ? ' — changes apply to all selected' : ''})</span>
-      </Label>
+      <div className="flex items-center justify-between mb-1">
+        <Label className="text-xs text-muted-foreground block">
+          Regions <span className="text-primary font-normal">(select one or more{editing ? ' — changes apply to all selected' : ''})</span>
+        </Label>
+        <div className="flex gap-1.5 flex-wrap">
+          <button
+            type="button"
+            onClick={() => onSetRegions?.(ALL_REGIONS)}
+            className="text-xs px-2 py-0.5 rounded border bg-background hover:bg-accent hover:text-accent-foreground"
+          >
+            Select All
+          </button>
+          {REGION_GROUPS.map(g => (
+            <button
+              key={g.label}
+              type="button"
+              onClick={() => bulkToggle(g.regions)}
+              className={`text-xs px-2 py-0.5 rounded border hover:bg-accent hover:text-accent-foreground ${
+                g.regions.every(r => selected.includes(r)) ? 'bg-primary/10 border-primary/40 text-primary' : 'bg-background'
+              }`}
+            >
+              {g.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => onSetRegions?.([])}
+            disabled={selected.length === 0}
+            className="text-xs px-2 py-0.5 rounded border bg-background hover:bg-accent hover:text-accent-foreground disabled:opacity-40"
+          >
+            Clear
+          </button>
+        </div>
+      </div>
       <div className="flex gap-3 flex-wrap border rounded-md p-2 bg-muted/20">
         {ALL_REGIONS.map(r => (
           <label key={r} className="flex items-center gap-2 text-sm cursor-pointer hover:text-foreground">
             <input
               type="checkbox"
               className="rounded"
-              checked={(value || []).includes(r)}
+              checked={selected.includes(r)}
               onChange={() => onToggle(r)}
             />
             {r}
           </label>
         ))}
       </div>
-      {!editing && (value || []).length > 0 && (
-        <p className="text-xs text-muted-foreground mt-1">{(value || []).length} selected</p>
+      {!editing && selected.length > 0 && (
+        <p className="text-xs text-muted-foreground mt-1">{selected.length} selected</p>
       )}
     </div>
   );
