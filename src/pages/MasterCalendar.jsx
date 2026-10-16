@@ -567,6 +567,7 @@ export default function MasterCalendar() {
   // job starts render. One-day tasks render as a normal span on their start.
   const taskSpans = useMemo(() => {
     if (!data) return [];
+    if (!enabledTypes.includes('gantt_task')) return [];
     const spans = [];
     data.tasks.forEach(t => {
       const start = asDate(t.start_date);
@@ -581,7 +582,7 @@ export default function MasterCalendar() {
       spans.push({ key: t.id, start, end, days, title: `${t.name || t.trade || 'Task'} — ${cust}`, subtitle: subParts.join(' · '), link: q ? `/quote/${q.id}` : null, meta: { kind: 'task', id: t.id, field: 'start_date', trade: t.trade }, filter: ctxT, type: 'gantt_task' });
     });
     return spans;
-  }, [data, quoteMap]);
+  }, [data, quoteMap, enabledTypes]);
   const spannedTaskIds = useMemo(() => new Set(taskSpans.map(s => s.key)), [taskSpans]);
 
   if (role && !ALLOWED_ROLES.includes(role)) {
