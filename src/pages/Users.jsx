@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Search, Users, Plus, Trash2, ExternalLink, X, LockOpen, MapPin, KeyRound, Mail, ArrowRight, UserCheck } from 'lucide-react';
 import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
 import UserReportingCards from '@/components/users/UserReportingCards';
+import { invalidateAllUserLists } from '@/lib/userQueryKeys';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Switch } from '@/components/ui/switch';
 import { useNavigate } from 'react-router-dom';
@@ -77,7 +78,10 @@ export default function UsersPage() {
   const deleteMutation = useMutation({
     mutationFn: (id) => base44.entities.User.delete(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['users'] });
+      // Invalidate every user-backed dropdown / list across the app so the
+      // deleted user disappears from all active pickers and sections at once,
+      // while historical record attribution is preserved unchanged.
+      invalidateAllUserLists(queryClient);
       toast.success('User removed');
     },
   });
