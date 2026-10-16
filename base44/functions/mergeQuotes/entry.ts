@@ -63,10 +63,32 @@ Deno.serve(async (req) => {
     console.log('Materials per quote:', allMaterials.map((m, i) => `${quoteIds[i]}: ${m.length} items`).join(', '));
 
     const combinedServices = allServices.flat();
-    const combinedMaterials = allMaterials.flat();
 
-    // Calculate totals from actual line items
-    const service_total = combinedServices
+    // ── De-duplicate service line items across the source quotes ────────────────────
+    // Merging quotes that share a common line (permit, disposal, shared electrical,
+    // etc.) would otherwise copy that line once per source quote and double it in the
+    // merged quote. The build loop below de-duplicates the rows it copies, and the
+    // merged total below is computed from this same de-duplicated set so a shared line
+    // is counted once, not once per source quote. Rows that differ in price, quantity,
+    // or type stay separate so real scope differences survive.
+    const svcKey = (s) =>
+      [s.line_item_name || s.service || '', s.service_type || s.category || '',
+       s.unit_price ?? 0, s.quantity ?? 0, s.is_optional ? 'opt' : 'req'].join('|');
+    const dedupedServices = (() => {
+      const seen = new Set();
+      const out = [];
+      for (const r of combinedServices) {
+        const k = svcKey(r);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        out.push(r);
+      }
+      return out;
+    })();
+
+    // Calculate totals from actual line items (de-duplicated so a line shared
+    // across source quotes is counted once, not once per source quote)
+    const service_total = dedupedServices
       .filter(s => !s.is_optional)
       .reduce((s, item) => s + (item.total_price || 0), 0);
 
@@ -152,11 +174,17 @@ Deno.serve(async (req) => {
       site_visit_end_time: siteVisitEnd || null,
     });
 
-    // Build service line items to copy, processing one quote at a time
+    // Build service line items to copy, processing one quote at a time — but only
+    // for the de-duplicated set, so a line shared across source quotes is copied once.
+    const svcSeen = new Set();
     const serviceItemsToCreate = [];
     for (let qi = 0; qi < quoteIds.length; qi++) {
       const sourceRenovationType = quotes[qi].renovation_type || '';
       for (const s of allServices[qi]) {
+        const key = [s.line_item_name || s.service || '', s.service_type || s.category || '',
+          s.unit_price ?? 0, s.quantity ?? 0, s.is_optional ? 'opt' : 'req'].join('|');
+        if (svcSeen.has(key)) continue;
+        svcSeen.add(key);
         const { id, created_date, updated_date, created_by, ...sData } = s;
 
         // Sanitize scope_description
@@ -189,11 +217,16 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Build material line items to copy
+    // Build material line items to copy — de-duplicated across source quotes
+    const matSeen = new Set();
     const materialItemsToCreate = [];
     for (let qi = 0; qi < quoteIds.length; qi++) {
       const sourceRenovationType = quotes[qi].renovation_type || '';
       for (const m of allMaterials[qi]) {
+        const key = [m.material || m.name || '', m.sku || '', m.unit_price ?? 0,
+          m.quantity ?? 0, m.source || ''].join('|');
+        if (matSeen.has(key)) continue;
+        matSeen.add(key);
         const { id, created_date, updated_date, created_by, ...mData } = m;
         materialItemsToCreate.push({ ...mData, quote_id: mergedQuote.id, source_renovation_type: sourceRenovationType, source_quote_id: quoteIds[qi] });
       }

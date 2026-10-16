@@ -7,8 +7,36 @@ export default async function(req) {
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await req.json();
-    const { quoteId, services, materials } = body || {};
+    const { quoteId, services: rawServices, materials: rawMaterials } = body || {};
     if (!quoteId || quoteId === 'new') return Response.json({ error: 'quoteId required' }, { status: 400 });
+
+    // ── De-duplicate incoming line items ─────────────────────────────────────────
+    // The Quote Builder's frontend state can hold the same line twice (double "Add"
+    // click, a template that overlaps existing lines, or a realtime-sync echo
+    // re-inserting a row). Because saveQuoteLineItems wipes & recreates from this
+    // array, any duplicate here is persisted to the database. Collapse rows that are
+    // identical across all meaningful fields into a single row (keeping the first),
+    // so a quote never stores two copies of the same line. Rows that differ in price,
+    // quantity, type, or optionality are intentionally kept apart.
+    const svcKey = (s) =>
+      [s.line_item_name || s.service || '', s.service_type || s.category || '',
+       s.unit_price ?? 0, s.quantity ?? 0, s.is_optional ? 'opt' : 'req'].join('|');
+    const matKey = (m) =>
+      [m.material || m.name || '', m.sku || '', m.unit_price ?? 0,
+       m.quantity ?? 0, m.source || ''].join('|');
+    const dedupe = (rows, keyFn) => {
+      const seen = new Set();
+      const out = [];
+      for (const r of (Array.isArray(rows) ? rows : [])) {
+        const k = keyFn(r);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        out.push(r);
+      }
+      return out;
+    };
+    const services = dedupe(rawServices, svcKey);
+    const materials = dedupe(rawMaterials, matKey);
 
     // Authorize against the parent quote
     const parents = await base44.asServiceRole.entities.Quote.filter({ id: quoteId });
