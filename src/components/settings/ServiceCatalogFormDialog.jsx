@@ -8,7 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Loader2, Languages, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
-import { ServiceTypeGrid, RenovationTypeGrid, RegionsGrid } from '@/components/settings/ServiceCatalogSelectionGrids';
+import { ServiceTypeGroupedGrid, RenovationTypeGrid, RegionsGrid } from '@/components/settings/ServiceCatalogSelectionGrids';
 
 const PARENT_TO_SUBREGIONS = {
   'Ontario': ['GTA', 'Ottawa'],
@@ -37,7 +37,7 @@ const FR_PAIRS = [
   ['hvac_description_fr', 'hvac_description'],
 ];
 
-export default function ServiceCatalogFormDialog({ open, onOpenChange, editing, overrideSeed, serviceTypes, catalog }) {
+export default function ServiceCatalogFormDialog({ open, onOpenChange, editing, overrideSeed, serviceTypes, catalog, renovationToServiceTypes }) {
   const queryClient = useQueryClient();
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
@@ -87,8 +87,14 @@ export default function ServiceCatalogFormDialog({ open, onOpenChange, editing, 
     });
   }, []);
 
-  const setTitle = useCallback((t) => set('title', t), [set]);
-  const setRenoTypes = useCallback((arr) => set('renovation_types', arr), [set]);
+  const onSelectServiceType = useCallback((title, rt) => setForm(p => ({ ...p, title, renovation_types: [rt] })), []);
+  const onRenoSelect = useCallback((arr) => {
+    const rt = arr[0];
+    setForm(p => {
+      const belongs = !p.title || p.title === '__custom__' || (renovationToServiceTypes?.[rt] || []).includes(p.title);
+      return { ...p, renovation_types: arr, title: belongs ? p.title : '' };
+    });
+  }, [renovationToServiceTypes]);
   const toggleRegion = useCallback((r) => toggleMulti('regions', r), [toggleMulti]);
   const onCustomTitleChange = useCallback((val) => setForm(p => ({ ...p, _customTitle: val, title: val === '' ? '__custom__' : val })), []);
 
@@ -305,10 +311,11 @@ export default function ServiceCatalogFormDialog({ open, onOpenChange, editing, 
             </div>
           )}
           <div className="grid grid-cols-2 gap-3">
-            <ServiceTypeGrid
-              serviceTypes={serviceTypes}
+            <ServiceTypeGroupedGrid
+              renovationToServiceTypes={renovationToServiceTypes}
               value={form.title}
-              onSelect={setTitle}
+              renovationValue={form.renovation_types?.[0] || ''}
+              onSelect={onSelectServiceType}
               customValue={form._customTitle}
               onCustomChange={onCustomTitleChange}
             />
@@ -318,7 +325,7 @@ export default function ServiceCatalogFormDialog({ open, onOpenChange, editing, 
             </div>
             <RenovationTypeGrid
               value={form.renovation_types}
-              onSelect={setRenoTypes}
+              onSelect={onRenoSelect}
             />
             <RegionsGrid
               value={form.regions}

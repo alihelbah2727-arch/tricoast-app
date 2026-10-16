@@ -82,6 +82,18 @@ export default function ServiceCatalogSettings() {
 
   const serviceTypes = useMemo(() => [...new Set(catalog.map(c => c.title).filter(Boolean))].sort(), [catalog]);
   const renoTypes = useMemo(() => [...new Set(catalog.map(c => c.renovation_type).filter(Boolean))].sort(), [catalog]);
+  const renovationToServiceTypes = useMemo(() => {
+    const map = {};
+    catalog.forEach(c => {
+      const rt = c.renovation_type || 'General';
+      if (!c.title) return;
+      if (!map[rt]) map[rt] = new Set();
+      map[rt].add(c.title);
+    });
+    const out = {};
+    Object.keys(map).forEach(rt => { out[rt] = [...map[rt]].sort(); });
+    return out;
+  }, [catalog]);
   const regions = useMemo(() => {
     const fromDb = new Set(catalog.map(c => c.region).filter(Boolean));
     const merged = new Set([...ALL_REGIONS, ...fromDb]);
@@ -538,6 +550,7 @@ export default function ServiceCatalogSettings() {
         overrideSeed={dialog.overrideSeed}
         serviceTypes={serviceTypes}
         catalog={catalog}
+        renovationToServiceTypes={renovationToServiceTypes}
       />
     </Card>
     </>

@@ -1,4 +1,4 @@
-import React, { memo } from 'react';
+import React, { memo, useMemo } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
@@ -9,25 +9,71 @@ const ALL_REGIONS = ['Ontario','GTA','Ottawa','British Columbia','Vancouver - Ma
 // only re-renders when its own value (or a stable callback) changes, so typing
 // into text fields (line item, descriptions, prices) no longer re-renders the
 // full Service Type / Renovation Type / Regions option lists.
-export const ServiceTypeGrid = memo(function ServiceTypeGrid({ serviceTypes, value, onSelect, customValue, onCustomChange }) {
+// Service Type options grouped under their Renovation Type headings. Each
+// service type only appears under the renovation it belongs to in the catalog,
+// and selecting one sets both the service type and its renovation type together
+// — so a service can never be added under the wrong renovation by mistake.
+export const ServiceTypeGroupedGrid = memo(function ServiceTypeGroupedGrid({
+  renovationToServiceTypes,
+  value,
+  renovationValue,
+  onSelect,
+  customValue,
+  onCustomChange,
+}) {
+  const allRenoTypes = useMemo(() => {
+    const set = new Set(RENOVATION_TYPES);
+    Object.keys(renovationToServiceTypes || {}).forEach(rt => set.add(rt));
+    return [...set].sort((a, b) => {
+      const ai = RENOVATION_TYPES.indexOf(a);
+      const bi = RENOVATION_TYPES.indexOf(b);
+      return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
+    });
+  }, [renovationToServiceTypes]);
+
   return (
     <div className="col-span-2">
       <Label className="text-xs text-muted-foreground mb-1 block">Service Type</Label>
-      <div className="grid grid-cols-3 gap-1.5 border rounded-md p-2 bg-muted/20">
-        {[...serviceTypes, '__custom__'].map(t => (
-          <label key={t} className="flex items-center gap-2 text-sm cursor-pointer hover:text-foreground">
-            <input
-              type="radio"
-              name="catalog-service-type"
-              className="rounded"
-              checked={t === '__custom__' ? value === '__custom__' : value === t}
-              onChange={() => onSelect(t === '__custom__' ? '__custom__' : t)}
-            />
-            {t === '__custom__' ? 'Other (custom)' : t}
-          </label>
-        ))}
+      <div className="border rounded-md p-2 bg-muted/20 max-h-[280px] overflow-y-auto space-y-3">
+        {allRenoTypes.map(rt => {
+          const services = renovationToServiceTypes?.[rt] || [];
+          // Show the currently-selected title under its group even if it isn't
+          // in the catalog map yet (e.g. editing a custom/renamed service).
+          const list = value && value !== '__custom__' && renovationValue === rt && !services.includes(value)
+            ? [value, ...services]
+            : services;
+          return (
+            <div key={rt}>
+              <div className="text-xs font-semibold px-1 text-foreground/80">{rt}</div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 mt-1">
+                {list.map(t => (
+                  <label key={t} className="flex items-center gap-2 text-sm cursor-pointer hover:text-foreground">
+                    <input
+                      type="radio"
+                      name="catalog-service-type"
+                      className="rounded"
+                      checked={value === t && renovationValue === rt}
+                      onChange={() => onSelect(t, rt)}
+                    />
+                    {t}
+                  </label>
+                ))}
+                <label className="flex items-center gap-2 text-sm cursor-pointer hover:text-foreground">
+                  <input
+                    type="radio"
+                    name="catalog-service-type"
+                    className="rounded"
+                    checked={value === '__custom__' && renovationValue === rt}
+                    onChange={() => onSelect('__custom__', rt)}
+                  />
+                  Other (custom)
+                </label>
+              </div>
+            </div>
+          );
+        })}
       </div>
-      {value === '__custom__' && (
+      {(value === '__custom__' || (customValue || '').trim() !== '') && (
         <Input className="mt-1.5" value={customValue || ''} onChange={e => onCustomChange(e.target.value)} placeholder="e.g. Plumbing" />
       )}
     </div>
