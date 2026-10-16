@@ -89,6 +89,15 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
 
   const openPo = (path, title) => setPoIframe({ url: `${path}${path.includes('?') ? '&' : '?'}embedded=1`, title });
 
+  // Open the full PO page fast: seed the already-loaded quote + materials into
+  // the query cache so the MaterialOrder page renders instantly, then navigate
+  // (background revalidation fills in the rest). Avoids the iframe re-bootstrap.
+  const openPOPage = (quoteId, quote, lineItems) => {
+    if (quote) queryClient.setQueryData(['quote', quoteId], [quote]);
+    if (lineItems) queryClient.setQueryData(['materialLines', quoteId], lineItems);
+    navigate(`/material-order/${quoteId}`);
+  };
+
   const { data: vendors = [] } = useQuery({
     queryKey: ['vendors'],
     queryFn: () => base44.entities.Vendor.list('name', 500),
@@ -210,7 +219,7 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
                 <Plus className="w-3.5 h-3.5" /> Standalone PO
               </Button>
             )}
-            <Button size="sm" variant="outline" className="gap-1.5" onClick={() => openPo(`/material-order/${q.id}`, `PO · ${q.customer_name}`)}>
+            <Button size="sm" variant="outline" className="gap-1.5" onClick={() => openPOPage(q.id, q, job.lineItems)}>
               <ExternalLink className="w-3.5 h-3.5" /> PO Page
             </Button>
           </div>
