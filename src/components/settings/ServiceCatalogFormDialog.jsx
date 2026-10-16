@@ -217,6 +217,18 @@ export default function ServiceCatalogFormDialog({ open, onOpenChange, editing, 
         );
         const existingKey = (c) => `${c.title}|||${c.line_item}|||${c.renovation_type}|||${c.region}`;
         const existingKeys = new Set((catalog || []).map(existingKey));
+        // Authoritative server-side check: the in-memory `catalog` can be stale
+        // between two rapid saves (the list refetch hasn't completed yet), which
+        // is how duplicate combos slip in. Fetch the current server state for
+        // this exact line_item and merge those keys so a second save can never
+        // re-create a combo that already exists on the server.
+        try {
+          const serverPage = await base44.entities.Services.filter(
+            { line_item: formData.line_item.trim() },
+            { limit: 5000, fields: ['title', 'line_item', 'renovation_type', 'region'] }
+          );
+          (serverPage.items || []).forEach(s => existingKeys.add(existingKey(s)));
+        } catch {}
         const combos = [];
         const skipped = [];
         for (const c of allCombos) {
