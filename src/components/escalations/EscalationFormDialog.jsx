@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileText, User, MapPin } from 'lucide-react';
+import { FileText, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,9 +14,9 @@ export default function EscalationFormDialog({
   open, onOpenChange, editing, form, setForm,
   leadSearch, setLeadSearch, filteredLeads,
   onSelectLead, onClearLead,
-  quoteSearch, setQuoteSearch, customerSearch, setCustomerSearch,
-  filteredQuotes, filteredCustomers,
-  onSelectQuote, onSelectCustomer, onClearQuote, onClearCustomer,
+  quoteSearch, setQuoteSearch,
+  filteredQuotes,
+  onSelectQuote, onClearQuote,
   onSave, saving,
 }) {
   return (
@@ -94,35 +94,6 @@ export default function EscalationFormDialog({
             )}
             {form.linked_quote_id && (
               <p className="text-xs text-emerald-600 mt-1 flex items-center gap-1">✓ Linked to quote {form.quote_number}</p>
-            )}
-          </div>
-
-          {/* Link to Customer */}
-          <div>
-            <Label className="flex items-center gap-1"><User className="w-3.5 h-3.5" /> Link to Customer</Label>
-            <div className="relative">
-              <Input
-                value={customerSearch}
-                onChange={e => { setCustomerSearch(e.target.value); if (form.linked_customer_id) onClearCustomer(); }}
-                placeholder="Search by customer name or email..."
-              />
-              {form.linked_customer_id && (
-                <button onClick={onClearCustomer} className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground hover:text-foreground">✕</button>
-              )}
-            </div>
-            {customerSearch && !form.linked_customer_id && filteredCustomers.length > 0 && (
-              <div className="border rounded-lg mt-1 max-h-40 overflow-y-auto bg-white shadow-md z-10">
-                {filteredCustomers.map(c => (
-                  <button key={c.id} onClick={() => onSelectCustomer(c)}
-                    className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 border-b last:border-0">
-                    <span className="font-medium">{c.name}</span>
-                    {c.email && <span className="text-muted-foreground ml-1 text-xs">· {c.email}</span>}
-                  </button>
-                ))}
-              </div>
-            )}
-            {form.linked_customer_id && (
-              <p className="text-xs text-emerald-600 mt-1 flex items-center gap-1">✓ Linked to customer</p>
             )}
           </div>
 

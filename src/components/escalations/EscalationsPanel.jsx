@@ -1,12 +1,11 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Plus, AlertTriangle, Search, ExternalLink, User, ChevronDown, Wrench, MapPin } from 'lucide-react';
+import { Plus, AlertTriangle, Search, ChevronDown, Wrench, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { format } from 'date-fns';
-import { useNavigate } from 'react-router-dom';
 import EscalationQuoteSummary from '@/components/escalations/EscalationQuoteSummary';
 import JobIssuesPanel from '@/components/escalations/JobIssuesPanel';
 import EscalationFormDialog, { STATUSES } from '@/components/escalations/EscalationFormDialog';
@@ -31,7 +30,6 @@ const EMPTY_FORM = {
   quote_number: '',
   linked_lead_id: '',
   linked_quote_id: '',
-  linked_customer_id: '',
   description: '',
   investigation: '',
   escalation_notes: '',
@@ -55,9 +53,7 @@ export default function EscalationsPanel({ embedded = false }) {
   const [form, setForm] = useState(EMPTY_FORM);
   const [leadSearch, setLeadSearch] = useState('');
   const [quoteSearch, setQuoteSearch] = useState('');
-  const [customerSearch, setCustomerSearch] = useState('');
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
 
   const { data: escalations = [], isLoading } = useQuery({
     queryKey: ['escalations'],
@@ -74,11 +70,6 @@ export default function EscalationsPanel({ embedded = false }) {
     queryFn: () => base44.entities.Lead.list('-created_date', 500),
   });
 
-  const { data: customers = [] } = useQuery({
-    queryKey: ['customers-escalation-lookup'],
-    queryFn: () => base44.entities.Customer.list('-created_date', 500),
-  });
-
   const leadMap = useMemo(() => {
     const m = {};
     leads.forEach(l => { m[l.id] = l; });
@@ -90,12 +81,6 @@ export default function EscalationsPanel({ embedded = false }) {
     quotes.forEach(q => { m[q.id] = q; });
     return m;
   }, [quotes]);
-
-  const customerMap = useMemo(() => {
-    const m = {};
-    customers.forEach(c => { m[c.id] = c; });
-    return m;
-  }, [customers]);
 
   const filteredLeads = useMemo(() => {
     const pool = leads;
@@ -124,15 +109,6 @@ export default function EscalationsPanel({ embedded = false }) {
     ).slice(0, 20);
   }, [quotes, quoteSearch, form.linked_lead_id]);
 
-  const filteredCustomers = useMemo(() => {
-    if (!customerSearch) return customers.slice(0, 20);
-    const q = customerSearch.toLowerCase();
-    return customers.filter(c =>
-      c.name?.toLowerCase().includes(q) ||
-      c.email?.toLowerCase().includes(q)
-    ).slice(0, 20);
-  }, [customers, customerSearch]);
-
   const saveMutation = useMutation({
     mutationFn: (data) => editing
       ? base44.entities.Escalation.update(editing.id, data)
@@ -144,7 +120,6 @@ export default function EscalationsPanel({ embedded = false }) {
       setForm(EMPTY_FORM);
       setLeadSearch('');
       setQuoteSearch('');
-      setCustomerSearch('');
     },
   });
 
@@ -153,7 +128,6 @@ export default function EscalationsPanel({ embedded = false }) {
     setForm(EMPTY_FORM);
     setLeadSearch('');
     setQuoteSearch('');
-    setCustomerSearch('');
     setShowForm(true);
   };
 
@@ -165,7 +139,6 @@ export default function EscalationsPanel({ embedded = false }) {
       quote_number: e.quote_number || '',
       linked_lead_id: e.linked_lead_id || '',
       linked_quote_id: e.linked_quote_id || '',
-      linked_customer_id: e.linked_customer_id || '',
       description: e.description || '',
       investigation: e.investigation || '',
       escalation_notes: e.escalation_notes || '',
@@ -184,8 +157,6 @@ export default function EscalationsPanel({ embedded = false }) {
     setLeadSearch(linkedLead
       ? `${linkedLead.lead_number ? '#' + linkedLead.lead_number + ' – ' : ''}${linkedLead.customer_name}${linkedLead.address ? ' – ' + linkedLead.address : ''}`
       : '');
-    const linkedCustomer = e.linked_customer_id ? customerMap[e.linked_customer_id] : null;
-    setCustomerSearch(linkedCustomer ? linkedCustomer.name : '');
     setShowForm(true);
   };
 
@@ -219,28 +190,9 @@ export default function EscalationsPanel({ embedded = false }) {
     setQuoteSearch(`${quote.quote_number} – ${quote.customer_name}`);
   };
 
-  const handleSelectCustomer = (customer) => {
-    setForm(p => ({
-      ...p,
-      linked_customer_id: customer.id,
-      customer_name: p.customer_name || customer.name,
-    }));
-    setCustomerSearch(customer.name);
-  };
-
   const clearQuote = () => {
     setForm(p => ({ ...p, linked_quote_id: '', quote_number: '' }));
     setQuoteSearch('');
-  };
-
-  const handleQuoteSearchChange = (val) => {
-    setQuoteSearch(val);
-    if (form.linked_quote_id) clearQuote();
-  };
-
-  const clearCustomer = () => {
-    setForm(p => ({ ...p, linked_customer_id: '' }));
-    setCustomerSearch('');
   };
 
   const filtered = escalations.filter(e => {
@@ -314,7 +266,6 @@ export default function EscalationsPanel({ embedded = false }) {
       ) : (
         <div className="grid gap-3">
           {filtered.map(e => {
-            const linkedCustomer = e.linked_customer_id ? customerMap[e.linked_customer_id] : null;
             const linkedLead = e.linked_lead_id ? leadMap[e.linked_lead_id] : null;
             const isExpanded = expandedId === e.id;
             return (
@@ -401,14 +352,6 @@ export default function EscalationsPanel({ embedded = false }) {
                         )}
                         <div className="flex items-center gap-3 flex-wrap pt-1" onClick={ev => ev.stopPropagation()}>
                           <Button size="sm" variant="outline" onClick={() => openEdit(e)}>Edit Escalation</Button>
-                          {linkedCustomer && (
-                            <button
-                              onClick={() => navigate('/customers')}
-                              className="flex items-center gap-1 text-xs text-purple-600 hover:text-purple-800 font-medium"
-                            >
-                              <User className="w-3 h-3" /> View Customer <ExternalLink className="w-3 h-3" />
-                            </button>
-                          )}
                         </div>
                       </div>
                       {e.linked_quote_id && (
@@ -440,14 +383,9 @@ export default function EscalationsPanel({ embedded = false }) {
         onClearLead={clearLead}
         quoteSearch={quoteSearch}
         setQuoteSearch={setQuoteSearch}
-        customerSearch={customerSearch}
-        setCustomerSearch={setCustomerSearch}
         filteredQuotes={filteredQuotes}
-        filteredCustomers={filteredCustomers}
         onSelectQuote={handleSelectQuote}
-        onSelectCustomer={handleSelectCustomer}
         onClearQuote={clearQuote}
-        onClearCustomer={clearCustomer}
         onSave={() => saveMutation.mutate(form)}
         saving={saveMutation.isPending}
       />
