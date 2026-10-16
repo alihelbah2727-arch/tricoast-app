@@ -210,6 +210,36 @@ export default function Dashboard() {
   // Derive new lead count from activeLeads (already fetched) to avoid the capped-at-100 display bug
   const newLeads = useMemo(() => activeLeads.filter(l => l.status === 'New'), [activeLeads]);
 
+  // Accurate active/new lead COUNTS (server-side). The list query above is capped
+  // at 200 records for the pipeline view, so its .length can never reflect the true
+  // total — the KPI would freeze at 200 once active leads exceed the page cap.
+  // These counts mirror the same status + date-range + sales-manager region scope
+  // and drive the KPI numbers so they are always exact.
+  const activeLeadsCountQuery = useMemo(() => {
+    const q = { status: { $nin: ['Lost', 'No Opportunity', 'Sold'] } };
+    if (filterStart && filterEnd) {
+      q.created_date = { $gte: filterStart.toISOString(), $lte: filterEnd.toISOString() };
+    }
+    if (isSalesManager && managerRegions.length > 0) {
+      q.region = { $in: managerRegions };
+    }
+    return q;
+  }, [filterStart, filterEnd, isSalesManager, managerRegions]);
+
+  const { data: activeLeadsCount = 0 } = useQuery({
+    queryKey: ['kpi-active-leads-count', dateRange, startDate, endDate, isSalesManager, managerRegionsString],
+    queryFn: () => base44.entities.Lead.count(activeLeadsCountQuery),
+    enabled: !!user && (isAdmin || isSalesManager),
+    staleTime: 120000,
+  });
+
+  const { data: newLeadsCount = 0 } = useQuery({
+    queryKey: ['kpi-new-leads-count', dateRange, startDate, endDate, isSalesManager, managerRegionsString],
+    queryFn: () => base44.entities.Lead.count({ ...activeLeadsCountQuery, status: 'New' }),
+    enabled: !!user && (isAdmin || isSalesManager),
+    staleTime: 120000,
+  });
+
   const { data: materialOrders = [] } = useQuery({
     queryKey: ['material-orders-home-kpi'],
     queryFn: () => base44.entities.MaterialOrder.list('-created_date', 500),
@@ -555,7 +585,7 @@ export default function Dashboard() {
       if (isSalesManager && managerRegions.length) lines.push(`- Region(s): ${managerRegionsString}`);
       lines.push(`- Sold jobs (in range): ${filteredSold.length} worth ${formatCurrency(totalRevenue)}`);
       lines.push(`- Open pipeline: ${openPipeline.length} quotes worth ${formatCurrency(openPipelineValue)}, projected ${formatCurrency(projectedRevenue)}`);
-      lines.push(`- Active leads: ${kpis.activeLeads.length} (${kpis.newLeads.length} new)`);
+      lines.push(`- Active leads: ${activeLeadsCount} (${newLeadsCount} new)`);
       lines.push(`- Pending quotes (open): ${kpis.pendingQuotes.length}`);
       if (isAdmin) lines.push(`- Lead conversion: ${conversionRate}%`);
       if (isAdmin) lines.push(`- Avg margin on sold: ${avgMarginPct}%`);
@@ -677,8 +707,8 @@ export default function Dashboard() {
             />
             <StatCard
               label="Leads"
-              value={kpis.activeLeads.length}
-              sub={`${kpis.newLeads.length} in "New" status`}
+              value={activeLeadsCount}
+              sub={`${newLeadsCount} in "New" status`}
               icon={TrendingUp}
               color="bg-blue-100 text-blue-700"
               to="/leads"
