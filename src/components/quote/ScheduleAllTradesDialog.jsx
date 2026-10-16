@@ -16,6 +16,7 @@ import { schedulingErrorMessage } from '@/lib/schedulingGates';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import { getItemTrade } from '@/lib/getScopeDesc';
+import RichMessageEditor from '@/components/ui/RichMessageEditor';
 
 const SCOPE_VERSIONS = [
   { label: 'Totals & Mgmt Fee', showPrices: true, showLineAmounts: true, showTotals: true, showMgmtFeeOnly: false, hideMgmtFeeFromItems: false },
@@ -75,6 +76,8 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
   // Per-trade manual email + CC overrides for the Send Scopes section.
   const [manualEmails, setManualEmails] = useState({});
   const [ccEmails, setCcEmails] = useState({});
+  // Per-trade rich-text message included in the scope email body.
+  const [tradeMessages, setTradeMessages] = useState({});
 
   const { data: contractors = [] } = useQuery({
     queryKey: ['subcontractors-schedule-dialog'],
@@ -485,6 +488,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       activeContractors.find(con => con.name === contractorName);
     const manualEmail = (manualEmails[trade] || '').trim();
     const ccEmail = (ccEmails[trade] || '').trim();
+    const messageHtml = (tradeMessages[trade] || '').trim();
     const toEmail = manualEmail || contractorObj?.email || contractorObj?.contacts?.[0]?.email || '';
     if (!toEmail || !toEmail.includes('@')) {
       toast.error(manualEmail ? 'Enter a valid email address' : `No email found for ${contractorName}`);
@@ -520,6 +524,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
         htmlContent,
         versionLabel: versionLabelFor(trade),
         ccEmails: ccEmail,
+        message: messageHtml,
       });
       setScopesSent(prev => ({ ...prev, [trade]: toEmail }));
       const hiddenNote = includeHidden[trade] && serviceLineItems.filter(s => { const cat = s.service_type || s.category || ''; const belongs = cat === trade || (trade === 'Labour' && !['Plumbing','Electrical','HVAC'].includes(cat)); return belongs && s.is_hidden_from_subcontractor; }).length > 0 ? ' • incl. hidden items' : '';
@@ -604,6 +609,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       setPmEmail('');
       setManualEmails({});
       setCcEmails({});
+      setTradeMessages({});
     }
     onOpenChange(val);
   };
@@ -889,6 +895,14 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                             </label>
                           </div>
                         )}
+                        <div className="pt-2 mt-2 border-t border-border/40">
+                          <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide mb-1">Message (optional)</p>
+                          <RichMessageEditor
+                            value={tradeMessages[trade] || ''}
+                            onChange={(html) => setTradeMessages(prev => ({ ...prev, [trade]: html }))}
+                            placeholder="Add a note to include in the email body..."
+                          />
+                        </div>
                         <div className="flex gap-2 pt-2 mt-2 border-t border-border/40">
                           <Button
                             type="button"

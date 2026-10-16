@@ -127,6 +127,12 @@
 .ql-container.ql-snow { min-height: 110px; font-size: 14px; }
 .ql-editor.ql-snow { min-height: 100px; }
 
+/* Compact rich-text editor inside dense dialogs (scope/message fields) */
+.rich-message-editor .ql-toolbar.ql-snow { padding: 4px 6px; }
+.rich-message-editor .ql-container.ql-snow { min-height: 80px; font-size: 13px; border-bottom-left-radius: 6px; border-bottom-right-radius: 6px; }
+.rich-message-editor .ql-editor.ql-snow { min-height: 80px; padding: 6px 8px; line-height: 1.4; }
+.rich-message-editor .ql-editor.ql-snow p { margin: 0 0 4px; }
+
 /* Animations for the AI Calling live-monitoring panel */
 @keyframes rise {
   from { opacity: 0; transform: translateY(14px); }
