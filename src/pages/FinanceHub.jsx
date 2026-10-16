@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, Suspense } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   DollarSign, BarChart2, FileText, ShieldAlert, HardHat,
@@ -704,11 +704,13 @@ export default function FinanceHub() {
         })}
       </div>
 
-      <ActiveComponent
-        unsignedCount={unsignedSoldCount}
-        nonCompliantCount={nonCompliantCount}
-        overdueCount={overdueCount}
-      />
+      <Suspense fallback={<div className="flex justify-center py-20"><div className="w-7 h-7 border-[3px] border-muted border-t-primary rounded-full animate-spin" /></div>}>
+        <ActiveComponent
+          unsignedCount={unsignedSoldCount}
+          nonCompliantCount={nonCompliantCount}
+          overdueCount={overdueCount}
+        />
+      </Suspense>
     </div>
   );
 }
