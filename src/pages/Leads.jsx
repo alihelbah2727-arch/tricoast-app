@@ -18,6 +18,7 @@ import { exportLeadsToExcel } from '@/lib/exportLeadsExcel';
 import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
 import FollowUpCalendar from '@/components/leads/FollowUpCalendar';
 import BulkImportDialog from '@/components/leads/BulkImportDialog';
+import AddressAutocompleteInput from '@/components/scheduling/AddressAutocompleteInput';
 import UpcomingActivities from '@/components/leads/UpcomingActivities';
 import NonactionedLeadsBanner from '@/components/leads/NonactionedLeadsBanner';
 import MissingLocationBackfill from '@/components/leads/MissingLocationBackfill';
@@ -1060,7 +1061,13 @@ export default function Leads() {
               </div>
               <div className="col-span-2">
                 <Label>Address *</Label>
-                <Input value={form.address} onChange={e => { setDuplicateWarning(null); setForm(p => ({ ...p, address: e.target.value })); }} placeholder="Full address" />
+                <AddressAutocompleteInput
+                  value={form.address}
+                  onChange={(v) => { setDuplicateWarning(null); setForm(p => ({ ...p, address: v })); }}
+                  onSelect={(s) => { setDuplicateWarning(null); setForm(p => ({ ...p, address: s.label })); }}
+                  placeholder="Full address"
+                  inputClassName="h-9 text-sm pl-8 pr-8 w-full"
+                />
               </div>
               <div>
                 <Label>City *</Label>

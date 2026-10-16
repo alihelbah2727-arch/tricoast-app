@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Switch } from '@/components/ui/switch';
 import { UserPlus, User, Lock } from 'lucide-react';
 import { toast } from 'sonner';
+import AddressAutocompleteInput from '@/components/scheduling/AddressAutocompleteInput';
 
 const RING = 'ring-2 ring-destructive border-destructive bg-destructive/5';
 export default function CustomerSection({ quote, setQuote, readOnly = false, lead = null, setLead, missingFields }) {
@@ -214,7 +215,13 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
 
         <div className="md:col-span-2 lg:col-span-3">
           <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Address</Label>
-          <Input value={quote.customer_address || ''} onChange={e => setQuote(p => ({ ...p, customer_address: e.target.value }))} placeholder="Full address" readOnly={readOnly} disabled={readOnly} />
+          <AddressAutocompleteInput
+            value={quote.customer_address || ''}
+            onChange={(v) => setQuote(p => ({ ...p, customer_address: v }))}
+            onSelect={(s) => setQuote(p => ({ ...p, customer_address: s.label }))}
+            placeholder="Full address"
+            inputClassName="h-9 text-sm pl-8 pr-8 w-full"
+          />
         </div>
 
         {!quote.is_private_lead && (
@@ -291,7 +298,13 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
             </div>
             <div>
               <Label>Address</Label>
-              <Input value={newCust.address} onChange={e => setNewCust(p => ({ ...p, address: e.target.value }))} />
+              <AddressAutocompleteInput
+                value={newCust.address}
+                onChange={(v) => setNewCust(p => ({ ...p, address: v }))}
+                onSelect={(s) => setNewCust(p => ({ ...p, address: s.label }))}
+                placeholder="Full address"
+                inputClassName="h-9 text-sm pl-8 pr-8 w-full"
+              />
             </div>
             <div>
               <Label>Region</Label>

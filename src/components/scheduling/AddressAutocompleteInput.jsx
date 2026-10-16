@@ -10,7 +10,7 @@ const suggestionCache = new Map();
  * Single address field with type-ahead suggestions.
  * onChange(text) fires while typing; onSelect({label, lat, lng}) fires when a suggestion is picked.
  */
-export default function AddressAutocompleteInput({ value, onChange, onSelect, onRemove, placeholder }) {
+export default function AddressAutocompleteInput({ value, onChange, onSelect, onRemove, placeholder, inputClassName }) {
   const [suggestions, setSuggestions] = useState([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -95,7 +95,7 @@ export default function AddressAutocompleteInput({ value, onChange, onSelect, on
           onFocus={() => suggestions.length > 0 && setOpen(true)}
           onKeyDown={onKeyDown}
           placeholder={placeholder}
-          className="h-8 text-xs pl-7 pr-7"
+          className={inputClassName || "h-8 text-xs pl-7 pr-7"}
           autoComplete="off"
         />
         {loading && <Loader2 className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 animate-spin text-muted-foreground" />}
