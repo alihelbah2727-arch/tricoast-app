@@ -11,6 +11,7 @@ import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import ScheduleScopePreview from '@/components/quote/ScheduleScopePreview';
 import { ChevronDown, ChevronRight, EyeOff } from 'lucide-react';
+import RichMessageEditor from '@/components/ui/RichMessageEditor';
 
 // Same scope-version configuration the Schedule Job/Scopes panel uses for its
 // per-trade Send Scopes section, so scheduling gets a consistent send flow from
@@ -41,6 +42,7 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
   const [sending, setSending] = useState(false);
   const [selectedAttachmentIds, setSelectedAttachmentIds] = useState(new Set());
   const [selectedContactEmails, setSelectedContactEmails] = useState([]);
+  const [message, setMessage] = useState('');
 
   const photoAttachments = attachments;
 
@@ -68,6 +70,7 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
       setPreviewing(false);
       setSelectedAttachmentIds(new Set());
       setSelectedContactEmails([]);
+      setMessage('');
     }
   }, [open, defaultContractorName]);
 
@@ -188,6 +191,7 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
         versionLabel: versionLabel,
         ccEmails: ccEmail.trim(),
         photoAttachments: selectedUrls,
+        message: message.trim(),
       });
       toast.success(`Scope sent to ${toEmail} (${trade}) · ${versionLabel}${ccEmail.trim() ? ` · CC: ${ccEmail.trim()}` : ''}${selectedUrls.length ? ` · ${selectedUrls.length} attachment(s)` : ''}`);
       onSent?.({ toEmail, versionLabel });
@@ -471,6 +475,15 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
               </div>
             </div>
           )}
+          {/* Optional message to include in the email body */}
+          <div className="pt-2 border-t border-border/40">
+            <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide mb-1">Message (optional)</p>
+            <RichMessageEditor
+              value={message}
+              onChange={setMessage}
+              placeholder="Add a note to include in the email body..."
+            />
+          </div>
         </div>
 
         <DialogFooter>
