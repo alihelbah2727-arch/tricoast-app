@@ -258,11 +258,15 @@ export default function QuoteBuilder() {
     queryKey: ['quote', id],
     queryFn: async () => {
       try {
-        // Try direct get first (works with RLS by record ID)
-        const q = await base44.entities.Quote.get(id);
-        if (q) return [q];
+        // Primary: filter by id — RLS-aware, returns the quote for any user with
+        // read access (creator, assigned rep, or an authorized role). Mirrors the
+        // pattern used by QuotePreview, which reliably loads for admins/managers.
+        // (Quote.get was used previously but offered only a sales_rep_email fallback,
+        //  so admins/managers/creators hit the "no permission" screen on any hiccup.)
+        const results = await base44.entities.Quote.filter({ id });
+        if (results && results.length > 0) return results;
       } catch {}
-      // Fallback: filter by sales_rep_email match (for quotes where user is assigned rep)
+      // Fallback: retry via sales_rep_email match (for quotes where user is assigned rep)
       try {
         const me = await base44.auth.me();
         if (me?.email) {
