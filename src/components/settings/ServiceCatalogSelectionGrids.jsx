@@ -2,9 +2,19 @@ import React, { memo, useMemo } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { dedupeLabels } from '@/lib/dedupeLabels';
+import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 
 const RENOVATION_TYPES = ['3PC Bathroom','4 Piece Bathroom','Powder Room','Basement Bath New Build','Full Kitchen Renovation','Miscellaneous Fees','Tub to Shower Conversion','Tile Install'];
 const ALL_REGIONS = ['Ontario','GTA','Ottawa','British Columbia','Vancouver - Mainland','Victoria','Kelowna','Alberta','Calgary','Edmonton','Red Deer','Quebec','Montreal','Quebec City'];
+
+// Construction-order rank lookup. Matched case/whitespace-insensitively so both
+// 'Add ons / custom finishes' and 'Add ons / Custom Finishes' resolve to the same
+// rank. Unknown types fall to the end (999) and sort alphabetically among themselves.
+const CONSTRUCTION_ORDER_LOWER = CONSTRUCTION_ORDER.map(s => String(s).toLowerCase().trim());
+const constructionRank = (label) => {
+  const idx = CONSTRUCTION_ORDER_LOWER.indexOf(String(label || '').toLowerCase().trim());
+  return idx === -1 ? 999 : idx;
+};
 
 // Memoized selection grids for the Service Catalog add/edit form. Each grid
 // only re-renders when its own value (or a stable callback) changes, so typing
@@ -44,7 +54,10 @@ export const ServiceTypeGroupedGrid = memo(function ServiceTypeGroupedGrid({
             value && value !== '__custom__' && renovationValue === rt && !services.includes(value)
               ? [value, ...services]
               : services
-          );
+          ).sort((a, b) => {
+            const ra = constructionRank(a), rb = constructionRank(b);
+            return ra !== rb ? ra - rb : String(a).localeCompare(String(b));
+          });
           return (
             <div key={rt}>
               <div className="text-xs font-semibold px-1 text-foreground/80">{rt}</div>
