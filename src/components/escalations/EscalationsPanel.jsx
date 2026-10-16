@@ -32,6 +32,11 @@ const EMPTY_FORM = {
   linked_quote_id: '',
   linked_customer_id: '',
   description: '',
+  investigation: '',
+  escalation_notes: '',
+  resolution: '',
+  resolved_date: '',
+  validity: 'Valid',
   priority: 'Medium',
   status: 'Open',
   assigned_to: '',
@@ -130,6 +135,11 @@ export default function EscalationsPanel({ embedded = false }) {
       linked_quote_id: e.linked_quote_id || '',
       linked_customer_id: e.linked_customer_id || '',
       description: e.description || '',
+      investigation: e.investigation || '',
+      escalation_notes: e.escalation_notes || '',
+      resolution: e.resolution || '',
+      resolved_date: e.resolved_date || '',
+      validity: e.validity || 'Valid',
       priority: e.priority || 'Medium',
       status: e.status || 'Open',
       assigned_to: e.assigned_to || '',
@@ -258,6 +268,9 @@ export default function EscalationsPanel({ embedded = false }) {
                         <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${PRIORITY_COLORS[e.priority] || 'bg-muted text-muted-foreground'}`}>{e.priority}</span>
                         <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${STATUS_COLORS[e.status] || 'bg-muted text-muted-foreground'}`}>{e.status}</span>
                         {e.quote_number && <span className="text-xs font-mono text-primary">{e.quote_number}</span>}
+                        {e.validity && (
+                          <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${e.validity === 'Valid' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>{e.validity}</span>
+                        )}
                       </div>
                       <h3 className="font-semibold text-sm">{e.title}</h3>
                       <p className="text-xs text-muted-foreground mt-0.5">{e.customer_name}</p>
@@ -280,6 +293,32 @@ export default function EscalationsPanel({ embedded = false }) {
                         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Issue Details</p>
                         {e.description && (
                           <p className="text-sm text-foreground leading-relaxed">{e.description}</p>
+                        )}
+                        {e.investigation && (
+                          <div>
+                            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Investigation</p>
+                            <p className="text-sm text-foreground leading-relaxed">{e.investigation}</p>
+                          </div>
+                        )}
+                        {e.escalation_notes && (
+                          <div>
+                            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Escalation Notes</p>
+                            <p className="text-sm text-foreground leading-relaxed">{e.escalation_notes}</p>
+                          </div>
+                        )}
+                        {e.resolution && (
+                          <div>
+                            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Resolution</p>
+                            <p className="text-sm text-foreground leading-relaxed">{e.resolution}</p>
+                          </div>
+                        )}
+                        {(e.resolved_date || e.validity) && (
+                          <div className="flex items-center gap-3 flex-wrap text-xs">
+                            {e.resolved_date && <span className="text-muted-foreground">Resolved: {format(new Date(e.resolved_date), 'MMM d, yyyy')}</span>}
+                            {e.validity && (
+                              <span className={`px-2 py-0.5 rounded-full font-semibold ${e.validity === 'Valid' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>{e.validity}</span>
+                            )}
+                          </div>
                         )}
                         {(e.status === 'Resolved' || e.status === 'Closed') && e.resolution_notes && (
                           <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3">

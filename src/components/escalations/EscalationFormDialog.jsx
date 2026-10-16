@@ -124,6 +124,34 @@ export default function EscalationFormDialog({
             <Label>Description</Label>
             <Textarea value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} placeholder="Detailed description of the issue..." rows={3} />
           </div>
+          <div>
+            <Label>Investigation</Label>
+            <Textarea value={form.investigation} onChange={e => setForm(p => ({ ...p, investigation: e.target.value }))} placeholder="Investigation findings or steps taken..." rows={3} />
+          </div>
+          <div>
+            <Label>Escalation Notes</Label>
+            <Textarea value={form.escalation_notes} onChange={e => setForm(p => ({ ...p, escalation_notes: e.target.value }))} placeholder="Escalation notes captured during review..." rows={3} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label>Resolved Date</Label>
+              <Input type="date" value={form.resolved_date} onChange={e => setForm(p => ({ ...p, resolved_date: e.target.value }))} />
+            </div>
+            <div>
+              <Label>Validity</Label>
+              <Select value={form.validity} onValueChange={v => setForm(p => ({ ...p, validity: v }))}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Valid">Valid</SelectItem>
+                  <SelectItem value="Invalid">Invalid</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div>
+            <Label>Resolution</Label>
+            <Textarea value={form.resolution} onChange={e => setForm(p => ({ ...p, resolution: e.target.value }))} placeholder="Resolution summary..." rows={3} />
+          </div>
           {(form.status === 'Resolved' || form.status === 'Closed') && (
             <>
               <div>
