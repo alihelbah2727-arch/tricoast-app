@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
@@ -8,9 +8,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Loader2, Languages, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
+import { ServiceTypeGrid, RenovationTypeGrid, RegionsGrid } from '@/components/settings/ServiceCatalogSelectionGrids';
 
-const RENOVATION_TYPES = ['3PC Bathroom','4 Piece Bathroom','Powder Room','Basement Bath New Build','Full Kitchen Renovation','Miscellaneous Fees','Tub to Shower Conversion','Tile Install'];
-const ALL_REGIONS = ['Ontario','GTA','Ottawa','British Columbia','Vancouver - Mainland','Victoria','Kelowna','Alberta','Calgary','Edmonton','Red Deer','Quebec','Montreal','Quebec City'];
 const PARENT_TO_SUBREGIONS = {
   'Ontario': ['GTA', 'Ottawa'],
   'British Columbia': ['Vancouver - Mainland', 'Victoria', 'Kelowna'],
@@ -79,14 +78,19 @@ export default function ServiceCatalogFormDialog({ open, onOpenChange, editing, 
     }
   }, [open, editing, overrideSeed]);
 
-  const set = (field, value) => setForm(p => ({ ...p, [field]: value }));
+  const set = useCallback((field, value) => setForm(p => ({ ...p, [field]: value })), []);
 
-  const toggleMulti = (field, value) => {
+  const toggleMulti = useCallback((field, value) => {
     setForm(p => {
       const arr = p[field] || [];
       return { ...p, [field]: arr.includes(value) ? arr.filter(x => x !== value) : [...arr, value] };
     });
-  };
+  }, []);
+
+  const setTitle = useCallback((t) => set('title', t), [set]);
+  const setRenoTypes = useCallback((arr) => set('renovation_types', arr), [set]);
+  const toggleRegion = useCallback((r) => toggleMulti('regions', r), [toggleMulti]);
+  const onCustomTitleChange = useCallback((val) => setForm(p => ({ ...p, _customTitle: val, title: val === '' ? '__custom__' : val })), []);
 
   const translateEmptyFrench = async (source) => {
     const need = FR_PAIRS.filter(([fr, en]) => !String(source[fr] || '').trim() && String(source[en] || '').trim());
@@ -301,72 +305,26 @@ export default function ServiceCatalogFormDialog({ open, onOpenChange, editing, 
             </div>
           )}
           <div className="grid grid-cols-2 gap-3">
-            <div className="col-span-2">
-              <Label className="text-xs text-muted-foreground mb-1 block">
-                Service Type
-              </Label>
-              <div className="grid grid-cols-3 gap-1.5 border rounded-md p-2 bg-muted/20">
-                {[...serviceTypes, '__custom__'].map(t => (
-                  <label key={t} className="flex items-center gap-2 text-sm cursor-pointer hover:text-foreground">
-                    <input
-                      type="radio"
-                      name="catalog-service-type"
-                      className="rounded"
-                      checked={t === '__custom__' ? form.title === '__custom__' : form.title === t}
-                      onChange={() => set('title', t === '__custom__' ? '__custom__' : t)}
-                    />
-                    {t === '__custom__' ? 'Other (custom)' : t}
-                  </label>
-                ))}
-              </div>
-              {form.title === '__custom__' && (
-                <Input className="mt-1.5" value={form._customTitle || ''} onChange={e => setForm(p => ({ ...p, _customTitle: e.target.value, title: e.target.value === '' ? '__custom__' : e.target.value }))} placeholder="e.g. Plumbing" />
-              )}
-            </div>
+            <ServiceTypeGrid
+              serviceTypes={serviceTypes}
+              value={form.title}
+              onSelect={setTitle}
+              customValue={form._customTitle}
+              onCustomChange={onCustomTitleChange}
+            />
             <div className="col-span-2">
               <Label className="text-xs text-muted-foreground mb-1 block">Line Item *</Label>
               <Input value={form.line_item} onChange={e => set('line_item', e.target.value)} placeholder="e.g. Rough-in shower valve" />
             </div>
-            <div className="col-span-2">
-              <Label className="text-xs text-muted-foreground mb-1 block">
-                Renovation Type
-              </Label>
-              <div className="grid grid-cols-2 gap-1.5 border rounded-md p-2 bg-muted/20">
-                {RENOVATION_TYPES.map(t => (
-                  <label key={t} className="flex items-center gap-2 text-sm cursor-pointer hover:text-foreground">
-                    <input
-                      type="radio"
-                      name="catalog-reno-type"
-                      className="rounded"
-                      checked={(form.renovation_types || []).includes(t)}
-                      onChange={() => set('renovation_types', [t])}
-                    />
-                    {t}
-                  </label>
-                ))}
-              </div>
-            </div>
-            <div className="col-span-2">
-              <Label className="text-xs text-muted-foreground mb-1 block">
-                Regions <span className="text-primary font-normal">(select one or more{editing ? ' — changes apply to all selected' : ''})</span>
-              </Label>
-              <div className="flex gap-3 flex-wrap border rounded-md p-2 bg-muted/20">
-                {ALL_REGIONS.map(r => (
-                  <label key={r} className="flex items-center gap-2 text-sm cursor-pointer hover:text-foreground">
-                    <input
-                      type="checkbox"
-                      className="rounded"
-                      checked={(form.regions || []).includes(r)}
-                      onChange={() => toggleMulti('regions', r)}
-                    />
-                    {r}
-                  </label>
-                ))}
-              </div>
-              {!editing && form.regions.length > 0 && (
-                <p className="text-xs text-muted-foreground mt-1">{form.regions.length} selected</p>
-              )}
-            </div>
+            <RenovationTypeGrid
+              value={form.renovation_types}
+              onSelect={setRenoTypes}
+            />
+            <RegionsGrid
+              value={form.regions}
+              onToggle={toggleRegion}
+              editing={!!editing}
+            />
             <div>
               <Label className="text-xs text-muted-foreground mb-1 block">Service Number</Label>
               <Input value={form.service_number} onChange={e => set('service_number', e.target.value)} placeholder="e.g. 101" />

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import ServiceCatalogAuditTrail from '@/components/settings/ServiceCatalogAuditTrail';
 import ServiceCatalogFormDialog from '@/components/settings/ServiceCatalogFormDialog';
+import ServiceCatalogList from '@/components/settings/ServiceCatalogList';
 
 import { REGION_TO_PRICING_REGION } from '@/lib/regionUtils';
 
@@ -40,6 +41,11 @@ const getParentRegion = (region) => {
 export default function ServiceCatalogSettings() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search), 200);
+    return () => clearTimeout(t);
+  }, [search]);
   const [filterServiceType, setFilterServiceType] = useState('all');
   const [filterReno, setFilterReno] = useState('all');
   const [filterRegion, setFilterRegion] = useState('all');
@@ -82,15 +88,20 @@ export default function ServiceCatalogSettings() {
     return [...merged].sort();
   }, [catalog]);
 
-  const filtered = useMemo(() => catalog.filter(c => {
-    const matchType = filterServiceType === 'all' || c.title === filterServiceType;
-    const matchReno = filterReno === 'all' || c.renovation_type === filterReno;
-    const matchRegion = filterRegion === 'all' || c.region === filterRegion;
-    const matchSearch = !search ||
-      (c.line_item || '').toLowerCase().includes(search.toLowerCase()) ||
-      (c.title || '').toLowerCase().includes(search.toLowerCase());
-    return matchType && matchReno && matchRegion && matchSearch;
-  }), [catalog, filterServiceType, filterReno, filterRegion, search]);
+  const filtered = useMemo(() => {
+    const q = debouncedSearch.trim().toLowerCase();
+    const noFilters = filterServiceType === 'all' && filterReno === 'all' && filterRegion === 'all' && !q;
+    if (noFilters) return catalog;
+    return catalog.filter(c => {
+      const matchType = filterServiceType === 'all' || c.title === filterServiceType;
+      const matchReno = filterReno === 'all' || c.renovation_type === filterReno;
+      const matchRegion = filterRegion === 'all' || c.region === filterRegion;
+      const matchSearch = !q ||
+        (c.line_item || '').toLowerCase().includes(q) ||
+        (c.title || '').toLowerCase().includes(q);
+      return matchType && matchReno && matchRegion && matchSearch;
+    });
+  }, [catalog, filterServiceType, filterReno, filterRegion, debouncedSearch]);
 
   const groupedServices = useMemo(() => {
     const regionGroups = {};
@@ -127,12 +138,12 @@ export default function ServiceCatalogSettings() {
     }));
   }, [filtered]);
 
-  const openAdd = () => setDialog({ open: true, editing: null, overrideSeed: null });
+  const openAdd = useCallback(() => setDialog({ open: true, editing: null, overrideSeed: null }), []);
 
-  const openEdit = (item) => setDialog({ open: true, editing: item, overrideSeed: null });
+  const openEdit = useCallback((item) => setDialog({ open: true, editing: item, overrideSeed: null }), []);
 
   // Clone a parent region item into a specific sub-region as an override
-  const openSubRegionOverride = (item, subRegion) => setDialog({
+  const openSubRegionOverride = useCallback((item, subRegion) => setDialog({
     open: true,
     editing: null,
     overrideSeed: {
@@ -161,9 +172,9 @@ export default function ServiceCatalogSettings() {
       _subRegionOverride: true,
       _overrideParent: item.region,
     },
-  });
+  }), []);
 
-  const handleDelete = async (item) => {
+  const handleDelete = useCallback(async (item) => {
     if (!window.confirm(`Delete "${item.line_item}"?`)) return;
     setDeletingId(item.id);
     try {
@@ -187,9 +198,9 @@ export default function ServiceCatalogSettings() {
     } finally {
       setDeletingId(null);
     }
-  };
+  }, [queryClient]);
 
-  const onDragEnd = async (result) => {
+  const onDragEnd = useCallback(async (result) => {
     if (!result.destination || result.source.index === result.destination.index) return;
     const droppableId = result.source.droppableId;
     // droppableId format: "region|||renoType|||serviceType"
@@ -230,23 +241,23 @@ export default function ServiceCatalogSettings() {
     } catch {
       toast.error('Failed to save new order');
     }
-  };
+  }, [catalog, queryClient]);
 
-  const toggleSelect = (id) => {
+  const toggleSelect = useCallback((id) => {
     setSelectedIds(prev => {
       const next = new Set(prev);
       next.has(id) ? next.delete(id) : next.add(id);
       return next;
     });
-  };
+  }, []);
 
-  const toggleSelectAll = () => {
+  const toggleSelectAll = useCallback(() => {
     if (selectedIds.size === filtered.length) {
       setSelectedIds(new Set());
     } else {
       setSelectedIds(new Set(filtered.map(item => item.id)));
     }
-  };
+  }, [filtered, selectedIds]);
 
   const handleExport = () => {
     if (filtered.length === 0) { toast.error('No services to export'); return; }
@@ -462,112 +473,21 @@ export default function ServiceCatalogSettings() {
         <div className="flex justify-center py-8">
           <div className="w-6 h-6 border-4 border-muted border-t-primary rounded-full animate-spin" />
         </div>
-      ) : filtered.length === 0 ? (
-        <p className="text-sm text-muted-foreground text-center py-8">No catalog items found.</p>
       ) : (
-        <DragDropContext onDragEnd={onDragEnd}>
-          <div className="border rounded-lg max-h-[70vh] overflow-y-auto">
-            {/* Header row (sticky inside scroll area) */}
-            <div className="sticky top-0 z-10 grid grid-cols-[24px_24px_60px_1fr_100px_90px_110px] gap-2 px-3 py-2 bg-muted/50 border-b text-xs font-medium text-muted-foreground">
-              <div></div>
-              <div>
-                <input
-                  type="checkbox"
-                  className="rounded"
-                  checked={filtered.length > 0 && selectedIds.size === filtered.length}
-                  onChange={toggleSelectAll}
-                />
-              </div>
-              <div>#</div>
-              <div>Line Item</div>
-              <div>Region</div>
-              <div className="text-right">Unit Price</div>
-              <div className="text-right">Actions</div>
-            </div>
-
-            {groupedServices.map(({ region, renovationTypes }) => (
-              <div key={region}>
-                <div className="bg-secondary px-3 py-2 text-xs font-bold text-secondary-foreground uppercase tracking-wide">
-                  {region}
-                </div>
-                {renovationTypes.map(({ renovationType, serviceTypes: sTypes }) => (
-                  <div key={`${region}-${renovationType}`}>
-                    <div className="bg-secondary/20 pl-5 pr-3 py-1.5 text-xs font-semibold text-secondary border-b">
-                      {renovationType}
-                    </div>
-                    {sTypes.map(({ serviceType, services }) => {
-                      const droppableId = `${region}|||${renovationType}|||${serviceType}`;
-                      return (
-                        <div key={droppableId}>
-                          <div className="bg-muted/30 pl-8 pr-3 py-1.5 text-xs font-medium text-muted-foreground italic border-b">
-                            {serviceType}
-                          </div>
-                          <Droppable droppableId={droppableId}>
-                            {(provided) => (
-                              <div ref={provided.innerRef} {...provided.droppableProps}>
-                                {services.map((item, i) => (
-                                  <Draggable key={item.id} draggableId={item.id} index={i}>
-                                    {(drag, snapshot) => (
-                                      <div
-                                        ref={drag.innerRef}
-                                        {...drag.draggableProps}
-                                        className={`grid grid-cols-[24px_24px_60px_1fr_100px_90px_110px] gap-2 items-center px-3 py-2 border-b text-sm transition-colors ${snapshot.isDragging ? 'bg-primary/10 shadow-lg rounded' : selectedIds.has(item.id) ? 'bg-primary/5' : 'hover:bg-muted/20'}`}
-                                      >
-                                        <div {...drag.dragHandleProps} className="flex items-center">
-                                          <GripVertical className="w-3.5 h-3.5 text-muted-foreground cursor-grab active:cursor-grabbing" />
-                                        </div>
-                                        <div>
-                                          <input type="checkbox" className="rounded" checked={selectedIds.has(item.id)} onChange={() => toggleSelect(item.id)} />
-                                        </div>
-                                        <div className="text-muted-foreground font-mono text-xs truncate">{item.service_number || '—'}</div>
-                                        <div className="font-medium truncate">{item.line_item}</div>
-                                        <div className="text-muted-foreground text-xs truncate">{item.region || '—'}</div>
-                                        <div className="text-right font-semibold text-xs">${(item.unit_price || 0).toFixed(2)}</div>
-                                        <div className="flex justify-end gap-1">
-                                          {isParentRegion(item.region) && (PARENT_TO_SUBREGIONS[item.region] || []).some(sub => !catalog.find(c => c.region === sub && c.line_item === item.line_item && c.renovation_type === item.renovation_type)) && (
-                                            <div className="relative group">
-                                              <Button variant="ghost" size="icon" className="h-7 w-7 text-blue-500 hover:text-blue-700" title="Create sub-region price override">
-                                                <Copy className="w-3 h-3" />
-                                              </Button>
-                                              {/* Sub-region dropdown */}
-                                              <div className="absolute right-0 top-7 hidden group-hover:flex flex-col bg-popover border border-border rounded-md shadow-lg z-50 min-w-max">
-                                                <p className="text-xs font-semibold text-muted-foreground px-3 pt-2 pb-1">Override for sub-region:</p>
-                                                {(PARENT_TO_SUBREGIONS[item.region] || []).filter(sub => !catalog.find(c => c.region === sub && c.line_item === item.line_item && c.renovation_type === item.renovation_type)).map(sub => (
-                                                  <button
-                                                    key={sub}
-                                                    className="text-left text-sm px-3 py-1.5 hover:bg-muted transition-colors"
-                                                    onClick={(e) => { e.stopPropagation(); openSubRegionOverride(item, sub); }}
-                                                  >
-                                                    {sub}
-                                                  </button>
-                                                ))}
-                                              </div>
-                                            </div>
-                                          )}
-                                          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(item)}>
-                                            <Pencil className="w-3 h-3" />
-                                          </Button>
-                                          <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => handleDelete(item)} disabled={deletingId === item.id}>
-                                            {deletingId === item.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
-                                          </Button>
-                                        </div>
-                                      </div>
-                                    )}
-                                  </Draggable>
-                                ))}
-                                {provided.placeholder}
-                              </div>
-                            )}
-                          </Droppable>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
-        </DragDropContext>
+        <ServiceCatalogList
+          groupedServices={groupedServices}
+          totalFiltered={filtered.length}
+          allSelected={filtered.length > 0 && selectedIds.size === filtered.length}
+          selectedIds={selectedIds}
+          deletingId={deletingId}
+          catalog={catalog}
+          onDragEnd={onDragEnd}
+          onToggleSelect={toggleSelect}
+          onToggleSelectAll={toggleSelectAll}
+          onOpenEdit={openEdit}
+          onDelete={handleDelete}
+          onSubRegionOverride={openSubRegionOverride}
+        />
       )}
 
       <ServiceCatalogAuditTrail />
