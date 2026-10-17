@@ -322,7 +322,14 @@ export default function QuoteBuilder() {
     queryKey: ['serviceLines', id],
     queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: id }),
     enabled: !isNew,
-    staleTime: 0,
+    // staleTime 0 refetched these heavy line-item queries on every re-mount /
+    // reconnect, which — against the platform's per-minute read budget — caused
+    // 429s ("traffic volume limit exceeded") whose empty retries then wiped the
+    // screen. 60s freshness + placeholderData (keep last data on a background
+    // refetch) keeps the working screen stable; the save's setQueryData keeps the
+    // cache current after edits.
+    staleTime: 60000,
+    placeholderData: (prev) => prev,
     refetchOnWindowFocus: false,
   });
 
@@ -330,7 +337,10 @@ export default function QuoteBuilder() {
     queryKey: ['materialLines', id],
     queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: id }),
     enabled: !isNew,
-    staleTime: 0,
+    // See serviceLines: staleTime 0 caused 429 refetch storms whose empty retries
+    // wiped the screen. 60s freshness + placeholderData keeps working data stable.
+    staleTime: 60000,
+    placeholderData: (prev) => prev,
     refetchOnWindowFocus: false,
   });
   // Hide AFS-archived snapshots — they are record-keeping for the AFS
@@ -859,10 +869,14 @@ export default function QuoteBuilder() {
       initialMaterialsLoaded.current = true;
       // Replace state entirely to avoid duplicates
       setMaterialItems_raw(existingMaterials.map(m => ({ ...m, _key: m.id })));
-    } else if (existingMaterials.length === 0 && !isNew) {
-      // Reset when no materials exist (e.g., after delete)
-      setMaterialItems_raw([]);
     }
+    // NOTE: Do NOT wipe materialItems when existingMaterials is empty after the
+    // initial load. A background refetch that returns [] — common when the quote
+    // has no saved materials yet, or a transient 429 retry resolves to an empty
+    // list — would delete the user's unsaved rows mid-entry ("screen refreshes
+    // and deletes all my materials"). Deleting the last row is handled locally
+    // (removeRow) and persisted by the next save's setQueryData; only the id-change
+    // reset effect handles full blanking. Mirrors the ServiceLines load effect.
   }, [existingMaterials, isNew]);
 
   useEffect(() => {

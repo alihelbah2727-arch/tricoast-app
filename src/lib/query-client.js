@@ -6,7 +6,15 @@ import { QueryClient } from '@tanstack/react-query';
 // worse. We DO retry genuine transient/network errors once.
 function isRateLimitError(err) {
 	const msg = (err?.message || String(err || '')).toLowerCase();
-	return msg.includes('rate limit');
+	// Match the platform's actual 429 phrasing ("app entity traffic volume limit
+	// exceeded") plus the common variants, so React Query does NOT retry a rate-limit
+	// response (a retry fires another request into the same limit window and makes
+	// the 429 worse). Only genuine transient/network errors retry once.
+	return msg.includes('rate limit') ||
+		msg.includes('limit exceeded') ||
+		msg.includes('traffic volume') ||
+		msg.includes('too many requests') ||
+		msg.includes('429');
 }
 
 export const queryClientInstance = new QueryClient({
