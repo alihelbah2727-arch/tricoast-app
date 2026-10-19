@@ -164,10 +164,14 @@ export default function QuotesDashboard() {
           { customer_name: re }, { quote_number: re }, { customer_email: re },
           { customer_phone: re }, { customer_address: re }, { sales_rep_name: re },
           { sales_rep_email: re }, { store_number: re }, { district: re },
-          { region: re }, { quote_label: re },
+          { region: re }, { quote_label: re }, { renovation_type: re },
         ];
       }
-      const limit = 500;
+      // Browse mode caps at 500 (table only renders 15). When searching, the
+      // server-side $regex filter ensures we only fetch matching records, so
+      // we can safely raise the cap — otherwise the 500-record browse limit
+      // silently drops older matches, which is why searches used to miss quotes.
+      const limit = searchDebounced ? 5000 : 500;
       return base44.entities.Quote.filter(filterQuery, '-created_date', limit);
     },
     enabled: !!user,
@@ -481,7 +485,8 @@ export default function QuotesDashboard() {
         q.store_number?.toLowerCase().includes(searchLower) ||
         q.district?.toLowerCase().includes(searchLower) ||
         q.region?.toLowerCase().includes(searchLower) ||
-        q.quote_label?.toLowerCase().includes(searchLower);
+        q.quote_label?.toLowerCase().includes(searchLower) ||
+        q.renovation_type?.toLowerCase().includes(searchLower);
       const matchContractType = contractTypeFilter === 'All' ||
         (contractTypeFilter === 'Regular' && !q.parent_quote_id) ||
         (contractTypeFilter === 'Add-On' && !!q.parent_quote_id) ||
