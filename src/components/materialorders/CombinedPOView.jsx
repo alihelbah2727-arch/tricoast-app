@@ -7,7 +7,6 @@ import SendMaterialRow from '@/components/materialorders/SendMaterialRow';
 import BulkSourceBar from '@/components/materialorders/BulkSourceBar';
 import SendRoughMaterialRow from '@/components/quote/SendRoughMaterialRow';
 import MaterialOrderEditTab from '@/components/materialorders/MaterialOrderEditTab';
-import SentOnlineEtaCard from '@/components/materialorders/SentOnlineEtaCard';
 
 function SectionHeader({ icon: Icon, title, count, tone, children }) {
   return (
@@ -29,7 +28,7 @@ function SectionHeader({ icon: Icon, title, count, tone, children }) {
  */
 export default function CombinedPOView({
   quote, materials, storeCatalog,
-  finished, rough, combined, sentOnline,
+  finished, rough, combined,
 }) {
   const { items: fItems, selectedIds: fSel, highlightedIds, overrides: fOver, onToggle: fToggle, onHighlight, onOverride: fOverride, sourceUpdates, selectedRealIds } = finished;
   const { items: rItems, selectedIds: rSel, highlightedIds: rHigh, overrides: rOver, onToggle: rToggle, onHighlight: rHighlight, onOverride: rOverride, polling, hasList, generating, onGenerate, onRefresh } = rough;
@@ -166,8 +165,6 @@ export default function CombinedPOView({
           </div>
         )}
       </Card>
-
-      {sentOnline && <SentOnlineEtaCard materials={sentOnline.materials} onEtaChange={sentOnline.onEtaChange} />}
     </div>
   );
 }

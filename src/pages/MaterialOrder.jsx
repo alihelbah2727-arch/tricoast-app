@@ -975,7 +975,6 @@ export default function MaterialOrder() {
             total: combinedPOTotal(buildItemsToSend(), combinedPO.buildRoughItems()),
             onSend: () => combinedPO.setOpen(true),
           }}
-          sentOnline={{ materials: alreadySentMaterials, onEtaChange: (mid, v) => sourceUpdates.requestEta([mid], v) }}
         />
       )}
 
