@@ -82,9 +82,9 @@ export default function SchedulingTreeHub() {
     queryFn: () => base44.entities.MaterialLineItem.list(null, 2000),
     enabled: fetchStage >= 2, staleTime: 120000, refetchOnWindowFocus: false,
   });
-  // The table holds far more than 2,000 lines, so recent Online lines (and the ETAs
-  // purchasing enters on them) can fall outside the page above. Load every Online
-  // line separately — it is a small set — and merge by id.
+  // Recent Online lines (and the ETAs purchasing enters on them) can fall outside
+  // the page above. Load every Online line separately — it is a small set —
+  // and merge by id.
   const { data: onlineMaterialLineItems = [], isSuccess: onlineLinesLoaded } = useQuery({
     queryKey: ['scheduling-online-material-line-items'],
     queryFn: () => base44.entities.MaterialLineItem.filter({ source: 'Online' }, '-updated_date', 1000),
@@ -163,6 +163,47 @@ export default function SchedulingTreeHub() {
     materialOrders.forEach(o => { if (o.id) m[o.id] = !!o.po_email_sent_date; });
     return m;
   }, [materialOrders]);
+  // Per-quote required + delivered material counts via aggregate, so the
+  // sent-material badge renders on every job card — not only the jobs whose
+  // lines happen to fall inside the 2,000-row list page above. A material
+  // counts as delivered when it has a per-line po_sent_date, the contractor
+  // confirmed receipt, its online order reached Delivered, OR its parent
+  // MaterialOrder was emailed a PO (po_email_sent_date) — matching the
+  // tree-row badge logic. The query is restricted to sold quote ids so the
+  // result stays well under the aggregate row limit.
+  const soldQuoteIds = useMemo(() => quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').map(q => q.id), [quotes]);
+  const sentMoIds = useMemo(() => Object.keys(poSentByOrderId).filter(id => poSentByOrderId[id]), [poSentByOrderId]);
+  const { data: requiredByQuoteAgg = [] } = useQuery({
+    queryKey: ['scheduling-material-required-agg', soldQuoteIds.length],
+    queryFn: () => base44.entities.MaterialLineItem.aggregate({
+      query: { quote_id: { $in: soldQuoteIds }, material: { $exists: true }, is_optional: { $ne: true } },
+      groupBy: 'quote_id', count: true, limit: 1000,
+    }),
+    enabled: fetchStage >= 3 && soldQuoteIds.length > 0, staleTime: 120000, refetchOnWindowFocus: false,
+  });
+  const { data: deliveredByQuoteAgg = [] } = useQuery({
+    queryKey: ['scheduling-material-delivered-agg', soldQuoteIds.length, sentMoIds.length],
+    queryFn: () => base44.entities.MaterialLineItem.aggregate({
+      query: {
+        quote_id: { $in: soldQuoteIds },
+        material: { $exists: true }, is_optional: { $ne: true },
+        $or: [
+          { po_sent_date: { $exists: true } },
+          { received_on_site: true },
+          { online_order_status: 'Delivered' },
+          ...(sentMoIds.length > 0 ? [{ material_order_id: { $in: sentMoIds } }] : []),
+        ],
+      },
+      groupBy: 'quote_id', count: true, limit: 1000,
+    }),
+    enabled: fetchStage >= 3 && soldQuoteIds.length > 0, staleTime: 120000, refetchOnWindowFocus: false,
+  });
+  const materialsProgressByQuote = useMemo(() => {
+    const m = {};
+    requiredByQuoteAgg.forEach(r => { if (r.quote_id) m[r.quote_id] = { required: r.count || 0, delivered: 0 }; });
+    deliveredByQuoteAgg.forEach(r => { if (r.quote_id && m[r.quote_id]) m[r.quote_id].delivered = r.count || 0; });
+    return m;
+  }, [requiredByQuoteAgg, deliveredByQuoteAgg]);
   const resolveItemQuoteId = useCallback((i) => i.quote_id || (i.material_order_id ? quoteIdByOrderId[i.material_order_id] : null), [quoteIdByOrderId]);
   const itemsByQuote = useMemo(() => { const m = {}; materialLineItems.forEach(i => { const qid = resolveItemQuoteId(i); if (qid) (m[qid] = m[qid] || []).push(i); }); return m; }, [materialLineItems, resolveItemQuoteId]);
   const payment1VerifiedByQuote = useMemo(() => computeP1VerifiedMap(quotes, quoteReports), [quotes, quoteReports]);
@@ -267,7 +308,11 @@ export default function SchedulingTreeHub() {
     // materials already sent.
     const isPoSent = (m) => !!(m.po_sent_date || (m.material_order_id && poSentByOrderId[m.material_order_id]));
     const materialsDelivered = requiredMats.filter(m => m.received_on_site || m.online_order_status === 'Delivered' || isPoSent(m)).length;
-    const materialsProgress = requiredMats.length > 0 ? { delivered: materialsDelivered, required: requiredMats.length } : null;
+    // Prefer the aggregate map so the badge renders for every job (even when
+    // its lines fall outside the loaded page); fall back to the loaded-lines
+    // count for jobs the aggregate hasn't covered yet.
+    const materialsProgress = materialsProgressByQuote[q.id]
+      || (requiredMats.length > 0 ? { delivered: materialsDelivered, required: requiredMats.length } : null);
     let schedStatus = getSchedulingStatus(q, completedSet, materialReady);
     const readyForStart = schedStatus === 'Scheduled' || schedStatus === 'Completed';
     const conflicts = hasSchedulingConflict(q);
@@ -295,7 +340,7 @@ export default function SchedulingTreeHub() {
       parentQuoteNumber: q.parent_quote_id ? (quotesById[q.parent_quote_id]?.quote_number || '') : '',
       schedulerLabel: schedulerByDistrict[String(q.district || '').trim().toLowerCase()] || schedulerByDistrict[String(districtByStore[String(q.store_number)] || '').trim().toLowerCase()] || null,
     };
-  }), [activeP1Scoped, reportMap, itemsByQuote, completedSet, quotesById, schedulerByDistrict, districtByStore, onlineLinesLoaded, poSentByOrderId]);
+  }), [activeP1Scoped, reportMap, itemsByQuote, completedSet, quotesById, schedulerByDistrict, districtByStore, onlineLinesLoaded, poSentByOrderId, materialsProgressByQuote]);
 
   // Archived jobs get the same summary shape so they can open in the workspace.
   const [selectedArchivedId, setSelectedArchivedId] = useState(null);
@@ -324,8 +369,9 @@ export default function SchedulingTreeHub() {
       completed: true, outstandingTaskCount: 0, pendingApprovals: 0, unassignedTrades: 0, exceptions: 0,
       daysRemaining: daysUntilStart(q), startWeek: getStartWeek(q), territory: getJobTerritory(q),
       stage: getPurchasingStage(q, completedSet), childJobs: [],
+      materialsProgress: materialsProgressByQuote[q.id] || null,
     };
-  }, [archivedQuotes, selectedArchivedId, itemsByQuote, reportMap, completedSet]);
+  }, [archivedQuotes, selectedArchivedId, itemsByQuote, reportMap, completedSet, materialsProgressByQuote]);
 
   // Folded-in (default): add-on / AFS quotes nest under their parent job.
   const [showSeparateAddOns, setShowSeparateAddOns] = useState(() => {
