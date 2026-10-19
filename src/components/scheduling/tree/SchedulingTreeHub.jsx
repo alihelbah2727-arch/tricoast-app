@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { useCommentSidebar } from '@/lib/CommentSidebarContext';
 import { Loader2, ChevronsDownUp, ChevronsUpDown, X, CalendarClock, BookOpen } from 'lucide-react';
 import MaterialsPOTracker from '@/components/scheduling/tree/MaterialsPOTracker';
+import SchedulingExportButton from '@/components/scheduling/tree/SchedulingExportButton';
 import { getAddOnType } from '@/lib/quoteUtils';
 import { quotesByIdMap, buildChildQuotesByParent } from '@/lib/purchasingAddOnLink';
 import { computeP1VerifiedMap } from '@/lib/p1Verified';
@@ -739,13 +740,18 @@ export default function SchedulingTreeHub() {
             <h1 className="text-2xl font-bold">Operations Hub</h1>
             <p className="text-sm text-muted-foreground">Scheduling · Materials · Tree</p>
           </div>
-          <button
-            onClick={() => setManualOpen(true)}
-            className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border border-border bg-card text-muted-foreground hover:border-teal-400 hover:text-foreground transition-colors"
-            title="What does everything on this hub mean?"
-          >
-            <BookOpen className="w-4 h-4" /> Hub Manual
-          </button>
+          <div className="ml-auto flex items-center gap-2">
+            {viewMode === 'active' && (
+              <SchedulingExportButton jobs={filteredJobs} />
+            )}
+            <button
+              onClick={() => setManualOpen(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border border-border bg-card text-muted-foreground hover:border-teal-400 hover:text-foreground transition-colors"
+              title="What does everything on this hub mean?"
+            >
+              <BookOpen className="w-4 h-4" /> Hub Manual
+            </button>
+          </div>
         </div>
       </div>
 
