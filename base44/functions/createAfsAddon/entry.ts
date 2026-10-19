@@ -100,7 +100,9 @@ export default async function(req) {
     const removedDiffTotal = removed.reduce((sum, it) => sum + computeRemoved(it).diff, 0);
     const sItemsDiff = sItems.reduce((sum, it) => sum + computeService(it).diff, 0);
     const sRemovedDiffTotal = sRemoved.reduce((sum, it) => sum + computeServiceRemoved(it).diff, 0);
-    const totalDiff = itemsDiff + removedDiffTotal + sItemsDiff + sRemovedDiffTotal;
+    // The AFS contingency fee contributes to the add-on's subtotal/tax/total
+    // so the saved contract total reflects the configured amount.
+    const totalDiff = itemsDiff + removedDiffTotal + sItemsDiff + sRemovedDiffTotal + afsContingencyAmount;
     const taxAmount = totalDiff * (rate / 100);
     const total = totalDiff + taxAmount;
     // Price change lines, each followed by any material-name / SKU /

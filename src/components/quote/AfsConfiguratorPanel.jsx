@@ -585,11 +585,12 @@ export default function AfsConfiguratorPanel({
     const removedSubtotal = removedRows.reduce((sum, r) => sum + removedDiff(r), 0);
     const svcSubtotal = serviceRows.reduce((sum, r) => sum + serviceRowDiff(r), 0);
     const removedSvcSubtotal = removedServiceRows.reduce((sum, r) => sum + removedServiceDiff(r), 0);
-    const subtotal = rowSubtotal + removedSubtotal + svcSubtotal + removedSvcSubtotal;
+    const contingencyValue = contingencyEnabled && num(contingencyAmount) > 0 ? num(contingencyAmount) : 0;
+    const subtotal = rowSubtotal + removedSubtotal + svcSubtotal + removedSvcSubtotal + contingencyValue;
     const tax = subtotal * (rate / 100);
     const total = subtotal + tax;
     return { rate, subtotal, tax, total };
-  }, [rows, removedRows, serviceRows, removedServiceRows, parentQuote?.tax_rate]);
+  }, [rows, removedRows, serviceRows, removedServiceRows, parentQuote?.tax_rate, contingencyEnabled, contingencyAmount]);
 
   const originalTotal = useMemo(
     () => (sourceMaterialItems || []).reduce((s, r) => s + (num(r.retail) > 0 ? num(r.retail) : num(r.total_allowance)), 0),
