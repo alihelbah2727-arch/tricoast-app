@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Settings, Plus, Trash2, GripVertical, Save, DollarSign, List, Wrench, RefreshCw, Store, Shield, Bot, GitCompare, Percent, CalendarClock, Sparkles, PhoneCall } from 'lucide-react';
+import { Settings, Plus, Trash2, GripVertical, Save, DollarSign, List, Wrench, RefreshCw, Store, Shield, Bot, GitCompare, Percent, CalendarClock, Sparkles, PhoneCall, GitBranch } from 'lucide-react';
 import { toast } from 'sonner';
 import { lazyRetry as lazy } from '@/lib/lazyRetry';
 // Lazy-load all settings tab panels so opening Settings only downloads the
@@ -22,6 +22,7 @@ const IsmRecipientsSettings = lazy(() => import('@/components/settings/IsmRecipi
 const NotificationCCSettings = lazy(() => import('@/components/settings/NotificationCCSettings'));
 const WhatsNewSettings = lazy(() => import('@/components/settings/WhatsNewSettings'));
 const AICallingSettings = lazy(() => import('@/components/settings/AICallingSettings'));
+const GithubSyncSettings = lazy(() => import('@/components/settings/GithubSyncSettings'));
 import { Link, useSearchParams } from 'react-router-dom';
 const TaxRateSettings = lazy(() => import('@/pages/TaxRateSettings'));
 const SchedulingTemplates = lazy(() => import('@/pages/SchedulingTemplates'));
@@ -40,6 +41,7 @@ const TABS = [
   { id: 'agent', label: 'Agent Learning', icon: Bot },
   { id: 'system', label: 'System', icon: RefreshCw },
   { id: 'whats-new', label: "What's New", icon: Sparkles },
+  { id: 'github-sync', label: 'GitHub Sync', icon: GitBranch },
 ];
 
 const DEFAULT_RENO_TYPES = [
@@ -278,6 +280,7 @@ export default function SettingsPage() {
         )}
         {activeTab === 'ai-calling' && <AICallingSettings />}
         {activeTab === 'whats-new' && <WhatsNewSettings />}
+        {activeTab === 'github-sync' && <GithubSyncSettings />}
       </Suspense>
     </div>
   );
