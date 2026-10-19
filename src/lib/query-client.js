@@ -4,7 +4,7 @@ import { QueryClient } from '@tanstack/react-query';
 // Don't retry on rate-limit responses — the retry would just fire
 // another request into the same rate-limit window and make things
 // worse. We DO retry genuine transient/network errors once.
-function isRateLimitError(err) {
+export function isRateLimitError(err) {
 	const msg = (err?.message || String(err || '')).toLowerCase();
 	// Match the platform's actual 429 phrasing ("app entity traffic volume limit
 	// exceeded") plus the common variants, so React Query does NOT retry a rate-limit

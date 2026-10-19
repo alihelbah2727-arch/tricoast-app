@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { isRateLimitError } from '@/lib/query-client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -268,7 +269,17 @@ export default function QuoteBuilder() {
       }
       if (primary && primary.length > 0) return primary;
 
-      // Fallback: retry via sales_rep_email match (for quotes where user is assigned rep)
+      // If the primary lookup hit a rate-limit (429), do NOT run the fallback —
+      // the fallback fires 2 more reads (auth.me + Quote.filter) into the same
+      // rate-limit window, which also 429 and make the limit worse. Throwing here
+      // surfaces the error immediately so react-query keeps the last data via
+      // placeholderData and the user can Retry once the window clears, instead of
+      // compounding the 429 into a "system is busy" loop.
+      if (primaryError && isRateLimitError(primaryError)) throw primaryError;
+
+      // Fallback: retry via sales_rep_email match (for quotes where user is
+      // assigned rep but the primary filter returned empty). Only runs when the
+      // primary genuinely returned nothing — never on a rate-limit.
       try {
         const me = await base44.auth.me();
         if (me?.email) {
@@ -280,10 +291,10 @@ export default function QuoteBuilder() {
         // swallow fallback error; the primary decision below still applies
       }
 
-      // If the primary lookup threw (e.g. a transient 429 / network blip during a
-      // background refetch), surface it as a fetch ERROR rather than "not found".
-      // react-query then keeps the previously-loaded quote via placeholderData
-      // (and retries), so a mid-workflow rate-limit never wipes the working screen.
+      // If the primary lookup threw a non-rate-limit error (e.g. a network blip
+      // during a background refetch), surface it as a fetch ERROR rather than
+      // "not found". react-query then keeps the previously-loaded quote via
+      // placeholderData (and retries), so a mid-workflow blip never wipes the screen.
       if (primaryError) throw primaryError;
       // Both lookups genuinely returned empty — real "not found / no permission".
       return null;
@@ -321,7 +332,11 @@ export default function QuoteBuilder() {
   const { data: existingServices = [] } = useQuery({
     queryKey: ['serviceLines', id],
     queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: id }),
-    enabled: !isNew,
+    // Gate on the quote itself loading — firing ~9 quote-dependent reads on
+    // mount BEFORE the quote resolves blows the per-minute read budget and
+    // causes the "system is busy" 429 loop on quote open. Once the quote loads,
+    // these fire (and are cached), so the burst is spread out.
+    enabled: !isNew && !!existingQuote,
     // staleTime 0 refetched these heavy line-item queries on every re-mount /
     // reconnect, which — against the platform's per-minute read budget — caused
     // 429s ("traffic volume limit exceeded") whose empty retries then wiped the
@@ -336,7 +351,7 @@ export default function QuoteBuilder() {
   const { data: existingMaterialsRaw = [] } = useQuery({
     queryKey: ['materialLines', id],
     queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: id }),
-    enabled: !isNew,
+    enabled: !isNew && !!existingQuote,
     // See serviceLines: staleTime 0 caused 429 refetch storms whose empty retries
     // wiped the screen. 60s freshness + placeholderData keeps working data stable.
     staleTime: 60000,
@@ -353,21 +368,21 @@ export default function QuoteBuilder() {
   const { data: existingReport = [] } = useQuery({
     queryKey: ['quoteReport', id],
     queryFn: () => base44.entities.QuoteReport.filter({ quote_id: id }),
-    enabled: !isNew,
+    enabled: !isNew && !!existingQuote,
     refetchOnWindowFocus: false,
   });
 
   const { data: existingAttachments = [] } = useQuery({
     queryKey: ['attachments', id],
     queryFn: () => base44.entities.QuoteAttachment.filter({ quote_id: id }),
-    enabled: !isNew,
+    enabled: !isNew && !!existingQuote,
     refetchOnWindowFocus: false,
   });
 
   const { data: scopeLineItems = [] } = useQuery({
     queryKey: ['scopeLineItems', id],
     queryFn: () => base44.entities.ScopeLineItem.filter({ quote_id: id }),
-    enabled: !isNew,
+    enabled: !isNew && !!existingQuote,
     refetchOnWindowFocus: false,
   });
 
@@ -382,7 +397,7 @@ export default function QuoteBuilder() {
       });
       return notifs.filter(n => !n.read && (n.quote_id === id));
     },
-    enabled: !isNew && !!user?.email,
+    enabled: !isNew && !!existingQuote && !!user?.email,
     staleTime: 45000,
     refetchInterval: 60000,
     refetchOnWindowFocus: false,
@@ -400,7 +415,7 @@ export default function QuoteBuilder() {
       const logs = await base44.entities.EmailLog.filter({ quote_id: id, direction: 'inbound', status: 'success' });
       return logs.sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
     },
-    enabled: !isNew,
+    enabled: !isNew && !!existingQuote,
     staleTime: 45000,
     refetchInterval: 60000,
     refetchOnWindowFocus: false,
@@ -757,7 +772,7 @@ export default function QuoteBuilder() {
   const { data: childAddOnQuotes = [] } = useQuery({
     queryKey: ['childAddOnQuotes', id],
     queryFn: () => base44.entities.Quote.filter({ parent_quote_id: id }),
-    enabled: !isNew,
+    enabled: !isNew && !!existingQuote,
   });
 
   // Fetch source quotes for merged quotes
