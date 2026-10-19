@@ -2,7 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 
 const GITHUB_API = 'https://api.github.com';
 const OWNER = 'tritech647';
-const REPO = 'tricoast-os';
+const REPO = 'tri-coast-os';
 const BRANCH = 'main';
 
 export default async function(req: Request): Promise<Response> {
