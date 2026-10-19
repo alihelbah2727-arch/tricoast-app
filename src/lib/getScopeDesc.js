@@ -2,12 +2,26 @@
  * Shared utility to resolve the display description for a service line item
  * for a given trade. Used by ScopePanel, ScopeSection, and buildTradeScopeHtml.
  *
- * Priority:
- * 1. scope_description JSON keyed by trade (e.g. { Labour: "...", Plumbing: "..." })
- * 2. Trade-specific description field (plumbing_description, electrical_description, etc.)
- * 3. Generic description or line_item_name as final fallback
+ * Priority for Plumbing / Electrical / HVAC:
+ * 1. Trade-specific Service Catalog description (plumbing_description,
+ *    electrical_description, hvac_description) — always wins when it exists so
+ *    the scope document reflects the catalog description for that trade.
+ * 2. scope_description JSON keyed by trade (manual override) — fallback when no
+ *    catalog trade description exists.
+ * 3. Generic description or line_item_name as final fallback.
+ *
+ * Priority for Labour (unchanged):
+ * 1. scope_description JSON keyed by trade
+ * 2. labour_description
+ * 3. Generic description or line_item_name
  */
 export function getScopeDesc(s, trade) {
+  // Plumbing / Electrical / HVAC: the Service Catalog trade-specific
+  // description always takes priority over a manual scope override.
+  if (trade === 'Plumbing' && s.plumbing_description) return s.plumbing_description;
+  if (trade === 'Electrical' && s.electrical_description) return s.electrical_description;
+  if (trade === 'HVAC' && s.hvac_description) return s.hvac_description;
+
   if (s.scope_description) {
     try {
       const parsed = typeof s.scope_description === 'string'
@@ -16,9 +30,6 @@ export function getScopeDesc(s, trade) {
       if (parsed[trade]) return parsed[trade];
     } catch {}
   }
-  if (trade === 'Plumbing' && s.plumbing_description) return s.plumbing_description;
-  if (trade === 'Electrical' && s.electrical_description) return s.electrical_description;
-  if (trade === 'HVAC' && s.hvac_description) return s.hvac_description;
   if (trade === 'Labour' && s.labour_description) return s.labour_description;
   return s.description || s.line_item_name || '';
 }
