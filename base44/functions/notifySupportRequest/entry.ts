@@ -1,5 +1,4 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
-import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -45,25 +44,14 @@ Deno.serve(async (req) => {
       <p>Please log into the app to follow up.</p>
     `;
 
-    // Send in-app notifications to all admins
-    const admins = await base44.asServiceRole.entities.User.filter({ role: 'admin' });
-    const eligibleAdmins = await filterRecipientsByNotificationRule(base44, 'support_request', admins);
-    await Promise.all(eligibleAdmins.map(admin =>
-      base44.asServiceRole.entities.Notification.create({
-        user_email: admin.email,
-        type: 'support',
-        message: `Support ticket from ${user_name || user_email} [${categoryLabel}]: ${message.substring(0, 120)}${message.length > 120 ? '...' : ''}`,
-        read: false,
-      })
-    ));
+    // Route support tickets exclusively to the tech support inbox — admins no longer receive these
+    await base44.asServiceRole.integrations.Core.SendEmail({
+      to: 'techsupport@tricoastrenos.com',
+      subject,
+      body: bodyHtml,
+    });
 
-    // Try to email admins — may fail in sandbox; non-blocking
-    const emailTargets = [...eligibleAdmins.map(a => a.email).filter(Boolean), 'techsupport@tricoastrenos.com'];
-    await Promise.allSettled(emailTargets.map(to =>
-      base44.asServiceRole.integrations.Core.SendEmail({ to, subject, body: bodyHtml })
-    ));
-
-    return Response.json({ success: true, notified: eligibleAdmins.length });
+    return Response.json({ success: true, notified: 1 });
   } catch (error) {
     console.error('notifySupportRequest error:', error);
     return Response.json({ error: error.message }, { status: 500 });
