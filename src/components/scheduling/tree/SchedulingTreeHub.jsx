@@ -200,8 +200,10 @@ export default function SchedulingTreeHub() {
   });
   const materialsProgressByQuote = useMemo(() => {
     const m = {};
-    requiredByQuoteAgg.forEach(r => { if (r.quote_id) m[r.quote_id] = { required: r.count || 0, delivered: 0 }; });
-    deliveredByQuoteAgg.forEach(r => { if (r.quote_id && m[r.quote_id]) m[r.quote_id].delivered = r.count || 0; });
+    const reqRows = Array.isArray(requiredByQuoteAgg) ? requiredByQuoteAgg : (requiredByQuoteAgg?.rows || []);
+    const delRows = Array.isArray(deliveredByQuoteAgg) ? deliveredByQuoteAgg : (deliveredByQuoteAgg?.rows || []);
+    reqRows.forEach(r => { if (r.quote_id) m[r.quote_id] = { required: r.count || 0, delivered: 0 }; });
+    delRows.forEach(r => { if (r.quote_id && m[r.quote_id]) m[r.quote_id].delivered = r.count || 0; });
     return m;
   }, [requiredByQuoteAgg, deliveredByQuoteAgg]);
   const resolveItemQuoteId = useCallback((i) => i.quote_id || (i.material_order_id ? quoteIdByOrderId[i.material_order_id] : null), [quoteIdByOrderId]);
