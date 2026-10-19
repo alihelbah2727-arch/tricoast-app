@@ -19,6 +19,7 @@ function printAfsChanges(rows, addons, netTotal) {
       <td>${ct.label}</td>
       <td>${(r.material || '—').replace(/</g, '<')}</td>
       <td>${(r.sku || '—').replace(/</g, '<')}</td>
+      <td>${(r.description || '—').replace(/</g, '<')}</td>
       <td style="text-align:center">${r.qty}</td>
       <td style="text-align:right">${r.original > 0 ? formatCurrency(r.original) : '—'}</td>
       <td style="text-align:right">${r.type === 'removed' ? '—' : formatCurrency(r.newPrice)}</td>
@@ -41,7 +42,7 @@ function printAfsChanges(rows, addons, netTotal) {
     <h1>AFS Material Changes</h1>
     <div class="meta">Add-on${addons.length !== 1 ? 's' : ''}: ${addonLabels} · Printed ${now}</div>
     <table><thead><tr>
-      <th>Type</th><th>Material</th><th>SKU</th><th style="text-align:center">Qty</th>
+      <th>Type</th><th>Material</th><th>SKU</th><th>Description</th><th style="text-align:center">Qty</th>
       <th style="text-align:right">Original</th><th style="text-align:right">New AFS</th><th>Add-on</th><th style="text-align:right">Diff</th>
     </tr></thead><tbody>${body}</tbody></table>
     <div class="net">Net AFS total: <b>${netTotal >= 0 ? '+' : '-'}${formatCurrency(Math.abs(netTotal))}</b></div>
@@ -145,6 +146,7 @@ export default function AfsChangesSection({ quoteId, onSendAfsPO }) {
     }
     const archiveUpdate = {};
     if ('sku' in patch) archiveUpdate.sku = patch.sku;
+    if ('description' in patch) archiveUpdate.description = patch.description;
     if ('quantity' in patch) archiveUpdate.quantity = patch.quantity;
     if ('price_per_unit_sold' in patch) archiveUpdate.price_per_unit_sold = patch.price_per_unit_sold;
 
@@ -230,6 +232,10 @@ export default function AfsChangesSection({ quoteId, onSendAfsPO }) {
         // Archive is the editable source of truth; fall back to the SKU parsed
         // from the service description for older rows without an archive.
         sku: (archive && archive.sku) || sku || '',
+        // The archived MaterialLineItem holds the latest configured description
+        // (the configurator writes the updated description there). Fall back to
+        // the service description only for older rows without an archive.
+        description: (archive && archive.description) || (s.description || '').replace(/^Added after signing — .* \|\| /, '').replace(/^Charge — .* \|\| /, '').replace(/^Credit — .* \|\| /, '').replace(/^Removed after signing — .* \|\| /, '') || '',
         qty,
         original,
         newPrice,
@@ -291,6 +297,7 @@ export default function AfsChangesSection({ quoteId, onSendAfsPO }) {
               <th className="text-left font-medium py-1.5 pr-3">Type</th>
               <th className="text-left font-medium py-1.5 pr-3">Material</th>
               <th className="text-left font-medium py-1.5 pr-3">SKU</th>
+              <th className="text-left font-medium py-1.5 pr-3">Description</th>
               <th className="text-center font-medium py-1.5 pr-3">Qty</th>
               <th className="text-right font-medium py-1.5 pr-3">Original</th>
               <th className="text-right font-medium py-1.5 pr-3">New AFS</th>
@@ -318,6 +325,11 @@ export default function AfsChangesSection({ quoteId, onSendAfsPO }) {
                       displayClassName="font-mono"
                       onCommit={(v) => saveRow(r, { sku: v })}
                     />
+                  </td>
+                  <td className="py-1.5 pr-3 text-muted-foreground max-w-[220px]">
+                    <div className="text-xs leading-snug line-clamp-2" title={r.description || ''}>
+                      {r.description || '—'}
+                    </div>
                   </td>
                   <td className="py-1.5 pr-3 text-center">
                     <AfsInlineEdit

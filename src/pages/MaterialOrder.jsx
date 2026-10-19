@@ -233,7 +233,7 @@ export default function MaterialOrder() {
       quantity: r.qty || 1,
       qty_unit: 'Each',
       unit_price: r.qty > 0 ? r.amount / r.qty : (r.newPrice || 0),
-      description: r.type === 'added' ? 'Added after signing' : 'AFS price adjustment',
+      description: r.description || (r.type === 'added' ? 'Added after signing' : 'AFS price adjustment'),
       store: '',
       source: 'AFS',
     })), [afsChangeRows]);

@@ -102,6 +102,10 @@ export function useAfsChanges(quoteId) {
         type,
         material,
         sku: (archive && archive.sku) || sku || '',
+        // The archived MaterialLineItem holds the latest configured description
+        // (the configurator writes the updated description there). Fall back to
+        // the service description only for older rows without an archive.
+        description: (archive && archive.description) || (s.description || '').replace(/^Added after signing — .* \|\| /, '').replace(/^Charge — .* \|\| /, '').replace(/^Credit — .* \|\| /, '').replace(/^Removed after signing — .* \|\| /, '') || '',
         qty,
         original,
         newPrice,
