@@ -1,12 +1,14 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Loader2 } from 'lucide-react';
+import { Loader2, BookOpen } from 'lucide-react';
 import PMBriefing from '@/components/dashboard/PMBriefing';
 import PMTreeHub from '@/components/pm/tree/PMTreeHub';
+import PMHubManual from '@/components/pm/tree/PMHubManual';
 import { computeP1VerifiedMap } from '@/lib/p1Verified';
 
 export default function ProjectManagerDashboard() {
+  const [manualOpen, setManualOpen] = useState(false);
   const { data: quotes = [], isLoading: quotesLoading } = useQuery({
     queryKey: ['pm-dashboard-quotes'],
     queryFn: () =>
@@ -49,12 +51,22 @@ export default function ProjectManagerDashboard() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Project Manager Dashboard</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Your assigned sold jobs organized by project stage, start week, and territory.
-        </p>
+      <div className="flex items-start gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">Project Manager Dashboard</h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Your assigned sold jobs organized by project stage, start week, and territory.
+          </p>
+        </div>
+        <button
+          onClick={() => setManualOpen(true)}
+          className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border border-border bg-card text-muted-foreground hover:border-teal-400 hover:text-foreground transition-colors"
+          title="What does everything on this hub mean?"
+        >
+          <BookOpen className="w-4 h-4" /> Hub Manual
+        </button>
       </div>
+      <PMHubManual open={manualOpen} onOpenChange={setManualOpen} />
 
       {loading ? (
         <div className="flex items-center justify-center py-20">

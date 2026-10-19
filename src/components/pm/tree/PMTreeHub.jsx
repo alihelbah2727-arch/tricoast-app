@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useAuth } from '@/lib/AuthContext';
-import { Loader2, ChevronsDownUp, ChevronsUpDown, X, BookOpen, HardHat, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { Loader2, ChevronsDownUp, ChevronsUpDown, X, HardHat, AlertTriangle, ShieldCheck } from 'lucide-react';
 import {
   PM_STAGES, getPMStage, getProgressPct, countBadge, parseNodeKey,
   getStartWeek, getJobTerritory, daysUntilStart, getEarliestTradeStart,
@@ -11,7 +11,6 @@ import PMTreeFilters from './PMTreeFilters';
 import PMJobWorkspace from './PMJobWorkspace';
 // Reuse the generic tree renderer (it only needs job objects with the right shape).
 import PurchasingTree from '@/components/purchasing/tree/PurchasingTree';
-import PMHubManual from './PMHubManual';
 import EscalationsPanel from '@/components/escalations/EscalationsPanel';
 import Warranties from '@/pages/Warranties';
 import { computeArchivedSet } from '@/lib/jobArchived';
@@ -167,7 +166,6 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
   const [selectedJobId, setSelectedJobId] = useState(() => sessionStorage.getItem(SEL_KEY) || null);
   // Tree loads collapsed on every page load.
   const [expanded, setExpanded] = useState(() => new Set());
-  const [manualOpen, setManualOpen] = useState(false);
   useEffect(() => { if (selectedJobId) sessionStorage.setItem(SEL_KEY, selectedJobId); }, [selectedJobId]);
 
   // "Ongoing Jobs" (my_jobs) restricts to P2-verified jobs, which by definition have
@@ -388,13 +386,6 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
           <h1 className="text-2xl font-bold">Project Manager Hub</h1>
           <p className="text-sm text-muted-foreground">Ongoing · Rough Materials · VOC</p>
         </div>
-        <button
-          onClick={() => setManualOpen(true)}
-          className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border border-border bg-card text-muted-foreground hover:border-teal-400 hover:text-foreground transition-colors"
-          title="What does everything on this hub mean?"
-        >
-          <BookOpen className="w-4 h-4" /> Hub Manual
-        </button>
       </div>
       <PMSummary metrics={metrics} onMetric={handleMetric} />
 
@@ -548,7 +539,6 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
       </div>
       </>
       )}
-      <PMHubManual open={manualOpen} onOpenChange={setManualOpen} />
     </div>
   );
 }
