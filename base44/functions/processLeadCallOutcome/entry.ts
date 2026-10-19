@@ -67,9 +67,22 @@ Deno.serve(async (req) => {
     };
 
     if (log.call_status === 'answered' || log.call_status === 'transferred') {
-      outcome = outcomeFromScore(score, settings);
-      if (log.appointment_requested) outcome = 'Qualified';
-      if (log.transfer_attempted) outcome = 'Qualified';
+      const scoreOutcome = outcomeFromScore(score, settings);
+      // "Qualified" is reserved for a successfully booked site visit.
+      // appointment_id is set by the booking tool (bookAICallAppointment /
+      // vapiBookAppointment) only when a site_visit_date is actually booked.
+      // appointment_requested alone (customer asked, booking didn't complete)
+      // and transfer_attempted (live transfer) do NOT qualify a lead.
+      const siteVisitBooked = !!(log.appointment_id);
+      if (siteVisitBooked) {
+        outcome = 'Qualified';
+      } else if (scoreOutcome === 'Qualified') {
+        // Score says Qualified but no visit was booked — downgrade to the
+        // next non-qualified tier so "Qualified" stays gated on a booking.
+        outcome = 'Nurture';
+      } else {
+        outcome = scoreOutcome;
+      }
     } else if (log.call_status === 'no_answer' || log.call_status === 'busy' || log.call_status === 'failed') {
       outcome = 'No Answer';
     } else if (log.call_status === 'voicemail') {
