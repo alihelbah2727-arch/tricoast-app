@@ -152,6 +152,32 @@ export default function AICallHistory({ lead, allLeads = [], open }) {
                 <p className="text-sm text-foreground/90 leading-relaxed">{c.summary}</p>
               </div>
             )}
+
+            {outcome === 'Not Qualified' && c.score_explanation && (
+              <div className="pl-10">
+                <p className="text-[10px] font-semibold text-muted-foreground mb-1">Why not qualified?</p>
+                <div className="rounded-lg bg-muted/40 border border-border/60 p-2 space-y-0.5">
+                  {c.score_explanation.split('\n').map((line, i) => {
+                    const trimmed = line.trim().replace(/^•\s*/, '');
+                    if (!trimmed) return null;
+                    const match = trimmed.match(/\(\+(\d+)\/(\d+)\)$/);
+                    const label = match ? trimmed.slice(0, -match[0].length).trim() : trimmed;
+                    const pts = match ? match[1] : null;
+                    const max = match ? match[2] : null;
+                    return (
+                      <div key={i} className="flex items-start justify-between gap-2 text-[11px]">
+                        <span className="text-foreground/80">{label}</span>
+                        {pts !== null && max !== null && (
+                          <span className={`font-semibold shrink-0 ${Number(pts) < Number(max) / 2 ? 'text-red-500' : 'text-muted-foreground'}`}>
+                            +{pts}/{max}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         );
       })}
