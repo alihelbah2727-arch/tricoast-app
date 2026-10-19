@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { retryWithBackoff } from '../../shared/retryWithBackoff.ts';
 
 function generateQuoteNumber(bookingId?: string) {
   if (bookingId) return `TC-${bookingId}`;
@@ -23,14 +24,14 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'lead_id is required' }, { status: 400 });
     }
 
-    // Fetch the lead
-    const leads = await base44.asServiceRole.entities.Lead.filter({ id: lead_id });
+    // Fetch the lead (retry on rate-limit so a busy app doesn't fail the whole create)
+    const leads = await retryWithBackoff(() => base44.asServiceRole.entities.Lead.filter({ id: lead_id }));
     const lead = leads[0];
 
     // Leads often arrive without a district; fall back to the store's district.
     let storeDistrict = '';
     if (lead && !lead.district && lead.store_number) {
-      const stores = await base44.asServiceRole.entities.StoreCatalog.filter({ store_number: String(lead.store_number) });
+      const stores = await retryWithBackoff(() => base44.asServiceRole.entities.StoreCatalog.filter({ store_number: String(lead.store_number) }));
       storeDistrict = stores?.[0]?.district ? String(stores[0].district) : '';
     }
 
@@ -42,10 +43,10 @@ Deno.serve(async (req) => {
     // SOLD contract — this is NOT bypassable by force, since force-creating over a
     // sold quote is exactly what produces duplicate sold contracts sharing the same
     // TC-{bookingId} number. Cancel the existing sold quote first to re-quote.
-    const existingSold = await base44.asServiceRole.entities.Quote.filter({
+    const existingSold = await retryWithBackoff(() => base44.asServiceRole.entities.Quote.filter({
       lead_id: lead_id,
       status: { $in: ['Sold', 'Sold Paid in Full'] },
-    });
+    }));
     if (existingSold && existingSold.length > 0) {
       return Response.json({
         message: 'A sold quote already exists for this lead — cancel it before creating a new quote',
@@ -63,11 +64,11 @@ Deno.serve(async (req) => {
     let customerId = lead.customer_id || '';
     if (!customerId) {
       // Check if a customer already exists for this lead
-      const existingCustomers = await base44.asServiceRole.entities.Customer.filter({ lead_id: lead_id });
+      const existingCustomers = await retryWithBackoff(() => base44.asServiceRole.entities.Customer.filter({ lead_id: lead_id }));
       if (existingCustomers.length > 0) {
         customerId = existingCustomers[0].id;
       } else {
-        const customer = await base44.asServiceRole.entities.Customer.create({
+        const customer = await retryWithBackoff(() => base44.asServiceRole.entities.Customer.create({
           name: lead.customer_name || '',
           email: lead.email || '',
           phone: lead.phone || '',
@@ -76,59 +77,115 @@ Deno.serve(async (req) => {
           lead_id: lead_id,
           assigned_to_email: lead.assigned_to_email || '',
           assigned_to_name: lead.assigned_to_name || '',
-        });
+        }));
         customerId = customer.id;
         // Link the customer back to the lead
-        await base44.asServiceRole.entities.Lead.update(lead_id, { customer_id: customerId });
+        await retryWithBackoff(() => base44.asServiceRole.entities.Lead.update(lead_id, { customer_id: customerId }));
       }
     }
 
-    // Create the quote
-    const quote = await base44.asServiceRole.entities.Quote.create({
-      customer_id: customerId,
-      quote_number: generateQuoteNumber(lead.booking_id),
-      lead_id: lead_id,
-      is_private: !!lead.is_private,
-      customer_name: lead.customer_name || '',
-      customer_email: lead.email || '',
-      customer_phone: lead.phone || '',
-      customer_address: lead.address || '',
-      customer_city: lead.city || '',
-      customer_postal_code: lead.postal_code || '',
-      lockbox_code: lead.lockbox_code || '',
-      parking_instructions: lead.parking_instructions || '',
-      buzz_code: lead.buzz_code || '',
-      has_concierge: !!lead.has_concierge,
-      concierge_info: lead.concierge_info || '',
-      store_number: lead.store_number || '',
-      store_name: lead.store_name || '',
-      district: lead.district || storeDistrict || '',
-      region: lead.region || '',
-      renovation_type: lead.renovation_type || '',
-      sales_rep_name: lead.assigned_to_name || '',
-      sales_rep_email: lead.assigned_to_email || '',
-      quote_date: new Date().toISOString().split('T')[0],
-      site_visit_date: lead.site_visit_date || '',
-      status: 'Pending',
-      is_active: true,
-      // Lead notes must never carry over into the quote — keep quote notes blank of lead context.
-      notes: `Created from lead site visit on ${lead.site_visit_date}.`,
-    });
+    // Create the quote using the USER's client (not asServiceRole) so that
+    // created_by_id is set to the calling user's id. This is critical for RLS:
+    // a regular consultant (role 'user') can only read a quote if they created
+    // it (created_by_id === user.id) or are the sales rep (sales_rep_email ===
+    // user.email). When the quote is created with asServiceRole, created_by_id
+    // is the service role, so a consultant who isn't the assigned rep gets
+    // "Quote not found or you don't have permission to view it" the moment
+    // they navigate to the new quote. Using the user client makes the creator
+    // the owner, so they can always read their own quote back.
+    // Falls back to asServiceRole if the user-context create fails (e.g. RLS
+    // edge case), so the quote is still created.
+    let quote;
+    try {
+      quote = await retryWithBackoff(() => base44.entities.Quote.create({
+        customer_id: customerId,
+        quote_number: generateQuoteNumber(lead.booking_id),
+        lead_id: lead_id,
+        is_private: !!lead.is_private,
+        customer_name: lead.customer_name || '',
+        customer_email: lead.email || '',
+        customer_phone: lead.phone || '',
+        customer_address: lead.address || '',
+        customer_city: lead.city || '',
+        customer_postal_code: lead.postal_code || '',
+        lockbox_code: lead.lockbox_code || '',
+        parking_instructions: lead.parking_instructions || '',
+        buzz_code: lead.buzz_code || '',
+        has_concierge: !!lead.has_concierge,
+        concierge_info: lead.concierge_info || '',
+        store_number: lead.store_number || '',
+        store_name: lead.store_name || '',
+        district: lead.district || storeDistrict || '',
+        region: lead.region || '',
+        renovation_type: lead.renovation_type || '',
+        sales_rep_name: lead.assigned_to_name || '',
+        sales_rep_email: lead.assigned_to_email || '',
+        quote_date: new Date().toISOString().split('T')[0],
+        site_visit_date: lead.site_visit_date || '',
+        status: 'Pending',
+        is_active: true,
+        // Lead notes must never carry over into the quote — keep quote notes blank of lead context.
+        notes: `Created from lead site visit on ${lead.site_visit_date}.`,
+      }));
+    } catch (userCreateErr) {
+      // Fallback: create with service role so the quote is still created even
+      // if the user-context create failed (rare RLS edge case).
+      console.warn('User-context Quote.create failed, falling back to asServiceRole:', userCreateErr?.message);
+      quote = await retryWithBackoff(() => base44.asServiceRole.entities.Quote.create({
+        customer_id: customerId,
+        quote_number: generateQuoteNumber(lead.booking_id),
+        lead_id: lead_id,
+        is_private: !!lead.is_private,
+        customer_name: lead.customer_name || '',
+        customer_email: lead.email || '',
+        customer_phone: lead.phone || '',
+        customer_address: lead.address || '',
+        customer_city: lead.city || '',
+        customer_postal_code: lead.postal_code || '',
+        lockbox_code: lead.lockbox_code || '',
+        parking_instructions: lead.parking_instructions || '',
+        buzz_code: lead.buzz_code || '',
+        has_concierge: !!lead.has_concierge,
+        concierge_info: lead.concierge_info || '',
+        store_number: lead.store_number || '',
+        store_name: lead.store_name || '',
+        district: lead.district || storeDistrict || '',
+        region: lead.region || '',
+        renovation_type: lead.renovation_type || '',
+        sales_rep_name: lead.assigned_to_name || '',
+        sales_rep_email: lead.assigned_to_email || '',
+        quote_date: new Date().toISOString().split('T')[0],
+        site_visit_date: lead.site_visit_date || '',
+        status: 'Pending',
+        is_active: true,
+        notes: `Created from lead site visit on ${lead.site_visit_date}.`,
+      }));
+    }
 
     // Create the QuoteReport so site_visit_date and lead_id appear in Quote Builder
-    await base44.asServiceRole.entities.QuoteReport.create({
+    await retryWithBackoff(() => base44.asServiceRole.entities.QuoteReport.create({
       quote_id: quote.id,
       site_visit_date: lead.site_visit_date || '',
       lead_id: lead_id,
-    });
+    }));
 
     // Mark the lead so we don't create duplicates
-    await base44.asServiceRole.entities.Lead.update(lead_id, {
+    await retryWithBackoff(() => base44.asServiceRole.entities.Lead.update(lead_id, {
       quote_created_from_site_visit: true,
-    });
+    }));
 
     return Response.json({ success: true, quote_id: quote.id, quote_number: quote.quote_number });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    // Distinguish a rate-limit from a real server error so the frontend can
+    // show a useful message instead of a generic "Request failed with status 500".
+    const msg = (error?.message || String(error || '')).toLowerCase();
+    const isRateLimit =
+      msg.includes('rate limit') ||
+      msg.includes('limit exceeded') ||
+      msg.includes('traffic volume') ||
+      msg.includes('too many requests') ||
+      msg.includes('429');
+    const status = isRateLimit ? 429 : 500;
+    return Response.json({ error: error.message, rate_limited: isRateLimit }, { status });
   }
 });

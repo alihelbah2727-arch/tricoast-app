@@ -119,7 +119,11 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
       if (!quoteId) throw new Error(res?.data?.message || 'Could not create quote');
       setCreatedQuoteId(quoteId);
     } catch (e) {
-      setError(e?.response?.data?.error || e?.message || 'Failed to create quote');
+      const backendErr = e?.response?.data?.error || e?.data?.error || e?.message || 'Failed to create quote';
+      const isRateLimit = /rate limit|limit exceeded|traffic volume|429/i.test(String(backendErr));
+      setError(isRateLimit
+        ? 'The system is busy right now — please wait a few seconds and try again.'
+        : backendErr);
     } finally {
       setSubmitting(false);
     }
@@ -205,7 +209,11 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
       if (!quoteId) throw new Error('Could not create quote from lead');
       setCreatedQuoteId(quoteId);
     } catch (e) {
-      setError(e?.response?.data?.error || e?.message || 'Failed to create quote');
+      const backendErr = e?.response?.data?.error || e?.data?.error || e?.message || 'Failed to create quote';
+      const isRateLimit = /rate limit|limit exceeded|traffic volume|429/i.test(String(backendErr));
+      setError(isRateLimit
+        ? 'The system is busy right now — please wait a few seconds and try again.'
+        : backendErr);
     } finally {
       setSubmitting(false);
     }

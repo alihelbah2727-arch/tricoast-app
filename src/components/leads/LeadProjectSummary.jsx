@@ -90,7 +90,11 @@ export default function LeadProjectSummary({ lead, linkedCustomer, customerQuote
         toast.error('Failed to create quote.');
       }
     } catch (err) {
-      toast.error('Error creating quote: ' + err.message);
+      const backendErr = err?.response?.data?.error || err?.data?.error || err?.message;
+      const isRateLimit = /rate limit|limit exceeded|traffic volume|429/i.test(String(backendErr));
+      toast.error(isRateLimit
+        ? 'The system is busy right now — please wait a few seconds and try again.'
+        : 'Error creating quote: ' + backendErr);
     } finally {
       setCreatingQuote(false);
     }

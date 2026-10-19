@@ -688,7 +688,10 @@ export default function QuoteBuilder() {
       // blip shouldn't silently drop the edit). For manual save, show the toast
       // and return false so the button handler can react.
       if (isAutoSave) throw e;
-      toast.error('Save failed — please try again');
+      const isRL = isRateLimitError(e);
+      toast.error(isRL
+        ? 'The system is busy — your changes are saved locally and will retry automatically.'
+        : 'Save failed — please try again');
       return false;
     } finally {
       savingLockRef.current = false; // release mutex

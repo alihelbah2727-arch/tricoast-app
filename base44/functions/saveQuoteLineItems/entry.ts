@@ -1,9 +1,10 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
+import { retryWithBackoff } from '../../shared/retryWithBackoff.ts';
 
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    const user = await retryWithBackoff(() => base44.auth.me());
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await req.json();
@@ -39,7 +40,7 @@ export default async function(req) {
     const materials = dedupe(rawMaterials, matKey);
 
     // Authorize against the parent quote
-    const parents = await base44.asServiceRole.entities.Quote.filter({ id: quoteId });
+    const parents = await retryWithBackoff(() => base44.asServiceRole.entities.Quote.filter({ id: quoteId }));
     const parent = parents && parents[0];
     if (!parent) return Response.json({ error: 'Quote not found' }, { status: 404 });
     const authorized = user.email === parent.sales_rep_email
@@ -61,28 +62,30 @@ export default async function(req) {
     }
 
     // Capture existing lines once — reused for the diff and the wipe.
-    const oldServices = await base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id: quoteId });
-    const oldMaterials = await base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id: quoteId });
+    const oldServices = await retryWithBackoff(() => base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id: quoteId }));
+    const oldMaterials = await retryWithBackoff(() => base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id: quoteId }));
     const oldSvcNames = oldServices.map((s) => s.line_item_name || s.service || '').filter(Boolean);
     const oldMatNames = oldMaterials.filter((m) => m.source !== 'AFS Archive').map((m) => m.material || m.name || '').filter(Boolean);
 
     // Services: wipe the old lines, then recreate (service role bypasses RLS so
-    // lines created by another user/admin actually get deleted — no accumulation)
-    await Promise.all(oldServices.map((s) => base44.asServiceRole.entities.ServiceLineItem.delete(s.id).catch(() => {})));
+    // lines created by another user/admin actually get deleted — no accumulation).
+    // Each delete/create is wrapped with retry so a transient rate-limit doesn't
+    // fail the whole save — the user's edit is too important to drop on a 429.
+    await Promise.all(oldServices.map((s) => retryWithBackoff(() => base44.asServiceRole.entities.ServiceLineItem.delete(s.id)).catch(() => {})));
     const savedServices = await Promise.all((Array.isArray(services) ? services : []).map((s) => {
       const { _key, id, created_date, updated_date, created_by, ...sData } = s;
-      return base44.asServiceRole.entities.ServiceLineItem.create({
+      return retryWithBackoff(() => base44.asServiceRole.entities.ServiceLineItem.create({
         ...sData, quote_id: quoteId, is_optional: s.is_optional ?? false,
-      });
+      }));
     }));
 
     // Materials: wipe + recreate — but preserve AFS Archive snapshots (they are
     // read-only record-keeping owned by the AFS configurator, not editable
     // material lines for this quote).
-    await Promise.all(oldMaterials.filter((m) => m.source !== 'AFS Archive').map((m) => base44.asServiceRole.entities.MaterialLineItem.delete(m.id).catch(() => {})));
+    await Promise.all(oldMaterials.filter((m) => m.source !== 'AFS Archive').map((m) => retryWithBackoff(() => base44.asServiceRole.entities.MaterialLineItem.delete(m.id)).catch(() => {})));
     const savedMaterials = await Promise.all((Array.isArray(materials) ? materials : []).map((m) => {
       const { _key, id, created_date, updated_date, created_by, ...mData } = m;
-      return base44.asServiceRole.entities.MaterialLineItem.create({ ...mData, quote_id: quoteId });
+      return retryWithBackoff(() => base44.asServiceRole.entities.MaterialLineItem.create({ ...mData, quote_id: quoteId }));
     }));
 
     // ── Explicit audit log with the REAL caller ─────────────────────────────────
@@ -101,18 +104,28 @@ export default async function(req) {
     if (removedMat.length) parts.push(`-${removedMat.length} material${removedMat.length > 1 ? 's' : ''}`);
     const summary = parts.length ? parts.join(', ') : 'no net line changes';
     try {
-      await base44.asServiceRole.entities.QuoteActivityLog.create({
+      await retryWithBackoff(() => base44.asServiceRole.entities.QuoteActivityLog.create({
         quote_id: quoteId,
         quote_number: parent.quote_number || '',
         actor_email: user.email,
         actor_name: user.full_name || user.email,
         action: isSold ? 'sold_quote_edited' : 'line_items_saved',
         description: `${isSold ? 'Sold-quote override edit' : 'Line items saved'} by ${user.full_name || user.email} — ${summary}.`,
-      });
+      }));
     } catch (_) {}
 
     return Response.json({ success: true, savedServices, savedMaterials });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    // Distinguish a rate-limit from a real server error so the frontend can
+    // show a useful message and retry instead of a generic "Save failed".
+    const msg = (error?.message || String(error || '')).toLowerCase();
+    const isRateLimit =
+      msg.includes('rate limit') ||
+      msg.includes('limit exceeded') ||
+      msg.includes('traffic volume') ||
+      msg.includes('too many requests') ||
+      msg.includes('429');
+    const status = isRateLimit ? 429 : 500;
+    return Response.json({ error: error.message, rate_limited: isRateLimit }, { status });
   }
 }
