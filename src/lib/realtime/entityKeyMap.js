@@ -76,7 +76,6 @@ export const ENTITY_KEY_MAP = {
   ],
   Notification: [
     ['dashboard-unread-notifications'], ['notifications'], ['messages'],
-    ['unreadCustomerReplies'],
   ],
   JobMessage: [
     ['job-messages'], ['messages'], ['quoteComments'], ['quoteComments-materialOrders'],
@@ -173,7 +172,6 @@ export const ENTITY_KEY_MAP = {
   ],
   EmailLog: [
     ['email-logs'],
-    ['inboundReplies'],
   ],
   JobChecklist: [
     ['job-checklist'], ['checklist-quotes'], ['purchasing-checklist-orders'],

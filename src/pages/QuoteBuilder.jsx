@@ -36,7 +36,6 @@ import { useNavigationGuard } from '@/lib/NavigationGuardContext';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
 import { useAutoSave } from '@/lib/useAutoSave';
 import { formatDateISO } from '@/lib/dateUtils';
-import { isRateLimitError } from '@/lib/query-client';
 import { hasDrawingOrPhoto as hasDrawingOrPhotoAttachment, documentationIncompleteReason, canMarkSoldWithImages, SOLD_REQUIRES_IMAGE_MESSAGE } from '@/lib/attachmentUtils';
 import QuoteActivityLog from '@/components/quote/QuoteActivityLog';
 import QuoteActivityPanel from '@/components/quote/QuoteActivityPanel';
@@ -269,14 +268,6 @@ export default function QuoteBuilder() {
       }
       if (primary && primary.length > 0) return primary;
 
-      // If the primary lookup threw a rate-limit (429), do NOT spend two more
-      // reads on the fallback (auth.me + a full rep-quote scan) into the same
-      // rate-limited window — that makes the 429 worse and is what keeps users
-      // stuck on the "system is busy" screen. Throw immediately so react-query
-      // keeps any cached data via placeholderData and the user can retry once
-      // the window recovers.
-      if (primaryError && isRateLimitError(primaryError)) throw primaryError;
-
       // Fallback: retry via sales_rep_email match (for quotes where user is assigned rep)
       try {
         const me = await base44.auth.me();
@@ -393,10 +384,7 @@ export default function QuoteBuilder() {
     },
     enabled: !isNew && !!user?.email,
     staleTime: 45000,
-    // Realtime subscription (Notification entity) invalidates this query when a
-    // new reply arrives, so a 5-min poll is just a safety net — the old 60s poll
-    // fired 2 reads/min on every open quote and exhausted the read budget.
-    refetchInterval: 300000,
+    refetchInterval: 60000,
     refetchOnWindowFocus: false,
   });
   const unreadReplyCount = unreadReplies.length;
@@ -414,9 +402,7 @@ export default function QuoteBuilder() {
     },
     enabled: !isNew,
     staleTime: 45000,
-    // Realtime subscription (EmailLog entity) invalidates this query on new
-    // inbound replies; 5-min poll is just a safety net for dropped events.
-    refetchInterval: 300000,
+    refetchInterval: 60000,
     refetchOnWindowFocus: false,
   });
 
