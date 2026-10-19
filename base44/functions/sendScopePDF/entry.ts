@@ -22,9 +22,24 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
+    // Parse the "to" field: the scheduling UI and manual email input can pass
+    // multiple comma- or semicolon-separated addresses in a single string.
+    // Resend's `to` field expects an array of valid addresses — passing the
+    // raw comma-separated string as a single array entry causes a 422
+    // "Invalid `to` field" validation error.
+    const toList = String(toEmail || '')
+      .split(/[,;]/)
+      .map(e => e.trim())
+      .filter(e => e && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))
+      .map(e => normalizeEmail(e));
+
+    if (toList.length === 0) {
+      return Response.json({ error: 'No valid recipient email address' }, { status: 400 });
+    }
+
     // Parse optional user-supplied CC list (comma- or semicolon-separated),
     // trimmed and filtered for valid addresses. Merged with the sender CC by
-    // buildSenderCc below, de-duped against the "to" recipient.
+    // buildSenderCc below, de-duped against the "to" recipients.
     const ccList = String(ccEmails || '')
       .split(/[,;]/)
       .map(e => e.trim())
@@ -174,9 +189,11 @@ ${scopeGroupsHtml}${materialsHtml}
 
     const resendPayload = {
       from: `${user.full_name ? user.full_name.replace(/[._]/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).trim() : 'Tri Coast Renovations'} <noreply@tricoast-os.com>`,
-      to: [normalizeEmail(toEmail)],
-      cc: buildSenderCc(user.email, [toEmail], ccList),
+      to: toList,
+      cc: buildSenderCc(user.email, toList, ccList),
       reply_to: buildReplyTo('quote', quoteId, user.email) || user.email,
+      // Resend requires each `to` address to be a valid email — the first
+      // recipient is the primary; extras are already in the array.
       subject: subjectLine,
       html: emailBody,
       attachments,
@@ -196,8 +213,8 @@ ${scopeGroupsHtml}${materialsHtml}
         quote_id: quoteId,
         quote_number: quote.quote_number || '',
         customer_name: quote.customer_name || '',
-        recipient_email: toEmail,
-        recipients: toEmail,
+        recipient_email: toList.join(', '),
+        recipients: toList.join(', '),
         subject: subjectLine,
         sent_by_email: user.email,
         status: 'failed',
@@ -211,21 +228,21 @@ ${scopeGroupsHtml}${materialsHtml}
       quote_id: quoteId,
       quote_number: quote.quote_number || '',
       customer_name: quote.customer_name || '',
-      recipient_email: toEmail,
-      recipients: toEmail,
+      recipient_email: toList.join(', '),
+      recipients: toList.join(', '),
       subject: subjectLine,
       sent_by_email: user.email,
       status: 'success',
       details: JSON.stringify({ trade, versionLabel, htmlContent }),
     });
 
-    console.log(`Scope email sent to ${toEmail} for quote ${quote.quote_number}, trade: ${trade}`);
+    console.log(`Scope email sent to ${toList.join(', ')} for quote ${quote.quote_number}, trade: ${trade}`);
 
     // Auto-send of the rough materials list alongside the scope is intentionally
     // disabled for now. The rough materials list can still be sent on its own via
     // the dedicated sendRoughMaterialsEmail function.
 
-    return Response.json({ success: true, message: `Scope sent to ${toEmail}` });
+    return Response.json({ success: true, message: `Scope sent to ${toList.join(', ')}` });
   } catch (error) {
     console.error('Error sending scope PDF:', error);
     return Response.json({ error: error.message }, { status: 500 });
