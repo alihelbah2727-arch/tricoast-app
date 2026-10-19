@@ -21,6 +21,19 @@ Deno.serve(async (req) => {
       base44.asServiceRole.entities.AICallLog.list('-created_date', 500),
     ]);
 
+    // Fetch the leads for every queue row so we can surface the booked
+    // site-visit date on the dashboard (one batched call, not a get per row).
+    const leadIds = [...new Set(queues.map((q) => q.lead_id).filter(Boolean))];
+    const leadMap: Record<string, any> = {};
+    if (leadIds.length) {
+      const leadRes = await base44.asServiceRole.entities.Lead.filter(
+        { id: { $in: leadIds } },
+        { limit: 500 },
+      );
+      const leadRows: any[] = leadRes.items || leadRes;
+      for (const l of leadRows) leadMap[l.id] = l;
+    }
+
     const today = new Date().toISOString().split('T')[0];
 
     // Summary cards.
@@ -82,6 +95,7 @@ Deno.serve(async (req) => {
         last_duration_seconds: lastLog?.duration_seconds || 0,
         created_date: q.created_date,
         do_not_call: q.do_not_call,
+        site_visit_date: leadMap[q.lead_id]?.site_visit_date || null,
       };
     });
 
