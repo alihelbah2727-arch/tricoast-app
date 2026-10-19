@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.48';
 import { getSettings } from '../../shared/aiCalling.ts';
-import { ensureLeadCoordinates, revalidateSlot } from '../../shared/routeScheduling.ts';
+import { ensureLeadCoordinates, revalidateSlot, earliestBookableDate } from '../../shared/routeScheduling.ts';
 
 /**
  * Book a site-visit appointment for a lead THROUGH the OS Master Calendar —
@@ -23,6 +23,14 @@ Deno.serve(async (req) => {
 
     const lead = await base44.asServiceRole.entities.Lead.get(lead_id);
     if (!lead) return Response.json({ error: 'Lead not found' }, { status: 404 });
+
+    // Same-day guard: AI calling never books a site visit for the current
+    // calendar day (or a past date). Reject so internal callers (e.g. the
+    // post-call outcome flow) can't bypass the availability suggestion.
+    const minDate = earliestBookableDate();
+    if (date < minDate) {
+      return Response.json({ error: `Same-day site-visit booking is not allowed. The earliest bookable date is ${minDate}.`, rejected: true, reason: 'same_day_booking_not_allowed', earliest_date: minDate }, { status: 409 });
+    }
 
     const settings = await getSettings(base44);
     const consultantEmail = lead.assigned_to_email || null;

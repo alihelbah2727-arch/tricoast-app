@@ -473,6 +473,18 @@ export function nextWorkingDates(fromDate: string, callingDays: string[], count:
 }
 
 /**
+ * Earliest date a site visit may be booked by the AI calling flow — never the
+ * same calendar day as the call. Returns tomorrow's date in the same naive
+ * wall-clock convention the rest of the engine uses (ISO date slice), so the
+ * guard lines up with the date strings stored on Lead.site_visit_date.
+ */
+export function earliestBookableDate(now: Date = new Date()): string {
+  const d = new Date(now);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
  * Build the pool of consultants eligible for a lead, using the same region /
  * store / lead-type / capacity rules as autoAssignRep — but returning ALL
  * candidates in priority order (existing assignment first) rather than a single
@@ -618,6 +630,8 @@ export async function findBestAppointment(opts: {
   settings: any;
   daysAhead?: number;
   maxPerConsultant?: number;
+  /** Earliest bookable date (YYYY-MM-DD). Set by the AI calling flow to exclude same-day site visits; the manual Map tool leaves this unset. */
+  minDate?: string;
 }): Promise<{ lead_coords: { lat: number; lng: number } | null; options: BestOption[] }> {
   const { base44, lead, settings } = opts;
   const daysAhead = opts.daysAhead ?? 5;
@@ -626,7 +640,9 @@ export async function findBestAppointment(opts: {
   if (!leadCoords) return { lead_coords: null, options: [] };
 
   const consultants = await eligibleConsultantsForLead(base44, lead);
-  const dates = nextWorkingDates(new Date().toISOString().slice(0, 10), settings.calling_days, daysAhead);
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const startDate = opts.minDate && opts.minDate > todayStr ? opts.minDate : todayStr;
+  const dates = nextWorkingDates(startDate, settings.calling_days, daysAhead);
 
   const all: BestOption[] = [];
   for (const c of consultants) {

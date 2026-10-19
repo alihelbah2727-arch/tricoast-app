@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.48';
 import { getSettings, extractVapiToolCall } from '../../shared/aiCalling.ts';
-import { ensureLeadCoordinates, findRouteAwareSlots, nextWorkingDates, findBestAppointment, selectSpreadSlots } from '../../shared/routeScheduling.ts';
+import { ensureLeadCoordinates, findRouteAwareSlots, nextWorkingDates, findBestAppointment, selectSpreadSlots, earliestBookableDate } from '../../shared/routeScheduling.ts';
 
 /**
  * Vapi `checkAvailability` tool target — route-aware.
@@ -54,8 +54,11 @@ Deno.serve(async (req) => {
     const consultantName = lead.assigned_to_name || '';
     const leadCoords = await ensureLeadCoordinates(base44, lead);
 
-    // Assigned consultant's validated slots for the requested date + next 2 working days.
-    const dates = nextWorkingDates(requested, settings.calling_days, 3);
+    // Same-day guard: never offer a site-visit slot for the current calendar day.
+    const minDate = earliestBookableDate();
+    const startFrom = requested < minDate ? minDate : requested;
+    // Assigned consultant's validated slots starting from the earliest bookable date.
+    const dates = nextWorkingDates(startFrom, settings.calling_days, 3);
     let slots: any[] = [];
     if (leadCoords && consultantEmail) {
       for (const date of dates) {
@@ -73,7 +76,7 @@ Deno.serve(async (req) => {
     // Fallback: if the assigned rep has no valid slots, evaluate all eligible
     // consultants (route-aware) and return the best cross-consultant options.
     if (!slots.length && leadCoords) {
-      const best = await findBestAppointment({ base44, lead, settings, daysAhead: 5 });
+      const best = await findBestAppointment({ base44, lead, settings, daysAhead: 5, minDate });
       slots = best.options.slice(0, MAX_OFFERED);
     }
 

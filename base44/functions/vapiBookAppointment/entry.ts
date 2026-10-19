@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.48';
 import { getSettings, extractVapiToolCall } from '../../shared/aiCalling.ts';
-import { ensureLeadCoordinates, revalidateSlot } from '../../shared/routeScheduling.ts';
+import { ensureLeadCoordinates, revalidateSlot, earliestBookableDate, nextWorkingDates, findRouteAwareSlots, selectSpreadSlots, findBestAppointment } from '../../shared/routeScheduling.ts';
 
 /**
  * Vapi `bookAppointment` tool target — route-aware.
@@ -25,6 +25,8 @@ function windowFromHour(h: number): string {
   if (h >= 12) return 'afternoon';
   return 'morning';
 }
+
+const MAX_OFFERED = 3;
 
 Deno.serve(async (req) => {
   let body: any = {};
@@ -54,6 +56,36 @@ Deno.serve(async (req) => {
     const consultantEmail = lead.assigned_to_email || null;
     const consultantName = lead.assigned_to_name || '';
     const leadCoords = await ensureLeadCoordinates(base44, lead);
+
+    // Same-day guard: AI calling never books a site visit for the current
+    // calendar day (or a past date). Reject and return the next eligible slots
+    // instead of creating the appointment.
+    const minDate = earliestBookableDate();
+    if (date < minDate) {
+      let altSlots: any[] = [];
+      if (leadCoords && consultantEmail) {
+        const altDates = nextWorkingDates(minDate, settings.calling_days, 3);
+        for (const d of altDates) {
+          const daySlots = await findRouteAwareSlots({ base44, leadCoords, consultantEmail, consultantName, date: d, settings });
+          const remaining = MAX_OFFERED - altSlots.length;
+          altSlots.push(...selectSpreadSlots(daySlots, remaining));
+          if (altSlots.length >= MAX_OFFERED) break;
+        }
+      }
+      if (!altSlots.length && leadCoords) {
+        const best = await findBestAppointment({ base44, lead, settings, daysAhead: 5, minDate });
+        altSlots = best.options.slice(0, MAX_OFFERED);
+      }
+      const offered = altSlots.map((s) => ({ date: s.date, start: s.start, end: s.end, consultant: s.consultant_name || consultantName }));
+      return vapiResult(toolCallId, {
+        success: false,
+        rejected: true,
+        reason: 'same_day_booking_not_allowed',
+        earliest_date: minDate,
+        available_slots: offered,
+        message: `I can't book a site visit for today. The earliest I can schedule is ${minDate}. Offer the customer these times instead: ${offered.length ? offered.map((s) => `${s.date} at ${s.start}`).join(', ') : 'please check with the consultant for the next available opening'}.`,
+      });
+    }
 
     let bookedDate = date;
     let bookedStart = startTime || '09:00';
