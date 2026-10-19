@@ -44,6 +44,10 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
 
     const incompletePOs = materialOrders.filter(po => po.status === 'Incomplete');
 
+    // Jobs with at least one PO sent (purchasing has emailed a PO to a vendor).
+    const sentQuoteIds = new Set(materialOrders.filter(po => po.po_email_sent_date && po.quote_id).map(po => po.quote_id));
+    const materialsSentJobs = soldQuotes.filter(q => sentQuoteIds.has(q.id));
+
     const regionBreakdown = soldQuotes.reduce((acc, q) => {
       const r = q.region || 'Unknown';
       acc[r] = (acc[r] || 0) + 1;
@@ -92,12 +96,14 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
         unassignedTrades: unassignedTrades.length,
         noStartDate: noStartDate.length,
         acceptanceUnverified: acceptanceUnverified.length,
+        materialsSent: materialsSentJobs.length,
       },
       itemLists: {
         needsAction,
         actioned,
         readyToSchedule,
         incompletePOs,
+        materialsSentJobs,
         docFlagged,
         scopeChanges,
         startingNext6Weeks,
@@ -143,7 +149,7 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
           <h3 className="text-base font-bold text-foreground">Daily Operations Briefing</h3>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
           <div className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('All Sold Jobs', 'needsAction', 'quote')}>
             <div className="flex items-center gap-2 mb-1">
               <CalendarClock className="w-4 h-4 text-blue-600" />
@@ -151,6 +157,15 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
             </div>
             <p className="text-xl font-bold text-foreground">{stats.totalSold}</p>
             <p className="text-[10px] text-muted-foreground mt-0.5">Total sold jobs</p>
+          </div>
+
+          <div className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Materials Sent', 'materialsSentJobs', 'quote')}>
+            <div className="flex items-center gap-2 mb-1">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              <span className="text-xs font-medium text-muted-foreground">Materials Sent</span>
+            </div>
+            <p className="text-xl font-bold text-emerald-600">{stats.materialsSent}</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">Jobs with at least one PO sent</p>
           </div>
 
           <div className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Needs Action', 'needsAction', 'quote')}>
