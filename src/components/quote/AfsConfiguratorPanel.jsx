@@ -83,6 +83,13 @@ const rowDiff = (row) => {
 // adjustment (they can only be removed → credit).
 const serviceRowDiff = (row) => {
   if (row._origin === 'added') return num(row.unit_price) * (num(row.quantity) || 1);
+  // An approved custom parent service can be repriced via AFS — the adjustment
+  // is the new AFS total minus the original approved total.
+  if (row.is_custom && num(row.price_per_unit_sold) > 0) {
+    const originalVal = num(row.total_price) > 0 ? num(row.total_price) : num(row.unit_price) * (num(row.quantity) || 1);
+    const afsTotal = num(row.price_per_unit_sold) * (num(row.quantity) || 1);
+    return afsTotal - originalVal;
+  }
   return 0;
 };
 
@@ -110,20 +117,51 @@ const reconstructAddonServiceRows = (addonLines) => {
     const st = l.service_type || '';
     const name = l.line_item_name || '';
     if (cat === 'Custom' && st === 'Custom') {
-      added.push({
-        _key: l.id || `afs-svc-${i}-${Date.now()}`,
-        _origin: 'added',
-        is_custom: true,
-        line_item_name: name,
-        service_number: '',
-        category: 'Custom',
-        renovation_type: l.renovation_type || '',
-        description: l.description || '',
-        quantity: num(l.quantity) || 1,
-        unit_price: num(l.unit_price) || 0,
-        total_price: num(l.total_price) || num(l.unit_price) || 0,
-        price_per_unit_sold: num(l.unit_price) || 0,
-      });
+      // A parent custom service adjustment is prefixed 'Service adjustment — '
+      // so it can be told apart from a brand-new added custom service and
+      // reconstructed with _origin: 'parent' + the original approved price.
+      const isParentAdjust = name.startsWith(SVC_ADJUST_PREFIX);
+      if (isParentAdjust) {
+        const qty = num(l.quantity) || 1;
+        const afsTotal = num(l.approved_unit_price) || 0;
+        const diff = num(l.unit_price) || 0;
+        const originalVal = afsTotal - diff;
+        const pricePerUnit = qty > 0 ? afsTotal / qty : 0;
+        const originalUnitPrice = qty > 0 ? originalVal / qty : 0;
+        added.push({
+          _key: l.id || `afs-svc-${i}-${Date.now()}`,
+          _origin: 'parent',
+          is_custom: true,
+          line_item_name: name.slice(SVC_ADJUST_PREFIX.length),
+          service_number: '',
+          category: 'Custom',
+          renovation_type: l.renovation_type || '',
+          description: l.description || '',
+          quantity: qty,
+          unit_price: originalUnitPrice,
+          total_price: originalVal,
+          price_per_unit_sold: pricePerUnit,
+          approval_status: l.approval_status || 'Approved',
+          approved_unit_price: afsTotal,
+        });
+      } else {
+        added.push({
+          _key: l.id || `afs-svc-${i}-${Date.now()}`,
+          _origin: 'added',
+          is_custom: true,
+          line_item_name: name,
+          service_number: '',
+          category: 'Custom',
+          renovation_type: l.renovation_type || '',
+          description: l.description || '',
+          quantity: num(l.quantity) || 1,
+          unit_price: num(l.unit_price) || 0,
+          total_price: num(l.total_price) || num(l.unit_price) || 0,
+          price_per_unit_sold: num(l.unit_price) || 0,
+          approval_status: l.approval_status || 'Approved',
+          approved_unit_price: num(l.approved_unit_price) || 0,
+        });
+      }
     } else if (cat === 'AFS Service Adjustment' || st === 'AFS Service Adjustment') {
       if (name.startsWith(ADD_SVC_PREFIX) || name.startsWith(SVC_ADJUST_PREFIX)) {
         const stripAt = name.startsWith(ADD_SVC_PREFIX) ? ADD_SVC_PREFIX.length : SVC_ADJUST_PREFIX.length;
@@ -177,6 +215,9 @@ const cloneServiceRows = (items, origin = 'parent') =>
     unit_price: num(it.unit_price) || 0,
     total_price: num(it.total_price) > 0 ? num(it.total_price) : num(it.unit_price) * (num(it.quantity) || 1),
     price_per_unit_sold: num(it.price_per_unit_sold) || 0,
+    is_custom: !!it.is_custom,
+    approval_status: it.approval_status || 'N/A',
+    approved_unit_price: num(it.approved_unit_price) || 0,
   }));
 
 const cloneRows = (items, origin = 'parent') =>
@@ -446,10 +487,15 @@ export default function AfsConfiguratorPanel({
             const currentAddonId = existingAfsAddOn?.id || null;
             if (hasDraftWork && Array.isArray(draft.rows) && draft.addonId === currentAddonId) {
               skipNextSave();
-              setRows(draft.rows.map(recompute));
-              setServiceRows(Array.isArray(draft.svc) ? draft.svc : []);
-              setRemovedRows(Array.isArray(draft.removed) ? draft.removed : []);
-              setRemovedServiceRows(Array.isArray(draft.removedSvc) ? draft.removedSvc : []);
+              // Only override arrays the draft actually captured. A draft saved
+              // during a failed service load would have an empty svc array —
+              // restoring it would wipe the freshly loaded parent services
+              // (including approved custom lines). Keep the freshly loaded rows
+              // when the draft has no content for that array.
+              if (Array.isArray(draft.rows) && draft.rows.length > 0) setRows(draft.rows.map(recompute));
+              if (Array.isArray(draft.svc) && draft.svc.length > 0) setServiceRows(draft.svc);
+              if (Array.isArray(draft.removed) && draft.removed.length > 0) setRemovedRows(draft.removed);
+              if (Array.isArray(draft.removedSvc) && draft.removedSvc.length > 0) setRemovedServiceRows(draft.removedSvc);
               if (typeof draft.pricingVisible === 'boolean') setPricingVisible(draft.pricingVisible);
               if (typeof draft.contingencyEnabled === 'boolean') setContingencyEnabled(draft.contingencyEnabled);
               if (draft.contingencyAmount != null) setContingencyAmount(String(draft.contingencyAmount));
@@ -733,15 +779,21 @@ export default function AfsConfiguratorPanel({
     // have no AFS price field, so they never produce a price adjustment — only
     // removals (handled separately as credits).
     const serviceAfsItems = serviceRows
-      .filter(r => r._origin === 'added' && num(r.unit_price) > 0)
+      .filter(r => {
+        if (r._origin === 'added') return num(r.unit_price) > 0;
+        // An approved custom parent service can be repriced in AFS — include
+        // it when the admin has set a new AFS sold unit price.
+        if (r.is_custom && num(r.price_per_unit_sold) > 0) return true;
+        return false;
+      })
       .map(r => ({
         line_item_name: r.line_item_name, service_number: r.service_number,
         category: r.category, renovation_type: r.renovation_type, description: r.description,
         quantity: num(r.quantity), unit_price: num(r.unit_price),
         total_price: num(r.total_price),
-        price_per_unit_sold: num(r.unit_price),
+        price_per_unit_sold: r._origin === 'added' ? num(r.unit_price) : num(r.price_per_unit_sold),
         is_custom: !!r.is_custom,
-        origin: 'added',
+        origin: r._origin || 'parent',
       }));
 
     const removedServiceItems = removedServiceRows.map(r => ({
@@ -962,7 +1014,15 @@ export default function AfsConfiguratorPanel({
       const originalVal = num(r.retail) > 0 ? num(r.retail) : num(r.total_allowance);
       return { label: `${r.material || '—'} (${r.sku || 'N/A'})`, detail: `Removed · credit back`, net: `-$${originalVal.toFixed(2)}`, diff: -originalVal };
     });
-    const svcChanges = [];
+    const svcChanges = serviceRows
+      .filter((r) => r._origin !== 'added' && r.is_custom && num(r.price_per_unit_sold) > 0)
+      .map((r) => {
+        const originalVal = num(r.total_price) > 0 ? num(r.total_price) : num(r.unit_price) * (num(r.quantity) || 1);
+        const afsTotal = num(r.price_per_unit_sold) * (num(r.quantity) || 1);
+        const diff = afsTotal - originalVal;
+        const sign = diff >= 0 ? '+' : '-';
+        return { label: `${r.line_item_name || '—'}`, detail: `Adjusted · Original $${originalVal.toFixed(2)} → AFS $${afsTotal.toFixed(2)}`, net: `${sign}$${Math.abs(diff).toFixed(2)}`, diff };
+      });
     const svcAdditions = serviceRows
       .filter((r) => r._origin === 'added' && num(r.unit_price) > 0)
       .map((r) => {

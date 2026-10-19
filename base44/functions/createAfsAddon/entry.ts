@@ -416,7 +416,7 @@ export default async function(req) {
             quote_id: addonId,
             category: 'Custom',
             service_type: 'Custom',
-            line_item_name: it.line_item_name || 'Custom item',
+            line_item_name: isAdded ? (it.line_item_name || 'Custom item') : `Service adjustment — ${it.line_item_name || 'Custom item'}`,
             description: it.description || '',
             quantity: num(it.quantity) || 1,
             unit_price: diff,

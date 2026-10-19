@@ -21,6 +21,13 @@ const C = {
 // removed (credit). Returns the per-row delta used by the panel totals.
 const rowValue = (row) => {
   if (row._origin === 'added') return num(row.unit_price) * (num(row.quantity) || 1);
+  // An approved custom parent service repriced via AFS — the adjustment is
+  // the new AFS total minus the original approved total.
+  if (row.is_custom && num(row.price_per_unit_sold) > 0) {
+    const originalVal = num(row.total_price) > 0 ? num(row.total_price) : num(row.unit_price) * (num(row.quantity) || 1);
+    const afsTotal = num(row.price_per_unit_sold) * (num(row.quantity) || 1);
+    return afsTotal - originalVal;
+  }
   return 0;
 };
 
@@ -167,8 +174,8 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
                 </span>
               )}
               {row.is_custom && (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 shrink-0" title="Custom line item — sent for admin approval on save">
-                  Custom · Pending approval
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 shrink-0" title="Custom line item">
+                  Custom · {row.approval_status === 'Approved' ? 'Approved' : row.approval_status === 'Pending' ? 'Pending approval' : row.approval_status === 'Rejected' ? 'Rejected' : 'Custom'}
                 </span>
               )}
             </div>
@@ -196,10 +203,25 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
             </span>
           </div>
         )}
+        {!isAddon && row.is_custom && num(row.price_per_unit_sold) > 0 && (() => {
+          const originalVal = num(row.total_price) > 0 ? num(row.total_price) : num(row.unit_price) * (num(row.quantity) || 1);
+          const afsTotal = num(row.price_per_unit_sold) * (num(row.quantity) || 1);
+          const diff = afsTotal - originalVal;
+          return (
+            <div className="mt-2 flex items-center gap-2">
+              <span className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>
+                AFS ${num(row.price_per_unit_sold).toFixed(2)} / unit
+              </span>
+              <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold" style={{ background: C.amberBadgeBg, color: C.amberBadgeText }}>
+                {diff >= 0 ? '+' : '-'}${Math.abs(diff).toFixed(2)}
+              </span>
+            </div>
+          );
+        })()}
       </div>
 
       <div className="border-t flex items-stretch" style={{ borderColor: C.border }}>
-        {isAddon && (
+        {(isAddon || (!isAddon && row.is_custom)) && (
           <button
             onClick={beginEdit}
             className="flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold transition-colors hover:bg-slate-50"
@@ -426,5 +448,151 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
     </div>
   );
 
+  // ---- Inline editor for parent custom services (expanded) ----
+  // An approved custom line from the parent contract can be repriced in AFS.
+  // The editor shows the line name, description, quantity, and a new AFS sold
+  // unit price; the adjustment is the new AFS total minus the original total.
+  const parentCustomEditorRow = (
+    <div
+      className="rounded-md border-2"
+      style={{ background: '#fff', borderColor: C.emerald, borderRadius: 6 }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && !e.shiftKey && !(e.target.tagName === 'TEXTAREA')) {
+          e.preventDefault();
+          saveEdit();
+        }
+      }}
+    >
+      <div className="px-3 py-2.5 space-y-2.5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <Wrench className="w-3.5 h-3.5 shrink-0" style={{ color: C.textSecondary }} />
+              <div className="text-sm font-semibold truncate" style={{ color: C.textPrimary }}>
+                {row.line_item_name || '—'}
+              </div>
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
+                Custom · {row.approval_status === 'Approved' ? 'Approved' : 'Pending'}
+              </span>
+            </div>
+          </div>
+          <div className="flex items-center gap-1 shrink-0">
+            {onDelete && (
+              <button
+                onClick={() => onDelete(index)}
+                className="w-7 h-7 flex items-center justify-center rounded-md transition-colors hover:bg-amber-50"
+                style={{ color: C.amberBadgeText }}
+                title="Credit this service back to the customer"
+              >
+                <CircleDollarSign className="w-3.5 h-3.5" />
+              </button>
+            )}
+            <button
+              onClick={cancelEdit}
+              className="w-7 h-7 flex items-center justify-center rounded-md transition-colors hover:bg-slate-100"
+              style={{ color: C.textSecondary }}
+            >
+              <ChevronUp className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
+            Line Item Name
+          </label>
+          <Input
+            value={row.line_item_name || ''}
+            onChange={e => set('line_item_name', e.target.value)}
+            placeholder="Custom line item name"
+            className="h-9 text-xs"
+            style={{ borderColor: C.inputBorder }}
+          />
+        </div>
+
+        <div>
+          <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
+            Description
+          </label>
+          <textarea
+            value={row.description || ''}
+            onChange={e => set('description', e.target.value)}
+            placeholder="Describe this line item..."
+            rows={2}
+            className="w-full rounded-md border bg-transparent px-2 py-1.5 text-xs resize-none"
+            style={{ borderColor: C.inputBorder, color: C.textPrimary }}
+          />
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
+              Quantity
+            </label>
+            <Input
+              type="number"
+              inputMode="decimal"
+              value={row.quantity}
+              onChange={(e) => set('quantity', e.target.value)}
+              className="h-9 text-xs"
+              style={{ borderColor: C.inputBorder }}
+            />
+          </div>
+          <div>
+            <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.emerald }}>
+              AFS Sold Unit Price
+            </label>
+            <Input
+              type="number"
+              inputMode="decimal"
+              value={row.price_per_unit_sold}
+              onChange={(e) => set('price_per_unit_sold', e.target.value)}
+              placeholder="0.00"
+              autoFocus
+              className="h-9 text-sm font-semibold"
+              style={{ borderColor: C.emerald }}
+            />
+          </div>
+        </div>
+
+        {(() => {
+          const originalVal = num(row.total_price) > 0 ? num(row.total_price) : num(row.unit_price) * (num(row.quantity) || 1);
+          const afsTotal = num(row.price_per_unit_sold) * (num(row.quantity) || 1);
+          const diff = afsTotal - originalVal;
+          const hasAfs = num(row.price_per_unit_sold) > 0;
+          return (
+            <div className="flex items-center justify-between pt-1 border-t" style={{ borderColor: C.border }}>
+              <span className="text-[11px]" style={{ color: C.textSecondary }}>
+                {hasAfs ? `Original $${originalVal.toFixed(2)} → AFS $${afsTotal.toFixed(2)}` : `Original $${originalVal.toFixed(2)}`}
+              </span>
+              <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold" style={{ background: hasAfs ? C.amberBadgeBg : '#f1f5f9', color: hasAfs ? C.amberBadgeText : C.textSecondary }}>
+                {hasAfs ? `${diff >= 0 ? '+' : '-'}$${Math.abs(diff).toFixed(2)}` : 'enter AFS price'}
+              </span>
+            </div>
+          );
+        })()}
+
+        <div className="flex gap-2 pt-1">
+          <Button
+            onClick={saveEdit}
+            className="flex-1 h-9 text-xs font-semibold gap-1.5"
+            style={{ background: C.emerald, color: '#fff', borderRadius: 6 }}
+          >
+            <Check className="w-3.5 h-3.5" /> Save
+          </Button>
+          <Button
+            variant="outline"
+            onClick={cancelEdit}
+            className="h-9 px-4 text-xs font-semibold gap-1.5"
+            style={{ borderRadius: 6 }}
+          >
+            <X className="w-3.5 h-3.5" /> Cancel
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+
+  if (editing && !isAddon && row.is_custom) return parentCustomEditorRow;
   return editing ? editorRow : readOnlyRow;
 }
