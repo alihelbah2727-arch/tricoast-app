@@ -1053,9 +1053,12 @@ export default function AfsConfiguratorPanel({
   const hasAfsDiffs = rows.some(r => num(r.price_per_unit_sold) > 0 && Math.abs(rowDiff(r)) > 0) || removedRows.length > 0 || serviceRows.some(r => r._origin === 'added' && num(r.unit_price) > 0) || removedServiceRows.length > 0;
 
   // Structured "what changed" preview — shown in both mobile and desktop layouts.
-  const previewBlock = previewCount === 0 ? null : (
+  const previewBlock = (
     <div className="rounded-md border px-3 py-2.5" style={{ background: C.subtle, borderColor: C.border }}>
       <div className="text-[10px] uppercase tracking-wide font-semibold mb-1.5" style={{ color: C.textSecondary }}>Contract notes preview · what changed</div>
+      {previewCount === 0 ? (
+        <div className="text-[11px] py-1.5" style={{ color: C.textSecondary }}>No contract notes yet — adjustments will appear here as you make changes.</div>
+      ) : (
       <div className="space-y-2">
         {preview.changes.length > 0 && (
           <div>
@@ -1124,6 +1127,7 @@ export default function AfsConfiguratorPanel({
           </div>
         )}
       </div>
+      )}
     </div>
   );
 
@@ -1400,7 +1404,7 @@ export default function AfsConfiguratorPanel({
           )}
           {!loading && !isSold && removedBlock && <div className="mt-2">{removedBlock}</div>}
           {!loading && !isSold && removedServiceBlock && <div className="mt-2">{removedServiceBlock}</div>}
-          {!loading && !isSold && previewBlock && <div className="mt-2">{previewBlock}</div>}
+          {!loading && <div className="mt-2">{previewBlock}</div>}
         </div>
 
         {/* sticky action bar */}
@@ -1543,7 +1547,7 @@ export default function AfsConfiguratorPanel({
               </div>
             </>
           )}
-          {!loading && !isSold && previewBlock && (
+          {!loading && (
             <div className="mx-5 mb-3">{previewBlock}</div>
           )}
         </div>
