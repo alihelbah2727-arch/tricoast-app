@@ -258,50 +258,52 @@ export default function QuoteBuilder() {
   const { data: existingQuote, isLoading: loadingQuote, isFetched: quoteFetched, isError: quoteLoadError, refetch: refetchQuote } = useQuery({
     queryKey: ['quote', id],
     queryFn: async () => {
-      // Primary: filter by id — RLS-aware, returns the quote for any user with
-      // read access (creator, assigned rep, or an authorized role).
-      let primary = null;
-      let primaryError = null;
+      // Primary: Quote.get(id) — the standard single-record fetch. RLS-aware,
+      // returns the quote for any user with read access (creator, assigned rep,
+      // or an authorized role). Lighter than filter({ id }) (one indexed read
+      // vs a filtered scan) and returns the object directly.
       try {
-        primary = await base44.entities.Quote.filter({ id });
+        const q = await base44.entities.Quote.get(id);
+        return q ? [q] : null;
       } catch (e) {
-        primaryError = e; // transient (429 / network) — decide after the fallback
-      }
-      if (primary && primary.length > 0) return primary;
-
-      // If the primary lookup hit a rate-limit (429), do NOT run the fallback —
-      // the fallback fires 2 more reads (auth.me + Quote.filter) into the same
-      // rate-limit window, which also 429 and make the limit worse. Throwing here
-      // surfaces the error immediately so react-query keeps the last data via
-      // placeholderData and the user can Retry once the window clears, instead of
-      // compounding the 429 into a "system is busy" loop.
-      if (primaryError && isRateLimitError(primaryError)) throw primaryError;
-
-      // Fallback: retry via sales_rep_email match (for quotes where user is
-      // assigned rep but the primary filter returned empty). Only runs when the
-      // primary genuinely returned nothing — never on a rate-limit.
-      try {
-        const me = await base44.auth.me();
-        if (me?.email) {
-          const results = await base44.entities.Quote.filter({ sales_rep_email: me.email });
-          const match = results.find(r => r.id === id);
-          if (match) return [match];
+        // Rate-limit: re-throw so the query-level retry (below) waits through
+        // the window and re-attempts — the user sees a spinner, not "system is
+        // busy", and the quote opens once the window clears.
+        if (isRateLimitError(e)) throw e;
+        // Non-rate-limit error (403/404/network): fall through to the fallback.
+        // Fallback: retry via sales_rep_email match (for quotes where user is
+        // assigned rep but get() returned an error). Only runs for non-429
+        // errors — never on a rate-limit, to avoid compounding the limit.
+        try {
+          const me = await base44.auth.me();
+          if (me?.email) {
+            const results = await base44.entities.Quote.filter({ sales_rep_email: me.email });
+            const match = results.find(r => r.id === id);
+            if (match) return [match];
+          }
+        } catch (fallbackErr) {
+          // If the fallback also failed, surface the original primary error
+          // (not the fallback) so the error screen reflects the real cause.
+          if (isRateLimitError(fallbackErr)) throw fallbackErr;
+          throw e;
         }
-      } catch (e) {
-        // swallow fallback error; the primary decision below still applies
+        // Both lookups genuinely returned nothing — real "not found / no permission".
+        return null;
       }
-
-      // If the primary lookup threw a non-rate-limit error (e.g. a network blip
-      // during a background refetch), surface it as a fetch ERROR rather than
-      // "not found". react-query then keeps the previously-loaded quote via
-      // placeholderData (and retries), so a mid-workflow blip never wipes the screen.
-      if (primaryError) throw primaryError;
-      // Both lookups genuinely returned empty — real "not found / no permission".
-      return null;
     },
     enabled: !isNew,
     staleTime: 30000,
     placeholderData: (prev) => prev,
+    // Override the global retry config: DO retry on rate-limit (429) so the
+    // quote load waits through the per-minute read window and opens instead of
+    // showing "system is busy". Up to 6 retries with a 3s base delay gives the
+    // window ~18s to clear — enough for the burst from the dashboard list to
+    // drain. Non-rate-limit errors still get 1 retry (the global default).
+    retry: (failureCount, err) => {
+      if (isRateLimitError(err)) return failureCount < 6;
+      return failureCount < 1;
+    },
+    retryDelay: (attemptIndex) => Math.min(3000 * (attemptIndex + 1), 10000),
     // Tab-switch refetches fire ~10 entity reads at once and blow the per-minute
     // read budget (429s) — the real-time subscription already keeps the screen live.
     refetchOnWindowFocus: false,
