@@ -933,6 +933,7 @@ export default function MaterialOrder() {
           <SentOnlineEtaCard
             materials={alreadySentMaterials}
             onEtaChange={(mid, v) => sourceUpdates.requestEta([mid], v)}
+            onSourceChange={(mid, s) => sourceUpdates.setSource([mid], s)}
           />
           </>
           )}
