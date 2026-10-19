@@ -165,6 +165,7 @@ export default function QuotesDashboard() {
           { customer_phone: re }, { customer_address: re }, { sales_rep_name: re },
           { sales_rep_email: re }, { store_number: re }, { district: re },
           { region: re }, { quote_label: re }, { renovation_type: re },
+          { lead_id: re },
         ];
       }
       // Browse mode caps at 500 (table only renders 15). When searching, the
@@ -486,7 +487,8 @@ export default function QuotesDashboard() {
         q.district?.toLowerCase().includes(searchLower) ||
         q.region?.toLowerCase().includes(searchLower) ||
         q.quote_label?.toLowerCase().includes(searchLower) ||
-        q.renovation_type?.toLowerCase().includes(searchLower);
+        q.renovation_type?.toLowerCase().includes(searchLower) ||
+        q.lead_id?.toLowerCase().includes(searchLower);
       const matchContractType = contractTypeFilter === 'All' ||
         (contractTypeFilter === 'Regular' && !q.parent_quote_id) ||
         (contractTypeFilter === 'Add-On' && !!q.parent_quote_id) ||
