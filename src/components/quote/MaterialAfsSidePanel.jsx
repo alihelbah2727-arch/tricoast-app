@@ -119,6 +119,19 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
     queryClient.invalidateQueries({ queryKey: ['quotes'] });
   };
 
+  // When the user closes the AFS configurator for an existing AFS add-on (not
+  // a force-create of a new one), take them to the AFS add-on's Quote Builder
+  // instead of leaving them on the parent quote.
+  const handleConfiguratorClose = () => {
+    const wasForceCreate = forceCreate;
+    setAfsConfigOpen(false);
+    setForceCreate(false);
+    if (existingAfsAddOn && !wasForceCreate) {
+      navigate(`/quote/${existingAfsAddOn.id}`);
+      onClose?.();
+    }
+  };
+
   const [deletingId, setDeletingId] = useState(null);
   const [busyId, setBusyId] = useState(null);
 
@@ -184,11 +197,11 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
 
         <div className={`flex-1 ${afsConfigOpen ? 'overflow-hidden' : 'overflow-y-auto'}`}>
           {afsConfigOpen ? (
-            <AfsPanelErrorBoundary quoteId={quoteId} onClose={() => { setAfsConfigOpen(false); setForceCreate(false); }}>
+            <AfsPanelErrorBoundary quoteId={quoteId} onClose={handleConfiguratorClose}>
               <AfsConfiguratorPanel
                 inline
                 open={afsConfigOpen}
-                onClose={() => { setAfsConfigOpen(false); setForceCreate(false); }}
+                onClose={handleConfiguratorClose}
                 quoteId={quoteId}
                 parentQuote={parentQuote}
                 mode={forceCreate ? 'create' : (existingAfsAddOn ? 'update' : 'create')}
