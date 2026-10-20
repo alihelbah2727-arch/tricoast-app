@@ -300,7 +300,7 @@ export default function SystemDocumentation() {
                 rows={[
                   ['Auto-Create Quote on Site Visit Date', 'Lead', 'site_visit_date changes AND is not empty AND quote_created_from_site_visit ≠ true', 'createQuoteFromLead', '11/11 ✅', 'Fully working. Also creates Customer record if needed.'],
                   ['Send Signed Contract Notification', 'Quote', 'status field changes AND status = "Sold"', 'sendSignedContractNotification', '4/4 ✅', 'Working. Sends HTML attachment (not PDF) via Outlook connector to customer + sales rep. Only fires if customer_signature is present.'],
-                  ['Notify on Documentation Flagged', 'Quote', 'documentation_status changes AND becomes "flagged"', 'notifyDocumentationFlagged', '8/8 ✅', 'Fully working. Sends Resend email + in-app to sales rep, admins, sales managers, finance.'],
+                  ['Notify on Documentation Flagged', 'Quote', 'documentation_status changes AND becomes "flagged"', 'notifyDocumentationFlagged', '8/8 ✅', 'Fully working. Resend email goes to the sales rep only; admins, sales managers and finance receive the in-app notification (no email).'],
                   ['Notify Admin Custom Line Item Pending', 'ServiceLineItem', 'is_custom = true AND approval_status = "Pending" (on create)', 'notifyAdminCustomLineItemPending', '✅ Fixed', '✅ FIXED (July 21, 2026). Switched to base44.asServiceRole.integrations.Core.SendEmail — no longer fails when no user token available.'],
                   ['Auto-Progress Lead on Interaction 🆕', 'LeadActivity', 'LeadActivity created with type = phone_call, email, or follow_up AND linked Lead.status = "New"', 'autoProgressLead', 'Active', 'New in v7.0. Automatically updates Lead status from "New" to "In Progress" on first logged interaction. Prevents leads from sitting in "New" after contact is made.'],
                   ['Auto-populate Commission on Payment Verification', 'QuoteReport', 'payment_1_verified OR payment_2_verified OR payment_3_verified field changes (OR logic)', 'populateCommissionOnVerification', '1/1 ✅', 'Working. Calculates proportional commission splits. Sends plain-text email to sales rep. Does NOT trigger notifyPaymentVerification automatically.'],
@@ -368,7 +368,7 @@ export default function SystemDocumentation() {
                 ['Admin', 'Payment verified — proceed', 'In-app + Email', 'QuoteReport payment_N_verified → true', '✅'],
                 ['Admin', 'Daily ops summary (approvals + overdue payments)', 'Email (Resend)', 'Daily 8 AM', '✅ Admin only'],
                 ['Admin', 'Payment milestone alerts', 'Email (Outlook)', 'Scheduled — unconfirmed', '⚠️ Needs Review'],
-                ['Admin', 'Documentation flagged', 'In-app + Email (Resend)', 'Quote documentation_status → flagged', '✅'],
+                ['Admin', 'Documentation flagged', 'In-app only', 'Quote documentation_status → flagged', '✅ No email to admin'],
                 ['Admin', 'Custom line item pending', 'In-app + Email (Core)', 'Custom ServiceLineItem created Pending', '✅ Fixed (asServiceRole)'],
                 ['Admin', 'Custom line item pending {'>'}48h', 'In-app + Email (Core)', 'Every 6 hours', '🆕 ✅'],
                 ['Admin', 'Materials ready for scheduling', 'In-app + Email (Resend)', 'All materials complete on Sold quote', '✅'],
@@ -383,7 +383,7 @@ export default function SystemDocumentation() {
                 ['Sales Rep', 'Signed contract copy', 'Email (Outlook) with .html attachment', 'Customer signs contract', '✅ (HTML not PDF)'],
                 ['Sales Rep', 'Weekly pending quote summary', 'Email (Core)', 'Every Monday 9 AM UTC', '🆕 ✅ (0 runs yet)'],
                 ['Sales Manager', 'Stale "New" leads (5+ days)', 'Email (Core)', 'Daily 8 AM', '✅'],
-                ['Sales Manager', 'Documentation flagged', 'In-app + Email (Resend)', 'Quote documentation_status → flagged', '✅'],
+                ['Sales Manager', 'Documentation flagged', 'In-app only', 'Quote documentation_status → flagged', '✅ No email to sales manager'],
                 ['Sales Manager', 'Custom line item pending >48h', 'In-app + Email (Core)', 'Every 6 hours', '🆕 ✅'],
                 ['Scheduling', 'Materials complete / Ready for Scheduling', 'In-app + Email (Resend)', 'All materials filled on Sold quote', '✅'],
                 ['Scheduling', 'Payment verified', 'In-app + Email (Core)', 'QuoteReport payment verified', '✅'],
@@ -394,7 +394,7 @@ export default function SystemDocumentation() {
                 ['PO Orderer', 'Trade scheduled — order materials by date', 'In-app only', 'Admin sets trade start date', '✅ (in-app only)'],
                 ['Finance', 'Payment milestone alerts', 'Email (Outlook)', 'Scheduled — unconfirmed', '⚠️ Needs Review'],
                 ['Finance', 'Payment verified', 'In-app + Email (Core)', 'QuoteReport payment verified', '✅'],
-                ['Finance', 'Documentation flagged', 'In-app + Email (Resend)', 'Quote documentation_status → flagged', '✅'],
+                ['Finance', 'Documentation flagged', 'In-app only', 'Quote documentation_status → flagged', '✅ No email to finance'],
                 ['Finance', 'Trade scheduled — verify 2nd payment', 'In-app only', 'Admin sets trade start date', '❌ Bug: financeUsers filter only grabs admin role'],
                 ['Finance', 'Weekly missing materials report', 'Email (Resend)', 'Every Monday', '✅'],
                 ['Contractor', 'New job assignment (trade assigned + start date set)', 'Email (Resend)', 'Scheduling sets a trade start date with contractor assigned', '✅ notifyContractorJobAssigned'],
@@ -1116,7 +1116,7 @@ COMMON MISTAKES TO AVOID:
                 <li>📧 Payment milestone alerts (Outlook) — schedule unconfirmed</li>
                 <li>📧 Weekly missing materials report (Resend) — every Monday</li>
                 <li>🔔 + 📧 Payment verified — in-app + Core.SendEmail</li>
-                <li>🔔 + 📧 Documentation flagged — in-app + Resend email</li>
+                <li>🔔 Documentation flagged — in-app notification only (email goes to the sales rep)</li>
               </ul>
             </SubSection>
             <Alert type="warning">
@@ -1376,7 +1376,7 @@ Quote Created (status: "Pending") + Customer record created
     ↓
 Sales Rep uploads Drawing or Photo attachment
     ↓ (if missing → documentation_status = "flagged")
-        → [notifyDocumentationFlagged] → Resend email + in-app to rep, admin, sales mgr, finance ✅
+        → [notifyDocumentationFlagged] → Resend email to rep; in-app to rep, admin, sales mgr, finance ✅
     ↓
 Sales Rep sends quote → status = "Sent"
     ↓ (quote sent via Outlook app-user connector)

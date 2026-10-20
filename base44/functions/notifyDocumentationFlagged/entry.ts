@@ -55,14 +55,18 @@ Deno.serve(async (req) => {
       recipientEmails.add(quote.sales_rep_email);
     }
 
-    // Notify admins and sales managers
+    // Admins, sales managers, finance and contract admins stay on the in-app
+    // notification list only — a flagged documentation status no longer emails
+    // them.
     for (const u of eligibleAdminUsers) {
       if (u.email) recipientEmails.add(u.email);
     }
 
+    const emailRecipients = quote.sales_rep_email ? [quote.sales_rep_email] : [];
+
     // Send emails via Resend
     const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
-    for (const email of recipientEmails) {
+    for (const email of emailRecipients) {
       await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
@@ -90,7 +94,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    return Response.json({ success: true, notified: [...recipientEmails] });
+    return Response.json({ success: true, notified: [...recipientEmails], emailed: emailRecipients });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
