@@ -30,37 +30,41 @@ function StatCard({ label, value, sub, icon: Icon, color, to, onClick }) {
   );
 }
 
-export default function FinanceAtAGlance({ soldQuotes, quoteReports, materialOrders, recentSold }) {
+export default function FinanceAtAGlance({ soldQuotes, quoteReports, materialOrders, recentSold, financePaymentTotals }) {
   const { user } = useAuth();
   const isContractAdmin = user?.role === 'contract_admin';
   const metrics = useMemo(() => {
     // Total sold revenue
     const totalRevenue = soldQuotes.reduce((s, q) => s + (q.subtotal || q.total || 0), 0);
 
-    // Outstanding (unverified) payments across all quote reports
+    // Use server-side aggregate totals when available (accurate across all 3,365+
+    // reports); fall back to client-side computation from the filtered quoteReports
+    // list (only sold quotes' reports) for roles without the finance aggregates.
     const reports = Array.isArray(quoteReports) ? quoteReports : [];
-    let outstandingPayments = 0;
-    let unverifiedPaymentCount = 0;
-    let collectedPayments = 0;
-    reports.forEach(r => {
-      let reportHasUnverified = false;
-      [
-        ['payment_1_amount', 'payment_1_verified'],
-        ['payment_2_amount', 'payment_2_verified'],
-        ['payment_3_amount', 'payment_3_verified'],
-      ].forEach(([amt, ver]) => {
-        const amount = r[amt] || 0;
-        if (amount > 0) {
-          if (!r[ver]) {
-            outstandingPayments += amount;
-            reportHasUnverified = true;
-          } else {
-            collectedPayments += amount;
+    let outstandingPayments = financePaymentTotals?.outstandingPayments ?? 0;
+    let unverifiedPaymentCount = financePaymentTotals?.unverifiedPaymentCount ?? 0;
+    let collectedPayments = financePaymentTotals?.collectedPayments ?? 0;
+    if (!financePaymentTotals) {
+      reports.forEach(r => {
+        let reportHasUnverified = false;
+        [
+          ['payment_1_amount', 'payment_1_verified'],
+          ['payment_2_amount', 'payment_2_verified'],
+          ['payment_3_amount', 'payment_3_verified'],
+        ].forEach(([amt, ver]) => {
+          const amount = r[amt] || 0;
+          if (amount > 0) {
+            if (!r[ver]) {
+              outstandingPayments += amount;
+              reportHasUnverified = true;
+            } else {
+              collectedPayments += amount;
+            }
           }
-        }
+        });
+        if (reportHasUnverified) unverifiedPaymentCount += 1;
       });
-      if (reportHasUnverified) unverifiedPaymentCount += 1;
-    });
+    }
 
     // Average margin across sold jobs (price minus direct costs / price)
     const withMargin = soldQuotes.filter(q => q.total > 0);
@@ -84,7 +88,7 @@ export default function FinanceAtAGlance({ soldQuotes, quoteReports, materialOrd
     const totalPOValue = orders.reduce((s, mo) => s + (mo.total_amount || 0), 0);
 
     // Declined payments needing reprocessing
-    const declinedPayments = reports.filter(r =>
+    const declinedPayments = financePaymentTotals?.declinedPayments ?? reports.filter(r =>
       r.payment_1_status === 'Declined' || r.payment_2_status === 'Declined' || r.payment_3_status === 'Declined'
     ).length;
 
@@ -101,7 +105,7 @@ export default function FinanceAtAGlance({ soldQuotes, quoteReports, materialOrd
       totalPOValue,
       declinedPayments,
     };
-  }, [soldQuotes, quoteReports, materialOrders]);
+  }, [soldQuotes, quoteReports, materialOrders, financePaymentTotals]);
 
   return (
     <section>

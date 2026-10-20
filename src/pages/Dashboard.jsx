@@ -275,12 +275,77 @@ export default function Dashboard() {
     return row?.count || 0;
   }, [leadStatusCounts]);
 
+  // Quote reports — filtered to only sold quotes' reports. The old approach
+  // (500 most recent of 3,365+) included only 49 of 370 sold quotes' reports,
+  // making cycle-time and payment-status lookups wrong for 87% of sold jobs.
+  const validSoldQuoteIds = useMemo(() => {
+    const ids = new Set();
+    for (const q of [...(soldQuotes || []), ...(repSoldQuotes || [])]) {
+      if (q.id) ids.add(q.id);
+    }
+    return [...ids];
+  }, [soldQuotes, repSoldQuotes]);
+
   const { data: quoteReports = [] } = useQuery({
-    queryKey: ['kpi-quote-reports'],
-    queryFn: () => base44.entities.QuoteReport.list('-created_date', 500),
-    enabled: !!user && (isAdmin || isSalesManager || isEstimator || isFinanceLike || isDataAdmin || isSalesRep),
+    queryKey: ['kpi-quote-reports', validSoldQuoteIds],
+    queryFn: () => base44.entities.QuoteReport.filter({ quote_id: { $in: validSoldQuoteIds } }),
+    enabled: !!user && validSoldQuoteIds.length > 0 && (isAdmin || isSalesManager || isEstimator || isFinanceLike || isDataAdmin || isSalesRep),
     staleTime: 120000,
   });
+
+  // Server-side finance payment totals — 3 aggregates (one per payment milestone)
+  // grouping by verified status, plus 2 counts for declined and unverified jobs.
+  // Replaces client-side computation from the 500-record list that covered only
+  // 15% of 3,365+ reports, making outstanding/collected totals inaccurate.
+  const { data: financePaymentAgg } = useQuery({
+    queryKey: ['kpi-finance-payments'],
+    queryFn: async () => {
+      const [p1, p2, p3] = await Promise.all([
+        base44.entities.QuoteReport.aggregate({ query: { payment_1_amount: { $gt: 0 } }, groupBy: 'payment_1_verified', sum: 'payment_1_amount' }),
+        base44.entities.QuoteReport.aggregate({ query: { payment_2_amount: { $gt: 0 } }, groupBy: 'payment_2_verified', sum: 'payment_2_amount' }),
+        base44.entities.QuoteReport.aggregate({ query: { payment_3_amount: { $gt: 0 } }, groupBy: 'payment_3_verified', sum: 'payment_3_amount' }),
+      ]);
+      return { p1, p2, p3 };
+    },
+    enabled: !!user && isFinanceLike,
+    staleTime: 120000,
+  });
+  const { data: financeDeclinedCount = 0 } = useQuery({
+    queryKey: ['kpi-finance-declined-count'],
+    queryFn: () => base44.entities.QuoteReport.count({
+      $or: [{ payment_1_status: 'Declined' }, { payment_2_status: 'Declined' }, { payment_3_status: 'Declined' }],
+    }),
+    enabled: !!user && isFinanceLike,
+    staleTime: 120000,
+  });
+  const { data: financeUnverifiedJobCount = 0 } = useQuery({
+    queryKey: ['kpi-finance-unverified-jobs'],
+    queryFn: () => base44.entities.QuoteReport.count({
+      $or: [
+        { payment_1_amount: { $gt: 0 }, payment_1_verified: false },
+        { payment_2_amount: { $gt: 0 }, payment_2_verified: false },
+        { payment_3_amount: { $gt: 0 }, payment_3_verified: false },
+      ],
+    }),
+    enabled: !!user && isFinanceLike,
+    staleTime: 120000,
+  });
+  const financePaymentTotals = useMemo(() => {
+    if (!financePaymentAgg) return null;
+    const rows = (agg) => Array.isArray(agg) ? agg : (agg?.rows || []);
+    const p1V = rows(financePaymentAgg.p1).find(r => r.payment_1_verified === true)?.sum_payment_1_amount || 0;
+    const p1U = rows(financePaymentAgg.p1).find(r => r.payment_1_verified === false)?.sum_payment_1_amount || 0;
+    const p2V = rows(financePaymentAgg.p2).find(r => r.payment_2_verified === true)?.sum_payment_2_amount || 0;
+    const p2U = rows(financePaymentAgg.p2).find(r => r.payment_2_verified === false)?.sum_payment_2_amount || 0;
+    const p3V = rows(financePaymentAgg.p3).find(r => r.payment_3_verified === true)?.sum_payment_3_amount || 0;
+    const p3U = rows(financePaymentAgg.p3).find(r => r.payment_3_verified === false)?.sum_payment_3_amount || 0;
+    return {
+      collectedPayments: p1V + p2V + p3V,
+      outstandingPayments: p1U + p2U + p3U,
+      unverifiedPaymentCount: financeUnverifiedJobCount,
+      declinedPayments: financeDeclinedCount,
+    };
+  }, [financePaymentAgg, financeUnverifiedJobCount, financeDeclinedCount]);
 
   const { data: onlineMaterialItems = [] } = useQuery({
     queryKey: ['kpi-online-material-items'],
@@ -384,13 +449,20 @@ export default function Dashboard() {
   // Drilldown list for the Sold Jobs sheet — reps use their own date-filtered sold quotes
   const soldDrilldownList = isSalesRep ? repFilteredSold : filteredSold;
 
-  // Executive KPIs
-  const { data: allLeadsForConversion = [] } = useQuery({
-    queryKey: ['kpi-all-leads-conversion'],
-    queryFn: () => base44.entities.Lead.filter({}, '-created_date', 500),
+  // Server-side aggregate for ALL lead status counts — replaces the 500-record
+  // allLeadsForConversion list. With 2,154+ leads, the old list only covered 23%
+  // of records, making conversion rate and data-admin stats inaccurate.
+  const { data: allLeadStatusAgg = null } = useQuery({
+    queryKey: ['kpi-all-lead-status-counts'],
+    queryFn: () => base44.entities.Lead.aggregate({ query: {}, groupBy: 'status' }),
     enabled: !!user && (isAdmin || isDataAdmin),
     staleTime: 300000,
   });
+  const allLeadStatusRows = useMemo(() => {
+    return Array.isArray(allLeadStatusAgg) ? allLeadStatusAgg : (allLeadStatusAgg?.rows || []);
+  }, [allLeadStatusAgg]);
+  const allLeadTotal = useMemo(() => allLeadStatusRows.reduce((s, r) => s + (r.count || 0), 0), [allLeadStatusRows]);
+  const allLeadCountBy = (status) => allLeadStatusRows.find(r => r.status === status)?.count || 0;
 
   const { data: subcontractors = [] } = useQuery({
     queryKey: ['kpi-subcontractors-compliance'],
@@ -404,35 +476,30 @@ export default function Dashboard() {
   const activeSubs = useMemo(() => subcontractors.filter(s => !s.archived && s.is_active !== false), [subcontractors]);
 
   const conversionRate = useMemo(() => {
-    // Valid leads = total leads minus "No Opportunity" (excluded from the sales pool)
-    const noOpportunity = allLeadsForConversion.filter(l => l.status === 'No Opportunity').length;
-    const validLeads = allLeadsForConversion.length - noOpportunity;
+    const noOpportunity = allLeadCountBy('No Opportunity');
+    const validLeads = allLeadTotal - noOpportunity;
     if (!validLeads) return 0;
-    // Sold leads now synced via the "Sync Lead Status on Quote Sold" workflow + backfill,
-    // so count leads whose status is Sold directly (the source of truth).
-    const converted = allLeadsForConversion.filter(l => l.status === 'Sold').length;
+    const converted = allLeadCountBy('Sold');
     return Math.round((converted / validLeads) * 100);
-  }, [allLeadsForConversion]);
+  }, [allLeadStatusRows, allLeadTotal]);
 
   // Lead-centric stats for the data_admin role (RLS-scoped to the leads they can see).
   const dataAdminLeadStats = useMemo(() => {
-    const leads = Array.isArray(allLeadsForConversion) ? allLeadsForConversion : [];
-    const total = leads.length;
-    const countBy = (s) => leads.filter(l => l.status === s).length;
-    const noOpportunity = countBy('No Opportunity');
+    const total = allLeadTotal;
+    const noOpportunity = allLeadCountBy('No Opportunity');
     const validLeads = total - noOpportunity;
-    const sold = countBy('Sold');
+    const sold = allLeadCountBy('Sold');
     return {
       total,
-      newCount: countBy('New'),
-      inProgress: countBy('In Progress'),
+      newCount: allLeadCountBy('New'),
+      inProgress: allLeadCountBy('In Progress'),
       sold,
-      lost: countBy('Lost'),
+      lost: allLeadCountBy('Lost'),
       noOpportunity,
       validLeads,
       conversion: validLeads > 0 ? Math.round((sold / validLeads) * 100) : 0,
     };
-  }, [allLeadsForConversion]);
+  }, [allLeadStatusRows, allLeadTotal]);
 
   const avgMarginPct = useMemo(() => {
     const withMargin = filteredSold.filter(q => q.total > 0 && q.service_total > 0);
@@ -446,10 +513,9 @@ export default function Dashboard() {
   }, [filteredSold]);
 
   const leadsForCycle = useMemo(() => {
-    if (isAdmin) return allLeadsForConversion;
     if (isSalesRep) return repLeads;
     return activeLeads;
-  }, [isAdmin, isSalesRep, allLeadsForConversion, repLeads, activeLeads]);
+  }, [isSalesRep, repLeads, activeLeads]);
 
   // Sold jobs' leads — targeted fetch so the "Lead Created" timeline milestone
   // can show the lead's created date even when the lead isn't in the broader
@@ -458,7 +524,10 @@ export default function Dashboard() {
   const soldLeadIds = useMemo(() => {
     const ids = new Set();
     for (const q of [...(soldQuotes || []), ...(repSoldQuotes || [])]) {
-      if (q.lead_id) ids.add(q.lead_id);
+      // Filter out invalid lead_ids — some quotes store Home Depot booking IDs
+      // (e.g. "701766917", "NA") which are not valid Base44 record IDs and cause
+      // "Invalid query: id is not a valid record ID" 400 errors.
+      if (q.lead_id && /^[0-9a-fA-F]{24}$/.test(q.lead_id)) ids.add(q.lead_id);
     }
     return [...ids];
   }, [soldQuotes, repSoldQuotes]);
@@ -542,18 +611,12 @@ export default function Dashboard() {
     const lines = [`Date: ${today}`, `Role: ${roleLabel}`, ''];
 
     if (isFinanceLike) {
-      const reports = Array.isArray(quoteReports) ? quoteReports : [];
-      let outstanding = 0, collected = 0;
-      reports.forEach(r => {
-        [['payment_1_amount','payment_1_verified'],['payment_2_amount','payment_2_verified'],['payment_3_amount','payment_3_verified']].forEach(([a,v]) => {
-          const amt = r[a] || 0;
-          if (amt > 0) { r[v] ? collected += amt : outstanding += amt; }
-        });
-      });
+      const outstanding = financePaymentTotals?.outstandingPayments ?? 0;
+      const collected = financePaymentTotals?.collectedPayments ?? 0;
       const unpaidCommissions = soldQuotes.filter(q => q.consultant_paid === false);
       const orders = Array.isArray(materialOrders) ? materialOrders : [];
       const pendingPOAp = orders.filter(m => m.approval_status === 'pending_approval').length;
-      const declined = reports.filter(r => r.payment_1_status === 'Declined' || r.payment_2_status === 'Declined' || r.payment_3_status === 'Declined').length;
+      const declined = financePaymentTotals?.declinedPayments ?? 0;
       lines.push('FINANCE DASHBOARD');
       lines.push(`- Sold revenue (active sold jobs): ${formatCurrency(soldQuotes.reduce((s,q)=>s+(q.subtotal||q.total||0),0))} across ${soldQuotes.length} jobs`);
       lines.push(`- Outstanding (unverified) payments: ${formatCurrency(outstanding)}`);
@@ -603,7 +666,7 @@ export default function Dashboard() {
     incompletePOs, pendingPOApprovals, orderedPOs, poTotalValue, purchaseOrdersInDate, repFilteredSold, repSoldRevenue,
     repCommission, repActiveLeads, repLeads, repPendingApprovals, repViewsCount, repAvgCycleTimeDays, pipelineValue,
     managerRegions, managerRegionsString, filteredSold, totalRevenue, openPipeline, openPipelineValue, projectedRevenue, kpis, conversionRate,
-    avgMarginPct, avgCycleTimeDays, approvals, complianceRate, allLeadsForConversion, dataAdminLeadStats]);
+    avgMarginPct, avgCycleTimeDays, approvals, complianceRate, allLeadStatusRows, dataAdminLeadStats, financePaymentTotals]);
 
   // Header View toggle + notification chip data
   const pendingApprovalsCount = (isAdmin || isSalesManager) ? approvals.length : isSalesRep ? repPendingApprovals.length : 0;
@@ -660,7 +723,7 @@ export default function Dashboard() {
             <StatCard
               label="Lead Conversion"
               value={`${conversionRate}%`}
-              sub={`${allLeadsForConversion.filter(l => l.status === 'Sold').length} sold of ${allLeadsForConversion.filter(l => l.status !== 'No Opportunity').length} valid leads`}
+              sub={`${allLeadCountBy('Sold')} sold of ${allLeadTotal - allLeadCountBy('No Opportunity')} valid leads`}
               icon={Target}
               color="bg-emerald-100 text-emerald-700"
               to="/leads"
@@ -796,6 +859,7 @@ export default function Dashboard() {
           quoteReports={quoteReports}
           materialOrders={materialOrders}
           recentSold={recentSold}
+          financePaymentTotals={financePaymentTotals}
         />
       )}
 
