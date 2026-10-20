@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Sparkles, ExternalLink, Check } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
@@ -12,25 +13,17 @@ import { toast } from 'sonner';
 // active features published after the user's last_seen_whats_new_at; dismissing
 // stamps that timestamp on the profile so the badge clears until a newer ship.
 export default function WhatsNewPopover() {
+  const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [hovering, setHovering] = useState(false);
   const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
-  const [lastSeen, setLastSeen] = useState(null);
-  const [userRole, setUserRole] = useState(null);
+  const [lastSeen, setLastSeen] = useState(user?.last_seen_whats_new_at || null);
+  const userRole = user?.role || null;
   const [marking, setMarking] = useState(false);
   const buttonRef = useRef(null);
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-
-  useEffect(() => {
-    base44.auth.me()
-      .then(u => {
-        setLastSeen(u?.last_seen_whats_new_at || null);
-        setUserRole(u?.role || null);
-      })
-      .catch(() => {});
-  }, []);
 
   const { data: features = [] } = useQuery({
     queryKey: ['whats-new-features'],

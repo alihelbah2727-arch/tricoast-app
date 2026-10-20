@@ -137,7 +137,11 @@ export default function NotificationBell({ userEmail }) {
 
   useEffect(() => {
     fetchNotifications();
-    const interval = setInterval(fetchNotifications, 30000);
+    // Realtime subscription (below) re-fetches on every new notification, so
+    // polling is only a safety-net fallback for missed events / dropped
+    // sockets. 2 minutes is frequent enough to converge without re-fetching
+    // 50 records every 30 seconds per user.
+    const interval = setInterval(fetchNotifications, 120000);
     return () => clearInterval(interval);
   }, [fetchNotifications]);
 
@@ -180,9 +184,7 @@ export default function NotificationBell({ userEmail }) {
     setOpen(next);
 
     if (next && unread.length > 0) {
-      for (const n of unread) {
-        await base44.entities.Notification.update(n.id, { read: true });
-      }
+      await base44.entities.Notification.bulkUpdate(unread.map(n => ({ id: n.id, read: true })));
       setNotifications(prev => prev.map(n => ({ ...n, read: n.type === 'mention' || n.type === 'comment' ? n.read : true })));
     }
   };

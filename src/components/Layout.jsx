@@ -132,13 +132,13 @@ export default function Layout() {
     else if (r === 'project_manager') navigate('/project-manager');
   }, [user, navigate]);
 
-  // Unread mentions + comments — drives the Messages nav link badge.
-  const { data: messagesUnread = [] } = useQuery({
+  // Unread mentions + comments count — drives the Messages nav link badge.
+  // Uses count() (a single number, no records transferred) instead of
+  // fetching 50 full notification records every minute.
+  const { data: messagesUnreadCount = 0 } = useQuery({
     queryKey: ['messages-unread-count', userEmail],
-    queryFn: () => base44.entities.Notification.filter(
-      { user_email: userEmail, read: false, type: { $in: ['mention', 'comment'] } },
-      '-created_date',
-      50
+    queryFn: () => base44.entities.Notification.count(
+      { user_email: userEmail, read: false, type: { $in: ['mention', 'comment'] } }
     ),
     enabled: !!userEmail,
     staleTime: 30000,
@@ -296,9 +296,9 @@ export default function Layout() {
                   >
                     <group.icon className="w-4 h-4 shrink-0" />
                     {group.path !== '/messages' && group.label}
-                    {group.path === '/messages' && messagesUnread.length > 0 && (
+                    {group.path === '/messages' && messagesUnreadCount > 0 && (
                       <span className="ml-1 inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold leading-none">
-                        {messagesUnread.length}
+                        {messagesUnreadCount}
                       </span>
                     )}
                   </NavLink>
@@ -405,9 +405,9 @@ export default function Layout() {
                   >
                     <group.icon className="w-4 h-4" />
                     {group.label}
-                    {group.path === '/messages' && messagesUnread.length > 0 && (
+                    {group.path === '/messages' && messagesUnreadCount > 0 && (
                       <span className="ml-auto inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold leading-none">
-                        {messagesUnread.length}
+                        {messagesUnreadCount}
                       </span>
                     )}
                   </NavLink>

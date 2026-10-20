@@ -1,9 +1,13 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, lazy, Suspense } from 'react';
 import { Search, X, User, FileText, UserCheck, HardHat } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
-import ScopeSlidePanel from '@/components/scheduling/ScopeSlidePanel';
+
+// Lazy-load the scope panel — it's a heavy scheduling component only used
+// when a scheduling-role user searches and clicks a scope result. Keeping it
+// out of the main bundle avoids loading scheduling code for every user.
+const ScopeSlidePanel = lazy(() => import('@/components/scheduling/ScopeSlidePanel'));
 
 export default function GlobalSearch() {
   const [isOpen, setIsOpen] = useState(false);
@@ -271,12 +275,14 @@ export default function GlobalSearch() {
       )}
 
       {scopePanelQuote && (
-        <ScopeSlidePanel
-          quote={scopePanelQuote}
-          materialLineItems={[]}
-          onSendGeneralLabour={() => {}}
-          onClose={() => setScopePanelQuote(null)}
-        />
+        <Suspense fallback={null}>
+          <ScopeSlidePanel
+            quote={scopePanelQuote}
+            materialLineItems={[]}
+            onSendGeneralLabour={() => {}}
+            onClose={() => setScopePanelQuote(null)}
+          />
+        </Suspense>
       )}
     </div>
   );

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { Bot, X, Send, Minimize2, MessageSquare, Loader2, Plus, ChevronLeft, Clock, AlertCircle, LifeBuoy, Mic } from 'lucide-react';
 import AssistantMarkdown from '@/components/ai-assistant/AssistantMarkdown';
 
@@ -223,17 +224,14 @@ export default function AIAssistantWidget() {
   const [loading, setLoading] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [userRole, setUserRole] = useState('default');
+  const { user } = useAuth();
+  const userRole = user?.role || 'default';
   const [hasUnread, setHasUnread] = useState(false);
   const [agentName, setAgentName] = useState(TRICOAST_AGENT);
   const [listening, setListening] = useState(false);
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
   const recognitionRef = useRef(null);
-
-  useEffect(() => {
-    base44.auth.me().then(u => { if (u?.role) setUserRole(u.role); }).catch(() => {});
-  }, []);
 
   useEffect(() => {
     if (!open && messages.length > 0) {
@@ -270,8 +268,12 @@ export default function AIAssistantWidget() {
     }
   }, [open]);
 
-  // Browser-native Speech-to-Text (Chrome/Safari/Edge). No fallback for unsupported browsers — Mic button simply hides.
+  // Browser-native Speech-to-Text (Chrome/Safari/Edge). Initialized lazily
+  // only when the widget opens, so we never allocate a SpeechRecognition
+  // object on pages the user never chats on. No fallback for unsupported
+  // browsers — Mic button simply hides.
   useEffect(() => {
+    if (!open) return;
     const SR = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
     if (!SR) return;
     const rec = new SR();
@@ -286,7 +288,7 @@ export default function AIAssistantWidget() {
     rec.onerror = () => setListening(false);
     recognitionRef.current = rec;
     return () => { try { recognitionRef.current?.stop(); } catch {} };
-  }, []);
+  }, [open]);
 
   const startNewConversation = async (agent = agentName) => {
     setLoading(true);
