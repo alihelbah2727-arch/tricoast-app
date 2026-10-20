@@ -69,7 +69,7 @@ const QUICK_ACCESS = [
   { label: 'Purchasing', description: 'Purchasing dashboard', icon: ShoppingCart, path: '/purchasing', color: 'text-purple-600', bg: 'bg-purple-50' },
   { label: 'Tax Rate Settings', description: 'Configure tax rates', icon: Percent, path: '/tax-rates', color: 'text-teal-600', bg: 'bg-teal-50' },
   { label: 'Receipts', description: 'Browse receipts', icon: BookOpen, path: '/receipts', color: 'text-cyan-600', bg: 'bg-cyan-50' },
-  { label: 'Commission Payable', description: 'Consultant commission payouts', icon: TrendingUp, path: '/reporting?tab=commissions', color: 'text-emerald-600', bg: 'bg-emerald-50' },
+  { label: 'Commission Payable', description: 'Consultant commission payouts', icon: TrendingUp, path: '/reporting?tab=commissions&view=detail', color: 'text-emerald-600', bg: 'bg-emerald-50' },
   { label: 'Consultant Invoices', description: 'Consultant invoice tracking', icon: Receipt, path: '/reporting?tab=commissions&view=invoices', color: 'text-violet-600', bg: 'bg-violet-50' },
   { label: 'All Quotes', description: 'Browse all quotes', icon: FileText, path: '/quotes', color: 'text-slate-600', bg: 'bg-slate-50' },
   ];
@@ -467,7 +467,7 @@ function PaymentsTab() {
           <h2 className="text-lg font-semibold">Payments & Approvals</h2>
           <p className="text-sm text-muted-foreground">Approve POs and settle payments, credits and commissions here</p>
         </div>
-        <Button onClick={() => navigate('/reporting?tab=commissions')} variant="outline" size="sm">
+        <Button onClick={() => navigate('/reporting?tab=commissions&view=detail')} variant="outline" size="sm">
           Commissions Payable <TrendingUp className="w-3.5 h-3.5 ml-1" />
         </Button>
       </div>
