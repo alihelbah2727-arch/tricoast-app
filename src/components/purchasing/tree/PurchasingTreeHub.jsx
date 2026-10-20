@@ -61,9 +61,14 @@ export default function PurchasingTreeHub() {
   const { data: quotes = [], isLoading } = usePurchasingUniverseQuotes();
   const { data: reports = [] } = usePurchasingReports();
   const { data: materialOrders = [] } = usePurchasingMaterialOrders();
-  const { data: lineItems = [] } = usePurchasingLineItems();
+  const { data: lineItems = [], isFetched: lineItemsFetched } = usePurchasingLineItems();
   const { data: roughLists = [] } = usePurchasingRoughLists();
   const { data: returns = [] } = usePurchasingReturns();
+
+  // Materials are scoped server-side from the job list, so they resolve just after
+  // it. Hold the spinner until both land rather than briefly rendering every job's
+  // checklist against an empty material set.
+  const dataReady = isLoading || (quotes.length > 0 && !lineItemsFetched);
 
   // Maps
   const reportMap = useMemo(() => { const m = {}; reports.forEach(r => { if (r.quote_id) m[r.quote_id] = r; }); return m; }, [reports]);
@@ -410,7 +415,7 @@ export default function PurchasingTreeHub() {
     }
   }, []);
 
-  if (isLoading) {
+  if (dataReady) {
     return <div className="flex justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
   }
 
