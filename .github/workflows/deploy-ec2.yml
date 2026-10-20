@@ -33,7 +33,7 @@ jobs:
             "$EC2_USER@$EC2_HOST" 'bash -se' <<'EOF'
           set -euo pipefail
 
-          cd /opt/tricoast-os
+          cd /opt/tricoast-os-new
 
           if [ -n "$(git status --porcelain)" ]; then
             echo "ERROR: Working tree is not clean"
