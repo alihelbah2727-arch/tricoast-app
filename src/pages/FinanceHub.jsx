@@ -632,23 +632,26 @@ export default function FinanceHub() {
     if (!target) return;
     restoringScrollRef.current = true;
     const startedAt = Date.now();
+    // A tab switch leaves the previous tab's scroll behind, so the position is
+    // set on the first pass and again whenever new content lands (a heavy tab
+    // keeps filling in for a few seconds). Between those it stays put, so a
+    // user who scrolls in the meantime is never pulled back.
+    let first = true;
     let lastHeight = 0;
+    let lastPos = -1;
     let stable = 0;
     let timer;
     const apply = () => {
       const height = document.documentElement.scrollHeight;
-      if (window.scrollY < target - 20) {
-        // Only move the page again when new content has landed (a heavy tab
-        // keeps filling in for a few seconds after the switch) so a user who
-        // scrolls in the meantime isn't pulled back.
-        if (height !== lastHeight) {
-          window.scrollTo({ top: target });
-          lastHeight = height;
-          stable = 0;
-        }
-      } else {
-        stable++;
+      const grew = height !== lastHeight;
+      if (first || grew) {
+        window.scrollTo({ top: target });
+        lastHeight = height;
       }
+      const pos = Math.round(window.scrollY);
+      stable = (Math.abs(pos - target) <= 20 || (pos === lastPos && !grew)) ? stable + 1 : 0;
+      lastPos = pos;
+      first = false;
       if (stable < 4 && Date.now() - startedAt < 5000) {
         timer = setTimeout(apply, 150);
       } else {
