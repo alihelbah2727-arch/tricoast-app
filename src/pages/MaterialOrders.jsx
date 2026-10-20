@@ -655,182 +655,6 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
   );
 }
 
-function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, sendingEmail, deletingId, vendorMap, isSelected, onToggleSelect, quoteReport, currentUser, onSaveComments, isPurchasing, buildPOHtml }) {
-  const [expanded, setExpanded] = useState(false);
-  const totalAllowance = poMaterials.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0);
-  const validationIssues = useMemo(() => getPOValidationIssues(po, poMaterials), [po, poMaterials]);
-  const visibleMaterials = expanded ? poMaterials : poMaterials.slice(0, 4);
-  const sentVendorName = useMemo(() => {
-    // Authoritative: the vendor currently saved on the PO record. A purchasing
-    // edit that changes the vendor must reflect immediately, so this wins over
-    // the historical send stamps below.
-    if (po.vendor_name) return po.vendor_name;
-    // Otherwise derive from the most recent send (po_sent_to stamped on lines)
-    const sent = poMaterials.filter(m => m.po_sent_to).sort((a, b) => new Date(b.po_sent_date || 0) - new Date(a.po_sent_date || 0))[0];
-    const email = sent?.po_sent_to;
-    if (email) {
-      const v = Object.values(vendorMap).find(v => v.email && v.email.toLowerCase() === email.toLowerCase());
-      if (v?.name) return v.name;
-      // Email went to a custom free-text vendor not in the directory — surface
-      // the address itself.
-      return email;
-    }
-    // Fall back to the vendor tagged on the line items
-    const tagged = poMaterials.find(m => m.vendor_id || m.vendor_name);
-    if (tagged) {
-      const v = vendorMap[tagged.vendor_id] || vendorMap[tagged.vendor_name];
-      return v?.name || tagged.vendor_name || '';
-    }
-    return '';
-  }, [poMaterials, vendorMap, po.vendor_name]);
-  const standalonePOHtml = useMemo(() => {
-    if (!buildPOHtml || !poMaterials.length) return '';
-    const vendor = po.vendor_name ? (vendorMap[po.vendor_name] || { name: po.vendor_name, email: po.vendor_email || null, phone: null, contact_person: null, address: null }) : null;
-    return buildPOHtml(
-      { quote_number: po.order_number, customer_name: po.customer_name, customer_address: po.customer_address, quote_date: po.order_date, store_number: po.target_store_number },
-      poMaterials,
-      null,
-      vendor,
-      po.brand || 'TriCoast'
-    );
-  }, [po, poMaterials, buildPOHtml, vendorMap]);
-  const commentCount = po.comments?.length || 0;
-  const queryClient = useQueryClient();
-  const [selectedMaterialIds, setSelectedMaterialIds] = useState(new Set());
-  const [batchUpdating, setBatchUpdating] = useState(false);
-  const [showPOModal, setShowPOModal] = useState(false);
-
-  const toggleMaterial = (id) => setSelectedMaterialIds(prev => { const next = new Set(prev); next.has(id) ? next.delete(id) : next.add(id); return next; });
-  const toggleAllMaterials = () => {
-    if (poMaterials.length > 0 && selectedMaterialIds.size === poMaterials.length) setSelectedMaterialIds(new Set());
-    else setSelectedMaterialIds(new Set(poMaterials.map(m => m.id).filter(Boolean)));
-  };
-  const applyBatchSource = async (source) => {
-    const ids = Array.from(selectedMaterialIds).filter(Boolean); if (!ids.length) return;
-    setBatchUpdating(true);
-    try { await base44.entities.MaterialLineItem.bulkUpdate(ids.map(id => ({ id, source }))); queryClient.invalidateQueries({ queryKey: ['standalonePOLineItems'] }); toast.success(`Source set to ${source} for ${ids.length} item${ids.length !== 1 ? 's' : ''}`); } catch { toast.error('Failed to update source'); } finally { setBatchUpdating(false); }
-  };
-  const applyBatchHighlight = async (value) => {
-    const ids = Array.from(selectedMaterialIds).filter(Boolean); if (!ids.length) return;
-    setBatchUpdating(true);
-    try { await base44.entities.MaterialLineItem.bulkUpdate(ids.map(id => ({ id, is_highlighted: value }))); queryClient.invalidateQueries({ queryKey: ['standalonePOLineItems'] }); toast.success(`${value ? 'Highlighted' : 'Unhighlighted'} ${ids.length} item${ids.length !== 1 ? 's' : ''}`); } catch { toast.error('Failed to update highlight'); } finally { setBatchUpdating(false); }
-  };
-
-  return (
-    <div className="border rounded-lg bg-card overflow-hidden">
-      <div className="flex items-center gap-3 px-4 py-3 bg-muted/30 border-b">
-        {!po.materials_arrived_date && (
-          <Checkbox checked={isSelected} onCheckedChange={onToggleSelect} />
-        )}
-        <div className="flex flex-1 flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
-          <Link to={`/material-order-edit/${po.id}`} className="text-sm font-semibold hover:text-primary transition-colors shrink-0">
-            {po.order_number}
-          </Link>
-          <span className="text-sm text-muted-foreground font-medium truncate">{po.customer_name}</span>
-          {po.order_date && <span className="text-xs text-muted-foreground hidden sm:inline">{format(new Date(po.order_date), 'MMM d, yyyy')}</span>}
-          {po.delivery_date && <span className="text-xs text-amber-600 font-medium">Del: {format(new Date(po.delivery_date), 'MMM d, yyyy')}</span>}
-          {po.buzz_code && <span className="text-xs text-muted-foreground hidden md:inline">Buzz: <span className="font-medium text-foreground">{po.buzz_code}</span></span>}
-          {po.materials_arrived_date && (
-            <span className="text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded">Arrived: {format(new Date(po.materials_arrived_date), 'MMM d, yyyy')}</span>
-          )}
-          {quoteReport && (
-            quoteReport.payment_1_verified
-              ? <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-700">✓ P1 Received</span>
-              : quoteReport.payment_1_amount > 0
-                ? <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-xs font-medium text-amber-700">⏳ P1 Pending</span>
-                : null
-          )}
-          <ValidationBadge issues={validationIssues} />
-          {sentVendorName && (
-            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground hidden lg:inline" title={`Vendor: ${sentVendorName}`}>
-              <Send className="w-3 h-3" />
-              <span className="font-medium text-foreground truncate max-w-[160px]">{sentVendorName}</span>
-            </span>
-          )}
-          {commentCount > 0 && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-xs font-medium text-blue-700">
-              <MessageSquare className="w-3 h-3" />{commentCount}
-            </span>
-          )}
-          <Select value={po.status} onValueChange={val => onStatusChange(po.id, val)}>
-            <SelectTrigger className="h-6 text-xs px-1 w-auto border-none shadow-none p-0 focus:ring-0">
-              <StatusPill status={po.status} />
-            </SelectTrigger>
-            <SelectContent>
-              {['Incomplete', 'Complete'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="flex gap-1 shrink-0 items-center">
-          <span className="text-sm font-semibold text-primary mr-1">${totalAllowance.toFixed(2)}</span>
-          <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs" onClick={() => setShowPOModal(true)}>
-            <FileText className="w-3.5 h-3.5" /><span className="hidden sm:inline">Preview</span>
-          </Button>
-          <Link to={`/material-order-edit/${po.id}`}>
-            <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs"><Edit className="w-3.5 h-3.5" /><span className="hidden sm:inline">Edit</span></Button>
-          </Link>
-          <Button variant="ghost" size="sm" onClick={() => onSend(po)} disabled={sendingEmail === po.id} className="h-7 px-2 gap-1 text-xs">
-            {sendingEmail === po.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-            <span className="hidden sm:inline">Send</span>
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => onDelete(po.id)} disabled={deletingId === po.id} className="h-7 px-2 text-destructive hover:text-destructive">
-            {deletingId === po.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
-          </Button>
-          <button onClick={() => setExpanded(e => !e)} className="p-1 rounded hover:bg-muted transition-colors ml-1">
-            {expanded ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
-          </button>
-        </div>
-      </div>
-
-      {expanded && (
-        <div>
-          {poMaterials.length > 0 && (
-            <>
-              <MaterialBatchActionsBar
-                selectedCount={selectedMaterialIds.size}
-                onApplySource={applyBatchSource}
-                onApplyHighlight={applyBatchHighlight}
-                onClearFlag={() => applyBatchHighlight(false)}
-                onClearSelection={() => setSelectedMaterialIds(new Set())}
-                batchUpdating={batchUpdating}
-              />
-              <MaterialsTable
-                materials={visibleMaterials}
-                isPurchasing={isPurchasing}
-                selectedMaterialIds={selectedMaterialIds}
-                toggleMaterial={toggleMaterial}
-                vendorMap={vendorMap}
-                allSelected={poMaterials.length > 0 && selectedMaterialIds.size === poMaterials.length}
-                onToggleAll={toggleAllMaterials}
-              />
-              {poMaterials.length > 4 && (
-                <div className="px-4 py-2 border-t bg-muted/10">
-                  <button className="text-xs text-primary hover:underline flex items-center gap-1" onClick={() => setExpanded(e => !e)}>
-                    <ChevronUp className="w-3.5 h-3.5" /> Show less
-                  </button>
-                </div>
-              )}
-            </>
-          )}
-          <CommentsSection
-            entityId={po.id}
-            comments={po.comments || []}
-            currentUser={currentUser}
-            onSave={onSaveComments}
-          />
-          {isPurchasing && <POAuditLogPanel poId={po.id} />}
-        </div>
-      )}
-      <POModalPreview
-        open={showPOModal}
-        onClose={() => setShowPOModal(false)}
-        poHtml={standalonePOHtml}
-        title={`Finished PO — ${po.order_number} (${po.customer_name})`}
-      />
-    </div>
-  );
-}
-
 const PAGE_SIZE = 20;
 
 export default function MaterialOrders() {
@@ -848,13 +672,8 @@ export default function MaterialOrders() {
   const [sendingEmail, setSendingEmail] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
   const [batchSending, setBatchSending] = useState(false);
-  const [sendDialogPO, setSendDialogPO] = useState(null);
-  const sendDialogPORef = useRef(null);
   const [showBatchDialog, setShowBatchDialog] = useState(false);
-  const [filterPOStatus, setFilterPOStatus] = useState('All');
   const [filterAddOn, setFilterAddOn] = useState('All');
-  const [selectedArrivedPOs, setSelectedArrivedPOs] = useState(new Set());
-  const [notifyingScheduling, setNotifyingScheduling] = useState(false);
   const [storeTableCollapsed, setStoreTableCollapsed] = useState(true);
   const [storeDistrictFilter, setStoreDistrictFilter] = useState('All');
   const [showAllSoldJobs, setShowAllSoldJobs] = useState(false);
@@ -892,17 +711,6 @@ export default function MaterialOrders() {
   const { data: materialOrders = [], isLoading: loadingPOs } = useQuery({
     queryKey: ['materialOrders'],
     queryFn: () => base44.entities.MaterialOrder.list('-created_date', 2000),
-  });
-
-  const { data: standalonePOLineItems = [] } = useQuery({
-    queryKey: ['standalonePOLineItems', materialOrders.map(p => p.id).join(',')],
-    queryFn: async () => {
-      if (!materialOrders.length) return [];
-      const standaloneIds = materialOrders.filter(p => !p.quote_id).map(p => p.id);
-      if (!standaloneIds.length) return [];
-      return base44.entities.MaterialLineItem.filter({ material_order_id: { $in: standaloneIds } }, '-created_date', 2000);
-    },
-    enabled: materialOrders.length > 0,
   });
 
   const { data: vendors = [] } = useQuery({
@@ -945,20 +753,6 @@ export default function MaterialOrders() {
     vendors.forEach(v => { map[v.id] = v; if (v.name) map[v.name] = v; });
     return map;
   }, [vendors]);
-
-  // Resolves the vendor to show on a standalone PO: an explicit dialog selection wins,
-  // otherwise derive it from the material line items' stamped vendor info.
-  const resolveStandaloneVendor = (po, poMats, selectedVendor) => {
-    if (selectedVendor) return selectedVendor;
-    // Prefer the vendor saved on the PO record (set in MaterialOrderEdit) so a
-    // vendor change there is reflected on the printed/sent PO immediately.
-    if (po?.vendor_name) {
-      return vendorMap[po.vendor_name] || { name: po.vendor_name, email: po?.vendor_email || null, phone: null, contact_person: null, address: null };
-    }
-    const withVendor = (poMats || []).find(m => m.vendor_id || m.vendor_name);
-    if (!withVendor) return null;
-    return vendorMap[withVendor.vendor_id] || vendorMap[withVendor.vendor_name] || (withVendor.vendor_name ? { name: withVendor.vendor_name, phone: null, email: null, contact_person: null } : null);
-  };
 
   const deleteMutation = useMutation({
     mutationFn: (id) => base44.entities.MaterialOrder.delete(id),
@@ -1095,16 +889,6 @@ export default function MaterialOrders() {
     return list;
   }, [quotes, groupedMaterials, search, filterStatus, filterRenoType, filterStore, filterDistrict, filterSalesRep, filterDelivery, filterOnlineStatus, sortBy, showAllSoldJobs, payment1ByQuote, filterAddOn]);
 
-  const allStandalonePOs = useMemo(() => {
-    // Exclude POs whose order_number matches a quote that is already shown in the quote materials list above
-    const quoteNumbersInList = new Set(quotes.map(q => q.quote_number).filter(Boolean));
-    return materialOrders.filter(po => !quoteNumbersInList.has(po.order_number));
-  }, [materialOrders, quotes]);
-
-  const filteredStandalonePOs = useMemo(() => {
-    return allStandalonePOs.filter(po => filterPOStatus === 'All' || po.status === filterPOStatus);
-  }, [allStandalonePOs, filterPOStatus]);
-
   // Add-on material orders — sold quotes flagged as AFS / Credit / Add-on (A+)
   // that have material line items. Independent of the Job-Materials filters so
   // the Add-Ons tab always reflects every add-on job regardless of the search
@@ -1170,77 +954,12 @@ export default function MaterialOrders() {
     setSelectedIds(prev => { const next = new Set(prev); next.has(id) ? next.delete(id) : next.add(id); return next; });
   };
 
-  const toggleSelectArrivedPO = (id) => {
-    setSelectedArrivedPOs(prev => { const next = new Set(prev); next.has(id) ? next.delete(id) : next.add(id); return next; });
-  };
-
-  const notifySchedulingOfArrival = async () => {
-    if (selectedArrivedPOs.size === 0) return;
-    setNotifyingScheduling(true);
-    try {
-      const result = await base44.functions.invoke('notifySchedulingMaterialsArrived', { material_order_ids: Array.from(selectedArrivedPOs) });
-      queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
-      setSelectedArrivedPOs(new Set());
-      toast.success(`Notified scheduling for ${result.data.notifiedCount} order${result.data.notifiedCount !== 1 ? 's' : ''}`);
-    } catch { toast.error('Failed to notify scheduling'); } finally { setNotifyingScheduling(false); }
-  };
-
   const toggleSelectAll = () => {
     if (selectedIds.size === paginatedTopQuotes.length) {
       setSelectedIds(new Set());
     } else {
       setSelectedIds(new Set(paginatedTopQuotes.map(q => q.id)));
     }
-  };
-
-  const sendPOEmail = async (toEmail, ccEmails, message, selectedStore, selectedVendor, customerAddress) => {
-    const po = sendDialogPORef.current;
-    if (!po) return;
-    setSendDialogPO(null);
-    setSendingEmail(po.id);
-    try {
-      const poMaterials = standalonePOLineItems.filter(m => m.material_order_id === po.id);
-      const effectiveVendor = resolveStandaloneVendor(po, poMaterials, selectedVendor);
-      const storeLabel = selectedStore ? ` — Store #${selectedStore.store_number} ${selectedStore.store_name}` : '';
-      const messageBlock = message ? `<p style="background:#f8f9fa;border-left:3px solid #F26522;padding:10px 14px;margin:16px 0;font-style:italic;color:#444">${message}</p>` : '';
-      const storeBlock = selectedStore ? `<p><strong>Store:</strong> #${selectedStore.store_number} — ${selectedStore.store_name}${selectedStore.district ? ` (${selectedStore.district})` : ''}</p>` : '';
-      const vendorBlock = effectiveVendor ? `<p><strong>Vendor:</strong> ${effectiveVendor.name}${effectiveVendor.contact_person ? ` — ${effectiveVendor.contact_person}` : ''}${effectiveVendor.phone ? ` &middot; ${effectiveVendor.phone}` : ''}${effectiveVendor.email ? ` &middot; ${effectiveVendor.email}` : ''}</p>` : '';
-      const body = `<p>Please find the attached Purchase Order <strong>${po.order_number}</strong> for <strong>${po.customer_name}</strong>.</p>${vendorBlock}${storeBlock}${messageBlock}<p>Best regards,<br/>Tri Coast Renovations<br/>+1 (888) 510-7366</p>`;
-      const effectiveStoreNumber = selectedStore?.store_number || po.target_store_number;
-      const poHtml = buildPOHtml(
-        { quote_number: po.order_number, customer_name: po.customer_name, customer_address: customerAddress != null ? customerAddress : po.customer_address, order_date: po.order_date, store_number: effectiveStoreNumber },
-        poMaterials,
-        selectedStore,
-        effectiveVendor,
-        po.brand || 'TriCoast'
-      );
-      const recipients = [toEmail, ...ccEmails].filter(Boolean);
-      // Persist the selected/resolved vendor on the standalone PO so its name
-      // shows on the card — do this BEFORE sending so a send failure won't lose it.
-      if (effectiveVendor) {
-        try {
-          await base44.entities.MaterialOrder.update(po.id, { vendor_name: effectiveVendor.name, vendor_email: effectiveVendor.email || '' });
-          queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
-        } catch { /* non-fatal */ }
-      }
-      // Subject pairs the customer name directly with the PO number so vendors
-      // can identify which job the PO belongs to at a glance.
-      await base44.functions.invoke('sendPOEmail', { to: recipients, subject: `Purchase Order ${po.order_number} — ${po.customer_name}${storeLabel} from Tri Coast Renovations`, body, po_html: poHtml, po_filename: `${po.order_number}.pdf`, quote_number: po.order_number, customer_name: po.customer_name });
-      // Stamp the sent standalone PO line items + mark the PO-level send date.
-      const sentIds = poMaterials.map(m => m.id).filter(Boolean);
-      if (sentIds.length > 0) {
-        const now = new Date().toISOString();
-        try {
-          await base44.entities.MaterialLineItem.bulkUpdate(sentIds.map(id => ({ id, po_sent_date: now, po_sent_to: toEmail || '' })));
-        } catch { /* non-fatal */ }
-      }
-      try {
-        await base44.entities.MaterialOrder.update(po.id, { po_email_sent_date: new Date().toISOString().split('T')[0] });
-        queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
-        queryClient.invalidateQueries({ queryKey: ['purchasing-tree-items'] });
-      } catch { /* non-fatal */ }
-      toast.success(`PO sent to ${recipients.join(', ')}`);
-    } catch { toast.error('Failed to send PO'); } finally { setSendingEmail(null); }
   };
 
   const buildPOHtml = (q, mats, storeInfo = null, vendor = null, brand = 'TriCoast') => {
@@ -1361,7 +1080,7 @@ export default function MaterialOrders() {
         <MaterialETATimeline materials={materials} quotes={quotes} />
       )}
 
-      {/* Sub-tabs: Job Materials vs Standalone POs */}
+      {/* Sub-tabs: Job Materials vs Add-Ons */}
       {!isSalesRep && (
         <div className="flex gap-1 border-b mb-5">
           <button
@@ -1374,17 +1093,6 @@ export default function MaterialOrders() {
           >
             <Package className="w-4 h-4" /> Job Materials
             <span className="text-xs opacity-70">({filteredQuotes.length})</span>
-          </button>
-          <button
-            onClick={() => setSubTab('standalone')}
-            className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors whitespace-nowrap ${
-              subTab === 'standalone'
-                ? 'border-primary text-primary'
-                : 'border-transparent text-muted-foreground hover:text-foreground hover:border-muted-foreground/40'
-            }`}
-          >
-            <FileText className="w-4 h-4" /> Standalone POs
-            <span className="text-xs opacity-70">({allStandalonePOs.length})</span>
           </button>
           <button
             onClick={() => setSubTab('addons')}
@@ -1658,64 +1366,6 @@ export default function MaterialOrders() {
         </div>
       )}
 
-      {/* Standalone POs */}
-      {!isSalesRep && allStandalonePOs.length > 0 && subTab === 'standalone' && (
-        <>
-          <div className="flex flex-wrap items-center justify-between gap-3 mt-10 mb-4">
-            <h2 className="text-lg font-semibold">Standalone Purchase Orders</h2>
-            <div className="flex gap-1.5">
-              {['All', 'Incomplete', 'Complete'].map(s => (
-                <button
-                  key={s}
-                  onClick={() => setFilterPOStatus(s)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${filterPOStatus === s ? 'bg-secondary text-secondary-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}
-                >
-                  {s} <span className="ml-1 opacity-60">{s === 'All' ? allStandalonePOs.length : allStandalonePOs.filter(p => p.status === s).length}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {selectedArrivedPOs.size > 0 && (
-            <div className="flex items-center gap-3 mb-4 p-3 bg-emerald-50 border border-emerald-200 rounded-lg">
-              <span className="text-sm font-medium text-emerald-900">{selectedArrivedPOs.size} order{selectedArrivedPOs.size !== 1 ? 's' : ''} ready to notify</span>
-              <Button size="sm" onClick={notifySchedulingOfArrival} disabled={notifyingScheduling} className="gap-1.5 bg-emerald-600 hover:bg-emerald-700">
-                {notifyingScheduling ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Bell className="w-3.5 h-3.5" />}
-                {notifyingScheduling ? 'Notifying...' : 'Notify Scheduling'}
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => setSelectedArrivedPOs(new Set())} className="text-muted-foreground">Clear</Button>
-            </div>
-          )}
-
-          <div className="space-y-2">
-            {filteredStandalonePOs.map(po => {
-              const poQuote = quotes.find(q => q.quote_number === po.order_number);
-              const poReport = poQuote ? payment1ByQuote[poQuote.id] : null;
-              return (
-                <StandalonePOCard
-                  key={po.id}
-                  po={po}
-                  poMaterials={standalonePOLineItems.filter(m => m.material_order_id === po.id)}
-                  onSend={(po) => { sendDialogPORef.current = po; setSendDialogPO(po); }}
-                  onDelete={async (id) => { setDeletingId(id); await deleteMutation.mutateAsync(id); setDeletingId(null); }}
-                  onStatusChange={updatePOStatus}
-                  isPurchasing={isPurchasing}
-                  sendingEmail={sendingEmail}
-                  deletingId={deletingId}
-                  vendorMap={vendorMap}
-                  buildPOHtml={buildPOHtml}
-                  isSelected={selectedArrivedPOs.has(po.id)}
-                  onToggleSelect={() => toggleSelectArrivedPO(po.id)}
-                  quoteReport={poReport}
-                  currentUser={user}
-                  onSaveComments={saveComments}
-                />
-              );
-            })}
-          </div>
-        </>
-      )}
-
       {/* Add-On Material Orders */}
       {!isSalesRep && subTab === 'addons' && (
         <>
@@ -1761,36 +1411,6 @@ export default function MaterialOrders() {
         </>
       )}
 
-      <SendPODialog
-        open={!!sendDialogPO}
-        onClose={() => setSendDialogPO(null)}
-        onSend={sendPOEmail}
-        sending={!!sendingEmail}
-        defaultEmail={sendDialogPO?.customer_email || ''}
-        poNumber={sendDialogPO?.order_number || ''}
-        poDetails={sendDialogPO ? {
-          quoteNumber: sendDialogPO.order_number,
-          customerName: sendDialogPO.customer_name,
-          total: standalonePOLineItems.filter(m => m.material_order_id === sendDialogPO.id).reduce((s, m) => s + (m.total_allowance || 0), 0),
-          itemCount: standalonePOLineItems.filter(m => m.material_order_id === sendDialogPO.id).length,
-        } : null}
-        vendors={vendors.filter(v => v.email)}
-        stores={storeCatalog}
-        defaultCustomerAddress={sendDialogPO?.customer_address || ''}
-        onBuildPreview={(selectedStore, selectedVendor, customerAddress) => {
-          if (!sendDialogPO) return '<p style="font-family:Arial;padding:24px;color:#888">No PO selected.</p>';
-          const poMats = standalonePOLineItems.filter(m => m.material_order_id === sendDialogPO.id);
-          if (poMats.length === 0) return '<p style="font-family:Arial;padding:24px;color:#888">No materials on this PO.</p>';
-          const effectiveStoreNumber = selectedStore?.store_number || sendDialogPO.target_store_number;
-          return buildPOHtml(
-            { quote_number: sendDialogPO.order_number, customer_name: sendDialogPO.customer_name, customer_address: customerAddress != null ? customerAddress : sendDialogPO.customer_address, order_date: sendDialogPO.order_date, store_number: effectiveStoreNumber },
-            poMats,
-            selectedStore,
-            resolveStandaloneVendor(sendDialogPO, poMats, selectedVendor),
-            sendDialogPO.brand || 'TriCoast'
-          );
-        }}
-      />
       <SendPODialog
         open={showBatchDialog}
         onClose={() => setShowBatchDialog(false)}
