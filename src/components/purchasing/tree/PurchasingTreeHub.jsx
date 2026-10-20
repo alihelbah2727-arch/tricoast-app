@@ -5,6 +5,7 @@ import {
   usePurchasingLineItems, usePurchasingRoughLists, usePurchasingReturns,
 } from '@/lib/purchasingData';
 import { base44 } from '@/api/base44Client';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { useToast } from '@/components/ui/use-toast';
 import { Loader2, ChevronsDownUp, ChevronsUpDown, X, Link2, BookOpen, Package } from 'lucide-react';
@@ -25,6 +26,24 @@ import { computeP1VerifiedMap } from '@/lib/p1Verified';
 import { computeArchivedSet } from '@/lib/jobArchived';
 
 const SEL_KEY = 'purchasing-tree-selected';
+// The tree unmounts while another Hub tab is active, so the view state lives in
+// sessionStorage: coming back to the tab restores the filters, the expanded
+// branches and the scroll position instead of dropping the user at the top of a
+// collapsed tree again.
+const VIEW_KEY = 'purchasing-tree-view';
+const EXPANDED_KEY = 'purchasing-tree-expanded';
+const SCROLL_KEY = 'purchasing-tree-scroll';
+
+function readSession(key, fallback) {
+  try {
+    const raw = sessionStorage.getItem(key);
+    return raw == null ? fallback : JSON.parse(raw);
+  } catch { return fallback; }
+}
+
+function writeSession(key, value) {
+  try { sessionStorage.setItem(key, JSON.stringify(value)); } catch { /* storage unavailable */ }
+}
 
 function countBadge(jobs) {
   return {
@@ -54,6 +73,9 @@ export default function PurchasingTreeHub() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const canEdit = ['admin', 'po_orderer', 'project_manager'].includes(user?.role);
+  const navigate = useNavigate();
+  const restored = useMemo(() => readSession(VIEW_KEY, null) || {}, []);
+  const [markingArrivedId, setMarkingArrivedId] = useState(null);
 
   // Data — one shared read per collection (see @/lib/purchasingData). Materials and
   // reports are scoped to the jobs shown here, so the transfer is far smaller and
@@ -129,6 +151,7 @@ export default function PurchasingTreeHub() {
       return {
         quote: q,
         checklist,
+        primaryOrder: primary,
         report: reportMap[q.id],
         lineItems: itemsByQuote[q.id] || [],
         roughLists: roughByQuote[q.id] || [],
@@ -176,26 +199,99 @@ export default function PurchasingTreeHub() {
   // Active jobs with Payment 1 verified — surfaced in the dedicated P1 Verified view.
   const p1VerifiedJobs = useMemo(() => jobsFinal.filter(j => p1Map[j.quote.id] === true), [jobsFinal, p1Map]);
 
-  // Filter state
-  const [filters, setFilters] = useState({ startWeek: '' });
+  // Filter state — restored from the last visit to this tab.
+  const [filters, setFilters] = useState(() => restored.filters || { startWeek: '' });
   const [search, setSearch] = useState(() => {
     try { return sessionStorage.getItem('purchasingSearch') || ''; } catch { return ''; }
   });
   useEffect(() => {
     try { sessionStorage.setItem('purchasingSearch', search); } catch {}
   }, [search]);
-  const [activeQuickView, setActiveQuickView] = useState(null);
-  const [activeMetric, setActiveMetric] = useState(null);
+  const [activeQuickView, setActiveQuickView] = useState(() => restored.activeQuickView ?? null);
+  const [activeMetric, setActiveMetric] = useState(() => restored.activeMetric ?? null);
   const [drilldown, setDrilldown] = useState(null);
   const [selectedJobId, setSelectedJobId] = useState(() => sessionStorage.getItem(SEL_KEY) || null);
-  const [viewMode, setViewMode] = useState('active'); // 'active' | 'p1_verified' | 'archived'
+  const [viewMode, setViewMode] = useState(restored.viewMode || 'active'); // 'active' | 'p1_verified' | 'archived'
   const [linkingAddOns, setLinkingAddOns] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
-  // Tree loads collapsed on every page load.
-  const [expanded, setExpanded] = useState(() => new Set());
+  // Expanded branches are restored too, so a returning user lands on the part of
+  // the tree they were working in rather than a fully collapsed one.
+  const [expanded, setExpanded] = useState(() => new Set(readSession(EXPANDED_KEY, [])));
   useEffect(() => { if (selectedJobId) sessionStorage.setItem(SEL_KEY, selectedJobId); }, [selectedJobId]);
 
+  useEffect(() => {
+    writeSession(VIEW_KEY, { filters, viewMode, activeQuickView, activeMetric });
+  }, [filters, viewMode, activeQuickView, activeMetric]);
+  useEffect(() => {
+    writeSession(EXPANDED_KEY, [...expanded]);
+  }, [expanded]);
+
   const filteredJobsRef = useRef([]);
+  const treeScrollRef = useRef(null);
+  const scrollSaveRef = useRef(null);
+  // True while the saved position is being re-applied, so the restore's own
+  // scroll events can't overwrite it with a value the layout clamped.
+  const restoringRef = useRef(true);
+
+  // Restore the tree's scroll position once the tree has actually rendered — the
+  // hub shows a spinner until the job list and its materials land.
+  useEffect(() => {
+    if (dataReady) return;
+    const target = Number(readSession(SCROLL_KEY, 0)) || 0;
+    if (!target) { restoringRef.current = false; return; }
+    let attempt = 0;
+    let stable = 0;
+    let timer;
+    const apply = () => {
+      const el = treeScrollRef.current;
+      if (!el) { restoringRef.current = false; return; }
+      if (Math.abs(el.scrollTop - target) > 4) { el.scrollTop = target; stable = 0; } else { stable++; }
+      // The tree's keyboard-focus helper scrolls its first node into view as it
+      // mounts — that lands just after this effect and would otherwise undo the
+      // restore (and overwrite the saved position with its own). Hold the
+      // position until the tree settles.
+      if (stable < 3 && attempt < 12) { attempt++; timer = setTimeout(apply, 60); } else { restoringRef.current = false; }
+    };
+    apply();
+    return () => clearTimeout(timer);
+  }, [dataReady]);
+
+  const handleTreeScroll = useCallback((e) => {
+    if (restoringRef.current) return;
+    const y = e.currentTarget.scrollTop;
+    if (scrollSaveRef.current) clearTimeout(scrollSaveRef.current);
+    scrollSaveRef.current = setTimeout(() => writeSession(SCROLL_KEY, y), 150);
+  }, []);
+
+  // Quick actions straight off a tree row: open the job's PO page without
+  // selecting it first, or record that its materials arrived.
+  const handleOpenPO = useCallback((job) => {
+    if (job.quote) queryClient.setQueryData(['quote', job.quote.id], [job.quote]);
+    if (job.lineItems) queryClient.setQueryData(['materialLines', job.quote.id], job.lineItems);
+    navigate(`/material-order/${job.quote.id}`);
+  }, [queryClient, navigate]);
+
+  const handleMarkArrived = useCallback(async (job) => {
+    const mo = job.primaryOrder;
+    if (!mo?.id) {
+      toast({ title: 'No purchase order for this job', description: 'Create one from the PO page first.', variant: 'destructive' });
+      return;
+    }
+    if (mo.materials_arrived_date) return;
+    setMarkingArrivedId(job.quote.id);
+    try {
+      await base44.entities.MaterialOrder.update(mo.id, {
+        materials_arrived_date: new Date().toISOString().split('T')[0],
+      });
+      queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
+      queryClient.invalidateQueries({ queryKey: ['purchasing-tree-items'] });
+      toast({ title: `Materials marked arrived — ${job.quote.quote_number || job.quote.customer_name}` });
+    } catch {
+      toast({ title: 'Could not mark materials arrived', variant: 'destructive' });
+    } finally {
+      setMarkingArrivedId(null);
+    }
+  }, [toast, queryClient]);
   // When searching, auto-expand every parent that still contains a matching job.
   useEffect(() => {
     if (!search) return;
@@ -547,7 +643,7 @@ export default function PurchasingTreeHub() {
               <span className="text-xs text-muted-foreground">{filteredJobs.length} jobs</span>
             </div>
           </div>
-          <div className="overflow-y-auto p-1.5">
+          <div className="overflow-y-auto p-1.5" ref={treeScrollRef} onScroll={handleTreeScroll}>
             <PurchasingTree
               stages={tree}
               expanded={expanded}
@@ -556,6 +652,7 @@ export default function PurchasingTreeHub() {
               onSelectJob={(job) => setSelectedJobId(job.quote.id)}
               onBadgeDrilldown={(nodeKey, category) => setDrilldown({ nodeKey, category })}
               drilldownKey={drilldown?.nodeKey || null}
+              rowActions={{ canEdit, onOpenPO: handleOpenPO, onMarkArrived: handleMarkArrived, markingArrivedId }}
             />
           </div>
         </div>

@@ -19,6 +19,7 @@ import JobDiscussionPanel from '@/components/shared/JobDiscussionPanel';
 import CreateStandalonePODialog from './CreateStandalonePODialog';
 import SendPODialog from '@/components/materialorders/SendPODialog';
 import POModalPreview from '@/components/materialorders/POModalPreview';
+import PurchasingActionMenu from '@/components/purchasing/PurchasingActionMenu';
 
 function ReadinessBar({ pct, readyForStart, completedCount, totalCount, effective }) {
   const c = readinessColor(pct);
@@ -208,6 +209,10 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
             </div>
           </div>
           <div className="flex gap-1.5 shrink-0">
+            {/* PO operations (send, download, Outlook draft, rough materials,
+                online order date, materials arrived) used to require leaving the
+                hub for the PO page — they are available right here instead. */}
+            {canEdit && <PurchasingActionMenu quote={q} materialOrder={orders[0]} compact />}
             {canEdit && (
               <Button
                 size="sm"

@@ -1,10 +1,15 @@
-import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
-import { ChevronRight, ChevronDown, Circle, AlertTriangle, Clock, FileClock, MapPin, CornerDownRight, CalendarDays, Truck, Package } from 'lucide-react';
+import React, { useState, useMemo, useEffect, useCallback, useRef, createContext, useContext } from 'react';
+import { ChevronRight, ChevronDown, Circle, AlertTriangle, Clock, FileClock, MapPin, CornerDownRight, CalendarDays, Truck, Package, ExternalLink, CheckCircle2, Loader2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { readinessColor, getPurchasingStageInfo } from '@/lib/purchasingChecklist';
 import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip';
+
+// Row-level quick actions are supplied once by the hub and read by every JobRow
+// through context, so the tree's several render sites don't each have to thread
+// the handlers down.
+const RowActionsContext = createContext(null);
 
 // Rolled-up summary badges for a tree node.
 export function Badges({ counts, nodeKey, onBadgeClick }) {
@@ -97,8 +102,17 @@ function NodeRow({ depth, icon, label, sublabel, counts, expanded, onToggle, sel
 }
 
 export function JobRow({ job, depth, selected, onSelect, focused, rowKey }) {
+  const actions = useContext(RowActionsContext) || {};
   const pad = { paddingLeft: `${depth * 16 + 10}px` };
   const c = readinessColor(job.readinessPct);
+  // Row quick actions: a PO must exist, and "Arrived" keeps the safeguard the
+  // action menu applies — nothing can arrive before something was ordered.
+  // "Sent" uses the hub's canonical signal (computePurchasingChecklistSteps): the
+  // order's own send dates, or a po_sent_date stamped on any of its materials.
+  const mo = job.primaryOrder;
+  const poSent = !!(mo?.po_email_sent_date || mo?.finished_vendor_order_date || mo?.rough_vendor_order_date)
+    || (job.lineItems || []).some(m => !m.is_optional && m.material && m.po_sent_date);
+  const canMarkArrived = !!actions.canEdit && !!mo && poSent && !mo.materials_arrived_date;
   const colorMap = { emerald: 'text-emerald-600', blue: 'text-blue-600', amber: 'text-amber-600', red: 'text-red-600' };
   const days = job.daysRemaining;
   const overdue = days !== null && days < 0;
@@ -117,7 +131,7 @@ export function JobRow({ job, depth, selected, onSelect, focused, rowKey }) {
   const upd = relUpdated(job.lastChecklistUpdate);
   return (
     <div
-      className={`flex items-center gap-2 py-1.5 pr-2 cursor-pointer rounded-md text-sm transition-colors ${selected ? 'bg-primary/15 border-l-2 border-primary' : 'hover:bg-muted/40'} ${focused ? 'ring-2 ring-primary/60' : ''}`}
+      className={`group flex items-center gap-2 py-1.5 pr-2 cursor-pointer rounded-md text-sm transition-colors ${selected ? 'bg-primary/15 border-l-2 border-primary' : 'hover:bg-muted/40'} ${focused ? 'ring-2 ring-primary/60' : ''}`}
       style={pad}
       data-tree-key={rowKey}
       onClick={() => onSelect(job)}
@@ -155,6 +169,30 @@ export function JobRow({ job, depth, selected, onSelect, focused, rowKey }) {
           )}
         </div>
       </div>
+      {actions.onOpenPO && (
+        <div className="hidden group-hover:flex items-center gap-1 shrink-0">
+          <button
+            onClick={(e) => { e.stopPropagation(); actions.onOpenPO(job); }}
+            title="Open this job's purchase orders"
+            className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded border border-border bg-card text-muted-foreground hover:text-primary hover:border-primary/40 transition-colors"
+          >
+            <ExternalLink className="w-3 h-3" /> PO
+          </button>
+          {canMarkArrived && (
+            <button
+              onClick={(e) => { e.stopPropagation(); actions.onMarkArrived(job); }}
+              disabled={actions.markingArrivedId === job.quote.id}
+              title={`Mark materials arrived today for ${job.quote.quote_number || job.quote.customer_name}`}
+              className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 disabled:opacity-50 transition-colors"
+            >
+              {actions.markingArrivedId === job.quote.id
+                ? <Loader2 className="w-3 h-3 animate-spin" />
+                : <CheckCircle2 className="w-3 h-3" />}
+              Arrived
+            </button>
+          )}
+        </div>
+      )}
       <div className="flex items-center gap-1.5 shrink-0">
         {job.exceptions > 0 && <AlertTriangle className="w-3.5 h-3.5 text-red-500" />}
         {job.pendingApprovals > 0 && <FileClock className="w-3.5 h-3.5 text-purple-500" />}
@@ -232,7 +270,7 @@ export function JobRow({ job, depth, selected, onSelect, focused, rowKey }) {
   );
 }
 
-export default function PurchasingTree({ stages, expanded, toggleNode, selectedJobId, onSelectJob, onBadgeDrilldown, drilldownKey }) {
+export default function PurchasingTree({ stages, expanded, toggleNode, selectedJobId, onSelectJob, onBadgeDrilldown, drilldownKey, rowActions }) {
   const [focusedKey, setFocusedKey] = useState(null);
   const containerRef = useRef(null);
 
@@ -327,6 +365,7 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
     return <div className="text-center py-12 text-sm text-muted-foreground">No jobs match the current filters.</div>;
   }
   return (
+    <RowActionsContext.Provider value={rowActions || null}>
     <div
       ref={containerRef}
       tabIndex={0}
@@ -488,5 +527,6 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
         );
       })}
     </div>
+    </RowActionsContext.Provider>
   );
 }
