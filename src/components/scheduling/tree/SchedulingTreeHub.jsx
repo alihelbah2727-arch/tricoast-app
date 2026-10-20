@@ -232,6 +232,8 @@ export default function SchedulingTreeHub() {
     delRows.forEach(r => { if (r.quote_id && m[r.quote_id]) m[r.quote_id].delivered = r.count || 0; });
     return m;
   }, [requiredByQuoteAgg, deliveredByQuoteAgg]);
+  // materialOrdersById — O(1) lookup for poOrderedByQuote (replaces O(n) find() inside loop).
+  const materialOrdersById = useMemo(() => { const m = {}; materialOrders.forEach(o => { m[o.id] = o; }); return m; }, [materialOrders]);
   // Single consolidated pass over materialLineItems — builds itemsByQuote,
   // materialEtaByQuote, and poOrderedByQuote in one iteration instead of three
   // separate O(n) passes over the 2,000+ row material list. Uses materialOrdersById
@@ -792,9 +794,6 @@ export default function SchedulingTreeHub() {
 
   // contractSignedByQuote — separate pass over quotes (not quoteReports).
   const contractSignedByQuote = useMemo(() => { const m = {}; quotes.forEach(q => { if (q.id && q.customer_signature_date) m[q.id] = q.customer_signature_date; }); return m; }, [quotes]);
-  // materialOrdersById — O(1) lookup for poOrderedByQuote (replaces O(n) find() inside loop).
-  const materialOrdersById = useMemo(() => { const m = {}; materialOrders.forEach(o => { m[o.id] = o; }); return m; }, [materialOrders]);
-
   const handleMetric = useCallback((m) => {
     setActiveMetric(m);
     setActiveQuickView(null);
