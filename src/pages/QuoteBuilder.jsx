@@ -1056,7 +1056,7 @@ export default function QuoteBuilder() {
     });
   }, [isNew, quoteLoaded.current]);
 
-  const { data: commissionSlabs = [] } = useQuery({
+  const { data: commissionSlabs = [], isLoading: commissionSlabsLoading } = useQuery({
     queryKey: ['commissionSlabs'],
     queryFn: () => base44.entities.CommissionSlab.list('sort_order', 100),
   });
@@ -1065,7 +1065,7 @@ export default function QuoteBuilder() {
   // the service-role `getRepConfig` backend function. The browser's user-context
   // User.filter can be RLS-blocked for non-admins and strips undeclared custom
   // fields, which left salesRepPriceAdjustment always 0 in the Quote Builder.
-  const { data: salesRepUser = null } = useQuery({
+  const { data: salesRepUser = null, isLoading: repConfigLoading } = useQuery({
     queryKey: ['repConfig', quote.sales_rep_email],
     queryFn: async () => {
       if (!quote.sales_rep_email) return null;
@@ -1121,10 +1121,14 @@ export default function QuoteBuilder() {
   // Recalculate commission whenever totals, slabs, the rep's rate, or the
   // documentation block change.
   useEffect(() => {
-    if (commissionSlabs.length === 0) return;
+    // Wait for the rates to arrive, but do not skip once they have loaded and
+    // come back empty — getCommission falls back to the standard rates, so the
+    // saved commission amount stays in step with the entitlement instead of
+    // being written back as 0 on every save.
+    if (commissionSlabsLoading || repConfigLoading) return;
     const raw = getCommission(totals.total, commissionSlabs, salesRepUser?.commission_rate, totals.subtotal, totals.afsDifference);
     setCommission(commissionBlocked ? { slab: raw.slab, amount: 0, blocked: true } : raw);
-  }, [totals.total, totals.subtotal, totals.afsDifference, commissionSlabs, salesRepUser?.commission_rate, commissionBlocked]);
+  }, [totals.total, totals.subtotal, totals.afsDifference, commissionSlabs, salesRepUser?.commission_rate, commissionBlocked, commissionSlabsLoading, repConfigLoading]);
 
   const hasPendingCustomItems = serviceItems.some(s => s.is_custom && s.approval_status === 'Pending');
 
