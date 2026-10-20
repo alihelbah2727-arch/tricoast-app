@@ -240,6 +240,36 @@ export default function Dashboard() {
   }, [isSalesManager, user?.region]);
   const managerRegionsString = managerRegions.join(', ');
 
+  // Server-side aggregate for pending pipeline count and value — replaces the
+  // 200-record pendingQuotes list for KPI calculations. With 2,088+ pending
+  // quotes, the old list only covered ~10% of the pipeline, making projected
+  // revenue and open pipeline value severely understated and the close rate
+  // overstated. GroupBy status gives per-status counts and sums in one call.
+  const pendingPipelineQuery = useMemo(() => {
+    const q = { status: { $in: ['New', 'Pending', 'Sent'] }, is_active: true };
+    if (isSalesManager && managerRegions.length > 0) {
+      q.region = { $in: managerRegions };
+    }
+    return q;
+  }, [isSalesManager, managerRegions]);
+
+  const { data: pendingPipelineAgg = null } = useQuery({
+    queryKey: ['kpi-pending-pipeline-agg', isSalesManager, managerRegionsString],
+    queryFn: () => base44.entities.Quote.aggregate({ query: pendingPipelineQuery, groupBy: 'status', sum: 'total' }),
+    enabled: !!user && (isAdmin || isSalesManager || isFinanceLike || isDataAdmin),
+    staleTime: 120000,
+  });
+
+  const pendingPipelineCount = useMemo(() => {
+    const rows = Array.isArray(pendingPipelineAgg) ? pendingPipelineAgg : (pendingPipelineAgg?.rows || []);
+    return rows.reduce((s, r) => s + (r.count || 0), 0);
+  }, [pendingPipelineAgg]);
+
+  const pendingPipelineValue = useMemo(() => {
+    const rows = Array.isArray(pendingPipelineAgg) ? pendingPipelineAgg : (pendingPipelineAgg?.rows || []);
+    return rows.reduce((s, r) => s + (r.sum_total || 0), 0);
+  }, [pendingPipelineAgg]);
+
   // Accurate active/new lead COUNTS (server-side). The activeLeads list query is
   // capped at 200 records for the pipeline view, so its .length can never reflect
   // the true total — the KPI would freeze at 200 once active leads exceed the cap.
@@ -403,13 +433,12 @@ export default function Dashboard() {
 
   // Projected revenue — expected value of the open pipeline weighted by historical close rate
   const openPipeline = useMemo(() => regionFilter(pendingQuotes), [pendingQuotes, managerRegions, isSalesManager]);
-  const openPipelineValue = useMemo(() => openPipeline.reduce((s, q) => s + (q.subtotal || q.total || 0), 0), [openPipeline]);
   const projectedRevenue = useMemo(() => {
     const soldCount = regionFilter(soldQuotes).length;
-    const denom = soldCount + openPipeline.length;
+    const denom = soldCount + pendingPipelineCount;
     const closeRate = denom > 0 ? soldCount / denom : 0;
-    return Math.round(openPipelineValue * closeRate);
-  }, [soldQuotes, openPipeline, openPipelineValue, managerRegions, isSalesManager]);
+    return Math.round(pendingPipelineValue * closeRate);
+  }, [soldQuotes, pendingPipelineCount, pendingPipelineValue, managerRegions, isSalesManager]);
 
   // Sales rep / consultant KPIs
   const repQuoteIds = useMemo(() => new Set(repQuotes.map(q => q.id)), [repQuotes]);
@@ -602,7 +631,10 @@ export default function Dashboard() {
   const pipelineQuotes = isSalesRep
     ? repQuotes.filter(q => ['New', 'Pending', 'Sent'].includes(q.status))
     : regionFilter(pendingQuotes);
-  const pipelineValue = useMemo(() => pipelineQuotes.reduce((s, q) => s + (q.subtotal || q.total || 0), 0), [pipelineQuotes]);
+  const pipelineValue = useMemo(() => {
+    if (isSalesRep) return pipelineQuotes.reduce((s, q) => s + (q.subtotal || q.total || 0), 0);
+    return pendingPipelineValue;
+  }, [pipelineQuotes, pendingPipelineValue, isSalesRep]);
 
   // Build a compact, role-specific context string for the AI briefing
   const briefingContext = useMemo(() => {
@@ -651,7 +683,7 @@ export default function Dashboard() {
       lines.push('EXECUTIVE DASHBOARD');
       if (isSalesManager && managerRegions.length) lines.push(`- Region(s): ${managerRegionsString}`);
       lines.push(`- Sold jobs (in range): ${filteredSold.length} worth ${formatCurrency(totalRevenue)}`);
-      lines.push(`- Open pipeline: ${openPipeline.length} quotes worth ${formatCurrency(openPipelineValue)}, projected ${formatCurrency(projectedRevenue)}`);
+      lines.push(`- Open pipeline: ${pendingPipelineCount} quotes worth ${formatCurrency(pendingPipelineValue)}, projected ${formatCurrency(projectedRevenue)}`);
       lines.push(`- Active leads: ${activeLeadsCount} (${newLeadsCount} new)`);
       lines.push(`- Pending quotes (open): ${kpis.pendingQuotes.length}`);
       if (isAdmin) lines.push(`- Lead conversion: ${conversionRate}%`);
@@ -665,7 +697,7 @@ export default function Dashboard() {
   }, [user, isFinanceLike, isPoOrderer, isSalesRep, isAdmin, isSalesManager, isDataAdmin, soldQuotes, quoteReports, materialOrders,
     incompletePOs, pendingPOApprovals, orderedPOs, poTotalValue, purchaseOrdersInDate, repFilteredSold, repSoldRevenue,
     repCommission, repActiveLeads, repLeads, repPendingApprovals, repViewsCount, repAvgCycleTimeDays, pipelineValue,
-    managerRegions, managerRegionsString, filteredSold, totalRevenue, openPipeline, openPipelineValue, projectedRevenue, kpis, conversionRate,
+    managerRegions, managerRegionsString, filteredSold, totalRevenue, pendingPipelineCount, pendingPipelineValue, projectedRevenue, kpis, conversionRate,
     avgMarginPct, avgCycleTimeDays, approvals, complianceRate, allLeadStatusRows, dataAdminLeadStats, financePaymentTotals]);
 
   // Header View toggle + notification chip data
@@ -799,7 +831,7 @@ export default function Dashboard() {
             <StatCard
               label="Projected Revenue"
               value={formatCurrency(projectedRevenue)}
-              sub={`${openPipeline.length} open in pipeline`}
+              sub={`${pendingPipelineCount} open in pipeline`}
               icon={Activity}
               color="bg-violet-100 text-violet-700"
               to="/sales-manager"
