@@ -1,4 +1,4 @@
-import React, { useState, useContext } from 'react';
+import React, { useState, useRef } from 'react';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
@@ -15,6 +15,12 @@ import InlineRoughMaterialGenerator from '@/components/roughmaterials/InlineRoug
 import JobScopeAttachmentsContent from '@/components/scheduling/JobScopeAttachmentsContent';
 import ConfidenceReasonRow from '@/components/roughmaterials/ConfidenceReasonRow';
 import RoughMaterialNamePicker from '@/components/roughmaterials/RoughMaterialNamePicker';
+import ResizeDivider from '@/components/scheduling/ResizeDivider';
+
+const MIN_SCOPE_WIDTH = 280;
+const MIN_ITEMS_WIDTH = 360;
+const DEFAULT_SCOPE_WIDTH = 460;
+import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@/components/ui/resizable';
 
 export default function RoughMaterialsEditModal({ quote, open, onClose }) {
   const queryClient = useQueryClient();
@@ -27,6 +33,13 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
   const [approved, setApproved] = useState(false);
   const [emailDialogOpen, setEmailDialogOpen] = useState(false);
   const [scopeViewerOpen, setScopeViewerOpen] = useState(false); // inline side panel
+  const [scopeWidth, setScopeWidth] = useState(DEFAULT_SCOPE_WIDTH); // px width of the inline side panel
+  const rowRef = useRef(null);
+
+  const resizeScopePane = (nextWidth, rowWidth) => {
+    const max = Math.max(MIN_SCOPE_WIDTH, rowWidth - MIN_ITEMS_WIDTH);
+    setScopeWidth(Math.min(Math.max(Math.round(nextWidth), MIN_SCOPE_WIDTH), max));
+  };
 
   const { data: roughLists = [], isLoading: loadingLists } = useQuery({
     queryKey: ['roughMaterialLists', quote?.quote_number],
@@ -193,7 +206,7 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
               />
             </div>
           ) : (
-            <div className="flex gap-4 w-full min-h-0">
+            <div ref={rowRef} className="flex gap-3 w-full min-h-0">
               <div className="flex-1 min-w-0 flex flex-col overflow-y-auto pr-1">
                 <div className="flex items-center justify-between mb-3">
                   <p className="text-xs text-muted-foreground">
@@ -349,7 +362,17 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
               </div>
 
               {scopeViewerOpen && (
-                <aside className="w-[420px] shrink-0 border-l border-border pl-4 flex flex-col min-h-0">
+                <ResizeDivider
+                  getBounds={() => rowRef.current?.getBoundingClientRect()}
+                  onResize={resizeScopePane}
+                />
+              )}
+
+              {scopeViewerOpen && (
+                <aside
+                  style={{ width: scopeWidth }}
+                  className="shrink-0 flex flex-col min-h-0 pl-1"
+                >
                   <div className="flex items-center justify-between mb-2">
                     <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Scope & Attachments</p>
                     <button onClick={() => setScopeViewerOpen(false)} className="text-xs text-muted-foreground hover:text-foreground">✕</button>
