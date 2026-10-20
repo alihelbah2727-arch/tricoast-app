@@ -31,10 +31,11 @@ export default async function (req) {
     }
 
     const [quote, locks] = await Promise.all([
-      retryWithBackoff(() => base44.asServiceRole.entities.Quote.get(quoteId)),
+      // A quote deleted between the event and this run is simply nothing to lock.
+      retryWithBackoff(() => base44.asServiceRole.entities.Quote.get(quoteId)).catch(() => null),
       retryWithBackoff(() => base44.asServiceRole.entities.ContractValueLock.filter({ quote_id: quoteId })),
     ]);
-    if (!quote) return Response.json({ error: 'Quote not found' }, { status: 404 });
+    if (!quote) return Response.json({ locked: false, reason: 'quote_not_found' });
 
     const existing = locks && locks[0];
     if (existing) {
