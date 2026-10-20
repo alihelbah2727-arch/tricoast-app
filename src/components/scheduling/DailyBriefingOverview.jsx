@@ -7,7 +7,7 @@ import {
   matchesStartWeek, hasSchedulingConflict, hasUnassignedTrades, getJobStartDate,
 } from '@/lib/schedulingCascade';
 
-export default function DailyBriefingOverview({ quotes, quoteReports, materialLineItems, materialOrders, onOpenScope }) {
+function DailyBriefingOverview({ quotes, quoteReports, materialLineItems, materialOrders, onOpenScope }) {
   const [sheet, setSheet] = useState(null);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -232,3 +232,5 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
     </>
   );
 }
+
+export default React.memo(DailyBriefingOverview);

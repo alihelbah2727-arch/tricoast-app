@@ -19,9 +19,9 @@ async function fetchAll(entity, query, sort) {
 export default function useTrackerData() {
   return useQuery({
     queryKey: ['scheduling-tracker-data'],
-    staleTime: 0,
+    staleTime: 60000,
     refetchOnMount: 'always',
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: false,
     queryFn: async () => {
       const [onlineLines, orders] = await Promise.all([
         fetchAll('MaterialLineItem', { source: 'Online' }, '-updated_date'),

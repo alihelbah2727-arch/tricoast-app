@@ -88,7 +88,7 @@ export default function SchedulingTreeHub() {
   const { data: onlineMaterialLineItems = [], isSuccess: onlineLinesLoaded } = useQuery({
     queryKey: ['scheduling-online-material-line-items'],
     queryFn: () => base44.entities.MaterialLineItem.filter({ source: 'Online' }, '-updated_date', 1000),
-    enabled: fetchStage >= 2, staleTime: 30000, refetchOnWindowFocus: true,
+    enabled: fetchStage >= 2, staleTime: 60000, refetchOnWindowFocus: false,
   });
   const materialLineItems = useMemo(() => {
     const byId = new Map(baseMaterialLineItems.map(m => [m.id, m]));
@@ -100,11 +100,10 @@ export default function SchedulingTreeHub() {
     queryFn: () => base44.entities.MaterialOrder.list(null, 500),
     enabled: fetchStage >= 3, staleTime: 120000, refetchOnWindowFocus: false,
   });
-  const { data: subcontractors = [] } = useQuery({
-    queryKey: ['subcontractors-for-labour-scope'],
-    queryFn: () => base44.entities.Subcontractor.list(null, 500),
-    enabled: false, staleTime: 120000, refetchOnWindowFocus: false,
-  });
+  // Subcontractors query removed (was enabled: false — never loaded).
+  // labourContractors below is always [] — SendScopeDialog loads its own
+  // contractors when showAllContractors is true.
+  const subcontractors = [];
 
   // Scheduling coordinators (Lori, Olivia) own specific districts via
   // `assigned_districts` on their user profile. Map each district to the
@@ -141,7 +140,34 @@ export default function SchedulingTreeHub() {
   }, [storeCatalog]);
 
   // Maps
-  const reportMap = useMemo(() => { const m = {}; quoteReports.forEach(r => { if (r.quote_id) m[r.quote_id] = r; }); return m; }, [quoteReports]);
+  // Single consolidated pass over quoteReports — builds reportMap, payment1ByQuote,
+  // payment2ByQuote, and paymentUrgencyByQuote in one iteration instead of four
+  // separate O(n) passes over the 3,000-row report list. Uses quotesByIdAll for
+  // O(1) quote lookups (replacing O(n) quotes.find() inside the urgency loop).
+  const quotesByIdAll = useMemo(() => { const m = {}; quotes.forEach(q => { m[q.id] = q; }); return m; }, [quotes]);
+  const { reportMap, payment1ByQuote, payment2ByQuote, paymentUrgencyByQuote } = useMemo(() => {
+    const rm = {}, p1 = {}, p2 = {}, urg = {};
+    const now = Date.now();
+    quoteReports.forEach(r => {
+      if (!r.quote_id) return;
+      rm[r.quote_id] = r;
+      if (r.payment_1_date) p1[r.quote_id] = r.payment_1_date;
+      if (r.payment_2_date && r.payment_2_verified) p2[r.quote_id] = r.payment_2_date;
+      if (r.payment_1_verified) {
+        const sentAt = r.payment_1_email_sent_at || r.payment_1_date;
+        if (sentAt) {
+          const days = Math.floor((now - new Date(sentAt).getTime()) / 86400000);
+          const q = quotesByIdAll[r.quote_id];
+          if (q) {
+            const hasStart = q.trade_start_dates && Object.values(q.trade_start_dates).some(v => v);
+            if (days >= 60 && !hasStart) urg[r.quote_id] = { days, label: 'CRITICAL', emoji: '🚨', color: 'bg-red-100 text-red-800 border-red-300' };
+            else if (days >= 30 && !hasStart) urg[r.quote_id] = { days, label: 'Urgent', emoji: '🔴', color: 'bg-orange-100 text-orange-800 border-orange-300' };
+          }
+        }
+      }
+    });
+    return { reportMap: rm, payment1ByQuote: p1, payment2ByQuote: p2, paymentUrgencyByQuote: urg };
+  }, [quoteReports, quotesByIdAll]);
   // Resolve a line item's owning quote. Most line items carry quote_id directly,
   // but materials added directly on a Purchase Order only carry
   // material_order_id — and some POs link to their quote via order_number ===
@@ -206,8 +232,39 @@ export default function SchedulingTreeHub() {
     delRows.forEach(r => { if (r.quote_id && m[r.quote_id]) m[r.quote_id].delivered = r.count || 0; });
     return m;
   }, [requiredByQuoteAgg, deliveredByQuoteAgg]);
-  const resolveItemQuoteId = useCallback((i) => i.quote_id || (i.material_order_id ? quoteIdByOrderId[i.material_order_id] : null), [quoteIdByOrderId]);
-  const itemsByQuote = useMemo(() => { const m = {}; materialLineItems.forEach(i => { const qid = resolveItemQuoteId(i); if (qid) (m[qid] = m[qid] || []).push(i); }); return m; }, [materialLineItems, resolveItemQuoteId]);
+  // materialOrdersById — O(1) lookup for poOrderedByQuote (replaces O(n) find() inside loop).
+  const materialOrdersById = useMemo(() => { const m = {}; materialOrders.forEach(o => { m[o.id] = o; }); return m; }, [materialOrders]);
+  // Single consolidated pass over materialLineItems — builds itemsByQuote,
+  // materialEtaByQuote, and poOrderedByQuote in one iteration instead of three
+  // separate O(n) passes over the 2,000+ row material list. Uses materialOrdersById
+  // for O(1) order lookups (replacing O(n) materialOrders.find() inside the loop).
+  const { itemsByQuote, materialEtaByQuote, poOrderedByQuote } = useMemo(() => {
+    const ibq = {}, eta = {}, po = {};
+    materialLineItems.forEach(item => {
+      const qid = item.quote_id || (item.material_order_id ? quoteIdByOrderId[item.material_order_id] : null);
+      if (qid) (ibq[qid] = ibq[qid] || []).push(item);
+      if (item.source === 'Online' && qid) {
+        if (!eta[qid]) eta[qid] = { total: 0, withEta: 0, delivered: 0 };
+        eta[qid].total++;
+        if (item.eta) {
+          eta[qid].withEta++;
+          const d = String(item.eta).slice(0, 10);
+          const s = eta[qid];
+          if (!s.earliest || d < s.earliest) s.earliest = d;
+          if (!s.latest || d > s.latest) s.latest = d;
+        }
+        if (item.online_order_status === 'Delivered') eta[qid].delivered++;
+      }
+      if (item.quote_id && item.material_order_id) {
+        const mo = materialOrdersById[item.material_order_id];
+        if (mo) {
+          const d = [mo.finished_vendor_order_date, mo.rough_vendor_order_date].filter(Boolean).sort()[0];
+          if (d) po[item.quote_id] = d;
+        }
+      }
+    });
+    return { itemsByQuote: ibq, materialEtaByQuote: eta, poOrderedByQuote: po };
+  }, [materialLineItems, quoteIdByOrderId, materialOrdersById]);
   const payment1VerifiedByQuote = useMemo(() => computeP1VerifiedMap(quotes, quoteReports), [quotes, quoteReports]);
   const archivedSet = useMemo(() => computeArchivedSet(quotes, quoteReports), [quotes, quoteReports]);
   const completedSet = useMemo(() => {
@@ -478,6 +535,26 @@ export default function SchedulingTreeHub() {
     setExpanded(prev => { const n = new Set(prev); n.has(key) ? n.delete(key) : n.add(key); return n; });
   }, []);
 
+  // Stable callbacks for tree row interactions (prevents SchedulingTree re-renders
+  // when parent state unrelated to the tree changes).
+  const handleSelectJob = useCallback((job) => {
+    setSelectedJobId(job.quote.id);
+    setWorkspaceView('detail');
+    collapsedForJobRef.current = null;
+    setExpanded(prev => {
+      const n = new Set(prev);
+      n.add(`s:${job.territory}`);
+      n.add(`s:${job.territory}|w:${job.startWeek}`);
+      return n;
+    });
+  }, []);
+  const handleBadgeDrilldown = useCallback((nodeKey, category) => setDrilldown({ nodeKey, category }), []);
+  const handleBriefingOpenScope = useCallback((q) => { setScopePanelAutoSchedule(false); setScopePanelQuote(q); }, []);
+  const handleSendGeneralLabour = useCallback((q) => setGeneralLabourSendQuote(q), []);
+  const handleScopeOpenDefault = useCallback((q) => { setScopePanelAutoSchedule(false); setScopePanelAutoPreviewTrade(null); setScopePanelQuote(q); }, []);
+  const handleScheduleOpenDefault = useCallback((q) => { setScopePanelAutoSchedule(true); setScopePanelAutoPreviewTrade(null); setScopePanelQuote(q); }, []);
+  const handleFilterNeedsAction = useCallback(() => setActiveQuickView('needs_action'), []);
+
   // Apply filters + search + quick views + metrics + drilldown + district
   const filteredJobs = useMemo(() => {
     let result = jobsWithChildren;
@@ -715,26 +792,8 @@ export default function SchedulingTreeHub() {
   useEffect(() => { if (drilldown) setExpanded(prev => { const n = new Set(prev); n.add(drilldown.nodeKey); return n; }); }, [drilldown]);
   useEffect(() => { setDrilldown(null); }, [filters, search, activeQuickView, activeMetric]);
 
-  // Payment maps for Gantt / Timeline
-  const payment1ByQuote = useMemo(() => { const m = {}; quoteReports.forEach(r => { if (r.quote_id && r.payment_1_date) m[r.quote_id] = r.payment_1_date; }); return m; }, [quoteReports]);
-  const payment2ByQuote = useMemo(() => { const m = {}; quoteReports.forEach(r => { if (r.quote_id && r.payment_2_date && r.payment_2_verified) m[r.quote_id] = r.payment_2_date; }); return m; }, [quoteReports]);
+  // contractSignedByQuote — separate pass over quotes (not quoteReports).
   const contractSignedByQuote = useMemo(() => { const m = {}; quotes.forEach(q => { if (q.id && q.customer_signature_date) m[q.id] = q.customer_signature_date; }); return m; }, [quotes]);
-  const poOrderedByQuote = useMemo(() => { const m = {}; materialLineItems.forEach(item => { if (!item.quote_id || !item.material_order_id) return; const mo = materialOrders.find(o => o.id === item.material_order_id); if (!mo) return; const d = [mo.finished_vendor_order_date, mo.rough_vendor_order_date].filter(Boolean).sort()[0]; if (d) m[item.quote_id] = d; }); return m; }, [materialLineItems, materialOrders]);
-  const materialEtaByQuote = useMemo(() => { const m = {}; materialLineItems.forEach(item => { if (item.source !== 'Online') return; const qid = resolveItemQuoteId(item); if (!qid) return; if (!m[qid]) m[qid] = { total: 0, withEta: 0, delivered: 0 }; m[qid].total++; if (item.eta) { m[qid].withEta++; const d = String(item.eta).slice(0, 10); const s = m[qid]; if (!s.earliest || d < s.earliest) s.earliest = d; if (!s.latest || d > s.latest) s.latest = d; } if (item.online_order_status === 'Delivered') m[qid].delivered++; }); return m; }, [materialLineItems, resolveItemQuoteId]);
-  const paymentUrgencyByQuote = useMemo(() => {
-    const m = {}; const now = Date.now();
-    quoteReports.forEach(r => {
-      if (!r.payment_1_verified || !r.quote_id) return;
-      const sentAt = r.payment_1_email_sent_at || r.payment_1_date;
-      if (!sentAt) return;
-      const days = Math.floor((now - new Date(sentAt).getTime()) / 86400000);
-      const q = quotes.find(x => x.id === r.quote_id); if (!q) return;
-      const hasStart = q.trade_start_dates && Object.values(q.trade_start_dates).some(v => v);
-      if (days >= 60 && !hasStart) m[r.quote_id] = { days, label: 'CRITICAL', emoji: '🚨', color: 'bg-red-100 text-red-800 border-red-300' };
-      else if (days >= 30 && !hasStart) m[r.quote_id] = { days, label: 'Urgent', emoji: '🔴', color: 'bg-orange-100 text-orange-800 border-orange-300' };
-    });
-    return m;
-  }, [quoteReports, quotes]);
 
   const handleMetric = useCallback((m) => {
     setActiveMetric(m);
@@ -767,16 +826,15 @@ export default function SchedulingTreeHub() {
   useEffect(() => { if (!loadingViewRef.current) setActiveSavedViewName(null); }, [filters, search, activeQuickView, activeMetric, showSeparateAddOns]);
 
   const filteredQuotes = useMemo(() => filteredJobs.map(j => j.quote), [filteredJobs]);
+  const openScope = useCallback((job) => { setScopePanelAutoSchedule(false); setScopePanelAutoPreviewTrade(null); setScopePanelQuote(job.quote); }, []);
+  const openSchedule = useCallback((job) => { setScopePanelAutoSchedule(true); setScopePanelAutoPreviewTrade(null); setScopePanelQuote(job.quote); }, []);
+  const openSendScopes = useCallback((job) => { setScopePanelAutoSchedule(false); setScopePanelAutoPreviewTrade('Labour'); setScopePanelQuote(job.quote); }, []);
+  const openFullDrawer = useCallback((job) => { setDetailAutoSchedule(false); setDetailQuote(job.quote); }, []);
+  const workspaceJob = viewMode === 'archived' ? selectedArchivedJob : selectedJob;
 
   if (isLoading) {
     return <div className="flex justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
   }
-
-  const openScope = (job) => { setScopePanelAutoSchedule(false); setScopePanelAutoPreviewTrade(null); setScopePanelQuote(job.quote); };
-  const openSchedule = (job) => { setScopePanelAutoSchedule(true); setScopePanelAutoPreviewTrade(null); setScopePanelQuote(job.quote); };
-  const openSendScopes = (job) => { setScopePanelAutoSchedule(false); setScopePanelAutoPreviewTrade('Labour'); setScopePanelQuote(job.quote); };
-  const openFullDrawer = (job) => { setDetailAutoSchedule(false); setDetailQuote(job.quote); };
-  const workspaceJob = viewMode === 'archived' ? selectedArchivedJob : selectedJob;
 
   return (
     <div>
@@ -811,7 +869,7 @@ export default function SchedulingTreeHub() {
             quoteReports={quoteReports}
             materialLineItems={materialLineItems}
             materialOrders={materialOrders}
-            onOpenScope={(q) => { setScopePanelAutoSchedule(false); setScopePanelQuote(q); }}
+            onOpenScope={handleBriefingOpenScope}
           />
         </div>
       )}
@@ -913,6 +971,7 @@ export default function SchedulingTreeHub() {
             job={workspaceJob}
             view={workspaceView} setView={setWorkspaceView}
             filteredQuotes={archivedQuotes}
+            reportMap={reportMap}
             payment1ByQuote={payment1ByQuote} payment2ByQuote={payment2ByQuote}
             poOrderedByQuote={poOrderedByQuote} contractSignedByQuote={contractSignedByQuote}
             materialEtaByQuote={materialEtaByQuote}
@@ -920,13 +979,13 @@ export default function SchedulingTreeHub() {
             payment1VerifiedByQuote={payment1VerifiedByQuote}
             quoteReports={quoteReports} materialLineItems={materialLineItems} materialOrders={materialOrders}
             schedulerLabelByQuoteId={schedulerLabelByQuoteId}
-            onOpenScope={() => workspaceJob && openScope(workspaceJob)}
-            onSendScopes={() => workspaceJob && openSendScopes(workspaceJob)}
-            onSchedule={() => workspaceJob && openSchedule(workspaceJob)}
-            onOpenFullDrawer={() => workspaceJob && openFullDrawer(workspaceJob)}
-            onSendGeneralLabour={(q) => setGeneralLabourSendQuote(q)}
-            onScopeOpenDefault={(q) => { setScopePanelAutoSchedule(false); setScopePanelAutoPreviewTrade(null); setScopePanelQuote(q); }}
-            onScheduleOpenDefault={(q) => { setScopePanelAutoSchedule(true); setScopePanelAutoPreviewTrade(null); setScopePanelQuote(q); }}
+            onOpenScope={openScope}
+            onSendScopes={openSendScopes}
+            onSchedule={openSchedule}
+            onOpenFullDrawer={openFullDrawer}
+            onSendGeneralLabour={handleSendGeneralLabour}
+            onScopeOpenDefault={handleScopeOpenDefault}
+            onScheduleOpenDefault={handleScheduleOpenDefault}
             onFilterNeedsAction={() => {}}
           />
         </div>
@@ -1018,18 +1077,8 @@ export default function SchedulingTreeHub() {
                   expanded={expanded}
                   toggleNode={toggleNode}
                   selectedJobId={selectedJobId}
-                  onSelectJob={(job) => {
-                    setSelectedJobId(job.quote.id);
-                    setWorkspaceView('detail');
-                    collapsedForJobRef.current = null; // user selected a job — allow path reveal
-                    setExpanded(prev => {
-                      const n = new Set(prev);
-                      n.add(`s:${job.territory}`);
-                      n.add(`s:${job.territory}|w:${job.startWeek}`);
-                      return n;
-                    });
-                  }}
-                  onBadgeDrilldown={(nodeKey, category) => setDrilldown({ nodeKey, category })}
+                  onSelectJob={handleSelectJob}
+                  onBadgeDrilldown={handleBadgeDrilldown}
                   drilldownKey={drilldown?.nodeKey || null}
                   selectedIds={selectedIds}
                   onToggleSelect={toggleSelect}
@@ -1055,6 +1104,7 @@ export default function SchedulingTreeHub() {
                 job={selectedJob}
                 view={workspaceView} setView={setWorkspaceView}
                 filteredQuotes={filteredQuotes}
+                reportMap={reportMap}
                 payment1ByQuote={payment1ByQuote} payment2ByQuote={payment2ByQuote}
                 poOrderedByQuote={poOrderedByQuote} contractSignedByQuote={contractSignedByQuote}
                 materialEtaByQuote={materialEtaByQuote}
@@ -1062,16 +1112,16 @@ export default function SchedulingTreeHub() {
                 payment1VerifiedByQuote={payment1VerifiedByQuote}
                 quoteReports={quoteReports} materialLineItems={materialLineItems} materialOrders={materialOrders}
                 schedulerLabelByQuoteId={schedulerLabelByQuoteId}
-                onOpenScope={() => selectedJob && openScope(selectedJob)}
-                onSendScopes={() => selectedJob && openSendScopes(selectedJob)}
-                onSchedule={() => selectedJob && openSchedule(selectedJob)}
-                onOpenFullDrawer={() => selectedJob && openFullDrawer(selectedJob)}
-                onSendGeneralLabour={(q) => setGeneralLabourSendQuote(q)}
-                onScopeOpenDefault={(q) => { setScopePanelAutoSchedule(false); setScopePanelAutoPreviewTrade(null); setScopePanelQuote(q); }}
-                onScheduleOpenDefault={(q) => { setScopePanelAutoSchedule(true); setScopePanelAutoPreviewTrade(null); setScopePanelQuote(q); }}
-                onFilterNeedsAction={() => setActiveQuickView('needs_action')}
+                onOpenScope={openScope}
+                onSendScopes={openSendScopes}
+                onSchedule={openSchedule}
+                onOpenFullDrawer={openFullDrawer}
+                onSendGeneralLabour={handleSendGeneralLabour}
+                onScopeOpenDefault={handleScopeOpenDefault}
+                onScheduleOpenDefault={handleScheduleOpenDefault}
+                onFilterNeedsAction={handleFilterNeedsAction}
                 onArchiveJob={refreshScheduling}
-                />
+              />
                 </div>
                 </div>
                 </>
@@ -1121,9 +1171,9 @@ export default function SchedulingTreeHub() {
         open={conflictPanelOpen}
         onOpenChange={setConflictPanelOpen}
         jobs={jobsWithChildren}
-        onOpenScope={(job) => openScope(job)}
-        onOpenFullDrawer={(job) => openFullDrawer(job)}
-        onRefresh={() => queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] })}
+        onOpenScope={openScope}
+        onOpenFullDrawer={openFullDrawer}
+        onRefresh={refreshScheduling}
       />
     </div>
   );

@@ -92,7 +92,7 @@ function SelectableJobRow({ job, depth, selected, focused, rowKey, checked, onTo
   );
 }
 
-export default function SchedulingTree({ territories, expanded, toggleNode, selectedJobId, onSelectJob, onBadgeDrilldown, drilldownKey, selectedIds, onToggleSelect, onReassignWeek }) {
+function SchedulingTree({ territories, expanded, toggleNode, selectedJobId, onSelectJob, onBadgeDrilldown, drilldownKey, selectedIds, onToggleSelect, onReassignWeek }) {
   const [focusedKey, setFocusedKey] = useState(null);
   const [tradesOpen, setTradesOpen] = useState({});
   const [dragJobId, setDragJobId] = useState(null);
@@ -253,3 +253,5 @@ export default function SchedulingTree({ territories, expanded, toggleNode, sele
     </div>
   );
 }
+
+export default React.memo(SchedulingTree);
