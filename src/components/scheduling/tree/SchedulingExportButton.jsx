@@ -8,7 +8,7 @@ import { format } from 'date-fns';
  * Each row is one job (quote) with all available scheduling, contact, scope,
  * trade, materials and payment details.
  */
-export default function SchedulingExportButton({ jobs, label = 'Export to Excel' }) {
+export default function SchedulingExportButton({ jobs }) {
   const [busy, setBusy] = useState(false);
 
   const handleExport = async () => {
@@ -204,7 +204,7 @@ export default function SchedulingExportButton({ jobs, label = 'Export to Excel'
       title={jobs && jobs.length === 0 ? 'No jobs to export' : 'Export the filtered jobs to Excel'}
     >
       {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-      {label}
+      Export to Excel
     </button>
   );
 }
