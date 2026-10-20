@@ -72,6 +72,7 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
   const [markingPaidFullId, setMarkingPaidFullId] = useState(null);
   const [payoutPercent, setPayoutPercent] = useState({});
   const [viewMode, setViewMode] = useState('active');
+  const [justArchivedIds, setJustArchivedIds] = useState([]);
 
   // Active vs archived split for the working breakdown. A job moves to the
   // archive once it is marked "Sold Paid in Full" — the same status that drives
@@ -81,8 +82,12 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
   // consultant payout never leaves this working list.
   const archivedSet = useMemo(() => {
     const quotesForArchive = soldQuotes.map(q => ({ ...q, manually_archived: false }));
-    return computeArchivedSet(quotesForArchive, []);
-  }, [soldQuotes]);
+    const set = computeArchivedSet(quotesForArchive, []);
+    // Jobs archived from this panel move immediately, without waiting for the
+    // (heavy) quote list to reload.
+    justArchivedIds.forEach(id => set.add(id));
+    return set;
+  }, [soldQuotes, justArchivedIds]);
 
   const visibleQuotes = useMemo(
     () => soldQuotes.filter(q => (viewMode === 'archived' ? archivedSet.has(q.id) : !archivedSet.has(q.id))),
@@ -195,6 +200,7 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
         quote_id: quote.id,
         quote_fields: { status: 'Sold Paid in Full' },
       });
+      setJustArchivedIds(prev => [...prev, quote.id]);
       invalidateReporting();
       toast({ title: 'Marked Paid in Full', description: `${quote.customerName || 'Job'} moved to the Archived list` });
     } catch (e) {
