@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -32,10 +33,15 @@ export function useServiceDescriptionPreferences() {
     enabled: !!user?.email,
     staleTime: 60 * 1000,
   });
-  const map = {};
-  (data || []).forEach((p) => {
-    if (p.service_key) map[p.service_key] = p.description || '';
-  });
+  // Stable identity between fetches so consumers (e.g. the memoized service
+  // editor) don't re-render on every parent render just because the map is new.
+  const preferences = useMemo(() => {
+    const map = {};
+    (data || []).forEach((p) => {
+      if (p.service_key) map[p.service_key] = p.description || '';
+    });
+    return map;
+  }, [data]);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['serviceDescriptionPreferences'] });
-  return { preferences: map, refresh };
+  return { preferences, refresh };
 }

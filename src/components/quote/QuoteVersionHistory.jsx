@@ -8,7 +8,7 @@ import { formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 
-export default function QuoteVersionHistory({ quoteId, onRestore }) {
+export default function QuoteVersionHistory({ quoteId, onRestore, quote: quoteProp }) {
   const queryClient = useQueryClient();
   const [confirmRestore, setConfirmRestore] = useState(null);
   const [restoring, setRestoring] = useState(false);
@@ -32,11 +32,16 @@ export default function QuoteVersionHistory({ quoteId, onRestore }) {
     enabled: !!quoteId && quoteId !== 'new',
   });
 
-  const { data: quote } = useQuery({
-    queryKey: ['quote', quoteId],
-    queryFn: () => base44.entities.Quote.filter({ id: quoteId }).then(res => res[0]),
-    enabled: !!quoteId && quoteId !== 'new',
+  // Prefer the quote the parent page already holds (passed as a prop) — avoids a
+  // second read of the same record under a key that collided with the parent's
+  // ['quote', id] cache entry (which is array-shaped, so the audit trail never
+  // rendered). Falls back to its own read only when used standalone.
+  const { data: fetchedQuote } = useQuery({
+    queryKey: ['quote-for-versions', quoteId],
+    queryFn: () => base44.entities.Quote.get(quoteId),
+    enabled: !quoteProp && !!quoteId && quoteId !== 'new',
   });
+  const quote = quoteProp || fetchedQuote;
 
   const sorted = [...versions].sort((a, b) => (b.version_number || 0) - (a.version_number || 0));
 

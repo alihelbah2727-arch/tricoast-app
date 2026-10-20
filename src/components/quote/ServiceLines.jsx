@@ -22,7 +22,7 @@ const ALL_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 const ALL_CATEGORIES = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Custom'];
 
 
-export default function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep, isPOOrderer, hidePrices, salesRepPriceAdjustment = 0, readOnly = false, canBypassApproval = false, showPriceAdjBadge = false, quoteId, quoteNumber, descriptionPreferences = {} }) {
+function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep, isPOOrderer, hidePrices, salesRepPriceAdjustment = 0, readOnly = false, canBypassApproval = false, showPriceAdjBadge = false, quoteId, quoteNumber, descriptionPreferences = {} }) {
   // "Home Renos" resolves to the Full Kitchen Renovation catalog (no Services rows
   // are tagged "Home Renos" — they're tagged kitchen). Keep every other type as-is.
   const effectiveReno = effectiveRenoType(renovationType);
@@ -1729,3 +1729,10 @@ ServiceLines.defaultProps = {
   renovationType: '',
   region: '',
 };
+
+// Memoized so this heavy editor only re-renders when its own inputs change —
+// typing in the quote details / customer / notes fields no longer re-renders
+// the whole service editor on every keystroke. Every prop is a primitive or a
+// stable reference (setServiceItems is a useCallback, descriptionPreferences is
+// memoized in its hook).
+export default React.memo(ServiceLines);

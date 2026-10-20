@@ -458,10 +458,10 @@ export default function QuoteBuilder() {
     );
   }, [serviceItems, materialItems, quote.management_fee_enabled, quote.materials_markup_pct, quote.tax_rate, quote.condo_charge_enabled, scopeLineItems, quote.contingency_enabled, quote.contingency_amount, quote.permit_enabled, quote.permit_amount, quote.renovation_type]);
 
-  // Placeholder for commission — will be calculated after commissionSlabs are loaded
-  const commission = useMemo(() => {
-    return { slab: '', amount: 0 };
-  }, []);
+  // Commission is derived state — recalculated whenever totals, slabs, the rep's
+  // rate, or the documentation block change. Held in state (not a mutated memo)
+  // so a recalculated value actually re-renders the panels that read it.
+  const [commission, setCommission] = useState({ slab: '', amount: 0 });
 
   // Define saveQuote early (before useAutoSave) as a useCallback to avoid reference issues
   const saveQuote = useCallback(async (isAutoSave = false) => {
@@ -755,11 +755,6 @@ export default function QuoteBuilder() {
     ...(taxRateSettings || {}),
   }), [taxRateSettings]);
 
-  const { data: storeCatalog = [] } = useQuery({
-    queryKey: ['storeCatalog'],
-    queryFn: () => base44.entities.StoreCatalog.list(null, 200),
-  });
-
   const _RENO_TYPES_ALL = renoSettings.length > 0 && renoSettings[0]?.value
     ? (() => { try { return JSON.parse(renoSettings[0].value); } catch { return DEFAULT_RENO_TYPES; } })()
     : DEFAULT_RENO_TYPES;
@@ -784,7 +779,13 @@ export default function QuoteBuilder() {
   const mergedFromIds = (existingQuote?.[0]?.merged_from_quote_ids) || [];
   const { data: sourceQuotes = [] } = useQuery({
     queryKey: ['sourceQuotes', mergedFromIds.join(',')],
-    queryFn: () => Promise.all(mergedFromIds.map(qid => base44.entities.Quote.filter({ id: qid }).then(r => r[0]))),
+    // One $in read instead of a filtered request per source quote — same data,
+    // a single round-trip. Re-ordered to the stored merged_from_quote_ids order.
+    queryFn: async () => {
+      const rows = await base44.entities.Quote.filter({ id: { $in: mergedFromIds } });
+      const byId = new Map(rows.map(r => [r.id, r]));
+      return mergedFromIds.map(mid => byId.get(mid)).filter(Boolean);
+    },
     enabled: mergedFromIds.length > 0,
   });
 
@@ -1049,12 +1050,6 @@ export default function QuoteBuilder() {
     enabled: !!quote.sales_rep_email,
   });
 
-  const { data: currentUserProfile = null } = useQuery({
-    queryKey: ['currentUserProfile', user?.email],
-    queryFn: () => user,
-    enabled: !!user?.email,
-  });
-
   // Documentation completeness check — Drawing/Photo attachment AND no
   // finished material line item missing a SKU.
   const docsIncomplete = useMemo(() => {
@@ -1091,18 +1086,18 @@ export default function QuoteBuilder() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [existingAttachments, materialItems, quote.status, id, isNew]);
 
-  // Update commission calculation after commissionSlabs and docsIncomplete are ready
+  // Recalculate commission whenever totals, slabs, the rep's rate, or the
+  // documentation block change.
   useEffect(() => {
-    if (commissionSlabs.length > 0) {
-      const raw = getCommission(totals.total, commissionSlabs, salesRepUser?.commission_rate, totals.subtotal, totals.afsDifference);
-      Object.assign(commission, commissionBlocked ? { slab: raw.slab, amount: 0, blocked: true } : raw);
-    }
-  }, [totals.total, totals.subtotal, totals.afsDifference, commissionSlabs, salesRepUser?.commission_rate, commissionBlocked, commission]);
+    if (commissionSlabs.length === 0) return;
+    const raw = getCommission(totals.total, commissionSlabs, salesRepUser?.commission_rate, totals.subtotal, totals.afsDifference);
+    setCommission(commissionBlocked ? { slab: raw.slab, amount: 0, blocked: true } : raw);
+  }, [totals.total, totals.subtotal, totals.afsDifference, commissionSlabs, salesRepUser?.commission_rate, commissionBlocked]);
 
   const hasPendingCustomItems = serviceItems.some(s => s.is_custom && s.approval_status === 'Pending');
 
   // Quote approval flow
-  const repRequiresApproval = !!salesRepUser?.requires_quote_approval || !!currentUserProfile?.requires_quote_approval;
+  const repRequiresApproval = !!salesRepUser?.requires_quote_approval || !!user?.requires_quote_approval;
   const quoteApprovalStatus = quote.approval_status || 'not_required';
   const needsApproval = repRequiresApproval && quoteApprovalStatus !== 'approved';
   const [requestingApproval, setRequestingApproval] = useState(false);
@@ -1871,7 +1866,7 @@ export default function QuoteBuilder() {
           </CollapsibleTrigger>
           <CollapsibleContent>
             <div className="px-6 pb-6 max-h-[60vh] overflow-y-auto">
-              <ServiceLines serviceItems={serviceItems} setServiceItems={setServiceItems} renovationType={quote.renovation_type} region={quote.region} isSalesRep={isSalesRep} isPOOrderer={isPOOrderer} hidePrices={hideprices} salesRepPriceAdjustment={salesRepUser?.service_price_adjustment_pct || 0} readOnly={isSold && !isAdmin} canBypassApproval={isAdmin || !!salesRepUser?.can_bypass_custom_approval || !!currentUserProfile?.can_bypass_custom_approval} showPriceAdjBadge={user?.role === 'admin' || user?.role === 'finance'} quoteId={quote.id} quoteNumber={quote.quote_number} descriptionPreferences={descriptionPreferences} />
+              <ServiceLines serviceItems={serviceItems} setServiceItems={setServiceItems} renovationType={quote.renovation_type} region={quote.region} isSalesRep={isSalesRep} isPOOrderer={isPOOrderer} hidePrices={hideprices} salesRepPriceAdjustment={salesRepUser?.service_price_adjustment_pct || 0} readOnly={isSold && !isAdmin} canBypassApproval={isAdmin || !!salesRepUser?.can_bypass_custom_approval || !!user?.can_bypass_custom_approval} showPriceAdjBadge={user?.role === 'admin' || user?.role === 'finance'} quoteId={quote.id} quoteNumber={quote.quote_number} descriptionPreferences={descriptionPreferences} />
             </div>
           </CollapsibleContent>
         </Collapsible>
@@ -2083,7 +2078,7 @@ export default function QuoteBuilder() {
               <GitBranch className="w-3.5 h-3.5" /> Save Version
             </Button>
           </div>
-          <QuoteVersionHistory quoteId={id} onRestore={handleRestore} />
+          <QuoteVersionHistory quoteId={id} quote={quote} onRestore={handleRestore} />
         </Card>
         </>
       )}
@@ -2135,7 +2130,7 @@ export default function QuoteBuilder() {
           <SalesRepQuoteSummary totals={totals} commission={commission} quote={quote} setQuote={setQuote} setServiceItems={setServiceItems} readOnly={isSold && !isAdmin} hidePrices={hideprices} />
           {!isNew && (
             <div className="mt-4">
-              <QuoteEngagementWidget quoteId={id} quoteStatus={quote.status} quoteSentDate={quote.updated_date} />
+              <QuoteEngagementWidget quoteId={id} quote={quote} quoteStatus={quote.status} quoteSentDate={quote.updated_date} />
             </div>
           )}
         </Card>

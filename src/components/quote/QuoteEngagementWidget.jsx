@@ -21,19 +21,21 @@ function formatDuration(secs) {
   return m > 0 ? `${h}h ${m}m` : `${h}h`;
 }
 
-export default function QuoteEngagementWidget({ quoteId, quoteStatus, quoteSentDate }) {
+export default function QuoteEngagementWidget({ quoteId, quoteStatus, quoteSentDate, quote: quoteProp }) {
   const { data: views = [], isLoading } = useQuery({
     queryKey: ['quoteViews', quoteId],
     queryFn: () => base44.entities.QuoteView.filter({ quote_id: quoteId }),
     enabled: !!quoteId,
   });
 
+  // When the parent already holds the quote, use it and skip the extra read of
+  // the same record. Falls back to its own read when used standalone.
   const { data: quoteData } = useQuery({
     queryKey: ['engagementQuote', quoteId],
     queryFn: () => base44.entities.Quote.filter({ id: quoteId }),
-    enabled: !!quoteId,
+    enabled: !!quoteId && !quoteProp,
   });
-  const isSigned = !!(quoteData?.[0]?.customer_signature);
+  const isSigned = !!(quoteProp ? quoteProp.customer_signature : quoteData?.[0]?.customer_signature);
 
   if (isLoading) return null;
   if (views.length === 0 && quoteStatus !== 'Sent') return null;
