@@ -73,6 +73,10 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
   const [payoutPercent, setPayoutPercent] = useState({});
   const [viewMode, setViewMode] = useState('active');
   const [justArchivedIds, setJustArchivedIds] = useState([]);
+  // Documentation-hold overrides set from this panel, applied locally first so
+  // the first click flips the row immediately instead of waiting for the
+  // (heavy) quote list to reload.
+  const [overrideByQuote, setOverrideByQuote] = useState({});
 
   // Active vs archived split for the working breakdown. A job moves to the
   // archive once it is marked "Sold Paid in Full" — the same status that drives
@@ -102,12 +106,25 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
     qc.invalidateQueries({ queryKey: ['allSoldQuotesUnfiltered'] });
   };
 
+  // Same queries, marked stale but NOT refetched straight away. Refetching them
+  // from inside these actions re-mounts this panel (the page shows a loader
+  // while its quote/report queries reload), which clears the filters and the
+  // action state set a moment earlier — so the row snapped back to its old
+  // state and read as "the click did nothing". The actions below reflect their
+  // result locally straight away and the next mount picks up fresh data.
+  const markReportingStale = () => {
+    qc.invalidateQueries({ queryKey: ['allReports'], refetchType: 'none' });
+    qc.invalidateQueries({ queryKey: ['allQuotes'], refetchType: 'none' });
+    qc.invalidateQueries({ queryKey: ['allSoldQuotesUnfiltered'], refetchType: 'none' });
+  };
+
   const handleUpdateCommissionPaid = async (quote, field, value) => {
     // Documentation hold: while a quote's documentation is flagged, the
-    // commission for that job cannot be paid out. Guard both the inline
-    // chip and the mark-paid button so a stale/disabled control can't
-    // still write a payout through the shared handler.
-    if (quote.documentationStatus === 'flagged') {
+    // commission for that job cannot be paid out — unless finance has
+    // overridden the hold for this job. Guard both the inline chip and the
+    // mark-paid button so a stale/disabled control can't still write a payout
+    // through the shared handler.
+    if (quote.documentationStatus === 'flagged' && !quote.commissionOverrideByFinance) {
       toast({
         variant: 'destructive',
         title: 'Commission payout held',
@@ -164,6 +181,7 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
           commission_override_by_finance: true,
         },
       });
+      setOverrideByQuote(prev => ({ ...prev, [quote.id]: true }));
       invalidateReporting();
       toast({ title: 'Commission updated' });
     } catch (e) {
@@ -180,7 +198,8 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
         quote_id: quote.id,
         quote_fields: { commission_override_by_finance: next },
       });
-      invalidateReporting();
+      setOverrideByQuote(prev => ({ ...prev, [quote.id]: next }));
+      markReportingStale();
       toast({ title: next ? 'Documentation hold overridden' : 'Documentation hold restored' });
     } catch (e) {
       toast({ variant: 'destructive', title: 'Failed to update override', description: e?.message || 'Unknown error' });
@@ -201,7 +220,7 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
         quote_fields: { status: 'Sold Paid in Full' },
       });
       setJustArchivedIds(prev => [...prev, quote.id]);
-      invalidateReporting();
+      markReportingStale();
       toast({ title: 'Marked Paid in Full', description: `${quote.customerName || 'Job'} moved to the Archived list` });
     } catch (e) {
       toast({ variant: 'destructive', title: 'Failed to mark Paid in Full', description: e?.message || 'Unknown error' });
@@ -324,7 +343,9 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
         paidInFull: q.status === 'Sold Paid in Full',
         documentationStatus: q.documentation_status || 'pending',
         documentationNotes: q.documentation_notes || '',
-        commissionOverrideByFinance: !!q.commission_override_by_finance,
+        commissionOverrideByFinance: overrideByQuote[q.id] !== undefined
+          ? overrideByQuote[q.id]
+          : !!q.commission_override_by_finance,
       });
 
       map[key].totalCommission += commissionTotal;
@@ -336,7 +357,7 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
     });
 
     return Object.values(map).sort((a, b) => b.totalCommission - a.totalCommission);
-  }, [preFiltered, reportMap]);
+  }, [preFiltered, reportMap, overrideByQuote]);
 
   const filtered = useMemo(() => {
     return repData
