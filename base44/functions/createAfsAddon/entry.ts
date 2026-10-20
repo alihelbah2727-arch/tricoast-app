@@ -405,12 +405,13 @@ export default async function(req) {
         const { afsTotal, diff } = computeService(it);
         const isAdded = it.origin === 'added';
         const isCustom = !!it.is_custom;
-        // Custom line items go through the same approval flow as the Quote
-        // Builder: saved with is_custom=true and approval_status 'Pending'
-        // (or 'Approved' for bypass users), so the ServiceLineItem-create
-        // automation notifies admins. Custom items keep their raw name and
-        // description so the approval notification shows exactly what the
-        // rep entered.
+        // Only a BRAND-NEW custom line goes through the approval flow (the same
+        // one the Quote Builder uses): saved with is_custom=true and
+        // approval_status 'Pending' (or 'Approved' for bypass users) so the
+        // ServiceLineItem-create automation notifies admins. Repricing a custom
+        // line that was already approved on the parent contract is an AFS price
+        // adjustment, not a new custom item, so it is recorded Approved — it
+        // never re-opens approval or blocks sending the AFS contract.
         if (isCustom) {
           return base44.asServiceRole.entities.ServiceLineItem.create({
             quote_id: addonId,
