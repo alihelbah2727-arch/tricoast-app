@@ -20,13 +20,18 @@ function fmtDate(d) {
   return new Date(d).toLocaleDateString('en-CA');
 }
 
-export default function POPendingApprovals({ filter = 'All' }) {
+export default function POPendingApprovals({ filter = 'All', allowBulk = false }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const resolveName = useResolveUserName();
   const [reviewPO, setReviewPO] = useState(null);
   const [actionState, setActionState] = useState({}); // { [poId]: { saving, showNotes, notes } }
+  const [selected, setSelected] = useState([]); // po ids queued for a bulk approval
+  const [bulkSaving, setBulkSaving] = useState(false);
   const isAdminOrFinance = user?.role === 'admin' || user?.role === 'finance' || user?.role === 'contract_admin';
+  // Bulk approval is opt-in (the Finance Hub enables it) so the other hosts of
+  // this panel keep their one-at-a-time behaviour.
+  const canBulkApprove = allowBulk && isAdminOrFinance;
 
   const { data: pendingPOs = [], isLoading } = useQuery({
     queryKey: ['po-pending-approvals', filter],
@@ -78,6 +83,25 @@ export default function POPendingApprovals({ filter = 'All' }) {
       }).catch(() => {});
     }
     setState(po.id, { saving: false, showNotes: false, notes: '' });
+    setSelected(prev => prev.filter(x => x !== po.id));
+  };
+
+  // Bulk approval reuses handleAction per PO, so every approval still records
+  // the same audit fields and notifies the requester exactly once.
+  const pendingVisible = visiblePOs.filter(po => po.approval_status === 'pending_approval');
+  const toggleSelected = (id) => setSelected(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  const toggleSelectAll = () => setSelected(prev => prev.length === pendingVisible.length ? [] : pendingVisible.map(po => po.id));
+
+  const handleBulkApprove = async () => {
+    const targets = pendingVisible.filter(po => selected.includes(po.id));
+    if (targets.length === 0) return;
+    setBulkSaving(true);
+    for (const po of targets) {
+      await handleAction(po, 'approve');
+    }
+    setSelected([]);
+    setBulkSaving(false);
+    toast.success(`${targets.length} purchase order${targets.length !== 1 ? 's' : ''} approved`);
   };
 
   return (
@@ -92,11 +116,34 @@ export default function POPendingApprovals({ filter = 'All' }) {
             <p className="text-xs text-muted-foreground">Purchase orders awaiting Finance / Admin sign-off</p>
           </div>
         </div>
-        {!isLoading && (
-          <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${visiblePOs.length > 0 ? 'bg-blue-100 text-blue-700' : 'bg-emerald-100 text-emerald-700'}`}>
-            {visiblePOs.length > 0 ? `${visiblePOs.length} item${visiblePOs.length !== 1 ? 's' : ''}` : 'All clear'}
-          </span>
-        )}
+        <div className="flex items-center gap-3">
+          {!isLoading && canBulkApprove && pendingVisible.length > 0 && (
+            <>
+              <button
+                onClick={toggleSelectAll}
+                className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap"
+              >
+                {selected.length === pendingVisible.length ? 'Clear selection' : `Select all ${pendingVisible.length}`}
+              </button>
+              {selected.length > 0 && (
+                <Button
+                  size="sm"
+                  onClick={handleBulkApprove}
+                  disabled={bulkSaving}
+                  className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white"
+                >
+                  {bulkSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+                  Approve {selected.length} selected
+                </Button>
+              )}
+            </>
+          )}
+          {!isLoading && (
+            <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${visiblePOs.length > 0 ? 'bg-blue-100 text-blue-700' : 'bg-emerald-100 text-emerald-700'}`}>
+              {visiblePOs.length > 0 ? `${visiblePOs.length} item${visiblePOs.length !== 1 ? 's' : ''}` : 'All clear'}
+            </span>
+          )}
+        </div>
       </div>
 
       {isLoading ? (
@@ -116,6 +163,15 @@ export default function POPendingApprovals({ filter = 'All' }) {
             return (
               <div key={po.id} className="px-5 py-4">
                 <div className="flex items-start gap-3">
+                  {canBulkApprove && po.approval_status === 'pending_approval' && (
+                    <input
+                      type="checkbox"
+                      checked={selected.includes(po.id)}
+                      onChange={() => toggleSelected(po.id)}
+                      title="Select for bulk approval"
+                      className="mt-1.5 w-4 h-4 accent-emerald-600 cursor-pointer shrink-0"
+                    />
+                  )}
                   <div className="p-1.5 rounded-lg bg-blue-50 shrink-0">
                     <Clock className="w-4 h-4 text-blue-600" />
                   </div>

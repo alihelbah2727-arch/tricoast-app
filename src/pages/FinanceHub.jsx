@@ -1,4 +1,4 @@
-import React, { useState, useMemo, Suspense } from 'react';
+import React, { useState, useMemo, useEffect, useRef, Suspense } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   DollarSign, BarChart2, FileText, ShieldAlert, HardHat,
@@ -7,17 +7,23 @@ import {
   Package, ShoppingCart, Percent, Bell, BookOpen, TrendingUp, ChevronRight, Receipt
 } from 'lucide-react';
 import { lazyRetry as lazy } from '@/lib/lazyRetry';
-// Lazy-load the two full-page tab components so the Finance Hub only
-// downloads them when their tab is opened.
+// Lazy-load the full-page tab components so the Finance Hub only downloads them
+// when their tab is opened.
 const Payroll = lazy(() => import('@/pages/Payroll'));
 const FinanceJobSearch = lazy(() => import('@/components/finance/FinanceJobSearch'));
+// The payment worklist is embedded in the Payments tab so verifying payments,
+// editing dates, applying credits and paying commissions stay in the Hub.
+const PaymentSummary = lazy(() => import('@/pages/PaymentSummary'));
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Input } from '@/components/ui/input';
 import FinanceSmartSummary from '@/components/finance/FinanceSmartSummary';
 import FinancePulseMetrics from '@/components/finance/FinancePulseMetrics';
+import POPendingApprovals from '@/components/finance/POPendingApprovals';
+import ContractRow from '@/components/finance/ContractRow';
 import POAuditReport from '@/components/finance/POAuditReport';
 import CreditsAppliedReport, { useCreditsApplied } from '@/components/finance/CreditsAppliedReport';
 import ErpPosTab from '@/components/finance/ErpPosTab';
@@ -26,9 +32,31 @@ import SubcontractorPayablesPanel from '@/components/finance/SubcontractorPayabl
 import CommissionDeductionsPanel from '@/components/finance/CommissionDeductionsPanel';
 import HighMaterialCostPanel from '@/components/finance/HighMaterialCostPanel';
 import { computeArchivedSet } from '@/lib/jobArchived';
-import { formatCurrency } from '@/lib/quoteUtils';
 import { useAuth } from '@/lib/AuthContext';
 import moment from 'moment';
+
+// Session state for the Hub: the open tab, each tab's list filters and the
+// scroll position survive tab switches and returning to the page.
+const TAB_KEY = 'finance-hub-tab';
+const SCROLL_KEY = 'finance-hub-scroll';
+const CONTRACTS_FILTER_KEY = 'finance-hub-contracts-filter';
+const CONTRACTS_SEARCH_KEY = 'finance-hub-contracts-search';
+
+const readSession = (key, fallback) => {
+  try {
+    const raw = sessionStorage.getItem(key);
+    return raw === null ? fallback : JSON.parse(raw);
+  } catch {
+    return fallback;
+  }
+};
+const writeSession = (key, value) => {
+  try {
+    sessionStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* storage unavailable — state simply isn't carried over */
+  }
+};
 
 // Single deduplicated quick-access grid (was two overlapping lists).
 const QUICK_ACCESS = [
@@ -320,7 +348,13 @@ function OverviewTab() {
 // Unified Contracts tab — folds in Archived (via filter) + Credits. No more separate tabs.
 function ContractsTab({ unsignedCount }) {
   const navigate = useNavigate();
-  const [filter, setFilter] = useState('All');
+  // Filter and search survive tab switches (and a return to the Hub) so the
+  // same list doesn't have to be rebuilt every time.
+  const [filter, setFilter] = useState(() => readSession(CONTRACTS_FILTER_KEY, 'All'));
+  const [search, setSearch] = useState(() => readSession(CONTRACTS_SEARCH_KEY, ''));
+
+  useEffect(() => { writeSession(CONTRACTS_FILTER_KEY, filter); }, [filter]);
+  useEffect(() => { writeSession(CONTRACTS_SEARCH_KEY, search); }, [search]);
 
   const { data: quotes = [] } = useActiveSoldQuotes();
   const { data: reports = [] } = useQuery({
@@ -334,13 +368,23 @@ function ContractsTab({ unsignedCount }) {
   const active = quotes.filter(q => !archivedSet.has(q.id));
   const archived = quotes.filter(q => archivedSet.has(q.id));
 
-  const filtered = useMemo(() => {
+  const base = useMemo(() => {
     if (filter === 'Unsigned') return active.filter(q => !q.customer_signature && !q.signed_contract_url);
     if (filter === 'Signed') return active.filter(q => q.customer_signature || q.signed_contract_url);
     if (filter === 'Add-On') return active.filter(q => !!q.parent_quote_id);
     if (filter === 'Archived') return archived;
     return active;
   }, [filter, active, archived]);
+
+  const filtered = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    if (!term) return base;
+    return base.filter(q =>
+      q.customer_name?.toLowerCase().includes(term) ||
+      q.quote_number?.toLowerCase().includes(term) ||
+      q.sales_rep_name?.toLowerCase().includes(term)
+    );
+  }, [base, search]);
 
   const counts = {
     All: active.length,
@@ -373,6 +417,15 @@ function ContractsTab({ unsignedCount }) {
       <CreditsAppliedReport />
 
       <Card className="p-4">
+        <div className="relative mb-3">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            placeholder="Search contracts by customer, quote #, or consultant..."
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            className="pl-9 h-9"
+          />
+        </div>
         <div className="flex flex-wrap items-center gap-1.5 mb-3">
           {Object.entries(counts).map(([key, cnt]) => (
             <button
@@ -386,40 +439,12 @@ function ContractsTab({ unsignedCount }) {
         </div>
         <div className="space-y-1 max-h-[28rem] overflow-y-auto">
           {filtered.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-6">No contracts match this filter.</p>
-          ) : filtered.slice(0, 50).map(q => {
-            const r = reportMap[q.id];
-            const signed = q.customer_signature || q.signed_contract_url;
-            return (
-              <div key={q.id} className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-muted/40 transition-colors">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <p className="text-xs font-medium truncate">{q.customer_name}</p>
-                    {q.parent_quote_id && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-semibold shrink-0">Add-On</span>}
-                    {filter === 'Archived' && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-700 font-semibold shrink-0">Archived</span>}
-                  </div>
-                  <p className="text-xs text-muted-foreground truncate">{q.quote_number} · {q.renovation_type}</p>
-                </div>
-                {filter === 'Archived' ? (
-                  <div className="flex items-center gap-3 shrink-0">
-                    <div className="flex gap-1">
-                      {[r?.payment_1_verified, r?.payment_2_verified, r?.payment_3_verified].map((v, i) => (
-                        <span key={i} className={`w-2 h-2 rounded-full ${v ? 'bg-emerald-500' : 'bg-muted'}`} title={`P${i + 1}`} />
-                      ))}
-                    </div>
-                    <span className="text-xs font-semibold text-right w-20">{formatCurrency(q.total || 0)}</span>
-                  </div>
-                ) : (
-                  <span className={`text-xs font-medium shrink-0 ${signed ? 'text-emerald-600' : 'text-amber-600'}`}>
-                    {signed ? '✓ Signed' : '○ Unsigned'}
-                  </span>
-                )}
-                <button onClick={() => navigate(`/quote/${q.id}`)} className="text-muted-foreground hover:text-foreground transition-colors shrink-0">
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            );
-          })}
+            <p className="text-sm text-muted-foreground text-center py-6">
+              {search ? 'No contracts match this search.' : 'No contracts match this filter.'}
+            </p>
+          ) : filtered.slice(0, 50).map(q => (
+            <ContractRow key={q.id} quote={q} report={reportMap[q.id]} archived={filter === 'Archived'} />
+          ))}
           {filtered.length > 50 && (
             <p className="text-xs text-muted-foreground text-center py-2">+ {filtered.length - 50} more — <button onClick={() => navigate('/signed-contracts')} className="text-primary hover:underline">view full page</button></p>
           )}
@@ -429,63 +454,31 @@ function ContractsTab({ unsignedCount }) {
   );
 }
 
-// Unified Payments tab — overdue inline (Collect) + deductions + commissions link.
-function PaymentsTab({ overdueCount }) {
+// Payments tab — the work surface itself. Approvals, payment verification,
+// credits and commission payouts all happen in place instead of behind a page
+// hop that also resets the list the user was working through.
+function PaymentsTab() {
   const navigate = useNavigate();
-  const { data: quotes = [] } = useActiveSoldQuotes();
-  const overdue = quotes.filter(q => {
-    if (!q.quote_date) return false;
-    return Math.floor((Date.now() - new Date(q.quote_date).getTime()) / 86400000) > 30;
-  });
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-lg font-semibold">Payments & Commissions</h2>
-          <p className="text-sm text-muted-foreground">Collections, deductions and commission payouts</p>
+          <h2 className="text-lg font-semibold">Payments & Approvals</h2>
+          <p className="text-sm text-muted-foreground">Approve POs and settle payments, credits and commissions here</p>
         </div>
-        <div className="flex gap-2">
-          <Button onClick={() => navigate('/payment-summary')} variant="outline" size="sm">Payment Summary <DollarSign className="w-3.5 h-3.5 ml-1" /></Button>
-          <Button onClick={() => navigate('/reporting?tab=commissions')} variant="outline" size="sm">Commissions Payable <TrendingUp className="w-3.5 h-3.5 ml-1" /></Button>
-        </div>
+        <Button onClick={() => navigate('/reporting?tab=commissions')} variant="outline" size="sm">
+          Commissions Payable <TrendingUp className="w-3.5 h-3.5 ml-1" />
+        </Button>
       </div>
 
-      <Card className="p-4">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <Clock className="w-4 h-4 text-amber-600" />
-            <p className="text-sm font-semibold">Overdue Collections</p>
-            {overdueCount > 0 && <Badge className="bg-amber-600 text-white text-xs px-1.5 py-0">{overdueCount}</Badge>}
-          </div>
-          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => navigate('/overdue-payments')}>Full Page</Button>
-        </div>
-        {overdue.length === 0 ? (
-          <div className="text-center py-6">
-            <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto mb-2" />
-            <p className="text-sm text-muted-foreground">No overdue payments.</p>
-          </div>
-        ) : (
-          <div className="space-y-1 max-h-72 overflow-y-auto">
-            {overdue.map(q => {
-              const days = Math.floor((Date.now() - new Date(q.quote_date).getTime()) / 86400000);
-              return (
-                <div key={q.id} className="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-muted/40 transition-colors">
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-medium truncate">{q.customer_name}</p>
-                    <p className="text-[11px] text-muted-foreground">{q.quote_number} · {days}d overdue · {formatCurrency(q.total || 0)}</p>
-                  </div>
-                  <Link to={`/quote/${q.id}`}>
-                    <button className="flex items-center gap-1 px-2.5 py-1.5 rounded text-xs font-medium bg-amber-50 text-amber-700 hover:bg-amber-100 transition-colors shrink-0">
-                      <CreditCard className="w-3.5 h-3.5" />Collect
-                    </button>
-                  </Link>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </Card>
+      {/* PO sign-off: approve or reject inline, or clear several at once */}
+      <POPendingApprovals allowBulk />
+
+      {/* Payment worklist — collected vs outstanding with inline P1/P2/P3 actions */}
+      <Suspense fallback={<div className="flex justify-center py-16"><div className="w-7 h-7 border-[3px] border-muted border-t-primary rounded-full animate-spin" /></div>}>
+        <PaymentSummary />
+      </Suspense>
 
       <CommissionDeductionsPanel />
     </div>
@@ -603,14 +596,101 @@ const FINANCE_HUB_TABS = [
 
 const CONTRACT_ADMIN_ALLOWED_TABS = ['overview', 'contracts', 'payments', 'subcontractors'];
 
+// Summary queries the Hub itself displays. Work done in another tab (payments,
+// contracts) moves these numbers, so they are refreshed on leaving those tabs
+// instead of showing a stale count.
+const HUB_SUMMARY_KEYS = [
+  ['unsigned-sold-contracts'],
+  ['finance-overdue-payments'],
+  ['finance-non-compliant'],
+  ['finance-active-sold-quotes'],
+  ['finance-restricted-installers'],
+  ['finance-expired-credentials'],
+];
+
 export default function FinanceHub() {
-  const [activeTab, setActiveTab] = useState('overview');
+  const [activeTab, setActiveTab] = useState(() => readSession(TAB_KEY, 'overview'));
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const restoringScrollRef = useRef(false);
   const { user } = useAuth();
   const isContractAdmin = user?.role === 'contract_admin';
   const visibleTabs = isContractAdmin
     ? FINANCE_HUB_TABS.filter(t => CONTRACT_ADMIN_ALLOWED_TABS.includes(t.id))
     : FINANCE_HUB_TABS;
+
+  // A remembered tab this role can't see falls back to the Overview.
+  useEffect(() => {
+    if (!visibleTabs.some(t => t.id === activeTab)) setActiveTab('overview');
+  }, [visibleTabs, activeTab]);
+
+  // Put the page back where the user left this tab. The list tabs are still
+  // filling in, so the position is re-applied as the page grows taller rather
+  // than fighting a user who scrolls in the meantime.
+  useEffect(() => {
+    const target = readSession(SCROLL_KEY, {})[activeTab] || 0;
+    if (!target) return;
+    restoringScrollRef.current = true;
+    const startedAt = Date.now();
+    let lastHeight = 0;
+    let stable = 0;
+    let timer;
+    const apply = () => {
+      const height = document.documentElement.scrollHeight;
+      if (window.scrollY < target - 20) {
+        // Only move the page again when new content has landed (a heavy tab
+        // keeps filling in for a few seconds after the switch) so a user who
+        // scrolls in the meantime isn't pulled back.
+        if (height !== lastHeight) {
+          window.scrollTo({ top: target });
+          lastHeight = height;
+          stable = 0;
+        }
+      } else {
+        stable++;
+      }
+      if (stable < 4 && Date.now() - startedAt < 5000) {
+        timer = setTimeout(apply, 150);
+      } else {
+        restoringScrollRef.current = false;
+      }
+    };
+    apply();
+    return () => clearTimeout(timer);
+  }, [activeTab]);
+
+  useEffect(() => {
+    let timer;
+    const onScroll = () => {
+      if (restoringScrollRef.current) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const map = readSession(SCROLL_KEY, {});
+        const y = Math.round(window.scrollY || 0);
+        if (map[activeTab] !== y) {
+          map[activeTab] = y;
+          writeSession(SCROLL_KEY, map);
+        }
+      }, 200);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [activeTab]);
+
+  const goToTab = (id) => {
+    if (id === activeTab) return;
+    const map = readSession(SCROLL_KEY, {});
+    map[activeTab] = Math.round(window.scrollY || 0);
+    writeSession(SCROLL_KEY, map);
+    writeSession(TAB_KEY, id);
+    if (['payments', 'contracts'].includes(activeTab)) {
+      HUB_SUMMARY_KEYS.forEach(key => queryClient.invalidateQueries({ queryKey: key }));
+    }
+    setActiveTab(id);
+  };
 
   const { data: unsignedSoldCount = 0 } = useQuery({
     queryKey: ['unsigned-sold-contracts'],
@@ -685,7 +765,7 @@ export default function FinanceHub() {
           return (
             <button
               key={id}
-              onClick={() => setActiveTab(id)}
+              onClick={() => goToTab(id)}
               className={`group flex items-center gap-2 px-3.5 py-2 text-sm font-medium rounded-xl transition-all whitespace-nowrap ${
                 isActive
                   ? 'bg-primary/10 text-primary ring-1 ring-primary/20'
