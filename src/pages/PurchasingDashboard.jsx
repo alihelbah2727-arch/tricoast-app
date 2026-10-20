@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Package, ClipboardList, PackageSearch, CheckCircle2, Building2, ReceiptText, Plus, FileText, RotateCcw, History, GitMerge, Hammer, PackagePlus, ListTree } from 'lucide-react';
+import { Package, ClipboardList, PackageSearch, Building2, Plus, FileText, RotateCcw, History, GitMerge, Hammer, PackagePlus, ListTree } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/AuthContext';
@@ -12,10 +12,8 @@ import { lazyRetry as lazy } from '@/lib/lazyRetry';
 const PurchasingTreeHub = lazy(() => import('@/components/purchasing/tree/PurchasingTreeHub'));
 const MaterialOrders = lazy(() => import('./MaterialOrders'));
 const MaterialsStatus = lazy(() => import('./MaterialsStatus'));
-const ArrivedMaterialsReport = lazy(() => import('./ArrivedMaterialsReport'));
 const PurchasingVendors = lazy(() => import('./PurchasingVendors'));
 const POTracking = lazy(() => import('./POTracking'));
-const InvoiceReconciliation = lazy(() => import('./InvoiceReconciliation'));
 const SoldQuotesList = lazy(() => import('@/components/purchasing/SoldQuotesList'));
 const PurchasingActionItems = lazy(() => import('@/components/purchasing/PurchasingActionItems'));
 const DailyBriefingSummary = lazy(() => import('@/components/purchasing/DailyBriefingSummary'));
@@ -37,8 +35,6 @@ const PRIMARY_TABS = [
   { id: 'status',    label: 'Materials Status',       icon: PackageSearch },
 ];
 const SECONDARY_TABS = [
-  { id: 'arrived',   label: 'Arrived Materials',      icon: CheckCircle2 },
-  { id: 'recon',     label: 'Invoice Reconciliation', icon: ReceiptText },
   { id: 'returns',   label: 'Returns',               icon: RotateCcw },
   { id: 'vendors',   label: 'Vendors',               icon: Building2 },
 ];
@@ -126,8 +122,6 @@ export default function PurchasingDashboard() {
           {activeTab === 'sold'    && <SoldQuotesList />}
           {activeTab === 'po'      && <POTracking />}
           {activeTab === 'status'  && <MaterialsStatus />}
-          {activeTab === 'arrived' && <ArrivedMaterialsReport />}
-          {activeTab === 'recon'   && <InvoiceReconciliation />}
           {activeTab === 'returns' && <MaterialReturns />}
           {activeTab === 'vendors' && <PurchasingVendors />}
         </Suspense>
