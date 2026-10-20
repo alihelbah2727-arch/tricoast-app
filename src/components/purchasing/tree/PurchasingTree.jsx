@@ -9,7 +9,7 @@ import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/comp
 // Row-level quick actions are supplied once by the hub and read by every JobRow
 // through context, so the tree's several render sites don't each have to thread
 // the handlers down.
-const RowActionsContext = createContext(null);
+export const RowActionsContext = createContext(null);
 
 // Rolled-up summary badges for a tree node.
 export function Badges({ counts, nodeKey, onBadgeClick }) {
@@ -193,6 +193,7 @@ export function JobRow({ job, depth, selected, onSelect, focused, rowKey }) {
           )}
         </div>
       )}
+      {actions.renderQuickActions && actions.renderQuickActions(job)}
       <div className="flex items-center gap-1.5 shrink-0">
         {job.exceptions > 0 && <AlertTriangle className="w-3.5 h-3.5 text-red-500" />}
         {job.pendingApprovals > 0 && <FileClock className="w-3.5 h-3.5 text-purple-500" />}

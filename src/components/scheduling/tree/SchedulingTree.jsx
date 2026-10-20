@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { ChevronRight, ChevronDown, MapPin, CalendarDays } from 'lucide-react';
-import { JobRow, Badges } from '@/components/purchasing/tree/PurchasingTree';
+import { JobRow, Badges, RowActionsContext } from '@/components/purchasing/tree/PurchasingTree';
 import { Checkbox } from '@/components/ui/checkbox';
 import JobTradeInlineSchedule from '@/components/scheduling/tree/JobTradeInlineSchedule';
 
@@ -92,7 +92,7 @@ function SelectableJobRow({ job, depth, selected, focused, rowKey, checked, onTo
   );
 }
 
-function SchedulingTree({ territories, expanded, toggleNode, selectedJobId, onSelectJob, onBadgeDrilldown, drilldownKey, selectedIds, onToggleSelect, onReassignWeek }) {
+function SchedulingTree({ territories, expanded, toggleNode, selectedJobId, onSelectJob, onBadgeDrilldown, drilldownKey, selectedIds, onToggleSelect, onReassignWeek, rowActions }) {
   const [focusedKey, setFocusedKey] = useState(null);
   const [tradesOpen, setTradesOpen] = useState({});
   const [dragJobId, setDragJobId] = useState(null);
@@ -165,6 +165,7 @@ function SchedulingTree({ territories, expanded, toggleNode, selectedJobId, onSe
   }
 
   return (
+    <RowActionsContext.Provider value={rowActions || null}>
     <div
       ref={containerRef}
       tabIndex={0}
@@ -251,6 +252,7 @@ function SchedulingTree({ territories, expanded, toggleNode, selectedJobId, onSe
         );
       })}
     </div>
+    </RowActionsContext.Provider>
   );
 }
 

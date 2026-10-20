@@ -29,6 +29,8 @@ import JobDetailDrawer from '@/components/scheduling/JobDetailDrawer';
 import SendScopeDialog from '@/components/quote/SendScopeDialog';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import BulkActionBar from './BulkActionBar';
+import JobQuickActions from './JobQuickActions';
+import { getCriticalGates } from '@/lib/schedulingGates';
 import SchedulingHubManual from './SchedulingHubManual';
 import ConflictResolutionPanel from './ConflictResolutionPanel';
 import { weekBucketToMonday } from './schedulingTree';
@@ -41,6 +43,25 @@ import { useAllUsers } from '@/lib/useAllUsers';
 
 const SEL_KEY = 'scheduling-tree-selected';
 const SEARCH_KEY = 'schedulingSearch';
+// The hub's view state is remembered for the session, so leaving the hub
+// (opening a job's full drawer, visiting another hub and coming back) returns to
+// the same working view: filters, quick view, P1 scope, expanded branches and
+// the tree's scroll position.
+const FILTERS_KEY = 'scheduling-tree-filters';
+const QUICK_VIEW_KEY = 'scheduling-tree-quick-view';
+const METRIC_KEY = 'scheduling-tree-metric';
+const P1_SCOPE_KEY = 'scheduling-tree-p1-scope';
+const VIEW_MODE_KEY = 'scheduling-tree-view-mode';
+const EXPANDED_KEY = 'scheduling-tree-expanded';
+const TREE_SCROLL_KEY = 'scheduling-tree-scroll';
+const DEFAULT_FILTERS = { startWeek: '', territory: '', stage: '', projectManager: '', consultant: '', subcontractor: '' };
+
+const readJSON = (key, fallback) => {
+  try { const raw = sessionStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch { return fallback; }
+};
+const readStr = (key, fallback) => {
+  try { return sessionStorage.getItem(key) || fallback; } catch { return fallback; }
+};
 
 export default function SchedulingTreeHub() {
   const { user } = useAuth();
@@ -292,7 +313,7 @@ export default function SchedulingTreeHub() {
   // P1 scope within the active pipeline. Scheduling's focus is P1-verified jobs
   // (default); 'pending_p1' exposes sold jobs whose Payment 1 isn't verified yet
   // so scheduling can see what's blocking the deposit. Add-ons inherit parent P1.
-  const [p1Scope, setP1Scope] = useState('p1_verified'); // 'p1_verified' | 'pending_p1'
+  const [p1Scope, setP1Scope] = useState(() => readStr(P1_SCOPE_KEY, 'p1_verified')); // 'p1_verified' | 'pending_p1'
   const p1VerifiedSold = useMemo(
     () => soldQuotes.filter(q => payment1VerifiedByQuote[q.id] === true),
     [soldQuotes, payment1VerifiedByQuote]
@@ -476,19 +497,63 @@ export default function SchedulingTreeHub() {
   }, [isScheduling, assignedDistricts, activeDistricts]);
 
   // Filters / search / selection
-  const [filters, setFilters] = useState({ startWeek: '', territory: '', stage: '', projectManager: '', consultant: '', subcontractor: '' });
-  const [activeQuickView, setActiveQuickView] = useState(null);
-  const [activeMetric, setActiveMetric] = useState(null);
+  const [filters, setFilters] = useState(() => ({ ...DEFAULT_FILTERS, ...readJSON(FILTERS_KEY, {}) }));
+  const [activeQuickView, setActiveQuickView] = useState(() => readStr(QUICK_VIEW_KEY, '') || null);
+  const [activeMetric, setActiveMetric] = useState(() => readStr(METRIC_KEY, '') || null);
   const [drilldown, setDrilldown] = useState(null);
   const [selectedJobId, setSelectedJobId] = useState(() => sessionStorage.getItem(SEL_KEY) || null);
   const [activeSavedViewName, setActiveSavedViewName] = useState(null);
   const [workspaceView, setWorkspaceView] = useState('detail');
-  const [viewMode, setViewMode] = useState('active'); // 'active' | 'archived' | 'tracker'
-  const [expanded, setExpanded] = useState(() => new Set());
+  const [viewMode, setViewMode] = useState(() => readStr(VIEW_MODE_KEY, 'active')); // 'active' | 'archived' | 'tracker'
+  const [expanded, setExpanded] = useState(() => new Set(readJSON(EXPANDED_KEY, [])));
   // Remembers the selected job id at the time of a manual "Collapse all" so the
   // auto-reveal effect doesn't re-expand it while data loads churn `selectedJob`.
   const collapsedForJobRef = useRef(null);
   useEffect(() => { if (selectedJobId) sessionStorage.setItem(SEL_KEY, selectedJobId); }, [selectedJobId]);
+
+  // Remember the working view for the session (see the *_KEY constants above).
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(FILTERS_KEY, JSON.stringify(filters));
+      sessionStorage.setItem(QUICK_VIEW_KEY, activeQuickView || '');
+      sessionStorage.setItem(METRIC_KEY, activeMetric || '');
+      sessionStorage.setItem(P1_SCOPE_KEY, p1Scope);
+      sessionStorage.setItem(VIEW_MODE_KEY, viewMode);
+      sessionStorage.setItem(EXPANDED_KEY, JSON.stringify([...expanded]));
+    } catch { /* sessionStorage unavailable */ }
+  }, [filters, activeQuickView, activeMetric, p1Scope, viewMode, expanded]);
+
+  // Tree scroll position. The tree's own keyboard-focus helper scrolls its first
+  // node into view as it mounts, which lands after this effect and would undo the
+  // restore (and overwrite the saved position), so hold the position until the
+  // tree settles.
+  const treeScrollRef = useRef(null);
+  const restoringScrollRef = useRef(true);
+  const scrollSaveTimerRef = useRef(null);
+  useEffect(() => {
+    let target = 0;
+    try { target = Number(sessionStorage.getItem(TREE_SCROLL_KEY) || 0) || 0; } catch { target = 0; }
+    if (!target) { restoringScrollRef.current = false; return; }
+    let attempt = 0;
+    let stable = 0;
+    let timer;
+    const apply = () => {
+      const el = treeScrollRef.current;
+      if (!el) { restoringScrollRef.current = false; return; }
+      if (Math.abs(el.scrollTop - target) > 4) { el.scrollTop = target; stable = 0; } else { stable++; }
+      if (stable < 3 && attempt < 12) { attempt++; timer = setTimeout(apply, 60); } else { restoringScrollRef.current = false; }
+    };
+    apply();
+    return () => clearTimeout(timer);
+  }, [viewMode]);
+  const handleTreeScroll = useCallback((e) => {
+    if (restoringScrollRef.current) return;
+    const top = Math.round(e.currentTarget.scrollTop);
+    clearTimeout(scrollSaveTimerRef.current);
+    scrollSaveTimerRef.current = setTimeout(() => {
+      try { sessionStorage.setItem(TREE_SCROLL_KEY, String(top)); } catch { /* ignore */ }
+    }, 150);
+  }, []);
 
   // Multi-select across jobs for bulk operations.
   const [selectedIds, setSelectedIds] = useState(() => new Set());
@@ -830,6 +895,58 @@ export default function SchedulingTreeHub() {
   const openSchedule = useCallback((job) => { setScopePanelAutoSchedule(true); setScopePanelAutoPreviewTrade(null); setScopePanelQuote(job.quote); }, []);
   const openSendScopes = useCallback((job) => { setScopePanelAutoSchedule(false); setScopePanelAutoPreviewTrade('Labour'); setScopePanelQuote(job.quote); }, []);
   const openFullDrawer = useCallback((job) => { setDetailAutoSchedule(false); setDetailQuote(job.quote); }, []);
+
+  // ── Row quick actions ──────────────────────────────────────────────────────
+  // Rendered inside the tree row's hover cluster so the common scheduling moves
+  // (dates, scope, send scopes, PM) don't need the workspace opened first.
+  const canEditScheduling = user?.role === 'admin' || user?.role === 'scheduling';
+  const pmDirectoryOptions = useMemo(() => allUsers
+    .filter(u => (u.role || '').toLowerCase() === 'project_manager' && u.email)
+    .map(u => ({ value: u.email, label: u.full_name || u.email }))
+    .sort((a, b) => a.label.localeCompare(b.label)), [allUsers]);
+
+  // Dates save through updateSchedulingStep — the gated write path — and send the
+  // same notifications the workspace's inline date fields send.
+  const saveRowDates = useCallback(async (job, { deliveryDate, jobStartDate }) => {
+    const q = job.quote;
+    const fields = {};
+    if ((deliveryDate || '') !== (q.customer_delivery_date || '')) fields.customer_delivery_date = deliveryDate || null;
+    if ((jobStartDate || '') !== (q.job_start_date || '')) fields.job_start_date = jobStartDate || null;
+    if (Object.keys(fields).length === 0) { toast.message('No changes to save'); return; }
+    await base44.functions.invoke('updateSchedulingStep', { quote_id: q.id, fields });
+    queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+    if (fields.customer_delivery_date) {
+      try { await base44.functions.invoke('notifyCustomerDeliveryDate', { quoteId: q.id, deliveryDate: fields.customer_delivery_date }); } catch { /* best-effort */ }
+    }
+    if (fields.job_start_date) {
+      try { await base44.functions.invoke('notifyJobStartDate', { quoteId: q.id, startDate: fields.job_start_date }); } catch { /* best-effort */ }
+    }
+    toast.success('Schedule dates saved');
+  }, [queryClient]);
+
+  const assignRowPM = useCallback(async (job, email, name) => {
+    await base44.functions.invoke('updateSchedulingStep', {
+      quote_id: job.quote.id,
+      fields: { project_manager_email: email || null, project_manager_name: name || null },
+    });
+    queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+    toast.success(email ? 'Project manager assigned' : 'Project manager cleared');
+  }, [queryClient]);
+
+  const rowActions = useMemo(() => ({
+    renderQuickActions: (job) => (
+      <JobQuickActions
+        job={job}
+        canEdit={canEditScheduling}
+        gates={getCriticalGates({ quote: job.quote, p1Verified: payment1VerifiedByQuote[job.quote.id] === true })}
+        pmOptions={pmDirectoryOptions}
+        onSaveDates={saveRowDates}
+        onAssignPM={assignRowPM}
+        onOpenScope={openScope}
+        onSendScopes={openSendScopes}
+      />
+    ),
+  }), [canEditScheduling, payment1VerifiedByQuote, pmDirectoryOptions, saveRowDates, assignRowPM, openScope, openSendScopes]);
   const workspaceJob = viewMode === 'archived' ? selectedArchivedJob : selectedJob;
 
   if (isLoading) {
@@ -1071,7 +1188,7 @@ export default function SchedulingTreeHub() {
                   <span className="text-xs text-muted-foreground">{filteredJobs.length} jobs</span>
                 </div>
               </div>
-              <div className="overflow-y-auto p-1.5">
+              <div ref={treeScrollRef} onScroll={handleTreeScroll} className="overflow-y-auto p-1.5">
                 <SchedulingTree
                   territories={tree}
                   expanded={expanded}
@@ -1083,6 +1200,7 @@ export default function SchedulingTreeHub() {
                   selectedIds={selectedIds}
                   onToggleSelect={toggleSelect}
                   onReassignWeek={handleReassignWeek}
+                  rowActions={rowActions}
                 />
                 {scopeSendQueue.length > 0 && (
                   <div className="px-2 py-1 text-[11px] text-primary font-medium border-t bg-primary/5">

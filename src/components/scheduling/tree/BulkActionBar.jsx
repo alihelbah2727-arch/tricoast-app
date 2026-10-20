@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import SchedulingExportButton from './SchedulingExportButton';
 import { Loader2, Send, UserCog, CalendarRange, Flag, X, CheckSquare } from 'lucide-react';
 
 export default function BulkActionBar({
@@ -92,6 +93,7 @@ export default function BulkActionBar({
         <Button size="sm" variant="default" onClick={onSendScopesAll} disabled={busy} className="gap-1.5">
           <Send className="w-3.5 h-3.5" /> Send Scopes to all
         </Button>
+        <SchedulingExportButton jobs={selectedJobs} label={`Export selected (${selectedCount})`} />
         <button onClick={onClear} className="ml-auto p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground" title="Clear selection">
           <X className="w-4 h-4" />
         </button>
