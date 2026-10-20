@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import CommissionPaidChip from '@/components/finance/CommissionPaidChip';
 import CommissionMarkPaidButton from '@/components/finance/CommissionMarkPaidButton';
 import { computeMilestones, computePaidStatus } from '@/lib/commissionPaidStatus';
+import { computeArchivedSet } from '@/lib/jobArchived';
 import { ChevronDown, ChevronRight, Search, CheckCircle2, Clock, AlertCircle, AlertTriangle, Lock, X, ExternalLink, Upload, Link2, Archive, BadgeCheck } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -70,6 +71,25 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
   const [savingOverrideId, setSavingOverrideId] = useState(null);
   const [markingPaidFullId, setMarkingPaidFullId] = useState(null);
   const [payoutPercent, setPayoutPercent] = useState({});
+  const [viewMode, setViewMode] = useState('active');
+
+  // Active vs archived split for the working breakdown. A job moves to the
+  // archive once it is marked "Sold Paid in Full" — the same status that drives
+  // the Finance Hub's Archived Payments list — and add-on children inherit that
+  // state from their parent. Payment-3 verification and the scheduling archive
+  // flag are deliberately NOT triggers here, so a job that still owes a
+  // consultant payout never leaves this working list.
+  const archivedSet = useMemo(() => {
+    const quotesForArchive = soldQuotes.map(q => ({ ...q, manually_archived: false }));
+    return computeArchivedSet(quotesForArchive, []);
+  }, [soldQuotes]);
+
+  const visibleQuotes = useMemo(
+    () => soldQuotes.filter(q => (viewMode === 'archived' ? archivedSet.has(q.id) : !archivedSet.has(q.id))),
+    [soldQuotes, archivedSet, viewMode]
+  );
+
+  const archivedCount = useMemo(() => soldQuotes.filter(q => archivedSet.has(q.id)).length, [soldQuotes, archivedSet]);
 
   const invalidateReporting = () => {
     qc.invalidateQueries({ queryKey: ['allReports'] });
@@ -176,7 +196,7 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
         quote_fields: { status: 'Sold Paid in Full' },
       });
       invalidateReporting();
-      toast({ title: 'Marked Paid in Full', description: quote.customerName || '' });
+      toast({ title: 'Marked Paid in Full', description: `${quote.customerName || 'Job'} moved to the Archived list` });
     } catch (e) {
       toast({ variant: 'destructive', title: 'Failed to mark Paid in Full', description: e?.message || 'Unknown error' });
     } finally {
@@ -202,13 +222,13 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
   // sales_rep_name but a set sales_rep_email aren't hidden in an "Unknown" bucket.
   const nameByEmail = useMemo(() => {
     const m = {};
-    soldQuotes.forEach(q => {
+    visibleQuotes.forEach(q => {
       const email = q.sales_rep_email;
       if (!email) return;
       if (!m[email] && q.sales_rep_name) m[email] = q.sales_rep_name;
     });
     return m;
-  }, [soldQuotes]);
+  }, [visibleQuotes]);
 
   const repDisplayName = (q) => {
     const email = q.sales_rep_email;
@@ -217,22 +237,22 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
   };
 
   const allReps = useMemo(() =>
-    [...new Set(soldQuotes.map(repDisplayName))].filter(n => n && n !== 'Unknown').sort(),
-    [soldQuotes, nameByEmail]
+    [...new Set(visibleQuotes.map(repDisplayName))].filter(n => n && n !== 'Unknown').sort(),
+    [visibleQuotes, nameByEmail]
   );
 
   const allRenoTypes = useMemo(() =>
-    [...new Set(soldQuotes.map(q => q.renovation_type).filter(Boolean))].sort(),
-    [soldQuotes]
+    [...new Set(visibleQuotes.map(q => q.renovation_type).filter(Boolean))].sort(),
+    [visibleQuotes]
   );
 
   // Pre-filter quotes by date range and reno type before grouping
-  const preFiltered = useMemo(() => soldQuotes.filter(q => {
+  const preFiltered = useMemo(() => visibleQuotes.filter(q => {
     if (filterReno !== 'all' && q.renovation_type !== filterReno) return false;
     if (filterDateFrom && q.quote_date && q.quote_date < filterDateFrom) return false;
     if (filterDateTo && q.quote_date && q.quote_date > filterDateTo) return false;
     return true;
-  }), [soldQuotes, filterReno, filterDateFrom, filterDateTo]);
+  }), [visibleQuotes, filterReno, filterDateFrom, filterDateTo]);
 
   // Group quotes by rep, with per-milestone commission breakdown
   const repData = useMemo(() => {
@@ -295,6 +315,7 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
         totalCommissionPaid,
         deductions: ded,
         netCommission: commissionTotal - ded,
+        paidInFull: q.status === 'Sold Paid in Full',
         documentationStatus: q.documentation_status || 'pending',
         documentationNotes: q.documentation_notes || '',
         commissionOverrideByFinance: !!q.commission_override_by_finance,
@@ -402,6 +423,20 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
 
       {/* Filters */}
       <div className="flex gap-3 flex-wrap items-end">
+        <div className="flex gap-1 bg-muted rounded-lg p-1 h-9 items-center">
+          <button
+            onClick={() => setViewMode('active')}
+            className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${viewMode === 'active' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+          >
+            Active ({soldQuotes.length - archivedCount})
+          </button>
+          <button
+            onClick={() => setViewMode('archived')}
+            className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${viewMode === 'archived' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+          >
+            Archived ({archivedCount})
+          </button>
+        </div>
         <div className="relative flex-1 min-w-[180px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input placeholder="Search quote or customer..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9 h-9 text-sm" />
@@ -441,7 +476,9 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
 
       {/* Rep accordion */}
       {filtered.length === 0 ? (
-        <Card className="p-10 text-center text-muted-foreground text-sm">No data found.</Card>
+        <Card className="p-10 text-center text-muted-foreground text-sm">
+          {viewMode === 'archived' ? 'No archived jobs yet.' : 'No data found.'}
+        </Card>
       ) : (
         <div className="space-y-3">
           {filtered.map(r => {
@@ -684,19 +721,21 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                                       </span>
                                     );
                                   })()}
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    className="h-6 text-[10px] gap-1 px-2 text-emerald-700 border-emerald-300 hover:bg-emerald-50"
-                                    disabled={markingPaidFullId === q.id || docHeld}
-                                    onClick={() => handleMarkPaidInFull(q)}
-                                  >
-                                    {markingPaidFullId === q.id ? (
-                                      <span className="inline-flex items-center gap-1"><Archive className="w-2.5 h-2.5" /> Marking paid…</span>
-                                    ) : (
-                                      <span className="inline-flex items-center gap-1"><BadgeCheck className="w-2.5 h-2.5" /> Paid in Full</span>
-                                    )}
-                                  </Button>
+                                  {!q.paidInFull && (
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="h-6 text-[10px] gap-1 px-2 text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+                                      disabled={markingPaidFullId === q.id || docHeld}
+                                      onClick={() => handleMarkPaidInFull(q)}
+                                    >
+                                      {markingPaidFullId === q.id ? (
+                                        <span className="inline-flex items-center gap-1"><Archive className="w-2.5 h-2.5" /> Marking paid…</span>
+                                      ) : (
+                                        <span className="inline-flex items-center gap-1"><BadgeCheck className="w-2.5 h-2.5" /> Paid in Full</span>
+                                      )}
+                                    </Button>
+                                  )}
                                 </div>
                               </td>
                             </tr>
