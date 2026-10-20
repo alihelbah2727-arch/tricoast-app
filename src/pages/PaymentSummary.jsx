@@ -184,7 +184,10 @@ export default function PaymentSummary() {
     e.stopPropagation();
     setMarkingPaidId(row.id);
     await base44.functions.invoke('updateFinancialFields', { quote_id: row.id, quote_fields: { status: 'Sold Paid in Full' } });
-    queryClient.invalidateQueries({ queryKey: ['payment-summary-quotes'] });
+    // Refresh the sold + paid-in-full lists so the job moves out of the active
+    // payments list into Archived Payments immediately.
+    queryClient.invalidateQueries({ queryKey: ['payment-summary-sold'] });
+    queryClient.invalidateQueries({ queryKey: ['payment-summary-paid'] });
     toast.success('Marked as Paid in Full');
     setMarkingPaidId(null);
   };
@@ -384,11 +387,14 @@ export default function PaymentSummary() {
     });
   }, [quotes, reportMap, addonQuoteMap, creditByQuoteId]);
 
-  // P3-verified jobs leave the active payment list and move to the Archived
-  // Payments tab. A job is "archived" once its final installment (P3) is
-  // verified; un-verifying P3 returns it to the active list.
-  const activeRows = useMemo(() => rows.filter(r => !r.p3Verified), [rows]);
-  const archivedRows = useMemo(() => rows.filter(r => r.p3Verified), [rows]);
+  // A job leaves the active payment list for the Archived Payments tab only
+  // when finance explicitly selects Paid in Full (quote status "Sold Paid in
+  // Full"). Verifying P3 — which scheduling also uses as its "job complete"
+  // marker — no longer archives the job here; clearing the Paid in Full status
+  // (anywhere the quote status is editable) returns it to the active list.
+  const isPaidInFull = (r) => r.status === 'Sold Paid in Full';
+  const activeRows = useMemo(() => rows.filter(r => !isPaidInFull(r)), [rows]);
+  const archivedRows = useMemo(() => rows.filter(r => isPaidInFull(r)), [rows]);
 
   const allReps = useMemo(() => [...new Set(activeRows.map(r => r.salesRepName).filter(n => n !== '—'))].sort(), [activeRows]);
 
@@ -745,12 +751,12 @@ export default function PaymentSummary() {
         )
       )}
 
-      {/* Archived Payments Tab — jobs whose P3 payment has been verified */}
+      {/* Archived Payments Tab — jobs marked Paid in Full */}
       {activeTab === 'archived' && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <Card className="p-5">
-              <p className="text-xs text-muted-foreground mb-1">Archived (P3 Verified)</p>
+              <p className="text-xs text-muted-foreground mb-1">Archived (Paid in Full)</p>
               <p className="text-xl font-bold text-primary">{archivedFiltered.length}</p>
               <p className="text-xs text-muted-foreground mt-1">completed payment records</p>
             </Card>
@@ -782,7 +788,7 @@ export default function PaymentSummary() {
           ) : archivedFiltered.length === 0 ? (
             <Card className="p-16 text-center">
               <BadgeCheck className="w-12 h-12 text-muted-foreground/30 mx-auto mb-4" />
-              <p className="text-muted-foreground">No archived payments yet. Jobs move here once their P3 payment is verified.</p>
+              <p className="text-muted-foreground">No archived payments yet. Jobs move here once they are marked Paid in Full.</p>
             </Card>
           ) : (
             <div className="space-y-3">
