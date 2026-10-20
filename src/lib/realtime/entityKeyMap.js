@@ -46,11 +46,13 @@ export const ENTITY_KEY_MAP = {
     ['roughMaterialLists'], ['roughMaterialItems'], ['roughMaterialList'],
     ['purchasing-rough-lists'], ['contractorMaterials'], ['leads'], ['lead-activities-for-flag'],
     ['quoteView'], ['quotes-for-approval'], ['stale-quotes'], ['scheduling-quote-reports'],
+    ['sales-mgr'],
   ],
   Lead: [
     ['leads'], ['leadActivities'], ['lead-activities-for-flag'], ['lead-type-assignments'],
     ['lead-automation-intake'], ['upcomingActivities'], ['lead-performance'],
     ['quotes-for-leads'], ['warranty-source-leads'], ['customers'], ['hd-intake'],
+    ['sales-mgr'],
   ],
   MaterialOrder: [
     ['materialOrders'], ['materialOrdersList'], ['materialOrder'], ['poByQuote'],
@@ -59,6 +61,7 @@ export const ENTITY_KEY_MAP = {
     ['materialOrders'], ['scheduling-material-line-items'], ['scheduling-online-material-line-items'],
     ['drawer-materials'], ['contractorMaterials'], ['afs-addons-for-material-order'],
     ['afs-detail-for-material-order'], ['standalonePOLineItems'],
+    ['sales-mgr'],
   ],
   MaterialLineItem: [
     ['materialLines'], ['materialOrder'], ['materialOrders'], ['poMaterials'],
@@ -286,6 +289,7 @@ export const ENTITY_KEY_MAP = {
   ],
   QuoteReport: [
     ['quoteReport'], ['scheduling-quote-reports'], ['fin-ops-reports'],
+    ['sales-mgr'],
   ],
   QuoteVersion: [
     ['quoteVersions'],

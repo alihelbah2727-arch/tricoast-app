@@ -26,16 +26,24 @@ export default function DashboardAIBriefing({ role, contextString }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const lastContextRef = useRef('');
+  const requestIdRef = useRef(0);
 
   useEffect(() => {
     if (!contextString || contextString === lastContextRef.current) return;
-    lastContextRef.current = contextString;
-    generate();
+    // Debounce: rapidly changing filters (a manager clicking through rep/region/
+    // date one after another) produce ONE briefing request, not one per click.
+    const timer = setTimeout(() => {
+      lastContextRef.current = contextString;
+      generate();
+    }, 700);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contextString]);
 
   async function generate() {
     if (!contextString) return;
+    // Sequence guard: a slow earlier response must never overwrite a newer one.
+    const requestId = ++requestIdRef.current;
     setLoading(true);
     setError(false);
     try {
@@ -60,11 +68,13 @@ ${contextString}`;
           },
         },
       });
+      if (requestId !== requestIdRef.current) return;
       setBriefing(res.briefing || '');
     } catch (e) {
+      if (requestId !== requestIdRef.current) return;
       setError(true);
     } finally {
-      setLoading(false);
+      if (requestId === requestIdRef.current) setLoading(false);
     }
   }
 

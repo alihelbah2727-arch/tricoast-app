@@ -30,14 +30,18 @@ import LeadsAnalytics from '@/components/leads/LeadsAnalytics';
 import RegionDashboard from '@/components/leads/RegionDashboard';
 import DashboardAIBriefing from '@/components/dashboard/DashboardAIBriefing';
 import { computeArchivedSet } from '@/lib/jobArchived';
+import { useAllUsers } from '@/lib/useAllUsers';
 
 const BAR_COLORS = ['#ea580c', '#1e3a5f', '#0d9488', '#7c3aed', '#db2777', '#ca8a04', '#16a34a'];
 
 // Cycle time = lead created → job completion (Sold Paid in Full).
 // Completion date = latest payment date on the quote report, falling back to the
 // quote's updated_date as a proxy for when it was marked Sold Paid in Full.
-const getQuoteCompletionDate = (q, reports) => {
-  const report = reports.find(r => r.quote_id === q.id);
+// These take pre-built lookup Maps (not arrays) — the cycle-time analytics run
+// them for every sold quote, thousands of times per recompute, so each lookup
+// must be O(1) instead of a fresh Array.find() scan.
+const getQuoteCompletionDate = (q, reportByQuoteId) => {
+  const report = reportByQuoteId.get(q.id);
   if (report) {
     const ts = [report.payment_3_date, report.payment_2_date, report.payment_1_date, report.addon_payment_date]
       .filter(Boolean).map(d => new Date(d).getTime());
@@ -46,15 +50,15 @@ const getQuoteCompletionDate = (q, reports) => {
   return q.updated_date ? new Date(q.updated_date) : null;
 };
 
-const getLeadCreatedDate = (q, leads) => {
-  const lead = leads.find(l => l.id === q.lead_id);
+const getLeadCreatedDate = (q, leadById) => {
+  const lead = leadById.get(q.lead_id);
   const val = lead?.created_date || q.created_date;
   return val ? new Date(val) : null;
 };
 
-const cycleDaysForQuote = (q, leads, reports) => {
-  const start = getLeadCreatedDate(q, leads);
-  const end = getQuoteCompletionDate(q, reports);
+const cycleDaysForQuote = (q, leadById, reportByQuoteId) => {
+  const start = getLeadCreatedDate(q, leadById);
+  const end = getQuoteCompletionDate(q, reportByQuoteId);
   if (!start || !end) return null;
   return Math.max(0, (end - start) / (1000 * 60 * 60 * 24));
 };
@@ -77,16 +81,6 @@ function KPICard({ icon: Icon, label, value, sub, color, bgColor, trend, onClick
   );
 }
 
-function SectionHeader({ icon: Icon, children }) {
-  return (
-    <div className="flex items-center gap-2 pt-1">
-      {Icon && <Icon className="w-4 h-4 text-primary" />}
-      <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">{children}</h2>
-      <div className="flex-1 h-px bg-border ml-2" />
-    </div>
-  );
-}
-
 export default function SalesManagerDashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -101,59 +95,69 @@ export default function SalesManagerDashboard() {
   const [endDate, setEndDate] = useState('');
 
   const [targetMonth, setTargetMonth] = useState(new Date().toISOString().slice(0, 7));
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [storeSearch, setStoreSearch] = useState('');
   const [storeDropdownOpen, setStoreDropdownOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('reps');
 
+  // Query keys are namespaced under 'sales-mgr' so the realtime sync manager can
+  // invalidate exactly this Hub on Lead/Quote/Material change (see entityKeyMap).
   const { data: leads = [] } = useQuery({
-    queryKey: ['sales-mgr-leads'],
+    queryKey: ['sales-mgr', 'leads'],
     queryFn: () => base44.entities.Lead.list('-created_date', 5000),
     enabled: isAdmin,
   });
 
   const { data: quotes = [] } = useQuery({
-    queryKey: ['sales-mgr-quotes'],
+    queryKey: ['sales-mgr', 'quotes'],
     queryFn: () => base44.entities.Quote.list('-updated_date', 2000),
     enabled: isAdmin,
   });
 
+  // Sold + Sold Paid in Full in ONE read. Previously two 2000-record reads were
+  // concatenated in memory (~4,000 records transferred) for ~372 matches.
   const { data: allSoldQuotes = [] } = useQuery({
-    queryKey: ['sales-mgr-sold-quotes'],
-    queryFn: async () => {
-      const [sold, soldPif] = await Promise.all([
-        base44.entities.Quote.filter({ status: 'Sold' }, '-updated_date', 2000),
-        base44.entities.Quote.filter({ status: 'Sold Paid in Full' }, '-updated_date', 2000),
-      ]);
-      return [...sold, ...soldPif];
-    },
+    queryKey: ['sales-mgr', 'sold-quotes'],
+    queryFn: () => base44.entities.Quote.filter(
+      { status: { $in: ['Sold', 'Sold Paid in Full'] } },
+      '-updated_date',
+      2000
+    ),
     enabled: isAdmin,
   });
 
-  const { data: allUsers = [] } = useQuery({
-    queryKey: ['sales-mgr-users'],
-    queryFn: async () => {
-      const res = await base44.functions.invoke('listAllUsers', {});
-      return res.data?.users || [];
-    },
-    enabled: isAdmin,
-  });
+  // Shared user directory — reuses the app-wide cached query instead of a second
+  // listAllUsers round-trip on every visit to this Hub.
+  const { data: allUsers = [] } = useAllUsers(undefined, { enabled: isAdmin });
 
   const { data: reports = [] } = useQuery({
-    queryKey: ['sales-mgr-reports'],
+    queryKey: ['sales-mgr', 'reports'],
     queryFn: () => base44.entities.QuoteReport.list('-created_date', 500),
     enabled: isAdmin,
   });
 
+  // The Materials tab needs a badge count, not the order list.
+  const { data: openMaterialOrders = 0 } = useQuery({
+    queryKey: ['sales-mgr', 'open-material-orders'],
+    queryFn: () => base44.entities.MaterialOrder.count({ status: { $ne: 'Complete' } }),
+    enabled: isAdmin,
+  });
+
+  // O(1) lookup indexes — the analytics below hit these thousands of times.
+  const reportsByQuoteId = useMemo(() => {
+    const map = new Map();
+    reports.forEach(r => { if (r.quote_id && !map.has(r.quote_id)) map.set(r.quote_id, r); });
+    return map;
+  }, [reports]);
+
+  const leadsById = useMemo(() => {
+    const map = new Map();
+    leads.forEach(l => map.set(l.id, l));
+    return map;
+  }, [leads]);
+
   // Archived jobs (P3 verified / Sold Paid in Full; add-ons inherit parent).
   const archivedSet = useMemo(() => computeArchivedSet(allSoldQuotes, reports), [allSoldQuotes, reports]);
   const archivedSoldQuotes = useMemo(() => allSoldQuotes.filter(q => archivedSet.has(q.id)), [allSoldQuotes, archivedSet]);
-
-  const { data: materialOrders = [] } = useQuery({
-    queryKey: ['sales-mgr-material-orders'],
-    queryFn: () => base44.entities.MaterialOrder.list('-created_date', 500),
-    enabled: isAdmin,
-  });
 
   const isSalesManagerWithRegions = user?.role === 'sales_manager' && user?.managed_regions?.length > 0;
 
@@ -186,7 +190,27 @@ export default function SalesManagerDashboard() {
     return [...map.entries()].map(([number, name]) => ({ number, name })).sort((a, b) => a.number.localeCompare(b.number));
   }, [leads, quotes]);
 
-  const { start: filterStart, end: filterEnd } = getDateBounds(dateRange, startDate, endDate);
+  // Store combobox: filter once per render instead of twice, and resolve the
+  // selected store's label once instead of three separate find() calls.
+  const storeMatches = useMemo(() => {
+    if (!storeSearch) return stores;
+    const needle = storeSearch.toLowerCase();
+    return stores.filter(s => s.number.includes(storeSearch) || s.name.toLowerCase().includes(needle));
+  }, [stores, storeSearch]);
+
+  const selectedStoreLabel = useMemo(() => {
+    if (!selectedStore) return null;
+    const s = stores.find(x => x.number === selectedStore);
+    return s ? `${s.number} — ${s.name}` : selectedStore;
+  }, [stores, selectedStore]);
+
+  // getDateBounds() returns brand-new Date objects on every call, which would
+  // give filterStart/filterEnd a new identity each render and invalidate every
+  // downstream filter memo on each keystroke. Derive them from the primitives.
+  const { start: filterStart, end: filterEnd } = useMemo(
+    () => getDateBounds(dateRange, startDate, endDate),
+    [dateRange, startDate, endDate]
+  );
 
   const inManagerRegion = (region) => !isSalesManagerWithRegions || user.managed_regions.includes(region);
 
@@ -219,28 +243,47 @@ export default function SalesManagerDashboard() {
       && (!selectedStore || q.store_number === selectedStore);
   }), [allSoldQuotes, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict, selectedStore, isSalesManagerWithRegions, user]);
 
-  const totalLeads = filteredLeads.length;
-  const totalQuotes = filteredQuotes.length;
-  const soldQuotes = filteredAllSold.length;
-  const totalRevenue = filteredAllSold.reduce((s, q) => s + (q.subtotal || q.total || 0), 0);
-  const avgDealSize = soldQuotes > 0 ? totalRevenue / soldQuotes : 0;
-  const noOpportunityCount = filteredLeads.filter(l => l.status === 'No Opportunity').length;
-  const validLeads = totalLeads - noOpportunityCount;
-  // Sold leads now synced via the "Sync Lead Status on Quote Sold" workflow + backfill — count by status directly.
-  const convertedLeads = filteredLeads.filter(l => l.status === 'Sold').length;
-  const conversionRate = validLeads > 0 ? Math.round((convertedLeads / validLeads) * 100) : 0;
-  const activeQuoteValue = filteredQuotes.filter(q => !['Sold', 'Sold Paid in Full', 'Merged'].includes(q.status)).reduce((s, q) => s + (q.subtotal || q.total || 0), 0);
-  const pipelineCoverage = totalRevenue > 0 ? (activeQuoteValue / totalRevenue).toFixed(1) : '—';
+  // Every headline KPI in one memoized pass-set. Without this, each keystroke in
+  // the store search box (or a target-month change) re-reduced thousands of
+  // records on the render path.
+  const {
+    totalLeads, totalQuotes, soldQuotes, totalRevenue, avgDealSize,
+    validLeads, convertedLeads, conversionRate, activeQuoteValue, pipelineCoverage,
+  } = useMemo(() => {
+    const totalLeads = filteredLeads.length;
+    const totalQuotes = filteredQuotes.length;
+    const soldQuotes = filteredAllSold.length;
+    const totalRevenue = filteredAllSold.reduce((s, q) => s + (q.subtotal || q.total || 0), 0);
+    const avgDealSize = soldQuotes > 0 ? totalRevenue / soldQuotes : 0;
+    let noOpportunityCount = 0;
+    let convertedLeads = 0;
+    for (const l of filteredLeads) {
+      if (l.status === 'No Opportunity') noOpportunityCount++;
+      if (l.status === 'Sold') convertedLeads++;
+    }
+    const validLeads = totalLeads - noOpportunityCount;
+    const conversionRate = validLeads > 0 ? Math.round((convertedLeads / validLeads) * 100) : 0;
+    let activeQuoteValue = 0;
+    for (const q of filteredQuotes) {
+      if (q.status === 'Sold' || q.status === 'Sold Paid in Full' || q.status === 'Merged') continue;
+      activeQuoteValue += q.subtotal || q.total || 0;
+    }
+    const pipelineCoverage = totalRevenue > 0 ? (activeQuoteValue / totalRevenue).toFixed(1) : '—';
+    return {
+      totalLeads, totalQuotes, soldQuotes, totalRevenue, avgDealSize,
+      validLeads, convertedLeads, conversionRate, activeQuoteValue, pipelineCoverage,
+    };
+  }, [filteredLeads, filteredQuotes, filteredAllSold]);
 
   // Overall avg cycle time (site visit → signed) across all filtered sold quotes
   const avgCycleTimeDays = useMemo(() => {
     const cycles = filteredAllSold
       .filter(q => q.status === 'Sold Paid in Full')
-      .map(q => cycleDaysForQuote(q, leads, reports))
+      .map(q => cycleDaysForQuote(q, leadsById, reportsByQuoteId))
       .filter(v => v !== null && isFinite(v));
     if (!cycles.length) return null;
     return Math.round(cycles.reduce((a, b) => a + b, 0) / cycles.length);
-  }, [filteredAllSold, leads, reports]);
+  }, [filteredAllSold, leadsById, reportsByQuoteId]);
 
   const agingQuotes = useMemo(() => {
     const now = new Date();
@@ -250,77 +293,124 @@ export default function SalesManagerDashboard() {
     }).sort((a, b) => new Date(a.updated_date || a.created_date) - new Date(b.updated_date || b.created_date));
   }, [filteredQuotes]);
 
+  // Rep attribution indexes: key → [reps]. A lead/quote can legitimately match more
+  // than one rep through the email / created_by_id / name fallbacks, so every match
+  // is kept (arrays, not last-write-wins) to preserve the original attribution.
+  const repIndexes = useMemo(() => {
+    const byEmail = new Map();
+    const byId = new Map();
+    const byName = new Map();
+    const push = (map, key, rep) => {
+      if (!key) return;
+      const arr = map.get(key);
+      if (arr) arr.push(rep); else map.set(key, [rep]);
+    };
+    salesReps.forEach(rep => {
+      push(byEmail, rep.email, rep);
+      push(byId, rep.id, rep);
+      push(byName, rep.full_name, rep);
+    });
+    return { byEmail, byId, byName };
+  }, [salesReps]);
+
+  // Single pass over leads/quotes/sold quotes instead of one full scan per rep
+  // (previously ~4 filter scans per rep plus an Array.find per sold quote).
   const repPerformanceData = useMemo(() => {
-    return salesReps.map(rep => {
-      // Leads assigned to this rep in the date range — match by email, then fall back
-      // to created_by_id / assigned_to_name so leads without an assigned email still count.
-      const repLeads = filteredLeads.filter(l =>
-        l.assigned_to_email === rep.email ||
-        (rep.id && l.created_by_id === rep.id) ||
-        (rep.full_name && l.assigned_to_name === rep.full_name)
-      );
-      // All quotes created for this rep in the date range (excluding Merged/Cancelled).
-      // Match fallbacks (created_by_id / sales_rep_name) to keep sold ÷ quotes consistent.
-      const repQuotes = filteredQuotes.filter(q =>
-        !['Merged', 'Cancelled'].includes(q.status) &&
-        (q.sales_rep_email === rep.email ||
-          (rep.id && q.created_by_id === rep.id) ||
-          (rep.full_name && q.sales_rep_name === rep.full_name))
-      );
-      // Sold quotes in the date range for this rep — match by email, then fall back to
-      // created_by_id / sales_rep_name so quotes that didn't persist sales_rep_email
-      // still get attributed (mirrors the Quotes attribution patterns elsewhere).
-      const repSold = filteredAllSold.filter(q =>
-        q.sales_rep_email === rep.email ||
-        (rep.id && q.created_by_id === rep.id) ||
-        (rep.full_name && q.sales_rep_name === rep.full_name)
-      );
-      const repRevenue = repSold.reduce((s, q) => s + (q.subtotal || q.total || 0), 0);
-      const avgDeal = repSold.length > 0 ? repRevenue / repSold.length : 0;
+    if (salesReps.length === 0) return [];
+    const { byEmail, byId, byName } = repIndexes;
 
-      // Conversion = sold / active quotes (quote-to-close rate — most reliable metric)
-      const repConversion = repQuotes.length > 0
-        ? Math.round((repSold.length / repQuotes.length) * 100)
+    const stats = new Map();
+    salesReps.forEach(rep => stats.set(rep, {
+      name: rep.full_name?.split(' ')[0] || rep.email?.split('@')[0] || '?',
+      fullName: rep.full_name || rep.email,
+      email: rep.email,
+      leads: 0, quotes: 0, sold: 0, revenue: 0,
+      soldLeads: 0, noOpportunityLeads: 0,
+      commissionTotal: 0, cycTotal: 0, cycCount: 0,
+    }));
+
+    const matched = new Set();
+    const addMatches = (index, key) => {
+      if (!key) return;
+      const arr = index.get(key);
+      if (arr) for (const rep of arr) matched.add(rep);
+    };
+
+    // Leads assigned to this rep in the date range — match by email, then fall back
+    // to created_by_id / assigned_to_name so leads without an assigned email still count.
+    filteredLeads.forEach(l => {
+      matched.clear();
+      addMatches(byEmail, l.assigned_to_email);
+      addMatches(byId, l.created_by_id);
+      addMatches(byName, l.assigned_to_name);
+      if (matched.size === 0) return;
+      matched.forEach(rep => {
+        const s = stats.get(rep);
+        s.leads++;
+        if (l.status === 'Sold') s.soldLeads++;
+        if (l.status === 'No Opportunity') s.noOpportunityLeads++;
+      });
+    });
+
+    // All quotes created for this rep in the date range (excluding Merged/Cancelled).
+    // Match fallbacks (created_by_id / sales_rep_name) to keep sold ÷ quotes consistent.
+    filteredQuotes.forEach(q => {
+      if (q.status === 'Merged' || q.status === 'Cancelled') return;
+      matched.clear();
+      addMatches(byEmail, q.sales_rep_email);
+      addMatches(byId, q.created_by_id);
+      addMatches(byName, q.sales_rep_name);
+      matched.forEach(rep => { stats.get(rep).quotes++; });
+    });
+
+    // Sold quotes in the date range for this rep — match by email, then fall back to
+    // created_by_id / sales_rep_name so quotes that didn't persist sales_rep_email
+    // still get attributed (mirrors the Quotes attribution patterns elsewhere).
+    filteredAllSold.forEach(q => {
+      matched.clear();
+      addMatches(byEmail, q.sales_rep_email);
+      addMatches(byId, q.created_by_id);
+      addMatches(byName, q.sales_rep_name);
+      if (matched.size === 0) return;
+      const amount = q.subtotal || q.total || 0;
+      const report = reportsByQuoteId.get(q.id);
+      const commission = report
+        ? (report.commission_paid_1 || 0) + (report.commission_paid_2 || 0) + (report.commission_paid_3 || 0)
         : 0;
+      // Avg cycle time (lead created → Sold Paid in Full) — only completed quotes.
+      const cycle = q.status === 'Sold Paid in Full' ? cycleDaysForQuote(q, leadsById, reportsByQuoteId) : null;
+      const hasCycle = cycle !== null && isFinite(cycle);
+      matched.forEach(rep => {
+        const s = stats.get(rep);
+        s.sold++;
+        s.revenue += amount;
+        s.commissionTotal += commission;
+        if (hasCycle) { s.cycTotal += cycle; s.cycCount++; }
+      });
+    });
 
-      // Lead conversion = leads that have a linked sold quote
-      const repConvertedLeads = repLeads.filter(l => l.status === 'Sold').length;
-      const repValidLeads = repLeads.length - repLeads.filter(l => l.status === 'No Opportunity').length;
-      const leadConversion = repValidLeads > 0
-        ? Math.round((repConvertedLeads / repValidLeads) * 100)
-        : 0;
-
-      const repCommissionTotal = repSold.reduce((s, q) => {
-        const r = reports.find(r => r.quote_id === q.id);
-        return s + (r ? (r.commission_paid_1 || 0) + (r.commission_paid_2 || 0) + (r.commission_paid_3 || 0) : 0);
-      }, 0);
-
-      // Avg cycle time (lead created → Sold Paid in Full) across this rep's completed quotes
-      const cycValid = repSold
-        .filter(q => q.status === 'Sold Paid in Full')
-        .map(q => ({ q, d: cycleDaysForQuote(q, leads, reports) }))
-        .filter(({ d }) => d !== null && isFinite(d));
-      const repAvgCycle = cycValid.length > 0
-        ? Math.round(cycValid.reduce((s, { d }) => s + d, 0) / cycValid.length)
-        : null;
-
-      return {
-        name: rep.full_name?.split(' ')[0] || rep.email?.split('@')[0] || '?',
-        fullName: rep.full_name || rep.email,
-        email: rep.email,
-        leads: repLeads.length,
-        quotes: repQuotes.length,
-        sold: repSold.length,
-        revenue: repRevenue,
-        avgDeal,
-        conversion: repConversion,       // quote-to-close %
-        leadConversion,                   // lead-to-sold %
-        commissionTotal: repCommissionTotal,
-        avgCycleTime: repAvgCycle,        // site visit → signed (days)
-        cycCount: cycValid.length,
-      };
-    }).filter(r => r.quotes > 0 || r.sold > 0).sort((a, b) => b.sold - a.sold || b.revenue - a.revenue);
-  }, [salesReps, filteredLeads, filteredQuotes, filteredAllSold, reports]);
+    return [...stats.values()]
+      .map(s => {
+        const repValidLeads = s.leads - s.noOpportunityLeads;
+        return {
+          name: s.name,
+          fullName: s.fullName,
+          email: s.email,
+          leads: s.leads,
+          quotes: s.quotes,
+          sold: s.sold,
+          revenue: s.revenue,
+          avgDeal: s.sold > 0 ? s.revenue / s.sold : 0,
+          conversion: s.quotes > 0 ? Math.round((s.sold / s.quotes) * 100) : 0,   // quote-to-close %
+          leadConversion: repValidLeads > 0 ? Math.round((s.soldLeads / repValidLeads) * 100) : 0,
+          commissionTotal: s.commissionTotal,
+          avgCycleTime: s.cycCount > 0 ? Math.round(s.cycTotal / s.cycCount) : null,
+          cycCount: s.cycCount,
+        };
+      })
+      .filter(r => r.quotes > 0 || r.sold > 0)
+      .sort((a, b) => b.sold - a.sold || b.revenue - a.revenue);
+  }, [salesReps, repIndexes, filteredLeads, filteredQuotes, filteredAllSold, leadsById, reportsByQuoteId]);
 
   const leadPipelineData = useMemo(() => {
     const statuses = {};
@@ -364,6 +454,41 @@ export default function SalesManagerDashboard() {
     .filter(q => q.rep_signature && !q.customer_signature && !q.signed_contract_url)
     .sort((a, b) => new Date(b.updated_date) - new Date(a.updated_date)), [quotes, isSalesManagerWithRegions, user, archivedSet]);
 
+  // Derived tab data — computed once per filter change instead of on every render.
+  const sentRows = useMemo(() => sentContractQuotes
+    .filter(q => !selectedRep || q.sales_rep_email === selectedRep)
+    .filter(q => selectedRegion ? q.region === selectedRegion : true)
+    .filter(q => !selectedDistrict || q.district === selectedDistrict),
+    [sentContractQuotes, selectedRep, selectedRegion, selectedDistrict]);
+
+  const signedContractsBadge = useMemo(
+    () => quotes.filter(q => q.customer_signature && inManagerRegion(q.region)).length,
+    [quotes, isSalesManagerWithRegions, user]
+  );
+
+  const archivedRows = useMemo(() => archivedSoldQuotes
+    .filter(q => !selectedRep || q.sales_rep_email === selectedRep)
+    .filter(q => selectedRegion ? q.region === selectedRegion : inManagerRegion(q.region)),
+    [archivedSoldQuotes, selectedRep, selectedRegion, isSalesManagerWithRegions, user]);
+
+  // Sold quotes for the Profitability tab (was filtered twice per render).
+  const soldFilteredQuotes = useMemo(
+    () => filteredQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full'),
+    [filteredQuotes]
+  );
+
+  // Store performance rollup for the Profitability tab.
+  const storePerformance = useMemo(() => {
+    const storeStats = {};
+    filteredQuotes.forEach(q => {
+      const store = q.store_number || 'Unknown';
+      if (!storeStats[store]) storeStats[store] = { name: q.store_name || store, quotes: 0, sold: 0, revenue: 0 };
+      storeStats[store].quotes++;
+      if (q.status === 'Sold' || q.status === 'Sold Paid in Full') { storeStats[store].sold++; storeStats[store].revenue += q.total || 0; }
+    });
+    return Object.values(storeStats).sort((a, b) => b.revenue - a.revenue);
+  }, [filteredQuotes]);
+
   const dateRangeLabel = { '7d': 'Last 7 Days', mtd: 'MTD', qtd: 'QTD', ytd: 'YTD', month: 'This Month', quarter: 'This Quarter', year: 'This Year', all: 'All Time', custom: 'Custom' }[dateRange] || dateRange;
 
   // AI briefing context — summarizes the manager's filtered KPIs for the LLM.
@@ -394,8 +519,6 @@ export default function SalesManagerDashboard() {
     }
     return lines.join('\n');
   }, [repPerformanceData, totalLeads, validLeads, convertedLeads, pipelineStats, conversionRate, totalQuotes, soldQuotes, agingQuotes.length, totalRevenue, avgDealSize, activeQuoteValue, pipelineCoverage, avgCycleTimeDays, sentContractQuotes.length, leadFunnel, dateRangeLabel, selectedRep, selectedRegion]);
-
-  const activeFiltersCount = [selectedRep, selectedRegion, selectedDistrict, dateRange !== 'month' ? dateRange : null].filter(Boolean).length;
 
   if (!isAdmin) {
     return <div className="p-6 text-center text-muted-foreground">Access restricted to Sales Managers and Admins only.</div>;
@@ -475,7 +598,7 @@ export default function SalesManagerDashboard() {
           <div className="relative">
             <input
               type="text"
-              placeholder={selectedStore ? (stores.find(s => s.number === selectedStore) ? `${stores.find(s => s.number === selectedStore).number} — ${stores.find(s => s.number === selectedStore).name}` : selectedStore) : 'All Stores'}
+              placeholder={selectedStoreLabel || 'All Stores'}
               value={storeSearch}
               onChange={e => { setStoreSearch(e.target.value); setStoreDropdownOpen(true); }}
               onFocus={() => setStoreDropdownOpen(true)}
@@ -490,18 +613,16 @@ export default function SalesManagerDashboard() {
                 >
                   All Stores
                 </div>
-                {stores
-                  .filter(s => !storeSearch || s.number.includes(storeSearch) || s.name.toLowerCase().includes(storeSearch.toLowerCase()))
-                  .map(s => (
-                    <div
-                      key={s.number}
-                      className={`px-3 py-1.5 text-xs cursor-pointer hover:bg-muted ${selectedStore === s.number ? 'bg-primary/10 font-semibold' : ''}`}
-                      onMouseDown={() => { setSelectedStore(s.number); setStoreSearch(''); setStoreDropdownOpen(false); }}
-                    >
-                      {s.number} — {s.name}
-                    </div>
-                  ))}
-                {stores.filter(s => !storeSearch || s.number.includes(storeSearch) || s.name.toLowerCase().includes(storeSearch.toLowerCase())).length === 0 && (
+                {storeMatches.map(s => (
+                  <div
+                    key={s.number}
+                    className={`px-3 py-1.5 text-xs cursor-pointer hover:bg-muted ${selectedStore === s.number ? 'bg-primary/10 font-semibold' : ''}`}
+                    onMouseDown={() => { setSelectedStore(s.number); setStoreSearch(''); setStoreDropdownOpen(false); }}
+                  >
+                    {s.number} — {s.name}
+                  </div>
+                ))}
+                {storeMatches.length === 0 && (
                   <div className="px-3 py-2 text-xs text-muted-foreground">No stores found</div>
                 )}
               </div>
@@ -561,9 +682,9 @@ export default function SalesManagerDashboard() {
               { value: 'quotes', label: 'Quotes', icon: FileSignature },
               { value: 'pipeline', label: 'Pipeline', icon: Target },
               { value: 'analytics', label: 'Analytics', icon: BarChart2 },
-              { value: 'contracts', label: 'Contracts', icon: FileSignature, badge: quotes.filter(q => q.customer_signature && inManagerRegion(q.region)).length, badgeColor: 'bg-emerald-500' },
+              { value: 'contracts', label: 'Contracts', icon: FileSignature, badge: signedContractsBadge, badgeColor: 'bg-emerald-500' },
               { value: 'sent', label: 'Sent', icon: Send, badge: sentContractQuotes.length, badgeColor: 'bg-blue-500' },
-              { value: 'materials', label: 'Materials', icon: Package, badge: materialOrders.filter(o => o.status !== 'Complete').length, badgeColor: 'bg-amber-500' },
+              { value: 'materials', label: 'Materials', icon: Package, badge: openMaterialOrders, badgeColor: 'bg-amber-500' },
               { value: 'commissions', label: 'Commissions', icon: DollarSign },
               { value: 'compare', label: 'Compare Periods', icon: GitCompare },
               { value: 'competitor', label: 'Competitor Quotes', icon: Swords },
@@ -960,8 +1081,8 @@ export default function SalesManagerDashboard() {
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {filteredQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').map(q => {
-                    const report = reports.find(r => r.quote_id === q.id);
+                  {soldFilteredQuotes.map(q => {
+                    const report = reportsByQuoteId.get(q.id);
                     const tradeCosts = (report?.labour_cost || 0) + (report?.plumbing_cost || 0) + (report?.electrical_cost || 0) + (report?.hvac_cost || 0);
                     const hdFee = ((report?.hd_fee_pct ?? 12.5) / 100) * (q.total || 0);
                     const disposalFee = report?.disposal_fee ?? 350;
@@ -983,7 +1104,7 @@ export default function SalesManagerDashboard() {
                       </tr>
                     );
                   })}
-                  {filteredQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').length === 0 && (
+                  {soldFilteredQuotes.length === 0 && (
                     <tr><td colSpan={7} className="px-5 py-10 text-center text-sm text-muted-foreground">No sold quotes for selected period</td></tr>
                   )}
                 </tbody>
@@ -998,14 +1119,7 @@ export default function SalesManagerDashboard() {
             </div>
             <div className="overflow-auto max-h-[340px]">
               {(() => {
-                const storeStats = {};
-                filteredQuotes.forEach(q => {
-                  const store = q.store_number || 'Unknown';
-                  if (!storeStats[store]) storeStats[store] = { name: q.store_name || store, quotes: 0, sold: 0, revenue: 0 };
-                  storeStats[store].quotes++;
-                  if (q.status === 'Sold' || q.status === 'Sold Paid in Full') { storeStats[store].sold++; storeStats[store].revenue += q.total || 0; }
-                });
-                const storeData = Object.values(storeStats).sort((a, b) => b.revenue - a.revenue);
+                const storeData = storePerformance;
                 return storeData.length === 0 ? (
                   <p className="px-5 py-10 text-sm text-muted-foreground text-center">No store data available</p>
                 ) : (
@@ -1057,10 +1171,7 @@ export default function SalesManagerDashboard() {
         {/* Sent Contracts Tab */}
         <TabsContent value="sent" className="mt-0">
           {(() => {
-            const filtered = sentContractQuotes
-              .filter(q => !selectedRep || q.sales_rep_email === selectedRep)
-              .filter(q => selectedRegion ? q.region === selectedRegion : true)
-              .filter(q => !selectedDistrict || q.district === selectedDistrict);
+            const filtered = sentRows;
             return (
               <Card className="overflow-hidden">
                 <div className="px-5 py-3.5 border-b flex items-center justify-between">
@@ -1195,10 +1306,7 @@ export default function SalesManagerDashboard() {
                     </tr>
                   </thead>
                   <tbody className="divide-y">
-                    {archivedSoldQuotes
-                      .filter(q => !selectedRep || q.sales_rep_email === selectedRep)
-                      .filter(q => selectedRegion ? q.region === selectedRegion : inManagerRegion(q.region))
-                      .map(q => (
+                    {archivedRows.map(q => (
                         <tr key={q.id} className="hover:bg-muted/20 transition-colors">
                           <td className="px-5 py-2.5 font-medium truncate max-w-[180px]">{q.customer_name}</td>
                           <td className="px-5 py-2.5 text-muted-foreground">{q.quote_number || '—'}</td>
