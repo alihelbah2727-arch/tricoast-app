@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { usePurchasingRoughLists } from '@/lib/purchasingData';
 import { base44 } from '@/api/base44Client';
 import { Search, FileText, Hammer, CheckCircle2, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -26,11 +27,7 @@ export default function PurchasingRoughMaterials() {
     ),
   });
 
-  const { data: roughLists = [], isLoading: listsLoading } = useQuery({
-    queryKey: ['purchasing-rough-lists'],
-    queryFn: () => base44.entities.RoughMaterialList.list('-created_date', 3000),
-    staleTime: 30000,
-  });
+  const { data: roughLists = [], isLoading: listsLoading } = usePurchasingRoughLists();
 
   const latestListByQuote = useMemo(() => {
     const map = {};

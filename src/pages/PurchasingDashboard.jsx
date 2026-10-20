@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import { Package, ClipboardList, PackageSearch, CheckCircle2, Building2, ReceiptText, Plus, FileText, RotateCcw, History, GitMerge, Hammer, PackagePlus, ListTree } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/AuthContext';
+import { usePurchasingMaterialOrders } from '@/lib/purchasingData';
 import MergePOsDialog from '@/components/materialorders/MergePOsDialog';
 import { Suspense } from 'react';
 import { lazyRetry as lazy } from '@/lib/lazyRetry';
@@ -52,10 +51,10 @@ export default function PurchasingDashboard() {
   const isAdmin = user?.role === 'admin';
   const isPOOrderer = user?.role === 'po_orderer';
 
-  const { data: purchaseOrders = [] } = useQuery({
-    queryKey: ['materialOrders'],
-    queryFn: () => base44.entities.MaterialOrder.list('-created_date', 2000),
-  });
+  // Merge POs only needs the order list once the dialog is actually opened — it
+  // used to download the collection on every visit to the Hub. It shares the
+  // canonical orders key, so opening it is instant when a tab already loaded it.
+  const { data: purchaseOrders = [] } = usePurchasingMaterialOrders({ enabled: showMergeDialog });
 
   const renderTabBar = (tabs) => (
     <div className="flex gap-0 flex-wrap border-b">

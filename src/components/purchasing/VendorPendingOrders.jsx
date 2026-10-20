@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { usePurchasingLineItems } from '@/lib/purchasingData';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -14,12 +15,7 @@ export default function VendorPendingOrders() {
   const [search, setSearch] = useState('');
   const [expanded, setExpanded] = useState({});
 
-  const { data: materials = [], isLoading: loadingMaterials } = useQuery({
-    queryKey: ['vendor-pending-materials'],
-    queryFn: () => base44.entities.MaterialLineItem.list('-created_date', 5000),
-    enabled: !!user,
-    staleTime: 30000,
-  });
+  const { data: materials = [], isLoading: loadingMaterials } = usePurchasingLineItems();
 
   const { data: quotes = [] } = useQuery({
     queryKey: ['vendor-pending-quotes'],

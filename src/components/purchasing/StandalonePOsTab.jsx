@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { usePurchasingMaterialOrders } from '@/lib/purchasingData';
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
@@ -255,10 +256,7 @@ export default function StandalonePOsTab() {
   const sendDialogPORef = useRef(null);
   const [commentDraft, setCommentDraft] = useState({});
 
-  const { data: materialOrders = [], isLoading: loadingPOs } = useQuery({
-    queryKey: ['materialOrders'],
-    queryFn: () => base44.entities.MaterialOrder.list('-created_date', 2000),
-  });
+  const { data: materialOrders = [], isLoading: loadingPOs } = usePurchasingMaterialOrders();
 
   // Standalone POs = MaterialOrders not linked to a quote.
   const standalonePOs = useMemo(() => materialOrders.filter(po => !po.quote_id), [materialOrders]);

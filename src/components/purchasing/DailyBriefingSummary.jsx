@@ -1,5 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import {
+  usePurchasingSoldQuotes, usePurchasingLineItems,
+  usePurchasingMaterialOrders, usePurchasingMaterialLogs,
+} from '@/lib/purchasingData';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { ClipboardList, AlertTriangle, CheckCircle2, Package, PencilLine, CalendarClock, Send, PackagePlus } from 'lucide-react';
@@ -11,28 +15,12 @@ import { getAddOnType } from '@/lib/quoteUtils';
 export default function DailyBriefingSummary({ onGoToRequests }) {
   const [sheet, setSheet] = useState(null);
   
-  const { data: quotes = [] } = useQuery({
-    queryKey: ['quotes-briefing'],
-    queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] } }, '-created_date', 2000),
-  });
-
-  const { data: materials = [] } = useQuery({
-    queryKey: ['materials-briefing'],
-    queryFn: () => base44.entities.MaterialLineItem.list('-created_date', 2000),
-  });
-
-  const { data: materialOrders = [] } = useQuery({
-    queryKey: ['materialOrders-briefing'],
-    queryFn: () => base44.entities.MaterialOrder.list('-created_date', 500),
-  });
-
-  const { data: materialLogs = [] } = useQuery({
-    queryKey: ['purchasing-action-material-logs'],
-    queryFn: () => base44.entities.MaterialLineItemLog.list('-created_date', 2000),
-    staleTime: 0,
-    refetchOnMount: true,
-    refetchOnWindowFocus: true,
-  });
+  // Shared reads — identical to the ones Action Items already holds, so the
+  // Briefing no longer re-downloads the same collections alongside it.
+  const { data: quotes = [] } = usePurchasingSoldQuotes();
+  const { data: materials = [] } = usePurchasingLineItems();
+  const { data: materialOrders = [] } = usePurchasingMaterialOrders();
+  const { data: materialLogs = [] } = usePurchasingMaterialLogs();
 
   const { data: materialRequests = [] } = useQuery({
     queryKey: ['purchasing-action-material-requests'],

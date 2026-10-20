@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { usePurchasingMaterialOrders } from '@/lib/purchasingData';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
@@ -185,10 +186,7 @@ export default function MaterialReturns() {
     queryFn: () => base44.entities.MaterialReturn.list('-created_date', 500),
   });
 
-  const { data: materialOrders = [] } = useQuery({
-    queryKey: ['materialOrders'],
-    queryFn: () => base44.entities.MaterialOrder.list('-created_date', 500),
-  });
+  const { data: materialOrders = [] } = usePurchasingMaterialOrders();
 
   const filtered = filterStatus === 'All' ? returns : returns.filter(r => r.status === filterStatus);
 

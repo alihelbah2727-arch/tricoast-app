@@ -1,5 +1,9 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  usePurchasingUniverseQuotes, usePurchasingReports, usePurchasingMaterialOrders,
+  usePurchasingLineItems, usePurchasingRoughLists, usePurchasingReturns,
+} from '@/lib/purchasingData';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useToast } from '@/components/ui/use-toast';
@@ -51,27 +55,15 @@ export default function PurchasingTreeHub() {
   const queryClient = useQueryClient();
   const canEdit = ['admin', 'po_orderer', 'project_manager'].includes(user?.role);
 
-  // Data
-  const { data: quotes = [], isLoading } = useQuery({
-    queryKey: ['purchasing-tree-quotes'],
-    queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full', 'Cancelled'] } }, '-updated_date', 2000),
-    staleTime: 30000,
-  });
-  const { data: reports = [] } = useQuery({
-    queryKey: ['purchasing-tree-reports'], queryFn: () => base44.entities.QuoteReport.list(null, 2000), staleTime: 30000,
-  });
-  const { data: materialOrders = [] } = useQuery({
-    queryKey: ['purchasing-tree-orders'], queryFn: () => base44.entities.MaterialOrder.list(null, 2000), staleTime: 30000,
-  });
-  const { data: lineItems = [] } = useQuery({
-    queryKey: ['purchasing-tree-items'], queryFn: () => base44.entities.MaterialLineItem.list(null, 5000), staleTime: 30000,
-  });
-  const { data: roughLists = [] } = useQuery({
-    queryKey: ['purchasing-tree-rough'], queryFn: () => base44.entities.RoughMaterialList.list(null, 2000), staleTime: 30000,
-  });
-  const { data: returns = [] } = useQuery({
-    queryKey: ['purchasing-tree-returns'], queryFn: () => base44.entities.MaterialReturn.list(null, 2000), staleTime: 30000,
-  });
+  // Data — one shared read per collection (see @/lib/purchasingData). Materials and
+  // reports are scoped to the jobs shown here, so the transfer is far smaller and
+  // no longer silently truncated by a fixed record limit.
+  const { data: quotes = [], isLoading } = usePurchasingUniverseQuotes();
+  const { data: reports = [] } = usePurchasingReports();
+  const { data: materialOrders = [] } = usePurchasingMaterialOrders();
+  const { data: lineItems = [] } = usePurchasingLineItems();
+  const { data: roughLists = [] } = usePurchasingRoughLists();
+  const { data: returns = [] } = usePurchasingReturns();
 
   // Maps
   const reportMap = useMemo(() => { const m = {}; reports.forEach(r => { if (r.quote_id) m[r.quote_id] = r; }); return m; }, [reports]);
@@ -403,7 +395,7 @@ export default function PurchasingTreeHub() {
     const next = { ...existing, [key]: { ...draft, last_updated_by: user?.email || '', last_updated_at: new Date().toISOString() } };
     try {
       await base44.entities.MaterialOrder.update(mo.id, { purchasing_checklist: next });
-      queryClient.invalidateQueries({ queryKey: ['purchasing-tree-orders'] });
+      queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
       toast({ title: 'Checklist item updated' });
     } catch {
       toast({ title: 'Could not update checklist item', variant: 'destructive' });
@@ -475,7 +467,7 @@ export default function PurchasingTreeHub() {
                   try {
                     const res = await base44.functions.invoke('linkAddonMaterialOrders', {});
                     toast({ title: `Linked ${res.data?.linked ?? 0} add-on PO${(res.data?.linked ?? 0) !== 1 ? 's' : ''}` });
-                    queryClient.invalidateQueries({ queryKey: ['purchasing-tree-orders'] });
+                    queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
                   } catch { toast({ title: 'Backfill failed', variant: 'destructive' }); }
                   finally { setLinkingAddOns(false); }
                 }}

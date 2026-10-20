@@ -380,7 +380,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
         try {
           await base44.entities.MaterialLineItem.bulkUpdate(sentIds.map(id => ({ id, po_sent_date: now, po_sent_to: toEmail || '' })));
           queryClient.invalidateQueries({ queryKey: ['allMaterials'] });
-          queryClient.invalidateQueries({ queryKey: ['purchasing-checklist-line-items'] });
+          queryClient.invalidateQueries({ queryKey: ['purchasing-tree-items'] });
         } catch { /* non-fatal — email already sent */ }
       }
       // Persist the selected vendor and mark the PO-level send date on the
@@ -454,7 +454,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
         try {
           await base44.entities.MaterialLineItem.bulkUpdate(sentIds.map(id => ({ id, po_sent_date: now, po_sent_to: toEmail || '' })));
           queryClient.invalidateQueries({ queryKey: ['allMaterials'] });
-          queryClient.invalidateQueries({ queryKey: ['purchasing-checklist-line-items'] });
+          queryClient.invalidateQueries({ queryKey: ['purchasing-tree-items'] });
         } catch { /* non-fatal */ }
       }
       toast.success(`Sent ${chosen.length} item${chosen.length!==1?'s':''} to ${toEmail}`);
@@ -1237,8 +1237,7 @@ export default function MaterialOrders() {
       try {
         await base44.entities.MaterialOrder.update(po.id, { po_email_sent_date: new Date().toISOString().split('T')[0] });
         queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
-        queryClient.invalidateQueries({ queryKey: ['purchasing-checklist-orders'] });
-        queryClient.invalidateQueries({ queryKey: ['purchasing-checklist-line-items'] });
+        queryClient.invalidateQueries({ queryKey: ['purchasing-tree-items'] });
       } catch { /* non-fatal */ }
       toast.success(`PO sent to ${recipients.join(', ')}`);
     } catch { toast.error('Failed to send PO'); } finally { setSendingEmail(null); }
@@ -1273,7 +1272,7 @@ export default function MaterialOrders() {
       sent++;
     }
     queryClient.invalidateQueries({ queryKey: ['allMaterials'] });
-    queryClient.invalidateQueries({ queryKey: ['purchasing-checklist-line-items'] });
+    queryClient.invalidateQueries({ queryKey: ['purchasing-tree-items'] });
     setBatchSending(false);
     setSelectedIds(new Set());
     toast.success(`Sent ${sent} PO${sent !== 1 ? 's' : ''}`);

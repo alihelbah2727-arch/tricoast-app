@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { usePurchasingReports, usePurchasingMaterialOrders } from '@/lib/purchasingData';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -28,19 +29,8 @@ export default function SoldQuotesList() {
     enabled: !!user,
   });
 
-  const { data: reports = [], isLoading: reportsLoading } = useQuery({
-    queryKey: ['purchasing-quote-reports'],
-    queryFn: () => base44.entities.QuoteReport.list('-created_date', 2000),
-    enabled: !!user,
-    staleTime: 30000,
-  });
-
-  const { data: materialOrders = [] } = useQuery({
-    queryKey: ['purchasing-material-orders'],
-    queryFn: () => base44.entities.MaterialOrder.list('-created_date', 2000),
-    enabled: !!user,
-    staleTime: 30000,
-  });
+  const { data: reports = [], isLoading: reportsLoading } = usePurchasingReports();
+  const { data: materialOrders = [] } = usePurchasingMaterialOrders();
 
   const materialOrderMap = useMemo(() => {
     const map = {};

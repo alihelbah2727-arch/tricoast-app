@@ -1,5 +1,9 @@
 import React, { useState, useMemo } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  usePurchasingMaterialOrders, usePurchasingSoldQuotes, usePurchasingLineItems,
+  usePurchasingRoughLists, usePurchasingMaterialLogs,
+} from '@/lib/purchasingData';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { format, parseISO, isPast } from 'date-fns';
@@ -67,32 +71,15 @@ export default function PurchasingActionItems({ onTabChange }) {
   const canApprove = ['admin', 'finance', 'contract_admin'].includes(user?.role);
   const canOrder = ['admin', 'po_orderer', 'project_manager'].includes(user?.role);
 
-  const { data: orders = [] } = useQuery({
-    queryKey: ['purchasing-action-orders'],
-    queryFn: () => base44.entities.MaterialOrder.list('-created_date', 1000),
-    staleTime: 60000,
-  });
-  const { data: quotes = [] } = useQuery({
-    queryKey: ['purchasing-action-quotes'],
-    queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] } }, '-created_date', 2000),
-    staleTime: 60000,
-  });
-  const { data: materialLineItems = [] } = useQuery({
-    queryKey: ['purchasing-action-materials'],
-    queryFn: () => base44.entities.MaterialLineItem.list('-created_date', 3000),
-    staleTime: 60000,
-  });
-  const { data: materialLogs = [] } = useQuery({
-    queryKey: ['purchasing-action-material-logs'],
-    queryFn: () => base44.entities.MaterialLineItemLog.list('-created_date', 2000),
-    staleTime: 0, refetchOnMount: true, refetchOnWindowFocus: true,
-  });
-
-  const { data: roughLists = [] } = useQuery({
-    queryKey: ['purchasing-action-rough-lists'],
-    queryFn: () => base44.entities.RoughMaterialList.filter({ status: 'approved' }, '-updated_date', 500),
-    staleTime: 60000,
-  });
+  // Shared reads (see @/lib/purchasingData) — one collection fetch each instead of
+  // five independent ones, and the material set is now complete rather than the
+  // 3,000 newest rows of a 20,000-row collection.
+  const { data: orders = [] } = usePurchasingMaterialOrders();
+  const { data: quotes = [] } = usePurchasingSoldQuotes();
+  const { data: materialLineItems = [] } = usePurchasingLineItems();
+  const { data: materialLogs = [] } = usePurchasingMaterialLogs();
+  // Approved lists are derived below, off the one shared rough-list read.
+  const { data: roughLists = [] } = usePurchasingRoughLists();
 
   const materialsByQuote = useMemo(() => {
     const m = {};
@@ -128,9 +115,14 @@ export default function PurchasingActionItems({ onTabChange }) {
     o.po_email_sent_date && !o.materials_arrived_date && o.delivery_date && isPast(parseISO(o.delivery_date))
   ), [orders]);
   const onlineConfirmOrders = useMemo(() => {
-    const withOnlineEta = new Set(materialLineItems.filter(m => m.source === 'Online' && m.eta).map(m => m.quote_id));
+    // Restricted to this component's own sold-quote set: the shared material read
+    // also covers cancelled jobs, which are not actionable here.
+    const soldQuoteIds = new Set(quotes.map(q => q.id));
+    const withOnlineEta = new Set(materialLineItems
+      .filter(m => m.source === 'Online' && m.eta && soldQuoteIds.has(m.quote_id))
+      .map(m => m.quote_id));
     return orders.filter(o => withOnlineEta.has(o.quote_id) && !o.online_order_received);
-  }, [orders, materialLineItems]);
+  }, [orders, materialLineItems, quotes]);
 
   // New add-ons
   const newAddOnQuotes = useMemo(() => quotes.filter(q => getAddOnType(q) && (materialsByQuote[q.id] || []).length === 0), [quotes, materialsByQuote]);
@@ -144,7 +136,6 @@ export default function PurchasingActionItems({ onTabChange }) {
   }, [roughLists]);
 
   const invalidate = () => {
-    queryClient.invalidateQueries({ queryKey: ['purchasing-action-orders'] });
     queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
   };
 

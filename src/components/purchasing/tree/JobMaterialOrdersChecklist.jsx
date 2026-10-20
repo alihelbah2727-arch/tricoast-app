@@ -45,7 +45,7 @@ export default function JobMaterialOrdersChecklist({ quote, report, materialOrde
   const allDone = completedCount === CHECKLIST_STEPS.length;
 
   const refresh = () => {
-    queryClient.invalidateQueries({ queryKey: ['purchasing-tree-orders'] });
+    queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
     queryClient.invalidateQueries({ queryKey: ['purchasing-tree-items'] });
   };
 

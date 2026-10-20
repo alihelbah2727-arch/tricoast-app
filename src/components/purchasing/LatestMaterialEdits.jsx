@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { usePurchasingMaterialLogs } from '@/lib/purchasingData';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -274,13 +275,7 @@ export default function LatestMaterialEdits() {
     staleTime: 60000,
   });
 
-  const { data: materialLogs = [], isLoading: loadingLogs } = useQuery({
-    queryKey: ['purchasing-action-material-logs'],
-    queryFn: () => base44.entities.MaterialLineItemLog.list('-created_date', 2000),
-    staleTime: 0,
-    refetchOnMount: true,
-    refetchOnWindowFocus: true,
-  });
+  const { data: materialLogs = [], isLoading: loadingLogs } = usePurchasingMaterialLogs();
 
   const quoteByQuoteId = useMemo(() => {
     const m = {};

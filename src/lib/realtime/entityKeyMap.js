@@ -23,7 +23,10 @@ export const ENTITY_KEY_MAP = {
     ['scheduling-quotes'], ['pm-dashboard-quotes'], ['fin-ops-quotes'], ['fin-ops-reports'],
     ['quotesForApproval'], ['quotes-sold-paid'], ['quotes-for-merge'], ['quotes-for-leads'],
     ['childAddOnQuotes'], ['deleted-quotes'], ['stale-quotes'], ['unsigned-sold-contracts'],
-    ['checklist-quotes'], ['purchasing-tree-orders'], ['purchasing-tree-items'],
+    ['checklist-quotes'], ['purchasing-tree-quotes'], ['purchasing-tree-orders'], ['purchasing-tree-items'],
+    ['purchasing-tree-reports'], ['purchasing-action-quotes'],
+    ['purchasing-sold-quotes'], ['purchasing-checklist-quotes'], ['purchasing-rough-quotes'],
+    ['purchasing-start-dates'], ['purchasing-action-quotes-all'], ['purchasing-new-addon-quotes'],
     ['purchasing-action-orders'], ['purchasing-action-material-logs'],
     ['purchasing-checklist-orders'], ['purchasing-checklist-line-items'],
     ['purchasing-checklist-rough-lists'], ['poByQuote'], ['poMaterials'],
@@ -103,6 +106,9 @@ export const ENTITY_KEY_MAP = {
   ],
   MaterialReturn: [
     ['materialReturns'], ['purchasing-action-material-logs'],
+  ],
+  MaterialLineItemLog: [
+    ['purchasing-action-material-logs'],
   ],
   Receipt: [
     ['receipts'], ['payment-summary-reports'], ['fin-ops-reports'],
@@ -289,6 +295,7 @@ export const ENTITY_KEY_MAP = {
   ],
   QuoteReport: [
     ['quoteReport'], ['scheduling-quote-reports'], ['fin-ops-reports'],
+    ['purchasing-tree-reports'], ['purchasing-checklist-reports'], ['purchasing-quote-reports'],
     ['sales-mgr'],
   ],
   QuoteVersion: [
@@ -368,6 +375,8 @@ export const SUBSCRIBED_ENTITIES = [
   'JobIssue',
   'WorkLog',
   'QuoteActivityLog',
+  'QuoteReport',
+  'MaterialLineItemLog',
   'LeadActivity',
   'POAuditLog',
   'ContractorInvoice',

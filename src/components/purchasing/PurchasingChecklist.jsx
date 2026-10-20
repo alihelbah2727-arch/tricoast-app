@@ -1,5 +1,9 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
+import {
+  usePurchasingReports, usePurchasingMaterialOrders,
+  usePurchasingLineItems, usePurchasingRoughLists,
+} from '@/lib/purchasingData';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -270,7 +274,7 @@ export default function PurchasingChecklist() {
       await base44.entities.MaterialOrder.update(materialOrder.id, { checklist_overrides: overrides });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['purchasing-checklist-orders'] });
+      queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
       toast({ title: 'Checklist updated' });
     },
     onError: () => toast({ title: 'Could not update checklist', variant: 'destructive' }),
@@ -285,7 +289,7 @@ export default function PurchasingChecklist() {
       });
     },
     onSuccess: (_d, vars) => {
-      queryClient.invalidateQueries({ queryKey: ['purchasing-checklist-orders'] });
+      queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
       toast({ title: vars.received ? 'Online order marked received' : 'Not-received reason saved' });
     },
     onError: () => toast({ title: 'Could not update online order status', variant: 'destructive' }),
@@ -314,33 +318,10 @@ export default function PurchasingChecklist() {
     staleTime: 30000,
   });
 
-  const { data: reports = [] } = useQuery({
-    queryKey: ['purchasing-checklist-reports'],
-    queryFn: () => base44.entities.QuoteReport.list(null, 2000),
-    enabled: !!user,
-    staleTime: 30000,
-  });
-
-  const { data: materialOrders = [] } = useQuery({
-    queryKey: ['purchasing-checklist-orders'],
-    queryFn: () => base44.entities.MaterialOrder.list(null, 2000),
-    enabled: !!user,
-    staleTime: 30000,
-  });
-
-  const { data: materialLineItems = [] } = useQuery({
-    queryKey: ['purchasing-checklist-line-items'],
-    queryFn: () => base44.entities.MaterialLineItem.list(null, 5000),
-    enabled: quotes.length > 0,
-    staleTime: 30000,
-  });
-
-  const { data: roughMaterialLists = [] } = useQuery({
-    queryKey: ['purchasing-checklist-rough-lists'],
-    queryFn: () => base44.entities.RoughMaterialList.list(null, 2000),
-    enabled: !!user,
-    staleTime: 30000,
-  });
+  const { data: reports = [] } = usePurchasingReports();
+  const { data: materialOrders = [] } = usePurchasingMaterialOrders();
+  const { data: materialLineItems = [] } = usePurchasingLineItems();
+  const { data: roughMaterialLists = [] } = usePurchasingRoughLists();
 
   const reportMap = useMemo(() => {
     const m = {};

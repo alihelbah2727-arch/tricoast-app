@@ -54,7 +54,7 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
-    queryClient.invalidateQueries({ queryKey: ['purchasing-action-orders'] });
+    queryClient.invalidateQueries({ queryKey: ['purchasing-tree-items'] });
     queryClient.invalidateQueries({ queryKey: ['materialLines', quote.id] });
     onRefresh?.();
   };
