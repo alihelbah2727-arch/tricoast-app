@@ -264,6 +264,6 @@ function SchedulingJobWorkspace({
               )}
               </div>
               );
-              }
+}
 
 export default React.memo(SchedulingJobWorkspace);
