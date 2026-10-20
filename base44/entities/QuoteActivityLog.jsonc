@@ -30,35 +30,7 @@
         "custom_item_rejected",
         "materials_complete",
         "sms_sent",
-        "sms_failed",
-        "approval_requested",
-        "approval_approved",
-        "approval_rejected",
-        "contract_sent",
-        "contract_signed",
-        "contract_uploaded",
-        "rep_signed",
-        "job_scheduled",
-        "delivery_date_set",
-        "site_visit_set",
-        "trade_assigned",
-        "pm_assigned",
-        "scheduling_ready_set",
-        "acceptance_verified",
-        "quote_archived",
-        "quote_deleted",
-        "quote_restored",
-        "quote_pinned",
-        "quote_unpinned",
-        "contract_template_changed",
-        "documentation_status_changed",
-        "commission_updated",
-        "manual_total_set",
-        "consultant_paid",
-        "commission_overridden",
-        "scope_change_flagged",
-        "field_updated",
-        "note_updated"
+        "sms_failed"
       ],
       "description": "Type of action performed. sms_sent/sms_failed are written per SMS attempt and carry the delivery status in new_value."
     },
@@ -73,19 +45,6 @@
     "new_value": {
       "type": "string",
       "description": "New value. For SMS log entries: 'delivered' or the failure reason."
-    },
-    "field_name": {
-      "type": "string",
-      "description": "The specific field that changed, for field-level changes (e.g. 'customer_email', 'commission_percent'). Empty for milestone events that represent a logical action rather than a single field."
-    },
-    "is_backfilled": {
-      "type": "boolean",
-      "default": false,
-      "description": "True when this entry was reconstructed from historical evidence (timestamps, existing records) by the backfill function rather than captured live as the change happened. Displayed with a distinct badge so teams can tell reconstructed history from live-captured events."
-    },
-    "backfilled_from": {
-      "type": "string",
-      "description": "For backfilled entries: the evidence source used to reconstruct the event (e.g. 'sold_date', 'last_sent_at', 'approval_requested_at'). Empty for live-captured entries."
     }
   },
   "required": [
@@ -101,39 +60,73 @@
           "data.actor_email": "{{user.email}}"
         },
         {
+
           "user_condition": {
+
             "role": "admin"
+
           }
+
         },
+
         {
+
           "user_condition": {
+
             "role": "sales_manager"
+
           }
+
         },
+
         {
+
           "user_condition": {
+
             "role": "scheduling"
+
           }
+
         },
+
         {
+
           "user_condition": {
+
             "role": "finance"
+
           }
+
         },
+
         {
+
           "user_condition": {
+
             "role": "data_admin"
+
           }
+
         },
+
         {
+
           "user_condition": {
+
             "role": "project_manager"
+
           }
+
         },
+
         {
+
           "user_condition": {
+
             "role": "contract_admin"
+
           }
+
         }
       ]
     },

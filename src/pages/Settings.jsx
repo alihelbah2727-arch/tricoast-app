@@ -23,7 +23,6 @@ const NotificationCCSettings = lazy(() => import('@/components/settings/Notifica
 const WhatsNewSettings = lazy(() => import('@/components/settings/WhatsNewSettings'));
 const AICallingSettings = lazy(() => import('@/components/settings/AICallingSettings'));
 const GithubSyncSettings = lazy(() => import('@/components/settings/GithubSyncSettings'));
-const ActivityHistoryBackfillPanel = lazy(() => import('@/components/settings/ActivityHistoryBackfillPanel'));
 import { Link, useSearchParams } from 'react-router-dom';
 const TaxRateSettings = lazy(() => import('@/pages/TaxRateSettings'));
 const SchedulingTemplates = lazy(() => import('@/pages/SchedulingTemplates'));
@@ -277,7 +276,6 @@ export default function SettingsPage() {
           <div className="space-y-6">
             <SoftwareUpdatePanel />
 <SharePointExportPanel />
-            <ActivityHistoryBackfillPanel />
           </div>
         )}
         {activeTab === 'ai-calling' && <AICallingSettings />}
