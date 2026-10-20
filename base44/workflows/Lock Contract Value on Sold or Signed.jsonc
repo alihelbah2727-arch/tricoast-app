@@ -1,0 +1,40 @@
+{
+  "name": "Lock Contract Value on Sold or Signed",
+  "description": "Snapshots and freezes a job's agreed contract value the first time the quote is marked Sold or its contract is signed (whichever comes first). Repeat events are ignored \u2014 the existing snapshot is never replaced.",
+  "trigger": {
+    "condition": "${ (.trigger.data.contract_value_locked // false) != true and ((.trigger.data.status == \"Sold\" or .trigger.data.status == \"Sold Paid in Full\") or ((.trigger.data.customer_signature // \"\") != \"\") or ((.trigger.data.signed_contract_url // \"\") != \"\")) }",
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "update"
+      ],
+      "entity_name": "Quote"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "lock_contract_value_sold_signed",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "lock_contract_value": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "lockContractValue",
+            "args": {
+              "quote_id": "${ .trigger.entity_id }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Lock contract value",
+            "description": "Snapshot scope, prices, taxes and total"
+          }
+        }
+      }
+    ]
+  }
+}

@@ -546,6 +546,30 @@
       "type": "number",
       "default": 0
     },
+    "contract_value_locked": {
+      "type": "boolean",
+      "default": false,
+      "description": "Set true the first time the quote is marked Sold or its contract is signed (whichever comes first). From then on the agreed value fields (service_total, material_total, management_fee, condo_charge, subtotal, tax_amount, total) are frozen at the snapshot in the job's ContractValueLock record, and a value-changing line-item save is refused in favour of an approved change order / add-on / credit. Never cleared by a status change or a repeat signature event."
+    },
+    "contract_value_locked_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when the contract value was frozen"
+    },
+    "contract_value_lock_id": {
+      "type": "string",
+      "description": "Reference to the ContractValueLock record holding the snapshot, the approved changes and the correction log"
+    },
+    "contract_value_lock_trigger": {
+      "type": "string",
+      "enum": [
+        "sold",
+        "signed",
+        "manual",
+        "reconciled"
+      ],
+      "description": "What froze the value: the quote being marked Sold, the contract being signed, a manual admin lock, or the reconciliation of an existing sold/signed contract"
+    },
     "manual_total_override": {
       "type": "number",
       "default": null,

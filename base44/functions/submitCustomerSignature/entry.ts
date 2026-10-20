@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
+import { buildLockRecord, lockFlags } from '../../shared/contractLock.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -46,6 +47,38 @@ Deno.serve(async (req) => {
 
     // 1. Update the Quote
     const quote = await base44.asServiceRole.entities.Quote.update(targetQuoteId, updateData);
+
+    // 1b. Freeze the agreed contract value at the moment of signing. What the
+    //     customer signed is locked as-is — signing never re-derives it from
+    //     today's line items, and a repeat sign event is a no-op.
+    try {
+      const [existingLocks, svc, mat, kids] = await Promise.all([
+        base44.asServiceRole.entities.ContractValueLock.filter({ quote_id: targetQuoteId }),
+        base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id: targetQuoteId }),
+        base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id: targetQuoteId }),
+        base44.asServiceRole.entities.Quote.filter({ parent_quote_id: targetQuoteId }),
+      ]);
+      if (!existingLocks || existingLocks.length === 0) {
+        const fresh = await base44.asServiceRole.entities.Quote.get(targetQuoteId);
+        const now = new Date().toISOString();
+        const record = buildLockRecord({
+          quote: fresh,
+          services: svc || [],
+          materials: mat || [],
+          childQuotes: kids || [],
+          lockedBy: 'customer-signature',
+          lockedByName: customer_printed_name || fresh?.customer_printed_name || '',
+          lockedTrigger: 'signed',
+          now,
+        });
+        const valueLock = await base44.asServiceRole.entities.ContractValueLock.create(record);
+        await base44.asServiceRole.entities.Quote.update(targetQuoteId, lockFlags(valueLock.id, 'signed', now));
+      }
+    } catch (lockErr) {
+      // A signing must never fail because of the snapshot — the Sold-status lock
+      // workflow picks the recorded sale values up as a backstop.
+      console.error('Contract value lock on signature failed:', lockErr);
+    }
 
     // 2. Write a backup log entry — preserved even if the quote is later overwritten
     try {

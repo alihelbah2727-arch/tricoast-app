@@ -11,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator, GitBranch, AlertCircle, CheckCircle2, PenLine, Wand2, BellRing, Upload, FileText, GitMerge, MoreHorizontal, UserCircle, Mail } from 'lucide-react';
+import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator, GitBranch, AlertCircle, CheckCircle2, PenLine, Wand2, BellRing, Upload, FileText, GitMerge, MoreHorizontal, UserCircle, Mail, Lock } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuLabel } from '@/components/ui/dropdown-menu';
 import DrawingPad from '@/components/leads/DrawingPad';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
@@ -60,6 +60,7 @@ import CatalogOverviewDialog from '@/components/quote/CatalogOverviewDialog';
 import SendMaterialListButton from '@/components/quote/SendMaterialListButton';
 import HighMaterialCostBanner from '@/components/quote/HighMaterialCostBanner';
 import QuoteEmailChain from '@/components/quote/QuoteEmailChain';
+import ContractValueLockPanel from '@/components/quote/ContractValueLockPanel';
 
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Home Renos', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
@@ -441,8 +442,23 @@ export default function QuoteBuilder() {
     return inboundReplies.filter(r => new Date(r.created_date) > seen).length;
   }, [inboundReplies, lastSeenRepliesAt]);
 
+  // ── Contract value lock ──────────────────────────────────────────────────────
+  // The frozen agreed value of a Sold/signed contract. While locked, every total
+  // shown, saved, contracted and paid is the snapshot below — never a fresh
+  // recalculation of today's line items. Post-sale money arrives as approved
+  // child contracts (add-ons / change orders) and credits, tracked beside it.
+  const { data: contractLock = null } = useQuery({
+    queryKey: ['contractValueLock', id],
+    queryFn: async () => {
+      const rows = await base44.entities.ContractValueLock.filter({ quote_id: id });
+      return rows[0] || null;
+    },
+    enabled: !isNew && !!id && id !== 'new',
+  });
+  const contractLocked = !!contractLock || quote.contract_value_locked === true;
+
   // Calculate totals early (before saveQuote) so it's available in dependency array
-  const totals = useMemo(() => {
+  const calculatedTotals = useMemo(() => {
     return calculateQuoteTotals(
       serviceItems, materialItems,
       quote.management_fee_enabled,
@@ -457,6 +473,22 @@ export default function QuoteBuilder() {
       quote.renovation_type
     );
   }, [serviceItems, materialItems, quote.management_fee_enabled, quote.materials_markup_pct, quote.tax_rate, quote.condo_charge_enabled, scopeLineItems, quote.contingency_enabled, quote.contingency_amount, quote.permit_enabled, quote.permit_amount, quote.renovation_type]);
+
+  // A locked contract keeps its agreed value everywhere it is displayed or saved.
+  const totals = useMemo(() => {
+    const agreed = contractLock?.original;
+    if (!contractLocked || !agreed) return calculatedTotals;
+    return {
+      ...calculatedTotals,
+      serviceTotal: agreed.service_total ?? calculatedTotals.serviceTotal,
+      materialTotal: agreed.material_total ?? calculatedTotals.materialTotal,
+      managementFee: agreed.management_fee ?? calculatedTotals.managementFee,
+      condoCharge: agreed.condo_charge ?? calculatedTotals.condoCharge,
+      subtotal: agreed.subtotal ?? calculatedTotals.subtotal,
+      taxAmount: agreed.tax_amount ?? calculatedTotals.taxAmount,
+      total: agreed.total ?? calculatedTotals.total,
+    };
+  }, [calculatedTotals, contractLocked, contractLock]);
 
   // Commission is derived state — recalculated whenever totals, slabs, the rep's
   // rate, or the documentation block change. Held in state (not a mutated memo)
@@ -1600,6 +1632,15 @@ export default function QuoteBuilder() {
               <Eye className="w-4 h-4" /> Sold — Materials Editable
             </div>
           )}
+
+          {contractLocked && (
+            <div
+              className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-medium"
+              title="The agreed value of this contract is frozen. Changes go through approved add-ons, change orders or credits."
+            >
+              <Lock className="w-4 h-4" /> Contract Value Locked
+            </div>
+          )}
         </div>
       </div>
 
@@ -2107,6 +2148,21 @@ export default function QuoteBuilder() {
             )}
           </Tabs>
         </Card>
+      )}
+
+      {/* Contract Value Lock — original / approved changes / credits / revised */}
+      {!isNew && (
+        <ContractValueLockPanel
+          quote={quote}
+          lock={contractLock}
+          childAddOnQuotes={childAddOnQuotes}
+          canManage={isAdmin}
+          isAdmin={user?.role === 'admin'}
+          onChanged={() => {
+            queryClient.invalidateQueries({ queryKey: ['contractValueLock', id] });
+            queryClient.invalidateQueries({ queryKey: ['quote', id] });
+          }}
+        />
       )}
 
       {/* Summary & Calculations */}

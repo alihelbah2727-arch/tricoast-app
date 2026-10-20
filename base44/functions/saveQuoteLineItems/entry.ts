@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { retryWithBackoff } from '../../shared/retryWithBackoff.ts';
+import { pricedScopeChanged } from '../../shared/contractLock.ts';
 
 export default async function(req) {
   try {
@@ -66,6 +67,34 @@ export default async function(req) {
     const oldMaterials = await retryWithBackoff(() => base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id: quoteId }));
     const oldSvcNames = oldServices.map((s) => s.line_item_name || s.service || '').filter(Boolean);
     const oldMatNames = oldMaterials.filter((m) => m.source !== 'AFS Archive').map((m) => m.material || m.name || '').filter(Boolean);
+
+    // ── Contract value lock ──────────────────────────────────────────────────────
+    // Once the agreed value is frozen (Sold/signed), priced line items may only
+    // change through an approved change order / add-on (a separate child quote)
+    // or an authorized correction (correctContractValue). Wording, notes and
+    // other non-priced edits still save normally.
+    if (parent.contract_value_locked) {
+      const lockRows = await retryWithBackoff(() => base44.asServiceRole.entities.ContractValueLock.filter({ quote_id: quoteId }));
+      const lock = (lockRows && lockRows[0]) || null;
+      const hasSnapshot = !!lock && ((lock.scope?.service_lines?.length || 0) > 0 || (lock.scope?.material_lines?.length || 0) > 0);
+      const baseline = hasSnapshot ? lock.scope : { service_lines: oldServices, material_lines: oldMaterials };
+      if (pricedScopeChanged(baseline, services, materials)) {
+        try {
+          await retryWithBackoff(() => base44.asServiceRole.entities.QuoteActivityLog.create({
+            quote_id: quoteId,
+            quote_number: parent.quote_number || '',
+            actor_email: user.email,
+            actor_name: user.full_name || user.email,
+            action: 'contract_value_lock_blocked',
+            description: `Blocked a value-changing line-item save on a locked contract (locked total $${lock?.original?.total ?? parent.total ?? 0}). Approved change orders/add-ons or an authorized correction are required.`,
+          }));
+        } catch (_) {}
+        return Response.json({
+          error: 'This contract value is locked (Sold/signed). Priced line items can only change through an approved change order, an add-on or an authorized correction — wording and other non-priced edits save normally.',
+          contract_locked: true,
+        }, { status: 403 });
+      }
+    }
 
     // Services: wipe the old lines, then recreate (service role bypasses RLS so
     // lines created by another user/admin actually get deleted — no accumulation).
