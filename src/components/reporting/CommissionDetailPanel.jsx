@@ -164,7 +164,10 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
     }
   };
 
-  const handleMarkPaidInFullAndArchive = async (quote) => {
+  // Marks the job paid in full (status change only). The job then shows in the
+  // Finance "Archived Payments" list, which is driven by this status — the quote
+  // itself stays active and is NOT moved to the deleted archive.
+  const handleMarkPaidInFull = async (quote) => {
     if (markingPaidFullId) return;
     setMarkingPaidFullId(quote.id);
     try {
@@ -172,11 +175,10 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
         quote_id: quote.id,
         quote_fields: { status: 'Sold Paid in Full' },
       });
-      await base44.functions.invoke('archiveQuote', { quote_id: quote.id });
       invalidateReporting();
-      toast({ title: 'Marked Paid in Full and archived', description: quote.customerName || '' });
+      toast({ title: 'Marked Paid in Full', description: quote.customerName || '' });
     } catch (e) {
-      toast({ variant: 'destructive', title: 'Failed to mark Paid in Full / archive', description: e?.message || 'Unknown error' });
+      toast({ variant: 'destructive', title: 'Failed to mark Paid in Full', description: e?.message || 'Unknown error' });
     } finally {
       setMarkingPaidFullId(null);
     }
@@ -687,10 +689,10 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                                     variant="outline"
                                     className="h-6 text-[10px] gap-1 px-2 text-emerald-700 border-emerald-300 hover:bg-emerald-50"
                                     disabled={markingPaidFullId === q.id || docHeld}
-                                    onClick={() => handleMarkPaidInFullAndArchive(q)}
+                                    onClick={() => handleMarkPaidInFull(q)}
                                   >
                                     {markingPaidFullId === q.id ? (
-                                      <span className="inline-flex items-center gap-1"><Archive className="w-2.5 h-2.5" /> Archiving…</span>
+                                      <span className="inline-flex items-center gap-1"><Archive className="w-2.5 h-2.5" /> Marking paid…</span>
                                     ) : (
                                       <span className="inline-flex items-center gap-1"><BadgeCheck className="w-2.5 h-2.5" /> Paid in Full</span>
                                     )}
