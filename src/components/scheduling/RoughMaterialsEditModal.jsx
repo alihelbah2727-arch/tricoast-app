@@ -160,7 +160,7 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="w-[95vw] max-w-6xl max-h-[90vh] flex flex-col">
+      <DialogContent className="w-[95vw] max-w-[95vw] max-h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Hammer className="w-5 h-5 text-amber-600" />
