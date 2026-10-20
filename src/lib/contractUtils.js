@@ -97,17 +97,9 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     const skuMatch = mainDesc.match(/\(SKU:\s*([^)]+)\)/i);
     const rawSku = skuMatch ? skuMatch[1].trim() : '';
     const sku = /^n\/a$/i.test(rawSku) ? '' : rawSku;
-    // Custom line items carry their wording as free-text description (they have no
-    // SKU / basis marker), so it is shown as the row's detail line — otherwise a
-    // custom row reads only its generic name on the customer's contract.
-    const isCustomRow = !!s.is_custom || s.category === 'Custom' || s.service_type === 'Custom';
-    const customDesc = isCustomRow ? stripAfterSigning(String(s.description || '').trim()) : '';
-    const esc = (v) => String(v || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    const detailHtml = customDesc
-      ? `<div style="font-size:9px;color:#6B7280;font-weight:400;line-height:1.3;margin-top:2px;">${esc(customDesc)}</div>`
-      : (sku || matDesc)
-        ? `<div style="font-size:9px;color:#6B7280;font-weight:400;line-height:1.3;margin-top:2px;">${sku ? `SKU: ${sku}` : ''}${sku && matDesc ? ' &middot; ' : ''}${matDesc ? `Desc: ${matDesc}` : ''}</div>`
-        : '';
+    const detailHtml = (sku || matDesc)
+      ? `<div style="font-size:9px;color:#6B7280;font-weight:400;line-height:1.3;margin-top:2px;">${sku ? `SKU: ${sku}` : ''}${sku && matDesc ? ' &middot; ' : ''}${matDesc ? `Desc: ${matDesc}` : ''}</div>`
+      : '';
     if (hide) {
       return `
     <tr style="color:${color};">
