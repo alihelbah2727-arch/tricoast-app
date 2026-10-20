@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -22,7 +23,7 @@ const STATUS_TONE = {
 export default function LeadIntakeTab() {
   const [search, setSearch] = useState('');
   const [selectedLeadId, setSelectedLeadId] = useState(null);
-  const [currentUser, setCurrentUser] = useState(null);
+  const { user: currentUser } = useAuth();
   const [fetching, setFetching] = useState(false);
   const queryClient = useQueryClient();
 
@@ -58,9 +59,6 @@ export default function LeadIntakeTab() {
     queryKey: ['lead-automation-intake'],
     queryFn: () => base44.entities.Lead.list('-created_date', 500),
   });
-
-  // Keep current user for LeadDetailDialog (role-gated actions inside the dialog).
-  React.useEffect(() => { base44.auth.me().then(setCurrentUser).catch(() => {}); }, []);
 
   const selectedLead = useMemo(
     () => leads.find((l) => l.id === selectedLeadId) || null,

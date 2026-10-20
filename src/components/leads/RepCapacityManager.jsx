@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,6 +23,7 @@ const DEFAULT_CFG = {
 };
 
 export default function RepCapacityManager() {
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -89,7 +91,7 @@ export default function RepCapacityManager() {
         leave_start_date: draft.leave_start_date || null,
         leave_end_date: draft.leave_end_date || null,
         max_open_leads: Number(draft.max_open_leads) || 0,
-        updated_by_email: (await base44.auth.me().catch(() => null))?.email || '',
+        updated_by_email: user?.email || '',
       };
       if (draft._id) {
         await base44.entities.RepCapacityConfig.update(draft._id, payload);

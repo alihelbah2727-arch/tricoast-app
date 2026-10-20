@@ -186,12 +186,11 @@ export default function Dashboard() {
     staleTime: 120000,
   });
 
-  const { data: recentSold = [] } = useQuery({
-    queryKey: ['kpi-recent-sold', thirtyDaysAgo],
-    queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] }, is_active: true, quote_date: { $gte: thirtyDaysAgo } }, '-quote_date', 200),
-    enabled: !!user && (isAdmin || isSalesManager || isFinanceLike || isDataAdmin || isEstimator),
-    staleTime: 120000,
-  });
+  // Derive recent (last-30-days) sold quotes from soldQuotes — avoids a duplicate query
+  const recentSold = useMemo(
+    () => soldQuotes.filter(q => q.quote_date && q.quote_date >= thirtyDaysAgo),
+    [soldQuotes, thirtyDaysAgo]
+  );
 
   const { data: pendingQuotes = [] } = useQuery({
     queryKey: ['kpi-pending-quotes'],
@@ -257,30 +256,35 @@ export default function Dashboard() {
     return q;
   }, [filterStart, filterEnd, isSalesManager, managerRegions]);
 
-  const { data: activeLeadsCount = 0 } = useQuery({
-    queryKey: ['kpi-active-leads-count', dateRange, startDate, endDate, isSalesManager, managerRegionsString],
-    queryFn: () => base44.entities.Lead.count(activeLeadsCountQuery),
+  // Single aggregate replaces two separate count queries — groupBy status gives
+  // every active-status count in one call; activeLeadsCount sums all rows, newLeadsCount
+  // reads the 'New' row.
+  const { data: leadStatusCounts = null } = useQuery({
+    queryKey: ['kpi-lead-status-counts', dateRange, startDate, endDate, isSalesManager, managerRegionsString],
+    queryFn: () => base44.entities.Lead.aggregate({ query: activeLeadsCountQuery, groupBy: 'status' }),
     enabled: !!user && (isAdmin || isSalesManager),
     staleTime: 120000,
   });
-
-  const { data: newLeadsCount = 0 } = useQuery({
-    queryKey: ['kpi-new-leads-count', dateRange, startDate, endDate, isSalesManager, managerRegionsString],
-    queryFn: () => base44.entities.Lead.count({ ...activeLeadsCountQuery, status: 'New' }),
-    enabled: !!user && (isAdmin || isSalesManager),
-    staleTime: 120000,
-  });
+  const activeLeadsCount = useMemo(() => {
+    const rows = Array.isArray(leadStatusCounts) ? leadStatusCounts : (leadStatusCounts?.rows || []);
+    return rows.reduce((s, r) => s + (r.count || 0), 0);
+  }, [leadStatusCounts]);
+  const newLeadsCount = useMemo(() => {
+    const rows = Array.isArray(leadStatusCounts) ? leadStatusCounts : (leadStatusCounts?.rows || []);
+    const row = rows.find(r => r.status === 'New');
+    return row?.count || 0;
+  }, [leadStatusCounts]);
 
   const { data: quoteReports = [] } = useQuery({
     queryKey: ['kpi-quote-reports'],
-    queryFn: () => base44.entities.QuoteReport.list('-created_date', 1000),
+    queryFn: () => base44.entities.QuoteReport.list('-created_date', 500),
     enabled: !!user && (isAdmin || isSalesManager || isEstimator || isFinanceLike || isDataAdmin || isSalesRep),
     staleTime: 120000,
   });
 
   const { data: onlineMaterialItems = [] } = useQuery({
     queryKey: ['kpi-online-material-items'],
-    queryFn: () => base44.entities.MaterialLineItem.filter({ source: 'Online', eta: { $exists: true } }, '-created_date', 2000),
+    queryFn: () => base44.entities.MaterialLineItem.filter({ source: 'Online', eta: { $exists: true } }, '-created_date', 500),
     enabled: !!user && (isAdmin || isSalesManager || isEstimator || isFinanceLike || isDataAdmin),
     staleTime: 120000,
   });

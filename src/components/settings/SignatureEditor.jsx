@@ -4,6 +4,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { Copy, Loader2, Save, Send } from 'lucide-react';
 
 // The three company logos live as inline base64 in the source HTML editor.
@@ -86,6 +87,7 @@ function buildSignatureHTML(f, logos) {
 }
 
 export default function SignatureEditor({ embedded = false }) {
+  const { user } = useAuth();
   const [lang, setLang] = useState('en');
   const [logos, setLogos] = useState({});
   const [logoError, setLogoError] = useState(false);
@@ -158,7 +160,7 @@ export default function SignatureEditor({ embedded = false }) {
   useEffect(() => {
     (async () => {
       try {
-        const me = await base44.auth.me();
+        const me = user;
         if (!me) return;
         const rows = await base44.entities.EmailSignature.filter({ user_email: me.email });
         const existing = rows && rows[0];
@@ -269,7 +271,7 @@ export default function SignatureEditor({ embedded = false }) {
     setSaving(true);
     setSavedStatus('');
     try {
-      const me = await base44.auth.me();
+      const me = user;
       if (!me) {
         setSavedStatus('You must be signed in to save your signature.');
         return;

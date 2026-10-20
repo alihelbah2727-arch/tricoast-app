@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import RepCapacityManager from '@/components/leads/RepCapacityManager';
 import RoutingRulesTabs from '@/components/leads/RoutingRulesTabs';
@@ -12,9 +13,7 @@ import { Workflow, Users, Store, Copy, Inbox, ArrowUpRight, ShieldAlert, PhoneCa
 import { Link } from 'react-router-dom';
 
 export default function LeadAutomation() {
-  const [currentUser, setCurrentUser] = useState(null);
-
-  useEffect(() => { base44.auth.me().then(setCurrentUser).catch(() => {}); }, []);
+  const { user: currentUser } = useAuth();
 
   if (!currentUser) {
     return (

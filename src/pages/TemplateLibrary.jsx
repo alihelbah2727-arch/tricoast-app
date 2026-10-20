@@ -240,7 +240,7 @@ export default function TemplateLibrary() {
   const { data: templates = [], isLoading } = useQuery({
     queryKey: ['quote-templates-library'],
     queryFn: async () => {
-      const me = await base44.auth.me();
+      const me = user;
       const all = await base44.entities.QuoteTemplate.list();
       return isAdmin ? all : all.filter(t => t.is_global || t.created_by_email === me.email);
     },

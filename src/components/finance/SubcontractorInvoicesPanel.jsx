@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -94,6 +95,7 @@ function InvoiceRow({ invoice, onReview }) {
 }
 
 export default function SubcontractorInvoicesPanel() {
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [search, setSearch] = useState('');
@@ -136,7 +138,7 @@ export default function SubcontractorInvoicesPanel() {
 
   const handleReview = async (invoice, newStatus) => {
     try {
-      const me = await base44.auth.me();
+      const me = user;
       await base44.entities.ContractorInvoice.update(invoice.id, {
         status: newStatus,
         reviewed_by: me?.email || me?.full_name || 'finance',

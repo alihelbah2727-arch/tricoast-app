@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -64,11 +65,7 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
     'Newfoundland and Labrador', 'Northwest Territories', 'Nova Scotia',
     'Nunavut', 'Ontario', 'GTA', 'Ottawa', 'Prince Edward Island', 'Quebec', 'Montreal', 'Quebec City', 'Saskatchewan', 'Yukon',
   ];
-  const [currentUser, setCurrentUser] = useState(null);
-
-  useEffect(() => {
-    base44.auth.me().then(setCurrentUser);
-  }, []);
+  const { user: currentUser } = useAuth();
 
   const [extraCustomers, setExtraCustomers] = useState([]);
 

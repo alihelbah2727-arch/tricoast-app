@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,6 +27,7 @@ const DEFAULT_ROLES = [
 ];
 
 export default function RolePINManagement() {
+  const { user: authUser } = useAuth();
   const queryClient = useQueryClient();
   const [showPins, setShowPins] = useState({});
   const [pinInputs, setPinInputs] = useState({});
@@ -56,7 +58,7 @@ export default function RolePINManagement() {
 
   const saveMutation = useMutation({
     mutationFn: async ({ role, pin, confirmPin }) => {
-      const user = await base44.auth.me();
+      const user = authUser;
 
       if (!pin || pin.length < 4) {
         throw new Error('PIN must be at least 4 characters');

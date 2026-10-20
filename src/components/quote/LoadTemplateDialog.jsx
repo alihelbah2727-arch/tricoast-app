@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { useQuery } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -12,6 +13,7 @@ import { toast } from 'sonner';
 import ReactMarkdown from 'react-markdown';
 
 export default function LoadTemplateDialog({ isOpen, onClose, renovationType, onLoad }) {
+  const { user } = useAuth();
   const [search, setSearch] = useState('');
 
   const [filterByReno, setFilterByReno] = useState(true);
@@ -19,7 +21,6 @@ export default function LoadTemplateDialog({ isOpen, onClose, renovationType, on
   const { data: allTemplates = [], isLoading } = useQuery({
     queryKey: ['quote-templates-all'],
     queryFn: async () => {
-      const user = await base44.auth.me();
       const templates = await base44.entities.QuoteTemplate.list();
       return templates.filter(t => t.is_global || t.created_by_email === user.email);
     },

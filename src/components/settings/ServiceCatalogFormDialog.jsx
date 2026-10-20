@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -39,6 +40,7 @@ const FR_PAIRS = [
 ];
 
 export default function ServiceCatalogFormDialog({ open, onOpenChange, editing, overrideSeed, serviceTypes, catalog, renovationToServiceTypes }) {
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
@@ -153,7 +155,7 @@ export default function ServiceCatalogFormDialog({ open, onOpenChange, editing, 
 
   const logAudit = async (action, item, extra = {}) => {
     try {
-      const me = await base44.auth.me();
+      const me = user;
       await base44.entities.ServiceCatalogAuditLog.create({
         action,
         user_email: me?.email || '',

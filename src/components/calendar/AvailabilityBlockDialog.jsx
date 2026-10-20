@@ -5,12 +5,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Loader2, Ban, Trash2 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { toast } from 'sonner';
 
 // Create / view / delete a personal AI-calling availability block.
 // `block` (optional) opens in inspect mode with a Delete action.
 // `defaultDate` pre-fills the start date when creating from a calendar day.
 export default function AvailabilityBlockDialog({ open, onOpenChange, block, defaultDate, onSaved }) {
+  const { user } = useAuth();
   const editing = !!block;
   const [repEmail, setRepEmail] = useState('');
   const [repName, setRepName] = useState('');
@@ -48,10 +50,8 @@ export default function AvailabilityBlockDialog({ open, onOpenChange, block, def
 
   useEffect(() => {
     if (open && !block) {
-      base44.auth.me().then(u => {
-        setRepEmail((u?.email || '').toLowerCase().trim());
-        setRepName(u?.full_name || '');
-      }).catch(() => {});
+      setRepEmail((user?.email || '').toLowerCase().trim());
+      setRepName(user?.full_name || '');
     }
   }, [open, block]);
 

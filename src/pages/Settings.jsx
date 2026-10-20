@@ -1,6 +1,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -60,7 +61,7 @@ const SETTING_KEY = 'renovation_types';
 export default function SettingsPage() {
   const [types, setTypes] = useState([]);
   const [newType, setNewType] = useState('');
-  const [currentUser, setCurrentUser] = useState(null);
+  const { user: currentUser } = useAuth();
   const [searchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState(() => searchParams.get('tab') || 'reno');
   const queryClient = useQueryClient();
@@ -69,10 +70,6 @@ export default function SettingsPage() {
     const t = searchParams.get('tab');
     if (t && TABS.some(x => x.id === t)) setActiveTab(t);
   }, [searchParams]);
-
-  useEffect(() => {
-    base44.auth.me().then(setCurrentUser);
-  }, []);
 
   const { data: settings = [], isLoading } = useQuery({
     queryKey: ['appSettings'],

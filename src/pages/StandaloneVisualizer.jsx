@@ -1,15 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { useParams } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import RenovationVisualizer from '@/components/quote/RenovationVisualizer';
 
 export default function StandaloneVisualizer() {
+  const { user } = useAuth();
   const { tab } = useParams();
-  const [salesRepName, setSalesRepName] = useState('');
-
-  useEffect(() => {
-    base44.auth.me().then(u => setSalesRepName(u?.full_name || ''));
-  }, []);
+  const salesRepName = user?.full_name || '';
 
   return (
     <div>

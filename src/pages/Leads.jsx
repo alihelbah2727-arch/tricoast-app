@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { Plus, UserCheck, LayoutList, Calendar, AlertTriangle, Upload, Hammer, FileText, Filter, FileDown } from 'lucide-react';
 import LeadsTable from '@/components/leads/LeadsTable';
 import { Button } from '@/components/ui/button';
@@ -90,7 +91,7 @@ export default function Leads() {
   const [dateFrom, setDateFrom] = useState(storedFilters.dateFrom || '');
   const [dateTo, setDateTo] = useState(storedFilters.dateTo || '');
   const [staleOnly, setStaleOnly] = useState(!!storedFilters.staleOnly);
-  const [currentUser, setCurrentUser] = useState(null);
+  const { user: currentUser } = useAuth();
   const [showForm, setShowForm] = useState(false);
   const [editingLead, setEditingLead] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -122,10 +123,6 @@ export default function Leads() {
   const RENOVATION_TYPES = renoSettings.length > 0
     ? (() => { try { return JSON.parse(renoSettings[0].value); } catch { return DEFAULT_RENOVATION_TYPES; } })()
     : DEFAULT_RENOVATION_TYPES;
-
-  useEffect(() => {
-    base44.auth.me().then(setCurrentUser);
-  }, []);
 
   // Persist search + filters so the view is restored when returning to this page
   useEffect(() => {

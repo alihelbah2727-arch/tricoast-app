@@ -275,7 +275,7 @@ export default function QuoteBuilder() {
         // assigned rep but get() returned an error). Only runs for non-429
         // errors — never on a rate-limit, to avoid compounding the limit.
         try {
-          const me = await base44.auth.me();
+          const me = user;
           if (me?.email) {
             const results = await base44.entities.Quote.filter({ sales_rep_email: me.email });
             const match = results.find(r => r.id === id);
@@ -996,7 +996,7 @@ export default function QuoteBuilder() {
   // Also sync name on existing quotes so updated names in Users dashboard are reflected
   useEffect(() => {
     if (!isNew && !quoteLoaded.current) return; // wait until quote is loaded before syncing
-    base44.auth.me().then(async (me) => {
+    Promise.resolve(user).then(async (me) => {
       if (!me) return;
       if (isNew) {
         const updates = {
@@ -1051,9 +1051,7 @@ export default function QuoteBuilder() {
 
   const { data: currentUserProfile = null } = useQuery({
     queryKey: ['currentUserProfile', user?.email],
-    queryFn: async () => {
-      return await base44.auth.me();
-    },
+    queryFn: () => user,
     enabled: !!user?.email,
   });
 
@@ -1129,7 +1127,7 @@ export default function QuoteBuilder() {
   };
 
   const handleApproveQuote = async (approved) => {
-    const me = await base44.auth.me();
+    const me = user;
     await base44.entities.Quote.update(id, {
       approval_status: approved ? 'approved' : 'rejected',
       approved_by: me?.email || '',
@@ -1235,7 +1233,7 @@ export default function QuoteBuilder() {
   const saveVersion = async (label) => {
     setSavingVersion(true);
     try {
-      const me = await base44.auth.me().catch(() => null);
+      const me = user;
       const existingVersions = await base44.entities.QuoteVersion.filter({ quote_id: id }).catch(() => []);
       const nextVersion = (existingVersions.length > 0 ? Math.max(...existingVersions.map(v => v.version_number || 0)) : 0) + 1;
       await base44.entities.QuoteVersion.create({

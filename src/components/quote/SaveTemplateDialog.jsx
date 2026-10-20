@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,6 +13,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
 export default function SaveTemplateDialog({ isOpen, onClose, quote, serviceLines, materialLines }) {
+  const { user } = useAuth();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [isGlobal, setIsGlobal] = useState(false);
@@ -26,8 +28,6 @@ export default function SaveTemplateDialog({ isOpen, onClose, quote, serviceLine
 
     setLoading(true);
     try {
-      const user = await base44.auth.me();
-      
       await base44.entities.QuoteTemplate.create({
         name: name.trim(),
         renovation_type: quote.renovation_type,

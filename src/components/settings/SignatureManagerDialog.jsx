@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Loader2 } from 'lucide-react';
 import SignatureEditor from '@/components/settings/SignatureEditor';
@@ -21,6 +22,7 @@ function buildPlainText(r) {
  * just opens the builder (legacy behavior).
  */
 export default function SignatureManagerDialog({ triggerLabel = 'My Email Signature', className = '', onInsert }) {
+  const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -28,7 +30,7 @@ export default function SignatureManagerDialog({ triggerLabel = 'My Email Signat
     if (!onInsert) { setOpen(true); return; }
     setLoading(true);
     try {
-      const me = await base44.auth.me();
+      const me = user;
       if (!me) { setOpen(true); return; }
       const rows = await base44.entities.EmailSignature.filter({ user_email: me.email });
       const existing = rows && rows[0];

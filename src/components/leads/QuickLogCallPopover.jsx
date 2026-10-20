@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -13,6 +14,7 @@ import { toast } from 'sonner';
 // UpcomingActivities.handleLogCall so lead activity logs stay consistent
 // regardless of where the rep triggers them from.
 export default function QuickLogCallPopover({ lead, onAfterLog, className = '' }) {
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [notes, setNotes] = useState('');
@@ -21,11 +23,7 @@ export default function QuickLogCallPopover({ lead, onAfterLog, className = '' }
   const handleSave = async () => {
     setSaving(true);
     try {
-      let actor = { email: '', name: '' };
-      try {
-        const me = await base44.auth.me();
-        actor = { email: me?.email || '', name: me?.full_name || '' };
-      } catch { /* unauthenticated — still log with empty actor */ }
+      const actor = { email: user?.email || '', name: user?.full_name || '' };
       await base44.entities.LeadActivity.create({
         lead_id: lead.id,
         type: 'phone_call',

@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { Plus, Search, User, Phone, Mail, MapPin, Pencil, Trash2, UserCheck, Lock } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import CustomerProfileDialog from '@/components/customers/CustomerProfileDialog';
@@ -15,7 +16,7 @@ export default function Customers() {
   const [search, setSearch] = useState('');
   const [regionFilter, setRegionFilter] = useState('All');
   const [assignedRepFilter, setAssignedRepFilter] = useState('All');
-  const [currentUser, setCurrentUser] = useState(null);
+  const { user: currentUser } = useAuth();
   const [showForm, setShowForm] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState(null);
   const [form, setForm] = useState({ name: '', email: '', phone: '', address: '', region: '', lead_id: '' });
@@ -26,10 +27,6 @@ export default function Customers() {
   const [selectedRep, setSelectedRep] = useState('');
   const [profileCustomer, setProfileCustomer] = useState(null);
   const queryClient = useQueryClient();
-
-  useEffect(() => {
-    base44.auth.me().then(setCurrentUser);
-  }, []);
 
   const isAdmin = currentUser?.role === 'admin';
   const isSalesManager = currentUser?.role === 'sales_manager';

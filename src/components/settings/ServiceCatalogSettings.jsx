@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -40,6 +41,7 @@ const getParentRegion = (region) => {
 };
 
 export default function ServiceCatalogSettings() {
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -191,7 +193,7 @@ export default function ServiceCatalogSettings() {
     if (!window.confirm(`Delete "${item.line_item}"?`)) return;
     setDeletingId(item.id);
     try {
-      const me = await base44.auth.me();
+      const me = user;
       await base44.entities.ServiceCatalogAuditLog.create({
         action: 'deleted',
         user_email: me?.email || '',
@@ -334,7 +336,7 @@ export default function ServiceCatalogSettings() {
     setShowBulkDeleteConfirm(false);
     try {
       const toDelete = catalog.filter(item => selectedIds.has(item.id));
-      const me = await base44.auth.me();
+      const me = user;
       await Promise.all(toDelete.map(async (item) => {
         try {
           await base44.entities.ServiceCatalogAuditLog.create({

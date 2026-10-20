@@ -1,12 +1,12 @@
-import React, { useMemo, useEffect, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 export default function LeadsByRenoTypeChart() {
-  const [currentUser, setCurrentUser] = useState(null);
-  useEffect(() => { base44.auth.me().then(setCurrentUser); }, []);
+  const { user: currentUser } = useAuth();
 
   const isAdmin = currentUser?.role === 'admin' || currentUser?.role === 'sales_manager' || currentUser?.role === 'finance' || currentUser?.role === 'contract_admin';
 

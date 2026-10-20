@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,6 +11,7 @@ import { Lightbulb, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function SuggestLineItemDialog({ open, onOpenChange, renovationType, region, quoteId, quoteNumber }) {
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const [lineItem, setLineItem] = useState('');
   const [description, setDescription] = useState('');
@@ -29,12 +31,7 @@ export default function SuggestLineItemDialog({ open, onOpenChange, renovationTy
     }
     setSubmitting(true);
     try {
-      let currentUser = null;
-      try {
-        currentUser = await base44.auth.me();
-      } catch {
-        // ignore — submitted_by fields will be blank but record still saves
-      }
+      const currentUser = user;
       const created = await base44.entities.ServiceCatalogSuggestion.create({
         line_item: lineItem.trim(),
         description: description.trim(),

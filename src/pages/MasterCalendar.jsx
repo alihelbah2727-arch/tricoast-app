@@ -1,8 +1,9 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -90,6 +91,7 @@ function parseDurationDays(v) {
 }
 
 export default function MasterCalendar() {
+  const { user } = useAuth();
   const [month, setMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [enabledTypes, setEnabledTypes] = useState(() => Object.keys(EVENT_TYPES));
@@ -109,14 +111,9 @@ export default function MasterCalendar() {
   const [topTab, setTopTab] = useState('calendar');
   const [selectedGanttQuoteId, setSelectedGanttQuoteId] = useState(null);
 
-  useQuery({
-    queryKey: ['me', 'mastercalendar'],
-    queryFn: async () => {
-      const u = await base44.auth.me();
-      setRole(u?.role);
-      return u;
-    },
-  });
+  useEffect(() => {
+    setRole(user?.role || null);
+  }, [user]);
 
   const { data, isLoading, refetch } = useQuery({
     queryKey: ['masterCalendarEvents'],

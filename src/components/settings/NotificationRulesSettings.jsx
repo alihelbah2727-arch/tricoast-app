@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -606,6 +607,7 @@ function RoleChip({ role, active, onClick, disabled }) {
 }
 
 export default function NotificationRulesSettings() {
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const [localRules, setLocalRules] = useState([]);
   const [dirty, setDirty] = useState(false);
@@ -635,12 +637,8 @@ export default function NotificationRulesSettings() {
   }, [savedRules, isLoading]);
 
   useEffect(() => {
-    let mounted = true;
-    base44.auth.me()
-      .then(u => mounted && setUserEmail(u.email))
-      .catch(() => {});
-    return () => { mounted = false; };
-  }, []);
+    if (user?.email) setUserEmail(user.email);
+  }, [user?.email]);
 
   const saveMutation = useMutation({
     mutationFn: async (rules) => {
