@@ -89,7 +89,7 @@ Deno.serve(async (req) => {
         body: request,
         user,
         toEmails: toList.join(', '),
-        ccEmails: buildSenderCc(user.email, toList, ccList).join(', '),
+        ccEmails: (buildSenderCc(user.email, toList, ccList) || []).join(', '),
         subject: subjectLine,
         bodyText: message || '',
         replyTo: buildReplyTo('quote', quoteId, user.email) || user.email,
