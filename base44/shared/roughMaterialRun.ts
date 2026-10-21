@@ -297,26 +297,65 @@ async function claimContinuation(base44: any, runId: string, nowMs: number) {
  * The dialog (while open) and the scheduled sweep both call this, so a run keeps moving with
  * nobody watching it, and no one ever has to type "continue".
  */
+/** Whitelisted progress reported by the panel that is driving a run it owns. */
+function reportedProgress(reported: Record<string, any> | null, run: any) {
+  if (!reported) return null;
+  const num = (v: unknown) => (Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0);
+  return {
+    stage: typeof reported.stage === "string" ? reported.stage : run.stage,
+    stage_label: typeof reported.stage_label === "string" ? reported.stage_label : run.stage_label,
+    // Monotonic, and never 100% until a list actually exists.
+    progress_pct: Math.max(num(run.progress_pct), Math.min(95, num(reported.progress_pct))),
+    tools_completed: num(reported.tools_completed),
+    price_lookups: num(reported.price_lookups),
+    continuations: num(reported.continuations),
+    elapsed_seconds: Math.round((Date.now() - (parseMs(run.started_at) || Date.now())) / 1000),
+  };
+}
+
 export async function tickRoughMaterialRun(
   base44: any,
   runId: string,
-  { force = false, nowMs = Date.now() }: { force?: boolean; nowMs?: number } = {},
+  { force = false, nowMs = Date.now(), progress = null }: { force?: boolean; nowMs?: number; progress?: Record<string, any> | null } = {},
 ) {
   const run = await retryWithBackoff(() => base44.asServiceRole.entities.RoughMaterialRun.get(runId), { maxRetries: 2 }).catch(() => null);
   if (!run || run.status !== "running") return { state: run?.status || "missing" };
 
   const startedMs = parseMs(run.started_at) || nowMs;
+
+  // A saved list is the only thing that completes a run, so it always decides first.
   const savedList = await findRunSavedList(base44, run).catch(() => null);
-  const conversation = run.conversation_id
-    ? await retryWithBackoff(() => base44.asServiceRole.agents.getConversation(run.conversation_id), { maxRetries: 2 }).catch(() => null)
-    : null;
-  const messages: AgentMessage[] = conversation?.messages || [];
+  if (savedList) {
+    await finishRun(base44, run, savedList);
+    return { state: "completed", list_id: savedList.id || "" };
+  }
+
+  // The conversation belongs to whoever created it, so a run started in the app is driven by
+  // that app panel: when we cannot read the conversation we record the progress the panel
+  // reports and leave the continuing to it. Automated runs are ours, and we drive those.
+  let conversation: any = null;
+  let conversationError = "";
+  if (run.conversation_id) {
+    try {
+      conversation = await retryWithBackoff(() => base44.asServiceRole.agents.getConversation(run.conversation_id), { maxRetries: 2 });
+    } catch (error: any) {
+      conversationError = String(error?.message || error);
+    }
+  }
+
+  if (!conversation) {
+    const reported = reportedProgress(progress, run);
+    if (reported) await updateRun(base44, run.id, reported);
+    return { state: "client_driven", reported: !!reported };
+  }
+
+  const messages: AgentMessage[] = conversation.messages || [];
 
   const verdict = evaluateRun({
     messages,
     nowMs,
     startedMs,
-    savedList,
+    savedList: null,
     continuations: run.continuations || 0,
     stallQuietMs: force ? 0 : RUN_LIMITS.stallQuietMs,
   });
@@ -346,6 +385,11 @@ export async function tickRoughMaterialRun(
   if (!attempt) {
     await updateRun(base44, run.id, patch);
     return { state: "waiting", reason: "continuation_recently_sent" };
+  }
+
+  if (!conversation) {
+    await updateRun(base44, run.id, { ...patch, error: `Could not read the run's conversation: ${conversationError || 'unavailable'}` });
+    return { state: 'continuation_failed', reason: conversationError || 'conversation_unavailable' };
   }
 
   try {

@@ -34,7 +34,7 @@ export default async function (req: Request): Promise<Response> {
     const visible = await base44.entities.RoughMaterialRun.get(runId).catch(() => null);
     if (!visible) return Response.json({ error: 'Forbidden' }, { status: 403 });
 
-    const result = await tickRoughMaterialRun(base44, runId, { force: !!body?.force });
+    const result = await tickRoughMaterialRun(base44, runId, { force: !!body?.force, progress: body?.progress || null });
     return Response.json({ success: true, run_id: runId, ...result });
   } catch (error: any) {
     return Response.json({ error: error?.message || String(error) }, { status: 500 });

@@ -98,11 +98,11 @@ Deno.serve(async (req) => {
     let run = (recentRuns || []).find((r: any) => r.status === 'running') || null;
 
     if (!run) {
-      // Start an agent conversation with the Rough Materials Advisor. Created as the caller
-      // when there is one, so the run's live stream belongs to them and shows in their
-      // sessions; an automated run (no signed-in user) owns it as the service role.
+      // Start an agent conversation with the Rough Materials Advisor. It is created with the
+      // service role so the background worker (which also runs with the service role) can read
+      // the conversation and continue the advisor whenever its turn ends before the save.
       const conversationName = `${customerName} Rough Materials List`;
-      const agents = caller ? base44.agents : base44.asServiceRole.agents;
+      const agents = base44.asServiceRole.agents;
       const conversation = await agents.createConversation({
         agent_name: 'rough_materials_advisor',
         metadata: { name: conversationName, description: `Rough materials run for quote ${quoteNumber}` }
