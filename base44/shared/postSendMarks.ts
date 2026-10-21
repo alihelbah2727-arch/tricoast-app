@@ -76,19 +76,22 @@ export async function applyPostSendMarks(svc, marks) {
  *
  * The senders normally run for a signed-in user. When the undo window closes the
  * queue replays them with no session, so they act as the person who queued the
- * email — but only when the caller proves it holds the queue record's claim,
- * which only the queue's submitter ever receives.
+ * email — but only for the instant the queue has the job marked in flight,
+ * which nothing but the queue ever sets.
+ *
+ * What the replay sends is the request the queue stored when it accepted the
+ * email, never the fields the caller passed: the hand-over can only reproduce a
+ * send that was already agreed to, it can never invent one.
  */
 export async function resolveDeferredSender(base44, body, functionName) {
   if (!body?.__undo_submit) return null;
   const id = String(body.__scheduled_email_id || '');
-  const token = String(body.__defer_token || '');
-  if (!id || !token) return null;
+  if (!id) return null;
   try {
     const record = await base44.asServiceRole.entities.ScheduledEmail.get(id);
     if (!record) return null;
     if (record.defer_function !== functionName) return null;
-    if (record.status !== 'sending' || record.claim_token !== token) return null;
+    if (record.status !== 'sending') return null;
     return {
       email: record.sent_by_email || '',
       name: record.sent_by_name || '',

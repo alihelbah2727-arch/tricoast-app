@@ -329,7 +329,9 @@ async function submitDeferredSend(svc, claimed, { nowMs = Date.now() } = {}) {
       __scheduled_email_id: claimed.id,
       __defer_token: claimed.claim_token || '',
     });
-    result = response?.data || {};
+    // The function's own body (a refusal or a real error included) is never
+    // mistaken for success: only a body without an error counts as handed over.
+    result = response?.data ?? response ?? {};
   } catch (error) {
     return failOrRetry(svc, claimed, `Deferred send failed: ${error?.message || error}`, { nowMs });
   }
