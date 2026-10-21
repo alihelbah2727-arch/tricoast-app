@@ -81,6 +81,15 @@ export default function BackupSchedulePanel() {
     refetchInterval: 60000,
   });
 
+  const latestRunQuery = useQuery({
+    queryKey: ['backupLatestRun'],
+    queryFn: async () => {
+      const page = await base44.entities.BackupRun.filter({}, { sort: '-created_date', limit: 1 });
+      return (page.items || [])[0] || null;
+    },
+    refetchInterval: 60000,
+  });
+
   const monthlyQuery = useQuery({
     queryKey: ['backupMonthlyPoints'],
     queryFn: async () => {
@@ -95,6 +104,7 @@ export default function BackupSchedulePanel() {
 
   const policy = policyQuery.data;
   const lastSuccess = lastSuccessQuery.data;
+  const latestRun = latestRunQuery.data;
   const monthlyPoints = monthlyQuery.data || [];
   const nextRun = nextBackupRun();
   const lifecycleOk = policy?.lifecycle_status === 'applied';
@@ -141,8 +151,12 @@ export default function BackupSchedulePanel() {
           />
           <Metric
             label="Verification"
-            value={policy?.last_verified ? 'Verified' : 'Not verified'}
-            hint={lastSuccess ? 'Data sets: ' + (lastSuccess.entities_completed || 0) + ' / ' + (lastSuccess.entity_total || 0) : undefined}
+            value={latestRun?.verified ? 'Verified' : 'Not verified'}
+            hint={
+              latestRun
+                ? 'Data sets: ' + (latestRun.entities_completed || 0) + ' / ' + (latestRun.entity_total || 0)
+                : undefined
+            }
           />
           <Metric
             label="Recovery points"
@@ -154,12 +168,20 @@ export default function BackupSchedulePanel() {
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <Badge className={lifecycleOk ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}>
             <Layers className="w-3 h-3 mr-1" />
-            {lifecycleOk ? 'Retention in force' : policy?.lifecycle_status === 'deferred' ? 'Monthly rule only' : 'Retention pending'}
+            {lifecycleOk
+              ? 'Retention in force'
+              : policy?.lifecycle_status === 'error'
+                ? 'Retention not applied'
+                : policy?.lifecycle_status === 'deferred'
+                  ? 'Monthly rule only'
+                  : 'Retention pending'}
           </Badge>
           <span>
             {policy?.lifecycle_rules?.length
               ? policy.lifecycle_rules.join(' · ')
-              : 'Lifecycle rules are written once a monthly recovery point exists, so the only backup is never expired.'}
+              : policy?.lifecycle_status === 'error'
+                ? policy?.notes?.[0] || 'The retention policy could not be read or written with the backup credentials.'
+                : 'Lifecycle rules are written once a monthly recovery point exists, so the only backup is never expired.'}
           </span>
         </div>
 

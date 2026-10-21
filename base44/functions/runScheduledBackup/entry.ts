@@ -224,7 +224,37 @@ async function finishRun(base44, config, policy, run, user, trigger) {
 async function startMonthlyPoint(base44, run, user) {
   const monthKey = monthKeyFor();
   const existing = await base44.asServiceRole.entities.MonthlyBackup.filter({ month_key: monthKey });
-  if (existing.length) return existing[0];
+  const settled = existing.find((job) => job.status === 'completed' || job.status === 'copying');
+  if (settled) return settled;
+
+  // A month whose copy failed is retried against the newest verified run, so a temporary
+  // storage permission or network problem never costs the month its recovery point.
+  const failed = existing.find((job) => job.status === 'failed');
+  if (failed) {
+    const retried = await base44.asServiceRole.entities.MonthlyBackup.update(failed.id, {
+      status: 'copying',
+      source_run_id: run.id,
+      source_prefix: run.prefix,
+      target_prefix: monthlyPrefixFor(monthKey, String(run.started_at || nowIso()).replace(/[:.]/g, '-')),
+      last_key: '',
+      objects_copied: 0,
+      bytes_copied: 0,
+      verified: false,
+      error: '',
+      attempts: Number(failed.attempts || 1) + 1,
+      started_at: nowIso(),
+      completed_at: null,
+    });
+    await writeBackupAudit(base44, 'monthly_snapshot_retry', {
+      severity: 'info',
+      message: 'Retrying the ' + monthKey + ' monthly recovery point against the newest verified run',
+      run_id: run.id,
+      month_key: monthKey,
+      actor_email: user.email,
+      detail: { previous_error: failed.error || '', source_prefix: run.prefix },
+    });
+    return retried;
+  }
 
   const job = await base44.asServiceRole.entities.MonthlyBackup.create({
     month_key: monthKey,
@@ -522,9 +552,11 @@ async function refreshPolicy(base44, config, policy, user) {
   patch.monthly_snapshot_count = await countVerifiedMonthlyPoints(base44);
   if (Object.keys(patch).length) await saveBackupPolicy(base44, policy, patch);
 
+  // 'deferred' and 'pending' are re-checked on every idle pass so the daily expiry starts
+  // the moment the first monthly recovery point exists; an error backs off to once a day.
   const lifecycleDue =
     !policy.lifecycle_checked_at ||
-    !['applied'].includes(String(policy.lifecycle_status)) ||
+    ['pending', 'deferred'].includes(String(policy.lifecycle_status)) ||
     Date.now() - Date.parse(policy.lifecycle_checked_at) > LIFECYCLE_RECHECK_MS;
   if (lifecycleDue) await ensureRetention(base44, config, policy, user);
 
