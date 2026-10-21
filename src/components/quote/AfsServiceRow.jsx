@@ -391,7 +391,14 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
               type="number"
               inputMode="decimal"
               value={row.quantity}
-              onChange={(e) => set('quantity', e.target.value)}
+              onChange={(e) => {
+                // Keep the line total in step with the quantity (quantity × unit
+                // price) so the amount shown on this row, in the contract notes
+                // preview and on the saved add-on all reflect the configured
+                // quantity instead of a stale total.
+                const q = num(e.target.value) || 1;
+                onUpdate(index, { ...row, quantity: e.target.value, total_price: num(row.unit_price) * q });
+              }}
               className="h-9 text-xs"
               style={{ borderColor: C.inputBorder }}
             />
