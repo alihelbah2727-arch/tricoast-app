@@ -11,6 +11,18 @@
 const IN_FLIGHT = ['pending', 'running', 'in_progress'];
 export const MAX_AUTO_CONTINUATIONS = 6;
 const STALL_QUIET_MS = 90_000;
+/** After this long with no sign of life, even a stuck "answering" flag is ignored. */
+const ABSOLUTE_STALL_MS = 5 * 60_000;
+
+/** Platform timestamps arrive without a zone and with microseconds. */
+const parseTimestamp = (value) => {
+  const raw = String(value || '').trim();
+  if (!raw) return 0;
+  const normalized = raw.replace(/(\.\d{3})\d+/, '$1');
+  const withZone = /(z|[+-]\d{2}:?\d{2})$/i.test(normalized) ? normalized : `${normalized}Z`;
+  const t = Date.parse(withZone);
+  return Number.isFinite(t) ? t : 0;
+};
 
 const STAGE_FLOOR = {
   starting: 5,
@@ -51,11 +63,8 @@ export function conversationState(conversation) {
   let tools = 0;
   let lookups = 0;
   let inFlight = false;
-  let lastTs = 0;
 
   messages.forEach((m) => {
-    const ts = Date.parse(m?.created_date || '');
-    if (Number.isFinite(ts)) lastTs = Math.max(lastTs, ts);
     (m?.tool_calls || []).forEach((tc) => {
       const name = String(tc?.name || '');
       if (name) toolNames.add(name);
@@ -74,16 +83,21 @@ export function conversationState(conversation) {
 
   const pricingPct = lookups ? 55 + Math.min(28, lookups * 2) : 0;
 
+  // The conversation record is the run's heartbeat: agent messages carry no timestamps, and
+  // "answering" is the agent telling us its turn is still open.
+  const updatedMs = parseTimestamp(conversation?.updated_date);
+  const quietMs = updatedMs ? Math.max(0, Date.now() - updatedMs) : 0;
+  const answeringHolds = !!conversation?.answering && quietMs < ABSOLUTE_STALL_MS;
+
   return {
     messages,
     tools,
     lookups,
-    inFlight,
+    inFlight: inFlight || answeringHolds,
     stage,
     stage_label: STAGE_LABELS[stage] || STAGE_LABELS.starting,
     progress_pct: Math.min(95, Math.round(Math.max(STAGE_FLOOR[stage] || 5, pricingPct))),
-    // Nothing said yet at all means the run is still starting, never a stall.
-    quietMs: lastTs ? Math.max(0, Date.now() - lastTs) : 0,
+    quietMs,
     saved: toolNames.has('saveRoughMaterials'),
   };
 }

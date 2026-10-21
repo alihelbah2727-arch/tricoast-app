@@ -33,6 +33,8 @@ export const RUN_LIMITS = {
 };
 
 const IN_FLIGHT_STATUSES = ["pending", "running", "in_progress"];
+/** After this long with no sign of life, even a stuck "answering" flag is ignored. */
+const ABSOLUTE_STALL_MS = 5 * 60_000;
 
 export type AgentToolCall = { name?: string; status?: string };
 export type AgentMessage = {
@@ -65,7 +67,13 @@ export const STAGE_PLAN: Record<string, { label: string; pct: number }> = {
 };
 
 export function parseMs(value: unknown): number {
-  const t = Date.parse(String(value || ""));
+  const raw = String(value || "").trim();
+  if (!raw) return 0;
+  // Platform timestamps arrive without a zone and with microseconds, e.g.
+  // "2026-10-21T13:29:52.350000" — normalise before parsing or the offset is wrong.
+  const normalized = raw.replace(/(\.\d{3})\d+/, "$1");
+  const withZone = /(z|[+-]\d{2}:?\d{2})$/i.test(normalized) ? normalized : `${normalized}Z`;
+  const t = Date.parse(withZone);
   return Number.isFinite(t) ? t : 0;
 }
 
@@ -155,6 +163,8 @@ export function evaluateRun({
   savedList = null,
   continuations = 0,
   stallQuietMs = RUN_LIMITS.stallQuietMs,
+  answering = false,
+  conversationUpdatedAt = "",
 }: {
   messages?: AgentMessage[];
   nowMs?: number;
@@ -162,12 +172,19 @@ export function evaluateRun({
   savedList?: unknown;
   continuations?: number;
   stallQuietMs?: number;
+  answering?: boolean;
+  conversationUpdatedAt?: string;
 } = {}): RunVerdict {
   const elapsedMs = Math.max(0, nowMs - startedMs);
-  const lastActivity = lastActivityMs(messages, startedMs);
+  // The conversation record is the run's heartbeat: agent messages carry no timestamps.
+  const lastActivity = Math.max(lastActivityMs(messages, startedMs), parseMs(conversationUpdatedAt));
   const quietMs = Math.max(0, nowMs - lastActivity);
   const stats = toolStats(messages);
   const agentSpoke = (messages || []).some((m) => m?.role === "assistant");
+  // "answering" means the agent is mid-turn. It only holds off a continuation for so long, so a
+  // flag left behind by an interrupted turn cannot strand the run forever.
+  const answeringHolds = !!answering && quietMs < ABSOLUTE_STALL_MS;
+  const inFlight = stats.inFlight || answeringHolds;
 
   const base = {
     elapsedMs,
@@ -175,13 +192,13 @@ export function evaluateRun({
     continuations,
     tools_completed: stats.toolsCompleted,
     price_lookups: stats.priceLookups,
-    in_flight: stats.inFlight,
+    in_flight: inFlight,
     last_activity_at: lastActivity ? new Date(lastActivity).toISOString() : "",
   };
 
   if (savedList) return { ...base, state: "completed", shouldNudge: false, reason: "list_saved" };
   if (elapsedMs > RUN_LIMITS.maxRunMs) return { ...base, state: "timed_out", shouldNudge: false, reason: "run_time_exceeded" };
-  if (stats.inFlight) return { ...base, state: "waiting", shouldNudge: false, reason: "tool_in_flight" };
+  if (inFlight) return { ...base, state: "waiting", shouldNudge: false, reason: "tool_in_flight" };
   if (quietMs < stallQuietMs) {
     return { ...base, state: "waiting", shouldNudge: false, reason: agentSpoke ? "turn_in_progress" : "starting" };
   }
@@ -350,7 +367,6 @@ export async function tickRoughMaterialRun(
   }
 
   const messages: AgentMessage[] = conversation.messages || [];
-
   const verdict = evaluateRun({
     messages,
     nowMs,
@@ -358,6 +374,8 @@ export async function tickRoughMaterialRun(
     savedList: null,
     continuations: run.continuations || 0,
     stallQuietMs: force ? 0 : RUN_LIMITS.stallQuietMs,
+    answering: !!conversation.answering,
+    conversationUpdatedAt: conversation.updated_date,
   });
   const progressPatch = deriveProgress({ messages, previousPct: run.progress_pct || 0 });
 
