@@ -171,6 +171,7 @@ export function evaluateRun({
   const lastActivity = lastActivityMs(messages, startedMs);
   const quietMs = Math.max(0, nowMs - lastActivity);
   const stats = toolStats(messages);
+  const agentSpoke = (messages || []).some((m) => m?.role === "assistant");
 
   const base = {
     elapsedMs,
@@ -186,7 +187,7 @@ export function evaluateRun({
   if (elapsedMs > RUN_LIMITS.maxRunMs) return { ...base, state: "timed_out", shouldNudge: false, reason: "run_time_exceeded" };
   if (stats.inFlight) return { ...base, state: "waiting", shouldNudge: false, reason: "tool_in_flight" };
   if (quietMs < RUN_LIMITS.stallQuietMs) {
-    return { ...base, state: "waiting", shouldNudge: false, reason: stats.toolsCompleted ? "turn_in_progress" : "starting" };
+    return { ...base, state: "waiting", shouldNudge: false, reason: agentSpoke ? "turn_in_progress" : "starting" };
   }
   if (continuations >= RUN_LIMITS.maxContinuations) {
     return { ...base, state: "exhausted", shouldNudge: false, reason: "continuation_limit_reached" };
@@ -195,7 +196,7 @@ export function evaluateRun({
     ...base,
     state: "stalled",
     shouldNudge: true,
-    reason: stats.toolsCompleted ? "turn_ended_before_save" : "no_agent_activity",
+    reason: agentSpoke ? "turn_ended_before_save" : "no_agent_activity",
   };
 }
 

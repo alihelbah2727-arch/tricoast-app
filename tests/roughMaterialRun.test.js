@@ -112,7 +112,7 @@ describe('rough materials run — automatic continuation', () => {
 
     const capped = evaluateRun({
       messages: [user(0), assistant(20_000, 'Shall I proceed?')],
-      nowMs: START + 60 * 60_000,
+      nowMs: START + 20_000 + RUN_LIMITS.stallQuietMs + 1_000,
       startedMs: START,
       continuations: RUN_LIMITS.maxContinuations,
     });
@@ -177,7 +177,7 @@ describe('rough materials run — progress on a large scope', () => {
       pct = progress.progress_pct;
       seen.push(progress.stage);
     }
-    expect(seen).toEqual(['reading_scope', 'reading_photos', 'pricing', 'pricing', 'validating']);
+    expect(seen).toEqual(['starting', 'reading_scope', 'reading_photos', 'pricing', 'pricing', 'validating']);
     expect(pct).toBeGreaterThanOrEqual(85);
     expect(Math.min(...seen.map((_, i) => i))).toBe(0); // stages are reported in order, never replayed
 

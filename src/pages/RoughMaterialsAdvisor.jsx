@@ -6,6 +6,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Send, Plus, Hammer, FileText, Search, ChevronDown, ChevronRight } from 'lucide-react';
 import MessageBubble from '@/components/agent/MessageBubble';
 import RoughMaterialDetail from '@/components/roughmaterials/RoughMaterialDetail';
+import RoughMaterialRunProgress from '@/components/roughmaterials/RoughMaterialRunProgress';
+import { useRoughMaterialRun } from '@/lib/useRoughMaterialRun';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/lib/AuthContext';
 
@@ -24,8 +26,8 @@ export default function RoughMaterialsAdvisor() {
   const [sessionsCollapsed, setSessionsCollapsed] = useState(true);
   const bottomRef = useRef(null);
   const autoStarted = useRef(false);
-  const genStartRef = useRef(null);
-  const recordedRef = useRef(false);
+  const startedForQuoteRef = useRef(null);
+  const [runQuote, setRunQuote] = useState(null);
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
@@ -66,25 +68,55 @@ export default function RoughMaterialsAdvisor() {
         window.history.replaceState({}, '', window.location.pathname);
       } else if (quoteNum && !autoStarted.current) {
         autoStarted.current = true;
-        genStartRef.current = Date.now();
-        recordedRef.current = false;
-        const conv = await base44.agents.createConversation({
-          agent_name: AGENT_NAME,
-          metadata: { name: `${quoteNum} Rough Materials` },
-        });
-        setActiveConversation(conv);
-        setMessages(conv.messages || []);
-        setConversations(prev => [conv, ...prev]);
-        setSending(true);
-        await base44.agents.addMessage(conv, {
-          role: 'user',
-          content: `Generate rough materials for quote ${quoteNum}`,
-        });
-        setSending(false);
+        // Generation is driven in the background, so this only needs to start the run.
+        const found = await base44.entities.Quote.filter({ quote_number: quoteNum }, '-created_date', 2);
+        const target = (found || [])[0];
+        if (target) {
+          setRunQuote({ id: target.id, quote_number: target.quote_number || quoteNum });
+        } else {
+          setRunError(`Quote ${quoteNum} not found`);
+        }
         window.history.replaceState({}, '', window.location.pathname);
       }
     });
   }, []);
+
+  const {
+    run,
+    starting: startingRun,
+    error: runError,
+    setError: setRunError,
+    start: startRun,
+  } = useRoughMaterialRun({
+    quote: runQuote,
+    onCompleted: () => queryClient.invalidateQueries({ queryKey: ['roughMaterialLists'] }),
+  });
+
+  // Picking a quote starts its run. The run continues by itself to completion.
+  useEffect(() => {
+    if (!runQuote?.id || startedForQuoteRef.current === runQuote.id) return;
+    startedForQuoteRef.current = runQuote.id;
+    startRun('advisor', runQuote);
+  }, [runQuote?.id]);
+
+  // Show the run's own conversation in the message area; the subscription below streams it.
+  useEffect(() => {
+    const conversationId = run?.conversation_id;
+    if (!conversationId || activeConversation?.id === conversationId) return;
+    let alive = true;
+    (async () => {
+      try {
+        const conv = await base44.agents.getConversation(conversationId);
+        if (!alive) return;
+        setActiveConversation(conv);
+        setMessages(conv.messages || []);
+        setConversations(prev => (prev.some(c => c.id === conv.id) ? prev : [conv, ...prev]));
+      } catch {
+        /* the progress strip still reports the run */
+      }
+    })();
+    return () => { alive = false; };
+  }, [run?.conversation_id]);
 
   useEffect(() => {
     if (!activeConversation) return;
@@ -99,28 +131,7 @@ export default function RoughMaterialsAdvisor() {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  // When a newly generated list (created after the current run started) appears,
-  // record how long the advisor took. Uses a service-role function so sales reps
-  // (who can't update RoughMaterialList directly) still get duration tracked.
-  useEffect(() => {
-    if (!user || !genStartRef.current || recordedRef.current) return;
-    const start = genStartRef.current;
-    const since = start - 5000;
-    const mine = savedReports.filter(
-      (r) => r.created_by_id === user.id && new Date(r.created_date).getTime() >= since
-    );
-    if (mine.length) {
-      const newest = mine[0];
-      const endMs = new Date(newest.created_date).getTime();
-      const duration = Math.max(1, Math.round((endMs - start) / 1000));
-      recordedRef.current = true;
-      genStartRef.current = null;
-      base44.functions
-        .invoke('recordRoughMaterialGenerationTime', { list_id: newest.id, duration_seconds: duration })
-        .catch(() => {});
-      queryClient.invalidateQueries({ queryKey: ['roughMaterialList', newest.id] });
-    }
-  }, [savedReports, user]);
+  // Run duration is recorded by the background driver when the list is saved.
 
   const loadConversations = async () => {
     const list = await base44.agents.listConversations({ agent_name: AGENT_NAME });
@@ -146,23 +157,9 @@ export default function RoughMaterialsAdvisor() {
     }
     const quote = quotes.find(q => q.id === quoteId);
     if (!quote) return;
-    
+    // Selecting a quote starts its background run; the effect above drives it.
     setSelectedQuote(quoteId);
-    genStartRef.current = Date.now();
-    recordedRef.current = false;
-    const conv = await base44.agents.createConversation({
-      agent_name: AGENT_NAME,
-      metadata: { name: `${quote.quote_number} - ${quote.customer_name}` },
-    });
-    setActiveConversation(conv);
-    setMessages(conv.messages || []);
-    setConversations(prev => [conv, ...prev]);
-    setSending(true);
-    await base44.agents.addMessage(conv, {
-      role: 'user',
-      content: `Generate rough materials for quote ${quote.quote_number}, renovation type: ${quote.renovation_type || 'N/A'}`,
-    });
-    setSending(false);
+    setRunQuote({ id: quote.id, quote_number: quote.quote_number });
   };
 
   const selectConversation = async (conv) => {
@@ -352,6 +349,14 @@ export default function RoughMaterialsAdvisor() {
                   </Button>
                 </div>
               )}
+              {run && (
+                <RoughMaterialRunProgress
+                  run={run}
+                  retrying={startingRun}
+                  onRetry={() => startRun('advisor', runQuote)}
+                />
+              )}
+              {runError && <p className="text-xs text-red-600">{runError}</p>}
               {messages.map((msg, i) => (
                 <MessageBubble key={i} message={msg} />
               ))}

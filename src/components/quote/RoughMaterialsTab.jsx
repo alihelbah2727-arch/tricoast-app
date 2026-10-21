@@ -4,7 +4,9 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
-import { Hammer, ExternalLink, ArrowLeftRight, Save, Loader2, Send, Sparkles, RefreshCw } from 'lucide-react';
+import { Hammer, ExternalLink, ArrowLeftRight, Save, Loader2, Send, Sparkles } from 'lucide-react';
+import RoughMaterialRunProgress from '@/components/roughmaterials/RoughMaterialRunProgress';
+import { useRoughMaterialRun } from '@/lib/useRoughMaterialRun';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { formatCurrency } from '@/lib/quoteUtils';
@@ -19,8 +21,23 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId, customerName, 
   const [saving, setSaving] = useState(false);
   const [sendDialog, setSendDialog] = useState(null); // 'store' | 'shop' | null
   const [sendingRoughPO, setSendingRoughPO] = useState(false);
-  const [generating, setGenerating] = useState(false);
   const [polling, setPolling] = useState(false);
+
+  // Generation runs to completion in the background; this only starts it and follows progress.
+  const {
+    run,
+    starting,
+    error: runError,
+    start,
+    running,
+  } = useRoughMaterialRun({
+    quote: { id: quoteId, quote_number: quoteNumber },
+    onCompleted: () => {
+      queryClient.invalidateQueries({ queryKey: ['roughMaterialLists', quoteNumber] });
+      setPolling(true);
+    },
+  });
+  const generating = starting || running;
 
   const { data: roughLists = [], isLoading } = useQuery({
     queryKey: ['roughMaterialLists', quoteNumber],
@@ -42,7 +59,6 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId, customerName, 
   useEffect(() => {
     if (roughItems.length > 0 && polling) {
       setPolling(false);
-      setGenerating(false);
       toast.success(`${roughItems.length} rough material item${roughItems.length !== 1 ? 's' : ''} generated`);
     }
   }, [roughItems.length, polling]);
@@ -61,16 +77,10 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId, customerName, 
 
   const handleGenerate = async () => {
     if (!quoteId) return;
-    setGenerating(true);
-    try {
-      await base44.functions.invoke('generateRoughMaterialsOnP1', { quote_id: quoteId });
-      toast.success('Rough materials generation started — this may take a moment');
+    const record = await start('tab');
+    if (record) {
+      toast.success('Rough materials generation started — it finishes on its own');
       setPolling(true);
-      // Safety: stop polling after 2 minutes regardless
-      setTimeout(() => { setPolling(false); setGenerating(false); }, 120000);
-    } catch {
-      toast.error('Failed to trigger rough materials generation');
-      setGenerating(false);
     }
   };
 
@@ -184,21 +194,11 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId, customerName, 
             <Hammer className="w-6 h-6 text-amber-600" />
           )}
         </div>
-        {generating || polling ? (
-          <>
-            <p className="text-sm font-medium text-muted-foreground">Generating rough materials… this may take a minute.</p>
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-2"
-              onClick={() => {
-                queryClient.invalidateQueries({ queryKey: ['roughMaterialLists', quoteNumber] });
-                if (latestList) queryClient.invalidateQueries({ queryKey: ['roughMaterialItems', latestList.id] });
-              }}
-            >
-              <RefreshCw className="w-4 h-4" /> Refresh
-            </Button>
-          </>
+        {run ? (
+          <div className="max-w-xl mx-auto text-left">
+            <RoughMaterialRunProgress run={run} onRetry={handleGenerate} retrying={starting} />
+            {runError && <p className="text-xs text-red-600 mt-2 text-center">{runError}</p>}
+          </div>
         ) : (
           <>
             <p className="text-sm font-medium text-muted-foreground">No rough materials generated yet</p>
@@ -209,7 +209,7 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId, customerName, 
               disabled={generating}
             >
               {generating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-              {generating ? 'Generating…' : 'Generate Rough Materials'}
+              {generating ? 'Starting…' : 'Generate Rough Materials'}
             </Button>
           </>
         )}
@@ -224,6 +224,11 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId, customerName, 
 
   return (
     <div>
+      {generating && (
+        <div className="mb-3">
+          <RoughMaterialRunProgress run={run} onRetry={handleGenerate} retrying={starting} />
+        </div>
+      )}
       <div className="flex items-center justify-between mb-3">
         <p className="text-xs text-muted-foreground">
           Generated {new Date(latestList.created_date).toLocaleDateString()} · {roughItems.length} items

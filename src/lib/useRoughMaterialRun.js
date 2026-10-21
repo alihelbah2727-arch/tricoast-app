@@ -63,14 +63,15 @@ export function useRoughMaterialRun({ quote, onCompleted } = {}) {
     return () => clearInterval(interval);
   }, [run?.id, run?.status, queryClient]);
 
-  const start = async (source = 'manual') => {
-    if (!quote?.id || starting) return null;
+  const start = async (source = 'manual', quoteOverride = null) => {
+    const target = quoteOverride || quote;
+    if (!target?.id || starting) return null;
     setStarting(true);
     setError('');
     notifiedRef.current = null;
     try {
       const res = await base44.functions.invoke('generateRoughMaterialsOnP1', {
-        quote_id: quote.id,
+        quote_id: target.id,
         source,
       });
       const runId = res?.data?.run_id;
