@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { sendAddonPoAlert } from '../../shared/poOrdererAlert.ts';
+import { retryWithBackoff } from '../../shared/retryWithBackoff.ts';
 
 // Roles that may create/update an AFS add-on. Mirrors the Quote entity's
 // update RLS for the sales/finance/contract-management roles that genuinely
@@ -211,13 +212,13 @@ export default async function(req) {
     // cleared even when the new save carries no materialLines (e.g. a clear, or a
     // service-only adjustment) so stale archived rows don't resurface on reopen.
     if (existing) {
-      const [oldSvc, oldMats] = await Promise.all([
-        base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id: existing.id }),
-        base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id: existing.id }),
-      ]);
+      // One deleteMany per entity instead of a request per row: a large contract
+      // can carry hundreds of adjustment/archive lines, and firing a call for each
+      // one burns the platform's per-minute entity write budget — the 429 that
+      // comes back surfaces to the browser as a bare "status code 500".
       await Promise.all([
-        ...oldSvc.map((s) => base44.asServiceRole.entities.ServiceLineItem.delete(s.id).catch(() => {})),
-        ...oldMats.map((m) => base44.asServiceRole.entities.MaterialLineItem.delete(m.id).catch(() => {})),
+        retryWithBackoff(() => base44.asServiceRole.entities.ServiceLineItem.deleteMany({ quote_id: existing.id })),
+        retryWithBackoff(() => base44.asServiceRole.entities.MaterialLineItem.deleteMany({ quote_id: existing.id })),
       ]);
     }
 
@@ -318,9 +319,18 @@ export default async function(req) {
     // price is blank or the net diff is 0, so the credit + charge
     // ServiceLineItems are created and the replacement shows up as two entries
     // on the contract. With a blank AFS price the charge line is $0.
+    // Every adjustment and archive line is collected here and written in batches
+    // at the end of this phase. A big change order produces one record per
+    // adjustment plus one per archived material line; writing them one request at
+    // a time is what exhausts the platform's per-minute entity budget (429), which
+    // reaches the browser as a bare "status code 500".
+    const adjustmentLines = [];
+    const customServiceLines = [];
+    const archiveRecords = [];
+
     const pricedItems = items.filter((it) => Math.abs(compute(it).diff) > 0 || isReplacement(it));
     if (pricedItems.length > 0) {
-      await Promise.all(pricedItems.flatMap((it) => {
+      for (const it of pricedItems) {
         const { originalVal, afsTotal } = compute(it);
         const isAdded = it.origin === 'added';
         const basisLabel = Number(it.retail || 0) > 0 ? 'Unit Price' : 'Allowance';
@@ -330,7 +340,7 @@ export default async function(req) {
         // the new one, so the contract shows both the credit-back and the new
         // charge separately. Net = afsTotal - originalVal (unchanged).
         if (isAdded) {
-          return [base44.asServiceRole.entities.ServiceLineItem.create({
+          adjustmentLines.push({
             quote_id: addonId,
             category: 'AFS Adjustment',
             service_type: 'AFS Adjustment',
@@ -343,46 +353,45 @@ export default async function(req) {
             is_custom: false,
             is_optional: false,
             approval_status: 'N/A',
-          })];
+          });
+          continue;
         }
-        return [
-          base44.asServiceRole.entities.ServiceLineItem.create({
-            quote_id: addonId,
-            category: 'AFS Adjustment',
-            service_type: 'AFS Adjustment',
-            line_item_name: `Removed after signing — ${it.orig_material || it.material}`,
-            description: `Credit — ${it.orig_material || it.material} (SKU: ${it.orig_sku || 'N/A'}) · ${basisLabel} || ${it.orig_description || ''}`,
-            quantity: 1,
-            unit_price: -originalVal,
-            total_price: -originalVal,
-            approved_unit_price: 0,
-            is_custom: false,
-            is_optional: false,
-            approval_status: 'N/A',
-          }),
-          base44.asServiceRole.entities.ServiceLineItem.create({
-            quote_id: addonId,
-            category: 'AFS Adjustment',
-            service_type: 'AFS Adjustment',
-            line_item_name: `Added after signing — ${it.material}`,
-            description: `Charge — ${it.material} (SKU: ${it.sku || 'N/A'}) · ${basisLabel} || ${it.description || ''}`,
-            quantity: 1,
-            unit_price: afsTotal,
-            total_price: afsTotal,
-            approved_unit_price: afsTotal,
-            is_custom: false,
-            is_optional: false,
-            approval_status: 'N/A',
-          }),
-        ];
-      }));
+        adjustmentLines.push({
+          quote_id: addonId,
+          category: 'AFS Adjustment',
+          service_type: 'AFS Adjustment',
+          line_item_name: `Removed after signing — ${it.orig_material || it.material}`,
+          description: `Credit — ${it.orig_material || it.material} (SKU: ${it.orig_sku || 'N/A'}) · ${basisLabel} || ${it.orig_description || ''}`,
+          quantity: 1,
+          unit_price: -originalVal,
+          total_price: -originalVal,
+          approved_unit_price: 0,
+          is_custom: false,
+          is_optional: false,
+          approval_status: 'N/A',
+        });
+        adjustmentLines.push({
+          quote_id: addonId,
+          category: 'AFS Adjustment',
+          service_type: 'AFS Adjustment',
+          line_item_name: `Added after signing — ${it.material}`,
+          description: `Charge — ${it.material} (SKU: ${it.sku || 'N/A'}) · ${basisLabel} || ${it.description || ''}`,
+          quantity: 1,
+          unit_price: afsTotal,
+          total_price: afsTotal,
+          approved_unit_price: afsTotal,
+          is_custom: false,
+          is_optional: false,
+          approval_status: 'N/A',
+        });
+      }
     }
 
     // Removed material lines → credited back to the customer as negative adjustments.
     if (removed.length > 0) {
-      await Promise.all(removed.map((it) => {
+      for (const it of removed) {
         const { diff } = computeRemoved(it);
-        return base44.asServiceRole.entities.ServiceLineItem.create({
+        adjustmentLines.push({
           quote_id: addonId,
           category: 'AFS Adjustment',
           service_type: 'AFS Adjustment',
@@ -396,12 +405,12 @@ export default async function(req) {
           is_optional: false,
           approval_status: 'N/A',
         });
-      }));
+      }
     }
 
     // Service AFS adjustments (price-after-signing changes to existing services, or added services).
     if (sItems.length > 0) {
-      await Promise.all(sItems.map((it) => {
+      for (const it of sItems) {
         const { afsTotal, diff } = computeService(it);
         const isAdded = it.origin === 'added';
         const isCustom = !!it.is_custom;
@@ -436,8 +445,9 @@ export default async function(req) {
             is_optional: false,
             approval_status: canBypassApproval ? 'Approved' : 'Pending',
           });
+          continue;
         }
-        return base44.asServiceRole.entities.ServiceLineItem.create({
+        adjustmentLines.push({
           quote_id: addonId,
           category: 'AFS Service Adjustment',
           service_type: 'AFS Service Adjustment',
@@ -451,14 +461,14 @@ export default async function(req) {
           is_optional: false,
           approval_status: 'N/A',
         });
-      }));
+      }
     }
 
     // Removed service lines → credited back to the customer.
     if (sRemoved.length > 0) {
-      await Promise.all(sRemoved.map((it) => {
+      for (const it of sRemoved) {
         const { diff } = computeServiceRemoved(it);
-        return base44.asServiceRole.entities.ServiceLineItem.create({
+        adjustmentLines.push({
           quote_id: addonId,
           category: 'AFS Service Adjustment',
           service_type: 'AFS Service Adjustment',
@@ -472,7 +482,7 @@ export default async function(req) {
           is_optional: false,
           approval_status: 'N/A',
         });
-      }));
+      }
     }
 
     // Archive the AFS-configured material-line copy onto the add-on quote so the
