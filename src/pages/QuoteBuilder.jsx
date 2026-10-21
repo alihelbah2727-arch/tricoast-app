@@ -1758,13 +1758,19 @@ export default function QuoteBuilder() {
                 <Switch
                   checked={!!quote.commission_override_by_finance}
                   onCheckedChange={async (val) => {
+                    const prevOverride = quote.commission_override_by_finance;
                     setQuote(p => ({ ...p, commission_override_by_finance: val }));
-                    await base44.functions.invoke('updateFinancialFields', {
-                      quote_id: id,
-                      quote_fields: { commission_override_by_finance: val },
-                    });
-                    queryClient.invalidateQueries({ queryKey: ['quote', id] });
-                    toast.success(val ? 'Commission override enabled by admin' : 'Commission override removed');
+                    try {
+                      await base44.functions.invoke('updateFinancialFields', {
+                        quote_id: id,
+                        quote_fields: { commission_override_by_finance: val },
+                      });
+                      queryClient.invalidateQueries({ queryKey: ['quote', id] });
+                      toast.success(val ? 'Commission override enabled by admin' : 'Commission override removed');
+                    } catch (e) {
+                      setQuote(p => ({ ...p, commission_override_by_finance: prevOverride }));
+                      toast.error('Failed to update override', { description: e?.message || 'Unknown error' });
+                    }
                   }}
                 />
                 <Label className="text-sm font-medium text-red-800 cursor-pointer">Admin override — allow commission payment</Label>
