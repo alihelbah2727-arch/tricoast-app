@@ -5,7 +5,7 @@ import { base44 } from '@/api/base44Client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Hammer, Loader2, Plus, Trash2, Save, ExternalLink, CheckCircle2, Mail, Sparkles, FileText, MapPin, MessageSquarePlus } from 'lucide-react';
+import { Hammer, Loader2, Plus, Trash2, Save, ExternalLink, CheckCircle2, Mail, Sparkles, FileText, MapPin, MessageSquarePlus, Wrench } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { formatQuoteFullAddress } from '@/lib/formatQuoteAddress';
 import { useNavigate } from 'react-router-dom';
@@ -202,6 +202,12 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
               )}
             </div>
           </DialogTitle>
+          {quote?.renovation_type && (
+            <p className="flex items-center gap-1.5 text-left text-xs font-medium justify-center sm:justify-start">
+              <Wrench className="w-3.5 h-3.5 shrink-0 text-amber-600" />
+              <span>{quote.renovation_type}</span>
+            </p>
+          )}
           {fullAddress && (
             <p className="flex items-start gap-1.5 text-left text-xs text-muted-foreground justify-center sm:justify-start">
               <MapPin className="w-3.5 h-3.5 mt-px shrink-0" />
