@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useNavigationGuard } from '@/lib/NavigationGuardContext';
-import {   LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, CalendarDays, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, UserX, Sun, Moon,   Workflow, MessageSquare, ClipboardList, PhoneCall } from 'lucide-react';
+import {   LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, CalendarDays, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, UserX, Sun, Moon,   Workflow, MessageSquare, ClipboardList, PhoneCall, Database } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -68,6 +68,7 @@ const NAV_GROUPS = [
       { path: '/users', label: 'Users', icon: Users },
       { path: '/role-accountability', label: 'Role Accountability', icon: BarChart2, adminOrSalesManager: true },
       { path: '/reassignment-tool', label: 'Reassignment Tool', icon: UserX },
+      { path: '/database-backup', label: 'Database Backup', icon: Database },
       { path: '/support-tickets', label: 'Support Tickets', icon: Headphones },
       { path: '/email-logs', label: 'Email Logs', icon: Mail },
       { path: '/settings', label: 'Settings', icon: Settings },

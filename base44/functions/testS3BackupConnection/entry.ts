@@ -1,8 +1,14 @@
+// Admin-only connection test for the AWS S3 backup bucket.
+//
+// Uses the shared fetch-native AWS signer (base44/shared/s3BackupClient.ts): the official
+// AWS SDK's Node HTTP layer does not complete inside the function runtime, so requests are
+// signed and sent with fetch instead. The test verifies the bucket, uploads a small
+// timestamped JSON file and confirms it through the S3 listing - it needs no object read
+// permission, and it never logs or returns a credential value.
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import { AwsClient } from 'npm:aws4fetch@1.0.20';
 import { secrets } from 'base44:runtime';
+import { readAwsConfig, createS3Client, headBucket, putObject, listObjects } from '../../shared/s3BackupClient.ts';
 
-const REQUIRED_SECRETS = ['AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_REGION', 'AWS_S3_BACKUP_BUCKET'];
 const TEST_PREFIX = 'backups/connection-tests/';
 
 export default async function (req) {
@@ -23,15 +29,7 @@ export default async function (req) {
     if (!user) return Response.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     if (user.role !== 'admin') return Response.json({ success: false, error: 'Forbidden' }, { status: 403 });
 
-    const readSecret = (name) => {
-      try {
-        return secrets.get(name) || '';
-      } catch (e) {
-        return '';
-      }
-    };
-
-    const missing = REQUIRED_SECRETS.filter((name) => !String(readSecret(name)).trim());
+    const { config, missing } = readAwsConfig((name) => secrets.get(name));
     if (missing.length) {
       return Response.json({
         success: false,
@@ -39,49 +37,22 @@ export default async function (req) {
         hint: 'Add them on the Secrets page, then run this test again.',
       }, { status: 500 });
     }
+    accessKeyId = config.accessKeyId;
+    secretAccessKey = config.secretAccessKey;
 
-    // Stored values may have been pasted with their surrounding labels/whitespace, so normalize them:
-    // a region is always a lower-case code like us-east-2, and keys never contain whitespace.
-    const rawRegion = String(readSecret('AWS_REGION'));
-    const regionMatch = rawRegion.match(/[a-z]{2}(?:-[a-z]+)+-\d/);
-    const region = regionMatch ? regionMatch[0] : rawRegion.trim();
-    const bucket = readSecret('AWS_S3_BACKUP_BUCKET').trim();
-    accessKeyId = readSecret('AWS_ACCESS_KEY_ID').trim();
-    secretAccessKey = readSecret('AWS_SECRET_ACCESS_KEY').trim();
-
-    const s3 = new AwsClient({ accessKeyId, secretAccessKey, service: 's3', region });
-    const endpoint = 'https://' + bucket + '.s3.' + region + '.amazonaws.com';
-
-    const describeFailure = async (res) => {
-      let code = null;
-      let message = res.statusText || 'Request failed';
-      try {
-        const text = await res.text();
-        const codeMatch = text.match(/<Code>([^<]+)<\/Code>/);
-        const messageMatch = text.match(/<Message>([^<]+)<\/Message>/);
-        if (codeMatch) code = codeMatch[1];
-        if (messageMatch) message = messageMatch[1];
-        else if (text) message = text.slice(0, 300);
-      } catch (e) {
-        // keep the status text when the body cannot be read
-      }
-      return { error_code: code, error: message };
-    };
-
+    const client = createS3Client(config);
     const startedAt = Date.now();
 
     // 1. Verify the bucket exists and these credentials can reach it.
-    const headRes = await s3.fetch(endpoint + '/', { method: 'HEAD', signal: AbortSignal.timeout(15000) });
-    if (!headRes.ok) {
-      const detail = await describeFailure(headRes);
+    const head = await headBucket(client, config);
+    if (!head.ok) {
       return Response.json({
         success: false,
         step: 'verify_bucket',
-        bucket,
-        region,
-        http_status: headRes.status,
-        error_code: detail.error_code,
-        error: scrub(detail.error),
+        bucket: config.bucket,
+        region: config.region,
+        http_status: head.status,
+        error: scrub(head.error),
       }, { status: 502 });
     }
 
@@ -90,64 +61,51 @@ export default async function (req) {
     const objectKey = TEST_PREFIX + 'connection-test-' + testedAt.replace(/[:.]/g, '-') + '.json';
     const body = JSON.stringify({
       test: 'tricoast-os-s3-connection-test',
-      bucket,
-      region,
+      bucket: config.bucket,
+      region: config.region,
       tested_at: testedAt,
       requested_by: user.email,
       note: 'Connection test only - contains no database data.',
     }, null, 2);
 
-    const putRes = await s3.fetch(endpoint + '/' + objectKey, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body,
-      signal: AbortSignal.timeout(20000),
-    });
-    if (!putRes.ok) {
-      const detail = await describeFailure(putRes);
+    const upload = await putObject(client, config, objectKey, body);
+    if (!upload.ok) {
       return Response.json({
         success: false,
         step: 'upload_test_file',
-        bucket,
-        region,
+        bucket: config.bucket,
+        region: config.region,
         object_key: objectKey,
-        http_status: putRes.status,
-        error_code: detail.error_code,
-        error: scrub(detail.error),
+        http_status: upload.status,
+        error: scrub(upload.error),
       }, { status: 502 });
     }
 
-    // 3. Confirm the object is really stored in the bucket by listing its exact key.
-    //    A listing is used instead of a HEAD read so the test needs no object read permission.
-    const listRes = await s3.fetch(endpoint + '/?list-type=2&prefix=' + encodeURIComponent(objectKey) + '&max-keys=1', { method: 'GET', signal: AbortSignal.timeout(15000) });
-    if (!listRes.ok) {
-      const detail = await describeFailure(listRes);
+    // 3. Confirm the file is really in the bucket by finding it in the listing.
+    const listing = await listObjects(client, config, TEST_PREFIX);
+    if (!listing.ok) {
       return Response.json({
         success: false,
         step: 'confirm_upload',
-        bucket,
-        region,
+        bucket: config.bucket,
+        region: config.region,
         object_key: objectKey,
-        http_status: listRes.status,
-        error_code: detail.error_code,
-        error: scrub(detail.error),
+        http_status: listing.status,
+        error: scrub(listing.error),
       }, { status: 502 });
     }
 
-    const listing = await listRes.text();
-    const sizeMatch = listing.match(/<Size>(\d+)<\/Size>/);
-    const storedBytes = sizeMatch ? Number(sizeMatch[1]) : 0;
-    const listedInBucket = listing.includes('<Key>' + objectKey + '</Key>');
-    const confirmed = listedInBucket && storedBytes === body.length;
+    const stored = listing.objects.find((object) => object.key === objectKey);
+    const confirmed = !!stored && Number(stored.size) === upload.bytes;
 
     return Response.json({
       success: confirmed,
-      bucket,
-      region,
+      bucket: config.bucket,
+      region: config.region,
       object_key: objectKey,
-      size_bytes: storedBytes,
-      listed_in_bucket: listedInBucket,
-      etag: putRes.headers.get('etag') || null,
+      size_bytes: stored ? stored.size : upload.bytes,
+      listed_in_bucket: !!stored,
+      etag: stored ? stored.etag : upload.etag,
       tested_at: testedAt,
       duration_ms: Date.now() - startedAt,
       message: confirmed
