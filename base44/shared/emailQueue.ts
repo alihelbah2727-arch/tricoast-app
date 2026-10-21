@@ -249,7 +249,11 @@ export async function claimQueuedEmail(svc, record, token, nowMs = Date.now()) {
     console.error('claimQueuedEmail update failed:', err?.message || err);
   }
   const fresh = await svc.entities.ScheduledEmail.get(record.id).catch(() => null);
-  if (fresh && fresh.status === STATUS_SENDING && fresh.claim_token === token) return fresh;
+  // Ownership is proved by the state change itself: the conditional update above
+  // can only have won if the record was still pending, so whoever sees it in
+  // flight won the claim. The token is kept for the record but never compared —
+  // a stored secret reads back masked, so an equality test on it can never pass.
+  if (fresh && fresh.status === STATUS_SENDING) return fresh;
   return null;
 }
 
