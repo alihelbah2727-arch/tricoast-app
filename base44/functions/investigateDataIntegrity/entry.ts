@@ -15,32 +15,13 @@
 // logs and original backup records are never touched. All remediation requires explicit
 // administrator approval.
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import {
+  nowIso, sleep, PAGE_SIZE, isThrottle, normalize, activeQuote,
+  readEntityComplete,
+} from '../../shared/dataIntegrity.ts';
 
-const nowIso = () => new Date().toISOString();
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-const PAGE_SIZE = 500;
-const PAGE_SLEEP_MS = 80;
-const THROTTLE_SLEEP_MS = 1500;
-const RETRY_ATTEMPTS = 5;
-const RETRY_BASE_MS = 4000;
-const RETRY_CAP_MS = 30000;
 const DEADLINE_MS = 112000;
 const AFFECTED_SAMPLE_CAP = 50;
-
-const ACTIVE_QUOTE_STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full'];
-
-function isThrottle(message: string) {
-  return /traffic volume limit|rate ?limit|too many requests|429|temporarily unavailable|timed ?out/i.test(message);
-}
-
-function normalize(s: any): string {
-  return String(s || '').trim().toLowerCase();
-}
-
-function activeQuote(q: any): boolean {
-  return !!q && q.is_active !== false && !q.is_deleted && ACTIVE_QUOTE_STATUSES.includes(q.status);
-}
 
 // Relationship types to investigate, in priority order. MaterialLineItem->MaterialOrder and
 // Customer->Lead are the named priorities.
@@ -54,35 +35,13 @@ const RELATIONSHIPS: RelSpec[] = [
   { from: 'AICallQueue', field: 'lead_id', to: 'Lead', priority: 'low', defaultHistorical: true },
 ];
 
-async function readEntityComplete(base44: any, name: string, deadline: number): Promise<{ records: any[]; complete: boolean; count: number }> {
-  const api = base44.asServiceRole.entities[name];
-  if (!api) return { records: [], complete: false, count: 0 };
-  const records: any[] = [];
-  let cursor: string | undefined;
-  let complete = true;
-  while (true) {
-    if (Date.now() > deadline) { complete = false; break; }
-    let page: any;
-    let wait = RETRY_BASE_MS;
-    for (let attempt = 1; ; attempt++) {
-      try {
-        page = cursor ? await api.list({ limit: PAGE_SIZE, cursor }) : await api.list({ limit: PAGE_SIZE });
-        break;
-      } catch (err: any) {
-        const message = String((err && err.message) || err);
-        if (attempt >= RETRY_ATTEMPTS) { complete = false; throw err; }
-        await sleep(isThrottle(message) ? Math.max(wait, THROTTLE_SLEEP_MS) : wait);
-        wait = Math.min(wait * 2, RETRY_CAP_MS);
-      }
-    }
-    const items = Array.isArray(page) ? page : (page.items || []);
-    records.push(...items);
-    if (Array.isArray(page)) break; // no paging support
-    if (!page.has_more || !page.next_cursor) break;
-    cursor = page.next_cursor;
-    await sleep(PAGE_SLEEP_MS);
-  }
-  return { records, complete, count: records.length };
+// readEntityComplete is shared from base44/shared/dataIntegrity.ts. A deadline-aware
+// wrapper preserves the investigation's bounded run: if the shared read blows past the
+// deadline it is marked incomplete so the caller reports sampled findings.
+async function readWithDeadline(base44: any, name: string, deadline: number) {
+  if (Date.now() > deadline) return { records: [], complete: false, count: 0 };
+  const result = await readEntityComplete(base44, name);
+  return { records: result.records, complete: result.complete && Date.now() <= deadline, count: result.records.length };
 }
 
 function compactLead(r: any) {
@@ -116,17 +75,17 @@ export default async function (req: Request): Promise<Response> {
     const entityComplete: Record<string, boolean> = {};
 
     // Read entities (targets first so id sets are available, then sources).
-    const leadRead = await readEntityComplete(base44, 'Lead', deadline);
+    const leadRead = await readWithDeadline(base44, 'Lead', deadline);
     readCounts.Lead = leadRead.count; entityComplete.Lead = leadRead.complete;
-    const customerRead = await readEntityComplete(base44, 'Customer', deadline);
+    const customerRead = await readWithDeadline(base44, 'Customer', deadline);
     readCounts.Customer = customerRead.count; entityComplete.Customer = customerRead.complete;
-    const moRead = await readEntityComplete(base44, 'MaterialOrder', deadline);
+    const moRead = await readWithDeadline(base44, 'MaterialOrder', deadline);
     readCounts.MaterialOrder = moRead.count; entityComplete.MaterialOrder = moRead.complete;
-    const quoteRead = await readEntityComplete(base44, 'Quote', deadline);
+    const quoteRead = await readWithDeadline(base44, 'Quote', deadline);
     readCounts.Quote = quoteRead.count; entityComplete.Quote = quoteRead.complete;
-    const mliRead = await readEntityComplete(base44, 'MaterialLineItem', deadline);
+    const mliRead = await readWithDeadline(base44, 'MaterialLineItem', deadline);
     readCounts.MaterialLineItem = mliRead.count; entityComplete.MaterialLineItem = mliRead.complete;
-    const queueRead = await readEntityComplete(base44, 'AICallQueue', deadline);
+    const queueRead = await readWithDeadline(base44, 'AICallQueue', deadline);
     readCounts.AICallQueue = queueRead.count; entityComplete.AICallQueue = queueRead.complete;
 
     // Index sets + reverse maps.
