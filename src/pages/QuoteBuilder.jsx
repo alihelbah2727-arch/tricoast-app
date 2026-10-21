@@ -37,6 +37,7 @@ import { useNavigationGuard } from '@/lib/NavigationGuardContext';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
 import { useAutoSave } from '@/lib/useAutoSave';
 import { formatDateISO } from '@/lib/dateUtils';
+import { usableQuoteRecord, shouldRetryEmptyQuote } from '@/lib/quoteLoad';
 import { hasDrawingOrPhoto as hasDrawingOrPhotoAttachment, documentationIncompleteReason, canMarkSoldWithImages, SOLD_REQUIRES_IMAGE_MESSAGE } from '@/lib/attachmentUtils';
 import QuoteActivityLog from '@/components/quote/QuoteActivityLog';
 import QuoteActivityPanel from '@/components/quote/QuoteActivityPanel';
@@ -256,7 +257,7 @@ export default function QuoteBuilder() {
   const isSold = ['Sold', 'Sold Paid in Full'].includes(quote.status);
 
   // Load existing quote
-  const { data: existingQuote, isLoading: loadingQuote, isFetched: quoteFetched, isError: quoteLoadError, refetch: refetchQuote } = useQuery({
+  const { data: existingQuote, isLoading: loadingQuote, isFetching: quoteFetching, isFetched: quoteFetched, isError: quoteLoadError, refetch: refetchQuote } = useQuery({
     queryKey: ['quote', id],
     queryFn: async () => {
       // Primary: Quote.get(id) — the standard single-record fetch. RLS-aware,
@@ -823,6 +824,9 @@ export default function QuoteBuilder() {
 
   const quoteLoaded = useRef(false);
   const lastLoadedQuoteUpdatedDate = useRef(null);
+  // An empty quote read (a cached `[]` — see lib/quoteLoad.js) is re-read exactly
+  // once per quote id: never in a loop, and never while a screen is already up.
+  const emptyQuoteRetried = useRef(false);
 
   // Reset load guards on mount and whenever the quote id changes.
   // MUST run before the existingQuote load effect below — otherwise, when cached
@@ -833,6 +837,7 @@ export default function QuoteBuilder() {
     // Reset guards first so the quote load effects can re-fire
     quoteLoaded.current = false;
     lastLoadedQuoteUpdatedDate.current = null;
+    emptyQuoteRetried.current = false;
     initialServicesLoaded.current = false;
     initialMaterialsLoaded.current = false;
     setServiceItems_raw([]);
@@ -863,9 +868,31 @@ export default function QuoteBuilder() {
   }, [id]);
 
   useEffect(() => {
-    if (!existingQuote || existingQuote.length === 0) return;
-    const q = existingQuote[0];
-    if (!q) return;
+    const q = usableQuoteRecord(existingQuote);
+    if (!q) {
+      // Nothing usable to load. If the quote is already on screen, leave it
+      // exactly as it is — a temporary empty or failed read must never clear the
+      // fields or drop unsaved edits. Otherwise re-read once: Quote Preview and
+      // Material Order resolve this same ['quote', id] key with Quote.filter, and
+      // a no-rows result is cached as a SUCCESS, which then suppresses React
+      // Query's own refetch for the whole freshness window. Without the re-read
+      // the page rendered its blank initial state (Quote Details and Customer
+      // Information empty) until a hard refresh.
+      if (shouldRetryEmptyQuote({
+        data: existingQuote,
+        isNew,
+        isError: quoteLoadError,
+        hasLoaded: quoteLoaded.current,
+        alreadyRetried: emptyQuoteRetried.current,
+      })) {
+        emptyQuoteRetried.current = true;
+        refetchQuote();
+      }
+      return;
+    }
+    // A placeholder result can hand over the previously viewed quote for one
+    // render — never hydrate one quote's fields into another quote's screen.
+    if (id && q.id && q.id !== id) return;
     const correctTaxRate = q.region && effectiveTaxRates[q.region] !== undefined
       ? effectiveTaxRates[q.region]
       : (q.tax_rate ?? 13);
@@ -895,7 +922,7 @@ export default function QuoteBuilder() {
       lastLoadedQuoteUpdatedDate.current = q.updated_date;
       setQuote_raw(quoteData);
     }
-  }, [existingQuote]);
+  }, [existingQuote, isNew, id, quoteLoadError, refetchQuote]);
 
   const initialServicesLoaded = useRef(false);
   useEffect(() => {
@@ -1386,7 +1413,13 @@ export default function QuoteBuilder() {
     [quote, serviceItems, materialItems, report]
   );
 
-  if (!isNew && loadingQuote && !existingQuote) {
+  // The record is the whole screen's data: never render the blank initial form
+  // while it is still unresolved — that is what made the saved Quote Details and
+  // Customer Information look like they had disappeared. Covers the first read
+  // and the empty-cache re-read above.
+  const quoteRecord = usableQuoteRecord(existingQuote);
+
+  if (!isNew && !quoteRecord && !quoteLoadError && (quoteFetching || !quoteFetched)) {
     return (
       <div className="flex justify-center py-20">
         <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
@@ -1399,7 +1432,7 @@ export default function QuoteBuilder() {
   // background-refetch failure (429 / network) must never yank the working
   // screen out from under the user — they keep editing; the next save surfaces
   // any real access loss.
-  if (!isNew && !existingQuote && !quoteLoaded.current) {
+  if (!isNew && !quoteRecord && !quoteLoaded.current) {
     // A fetch ERROR (429 read-limit / network blip) is NOT a real "not found" —
     // showing "Quote not found" here is what kicks users out mid-workflow. Show
     // a connection-issue screen with a Retry so the user re-loads instead.
