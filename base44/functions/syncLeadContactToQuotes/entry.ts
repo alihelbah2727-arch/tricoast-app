@@ -1,8 +1,12 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
+import { retryWithBackoff } from '../../shared/retryWithBackoff.ts';
 
-// Syncs the lead's phone number (and email/name when provided) to all quotes
-// linked to that lead, so the quote's customer_phone stays current after the
-// rep edits the lead. Quotes store lead_id as lead.booking_id || lead.lead_number || lead.id.
+// Syncs the lead's contact details (name, phone, email, address, city, postal code) to every
+// quote linked to that lead, so the quote, its contract and every other quote-generated
+// document show the current customer name after the rep edits the lead.
+// Quotes store lead_id as lead.booking_id || lead.lead_number || lead.id.
+// Entity calls are wrapped in retryWithBackoff so a transient platform rate-limit window no
+// longer leaves the linked quotes showing a stale name.
 
 export default async function(req: Request): Promise<Response> {
   try {
@@ -15,7 +19,7 @@ export default async function(req: Request): Promise<Response> {
     if (!leadId) return Response.json({ error: 'lead_id required' }, { status: 400 });
 
     // Fetch the (already-updated) lead
-    const leads = await base44.asServiceRole.entities.Lead.filter({ id: leadId });
+    const leads = await retryWithBackoff(() => base44.asServiceRole.entities.Lead.filter({ id: leadId }));
     const lead = leads?.[0];
     if (!lead) return Response.json({ skipped: true, reason: 'lead not found' });
 
@@ -31,7 +35,7 @@ export default async function(req: Request): Promise<Response> {
     const seen = new Set();
     const matched = [];
     for (const c of candidates) {
-      const qs = await base44.asServiceRole.entities.Quote.filter({ lead_id: c });
+      const qs = await retryWithBackoff(() => base44.asServiceRole.entities.Quote.filter({ lead_id: c }));
       for (const q of qs || []) {
         if (!seen.has(q.id)) { seen.add(q.id); matched.push(q); }
       }
@@ -49,7 +53,9 @@ export default async function(req: Request): Promise<Response> {
 
     if (Object.keys(updates).length === 0) return Response.json({ updated: 0, reason: 'no contact fields' });
 
-    await Promise.all(matched.map(q => base44.asServiceRole.entities.Quote.update(q.id, updates)));
+    await retryWithBackoff(() =>
+      Promise.all(matched.map(q => base44.asServiceRole.entities.Quote.update(q.id, updates)))
+    );
 
     return Response.json({ success: true, updated: matched.length });
   } catch (error) {

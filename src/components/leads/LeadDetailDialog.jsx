@@ -153,6 +153,24 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
       onLeadUpdate();
       toast.success('Lead info updated');
 
+      // Keep the linked quotes' customer details in step with the lead, so the quote,
+      // its contract and every other quote-generated document show the updated name.
+      const contactChanged = ['customer_name', 'phone', 'email', 'address', 'city', 'postal_code']
+        .some(f => (editForm[f] || '') !== (lead[f] || ''));
+      if (contactChanged) {
+        try {
+          await base44.functions.invoke('syncLeadContactToQuotes', { lead_id: lead.id });
+        } catch (syncErr) {
+          console.warn('syncLeadContactToQuotes failed:', syncErr?.message || syncErr);
+          toast.error('Lead saved, but the linked quote did not update — save again to retry');
+        }
+        // Drop the cached quote copies so the new name shows up right away instead of
+        // waiting out the 3-minute freshness window.
+        ['customerQuotes', 'quote', 'quotes'].forEach(key =>
+          queryClient.invalidateQueries({ queryKey: [key] })
+        );
+      }
+
       // If the assigned rep changed to a different person, notify the new rep.
       const prevAssignee = (lead.assigned_to_email || '').trim().toLowerCase();
       const newAssignee = (editForm.assigned_to_email || '').trim().toLowerCase();
