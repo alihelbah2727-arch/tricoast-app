@@ -30,6 +30,7 @@ export default function useUndoableSend() {
   const [busy, setBusy] = useState(false);
   const [justCancelled, setJustCancelled] = useState(false);
   const timerRef = useRef(null);
+  const submittedRef = useRef(null);
 
   // Countdown to the end of the undo window.
   useEffect(() => {
@@ -86,6 +87,22 @@ export default function useUndoableSend() {
     if (pending.status === 'failed') return PHASE_FAILED;
     return secondsLeft > 0 ? PHASE_WAITING : PHASE_SUBMITTING;
   }, [pending, secondsLeft, justCancelled]);
+
+  // When the window closes, the sender's own session hands the email over, so it
+  // goes out on time rather than waiting for the 5-minute safety-net sweep. The
+  // server refuses early submissions, and the claim makes duplicates impossible.
+  useEffect(() => {
+    if (!pending?.id || pending.status !== 'pending' || secondsLeft > 0) return;
+    if (submittedRef.current === pending.id) return;
+    submittedRef.current = pending.id;
+    (async () => {
+      try {
+        await base44.functions.invoke('submitQueuedEmailNow', { id: pending.id });
+      } catch (_) {
+        /* the sweep is the backstop — the email still goes out */
+      }
+    })();
+  }, [pending?.id, pending?.status, secondsLeft]);
 
   const dismiss = useCallback(() => {
     setPending(null);
