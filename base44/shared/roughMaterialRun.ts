@@ -28,14 +28,12 @@ export const RUN_LIMITS = {
   pollMs: 8_000,
   /** Time given to the advisor to spin up again after a continuation. */
   nudgeSettleMs: 20_000,
-  /** How long one background worker drives a run before handing it to a fresh one. */
-  watchSliceMs: 240_000,
   /** Hard wall-clock ceiling for a single run. */
   maxRunMs: 20 * 60_000,
   /** A list saved within this window of the run start still counts as this run's. */
   completionGraceMs: 10_000,
-  /** A run touched more recently than this is already being driven — leave it alone. */
-  driverHeartbeatMs: 30_000,
+  /** Two ticks may not resume the same run closer together than this. */
+  nudgeCooldownMs: 60_000,
 };
 
 const IN_FLIGHT_STATUSES = ["pending", "running", "in_progress"];
@@ -160,12 +158,14 @@ export function evaluateRun({
   startedMs = 0,
   savedList = null,
   continuations = 0,
+  stallQuietMs = RUN_LIMITS.stallQuietMs,
 }: {
   messages?: AgentMessage[];
   nowMs?: number;
   startedMs?: number;
   savedList?: unknown;
   continuations?: number;
+  stallQuietMs?: number;
 } = {}): RunVerdict {
   const elapsedMs = Math.max(0, nowMs - startedMs);
   const lastActivity = lastActivityMs(messages, startedMs);
@@ -186,7 +186,7 @@ export function evaluateRun({
   if (savedList) return { ...base, state: "completed", shouldNudge: false, reason: "list_saved" };
   if (elapsedMs > RUN_LIMITS.maxRunMs) return { ...base, state: "timed_out", shouldNudge: false, reason: "run_time_exceeded" };
   if (stats.inFlight) return { ...base, state: "waiting", shouldNudge: false, reason: "tool_in_flight" };
-  if (quietMs < RUN_LIMITS.stallQuietMs) {
+  if (quietMs < stallQuietMs) {
     return { ...base, state: "waiting", shouldNudge: false, reason: agentSpoke ? "turn_in_progress" : "starting" };
   }
   if (continuations >= RUN_LIMITS.maxContinuations) {
