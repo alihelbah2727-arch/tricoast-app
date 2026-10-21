@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 
 /**
  * Undo Send client state.
@@ -24,7 +25,9 @@ const POLL_MS = 5000;
 
 const isTerminal = (status) => ['sent', 'delivered', 'cancelled', 'failed'].includes(status);
 
-export default function useUndoableSend() {
+export default function useUndoableSend({ autoAttach = true, excludeKinds = [] } = {}) {
+  const { user } = useAuth();
+  const ownEmail = String(user?.email || '').toLowerCase();
   const [pending, setPending] = useState(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -64,18 +67,29 @@ export default function useUndoableSend() {
     };
   }, [pending?.id, pending?.status]);
 
-  // Reattach to a waiting email after a refresh or a new session.
+  // Reattach to a waiting email after a refresh or a new session. Only the signed-in
+  // user's OWN queued send is adopted: showing a bar for somebody else's email would
+  // offer an undo this viewer has no business offering. And an email the caller has
+  // already attached always wins, so a slow lookup (or one that started before the
+  // send) can never replace the email that was just queued.
   useEffect(() => {
+    if (!ownEmail) return undefined;
+    let alive = true;
     (async () => {
       try {
-        const rows = await base44.entities.ScheduledEmail.filter({ status: 'pending' }, '-created_date', 1);
-        const latest = (Array.isArray(rows) ? rows : rows?.items || [])[0];
-        if (latest) setPending(latest);
+        if (!autoAttach) return;
+        const rows = await base44.entities.ScheduledEmail.filter({ status: 'pending' }, '-created_date', 5);
+        const latest = (Array.isArray(rows) ? rows : rows?.items || []).find((row) => (
+          !excludeKinds.includes(row.kind)
+          && String(row.sent_by_email || '').toLowerCase() === ownEmail
+        ));
+        if (alive && latest) setPending((prev) => prev || latest);
       } catch (_) {
         /* no waiting email, or not permitted — nothing to show */
       }
     })();
-  }, []);
+    return () => { alive = false; };
+  }, [autoAttach, ownEmail, excludeKinds]);
 
   const phase = useMemo(() => {
     if (justCancelled) return PHASE_CANCELLED;
@@ -141,6 +155,26 @@ export default function useUndoableSend() {
   }, []);
 
   /**
+   * Adopt an email another flow has already queued (a send driven by a backend
+   * function rather than through `queue`). The stored record stays authoritative,
+   * so the countdown, the undo and the outcome behave exactly the same.
+   */
+  const attach = useCallback((record) => {
+    if (!record?.id) return;
+    setJustCancelled(false);
+    submittedRef.current = null;
+    setPending({
+      id: record.id,
+      status: record.status || 'pending',
+      delay_seconds: record.delay_seconds,
+      scheduled_for: record.scheduled_for,
+      to_emails: record.to_emails || '',
+      subject: record.subject || '',
+      body_text: record.body_text || '',
+    });
+  }, []);
+
+  /**
    * Undo the send. Returns the server's decision — `cancelled: true` only when the
    * submission was genuinely prevented; otherwise it carries the reason to show.
    */
@@ -163,5 +197,5 @@ export default function useUndoableSend() {
     }
   }, [pending?.id]);
 
-  return { phase, pending, secondsLeft, busy, queue, cancel, dismiss };
+  return { phase, pending, secondsLeft, busy, queue, attach, cancel, dismiss };
 }

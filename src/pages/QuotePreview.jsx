@@ -28,6 +28,8 @@ import SendEmailDialog from '@/components/quote/SendEmailDialog';
 import RepSignatureDialog from '@/components/quote/RepSignatureDialog';
 import PaymentVerificationBanner from '@/components/quote/PaymentVerificationBanner';
 import MaterialAfsSidePanel from '@/components/quote/MaterialAfsSidePanel';
+import useUndoableSend from '@/lib/useUndoableSend';
+import UndoSendBar from '@/components/email/UndoSendBar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -219,6 +221,18 @@ export default function QuotePreview() {
   const [mgmtFeeEnabled, setMgmtFeeEnabled] = useState(null);
   const [savingFee, setSavingFee] = useState(false);
   const [sending, setSending] = useState(false);
+  // Sends from this page are queued behind an Undo Send window, so the sender sees
+  // the real countdown and can pull a quote back before it reaches the customer.
+  const undo = useUndoableSend();
+
+  const handleUndoQuoteSend = async () => {
+    const res = await undo.cancel('Undo Send');
+    if (res?.cancelled) {
+      toast({ title: 'Quote email cancelled', description: 'It was never submitted, so the customer did not receive it.' });
+    } else {
+      toast({ title: 'Could not cancel', description: res?.message || 'This email has already been submitted and cannot be recalled.', variant: 'destructive' });
+    }
+  };
   const [showQuoteDialog, setShowQuoteDialog] = useState(false);
   const [showQuoteLinkDialog, setShowQuoteLinkDialog] = useState(false);
   const [sendingPDFLink, setSendingPDFLink] = useState(false);
@@ -825,11 +839,20 @@ export default function QuotePreview() {
         sms_phones: sms.smsPhones,
         sms_link: smsLink,
       });
-      surfaceSmsResults(sendRes?.data?.sms_results);
+      const sendData = sendRes?.data || {};
+      surfaceSmsResults(sendData.sms_results);
       if (!['Sold', 'Sold Paid in Full', 'Cancelled'].includes(quote.status)) {
         await base44.entities.Quote.update(id, { status: 'Sent' });
       }
-      toast({ title: `Quote sent to ${recipients.join(', ')}` });
+      if (sendData.scheduled_email_id) {
+        undo.attach(sendData);
+        toast({
+          title: `Quote queued for ${recipients.join(', ')}`,
+          description: `Sending in ${sendData.delay_seconds || 45} seconds — use Undo if anything needs fixing.`,
+        });
+      } else {
+        toast({ title: `Quote sent to ${recipients.join(', ')}` });
+      }
     } catch (error) {
       toast({ title: error.message?.includes('connection') ? 'Outlook not connected — go to Profile to connect your email' : 'Failed to send quote', variant: 'destructive' });
     } finally {
@@ -1027,11 +1050,20 @@ export default function QuotePreview() {
         sms_phones: sms.smsPhones,
         sms_link: publicQuotesUrl,
       });
-      surfaceSmsResults(sendRes?.data?.sms_results);
+      const sendData = sendRes?.data || {};
+      surfaceSmsResults(sendData.sms_results);
       if (!['Sold', 'Sold Paid in Full', 'Cancelled'].includes(quote.status)) {
         await base44.entities.Quote.update(id, { status: 'Sent' });
       }
-      toast({ title: `Quote sent to ${recipients.join(', ')}` });
+      if (sendData.scheduled_email_id) {
+        undo.attach(sendData);
+        toast({
+          title: `Quote queued for ${recipients.join(', ')}`,
+          description: `Sending in ${sendData.delay_seconds || 45} seconds — use Undo if anything needs fixing.`,
+        });
+      } else {
+        toast({ title: `Quote sent to ${recipients.join(', ')}` });
+      }
     } catch (error) {
       toast({ title: error.message?.includes('connection') ? 'Outlook not connected — go to Profile to connect your email' : 'Failed to send: ' + error.message, variant: 'destructive' });
     } finally {
@@ -1171,6 +1203,14 @@ export default function QuotePreview() {
 
   return (
     <div>
+      <UndoSendBar
+        phase={undo.phase}
+        secondsLeft={undo.secondsLeft}
+        recipient={undo.pending?.to_emails || ''}
+        busy={undo.busy}
+        onUndo={handleUndoQuoteSend}
+        onDismiss={undo.dismiss}
+      />
       <div className="flex items-center justify-between mb-6">
         <div className="flex gap-2 flex-wrap items-center">
           {/* Documents group */}

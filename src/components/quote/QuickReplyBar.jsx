@@ -77,7 +77,7 @@ export default function QuickReplyBar({ quoteId, quoteNumber, onSent }) {
     }
     setSending(true);
     try {
-      await base44.functions.invoke('sendQuoteEmail', {
+      const res = await base44.functions.invoke('sendQuoteEmail', {
         recipients: [quote.customer_email],
         subject,
         body,
@@ -85,7 +85,12 @@ export default function QuickReplyBar({ quoteId, quoteNumber, onSent }) {
         quote_number: quoteNumber,
         customer_name: quote.customer_name || '',
       });
-      toast.success('Quick reply sent', { description: subject });
+      const data = res?.data || {};
+      if (data.scheduled_email_id) {
+        toast.success('Reply queued', { description: `Sending to the customer in ${data.delay_seconds || 45} seconds — cancel it from Email Logs if needed.` });
+      } else {
+        toast.success('Quick reply sent', { description: subject });
+      }
       setSelectedReply(null);
       onSent?.();
     } catch (e) {

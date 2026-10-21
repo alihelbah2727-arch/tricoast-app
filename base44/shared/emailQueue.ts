@@ -217,6 +217,7 @@ export async function createQueuedEmail(svc, params) {
     recipients: payload.to_emails,
     subject: payload.subject,
     body_text: payload.body_text,
+    pdf_url: params.pdfUrl || undefined,
     sent_by_email: payload.sent_by_email || 'system',
     status: STATUS_PENDING,
     scheduled_email_id: created.id,
@@ -259,9 +260,14 @@ export function buildResendPayload(record) {
   const cc = normalizeEmailList(record.cc_emails);
   if (cc.length) payload.cc = cc;
   if (record.reply_to) payload.reply_to = record.reply_to;
-  const attachments = (Array.isArray(record.attachments) ? record.attachments : []).filter((a) => a?.url);
+  // An attachment travels either as a link to this app's own stored file (path) or
+  // as the document the sender built itself (content, base64) — a generated quote
+  // or scope document has no file URL of its own.
+  const attachments = (Array.isArray(record.attachments) ? record.attachments : []).filter((a) => a?.url || a?.content);
   if (attachments.length) {
-    payload.attachments = attachments.map((a) => ({ filename: a.filename || 'attachment', path: a.url }));
+    payload.attachments = attachments.map((a) => (a.content
+      ? { filename: a.filename || 'attachment', content: a.content }
+      : { filename: a.filename || 'attachment', path: a.url }));
   }
   return payload;
 }

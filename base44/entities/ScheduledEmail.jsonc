@@ -5,7 +5,7 @@
   "properties": {
     "kind": {
       "type": "string",
-      "description": "Which flow queued the email (job_reply, raw, quote, contract, scope, purchase_order, notification, ...)"
+      "description": "Which flow queued the email (job_reply, quote, raw, contract, scope, purchase_order, notification, ...)"
     },
     "status": {
       "type": "string",
@@ -60,7 +60,7 @@
     "attachments": {
       "type": "array",
       "default": [],
-      "description": "Attachments to inline at submit time",
+      "description": "Attachments to inline at submit time. Each one carries either url (a stored file this app can link) or content (the base64 document the sender built itself, e.g. a generated quote or scope document that has no file URL of its own).",
       "items": {
         "type": "object",
         "properties": {
@@ -69,6 +69,10 @@
           },
           "url": {
             "type": "string"
+          },
+          "content": {
+            "type": "string",
+            "description": "Base64 bytes of the document the sender generated. Used when there is no stored file to link; the extension of filename decides the type the recipient's mail client sees."
           }
         }
       }

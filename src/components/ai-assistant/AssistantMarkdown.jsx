@@ -139,7 +139,11 @@ function SendFollowupEmailButton({ params, label }) {
         customer_name: customer_name || '',
       });
       if (!res?.data?.success) throw new Error(res?.data?.error || 'Email send failed');
-      toast({ title: 'Follow-up email sent', description: `Delivered to ${customer_email}` });
+      if (res?.data?.scheduled_email_id) {
+        toast({ title: 'Follow-up email queued', description: `Sending to ${customer_email} in ${res.data.delay_seconds || 45} seconds — cancel it from Email Logs if needed.` });
+      } else {
+        toast({ title: 'Follow-up email sent', description: `Delivered to ${customer_email}` });
+      }
     } catch (e) {
       toast({ variant: 'destructive', title: 'Email failed', description: e?.message || 'Please try again.' });
     } finally {
