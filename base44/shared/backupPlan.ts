@@ -114,7 +114,7 @@ export const BACKUP_ENTITY_NAMES = [
 export const PAGE_SIZE = 500;
 
 /** Work done per invocation, kept well inside the platform's 5-minute request cap. */
-export const SLICE_BUDGET_MS = 90000;
+export const SLICE_BUDGET_MS = 45000;
 
 /** The User entity supports neither cursor paging nor counts, so it is read once, capped. */
 export const USER_ENTITY_READ_LIMIT = 500;
