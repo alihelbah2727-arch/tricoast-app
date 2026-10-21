@@ -5,7 +5,7 @@ import { base44 } from '@/api/base44Client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Hammer, Loader2, Plus, Trash2, Save, ExternalLink, CheckCircle2, Mail, Sparkles, FileText, MapPin, MessageSquarePlus, Wrench } from 'lucide-react';
+import { Hammer, Loader2, Plus, Trash2, Save, ExternalLink, CheckCircle2, Mail, Sparkles, FileText, MapPin, MessageSquarePlus, Wrench, User } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { formatQuoteFullAddress } from '@/lib/formatQuoteAddress';
 import { useNavigate } from 'react-router-dom';
@@ -182,6 +182,12 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
           <DialogTitle className="flex items-center gap-2 flex-wrap">
             <Hammer className="w-5 h-5 text-amber-600" />
             Rough Materials — {quote?.customer_name}
+            {quote?.sales_rep_name && (
+              <span className="text-sm font-normal text-muted-foreground inline-flex items-center gap-1">
+                <User className="w-3.5 h-3.5" />
+                {quote.sales_rep_name}
+              </span>
+            )}
             <span className="text-sm font-normal text-muted-foreground ml-1">{quote?.quote_number}</span>
             <div className="ml-auto flex items-center gap-1.5">
               <Button
@@ -202,16 +208,21 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
               )}
             </div>
           </DialogTitle>
-          {quote?.renovation_type && (
-            <p className="flex items-center gap-1.5 text-left text-xs font-medium justify-center sm:justify-start">
-              <Wrench className="w-3.5 h-3.5 shrink-0 text-amber-600" />
-              <span>{quote.renovation_type}</span>
-            </p>
-          )}
-          {fullAddress && (
-            <p className="flex items-start gap-1.5 text-left text-xs text-muted-foreground justify-center sm:justify-start">
-              <MapPin className="w-3.5 h-3.5 mt-px shrink-0" />
-              <span>{fullAddress}</span>
+          {(quote?.renovation_type || fullAddress) && (
+            <p className="flex items-center gap-1.5 flex-wrap text-left text-xs text-muted-foreground justify-center sm:justify-start">
+              {quote?.renovation_type && (
+                <>
+                  <Wrench className="w-3.5 h-3.5 shrink-0 text-amber-600" />
+                  <span className="font-medium text-foreground">{quote.renovation_type}</span>
+                </>
+              )}
+              {quote?.renovation_type && fullAddress && <span>·</span>}
+              {fullAddress && (
+                <>
+                  <MapPin className="w-3.5 h-3.5 shrink-0" />
+                  <span>{fullAddress}</span>
+                </>
+              )}
             </p>
           )}
         </DialogHeader>
