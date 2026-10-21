@@ -135,6 +135,8 @@ export function buildQueuedEmailRecord({
   sentByEmail = '',
   sentByName = '',
   sourceFunction = '',
+  deferFunction = '',
+  deferPayload = null,
   delaySeconds,
   nowMs = Date.now(),
 }) {
@@ -159,6 +161,8 @@ export function buildQueuedEmailRecord({
     sent_by_email: sentByEmail,
     sent_by_name: sentByName,
     source_function: sourceFunction,
+    defer_function: deferFunction || '',
+    defer_payload: deferPayload || null,
     attempt_count: 0,
     audit_events: [
       makeAuditEvent({
@@ -222,7 +226,7 @@ export async function createQueuedEmail(svc, params) {
     status: STATUS_PENDING,
     scheduled_email_id: created.id,
     undo_expires_at: payload.scheduled_for,
-    details: `Queued — undo window ${payload.delay_seconds}s (submits at ${payload.scheduled_for})`,
+    details: params.logDetails || `Queued — undo window ${payload.delay_seconds}s (submits at ${payload.scheduled_for})`,
   });
 
   const linked = await svc.entities.ScheduledEmail.update(created.id, { email_log_id: log.id });
@@ -311,10 +315,54 @@ async function failOrRetry(svc, claimed, error, { nowMs = Date.now(), retryable 
   return { status: patch.status, error, attempts, record: updated };
 }
 
+/**
+ * Hand a claimed email over to the backend function that owns its whole send
+ * (document, submission, log, stamps). The function only does the work when it
+ * is given the claim the queue holds, so nothing can be sent around the window.
+ */
+async function submitDeferredSend(svc, claimed, { nowMs = Date.now() } = {}) {
+  let result;
+  try {
+    const response = await svc.functions.invoke(claimed.defer_function, {
+      ...(claimed.defer_payload || {}),
+      __undo_submit: true,
+      __scheduled_email_id: claimed.id,
+      __defer_token: claimed.claim_token || '',
+    });
+    result = response?.data || {};
+  } catch (error) {
+    return failOrRetry(svc, claimed, `Deferred send failed: ${error?.message || error}`, { nowMs });
+  }
+  if (result?.error) {
+    return failOrRetry(svc, claimed, `Deferred send failed: ${result.error}`, { nowMs });
+  }
+
+  const at = new Date(nowMs).toISOString();
+  const resendId = result?.resend_email_id || '';
+  const updated = await svc.entities.ScheduledEmail.update(claimed.id, {
+    status: STATUS_SENT,
+    submitted_at: at,
+    resend_email_id: resendId,
+    error: '',
+    audit_events: appendAuditEvent(claimed, makeAuditEvent({
+      action: 'submitted',
+      actor: claimed.sent_by_email,
+      actorName: claimed.sent_by_name,
+      detail: `Handed over to ${claimed.defer_function}${resendId ? ` (${resendId})` : ''} — no longer recallable`,
+      at,
+    })),
+  });
+  await syncLinkedEmailLog(svc, { ...claimed, ...updated }, { status: STATUS_SENT, resendId });
+  return { status: STATUS_SENT, resend_email_id: resendId, record: updated };
+}
+
 /** Submit a claimed email to Resend and record exactly what happened. */
 export async function submitQueuedEmail(svc, claimed, { apiKey, killSwitchArmed = false, nowMs = Date.now() } = {}) {
   if (killSwitchArmed) {
     return failOrRetry(svc, claimed, 'Emergency kill switch is armed — outbound email halted.', { nowMs, retryable: false });
+  }
+  if (claimed.defer_function) {
+    return submitDeferredSend(svc, claimed, { nowMs });
   }
   if (!apiKey) {
     return failOrRetry(svc, claimed, 'RESEND_API_KEY is not configured.', { nowMs, retryable: false });

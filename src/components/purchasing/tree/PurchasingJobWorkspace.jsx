@@ -175,17 +175,26 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
           queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
         } catch { /* non-fatal */ }
       }
-      await base44.functions.invoke('sendPOEmail', { to: recipients, subject: `Purchase Order ${po.order_number} — ${po.customer_name}${storeLabel} from Tri Coast Renovations`, body, po_html: poHtml, po_filename: `${po.order_number}.pdf`, quote_number: po.order_number, customer_name: po.customer_name });
-      const sentIds = poMaterials.map(m => m.id).filter(Boolean);
-      if (sentIds.length > 0) {
-        const now = new Date().toISOString();
-        try { await base44.entities.MaterialLineItem.bulkUpdate(sentIds.map(id => ({ id, po_sent_date: now, po_sent_to: toEmail || '' }))); } catch { /* non-fatal */ }
-      }
-      try {
-        await base44.entities.MaterialOrder.update(po.id, { po_email_sent_date: new Date().toISOString().split('T')[0] });
-        queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
-      } catch { /* non-fatal */ }
-      toast.success(`PO sent to ${recipients.join(', ')}`);
+      // The PO waits out its undo window: the backend marks the lines and the order
+      // as sent when the email genuinely leaves, so an undo leaves them untouched.
+      const res = await base44.functions.invoke('sendPOEmail', {
+        to: recipients,
+        subject: `Purchase Order ${po.order_number} — ${po.customer_name}${storeLabel} from Tri Coast Renovations`,
+        body,
+        po_html: poHtml,
+        po_filename: `${po.order_number}.pdf`,
+        quote_number: po.order_number,
+        customer_name: po.customer_name,
+        post_send: {
+          material_ids: poMaterials.map(m => m.id).filter(Boolean),
+          order_ids: po.id ? [po.id] : [],
+          recipient: recipients.join(', '),
+        },
+      });
+      queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
+      toast.success(res?.data?.queued
+        ? `PO queued for ${recipients.join(', ')} — ${res.data.delay_seconds ?? 45}s to undo`
+        : `PO sent to ${recipients.join(', ')}`);
     } catch { toast.error('Failed to send PO'); } finally { setSending(false); }
   };
 

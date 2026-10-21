@@ -243,13 +243,14 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
         quote_id: quote.id,
         quote_number: quote.quote_number,
         customer_name: quote.customer_name,
+        // The order is stamped as sent by the backend once the email genuinely
+        // leaves, so an undone PO never leaves it looking sent.
+        post_send: {
+          order_ids: materialOrder?.id ? [materialOrder.id] : [],
+          recipient: recipients.join(', '),
+        },
       });
       toast.success(`PO sent to ${recipients.join(', ')}`);
-      if (materialOrder?.id) {
-        await base44.entities.MaterialOrder.update(materialOrder.id, {
-          po_email_sent_date: new Date().toISOString().split('T')[0],
-        });
-      }
       setSendPoOpen(false);
       refresh();
     } catch { toast.error('Failed to send PO'); }

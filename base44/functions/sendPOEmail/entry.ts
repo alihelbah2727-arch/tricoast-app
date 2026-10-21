@@ -3,6 +3,8 @@ import { buildReplyTo } from '../../shared/replyToAddress.ts';
 import { buildSenderCc, getPurchasingRoleCCEmails } from '../../shared/ccHelpers.ts';
 import { getUserSignatureHtml } from '../../shared/userSignature.ts';
 import { normalizeEmailList, normalizeEmail } from '../../shared/normalizeEmail.ts';
+import { resolveDeferredSender, applyPostSendMarks } from '../../shared/postSendMarks.ts';
+import { queueDeferredSend } from '../../shared/queuedSender.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 const DOCRAPTOR_API_KEY = Deno.env.get('DOCRAPTOR_API_KEY');
@@ -10,10 +12,15 @@ const DOCRAPTOR_API_KEY = Deno.env.get('DOCRAPTOR_API_KEY');
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
-    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    const request = await req.json();
+    const { to, subject, body, po_html, po_filename, reply_to, from_name, quote_id, quote_number, customer_name } = request;
 
-    const { to, subject, body, po_html, po_filename, reply_to, from_name, quote_id, quote_number, customer_name } = await req.json();
+    // Undo Send: the PO waits out the window and is sent by the queue's replay of
+    // this same request, so an undo stops the email and the "PO sent" stamps together.
+    const deferred = await resolveDeferredSender(base44, request, 'sendPOEmail');
+    let user = await base44.auth.me().catch(() => null);
+    if (deferred) user = { email: deferred.email, full_name: deferred.name, role: 'system' };
+    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     if (!to || !subject || !body) {
       return Response.json({ error: 'Missing required fields: to, subject, body' }, { status: 400 });
@@ -24,12 +31,32 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'No valid recipients' }, { status: 400 });
     }
 
+    if (!deferred) {
+      const queued = await queueDeferredSend(base44, {
+        functionName: 'sendPOEmail',
+        kind: 'purchase_order',
+        logType: 'purchase_order',
+        body: request,
+        user,
+        toEmails: recipients.join(', '),
+        subject,
+        bodyText: body || '',
+        replyTo: reply_to || buildReplyTo('po', quote_id || '', user.email) || user.email,
+        fromName: from_name || user.full_name || 'Tri Coast Renovations',
+        quoteId: quote_id || '',
+        quoteNumber: quote_number || '',
+        customerName: customer_name || '',
+        logDetails: `Purchase order${quote_number ? ` ${quote_number}` : ''} — waiting out its Undo Send window`,
+      });
+      return Response.json(queued.body, { status: queued.status });
+    }
+
     // Auto-CC every purchasing (po_orderer) role user on POs sent to vendors.
-    const purchasingEmails = await getPurchasingRoleCCEmails(base44);
+    const purchasingEmails = await getPurchasingRoleCCEmails(deferred ? base44.asServiceRole : base44);
     const recipientSet = new Set(recipients);
     const purchasingCc = purchasingEmails.filter((e) => !recipientSet.has(normalizeEmail(e)));
 
-    const signatureHtml = await getUserSignatureHtml(base44, user.email, body);
+    const signatureHtml = await getUserSignatureHtml(deferred ? base44.asServiceRole : base44, user.email, body);
     const emailHtml = `<!DOCTYPE html>
 <html>
 <head><meta charset="UTF-8"/></head>
@@ -99,7 +126,15 @@ Deno.serve(async (req) => {
       throw new Error(`Resend error: ${err}`);
     }
 
-    return Response.json({ success: true });
+    // The email is out — only now may the job's lines and order be stamped as sent.
+    const sent = await res.json().catch(() => ({}));
+    const marked = await applyPostSendMarks(base44.asServiceRole, request.post_send);
+    return Response.json({
+      success: true,
+      resend_email_id: sent?.id || '',
+      marked_materials: marked.materials,
+      marked_orders: marked.orders,
+    });
   } catch (error) {
     console.error('sendPOEmail error:', error.message);
     return Response.json({ error: error.message }, { status: 500 });

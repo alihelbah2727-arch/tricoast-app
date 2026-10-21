@@ -69,30 +69,25 @@ export default function useCombinedPO({
       const allRecipients = [primary.trim(), ...(ccEmails || []).filter(e => e && e.trim())];
       const subject = `Combined Purchase Order ${quote.quote_number} - ${quote.customer_name}`;
 
-      await base44.functions.invoke('sendPOEmail', {
+      // The combined PO waits out its undo window: the backend marks the finished
+      // lines as sent when the email genuinely leaves (rough items carry no sent flag,
+      // same as the rough PO flow), and the queue writes the delivery-log row.
+      const res = await base44.functions.invoke('sendPOEmail', {
         to: allRecipients, subject, body, po_html: html,
         po_filename: `CombinedPO-${quote.quote_number}.html`,
         reply_to: user?.email, from_name: user?.full_name,
         quote_id: id, quote_number: quote.quote_number, customer_name: quote.customer_name,
+        post_send: {
+          material_ids: finishedItems.map(m => (m._afs ? m._archiveId : m.id)).filter(Boolean),
+          recipient: primary.trim(),
+        },
       });
-
-      // Mark finished lines sent (rough items have no sent flag — same as the rough PO flow).
-      const now = new Date().toISOString();
-      await Promise.all(finishedItems.map(m => {
-        const targetId = m._afs ? m._archiveId : m.id;
-        if (!targetId) return Promise.resolve();
-        return base44.entities.MaterialLineItem.update(targetId, { po_sent_date: now, po_sent_to: primary.trim() });
-      }));
       queryClient.invalidateQueries({ queryKey: ['materialLines', id] });
       queryClient.invalidateQueries({ queryKey: ['afs-detail-for-material-order'] });
 
-      await base44.entities.EmailLog.create({
-        type: 'purchase_order', quote_id: id, quote_number: quote.quote_number, customer_name: quote.customer_name,
-        recipients: allRecipients.join(', '), subject, sent_by_email: user?.email || 'system', status: 'success',
-        details: `Combined PO — ${finishedItems.length} finished + ${roughForPo.length} rough — Total: $${total.toFixed(2)}`,
-      });
-
-      toast.success(`Combined PO sent to ${allRecipients.join(', ')}`);
+      toast.success(res?.data?.queued
+        ? `Combined PO queued for ${allRecipients.join(', ')} — ${res.data.delay_seconds ?? 45}s to undo`
+        : `Combined PO sent to ${allRecipients.join(', ')}`);
       setOpen(false);
       setSelectedMaterialIds(new Set());
       setSelectedRoughIds(new Set());

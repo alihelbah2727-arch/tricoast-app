@@ -223,7 +223,9 @@ export default function QuotePreview() {
   const [sending, setSending] = useState(false);
   // Sends from this page are queued behind an Undo Send window, so the sender sees
   // the real countdown and can pull a quote back before it reaches the customer.
-  const undo = useUndoableSend();
+  // Owns quote-link sends here (it can restore the message as a draft). Contract,
+  // purchase-order and scope sends are handled by the app-wide bar instead.
+  const undo = useUndoableSend({ excludeKinds: ['contract', 'purchase_order', 'scope'] });
 
   const handleUndoQuoteSend = async () => {
     const res = await undo.cancel('Undo Send');
@@ -409,11 +411,21 @@ export default function QuotePreview() {
         sms_phones: sms.smsPhones,
         sms_link: signingUrl,
       });
-      surfaceSmsResults(sendRes?.data?.sms_results);
-      if (!['Sold', 'Sold Paid in Full', 'Cancelled'].includes(quote.status)) {
-        await base44.entities.Quote.update(id, { status: 'Sent' });
+      // The contract waits out its undo window. Its text message, its delivery-log row
+      // and the "Sent" stamp on the quote all happen when the email genuinely leaves —
+      // an undo takes the whole send back, so none of that is done here.
+      if (sendRes?.data?.queued) {
+        toast({
+          title: `Contract queued for ${recipients.join(', ')}`,
+          description: `${sendRes.data.delay_seconds ?? 45} seconds to undo — the text message goes out with it.`,
+        });
+      } else {
+        surfaceSmsResults(sendRes?.data?.sms_results);
+        if (!['Sold', 'Sold Paid in Full', 'Cancelled'].includes(quote.status)) {
+          await base44.entities.Quote.update(id, { status: 'Sent' });
+        }
+        toast({ title: `Contract sent to ${recipients.join(', ')}` });
       }
-      toast({ title: `Contract sent to ${recipients.join(', ')}` });
     } catch (err) {
       const msg = err?.response?.data?.error || err?.message || 'Failed to send contract';
       toast({ title: msg, variant: 'destructive' });

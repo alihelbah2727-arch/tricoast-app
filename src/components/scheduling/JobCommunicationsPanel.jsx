@@ -41,7 +41,9 @@ export default function JobCommunicationsPanel({ emailLogs = [], quote = null })
   const [replyBody, setReplyBody] = useState('');
   const [sending, setSending] = useState(false);
   const [draftRestored, setDraftRestored] = useState(false);
-  const undo = useUndoableSend();
+  // Owns job-reply sends here (it can restore the reply as a draft). Contract,
+  // purchase-order and scope sends are handled by the app-wide bar instead.
+  const undo = useUndoableSend({ excludeKinds: ['contract', 'purchase_order', 'scope'] });
 
   const REPLY_ROLES = new Set([
     'admin', 'sales_manager', 'scheduling', 'project_manager',

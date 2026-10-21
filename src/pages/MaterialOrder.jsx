@@ -512,7 +512,11 @@ export default function MaterialOrder() {
       const ccList = (ccEmails || []).filter(e => e && e.trim());
       const poSubject = `Purchase Order ${quote.quote_number} - ${quote.customer_name}`;
       const allRecipients = [primary.trim(), ...ccList].filter(Boolean);
-      await base44.functions.invoke('sendPOEmail', {
+      // The PO waits out its undo window: the backend marks the lines as sent when
+      // the email genuinely leaves (AFS change rows target the archived line item on
+      // the add-on quote, parent rows their own record), and the queue writes the
+      // delivery-log row — an undo leaves all of it untouched.
+      const res = await base44.functions.invoke('sendPOEmail', {
         to: allRecipients,
         subject: poSubject,
         body,
@@ -523,35 +527,16 @@ export default function MaterialOrder() {
         quote_id: id,
         quote_number: quote.quote_number,
         customer_name: quote.customer_name,
+        post_send: {
+          material_ids: itemsToSend.map(m => (m._afs ? m._archiveId : m.id)).filter(Boolean),
+          recipient: primary.trim(),
+        },
       });
-
-      // Mark sent materials. AFS change rows target the archived MaterialLineItem
-      // on the add-on quote (m._archiveId); parent rows update their own record.
-      const now = new Date().toISOString();
-      await Promise.all(itemsToSend.map(m => {
-        const targetId = m._afs ? m._archiveId : m.id;
-        if (!targetId) return Promise.resolve();
-        return base44.entities.MaterialLineItem.update(targetId, {
-          po_sent_date: now,
-          po_sent_to: primary.trim()
-        });
-      }));
       queryClient.invalidateQueries({ queryKey: ['afs-detail-for-material-order'] });
 
-      // Log to EmailLog
-      await base44.entities.EmailLog.create({
-        type: 'purchase_order',
-        quote_id: id,
-        quote_number: quote.quote_number,
-        customer_name: quote.customer_name,
-        recipients: allRecipients.join(', '),
-        subject: poSubject,
-        sent_by_email: user?.email || 'system',
-        status: 'success',
-        details: `${itemsToSend.length} material(s) — Total: $${totalAmount.toFixed(2)}`,
-      });
-
-      toast.success(`PO sent to ${allRecipients.join(', ')}`);
+      toast.success(res?.data?.queued
+        ? `PO queued for ${allRecipients.join(', ')} — ${res.data.delay_seconds ?? 45}s to undo`
+        : `PO sent to ${allRecipients.join(', ')}`);
       setShowSendDialog(false);
       setSelectedMaterialIds(new Set());
     } catch (error) {

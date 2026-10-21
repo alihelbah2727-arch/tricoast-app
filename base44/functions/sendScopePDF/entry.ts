@@ -4,19 +4,28 @@ import { escapeHtml, toBase64, htmlToPdfBase64 } from '../../shared/pdfEmail.ts'
 import { buildSenderCc } from '../../shared/ccHelpers.ts';
 import { getUserSignatureHtml } from '../../shared/userSignature.ts';
 import { normalizeEmail } from '../../shared/normalizeEmail.ts';
+import { resolveDeferredSender, applyPostSendMarks } from '../../shared/postSendMarks.ts';
+import { queueDeferredSend } from '../../shared/queuedSender.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    const request = await req.json();
+    const { quoteId, trade, toEmail, attachQuotePdf = false, photoAttachments = [], htmlContent, versionLabel, message = '', ccEmails = '' } = request;
 
+    // Undo Send: the scope waits out the window and is sent by the queue's replay of
+    // this same request, so an undo stops the email and the per-trade "scope sent"
+    // stamp together — nothing below runs until the window has closed.
+    const deferred = await resolveDeferredSender(base44, request, 'sendScopePDF');
+    let user = await base44.auth.me().catch(() => null);
+    if (deferred) user = { email: deferred.email, full_name: deferred.name, role: 'system' };
     if (!user) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
-
-    const { quoteId, trade, toEmail, attachQuotePdf = false, photoAttachments = [], htmlContent, versionLabel, message = '', ccEmails = '' } = await req.json();
+    // The replay runs with no session, so its entity reads go through the service role.
+    const db = deferred ? base44.asServiceRole : base44;
 
     if (!quoteId || !trade || !toEmail || !htmlContent) {
       return Response.json({ error: 'Missing required fields' }, { status: 400 });
@@ -50,7 +59,7 @@ Deno.serve(async (req) => {
     const sentHtmlContent = htmlContent.replace(/<div class="meta-value">Issued:\s*[^<]*<\/div>/,
       `<div class="meta-value">Sent: ${sentDateStr}</div>`);
 
-    const quotes = await base44.entities.Quote.filter({ id: quoteId });
+    const quotes = await db.entities.Quote.filter({ id: quoteId });
     const quote = quotes[0];
     const fullAddress = [quote?.customer_address, quote?.customer_city, quote?.customer_postal_code]
       .map((v) => (v || '').toString().trim())
@@ -71,6 +80,27 @@ Deno.serve(async (req) => {
     const subjectLine = customerLastName
       ? `${tradeTitle} – ${quote.quote_number || quoteId} – ${customerLastName}`
       : `${tradeTitle} – ${quote.quote_number || quoteId}`;
+
+    if (!deferred) {
+      const queued = await queueDeferredSend(base44, {
+        functionName: 'sendScopePDF',
+        kind: 'scope',
+        logType: 'scope',
+        body: request,
+        user,
+        toEmails: toList.join(', '),
+        ccEmails: buildSenderCc(user.email, toList, ccList).join(', '),
+        subject: subjectLine,
+        bodyText: message || '',
+        replyTo: buildReplyTo('quote', quoteId, user.email) || user.email,
+        fromName: user.full_name ? user.full_name.replace(/[._]/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).trim() : 'Tri Coast Renovations',
+        quoteId,
+        quoteNumber: quote.quote_number || '',
+        customerName: quote.customer_name || '',
+        logDetails: JSON.stringify({ trade, versionLabel, htmlContent }),
+      });
+      return Response.json(queued.body, { status: queued.status });
+    }
 
     // Build attachments list for Resend
     const attachments = [];
@@ -96,8 +126,8 @@ Deno.serve(async (req) => {
 
     // Optional quote PDF attachment
     if (attachQuotePdf) {
-      const allServices = await base44.entities.ServiceLineItem.filter({ quote_id: quoteId });
-      const allMaterials = await base44.entities.MaterialLineItem.filter({ quote_id: quoteId });
+      const allServices = await db.entities.ServiceLineItem.filter({ quote_id: quoteId });
+      const allMaterials = await db.entities.MaterialLineItem.filter({ quote_id: quoteId });
       const validServices = allServices.filter(s => s.service_type && s.line_item_name && !s.is_optional && !s.is_hidden_from_subcontractor);
       const formattedDate = quote.quote_date
         ? new Date(quote.quote_date).toLocaleDateString('en-CA', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase()
@@ -223,18 +253,11 @@ ${scopeGroupsHtml}${materialsHtml}
       return Response.json({ error: 'Failed to send email', details: errorText }, { status: 500 });
     }
 
-    await base44.asServiceRole.entities.EmailLog.create({
-      type: 'scope',
-      quote_id: quoteId,
-      quote_number: quote.quote_number || '',
-      customer_name: quote.customer_name || '',
-      recipient_email: toList.join(', '),
-      recipients: toList.join(', '),
-      subject: subjectLine,
-      sent_by_email: user.email,
-      status: 'success',
-      details: JSON.stringify({ trade, versionLabel, htmlContent }),
-    });
+    // The queue already opened this send's row in the Email Delivery Log and keeps it
+    // in step (it is marked Sent right here), so no second entry is written. The trade
+    // is stamped as sent only now that the scope has genuinely reached the contractor.
+    const sent = await resendRes.json().catch(() => ({}));
+    const marked = await applyPostSendMarks(base44.asServiceRole, request.post_send);
 
     console.log(`Scope email sent to ${toList.join(', ')} for quote ${quote.quote_number}, trade: ${trade}`);
 
@@ -242,7 +265,7 @@ ${scopeGroupsHtml}${materialsHtml}
     // disabled for now. The rough materials list can still be sent on its own via
     // the dedicated sendRoughMaterialsEmail function.
 
-    return Response.json({ success: true, message: `Scope sent to ${toList.join(', ')}` });
+    return Response.json({ success: true, resend_email_id: sent?.id || '', marked_scopes: marked.scopes, message: `Scope sent to ${toList.join(', ')}` });
   } catch (error) {
     console.error('Error sending scope PDF:', error);
     return Response.json({ error: error.message }, { status: 500 });

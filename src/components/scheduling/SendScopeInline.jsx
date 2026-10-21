@@ -131,33 +131,19 @@ export default function SendScopeInline({ quote }) {
         photoAttachments: [],
         htmlContent,
         subject: `${quote.quote_number} - ${selectedTrade} Scope (${option.label})`,
+        // The per-trade "scope sent" stamp is written by the backend once the scope
+        // genuinely reaches the contractor, so an undone scope is never marked sent.
+        post_send: {
+          scope: { quote_id: quote.id, trade: selectedTrade, option: option.label || '', sent_to: toEmail },
+        },
       });
       if (res.data?.success) {
-        // Persist the per-trade "scope sent" stamp on the quote so the
-        // Scheduling Actions menu reflects a green check for this trade.
-        try {
-          const current = new Set(quote.scope_sent_trades || []);
-          current.add(selectedTrade);
-          const versions = { ...(quote.scope_sent_versions || {}) };
-          const prior = Array.isArray(versions[selectedTrade])
-            ? versions[selectedTrade]
-            : (versions[selectedTrade] ? [versions[selectedTrade]] : []);
-          versions[selectedTrade] = [...prior, {
-            option: option.label || '',
-            sent_at: new Date().toISOString(),
-            sent_to: toEmail,
-          }];
-          await base44.entities.Quote.update(quote.id, {
-            scope_sent_trades: Array.from(current),
-            scope_sent_versions: versions,
-          });
-          queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
-          queryClient.invalidateQueries({ queryKey: ['quote', quote.id] });
-          queryClient.invalidateQueries({ queryKey: ['quotes'] });
-        } catch (e) {
-          console.error('Failed to record scope send on quote', e);
-        }
-        toast.success(`${selectedTrade} scope sent to ${toEmail}`);
+        queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+        queryClient.invalidateQueries({ queryKey: ['quote', quote.id] });
+        queryClient.invalidateQueries({ queryKey: ['quotes'] });
+        toast.success(res.data?.queued
+          ? `${selectedTrade} scope queued for ${toEmail} — ${res.data.delay_seconds ?? 45}s to undo`
+          : `${selectedTrade} scope sent to ${toEmail}`);
         setEmail('');
       } else {
         toast.error(res.data?.error || 'Failed to send scope');

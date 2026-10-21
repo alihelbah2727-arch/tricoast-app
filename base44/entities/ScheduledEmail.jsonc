@@ -1,11 +1,11 @@
 {
   "name": "ScheduledEmail",
   "type": "object",
-  "description": "Server-side store for an outbound email that is waiting out its Undo Send window. The record holds the exact payload that will be submitted to Resend, the instant it becomes due, and its whole status history, so the undo countdown and cancellation keep working when the sender closes the tab, refreshes the page or walks away. Lifecycle: pending (waiting, cancellable) -> sending (claimed, submitted to Resend) -> sent -> delivered (confirmed by the Resend webhook); pending -> cancelled (genuinely prevented before submission); sending/sent attempts that exhaust their retries -> failed. Nothing is ever marked cancelled unless the Resend submission was prevented.",
+  "description": "Server-side store for an outbound email that is waiting out its Undo Send window. The record holds the exact payload that will be submitted to Resend, the instant it becomes due, and its whole status history, so the undo countdown and cancellation keep working when the sender closes the tab, refreshes the page or walks away. Lifecycle: pending (waiting, cancellable) -> sending (claimed, submitted to Resend) -> sent -> delivered (confirmed by the Resend webhook); pending -> cancelled (genuinely prevented before submission); sending/sent attempts that exhaust their retries -> failed. Nothing is ever marked cancelled unless the Resend submission was prevented. A record may instead name a deferred function (defer_function) that performs the whole send itself once the window closes \u2014 the contract, purchase order and scope senders use this so nothing about those emails (document, stamps, SMS) happens until the undo window has passed.",
   "properties": {
     "kind": {
       "type": "string",
-      "description": "Which flow queued the email (job_reply, quote, raw, contract, scope, purchase_order, notification, ...)"
+      "description": "Which flow queued the email (contract, purchase_order, scope, job_reply, quote, raw, ...)"
     },
     "status": {
       "type": "string",
@@ -55,7 +55,7 @@
     },
     "html": {
       "type": "string",
-      "description": "The exact HTML that will be submitted to Resend"
+      "description": "The exact HTML that will be submitted to Resend. Empty on a deferred send, which builds its own document at submit time."
     },
     "attachments": {
       "type": "array",
@@ -76,6 +76,17 @@
           }
         }
       }
+    },
+    "defer_function": {
+      "type": "string",
+      "description": "Optional backend function that performs the entire send once the undo window closes (sendContractPDF, sendPOEmail, sendScopePDF). When set, nothing is submitted to Resend from the queue itself: the named function runs, builds its document, sends it, logs it and stamps whatever it touched \u2014 so an undo prevents all of that, not just the email.",
+      "default": ""
+    },
+    "defer_payload": {
+      "type": "object",
+      "default": null,
+      "description": "The original request the deferred function was called with, replayed to it when the window closes. Kept so the send is rebuilt at submit time exactly as the sender intended (including any post_send marks to stamp).",
+      "additionalProperties": true
     },
     "quote_id": {
       "type": "string"
@@ -104,11 +115,11 @@
     "attempt_count": {
       "type": "number",
       "default": 0,
-      "description": "Failed Resend submissions so far. Once this reaches the retry cap the email is marked failed instead of retried."
+      "description": "Failed submissions so far. Once this reaches the retry cap the email is marked failed instead of retried."
     },
     "claim_token": {
       "type": "string",
-      "description": "Random token held by whoever currently owns the submission. Only the token holder submits, which is what makes cancellation and submission mutually exclusive."
+      "description": "Random token held by whoever currently owns the submission. Only the token holder submits, which is what makes cancellation and submission mutually exclusive. A deferred send presents this token back to the sender function, which refuses to do the work without it."
     },
     "claimed_at": {
       "type": "string",

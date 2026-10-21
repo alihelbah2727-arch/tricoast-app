@@ -6,6 +6,8 @@ import { getUserSignatureHtml, buildPublicQuoteUrl } from '../../shared/userSign
 import { getTriCoastLogoImg } from '../../shared/triCoastLogo.ts';
 import { sendSms, buildContractSmsBody } from '../../shared/sendSms.ts';
 import { normalizeEmailList } from '../../shared/normalizeEmail.ts';
+import { resolveDeferredSender, applyPostSendMarks } from '../../shared/postSendMarks.ts';
+import { queueDeferredSend } from '../../shared/queuedSender.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
@@ -48,16 +50,23 @@ async function sendViaResend({ recipients, subject, verbiage, fromName, replyTo,
     const err = await res.text();
     throw new Error(`Resend error: ${err}`);
   }
-  return emailHtml;
+  const data = await res.json().catch(() => ({}));
+  return { html: emailHtml, resendId: data?.id || '' };
 }
 
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
-    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    const request = await req.json();
+    const { to, subject, verbiage, quoteNumber, quote_id, customer_name, cc, send_sms, sms_phones, sms_phone, sms_link } = request;
 
-    const { to, subject, verbiage, quoteNumber, quote_id, customer_name, cc, send_sms, sms_phones, sms_phone, sms_link } = await req.json();
+    // Undo Send: the contract waits out the window and is sent by the queue's replay
+    // of this same request, so an undo stops the email, the text message and the
+    // "quote sent" stamp together — nothing below runs until the window has closed.
+    const deferred = await resolveDeferredSender(base44, request, 'sendContractPDF');
+    let user = await base44.auth.me().catch(() => null);
+    if (deferred) user = { email: deferred.email, full_name: deferred.name, role: 'system' };
+    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const recipients = normalizeEmailList(to);
     if (!recipients.length) return Response.json({ error: 'No recipients provided' }, { status: 400 });
@@ -69,6 +78,27 @@ Deno.serve(async (req) => {
     const displayName = user.full_name
       ? user.full_name.replace(/[._]/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).trim()
       : 'Tri Coast Renovations';
+
+    if (!deferred) {
+      const queued = await queueDeferredSend(base44, {
+        functionName: 'sendContractPDF',
+        kind: 'contract',
+        logType: 'contract',
+        body: request,
+        user,
+        toEmails: recipients.join(', '),
+        ccEmails: normalizeEmailList(cc || []).join(', '),
+        subject: emailSubject,
+        bodyText: verbiage || '',
+        replyTo: buildReplyTo('quote', quote_id, user.email) || user.email,
+        fromName: displayName,
+        quoteId: quote_id || '',
+        quoteNumber: quoteNumber || '',
+        customerName: customer_name || '',
+        logDetails: 'Contract for signing — waiting out its Undo Send window',
+      });
+      return Response.json(queued.body, { status: queued.status });
+    }
 
     let consultantName = displayName;
     let consultantPhone = '';
@@ -100,8 +130,8 @@ Deno.serve(async (req) => {
       } catch (_) {}
     }
     const publicQuoteUrl = effectiveQuoteId ? buildPublicQuoteUrl(effectiveQuoteId) : '';
-    const signatureHtml = await getUserSignatureHtml(base44, user.email, verbiage, publicQuoteUrl);
-    const sentHtml = await sendViaResend({ recipients, subject: emailSubject, verbiage, fromName: displayName, replyTo: buildReplyTo('quote', effectiveQuoteId, user.email) || user.email, consultantName, consultantPhone, cc: buildSenderCc(user.email, recipients, cc), signatureHtml });
+    const signatureHtml = await getUserSignatureHtml(deferred ? base44.asServiceRole : base44, user.email, verbiage, publicQuoteUrl);
+    const { html: sentHtml, resendId } = await sendViaResend({ recipients, subject: emailSubject, verbiage, fromName: displayName, replyTo: buildReplyTo('quote', effectiveQuoteId, user.email) || user.email, consultantName, consultantPhone, cc: buildSenderCc(user.email, recipients, cc), signatureHtml });
 
     await base44.asServiceRole.entities.EmailLog.create({
       type: 'contract',
@@ -171,7 +201,19 @@ Deno.serve(async (req) => {
       }
     }
 
-    return Response.json({ success: true, via: 'resend', sms_results: smsResults });
+    // The quote only counts as sent once the email has genuinely left, so an undone
+    // contract never marks the job as Sent.
+    if (deferred && effectiveQuoteId) {
+      try {
+        const current = await base44.asServiceRole.entities.Quote.get(effectiveQuoteId);
+        if (current && !['Sold', 'Sold Paid in Full', 'Cancelled'].includes(current.status)) {
+          await base44.asServiceRole.entities.Quote.update(effectiveQuoteId, { status: 'Sent' });
+        }
+      } catch (_) { /* non-fatal */ }
+    }
+    await applyPostSendMarks(base44.asServiceRole, request.post_send);
+
+    return Response.json({ success: true, via: 'resend', resend_email_id: resendId, sms_results: smsResults });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }

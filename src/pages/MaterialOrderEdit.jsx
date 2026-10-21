@@ -445,23 +445,32 @@ export default function MaterialOrderEdit() {
           queryClient.invalidateQueries({ queryKey: ['materialOrder', id] });
         } catch { /* non-fatal */ }
       }
-      await base44.functions.invoke('sendPOEmail', { to: recipients, subject: `Purchase Order ${po.order_number} — ${po.customer_name}${storeLabel} from Tri Coast Renovations`, body, po_html: poHtml, po_filename: `${po.order_number}.pdf`, quote_number: po.order_number, customer_name: po.customer_name });
-      // Stamp sent line items + PO-level send date.
-      const sentIds = materials.map(m => m.id).filter(Boolean);
-      if (sentIds.length > 0) {
-        const now = new Date().toISOString();
-        try {
-          await base44.entities.MaterialLineItem.bulkUpdate(sentIds.map(mid => ({ id: mid, po_sent_date: now, po_sent_to: toEmail || '' })));
-        } catch { /* non-fatal */ }
-      }
-      try {
-        await base44.entities.MaterialOrder.update(id, { po_email_sent_date: new Date().toISOString().split('T')[0] });
-        queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
-        queryClient.invalidateQueries({ queryKey: ['materialOrder', id] });
-        queryClient.invalidateQueries({ queryKey: ['poMaterials', id] });
-      } catch { /* non-fatal */ }
-      await logAuditEntry('sent', `PO sent to ${recipients.join(', ')}`, null, { to: recipients });
-      sonnerToast.success(`PO sent to ${recipients.join(', ')}`);
+      // The PO waits out its undo window: the backend stamps the lines and the order
+      // as sent when the email genuinely leaves, so an undo leaves them untouched.
+      const res = await base44.functions.invoke('sendPOEmail', {
+        to: recipients,
+        subject: `Purchase Order ${po.order_number} — ${po.customer_name}${storeLabel} from Tri Coast Renovations`,
+        body,
+        po_html: poHtml,
+        po_filename: `${po.order_number}.pdf`,
+        quote_number: po.order_number,
+        customer_name: po.customer_name,
+        post_send: {
+          material_ids: materials.map(m => m.id).filter(Boolean),
+          order_ids: id ? [id] : [],
+          recipient: recipients.join(', '),
+        },
+      });
+      queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
+      queryClient.invalidateQueries({ queryKey: ['materialOrder', id] });
+      queryClient.invalidateQueries({ queryKey: ['poMaterials', id] });
+      const queued = !!res?.data?.queued;
+      await logAuditEntry('sent', queued
+        ? `PO queued to ${recipients.join(', ')} — undo window open`
+        : `PO sent to ${recipients.join(', ')}`, null, { to: recipients });
+      sonnerToast.success(queued
+        ? `PO queued for ${recipients.join(', ')} — ${res.data.delay_seconds ?? 45}s to undo`
+        : `PO sent to ${recipients.join(', ')}`);
     } catch (err) {
       sonnerToast.error('Failed to send PO: ' + (err?.message || err));
     } finally {

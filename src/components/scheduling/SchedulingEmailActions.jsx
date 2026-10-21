@@ -300,10 +300,16 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
         htmlContent,
         subject: `${quote.quote_number} - ${scopeTrade} Scope (${option.label})`,
         message: scopeMessage.trim() || undefined,
+        // The trade is stamped as sent by the backend once the scope genuinely
+        // leaves, so an undone scope is never marked sent.
+        post_send: {
+          scope: { quote_id: quote.id, trade: scopeTrade, option: option.label || '', sent_to: toEmail },
+        },
       });
       if (res.data?.success) {
-        toast.success(`${scopeTrade} scope sent to ${toEmail}`);
-        markScopeTradeSent(scopeTrade, option.label, toEmail);
+        toast.success(res.data?.queued
+          ? `${scopeTrade} scope queued for ${toEmail} — ${res.data.delay_seconds ?? 45}s to undo`
+          : `${scopeTrade} scope sent to ${toEmail}`);
         setScopeEmail('');
         setSendScopeOpen(false);
       } else {
@@ -341,10 +347,16 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
         htmlContent,
         subject: `${quote.quote_number} - General Labour Scope`,
         message: scopeMessage.trim() || undefined,
+        // The trade is stamped as sent by the backend once the scope genuinely
+        // leaves, so an undone scope is never marked sent.
+        post_send: {
+          scope: { quote_id: quote.id, trade: 'Labour', option: 'General Labour', sent_to: toEmail },
+        },
       });
       if (res.data?.success) {
-        toast.success(`General Labour scope sent to ${toEmail}`);
-        markScopeTradeSent('Labour', 'General Labour', toEmail);
+        toast.success(res.data?.queued
+          ? `General Labour scope queued for ${toEmail} — ${res.data.delay_seconds ?? 45}s to undo`
+          : `General Labour scope sent to ${toEmail}`);
         setScopeEmail('');
         setSendScopeOpen(false);
       } else {

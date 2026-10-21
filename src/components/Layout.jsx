@@ -13,6 +13,7 @@ import SearchPopover from '@/components/SearchPopover';
 import { CommentSidebarProvider } from '@/lib/CommentSidebarContext';
 import CommentSidebar from '@/components/CommentSidebar';
 import AIAssistantWidget from '@/components/AIAssistantWidget';
+import GlobalUndoSendBar from '@/components/email/GlobalUndoSendBar';
 import ReadOnlySystemBanner from '@/components/ReadOnlySystemBanner';
 import AnimatedOutlet from '@/components/AnimatedOutlet';
 import MobileTabBar from '@/components/MobileTabBar';
@@ -474,6 +475,7 @@ export default function Layout() {
 
         <div className="print-hide"><CommentSidebar /></div>
         <AIAssistantWidget />
+        <GlobalUndoSendBar />
         <MobileTabBar />
       </div>
     </CommentSidebarProvider>
