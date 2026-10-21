@@ -16,6 +16,7 @@ import {
   Package, CalendarClock, Filter, GitBranch, Trash2, Ban, CalendarRange
 } from 'lucide-react';
 import QuickAddDialog from '@/components/calendar/QuickAddDialog';
+import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
 import AvailabilityBlockDialog from '@/components/calendar/AvailabilityBlockDialog';
 import GanttChart from '@/components/scheduling/GanttChart';
 import GanttJobPicker from '@/components/scheduling/GanttJobPicker';
@@ -46,6 +47,9 @@ const EVENT_TYPES = {
 
 // Event types that can be dragged on the calendar grid to reschedule
 const DRAGGABLE_TYPES = new Set(['job_start', 'trade_start', 'material_eta', 'site_visit', 'follow_up', 'delivery_date', 'tentative_date']);
+
+// Event types that open the related record when clicked, instead of navigating away.
+const CLICK_OPENS_RECORD = new Set(['site_visit', 'ai_block']);
 
 function asDate(v) {
   if (!v || typeof v !== 'string') return null;
@@ -332,11 +336,29 @@ export default function MasterCalendar() {
   const [deleting, setDeleting] = useState(null);
   const [quickAdd, setQuickAdd] = useState({ open: false, date: null });
   const [blockDialog, setBlockDialog] = useState({ open: false, block: null, defaultDate: null });
+  const [leadDialog, setLeadDialog] = useState({ open: false, lead: null });
   const draggedEventRef = useRef(null);
 
   const openBlockFor = (event) => {
     const b = event?.meta?.id ? blockMap[event.meta.id] : null;
     setBlockDialog({ open: true, block: b || null, defaultDate: event?.date || null });
+  };
+
+  // Site-visit and AI-block entries are lead-facing: clicking one opens that
+  // lead's details card in place so the user keeps their calendar position. An
+  // availability block that references a lead opens the same card; a plain block
+  // (no lead link) keeps its block editor.
+  const openLeadCard = (event) => {
+    const meta = event?.meta || {};
+    if (meta.kind === 'block') {
+      const b = meta.id ? blockMap[meta.id] : null;
+      const linkedLead = b?.lead_id ? leadMap[b.lead_id] : null;
+      if (!linkedLead) { openBlockFor(event); return; }
+      setLeadDialog({ open: true, lead: linkedLead });
+      return;
+    }
+    const l = meta.id ? leadMap[meta.id] : null;
+    if (l) setLeadDialog({ open: true, lead: l });
   };
 
   const reschedule = async (event, newDateStr) => {
@@ -871,7 +893,9 @@ export default function MasterCalendar() {
                           )}
                         </div>
                       );
-                      return e.link ? <Link key={i} to={e.link}>{content}</Link> : e.meta?.kind === 'block' ? <button key={i} type="button" onClick={() => openBlockFor(e)} className="text-left w-full">{content}</button> : <div key={i}>{content}</div>;
+                      return CLICK_OPENS_RECORD.has(e.type)
+                        ? <button key={i} type="button" onClick={() => openLeadCard(e)} className="text-left w-full">{content}</button>
+                        : e.link ? <Link key={i} to={e.link}>{content}</Link> : <div key={i}>{content}</div>;
                     })}
                   </div>
                 </div>
@@ -974,13 +998,15 @@ export default function MasterCalendar() {
                                 const cfg = EVENT_TYPES[e.type];
                                 const canDrag = DRAGGABLE_TYPES.has(e.type) && !!e.meta;
                                 const isLate = e.type === 'material_eta' && e.meta?.late;
+                                const opensRecord = CLICK_OPENS_RECORD.has(e.type);
                                 return (
                                   <div
                                     key={'ev' + i}
-                                    title={canDrag ? `${e.title} — drag to reschedule` : e.title}
+                                    title={opensRecord ? `${e.title} — click for lead details` : canDrag ? `${e.title} — drag to reschedule` : e.title}
                                     draggable={canDrag}
                                     onDragStart={canDrag ? (ev) => handleDragStart(ev, e) : undefined}
-                                    className={`flex items-center gap-1 text-[10px] leading-tight px-1 py-0.5 rounded truncate ${cfg.chip} ${isLate ? 'ring-1 ring-red-400' : ''} ${canDrag ? 'cursor-grab active:cursor-grabbing hover:ring-1 hover:ring-primary/40' : 'cursor-default'}`}
+                                    onClick={opensRecord ? (ev) => { ev.stopPropagation(); openLeadCard(e); } : undefined}
+                                    className={`flex items-center gap-1 text-[10px] leading-tight px-1 py-0.5 rounded truncate ${cfg.chip} ${isLate ? 'ring-1 ring-red-400' : ''} ${canDrag ? 'cursor-grab active:cursor-grabbing hover:ring-1 hover:ring-primary/40' : 'cursor-default'} ${opensRecord ? 'cursor-pointer' : ''}`}
                                   >
                                     <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot} shrink-0`} />
                                     <span className="truncate">{e.title.replace(/^[^—]+—\s*/, '')}</span>
@@ -1057,10 +1083,10 @@ export default function MasterCalendar() {
                   )}
                 </div>
               );
-              return e.link ? (
+              return CLICK_OPENS_RECORD.has(e.type) ? (
+                <button key={i} type="button" onClick={() => openLeadCard(e)} className="text-left w-full">{content}</button>
+              ) : e.link ? (
                 <Link key={i} to={e.link}>{content}</Link>
-              ) : e.meta?.kind === 'block' ? (
-                <button key={i} type="button" onClick={() => openBlockFor(e)} className="text-left w-full">{content}</button>
               ) : (
                 <div key={i}>{content}</div>
               );
@@ -1125,6 +1151,21 @@ export default function MasterCalendar() {
         defaultDate={blockDialog.defaultDate}
         onOpenChange={(o) => setBlockDialog((s) => ({ ...s, open: o }))}
         onSaved={async () => { await refetch(); }}
+      />
+
+      <LeadDetailDialog
+        lead={leadDialog.lead}
+        open={leadDialog.open}
+        onClose={() => setLeadDialog({ open: false, lead: null })}
+        currentUser={user}
+        allLeads={data?.leads || []}
+        onLeadUpdate={async () => {
+          await refetch();
+          const fresh = leadDialog.lead
+            ? await base44.entities.Lead.get(leadDialog.lead.id).catch(() => null)
+            : null;
+          if (fresh) setLeadDialog((s) => ({ ...s, lead: fresh }));
+        }}
       />
     </div>
   );
