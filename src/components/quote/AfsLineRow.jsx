@@ -29,7 +29,7 @@ const rowDiff = (row) => {
 // expands an inline editor for the AFS sold unit price (+ qty + description).
 // Live-updates the parent row as the user types so panel totals refresh; Save
 // collapses the editor, Cancel restores the snapshot taken on expand.
-export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = false, materials = [], initiallyEditing = false }) {
+export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = false, materials = [], initiallyEditing = false, onCreateMaterial }) {
   const [editing, setEditing] = useState(initiallyEditing);
   const snapshotRef = useRef(null);
   // True once the user has entered edit mode for this row, so collapsing and
@@ -61,6 +61,25 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
     } else {
       set('material', name);
     }
+  };
+
+  // Saves a material the user typed into the picker to their own material list
+  // (handled by the configurator) and applies it to this row, filling the same
+  // fields a catalog pick would.
+  const createMaterial = async (draft) => {
+    if (!onCreateMaterial) return null;
+    const saved = await onCreateMaterial(draft);
+    if (saved) {
+      onUpdate(index, {
+        ...row,
+        material: saved.name,
+        sku: saved.sku || row.sku || '',
+        store: saved.store || row.store || '',
+        description: saved.description || row.description || '',
+        unit_price: num(saved.unit_price) > 0 ? saved.unit_price : row.unit_price,
+      });
+    }
+    return saved;
   };
 
   const beginEdit = () => {
@@ -277,6 +296,7 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
             value={row.material}
             materials={materials}
             onChange={selectMaterial}
+            onCreateMaterial={createMaterial}
             triggerClassName="h-9 text-sm font-medium"
           />
         </div>

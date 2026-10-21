@@ -12,6 +12,7 @@ import AfsServiceRow from '@/components/quote/AfsServiceRow';
 import { useServiceCatalog } from '@/lib/useServiceCatalog';
 import { useAfsDraft } from '@/lib/useAfsDraft';
 import AfsContingencyControl from '@/components/quote/AfsContingencyControl';
+import { usePersonalMaterials } from '@/lib/usePersonalMaterials';
 
 // Design contract palette (enterprise AFS configurator)
 const C = {
@@ -359,12 +360,19 @@ export default function AfsConfiguratorPanel({
     enabled: open,
   });
   const isTileInstallQuote = renovationType === 'Tile Install';
+  // The user's own saved materials lead the list (badged "Mine" in the picker),
+  // followed by the shared Finished-material catalog filtered by the parent
+  // quote's renovation type.
+  const { personalMaterials, savePersonalMaterial } = usePersonalMaterials();
   const materials = useMemo(
-    () => catalogMaterials.filter((m) => {
-      if (isTileInstallQuote) return m.renovation_type === 'Tile Install';
-      return !m.renovation_type || m.renovation_type !== 'Tile Install';
-    }),
-    [catalogMaterials, isTileInstallQuote]
+    () => [
+      ...(personalMaterials || []),
+      ...catalogMaterials.filter((m) => {
+        if (isTileInstallQuote) return m.renovation_type === 'Tile Install';
+        return !m.renovation_type || m.renovation_type !== 'Tile Install';
+      }),
+    ],
+    [catalogMaterials, personalMaterials, isTileInstallQuote]
   );
 
   // Initialize the working copy whenever the panel opens.
@@ -1244,7 +1252,7 @@ export default function AfsConfiguratorPanel({
           ) : visibleRows.length === 0 ? (
             <p className="text-xs text-center py-6" style={{ color: C.textSecondary }}>No lines match "{filter}".</p>
           ) : visibleRows.map((r) => (
-            <AfsLineRow key={r._key} row={r} index={rows.indexOf(r)} onUpdate={setRow} onDelete={deleteRow} isMobile={isMobile || inline} materials={materials} initiallyEditing={r._key === newKey} />
+            <AfsLineRow key={r._key} row={r} index={rows.indexOf(r)} onUpdate={setRow} onDelete={deleteRow} isMobile={isMobile || inline} materials={materials} onCreateMaterial={savePersonalMaterial} initiallyEditing={r._key === newKey} />
           ))}
           <button
             type="button"
