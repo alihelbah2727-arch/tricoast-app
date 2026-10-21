@@ -25,14 +25,38 @@ Deno.serve(async (req) => {
     // site-visit date on the dashboard (one batched call, not a get per row).
     const leadIds = [...new Set(queues.map((q) => q.lead_id).filter(Boolean))];
     const leadMap: Record<string, any> = {};
+    let leadRowCount = 0;
     if (leadIds.length) {
       const leadRes = await base44.asServiceRole.entities.Lead.filter(
         { id: { $in: leadIds } },
         { limit: 500 },
       );
       const leadRows: any[] = leadRes.items || leadRes;
+      leadRowCount = (leadRows || []).length;
       for (const l of leadRows) leadMap[l.id] = l;
     }
+
+    // TEMP DIAGNOSTICS
+    const diag: Record<string, any> = { leadIds: leadIds.slice(0, 3) };
+    try {
+      const g = await base44.asServiceRole.entities.Lead.get(leadIds[0]);
+      diag.getOne = { ok: true, name: g?.customer_name, svd: g?.site_visit_date };
+    } catch (e) { diag.getOne = 'ERR ' + e.message; }
+    try {
+      const r = await base44.asServiceRole.entities.Lead.filter({ customer_name: 'DAVID SCHNEIDER' }, { limit: 5 });
+      const items = r.items || r;
+      diag.filterByName = (items || []).length;
+    } catch (e) { diag.filterByName = 'ERR ' + e.message; }
+    try {
+      const r = await base44.asServiceRole.entities.AICallQueue.filter({ id: { $in: queues.slice(0, 3).map((x) => x.id) } }, { limit: 10 });
+      const items = r.items || r;
+      diag.filterQueueById = (items || []).length;
+    } catch (e) { diag.filterQueueById = 'ERR ' + e.message; }
+    try {
+      const r = await base44.asServiceRole.entities.Lead.filter({ id: { $in: leadIds.slice(0, 1) } });
+      const items = r.items || r;
+      diag.filterLeadSingleId = (items || []).length;
+    } catch (e) { diag.filterLeadSingleId = 'ERR ' + e.message; }
 
     const today = new Date().toISOString().split('T')[0];
 
@@ -96,6 +120,16 @@ Deno.serve(async (req) => {
         created_date: q.created_date,
         do_not_call: q.do_not_call,
         site_visit_date: leadMap[q.lead_id]?.site_visit_date || null,
+        site_visit_start_time: leadMap[q.lead_id]?.site_visit_start_time || null,
+        site_visit_end_time: leadMap[q.lead_id]?.site_visit_end_time || null,
+        site_visit_time_window: leadMap[q.lead_id]?.site_visit_time_window || null,
+        _debug: {
+          leadIdCount: leadIds.length,
+          leadRowCount: leadRowCount,
+          leadMapKeys: Object.keys(leadMap).length,
+          thisLeadId: q.lead_id || null,
+          hasThisLead: !!leadMap[q.lead_id],
+        },
       };
     });
 
@@ -135,7 +169,7 @@ Deno.serve(async (req) => {
       };
     });
 
-    return Response.json({ summary, queue: queueRows, live_calls });
+    return Response.json({ summary, queue: queueRows, live_calls, _diag: diag });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
