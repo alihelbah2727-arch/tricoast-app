@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { ChevronDown, ChevronUp, Check, X, Trash2, Wrench, CircleDollarSign } from 'lucide-react';
+import { ChevronDown, ChevronUp, Check, X, Trash2, Wrench, CircleDollarSign, Plus } from 'lucide-react';
 import ServiceItemSearch from '@/components/quote/ServiceItemSearch';
 
 const num = (v) => parseFloat(v) || 0;
@@ -357,10 +357,16 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
                 }
                 onUpdate(index, { ...row, ...patch });
               }}
-              className="text-[10px] font-semibold hover:underline"
-              style={{ color: row.is_custom ? C.emerald : C.textSecondary }}
+              className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-bold transition-colors"
+              style={row.is_custom
+                ? { background: C.emerald, color: '#fff', border: `1px solid ${C.emerald}` }
+                : { background: C.amberBadgeBg, color: C.amberBadgeText, border: '1px solid #f59e0b' }}
+              title={row.is_custom
+                ? 'Switch back to picking a service from the catalog'
+                : 'Add a custom line item that is not in the service catalog'}
             >
-              {row.is_custom ? '✓ Custom line item' : 'Custom line item'}
+              {row.is_custom ? <Check className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+              Custom line item
             </button>
           </div>
           {row.is_custom ? (
