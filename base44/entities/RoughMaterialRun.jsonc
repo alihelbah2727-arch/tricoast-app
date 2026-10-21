@@ -1,0 +1,177 @@
+{
+  "name": "RoughMaterialRun",
+  "type": "object",
+  "description": "One tracked run of the Rough Materials Advisor for a quote. The run is driven to completion in the background: whenever the advisor's turn ends before saveRoughMaterials has been called, the run automatically re-enters the workflow with a continuation prompt instead of waiting for somebody to type 'continue'. The record carries the live progress the UI displays, the number of automatic continuations used, and the saved list id once the list has actually been written. A run is only marked completed when a saved rough materials list exists for the quote.",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Quote the run belongs to"
+    },
+    "quote_number": {
+      "type": "string"
+    },
+    "customer_name": {
+      "type": "string"
+    },
+    "conversation_id": {
+      "type": "string",
+      "description": "Agent conversation the run drives"
+    },
+    "conversation_name": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "running",
+        "completed",
+        "failed"
+      ],
+      "default": "running",
+      "description": "running = the background driver is still working; completed = a rough materials list was saved; failed = the run gave up after the continuation limit or an error"
+    },
+    "stage": {
+      "type": "string",
+      "description": "Machine-readable pipeline stage (starting, reading_scope, reading_photos, pricing, validating, saving, completed)"
+    },
+    "stage_label": {
+      "type": "string",
+      "description": "Human-readable stage text shown to the user"
+    },
+    "progress_pct": {
+      "type": "number",
+      "default": 0,
+      "description": "Pipeline progress 0-100. Monotonic: it never moves backwards within a run."
+    },
+    "tools_completed": {
+      "type": "number",
+      "default": 0,
+      "description": "Advisor tool calls finished so far (scope reads, price lookups, validation)"
+    },
+    "price_lookups": {
+      "type": "number",
+      "default": 0,
+      "description": "Home Depot unit-price lookups completed for this run"
+    },
+    "continuations": {
+      "type": "number",
+      "default": 0,
+      "description": "Automatic continuations sent because the advisor's turn ended before the list was saved"
+    },
+    "elapsed_seconds": {
+      "type": "number",
+      "default": 0
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_activity_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last time the advisor showed any activity in the conversation"
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "duration_seconds": {
+      "type": "number",
+      "default": 0,
+      "description": "Wall-clock seconds from run start to the saved list"
+    },
+    "list_id": {
+      "type": "string",
+      "description": "Saved RoughMaterialList id, set only once the list exists"
+    },
+    "list_item_count": {
+      "type": "number",
+      "default": 0
+    },
+    "source": {
+      "type": "string",
+      "description": "What started the run: manual, inline, automation or background"
+    },
+    "requested_by_email": {
+      "type": "string",
+      "description": "User who started the run (empty for automated runs)"
+    },
+    "resume_token": {
+      "type": "string",
+      "description": "Random token the background worker uses to re-arm this same run. Never shown in the browser."
+    },
+    "error": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "quote_id",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.requested_by_email": "{{user.email}}"
+        },
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
