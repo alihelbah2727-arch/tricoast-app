@@ -24,7 +24,6 @@ export default function MaterialRow({
   finishedMaterials,
   stores,
   onUpdate,
-  onSkuCommit,
   onRemove,
   onToggle,
   onEtaChange,
@@ -50,7 +49,7 @@ export default function MaterialRow({
             </button>
           )}
         </div>
-        <SkuInput value={item.sku || ''} onChange={v => onUpdate(idx, 'sku', v)} onCommit={v => onSkuCommit(idx, v)} disabled={readOnly || isSold} className="h-7 text-xs px-2" />
+        <SkuInput value={item.sku || ''} onChange={v => onUpdate(idx, 'sku', v)} disabled={readOnly || isSold} className="h-7 text-xs px-2" />
         <Input type="number" min="1" className="h-7 text-xs text-center px-1" value={item.quantity} onChange={e => onUpdate(idx, 'quantity', e.target.value === '' ? '' : (parseInt(e.target.value) || 1))} onBlur={e => onUpdate(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly || isSold} />
         <Select value={item.qty_unit || 'Each'} onValueChange={v => onUpdate(idx, 'qty_unit', v)} disabled={readOnly || isSold}>
           <SelectTrigger className="h-7 text-xs px-1 py-0 gap-1 border-0 bg-transparent focus:ring-0"><SelectValue /></SelectTrigger>
@@ -102,7 +101,7 @@ export default function MaterialRow({
         <div className={`grid gap-2 ${cardGrid}`}>
           <div>
             <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">SKU</label>
-            <SkuInput value={item.sku || ''} onChange={v => onUpdate(idx, 'sku', v)} onCommit={v => onSkuCommit(idx, v)} disabled={readOnly || isSold} className="h-11 text-xs px-2" />
+            <SkuInput value={item.sku || ''} onChange={v => onUpdate(idx, 'sku', v)} disabled={readOnly || isSold} className="h-11 text-xs px-2" />
           </div>
           <div>
             <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Qty</label>

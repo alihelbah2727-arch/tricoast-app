@@ -12,7 +12,6 @@ import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
 import ETAChangeDialog from '@/components/materialorders/ETAChangeDialog';
 import MaterialSearch from '@/components/quote/MaterialSearch';
 import MaterialRow from '@/components/quote/MaterialRow';
-import useMaterialSkuMemory from '@/lib/useMaterialSkuMemory';
 
 
 const isMaterialComplete = (item) =>
@@ -34,7 +33,6 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   const [newMaterialName, setNewMaterialName] = useState('');
   const [addingFor, setAddingFor] = useState(null);
 
-  const { getSku: getRememberedSku, rememberSku } = useMaterialSkuMemory();
   const [expandedRows, setExpandedRows] = useState(new Set());
   const [etaChangeDialog, setEtaChangeDialog] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
@@ -78,16 +76,13 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
       updated[idx] = { ...updated[idx], [field]: value };
       if (field === 'material') {
         const selectedMaterial = finishedMaterials.find(m => m.name === value);
-        const rememberedSku = getRememberedSku(value);
         if (selectedMaterial) {
-          updated[idx].sku = rememberedSku || selectedMaterial.sku || '';
+          updated[idx].sku = selectedMaterial.sku || '';
           updated[idx].store = selectedMaterial.store || '';
           updated[idx].description = selectedMaterial.description || '';
           if (typeof selectedMaterial.unit_price === 'number' && selectedMaterial.unit_price > 0) {
             updated[idx].unit_price = selectedMaterial.unit_price;
           }
-        } else if (rememberedSku) {
-          updated[idx].sku = rememberedSku;
         }
       }
       updated[idx].total_allowance = (updated[idx].quantity || 0) * (updated[idx].material_allowance || 0);
@@ -98,12 +93,6 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   };
 
   const removeRow = (idx) => setMaterialItems(prev => prev.filter((_, i) => i !== idx));
-
-  // When a rep finishes entering a SKU, remember it for that material.
-  const commitSku = (idx, sku) => {
-    const materialName = materialItems[idx]?.material;
-    if (materialName) rememberSku(materialName, sku);
-  };
 
   const toggleRow = (key) => setExpandedRows(prev => {
     const next = new Set(prev);
@@ -176,7 +165,6 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
         finishedMaterials={finishedMaterials}
         stores={stores}
         onUpdate={updateRow}
-        onSkuCommit={commitSku}
         onRemove={removeRow}
         onToggle={toggleRow}
         onEtaChange={handleEtaChange}
