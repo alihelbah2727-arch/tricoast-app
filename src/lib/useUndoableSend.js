@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
+import { dismissNotice, isNoticeDismissed, pickWaitingSend } from '@/lib/undoSendNotice';
 
 /**
  * Undo Send client state.
@@ -72,24 +73,26 @@ export default function useUndoableSend({ autoAttach = true, excludeKinds = [] }
   // offer an undo this viewer has no business offering. And an email the caller has
   // already attached always wins, so a slow lookup (or one that started before the
   // send) can never replace the email that was just queued.
+  // The kinds list arrives as a fresh array on every render, so it is keyed by value:
+  // a re-render must never re-run this lookup, or a dismissed notice would be adopted
+  // again the moment the sender closes it.
+  const excludeKey = excludeKinds.join('|');
   useEffect(() => {
     if (!ownEmail) return undefined;
     let alive = true;
+    const excluded = excludeKey ? excludeKey.split('|') : [];
     (async () => {
       try {
         if (!autoAttach) return;
         const rows = await base44.entities.ScheduledEmail.filter({ status: 'pending' }, '-created_date', 5);
-        const latest = (Array.isArray(rows) ? rows : rows?.items || []).find((row) => (
-          !excludeKinds.includes(row.kind)
-          && String(row.sent_by_email || '').toLowerCase() === ownEmail
-        ));
+        const latest = pickWaitingSend(rows, { excludeKinds: excluded, ownEmail });
         if (alive && latest) setPending((prev) => prev || latest);
       } catch (_) {
         /* no waiting email, or not permitted — nothing to show */
       }
     })();
     return () => { alive = false; };
-  }, [autoAttach, ownEmail, excludeKinds]);
+  }, [autoAttach, ownEmail, excludeKey]);
 
   const phase = useMemo(() => {
     if (justCancelled) return PHASE_CANCELLED;
@@ -119,10 +122,11 @@ export default function useUndoableSend({ autoAttach = true, excludeKinds = [] }
   }, [pending?.id, pending?.status, secondsLeft]);
 
   const dismiss = useCallback(() => {
+    dismissNotice(pending?.id);
     setPending(null);
     setJustCancelled(false);
     setSecondsLeft(0);
-  }, []);
+  }, [pending?.id]);
 
   // A finished notice clears itself shortly after it appears.
   useEffect(() => {
@@ -160,7 +164,7 @@ export default function useUndoableSend({ autoAttach = true, excludeKinds = [] }
    * so the countdown, the undo and the outcome behave exactly the same.
    */
   const attach = useCallback((record) => {
-    if (!record?.id) return;
+    if (!record?.id || isNoticeDismissed(record.id)) return;
     setJustCancelled(false);
     submittedRef.current = null;
     setPending({
