@@ -325,6 +325,22 @@ async function failOrRetry(svc, claimed, error, { nowMs = Date.now(), retryable 
  * is given the claim the queue holds, so nothing can be sent around the window.
  */
 async function submitDeferredSend(svc, claimed, { nowMs = Date.now() } = {}) {
+  // Mark the job in flight for the instant of the hand-over: the function it is
+  // replayed into only does the work while the queue holds the job, and only a
+  // record that is still pending is taken — an undo that got there first wins.
+  try {
+    if (claimed.status !== STATUS_SENDING) {
+      await svc.entities.ScheduledEmail.updateMany(
+        { id: claimed.id, status: STATUS_PENDING },
+        { $set: { status: STATUS_SENDING, claimed_at: new Date(nowMs).toISOString() } },
+      );
+      const fresh = await svc.entities.ScheduledEmail.get(claimed.id).catch(() => null);
+      if (fresh) claimed = { ...claimed, ...fresh };
+    }
+  } catch (err) {
+    console.error('deferred hand-over claim failed:', err?.message || err);
+  }
+
   let result;
   try {
     const response = await svc.functions.invoke(claimed.defer_function, {
