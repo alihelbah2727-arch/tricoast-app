@@ -33,6 +33,7 @@ import {
   STORAGE_LIST_MAX_PAGES,
   STORAGE_REFRESH_MS,
   backupLifecycleRules,
+  describeLifecycleRules,
   desiredLifecycleSignature,
   isUnusuallySmall,
   lifecycleRuleLabels,
@@ -231,18 +232,23 @@ async function startMonthlyPoint(base44, run, user) {
   // storage permission or network problem never costs the month its recovery point.
   const failed = existing.find((job) => job.status === 'failed');
   if (failed) {
+    // Resuming the same source picks the copy up where it stopped - every key below it is
+    // already in the month folder. A different source starts a clean month folder instead.
+    const sameSource = failed.source_run_id === run.id && failed.source_prefix === run.prefix;
     const retried = await base44.asServiceRole.entities.MonthlyBackup.update(failed.id, {
       status: 'copying',
       source_run_id: run.id,
       source_prefix: run.prefix,
-      target_prefix: monthlyPrefixFor(monthKey, String(run.started_at || nowIso()).replace(/[:.]/g, '-')),
-      last_key: '',
-      objects_copied: 0,
-      bytes_copied: 0,
+      target_prefix: sameSource
+        ? failed.target_prefix
+        : monthlyPrefixFor(monthKey, String(run.started_at || nowIso()).replace(/[:.]/g, '-')),
+      last_key: sameSource ? failed.last_key || '' : '',
+      objects_copied: sameSource ? Number(failed.objects_copied || 0) : 0,
+      bytes_copied: sameSource ? Number(failed.bytes_copied || 0) : 0,
       verified: false,
       error: '',
       attempts: Number(failed.attempts || 1) + 1,
-      started_at: nowIso(),
+      started_at: sameSource ? failed.started_at : nowIso(),
       completed_at: null,
     });
     await writeBackupAudit(base44, 'monthly_snapshot_retry', {
@@ -330,6 +336,7 @@ async function advanceMonthly(base44, config, policy, job, user) {
       failure = listed.error;
       break;
     }
+    let pageFinished = true;
     for (const object of listed.objects) {
       if (object.key <= lastKey) continue;
       const target = job.target_prefix + object.key.slice(String(job.source_prefix).length);
@@ -341,11 +348,17 @@ async function advanceMonthly(base44, config, policy, job, user) {
       lastKey = object.key;
       objects += 1;
       bytes += object.size;
-      if (Date.now() >= deadline) break;
+      if (Date.now() >= deadline) {
+        pageFinished = false;
+        break;
+      }
     }
     if (failure) break;
     token = listed.next_token;
-    if (!listed.is_truncated || !token) listingDone = true;
+    // The listing counts as walked only when every page was processed to its end: a page cut
+    // short by the time budget must never be mistaken for the end of the source run.
+    if (pageFinished && (!listed.is_truncated || !token)) listingDone = true;
+    if (!pageFinished) break;
   }
 
   if (failure) {
@@ -386,32 +399,46 @@ async function advanceMonthly(base44, config, policy, job, user) {
     return { mode: 'monthly', status: 'copying', month_key: job.month_key, objects_copied: objects, bytes_copied: bytes };
   }
 
+  // Verified against the source run's own listing rather than a running count: keys are copied
+  // in order and an interrupted or overlapping pass simply continues, so the recovery point is
+  // judged by what it actually holds.
+  const source = await measurePrefix(s3, config, job.source_prefix);
   const target = await measurePrefix(s3, config, job.target_prefix);
-  const verified = target.ok && target.objects === objects && target.bytes === bytes && target.hasManifest;
+  const storedObjects = target.ok ? target.objects : objects;
+  const storedBytes = target.ok ? target.bytes : bytes;
+  const verified =
+    source.ok && target.ok && storedObjects === source.objects && storedBytes === source.bytes && target.hasManifest;
 
   await base44.asServiceRole.entities.MonthlyBackup.update(job.id, {
     status: verified ? 'completed' : 'failed',
     verified,
-    objects_copied: objects,
-    bytes_copied: bytes,
+    objects_copied: storedObjects,
+    bytes_copied: storedBytes,
     objects_verified: target.ok ? target.objects : 0,
-    object_mismatch_count: target.ok ? Math.abs(target.objects - objects) : objects,
-    byte_mismatch: target.ok ? target.bytes !== bytes : true,
+    object_mismatch_count: source.ok && target.ok ? Math.abs(source.objects - target.objects) : storedObjects,
+    byte_mismatch: source.ok && target.ok ? source.bytes !== target.bytes : true,
     manifest_copied: target.ok ? target.hasManifest : false,
     last_key: lastKey,
     completed_at: nowIso(),
-    error: verified ? '' : 'The copied set did not match the source listing',
+    error: verified ? '' : 'The copied set did not match the source run',
   });
 
   await writeBackupAudit(base44, verified ? 'monthly_snapshot_completed' : 'monthly_snapshot_failed', {
     severity: verified ? 'info' : 'error',
     message: verified
-      ? 'Monthly recovery point for ' + job.month_key + ' verified: ' + objects + ' files, ' + bytes + ' bytes'
-      : 'The ' + job.month_key + ' monthly recovery point did not verify against its listing',
+      ? 'Monthly recovery point for ' + job.month_key + ' verified: ' + storedObjects + ' files, ' + storedBytes + ' bytes'
+      : 'The ' + job.month_key + ' monthly recovery point did not verify against the source run (' +
+        storedObjects + ' of ' + (source.ok ? source.objects : 0) + ' files)',
     run_id: job.source_run_id,
     month_key: job.month_key,
     actor_email: user.email,
-    detail: { objects_copied: objects, bytes_copied: bytes, objects_found: target.ok ? target.objects : null, manifest: target.ok ? target.hasManifest : false },
+    detail: {
+      objects_copied: storedObjects,
+      bytes_copied: storedBytes,
+      source_objects: source.ok ? source.objects : null,
+      objects_found: target.ok ? target.objects : null,
+      manifest: target.ok ? target.hasManifest : false,
+    },
   });
 
   if (verified) {
@@ -460,7 +487,7 @@ async function ensureRetention(base44, config, policy, user) {
       lifecycle_rules: lifecycleRuleLabels(options),
       lifecycle_checked_at: nowIso(),
     });
-    return { applied: true, unchanged: true, includeDailyRule };
+    return { applied: true, unchanged: true, includeDailyRule, stored: describeLifecycleRules(current.xml) };
   }
 
   const written = await putBucketLifecycle(s3, config, mergeLifecycleRules(current.xml, backupLifecycleRules(options)));
@@ -478,13 +505,34 @@ async function ensureRetention(base44, config, policy, user) {
     return { applied: false, error: written.error };
   }
 
+  // Read the configuration straight back, so what is reported everywhere is what S3 stores.
+  const confirmed = await getBucketLifecycle(s3, config);
+  const stored = confirmed.ok ? describeLifecycleRules(confirmed.xml) : [];
+  const inForce = confirmed.ok && ourLifecycleSignature(confirmed.xml) === desiredLifecycleSignature(options);
+  if (!inForce) {
+    await writeBackupAudit(base44, 'retention_apply_failed', {
+      severity: 'error',
+      message:
+        'The retention rules were written but the bucket did not confirm them: ' +
+        (confirmed.ok ? 'the stored configuration differs' : confirmed.error),
+      actor_email: user.email,
+      detail: { stored_rules: stored },
+    });
+    await saveBackupPolicy(base44, policy, {
+      lifecycle_status: 'error',
+      lifecycle_checked_at: nowIso(),
+      notes: ['The retention write was not confirmed by S3'],
+    });
+    return { applied: false, error: 'The bucket did not confirm the retention rules', stored };
+  }
+
   await writeBackupAudit(base44, includeDailyRule ? 'retention_applied' : 'retention_deferred', {
     severity: 'info',
     message: includeDailyRule
       ? 'Retention in force: daily backups kept ' + RETENTION_DAILY_DAYS + ' days, monthly recovery points kept ' + RETENTION_MONTHLY_DAYS + ' days'
       : 'Retention set for monthly recovery points only: the daily folders stay until the first monthly point exists',
     actor_email: user.email,
-    detail: { include_daily_rule: includeDailyRule, verified_monthly_points: monthlyPoints },
+    detail: { include_daily_rule: includeDailyRule, verified_monthly_points: monthlyPoints, stored_rules: stored },
   });
   await saveBackupPolicy(base44, policy, {
     lifecycle_status: includeDailyRule ? 'applied' : 'deferred',
@@ -492,7 +540,7 @@ async function ensureRetention(base44, config, policy, user) {
     lifecycle_checked_at: nowIso(),
     lifecycle_applied_at: nowIso(),
   });
-  return { applied: true, includeDailyRule };
+  return { applied: true, includeDailyRule, stored };
 }
 
 // ---------------------------------------------------------------- storage + plan
@@ -518,6 +566,32 @@ async function measureStorage(config) {
     if (!listed.is_truncated || !token) return { ok: true, objects, bytes, dailyBytes, monthlyBytes, partial: false };
   }
   return { ok: true, objects, bytes, dailyBytes, monthlyBytes, partial: true };
+}
+
+/**
+ * Begins the month's recovery point from the newest verified run when the month has no record
+ * at all yet, so a month is never skipped because its run finished before the copy could start.
+ * A month whose copy already failed is left to the next verified run, not retried every pass.
+ */
+async function pickUpMonthlyPoint(base44, user) {
+  const monthKey = monthKeyFor();
+  const monthJobs = await base44.asServiceRole.entities.MonthlyBackup.filter({ month_key: monthKey }, { limit: 12 });
+  const records = monthJobs.items || [];
+  if (records.some((job) => job.status === 'completed' || job.status === 'copying')) return null;
+  if (records.length) {
+    // A failed copy is retried by the next verified run, and here on the next driver pass.
+    const lastAttempt = Math.max(...records.map((job) => Date.parse(job.completed_at || job.updated_date || '') || 0));
+    if (Date.now() - lastAttempt < 5 * 60 * 1000) return null;
+  }
+
+  const runs = await base44.asServiceRole.entities.BackupRun.filter(
+    { status: 'completed', verified: true },
+    { sort: '-created_date', limit: 6 }
+  );
+  const run = (runs.items || []).find((entry) => String(entry.run_date || '').startsWith(monthKey));
+  if (!run) return null;
+
+  return await startMonthlyPoint(base44, run, user);
 }
 
 /** Keeps the dashboard's summary fresh while no run needs the driver. */
@@ -552,20 +626,26 @@ async function refreshPolicy(base44, config, policy, user) {
   patch.monthly_snapshot_count = await countVerifiedMonthlyPoints(base44);
   if (Object.keys(patch).length) await saveBackupPolicy(base44, policy, patch);
 
+  const monthlyJob = await pickUpMonthlyPoint(base44, user);
+
   // 'deferred' and 'pending' are re-checked on every idle pass so the daily expiry starts
   // the moment the first monthly recovery point exists; an error backs off to once a day.
   const lifecycleDue =
     !policy.lifecycle_checked_at ||
     ['pending', 'deferred'].includes(String(policy.lifecycle_status)) ||
     Date.now() - Date.parse(policy.lifecycle_checked_at) > LIFECYCLE_RECHECK_MS;
-  if (lifecycleDue) await ensureRetention(base44, config, policy, user);
+  const retention = lifecycleDue ? await ensureRetention(base44, config, policy, user) : null;
 
   return {
     mode: 'idle',
     storage_objects: policy.storage_objects || 0,
     storage_bytes: policy.storage_bytes || 0,
     monthly_snapshot_count: policy.monthly_snapshot_count || 0,
+    monthly_job: monthlyJob ? monthlyJob.status : null,
     plan_entity_count: planCount,
+    retention: retention
+      ? { applied: !!retention.applied, stored: retention.stored || null, error: retention.error || null }
+      : null,
   };
 }
 

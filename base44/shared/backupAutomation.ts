@@ -160,6 +160,24 @@ export function desiredLifecycleSignature(options: { includeDailyRule: boolean; 
 }
 
 /**
+ * The retention rules actually stored in the bucket, read back from S3's own configuration -
+ * this is what the dashboard reports as being in force.
+ */
+export function describeLifecycleRules(xml: string) {
+  const blocks = xml.match(/<Rule>[\s\S]*?<\/Rule>/g) || [];
+  return blocks
+    .map((block) => {
+      const id = (block.match(/<ID>([\s\S]*?)<\/ID>/) || [])[1] || '';
+      if (!OUR_LIFECYCLE_IDS.includes(id)) return null;
+      const prefix = (block.match(/<Prefix>([\s\S]*?)<\/Prefix>/) || [])[1] || '';
+      const days = Number((block.match(/<Expiration>[\s\S]*?<Days>([\s\S]*?)<\/Days>/) || [])[1] || 0);
+      const status = (block.match(/<Status>([\s\S]*?)<\/Status>/) || [])[1] || '';
+      return { id, prefix, days, status };
+    })
+    .filter(Boolean);
+}
+
+/**
  * Our rules plus every rule the bucket already had, so writing retention never removes a
  * lifecycle policy somebody else set on the same bucket.
  */

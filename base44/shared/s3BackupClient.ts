@@ -6,11 +6,24 @@
 // calling function and passed in here: this module never reads secrets itself and
 // never returns a credential value to a caller.
 import { AwsClient } from 'npm:aws4fetch@1.0.20';
+import SparkMD5 from 'npm:spark-md5@3.0.2';
 
 export const AWS_SECRET_NAMES = ['AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_REGION', 'AWS_S3_BACKUP_BUCKET'];
 
 export function byteLength(text: string) {
   return new TextEncoder().encode(text).byteLength;
+}
+
+/** Base64 MD5 of a request body - S3 requires it on a lifecycle write. */
+export function md5Base64(text: string) {
+  const hex = SparkMD5.hash(text);
+  const bytes = new Uint8Array(16);
+  for (let index = 0; index < 16; index++) bytes[index] = parseInt(hex.substr(index * 2, 2), 16);
+  let binary = '';
+  bytes.forEach((byte) => {
+    binary += String.fromCharCode(byte);
+  });
+  return btoa(binary);
 }
 
 /**
@@ -280,7 +293,8 @@ export async function putBucketLifecycle(
     '</LifecycleConfiguration>';
   const res = await client.fetch(s3Endpoint(config) + '/?lifecycle', {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/xml' },
+    // S3 requires Content-MD5 on a lifecycle write; it is part of the signed request.
+    headers: { 'Content-Type': 'application/xml', 'Content-MD5': md5Base64(body) },
     body,
     signal: AbortSignal.timeout(30000),
   });
