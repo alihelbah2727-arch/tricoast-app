@@ -1,4 +1,5 @@
 import { normalizeEmailList } from './normalizeEmail.ts';
+import { applyPostSendMarks } from './postSendMarks.ts';
 
 /**
  * Undo Send / Email Recall queue.
@@ -361,11 +362,22 @@ async function submitDeferredSend(svc, claimed, { nowMs = Date.now() } = {}) {
 
   const at = new Date(nowMs).toISOString();
   const resendId = result?.resend_email_id || '';
-  // A hand-over counts as a send only when the function reports the id the provider
-  // gave it. Anything else is recorded as a failure with the returned body attached,
-  // so a job is never marked sent — and never left unstamped — without really going out.
-  if (!resendId) {
-    return failOrRetry(svc, claimed, `Deferred send returned no message id: ${JSON.stringify(result ?? null).slice(0, 300)}`, { nowMs });
+  // A hand-over counts as a send only when the function confirms one: the provider's
+  // message id when it reports it, otherwise the sender's own success flag, which a
+  // sender only sets after the provider accepted the email. Anything else is recorded
+  // as a failure with the returned body attached, so a job is never marked sent, and
+  // never left unstamped, without the email really going out.
+  if (!resendId && result?.success !== true) {
+    return failOrRetry(svc, claimed, `Deferred send did not confirm a send: ${JSON.stringify(result ?? null).slice(0, 300)}`, { nowMs });
+  }
+  // Stamp the job here as well as in the sender. A sender only stamps after it has
+  // genuinely sent, so re-applying its marks is a no-op — but doing it from the queue
+  // keeps the job's "sent" stamps in step even when the live revision of that function
+  // is older than its stamping code.
+  try {
+    await applyPostSendMarks(svc, claimed.defer_payload?.post_send);
+  } catch (error) {
+    console.error('deferred post-send marks failed:', error?.message || error);
   }
   const updated = await svc.entities.ScheduledEmail.update(claimed.id, {
     status: STATUS_SENT,
