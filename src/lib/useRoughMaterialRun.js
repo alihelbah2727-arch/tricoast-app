@@ -1,28 +1,48 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import {
+  conversationState,
+  continuationText,
+  shouldAutoContinue,
+} from '@/lib/roughMaterialRunClient';
 
 /**
- * Follows the rough materials generation run for a quote.
+ * Owns one rough materials generation run for a quote.
  *
- * Generation is driven by the platform, not by this page: starting a run returns
- * immediately, and short steps keep continuing the advisor until the list is saved.
- * This hook re-attaches to a run already in flight, polls the run record for progress,
- * asks for a step while the dialog is open (so a stalled turn resumes within a minute or
- * two), and surfaces completion or failure. Nothing here holds a request open, which is
- * why closing the dialog is safe — the scheduled sweep carries the run to the end.
+ * Starting a run creates the conversation the advisor works in, registers the run against it
+ * so it is tracked durably, and lets the advisor start working. After that this hook watches
+ * the advisor's turns and continues them automatically whenever a turn ends before
+ * saveRoughMaterials has been called: the list keeps building until it is saved, with no
+ * "continue" for anybody to type. Progress is reported to the run record on every pass, so the
+ * panel can be closed and reopened, and the server closes the run out as soon as a saved list
+ * exists.
  */
 export function useRoughMaterialRun({ quote, onCompleted } = {}) {
   const queryClient = useQueryClient();
   const [run, setRun] = useState(null);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState('');
-  const completedRef = useRef(onCompleted);
+  const conversationRef = useRef(null);
+  const attemptsRef = useRef(0);
+  const continuingRef = useRef(false);
   const notifiedRef = useRef(null);
-  const tickingRef = useRef(false);
+  const completedRef = useRef(onCompleted);
   completedRef.current = onCompleted;
 
-  // Re-attach to a run already in flight for this quote (dialog reopened, page reloaded).
+  const openConversation = async (conversationId) => {
+    if (!conversationId) return null;
+    try {
+      const conversation = await base44.agents.getConversation(conversationId);
+      conversationRef.current = conversation;
+      return conversation;
+    } catch {
+      // A run started automatically: its stream belongs to the automation, not to this panel.
+      return null;
+    }
+  };
+
+  // Re-attach to a run already in flight (dialog reopened, page reloaded).
   useEffect(() => {
     if (!quote?.id) return;
     let alive = true;
@@ -30,7 +50,10 @@ export function useRoughMaterialRun({ quote, onCompleted } = {}) {
       try {
         const runs = await base44.entities.RoughMaterialRun.filter({ quote_id: quote.id }, '-created_date', 5);
         const active = (runs || []).find((r) => r.status === 'running');
-        if (alive && active) setRun(active);
+        if (!alive || !active) return;
+        setRun(active);
+        attemptsRef.current = active.continuations || 0;
+        await openConversation(active.conversation_id);
       } catch {
         /* progress view only — never block generation on a read */
       }
@@ -38,51 +61,73 @@ export function useRoughMaterialRun({ quote, onCompleted } = {}) {
     return () => { alive = false; };
   }, [quote?.id]);
 
-  // Poll the run while it is in flight: the record carries stage, counts and attempts.
+  // One pass: continue the advisor if its turn ended, report progress, then re-read the run.
   useEffect(() => {
     if (!run?.id || run.status !== 'running') return;
-    const id = run.id;
-    const interval = setInterval(async () => {
-      let fresh = null;
-      try {
-        fresh = await base44.entities.RoughMaterialRun.get(id);
-      } catch {
-        return;
-      }
-      if (!fresh) return;
-      setRun(fresh);
+    const runId = run.id;
+    const quoteNumber = run.quote_number || quote?.quote_number;
+    let cancelled = false;
 
-      if (fresh.status === 'completed') {
-        if (notifiedRef.current !== fresh.id) {
-          notifiedRef.current = fresh.id;
+    const pass = async () => {
+      if (cancelled) return;
+      let reported = null;
+      const conversation = conversationRef.current;
+
+      if (conversation) {
+        const fresh = await base44.agents.getConversation(conversation.id).catch(() => conversation);
+        if (cancelled) return;
+        conversationRef.current = fresh;
+        const state = conversationState(fresh);
+        reported = {
+          stage: state.stage,
+          stage_label: state.stage_label,
+          progress_pct: state.progress_pct,
+          tools_completed: state.tools,
+          price_lookups: state.lookups,
+          continuations: attemptsRef.current,
+        };
+
+        // The whole point: a turn that ended before the list was saved is continued here,
+        // automatically, instead of waiting for somebody to type "continue".
+        if (!continuingRef.current && shouldAutoContinue(state, attemptsRef.current)) {
+          continuingRef.current = true;
+          attemptsRef.current += 1;
+          reported.continuations = attemptsRef.current;
+          // Not awaited: the advisor answers as it works, and the stream shows it.
+          base44.agents
+            .addMessage(fresh, { role: 'user', content: continuationText(quoteNumber, attemptsRef.current) })
+            .catch(() => {})
+            .finally(() => { continuingRef.current = false; });
+        }
+      }
+
+      try {
+        await base44.functions.invoke('watchRoughMaterialRun', { run_id: runId, progress: reported });
+      } catch {
+        /* bookkeeping only — the panel keeps its own view either way */
+      }
+      if (cancelled) return;
+
+      const latest = await base44.entities.RoughMaterialRun.get(runId).catch(() => null);
+      if (!latest || cancelled) return;
+      setRun(latest);
+
+      if (latest.status === 'completed') {
+        if (notifiedRef.current !== latest.id) {
+          notifiedRef.current = latest.id;
           queryClient.invalidateQueries({ queryKey: ['roughMaterialLists'] });
           queryClient.invalidateQueries({ queryKey: ['roughMaterialItems'] });
-          completedRef.current?.(fresh);
+          completedRef.current?.(latest);
         }
-        return;
+      } else if (latest.status === 'failed') {
+        setError(latest.error || 'Generation stopped before the list was saved.');
       }
-      if (fresh.status === 'failed') {
-        setError(fresh.error || 'Generation stopped before the list was saved.');
-        return;
-      }
+    };
 
-      // Keep the run stepping while this view is open: one short step continues the advisor
-      // if its turn ended before the list was saved. The scheduled sweep does the same when
-      // nobody has the dialog open, so a run always finishes.
-      const lastBeat = Date.parse(fresh.updated_at || fresh.started_at || '') || 0;
-      if (Date.now() - lastBeat > 25000 && !tickingRef.current) {
-        tickingRef.current = true;
-        try {
-          await base44.functions.invoke('watchRoughMaterialRun', { run_id: id });
-        } catch {
-          /* the scheduled sweep retries; a progress view must never fail the page */
-        } finally {
-          tickingRef.current = false;
-        }
-      }
-    }, 3000);
-    return () => clearInterval(interval);
-  }, [run?.id, run?.status, queryClient]);
+    pass();
+    const interval = setInterval(pass, 6000);
+    return () => { cancelled = true; clearInterval(interval); };
+  }, [run?.id, run?.status, run?.quote_number, quote?.quote_number, queryClient]);
 
   const start = async (source = 'manual', quoteOverride = null) => {
     const target = quoteOverride || quote;
@@ -90,13 +135,32 @@ export function useRoughMaterialRun({ quote, onCompleted } = {}) {
     setStarting(true);
     setError('');
     notifiedRef.current = null;
+    attemptsRef.current = 0;
     try {
+      // The conversation is created here, so the advisor's stream belongs to this panel — which
+      // is also what lets this panel keep the run going.
+      const conversation = await base44.agents.createConversation({
+        agent_name: 'rough_materials_advisor',
+        metadata: { name: `${target.customer_name || target.quote_number || 'Quote'} Rough Materials List` },
+      });
+      conversationRef.current = conversation;
+
       const res = await base44.functions.invoke('generateRoughMaterialsOnP1', {
         quote_id: target.id,
         source,
+        conversation_id: conversation.id,
       });
-      const runId = res?.data?.run_id;
-      if (!runId) throw new Error(res?.data?.error || 'Generation did not start');
+      const data = res?.data || {};
+      const runId = data.run_id;
+      if (!runId) throw new Error(data.error || 'Generation did not start');
+
+      if (data.kickoff_prompt) {
+        // Not awaited: the advisor works while the stream below shows what it is doing.
+        base44.agents
+          .addMessage(conversation, { role: 'user', content: data.kickoff_prompt })
+          .catch(() => {});
+      }
+
       const record = await base44.entities.RoughMaterialRun.get(runId);
       setRun(record);
       return record;
@@ -108,17 +172,29 @@ export function useRoughMaterialRun({ quote, onCompleted } = {}) {
     }
   };
 
-  /** One immediate step, for a run that has gone quiet (Resume). */
+  /** Continue right now, for a run that has gone quiet (Resume). */
   const resume = async () => {
     const id = run?.id;
     if (!id || starting) return null;
     setStarting(true);
     setError('');
     try {
-      await base44.functions.invoke('watchRoughMaterialRun', { run_id: id, force: true });
-      const fresh = await base44.entities.RoughMaterialRun.get(id);
-      setRun(fresh);
-      return fresh;
+      const conversation = conversationRef.current || (await openConversation(run.conversation_id));
+      if (conversation) {
+        attemptsRef.current += 1;
+        base44.agents
+          .addMessage(conversation, {
+            role: 'user',
+            content: continuationText(run.quote_number || quote?.quote_number, attemptsRef.current),
+          })
+          .catch(() => {});
+      } else {
+        // Not this panel's conversation to read (started automatically) — ask the server to step it.
+        await base44.functions.invoke('watchRoughMaterialRun', { run_id: id, force: true }).catch(() => {});
+      }
+      const latest = await base44.entities.RoughMaterialRun.get(id).catch(() => null);
+      if (latest) setRun(latest);
+      return latest;
     } catch (e) {
       setError(e?.message || 'Failed to resume generation');
       return null;

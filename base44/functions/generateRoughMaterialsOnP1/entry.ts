@@ -97,22 +97,38 @@ Deno.serve(async (req) => {
       .catch(() => []);
     let run = (recentRuns || []).find((r: any) => r.status === 'running') || null;
 
+    // A run started in the app already has a conversation: that panel shows the advisor's
+    // stream and continues the advisor itself, so the run is recorded against it and the
+    // opening message is handed back to the caller to send. An automated run has nobody to do
+    // that, so its conversation is created here and the advisor started with the service role
+    // — which is also what lets the background worker continue it later.
+    const providedConversationId = typeof body?.conversation_id === 'string' ? body.conversation_id.trim() : '';
+    let kickoff = '';
+
     if (!run) {
-      // Start an agent conversation with the Rough Materials Advisor. It is created with the
-      // service role so the background worker (which also runs with the service role) can read
-      // the conversation and continue the advisor whenever its turn ends before the save.
       const conversationName = `${customerName} Rough Materials List`;
-      const agents = base44.asServiceRole.agents;
-      const conversation = await agents.createConversation({
-        agent_name: 'rough_materials_advisor',
-        metadata: { name: conversationName, description: `Rough materials run for quote ${quoteNumber}` }
-      });
+      let conversationId = providedConversationId;
+
+      if (conversationId) {
+        kickoff = kickoffPrompt(quoteNumber, renovationType);
+      } else {
+        const conversation = await base44.asServiceRole.agents.createConversation({
+          agent_name: 'rough_materials_advisor',
+          metadata: { name: conversationName, description: `Rough materials run for quote ${quoteNumber}` }
+        });
+        conversationId = conversation.id;
+        // Kick off the autonomous workflow
+        await retryWithBackoff(() => base44.asServiceRole.agents.addMessage(conversation, {
+          role: 'user',
+          content: kickoffPrompt(quoteNumber, renovationType),
+        }), { maxRetries: 2 });
+      }
 
       run = await base44.asServiceRole.entities.RoughMaterialRun.create({
         quote_id: quoteId,
         quote_number: quoteNumber,
         customer_name: customerName,
-        conversation_id: conversation.id,
+        conversation_id: conversationId,
         conversation_name: conversationName,
         status: 'running',
         stage: 'starting',
@@ -123,13 +139,7 @@ Deno.serve(async (req) => {
         requested_by_email: requestedByEmail,
       });
 
-      // Kick off the autonomous workflow
-      await retryWithBackoff(() => agents.addMessage(conversation, {
-        role: 'user',
-        content: kickoffPrompt(quoteNumber, renovationType),
-      }), { maxRetries: 2 });
-
-      console.log(`Started rough materials advisor run ${run.id} (conversation ${conversation.id}) for quote ${quoteNumber}`);
+      console.log(`Started rough materials advisor run ${run.id} (conversation ${conversationId}) for quote ${quoteNumber}`);
     } else {
       console.log(`Re-attached to running rough materials run ${run.id} for quote ${quoteNumber}`);
     }
@@ -312,6 +322,8 @@ Deno.serve(async (req) => {
       status: run.status,
       quote_number: quoteNumber,
       pm_notified: !!pmEmail,
+      // Set only when the caller owns the conversation: the panel that started the run sends it.
+      kickoff_prompt: kickoff,
     });
   } catch (error) {
     console.error('generateRoughMaterialsOnP1 error:', error);

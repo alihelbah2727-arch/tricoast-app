@@ -359,7 +359,7 @@ export async function tickRoughMaterialRun(
     continuations: run.continuations || 0,
     stallQuietMs: force ? 0 : RUN_LIMITS.stallQuietMs,
   });
-  const progress = deriveProgress({ messages, previousPct: run.progress_pct || 0 });
+  const progressPatch = deriveProgress({ messages, previousPct: run.progress_pct || 0 });
 
   if (verdict.state === "completed") {
     await finishRun(base44, run, savedList);
@@ -371,14 +371,14 @@ export async function tickRoughMaterialRun(
   }
 
   const patch = {
-    ...progress,
+    ...progressPatch,
     elapsed_seconds: Math.round(verdict.elapsedMs / 1000),
     last_activity_at: verdict.last_activity_at || undefined,
   };
 
   if (!verdict.shouldNudge) {
     await updateRun(base44, run.id, patch);
-    return { state: verdict.state, reason: verdict.reason, progress_pct: progress.progress_pct };
+    return { state: verdict.state, reason: verdict.reason, progress_pct: progressPatch.progress_pct };
   }
 
   const attempt = await claimContinuation(base44, run.id, nowMs);
