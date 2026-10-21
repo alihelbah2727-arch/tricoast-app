@@ -259,7 +259,7 @@ export default async function(req) {
         return Response.json({ error: 'No AFS items provided' }, { status: 400 });
       }
       const pq = parentQuote || {};
-      const created = await base44.asServiceRole.entities.Quote.create({
+      const created = await retryWithBackoff(() => base44.asServiceRole.entities.Quote.create({
         quote_number: `TC-${today.replace(/-/g, '')}-${Math.floor(1000 + Math.random() * 9000)}`,
         parent_quote_id: quoteId,
         customer_id: pq.customer_id || parent.customer_id || '',
@@ -299,7 +299,7 @@ export default async function(req) {
         total: 0,
         notes: '',
         afs_pricing_visible: pricingVisible !== false,
-      });
+      }));
       addonId = created.id;
       action = 'created';
       returnedTotal = total;
@@ -491,25 +491,44 @@ export default async function(req) {
     // (they are record-keeping only — adjustments live in ServiceLineItems).
     // Old archives were already cleared in the cleanup phase.
     if (Array.isArray(materialLines) && materialLines.length > 0) {
-      await Promise.all(materialLines.map((ml) => base44.asServiceRole.entities.MaterialLineItem.create({
-        quote_id: addonId,
-        material: ml.material || '',
-        sku: ml.sku || '',
-        description: ml.description || '',
-        orig_material: ml.orig_material || '',
-        orig_sku: ml.orig_sku || '',
-        orig_description: ml.orig_description || '',
-        orig_quantity: num(ml.orig_quantity) || 0,
-        quantity: num(ml.quantity) || 1,
-        qty_unit: ml.qty_unit || 'Each',
-        material_allowance: num(ml.material_allowance) || 0,
-        unit_price: num(ml.unit_price) || 0,
-        retail: num(ml.retail) || 0,
-        price_per_unit_sold: num(ml.price_per_unit_sold) || 0,
-        total_allowance: num(ml.total_allowance) || 0,
-        store: ml.store || '',
-        source: 'AFS Archive',
-      })));
+      for (const ml of materialLines) {
+        archiveRecords.push({
+          quote_id: addonId,
+          material: ml.material || '',
+          sku: ml.sku || '',
+          description: ml.description || '',
+          orig_material: ml.orig_material || '',
+          orig_sku: ml.orig_sku || '',
+          orig_description: ml.orig_description || '',
+          orig_quantity: num(ml.orig_quantity) || 0,
+          quantity: num(ml.quantity) || 1,
+          qty_unit: ml.qty_unit || 'Each',
+          material_allowance: num(ml.material_allowance) || 0,
+          unit_price: num(ml.unit_price) || 0,
+          retail: num(ml.retail) || 0,
+          price_per_unit_sold: num(ml.price_per_unit_sold) || 0,
+          total_allowance: num(ml.total_allowance) || 0,
+          store: ml.store || '',
+          source: 'AFS Archive',
+        });
+      }
+    }
+
+    // Batched line writes — chunked so the request count stays in single digits
+    // however large the change order is, with the app's backoff helper absorbing a
+    // transient rate-limit window instead of failing the save. Custom service
+    // lines are written one at a time because their admin approval notification
+    // fires off the individual create event, which a batch would skip.
+    for (let i = 0; i < adjustmentLines.length; i += 100) {
+      const chunk = adjustmentLines.slice(i, i + 100);
+      await retryWithBackoff(() => base44.asServiceRole.entities.ServiceLineItem.bulkCreate(chunk));
+    }
+    for (const rec of customServiceLines) {
+      await retryWithBackoff(() => base44.asServiceRole.entities.ServiceLineItem.create(rec));
+    }
+    for (let i = 0; i < archiveRecords.length; i += 100) {
+      const chunk = archiveRecords.slice(i, i + 100);
+      await retryWithBackoff(() => base44.asServiceRole.entities.MaterialLineItem.bulkCreate(chunk));
     }
 
     // ---- Totals phase (create + update) ----
@@ -517,7 +536,7 @@ export default async function(req) {
     // written, so a failed line write never leaves the add-on with totals but
     // missing lines. Create mode created the quote with placeholder zeros;
     // this update finalizes them — identical to the update path.
-    await base44.asServiceRole.entities.Quote.update(addonId, {
+    await retryWithBackoff(() => base44.asServiceRole.entities.Quote.update(addonId, {
       tax_rate: rate,
       service_total: totalDiff,
       material_total: 0,
@@ -531,7 +550,7 @@ export default async function(req) {
       afs_contingency_enabled: afsContingencyEnabled,
       afs_contingency_amount: afsContingencyAmount,
       quote_date: today,
-    });
+    }));
     // Sync the createdQuote snapshot used by the PO alert so it reflects the
     // finalized totals (the create call stored placeholder zeros).
     if (action === 'created' && createdQuote) {
