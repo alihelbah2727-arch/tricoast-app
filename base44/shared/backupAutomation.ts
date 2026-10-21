@@ -72,6 +72,54 @@ export async function saveBackupPolicy(base44, policy, patch) {
   return saved;
 }
 
+/**
+ * Reconciles the policy's "latest run" fields from the actual run records, so the dashboard
+ * reflects a verified run even when it finished outside runScheduledBackup (a manual Backup
+ * Now). The run's own `trigger` field is the source of truth for Manual vs Scheduled: this
+ * only copies status, timing and record totals, never the trigger, so a manual run is never
+ * mislabelled as scheduled. `last_success_at` / `last_records` / `last_verified` follow the
+ * latest completed-and-verified run (cleared when none exists); `last_run_id` / `last_status`
+ * follow the latest terminal run of any kind, so an incomplete run is shown as such.
+ */
+export async function reconcilePolicyFromLatestRun(base44, policy) {
+  const latestPage = await base44.asServiceRole.entities.BackupRun.filter({}, { sort: '-created_date', limit: 1 });
+  const latest = (latestPage.items || [])[0] || null;
+  if (!latest) return { patch: {}, reconciled: false, latestTerminal: null, latestVerified: null };
+  if (!['completed', 'partial', 'failed'].includes(latest.status)) {
+    return { patch: {}, reconciled: false, latestTerminal: null, latestVerified: null };
+  }
+
+  const verifiedPage = await base44.asServiceRole.entities.BackupRun.filter(
+    { status: 'completed', verified: true },
+    { sort: '-created_date', limit: 1 }
+  );
+  const latestVerified = (verifiedPage.items || [])[0] || null;
+
+  const patch: Record<string, unknown> = {
+    last_run_id: latest.id,
+    last_status: latest.status,
+    last_run_started_at: latest.started_at || null,
+    last_duration_ms: latest.duration_ms || 0,
+  };
+  if (latestVerified) {
+    patch.last_success_at = latestVerified.completed_at || latestVerified.updated_date || nowIso();
+    patch.last_records = latestVerified.exported_records || 0;
+    patch.last_verified = true;
+    patch.next_action =
+      (latestVerified.trigger === 'scheduled' ? 'Scheduled' : 'Manual') + ' backup verified ' + latestVerified.run_date;
+  } else {
+    patch.last_success_at = null;
+    patch.last_records = 0;
+    patch.last_verified = false;
+    patch.next_action =
+      'Latest run is ' + latest.status + ' (' + (latest.trigger === 'scheduled' ? 'scheduled' : 'manual') +
+      '); no verified recovery point yet';
+  }
+
+  const reconciled = policy.last_run_id !== latest.id || policy.last_status !== latest.status;
+  return { patch, reconciled, latestTerminal: latest, latestVerified };
+}
+
 // ---------------------------------------------------------------- audit trail
 
 /**
@@ -290,27 +338,36 @@ export async function sendBackupAlert(base44, kind, run) {
   }
 
   const variables = alertVariables(kind, run);
-  try {
-    await base44.integrations.Core.SendEmail({
-      to: recipients.join(','),
-      template_name: 'BackupAlert',
-      variables,
-    });
-  } catch (error: any) {
+  // SendEmail accepts a single address only, so one message is sent per administrator.
+  let sent = 0;
+  const failures: string[] = [];
+  for (const recipient of recipients) {
+    try {
+      await base44.integrations.Core.SendEmail({ to: recipient, template_name: 'BackupAlert', variables });
+      sent += 1;
+    } catch (error: any) {
+      failures.push(recipient + ': ' + String((error && error.message) || error));
+    }
+  }
+
+  if (sent === 0) {
     await writeBackupAudit(base44, 'notification_failed', {
       severity: 'error',
-      message: 'The backup alert could not be sent: ' + String((error && error.message) || error),
+      message: 'The backup alert could not be sent to any administrator: ' + failures.join('; '),
       run_id: run.id,
-      detail: { recipients },
+      detail: { recipients, failures },
     });
-    return { sent: false, error: String((error && error.message) || error) };
+    return { sent: false, error: failures.join('; ') };
   }
 
   await writeBackupAudit(base44, 'notification_sent', {
-    severity: 'info',
-    message: 'Administrators were emailed that the ' + variables.alert_label + ' (' + recipients.length + ' recipient(s))',
+    severity: failures.length ? 'warning' : 'info',
+    message:
+      'Administrators were emailed that the ' + variables.alert_label +
+      ' (' + sent + ' of ' + recipients.length + ' recipient(s))' +
+      (failures.length ? ' — ' + failures.length + ' failed' : ''),
     run_id: run.id,
-    detail: { kind, recipients },
+    detail: { kind, recipients, sent, failures },
   });
-  return { sent: true, recipients };
+  return { sent: true, recipients, sent_count: sent };
 }

@@ -132,7 +132,11 @@ export default function BackupSchedulePanel() {
           <Metric
             label="Last successful backup"
             value={lastSuccess?.completed_at ? new Date(lastSuccess.completed_at).toLocaleString() : '—'}
-            hint={lastSuccess?.run_date ? 'Backup day ' + lastSuccess.run_date : 'No verified run yet'}
+            hint={
+              lastSuccess
+                ? (lastSuccess.trigger === 'scheduled' ? 'Scheduled' : 'Manual') + ' · Backup day ' + lastSuccess.run_date
+                : 'No verified run yet'
+            }
           />
           <Metric
             label="Duration"
@@ -154,7 +158,8 @@ export default function BackupSchedulePanel() {
             value={latestRun?.verified ? 'Verified' : 'Not verified'}
             hint={
               latestRun
-                ? 'Data sets: ' + (latestRun.entities_completed || 0) + ' / ' + (latestRun.entity_total || 0)
+                ? (latestRun.trigger === 'scheduled' ? 'Scheduled' : 'Manual') +
+                  ' · Data sets: ' + (latestRun.entities_completed || 0) + ' / ' + (latestRun.entity_total || 0)
                 : undefined
             }
           />

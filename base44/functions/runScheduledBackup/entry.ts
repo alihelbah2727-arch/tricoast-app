@@ -40,6 +40,7 @@ import {
   loadBackupPolicy,
   mergeLifecycleRules,
   ourLifecycleSignature,
+  reconcilePolicyFromLatestRun,
   saveBackupPolicy,
   sendBackupAlert,
   writeBackupAudit,
@@ -624,7 +625,29 @@ async function refreshPolicy(base44, config, policy, user) {
   }
 
   patch.monthly_snapshot_count = await countVerifiedMonthlyPoints(base44);
+
+  const rec = await reconcilePolicyFromLatestRun(base44, policy);
+  if (rec.reconciled) Object.assign(patch, rec.patch);
+
   if (Object.keys(patch).length) await saveBackupPolicy(base44, policy, patch);
+
+  if (rec.reconciled && rec.latestTerminal) {
+    await writeBackupAudit(base44, 'policy_reconciled', {
+      severity: 'info',
+      message:
+        'Backup policy updated from the latest ' +
+        (rec.latestTerminal.trigger === 'scheduled' ? 'scheduled' : 'manual') +
+        ' run (' + rec.latestTerminal.status + ', ' + rec.latestTerminal.run_date + ')',
+      run_id: rec.latestTerminal.id,
+      actor_email: user.email,
+      detail: {
+        last_run_id: rec.latestTerminal.id,
+        last_status: rec.latestTerminal.status,
+        trigger: rec.latestTerminal.trigger,
+        has_verified: !!rec.latestVerified,
+      },
+    });
+  }
 
   const monthlyJob = await pickUpMonthlyPoint(base44, user);
 

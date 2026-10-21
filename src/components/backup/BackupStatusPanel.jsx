@@ -50,6 +50,11 @@ export default function BackupStatusPanel({ run, running, phase, onStart }) {
           <>
             <div className="flex flex-wrap items-center gap-2">
               <Badge className={meta.className}>{meta.label}</Badge>
+              {run.trigger ? (
+                <Badge className="bg-slate-100 text-slate-700">
+                  {run.trigger === 'scheduled' ? 'Scheduled' : 'Manual'}
+                </Badge>
+              ) : null}
               <span className="text-sm text-muted-foreground">
                 Started {run.started_at ? new Date(run.started_at).toLocaleString() : '—'}
                 {run.completed_at ? ' · finished ' + new Date(run.completed_at).toLocaleString() : ''}
