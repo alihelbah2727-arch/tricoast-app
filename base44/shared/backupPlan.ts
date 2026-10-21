@@ -3,14 +3,14 @@
 // Discovery note: the Base44 SDK entity client is a lazy proxy whose keys cannot be
 // enumerated (Object.keys(base44.entities) comes back empty and asServiceRole behaves
 // the same way), so there is no runtime entity registry to query. This list is the
-// app's complete entity schema set - one entry per file in base44/entities - and every
-// name on it is resolved against the live API during a run. Any name that cannot be
-// read is recorded as a failed entity in the run record and in the manifest, so a
-// backup can never silently skip data.
+// app's complete entity schema set - one entry per file in base44/entities, minus the
+// backup pipeline's own records - and every name on it is resolved against the live API
+// during a run. Any name that cannot be read is recorded as a failed entity in the run
+// record and in the manifest, so a backup can never silently skip data.
 //
-// BackupRun is deliberately excluded: it is this pipeline's own operational record, not
-// business data, and exporting a run while it is still being written would capture a
-// half-finished record.
+// A newly added entity is detected by tests/backupPlan.test.js, which fails as soon as a
+// schema file exists that this plan does not cover, and every run records the plan it
+// was measured against plus a plan_changed audit entry when the plan grows.
 export const BACKUP_ENTITY_NAMES = [
   'AICallAssignmentAudit',
   'AICallLog',
@@ -22,6 +22,7 @@ export const BACKUP_ENTITY_NAMES = [
   'AgentLearningNote',
   'AppPasscode',
   'AppSettings',
+  'BackupAuditLog',
   'CallingAvailabilityBlock',
   'CommissionDeduction',
   'CommissionSlab',
@@ -110,20 +111,40 @@ export const BACKUP_ENTITY_NAMES = [
   'WorkLog',
 ];
 
+// The backup pipeline's own records are deliberately excluded: exporting a run while it is
+// still being written would capture a half-finished record, and the policy and monthly
+// snapshot records are the automation's working state - not business data - that a later
+// restore would overwrite with stale values.
+export const OPERATIONAL_ENTITY_NAMES = ['BackupRun', 'BackupPolicy', 'MonthlyBackup'];
+
 /** Records read per entity request. The API caps a page at 500. */
 export const PAGE_SIZE = 500;
 
-/** Work done per invocation, kept well inside the platform's 5-minute request cap. */
+/** Work done per invocation, kept well inside the platform's request cap. */
 export const SLICE_BUDGET_MS = 95000;
 
 /** The User entity supports neither cursor paging nor counts, so it is read once, capped. */
 export const USER_ENTITY_READ_LIMIT = 500;
 
+/** The nightly schedule and the background driver that advances it. */
+export const SCHEDULE_CRON = '0 2 * * *';
+export const SCHEDULE_TIMEZONE = 'America/Toronto';
+export const SCHEDULE_LABEL = 'Every day at 2:00 AM America/Toronto';
+export const DRIVER_CRON = '*/5 * * * *';
+export const DRIVER_INTERVAL_MINUTES = 5;
+
+/** Retention: 30 daily recovery points, 12 monthly ones. */
+export const RETENTION_DAILY_DAYS = 30;
+export const RETENTION_MONTHLY_DAYS = 365;
+
+/** How long a run may sit without progress before the nightly job replaces it. */
+export const STALE_RUN_MS = 2 * 60 * 60 * 1000;
+
 /** The backup day folder, in the company's own timezone. */
 export function localDateIso(date = new Date()) {
   try {
     return new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'America/Toronto',
+      timeZone: SCHEDULE_TIMEZONE,
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
@@ -133,8 +154,17 @@ export function localDateIso(date = new Date()) {
   }
 }
 
+/** The month folder key (YYYY-MM) a monthly recovery point belongs to. */
+export function monthKeyFor(date = new Date()) {
+  return localDateIso(date).slice(0, 7);
+}
+
 export function runPrefixFor(dateIso: string, stamp: string) {
   return 'backups/daily/' + dateIso + '/run-' + stamp + '/';
+}
+
+export function monthlyPrefixFor(monthKey: string, stamp: string) {
+  return 'backups/monthly/' + monthKey + '/run-' + stamp + '/';
 }
 
 export function entityPartKey(prefix: string, entityName: string, partNumber: number) {

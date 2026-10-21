@@ -1,0 +1,71 @@
+{
+  "name": "BackupAuditLog",
+  "type": "object",
+  "description": "Append-only audit trail of TriCoast OS database backup activity: every scheduled start, run start, resume, refused overlap, completed or incomplete run, abandoned stale run, retention change, monthly recovery point and administrator alert. Written only by the backup automation's own functions and read by administrators on the Database Backup dashboard.",
+  "properties": {
+    "at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the event happened"
+    },
+    "event": {
+      "type": "string",
+      "description": "Machine-readable event name, for example schedule_started, overlap_prevented, run_completed, run_partial, run_failed, stale_run_abandoned, backup_incomplete_alert, small_backup_detected, notification_sent, retention_applied, retention_deferred, monthly_snapshot_started, monthly_snapshot_completed, plan_changed"
+    },
+    "severity": {
+      "type": "string",
+      "enum": [
+        "info",
+        "warning",
+        "error"
+      ],
+      "default": "info",
+      "description": "info = normal operation; warning = needs a look (incomplete run, deferred retention, no recipients); error = a failure (run failed, retention could not be applied, step error)"
+    },
+    "run_id": {
+      "type": "string",
+      "description": "Reference to the BackupRun this event belongs to, when there is one"
+    },
+    "month_key": {
+      "type": "string",
+      "description": "Month (YYYY-MM) of the monthly recovery point this event belongs to, when there is one"
+    },
+    "message": {
+      "type": "string",
+      "description": "Plain-language description shown in the audit list"
+    },
+    "detail": {
+      "type": "object",
+      "default": {},
+      "description": "Structured detail of the event (counts, prefixes, recipients, errors)",
+      "additionalProperties": true
+    },
+    "actor_email": {
+      "type": "string",
+      "description": "User the automation ran as, when known"
+    }
+  },
+  "required": [
+    "at",
+    "event",
+    "message"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": false,
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

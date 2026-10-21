@@ -1,0 +1,687 @@
+// TriCoast OS - unattended database backup driver.
+//
+// The nightly schedule ('start') begins a run; a 5-minute schedule ('tick') advances
+// whichever run is in flight by exactly one bounded step - one export slice, or the
+// verification step - so the job never competes with normal OS traffic. Only one run can
+// be in flight at a time, an interrupted run resumes from its saved cursor (no part file
+// is ever rewritten), the daily folder stays until a monthly recovery point exists,
+// and administrators are emailed when a run fails, is incomplete or is unusually small.
+// Every step is written to BackupAuditLog.
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { secrets } from 'base44:runtime';
+import {
+  BACKUP_ENTITY_NAMES,
+  RETENTION_MONTHLY_DAYS,
+  RETENTION_DAILY_DAYS,
+  STALE_RUN_MS,
+  monthKeyFor,
+  monthlyPrefixFor,
+} from '../../shared/backupPlan.ts';
+import {
+  readAwsConfig,
+  createS3Client,
+  headBucket,
+  listObjectsPage,
+  copyObject,
+  getBucketLifecycle,
+  putBucketLifecycle,
+} from '../../shared/s3BackupClient.ts';
+import {
+  ACTIVE_RUN_STATUSES,
+  LIFECYCLE_RECHECK_MS,
+  MONTHLY_COPY_BUDGET_MS,
+  STORAGE_LIST_MAX_PAGES,
+  STORAGE_REFRESH_MS,
+  backupLifecycleRules,
+  desiredLifecycleSignature,
+  isUnusuallySmall,
+  lifecycleRuleLabels,
+  loadBackupPolicy,
+  mergeLifecycleRules,
+  ourLifecycleSignature,
+  saveBackupPolicy,
+  sendBackupAlert,
+  writeBackupAudit,
+} from '../../shared/backupAutomation.ts';
+
+const PIPELINE_FUNCTION = 'backupDatabaseToS3';
+const TERMINAL_STATUSES = ['completed', 'partial', 'failed'];
+const nowIso = () => new Date().toISOString();
+
+// ---------------------------------------------------------------- pipeline access
+
+function unpack(response: any) {
+  return response && response.data ? response.data : response;
+}
+
+async function invokePipeline(base44, payload) {
+  const data = unpack(await base44.functions.invoke(PIPELINE_FUNCTION, payload));
+  if (!data || data.error) throw new Error(String((data && data.error) || 'The backup step returned no result'));
+  return data;
+}
+
+async function listRuns(base44, limit = 10) {
+  const page = await base44.asServiceRole.entities.BackupRun.filter({}, { sort: '-created_date', limit });
+  return page.items || [];
+}
+
+function findActiveRun(runs) {
+  return runs.find((run) => ACTIVE_RUN_STATUSES.includes(run.status)) || null;
+}
+
+function isStale(run) {
+  const last = Date.parse(run.updated_date || run.started_at || '');
+  return Number.isFinite(last) ? Date.now() - last > STALE_RUN_MS : false;
+}
+
+// ---------------------------------------------------------------- driving a run
+
+async function driveRun(base44, config, policy, run, user) {
+  let current = run;
+
+  if (current.status === 'exporting') {
+    const step = await invokePipeline(base44, { action: 'process', run_id: current.id });
+    current = step.run || current;
+  }
+
+  if (current.status === 'exported' || current.status === 'verifying') {
+    const step = await invokePipeline(base44, { action: 'finalize', run_id: current.id });
+    current = step.run || current;
+  }
+
+  if (TERMINAL_STATUSES.includes(current.status)) {
+    await finishRun(base44, config, policy, current, user, run.trigger === 'scheduled' ? 'scheduled' : 'manual');
+  } else {
+    await saveBackupPolicy(base44, policy, {
+      last_run_id: current.id,
+      last_status: current.status,
+      last_run_started_at: current.started_at,
+      last_duration_ms: current.duration_ms || 0,
+      last_records: current.exported_records || 0,
+      last_verified: false,
+      next_action: 'Exporting ' + (current.entities_completed || 0) + ' of ' + (current.entity_total || 0) + ' data sets',
+    });
+  }
+
+  const progress = current.entity_progress || [];
+  return {
+    mode: 'run',
+    run_id: current.id,
+    status: current.status,
+    verified: !!current.verified,
+    entities_completed: current.entities_completed || 0,
+    entity_total: current.entity_total || 0,
+    records: current.exported_records || 0,
+    files: current.file_count || 0,
+    remaining: progress.filter((entry) => entry.status === 'pending' || entry.status === 'in_progress').length,
+  };
+}
+
+/**
+ * What happens once a run reaches its final state: the audit entry, the completeness
+ * check against the data set plan, the administrator alert when it is not a verified
+ * recovery point, the monthly recovery point and keeping the retention rules in force.
+ */
+async function finishRun(base44, config, policy, run, user, trigger) {
+  const planCount = BACKUP_ENTITY_NAMES.length;
+  const verified = !!run.verified;
+  const complete =
+    run.status === 'completed' &&
+    verified &&
+    Number(run.entities_completed || 0) === Number(run.entity_total || 0) &&
+    Number(run.entity_total || 0) === planCount;
+
+  await writeBackupAudit(base44, run.status === 'completed' ? 'run_completed' : run.status === 'partial' ? 'run_partial' : 'run_failed', {
+    severity: complete ? 'info' : 'warning',
+    message: complete
+      ? 'Verified backup finished: ' + run.entities_completed + ' data sets, ' + Number(run.exported_records || 0).toLocaleString('en-CA') + ' records'
+      : 'Backup finished without full verification (status ' + run.status + ', ' + (run.entities_failed || 0) + ' data set(s) unexported)',
+    run_id: run.id,
+    actor_email: user.email,
+    detail: {
+      trigger,
+      verified,
+      entity_total: run.entity_total,
+      entities_completed: run.entities_completed,
+      entities_failed: run.entities_failed,
+      failed_entities: run.failed_entities || [],
+      count_mismatches: run.count_mismatches,
+      records: run.exported_records,
+      files: run.file_count,
+      bytes: run.exported_bytes,
+      missing_objects: run.missing_object_count,
+      size_mismatches: run.size_mismatch_count,
+      prefix: run.prefix,
+      duration_ms: run.duration_ms,
+    },
+  });
+
+  if (Number(run.entity_total || 0) !== planCount) {
+    await writeBackupAudit(base44, 'plan_incomplete', {
+      severity: 'warning',
+      message: 'This run covered ' + run.entity_total + ' data sets while the plan lists ' + planCount,
+      run_id: run.id,
+      actor_email: user.email,
+      detail: { entity_total: run.entity_total, plan_entity_count: planCount },
+    });
+  }
+
+  const small = complete ? await isUnusuallySmall(base44, run, policy.small_backup_threshold_pct) : false;
+
+  if (!complete) {
+    await writeBackupAudit(base44, 'backup_incomplete_alert', {
+      severity: 'warning',
+      message: 'Administrators were notified that this run is not a verified recovery point',
+      run_id: run.id,
+      actor_email: user.email,
+    });
+    await sendBackupAlert(base44, run.status === 'failed' ? 'failed' : 'incomplete', run);
+  } else if (small) {
+    await writeBackupAudit(base44, 'small_backup_detected', {
+      severity: 'warning',
+      message:
+        'The verified backup holds ' + Number(run.exported_records || 0).toLocaleString('en-CA') +
+        ' records, far below the recent average',
+      run_id: run.id,
+      actor_email: user.email,
+      detail: { records: run.exported_records, threshold_pct: policy.small_backup_threshold_pct },
+    });
+    await sendBackupAlert(base44, 'small', run);
+  }
+
+  const patch: Record<string, unknown> = {
+    last_run_id: run.id,
+    last_status: run.status,
+    last_run_started_at: run.started_at,
+    last_duration_ms: run.duration_ms || 0,
+    last_records: run.exported_records || 0,
+    last_verified: verified,
+    plan_entity_count: planCount,
+    plan_entities: BACKUP_ENTITY_NAMES,
+    plan_recorded_at: nowIso(),
+    next_action: complete
+      ? 'Verified ' + run.run_date + ' backup finished in ' + Math.round((run.duration_ms || 0) / 60000) + ' min'
+      : 'Last run did not verify; the next schedule starts again at 2:00 AM',
+  };
+  if (complete) patch.last_success_at = run.completed_at || nowIso();
+  if (Number(policy.plan_entity_count || 0) !== planCount) {
+    await writeBackupAudit(base44, 'plan_changed', {
+      severity: 'info',
+      message: 'The backup plan now covers ' + planCount + ' data sets (was ' + (policy.plan_entity_count || 0) + ')',
+      run_id: run.id,
+      actor_email: user.email,
+      detail: { plan_entity_count: planCount, previous: policy.plan_entity_count || 0, added: BACKUP_ENTITY_NAMES },
+    });
+  }
+  await saveBackupPolicy(base44, policy, patch);
+
+  if (complete) await startMonthlyPoint(base44, run, user);
+  await ensureRetention(base44, config, policy, user);
+}
+
+// ---------------------------------------------------------------- monthly recovery point
+
+async function startMonthlyPoint(base44, run, user) {
+  const monthKey = monthKeyFor();
+  const existing = await base44.asServiceRole.entities.MonthlyBackup.filter({ month_key: monthKey });
+  if (existing.length) return existing[0];
+
+  const job = await base44.asServiceRole.entities.MonthlyBackup.create({
+    month_key: monthKey,
+    status: 'copying',
+    source_run_id: run.id,
+    source_prefix: run.prefix,
+    target_prefix: monthlyPrefixFor(monthKey, String(run.started_at || nowIso()).replace(/[:.]/g, '-')),
+    last_key: '',
+    objects_copied: 0,
+    bytes_copied: 0,
+    attempts: 1,
+    started_at: nowIso(),
+  });
+
+  await writeBackupAudit(base44, 'monthly_snapshot_started', {
+    severity: 'info',
+    message: 'Copying the verified run into the ' + monthKey + ' monthly recovery point',
+    run_id: run.id,
+    month_key: monthKey,
+    actor_email: user.email,
+    detail: { source_prefix: run.prefix, target_prefix: job.target_prefix },
+  });
+  return job;
+}
+
+async function findCopyingJob(base44) {
+  const page = await base44.asServiceRole.entities.MonthlyBackup.filter({}, { sort: '-created_date', limit: 12 });
+  return (page.items || []).find((job) => job.status === 'copying') || null;
+}
+
+async function countVerifiedMonthlyPoints(base44) {
+  return await base44.asServiceRole.entities.MonthlyBackup.count({ status: 'completed', verified: true });
+}
+
+/** Lists a whole prefix, used to verify a completed monthly copy. */
+async function measurePrefix(s3, config, prefix) {
+  let token = '';
+  let objects = 0;
+  let bytes = 0;
+  let hasManifest = false;
+  for (let page = 0; page < 20; page++) {
+    const listed = await listObjectsPage(s3, config, prefix, token);
+    if (!listed.ok) return { ok: false, error: listed.error };
+    for (const object of listed.objects) {
+      objects += 1;
+      bytes += object.size;
+      if (object.key === prefix + 'manifest.json') hasManifest = true;
+    }
+    token = listed.next_token;
+    if (!listed.is_truncated || !token) return { ok: true, objects, bytes, hasManifest };
+  }
+  return { ok: true, objects, bytes, hasManifest };
+}
+
+/**
+ * Copies the source run into the month folder, up to a fixed budget per tick. The source
+ * listing is key-ordered and the last copied key is stored, so a pass never copies a file
+ * twice and an interrupted copy simply continues where it stopped.
+ */
+async function advanceMonthly(base44, config, policy, job, user) {
+  const s3 = createS3Client(config);
+  const deadline = Date.now() + MONTHLY_COPY_BUDGET_MS;
+  let objects = Number(job.objects_copied || 0);
+  let bytes = Number(job.bytes_copied || 0);
+  let lastKey = job.last_key || '';
+  let token = '';
+  let listingDone = false;
+  let failure = '';
+
+  while (Date.now() < deadline && !listingDone) {
+    const listed = await listObjectsPage(s3, config, job.source_prefix, token);
+    if (!listed.ok) {
+      failure = listed.error;
+      break;
+    }
+    for (const object of listed.objects) {
+      if (object.key <= lastKey) continue;
+      const target = job.target_prefix + object.key.slice(String(job.source_prefix).length);
+      const copy = await copyObject(s3, config, object.key, target);
+      if (!copy.ok) {
+        failure = copy.error;
+        break;
+      }
+      lastKey = object.key;
+      objects += 1;
+      bytes += object.size;
+      if (Date.now() >= deadline) break;
+    }
+    if (failure) break;
+    token = listed.next_token;
+    if (!listed.is_truncated || !token) listingDone = true;
+  }
+
+  if (failure) {
+    await base44.asServiceRole.entities.MonthlyBackup.update(job.id, {
+      status: 'failed',
+      objects_copied: objects,
+      bytes_copied: bytes,
+      last_key: lastKey,
+      error: failure,
+      completed_at: nowIso(),
+    });
+    await writeBackupAudit(base44, 'monthly_snapshot_failed', {
+      severity: 'error',
+      message: 'The ' + job.month_key + ' monthly recovery point could not be copied: ' + failure,
+      run_id: job.source_run_id,
+      month_key: job.month_key,
+      actor_email: user.email,
+      detail: { objects_copied: objects, bytes_copied: bytes, target_prefix: job.target_prefix },
+    });
+    await saveBackupPolicy(base44, policy, {
+      monthly_last_month_key: job.month_key,
+      notes: ['The ' + job.month_key + ' monthly recovery point failed: ' + failure],
+    });
+    return { mode: 'monthly', status: 'failed', month_key: job.month_key, objects_copied: objects, error: failure };
+  }
+
+  if (!listingDone) {
+    await base44.asServiceRole.entities.MonthlyBackup.update(job.id, {
+      objects_copied: objects,
+      bytes_copied: bytes,
+      last_key: lastKey,
+      attempts: Number(job.attempts || 1),
+    });
+    await saveBackupPolicy(base44, policy, {
+      monthly_last_month_key: job.month_key,
+      next_action: 'Copying the ' + job.month_key + ' monthly recovery point (' + objects + ' files so far)',
+    });
+    return { mode: 'monthly', status: 'copying', month_key: job.month_key, objects_copied: objects, bytes_copied: bytes };
+  }
+
+  const target = await measurePrefix(s3, config, job.target_prefix);
+  const verified = target.ok && target.objects === objects && target.bytes === bytes && target.hasManifest;
+
+  await base44.asServiceRole.entities.MonthlyBackup.update(job.id, {
+    status: verified ? 'completed' : 'failed',
+    verified,
+    objects_copied: objects,
+    bytes_copied: bytes,
+    objects_verified: target.ok ? target.objects : 0,
+    object_mismatch_count: target.ok ? Math.abs(target.objects - objects) : objects,
+    byte_mismatch: target.ok ? target.bytes !== bytes : true,
+    manifest_copied: target.ok ? target.hasManifest : false,
+    last_key: lastKey,
+    completed_at: nowIso(),
+    error: verified ? '' : 'The copied set did not match the source listing',
+  });
+
+  await writeBackupAudit(base44, verified ? 'monthly_snapshot_completed' : 'monthly_snapshot_failed', {
+    severity: verified ? 'info' : 'error',
+    message: verified
+      ? 'Monthly recovery point for ' + job.month_key + ' verified: ' + objects + ' files, ' + bytes + ' bytes'
+      : 'The ' + job.month_key + ' monthly recovery point did not verify against its listing',
+    run_id: job.source_run_id,
+    month_key: job.month_key,
+    actor_email: user.email,
+    detail: { objects_copied: objects, bytes_copied: bytes, objects_found: target.ok ? target.objects : null, manifest: target.ok ? target.hasManifest : false },
+  });
+
+  if (verified) {
+    await saveBackupPolicy(base44, policy, {
+      monthly_last_month_key: job.month_key,
+      monthly_snapshot_count: await countVerifiedMonthlyPoints(base44),
+      next_action: 'Monthly recovery point for ' + job.month_key + ' verified',
+    });
+    await ensureRetention(base44, config, policy, user);
+  }
+
+  return { mode: 'monthly', status: verified ? 'completed' : 'failed', month_key: job.month_key, objects_copied: objects, bytes_copied: bytes };
+}
+
+// ---------------------------------------------------------------- retention
+
+/**
+ * Keeps the retention rules in force. The 30-day daily expiry is only written once a
+ * verified monthly recovery point exists, and rules the bucket already had are preserved,
+ * so no backup is ever expired while it is the only one that exists.
+ */
+async function ensureRetention(base44, config, policy, user) {
+  const s3 = createS3Client(config);
+  const monthlyPoints = await countVerifiedMonthlyPoints(base44);
+  const includeDailyRule = monthlyPoints > 0;
+  const options = { includeDailyRule, dailyDays: RETENTION_DAILY_DAYS, monthlyDays: RETENTION_MONTHLY_DAYS };
+
+  const current = await getBucketLifecycle(s3, config);
+  if (!current.ok) {
+    await writeBackupAudit(base44, 'retention_check_failed', {
+      severity: 'warning',
+      message: 'The bucket lifecycle configuration could not be read: ' + current.error,
+      actor_email: user.email,
+    });
+    await saveBackupPolicy(base44, policy, {
+      lifecycle_status: 'error',
+      lifecycle_checked_at: nowIso(),
+      notes: ['Lifecycle read failed: ' + current.error],
+    });
+    return { applied: false, error: current.error };
+  }
+
+  if (ourLifecycleSignature(current.xml) === desiredLifecycleSignature(options)) {
+    await saveBackupPolicy(base44, policy, {
+      lifecycle_status: includeDailyRule ? 'applied' : 'deferred',
+      lifecycle_rules: lifecycleRuleLabels(options),
+      lifecycle_checked_at: nowIso(),
+    });
+    return { applied: true, unchanged: true, includeDailyRule };
+  }
+
+  const written = await putBucketLifecycle(s3, config, mergeLifecycleRules(current.xml, backupLifecycleRules(options)));
+  if (!written.ok) {
+    await writeBackupAudit(base44, 'retention_apply_failed', {
+      severity: 'error',
+      message: 'The retention rules could not be written: ' + written.error,
+      actor_email: user.email,
+    });
+    await saveBackupPolicy(base44, policy, {
+      lifecycle_status: 'error',
+      lifecycle_checked_at: nowIso(),
+      notes: ['Lifecycle write failed: ' + written.error],
+    });
+    return { applied: false, error: written.error };
+  }
+
+  await writeBackupAudit(base44, includeDailyRule ? 'retention_applied' : 'retention_deferred', {
+    severity: 'info',
+    message: includeDailyRule
+      ? 'Retention in force: daily backups kept ' + RETENTION_DAILY_DAYS + ' days, monthly recovery points kept ' + RETENTION_MONTHLY_DAYS + ' days'
+      : 'Retention set for monthly recovery points only: the daily folders stay until the first monthly point exists',
+    actor_email: user.email,
+    detail: { include_daily_rule: includeDailyRule, verified_monthly_points: monthlyPoints },
+  });
+  await saveBackupPolicy(base44, policy, {
+    lifecycle_status: includeDailyRule ? 'applied' : 'deferred',
+    lifecycle_rules: lifecycleRuleLabels(options),
+    lifecycle_checked_at: nowIso(),
+    lifecycle_applied_at: nowIso(),
+  });
+  return { applied: true, includeDailyRule };
+}
+
+// ---------------------------------------------------------------- storage + plan
+
+async function measureStorage(config) {
+  const s3 = createS3Client(config);
+  let token = '';
+  let objects = 0;
+  let bytes = 0;
+  let dailyBytes = 0;
+  let monthlyBytes = 0;
+
+  for (let page = 0; page < STORAGE_LIST_MAX_PAGES; page++) {
+    const listed = await listObjectsPage(s3, config, 'backups/', token);
+    if (!listed.ok) return { ok: false, error: listed.error };
+    for (const object of listed.objects) {
+      objects += 1;
+      bytes += object.size;
+      if (object.key.startsWith('backups/monthly/')) monthlyBytes += object.size;
+      else dailyBytes += object.size;
+    }
+    token = listed.next_token;
+    if (!listed.is_truncated || !token) return { ok: true, objects, bytes, dailyBytes, monthlyBytes, partial: false };
+  }
+  return { ok: true, objects, bytes, dailyBytes, monthlyBytes, partial: true };
+}
+
+/** Keeps the dashboard's summary fresh while no run needs the driver. */
+async function refreshPolicy(base44, config, policy, user) {
+  const patch: Record<string, unknown> = {};
+  const planCount = BACKUP_ENTITY_NAMES.length;
+
+  if (Number(policy.plan_entity_count || 0) !== planCount) {
+    await writeBackupAudit(base44, 'plan_changed', {
+      severity: 'info',
+      message: 'The backup plan now covers ' + planCount + ' data sets (was ' + (policy.plan_entity_count || 0) + ')',
+      actor_email: user.email,
+      detail: { plan_entity_count: planCount, previous: policy.plan_entity_count || 0 },
+    });
+    patch.plan_entity_count = planCount;
+    patch.plan_entities = BACKUP_ENTITY_NAMES;
+    patch.plan_recorded_at = nowIso();
+  }
+
+  const storageDue = !policy.storage_listed_at || Date.now() - Date.parse(policy.storage_listed_at) > STORAGE_REFRESH_MS;
+  if (storageDue) {
+    const usage = await measureStorage(config);
+    if (usage.ok) {
+      patch.storage_objects = usage.objects;
+      patch.storage_bytes = usage.bytes;
+      patch.storage_daily_bytes = usage.dailyBytes;
+      patch.storage_monthly_bytes = usage.monthlyBytes;
+      patch.storage_listed_at = nowIso();
+    }
+  }
+
+  patch.monthly_snapshot_count = await countVerifiedMonthlyPoints(base44);
+  if (Object.keys(patch).length) await saveBackupPolicy(base44, policy, patch);
+
+  const lifecycleDue =
+    !policy.lifecycle_checked_at ||
+    !['applied'].includes(String(policy.lifecycle_status)) ||
+    Date.now() - Date.parse(policy.lifecycle_checked_at) > LIFECYCLE_RECHECK_MS;
+  if (lifecycleDue) await ensureRetention(base44, config, policy, user);
+
+  return {
+    mode: 'idle',
+    storage_objects: policy.storage_objects || 0,
+    storage_bytes: policy.storage_bytes || 0,
+    monthly_snapshot_count: policy.monthly_snapshot_count || 0,
+    plan_entity_count: planCount,
+  };
+}
+
+// ---------------------------------------------------------------- start / tick
+
+async function startScheduledRun(base44, config, policy, user) {
+  const s3 = createS3Client(config);
+  const reachable = await headBucket(s3, config);
+  if (!reachable.ok) {
+    await writeBackupAudit(base44, 'backup_config_unreachable', {
+      severity: 'error',
+      message: 'The nightly backup could not start: the bucket is not reachable (' + reachable.error + ')',
+      actor_email: user.email,
+    });
+    return { mode: 'start', status: 'blocked', error: reachable.error };
+  }
+
+  const started = await invokePipeline(base44, { action: 'start', trigger: 'scheduled' });
+  const run = started.run;
+  await writeBackupAudit(base44, 'run_started', {
+    severity: 'info',
+    message: 'Nightly backup started: ' + (run.entity_total || 0) + ' data sets to export',
+    run_id: run.id,
+    actor_email: user.email,
+    detail: { trigger: 'scheduled', prefix: run.prefix, run_date: run.run_date },
+  });
+  await saveBackupPolicy(base44, policy, {
+    last_run_id: run.id,
+    last_status: run.status,
+    last_run_started_at: run.started_at,
+    last_verified: false,
+    next_action: 'Nightly backup started',
+  });
+  return await driveRun(base44, config, policy, run, user);
+}
+
+async function tick(base44, config, policy, user, mode) {
+  const runs = await listRuns(base44);
+  let active = findActiveRun(runs);
+
+  // An in-flight run that has not moved for hours cannot be resumed by waiting, and it
+  // must not block tonight's backup: it is reported as incomplete and replaced.
+  if (active && active.status === 'exporting' && isStale(active) && mode === 'start') {
+    const abandoned = await base44.asServiceRole.entities.BackupRun.update(active.id, {
+      status: 'partial',
+      completed_at: nowIso(),
+      notes: [...(active.notes || []), 'The nightly job replaced this run: it made no progress for over 2 hours.'],
+    });
+    await writeBackupAudit(base44, 'stale_run_abandoned', {
+      severity: 'warning',
+      message: 'A run that stopped progressing was closed as incomplete so tonight\'s backup could start',
+      run_id: active.id,
+      actor_email: user.email,
+      detail: { entities_completed: active.entities_completed, entity_total: active.entity_total, prefix: active.prefix },
+    });
+    await sendBackupAlert(base44, 'incomplete', abandoned || active);
+    active = null;
+  }
+
+  if (active) {
+    try {
+      const result = await driveRun(base44, config, policy, active, user);
+      return { ...result, trigger: active.trigger || 'manual' };
+    } catch (error: any) {
+      const message = String((error && error.message) || error);
+      await writeBackupAudit(base44, 'step_failed', {
+        severity: 'error',
+        message: 'A backup step failed and will be retried on the next pass: ' + message,
+        run_id: active.id,
+        actor_email: user.email,
+      });
+      await saveBackupPolicy(base44, policy, { next_action: 'Retrying after a failed step: ' + message });
+      return { mode: 'run', run_id: active.id, status: active.status, error: message };
+    }
+  }
+
+  const copying = await findCopyingJob(base44);
+  if (copying) {
+    try {
+      return await advanceMonthly(base44, config, policy, copying, user);
+    } catch (error: any) {
+      const message = String((error && error.message) || error);
+      await writeBackupAudit(base44, 'step_failed', {
+        severity: 'error',
+        message: 'The monthly recovery point copy failed and will be retried: ' + message,
+        month_key: copying.month_key,
+        actor_email: user.email,
+      });
+      return { mode: 'monthly', status: 'error', month_key: copying.month_key, error: message };
+    }
+  }
+
+  if (mode === 'start') {
+    try {
+      return await startScheduledRun(base44, config, policy, user);
+    } catch (error: any) {
+      const message = String((error && error.message) || error);
+      await writeBackupAudit(base44, 'run_start_failed', {
+        severity: 'error',
+        message: 'The nightly backup could not be started: ' + message,
+        actor_email: user.email,
+      });
+      await saveBackupPolicy(base44, policy, { next_action: 'The last scheduled start failed: ' + message });
+      return { mode: 'start', status: 'failed', error: message };
+    }
+  }
+
+  try {
+    return await refreshPolicy(base44, config, policy, user);
+  } catch (error: any) {
+    return { mode: 'idle', error: String((error && error.message) || error) };
+  }
+}
+
+export default async function (req: Request): Promise<Response> {
+  try {
+    const base44 = createClientFromRequest(req);
+    const user = await base44.auth.me();
+    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    if (user.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
+
+    const body = await req.json().catch(() => ({}));
+    const mode = body.mode === 'start' ? 'start' : 'tick';
+
+    const { config, missing } = readAwsConfig((name) => secrets.get(name));
+    if (missing.length) {
+      await writeBackupAudit(base44, 'backup_config_missing', {
+        severity: 'error',
+        message: 'AWS configuration is incomplete: ' + missing.join(', '),
+        actor_email: user.email,
+      });
+      return Response.json({ error: 'Missing AWS configuration secret(s): ' + missing.join(', ') }, { status: 500 });
+    }
+
+    const policy = await loadBackupPolicy(base44);
+    const result = await tick(base44, config, policy, user, mode);
+
+    return Response.json({
+      ok: !result.error,
+      mode,
+      ...result,
+      policy: {
+        lifecycle_status: policy.lifecycle_status,
+        last_success_at: policy.last_success_at || null,
+        monthly_snapshot_count: policy.monthly_snapshot_count || 0,
+      },
+    });
+  } catch (error: any) {
+    return Response.json({ error: String((error && error.message) || error) }, { status: 500 });
+  }
+}

@@ -19,7 +19,7 @@
     "trigger": {
       "type": "string",
       "default": "manual",
-      "description": "What started the run (manual from the dashboard today)"
+      "description": "What started the run: manual (Backup Now on the dashboard) or scheduled (the nightly job)"
     },
     "run_date": {
       "type": "string",

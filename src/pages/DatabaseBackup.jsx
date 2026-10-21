@@ -3,9 +3,11 @@ import { Card, CardContent } from '@/components/ui/card';
 import { ShieldAlert, Loader2 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { useDatabaseBackup } from '@/lib/useDatabaseBackup';
+import BackupSchedulePanel from '@/components/backup/BackupSchedulePanel';
 import BackupStatusPanel from '@/components/backup/BackupStatusPanel';
 import BackupHistoryTable from '@/components/backup/BackupHistoryTable';
 import BackupEntityTable from '@/components/backup/BackupEntityTable';
+import BackupAuditLogCard from '@/components/backup/BackupAuditLogCard';
 
 export default function DatabaseBackup() {
   const { user, isLoadingAuth } = useAuth();
@@ -46,6 +48,7 @@ export default function DatabaseBackup() {
 
   return (
     <div className="p-4 md:p-6 space-y-4 max-w-7xl mx-auto">
+      <BackupSchedulePanel />
       <BackupStatusPanel run={activeRun} running={running} phase={phase} onStart={startBackup} />
       {selectedRun ? <BackupEntityTable run={selectedRun} /> : null}
       <BackupHistoryTable
@@ -53,6 +56,7 @@ export default function DatabaseBackup() {
         selectedRunId={selectedRun?.id || null}
         onSelect={setSelectedRunId}
       />
+      <BackupAuditLogCard />
       {isLoadingRuns ? (
         <p className="text-xs text-muted-foreground">Loading backup history…</p>
       ) : null}

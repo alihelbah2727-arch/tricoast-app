@@ -130,7 +130,7 @@ async function saveProgress(base44, run, entityProgress) {
   });
 }
 
-async function startRun(base44, config, user) {
+async function startRun(base44, config, user, trigger = 'manual') {
   const s3 = createS3Client(config);
   const reachable = await headBucket(s3, config);
   if (!reachable.ok) {
@@ -168,12 +168,12 @@ async function startRun(base44, config, user) {
 
   const run = await base44.asServiceRole.entities.BackupRun.create({
     status: 'exporting',
-    trigger: 'manual',
+    trigger,
     run_date: localDateIso(),
     prefix,
     started_at: startedAt,
     triggered_by_email: user.email || '',
-    triggered_by_name: user.full_name || '',
+    triggered_by_name: trigger === 'scheduled' ? 'Scheduled nightly job' : user.full_name || '',
     entity_total: entityProgress.length,
     entities_completed: 0,
     entities_failed: 0,
@@ -520,7 +520,9 @@ export default async function (req: Request): Promise<Response> {
       );
     }
 
-    if (action === 'start') return await startRun(base44, config, user);
+    if (action === 'start') {
+      return await startRun(base44, config, user, body.trigger === 'scheduled' ? 'scheduled' : 'manual');
+    }
 
     if (action === 'process') {
       if (!body.run_id) return Response.json({ error: 'run_id is required' }, { status: 400 });

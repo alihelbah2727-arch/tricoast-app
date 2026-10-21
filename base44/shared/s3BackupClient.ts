@@ -73,6 +73,11 @@ function xmlUnescape(value: string) {
     .replace(/&#39;/g, "'");
 }
 
+/** Encodes each segment of an object key, leaving the separators intact. */
+function encodeKeyPath(key: string) {
+  return String(key).split('/').map(encodeURIComponent).join('/');
+}
+
 async function describeFailure(res: Response) {
   let code = null;
   let message = res.statusText || 'Request failed';
@@ -144,37 +149,142 @@ export interface S3ListedObject {
   last_modified: string;
 }
 
-/** Lists every object under a prefix, newest listing page at a time (1000 keys per page). */
+/** One listing page (1000 keys by default) plus the token for the page after it. */
+export async function listObjectsPage(
+  client: any,
+  config: { bucket: string; region: string },
+  prefix: string,
+  token = '',
+  maxKeys = 1000
+) {
+  const url =
+    s3Endpoint(config) +
+    '/?list-type=2&prefix=' +
+    encodeURIComponent(prefix) +
+    '&max-keys=' +
+    maxKeys +
+    (token ? '&continuation-token=' + encodeURIComponent(token) : '');
+  const res = await client.fetch(url, { method: 'GET', signal: AbortSignal.timeout(30000) });
+  if (!res.ok) {
+    const detail = await describeFailure(res);
+    return {
+      ok: false,
+      status: res.status,
+      error: (detail.code ? detail.code + ': ' : '') + detail.message,
+      objects: [] as S3ListedObject[],
+      next_token: '',
+      is_truncated: false,
+    };
+  }
+
+  const xml = await res.text();
+  const blocks = xml.match(/<Contents>[\s\S]*?<\/Contents>/g) || [];
+  const objects = blocks.map((block) => ({
+    key: xmlUnescape(xmlValue(block, 'Key')),
+    size: Number(xmlValue(block, 'Size') || 0),
+    etag: xmlValue(block, 'ETag').replace(/"/g, ''),
+    last_modified: xmlValue(block, 'LastModified'),
+  }));
+  const is_truncated = xmlValue(xml, 'IsTruncated') === 'true';
+
+  return {
+    ok: true,
+    objects,
+    next_token: is_truncated ? xmlValue(xml, 'NextContinuationToken') : '',
+    is_truncated,
+  };
+}
+
+/** Lists every object under a prefix, one page at a time (up to 20 pages). */
 export async function listObjects(client: any, config: { bucket: string; region: string }, prefix: string) {
   const objects: S3ListedObject[] = [];
   let token = '';
 
   for (let page = 0; page < 20; page++) {
-    const url =
-      s3Endpoint(config) +
-      '/?list-type=2&prefix=' +
-      encodeURIComponent(prefix) +
-      '&max-keys=1000' +
-      (token ? '&continuation-token=' + encodeURIComponent(token) : '');
-    const res = await client.fetch(url, { method: 'GET', signal: AbortSignal.timeout(30000) });
-    if (!res.ok) {
-      const detail = await describeFailure(res);
-      return { ok: false, status: res.status, error: (detail.code ? detail.code + ': ' : '') + detail.message, objects };
+    const listed = await listObjectsPage(client, config, prefix, token);
+    if (!listed.ok) {
+      return { ok: false, status: listed.status, error: listed.error, objects };
     }
-    const xml = await res.text();
-    const blocks = xml.match(/<Contents>[\s\S]*?<\/Contents>/g) || [];
-    for (const block of blocks) {
-      objects.push({
-        key: xmlUnescape(xmlValue(block, 'Key')),
-        size: Number(xmlValue(block, 'Size') || 0),
-        etag: xmlValue(block, 'ETag').replace(/"/g, ''),
-        last_modified: xmlValue(block, 'LastModified'),
-      });
-    }
-    const truncated = xmlValue(xml, 'IsTruncated') === 'true';
-    token = xmlValue(xml, 'NextContinuationToken');
-    if (!truncated || !token) break;
+    objects.push(...listed.objects);
+    token = listed.next_token;
+    if (!listed.is_truncated || !token) break;
   }
 
   return { ok: true, objects };
+}
+
+/**
+ * Server-side copy of one object: how a monthly recovery point is built without
+ * re-reading or re-uploading any data. The copy reports the ETag S3 assigned it.
+ */
+export async function copyObject(
+  client: any,
+  config: { bucket: string; region: string },
+  sourceKey: string,
+  targetKey: string
+) {
+  const target = s3Endpoint(config) + '/' + encodeKeyPath(targetKey);
+  const source = '/' + config.bucket + '/' + encodeKeyPath(sourceKey);
+  const delays = [0, 800];
+  let lastError = 'Copy failed';
+  let lastStatus = 0;
+
+  for (const delayMs of delays) {
+    if (delayMs) await new Promise((resolve) => setTimeout(resolve, delayMs));
+    try {
+      const res = await client.fetch(target, {
+        method: 'PUT',
+        headers: { 'x-amz-copy-source': source },
+        signal: AbortSignal.timeout(60000),
+      });
+      if (res.ok) {
+        const xml = await res.text();
+        return { ok: true, etag: xmlValue(xml, 'ETag').replace(/"/g, '') };
+      }
+      lastStatus = res.status;
+      const detail = await describeFailure(res);
+      lastError = (detail.code ? detail.code + ': ' : '') + detail.message;
+      if (res.status < 500 && res.status !== 429) break;
+    } catch (error: any) {
+      lastError = String((error && error.message) || error);
+    }
+  }
+
+  return { ok: false, status: lastStatus, error: lastError };
+}
+
+/** Reads the bucket's lifecycle configuration. A bucket without one answers 404. */
+export async function getBucketLifecycle(client: any, config: { bucket: string; region: string }) {
+  const res = await client.fetch(s3Endpoint(config) + '/?lifecycle', {
+    method: 'GET',
+    signal: AbortSignal.timeout(20000),
+  });
+  if (res.status === 404) return { ok: true, exists: false, xml: '' };
+  if (!res.ok) {
+    const detail = await describeFailure(res);
+    return { ok: false, status: res.status, error: (detail.code ? detail.code + ': ' : '') + detail.message, xml: '' };
+  }
+  return { ok: true, exists: true, xml: await res.text() };
+}
+
+/** Writes the bucket's lifecycle configuration from the supplied <Rule> blocks. */
+export async function putBucketLifecycle(
+  client: any,
+  config: { bucket: string; region: string },
+  rulesXml: string
+) {
+  const body =
+    '<?xml version="1.0" encoding="UTF-8"?>' +
+    '<LifecycleConfiguration xmlns="http://s3.amazonaws.com/doc/2006-03-01/">' +
+    rulesXml +
+    '</LifecycleConfiguration>';
+  const res = await client.fetch(s3Endpoint(config) + '/?lifecycle', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/xml' },
+    body,
+    signal: AbortSignal.timeout(30000),
+  });
+  if (res.ok) return { ok: true, bytes: byteLength(body) };
+  const detail = await describeFailure(res);
+  return { ok: false, status: res.status, error: (detail.code ? detail.code + ': ' : '') + detail.message };
 }
