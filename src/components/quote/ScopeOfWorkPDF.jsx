@@ -5,6 +5,7 @@ import { FileText } from 'lucide-react';
 import { CONSTRUCTION_ORDER, formatCurrency } from '@/lib/quoteUtils';
 import { buildMergedGroups } from '@/lib/mergedQuoteGroups';
 import { formatQuoteAddress } from '@/lib/formatQuoteAddress';
+import { scopeDocServices, scopeDocMaterials } from '@/lib/afsScope';
 import { format } from 'date-fns';
 
 const getTaxLabel = (region) => {
@@ -17,8 +18,10 @@ export default function ScopeOfWorkPDF({ quote, services, materials, sourceQuote
   const [notesPlacement, setNotesPlacement] = useState('Bottom');
 
   const generatePDF = () => {
-    // Valid services grouped by service_type (exclude optional items)
-    const validServices = services
+    // Valid services grouped by service_type (exclude optional items). Scope
+    // documents carry the service scope only, so AFS material changes (recorded
+    // as 'AFS Adjustment' lines) are omitted.
+    const validServices = scopeDocServices(services)
       .filter(s => s.service_type && s.line_item_name && !s.is_optional)
       .sort((a, b) => {
         const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
@@ -33,8 +36,8 @@ export default function ScopeOfWorkPDF({ quote, services, materials, sourceQuote
       groupedServices[key].push(s);
     });
 
-    // Materials with price or allowance > 0
-    const validMaterials = materials.filter(m => m.material && (m.unit_price > 0 || m.material_allowance > 0));
+    // Materials with price or allowance > 0 — never AFS archived material changes
+    const validMaterials = scopeDocMaterials(materials).filter(m => m.material && (m.unit_price > 0 || m.material_allowance > 0));
 
     const formattedDate = quote.quote_date
       ? format(new Date(quote.quote_date), 'dd-MMM-yyyy').toUpperCase()

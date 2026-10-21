@@ -1,6 +1,7 @@
 import { format } from 'date-fns';
 import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 import { formatQuoteAddress } from '@/lib/formatQuoteAddress';
+import { scopeDocServices, scopeDocMaterials } from '@/lib/afsScope';
 
 const getTaxLabel = (region) => region === 'British Columbia' ? 'GST' : 'HST';
 
@@ -18,7 +19,7 @@ const getDesc = (s) =>
  * @param {array}  sourceQuotes - source quotes for merged quotes (optional)
  */
 export function buildGeneralLabourScopeHtml(quote, services = [], materials = [], sourceQuotes = []) {
-  const validServices = services
+  const validServices = scopeDocServices(services)
     .filter(s => s.line_item_name && !s.is_optional && (s.category || s.service_type || s.is_custom))
     .sort((a, b) => {
       const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
@@ -33,7 +34,7 @@ export function buildGeneralLabourScopeHtml(quote, services = [], materials = []
     grouped[key].push(s);
   });
 
-  const validMats = materials.filter(m => m.material);
+  const validMats = scopeDocMaterials(materials).filter(m => m.material);
   const mergedSources = (sourceQuotes || []).filter(Boolean);
   const isMergedQuote = mergedSources.length > 0;
 

@@ -17,6 +17,7 @@ import { CONSTRUCTION_ORDER, formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
 import { getScopeDesc } from '@/lib/getScopeDesc';
+import { scopeDocServices } from '@/lib/afsScope';
 import SendScopeDialog from '@/components/quote/SendScopeDialog';
 import { logScopeAudit } from '@/lib/scopeAuditLog';
 import { isHeicFile, heicFileToPdf } from '@/lib/heicToPdf';
@@ -386,7 +387,9 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
     (s.line_item_name || '').toLowerCase().includes('tub/shower area')
   ));
 
-  const validServices = services
+  // Scope documents list the service scope only — AFS material changes are not
+  // part of any trade's scope of work.
+  const validServices = scopeDocServices(services)
     .filter(s => s.line_item_name && s.line_item_name.trim() !== '' && !s.is_optional &&
       !(s.line_item_name === PLUMBING_MIN_LABOUR_FEE_NAME && hasTubShowerAreaItem))
     .map(s => ({ ...s, category: s.category || s.service_type }))

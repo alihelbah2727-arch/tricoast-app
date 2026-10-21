@@ -15,6 +15,7 @@ import { buildContractHtmlForQuote } from '@/lib/buildContractHtmlForQuote';
 import { buildMergedGroups } from '@/lib/mergedQuoteGroups';
 import { evaluateDocumentationStatus, canMarkSoldWithImages, SOLD_REQUIRES_IMAGE_MESSAGE, canSendContractWithImages, CONTRACT_REQUIRES_IMAGE_MESSAGE } from '@/lib/attachmentUtils';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
+import { scopeDocServices, scopeDocMaterials } from '@/lib/afsScope';
 import { translateQuoteToFrench, buildFrenchData } from '@/lib/quoteFrench';
 import { useToast } from '@/components/ui/use-toast';
 import { format } from 'date-fns';
@@ -556,7 +557,9 @@ export default function QuotePreview() {
     const SQ = data.sourceQuotes || sourceQuotes;
     const MRL = data.mergedRenoLabel || mergedRenoLabel;
     const mergedSources = sourceQuotesOverride || SQ.filter(Boolean);
-    const sortedServices = SV
+    // Scope documents carry the service scope only — AFS material changes
+    // ('AFS Adjustment' lines) are omitted.
+    const sortedServices = scopeDocServices(SV)
       .filter(s => {
         if (!s.line_item_name || s.line_item_name === 'Plumbing Minimum Labour Fee' || s.is_optional) return false;
         if (!s.category && !s.service_type && !s.is_custom) return false;
@@ -576,7 +579,7 @@ export default function QuotePreview() {
       grouped[key].push(s);
     });
 
-    const validMats = MA.filter(m => m.material && !m.is_optional);
+    const validMats = scopeDocMaterials(MA).filter(m => m.material && !m.is_optional);
 
     // If merged quote, group first by source_renovation_type, then by service type
     const isMergedQuote = (Q.merged_from_quote_ids || []).length > 0;
