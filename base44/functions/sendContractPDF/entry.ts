@@ -213,6 +213,8 @@ Deno.serve(async (req) => {
     }
     await applyPostSendMarks(base44.asServiceRole, request.post_send);
 
+    // Replayed by the queue after the undo window closes; the response must carry the
+    // provider's message id, which the queue records as proof the contract went out.
     return Response.json({ success: true, via: 'resend', resend_email_id: resendId, sms_results: smsResults });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });

@@ -91,7 +91,14 @@ export async function resolveDeferredSender(base44, body, functionName) {
     const record = await base44.asServiceRole.entities.ScheduledEmail.get(id);
     if (!record) return null;
     if (record.defer_function !== functionName) return null;
-    if (record.status !== 'sending') return null;
+    // Ownership proof is the closed undo window, not the in-flight flag: the queue
+    // marks the row in flight a heartbeat before replaying it, and that write is not
+    // always visible to this read yet. A row that names this function and whose
+    // scheduled submit time has already passed is genuinely due; a row still waiting
+    // out its window — or one that was undone or already dealt with — is refused.
+    const dueAt = Date.parse(record.scheduled_for || '');
+    if (!Number.isFinite(dueAt) || dueAt > Date.now()) return null;
+    if (record.status !== 'sending' && record.status !== 'pending') return null;
     return {
       email: record.sent_by_email || '',
       name: record.sent_by_name || '',

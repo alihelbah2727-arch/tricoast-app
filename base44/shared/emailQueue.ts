@@ -356,11 +356,17 @@ async function submitDeferredSend(svc, claimed, { nowMs = Date.now() } = {}) {
     return failOrRetry(svc, claimed, `Deferred send failed: ${error?.message || error}`, { nowMs });
   }
   if (result?.error) {
-    return failOrRetry(svc, claimed, `Deferred send failed: ${result.error}`, { nowMs });
+    return failOrRetry(svc, claimed, `Deferred send failed: ${result.error}${result.details ? ` — ${String(result.details).slice(0, 200)}` : ''}`, { nowMs });
   }
 
   const at = new Date(nowMs).toISOString();
   const resendId = result?.resend_email_id || '';
+  // A hand-over counts as a send only when the function reports the id the provider
+  // gave it. Anything else is recorded as a failure with the returned body attached,
+  // so a job is never marked sent — and never left unstamped — without really going out.
+  if (!resendId) {
+    return failOrRetry(svc, claimed, `Deferred send returned no message id: ${JSON.stringify(result ?? null).slice(0, 300)}`, { nowMs });
+  }
   const updated = await svc.entities.ScheduledEmail.update(claimed.id, {
     status: STATUS_SENT,
     submitted_at: at,

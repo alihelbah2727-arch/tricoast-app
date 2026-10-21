@@ -127,6 +127,9 @@ Deno.serve(async (req) => {
     }
 
     // The email is out — only now may the job's lines and order be stamped as sent.
+    // The queue replays this same request once the undo window has closed and reads
+    // the response below as proof: it must carry the provider's message id, or the
+    // hand-over is recorded as an unfinished send.
     const sent = await res.json().catch(() => ({}));
     const marked = await applyPostSendMarks(base44.asServiceRole, request.post_send);
     return Response.json({

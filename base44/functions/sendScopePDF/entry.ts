@@ -256,6 +256,10 @@ ${scopeGroupsHtml}${materialsHtml}
     // The queue already opened this send's row in the Email Delivery Log and keeps it
     // in step (it is marked Sent right here), so no second entry is written. The trade
     // is stamped as sent only now that the scope has genuinely reached the contractor.
+    // Undo Send contract: this same request is replayed by the queue once the window
+    // has closed, and the queue treats the response below as proof the email really
+    // went out. It must always carry the provider's message id and the number of
+    // trades stamped — a body without the id is recorded as an unfinished send.
     const sent = await resendRes.json().catch(() => ({}));
     const marked = await applyPostSendMarks(base44.asServiceRole, request.post_send);
 
