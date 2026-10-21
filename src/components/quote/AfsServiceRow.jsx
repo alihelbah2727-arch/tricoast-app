@@ -95,12 +95,20 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
     return out;
   })();
 
+  // The catalog's bare "Custom" placeholder (service type + line item both
+  // "Custom") is dropped from the option lists: a custom line item is created
+  // with the dedicated "Custom line item" control below, which needs no
+  // category — so "Custom" is never offered as a Service Category. Every other
+  // category (including e.g. "Custom Additions (Price TBD By Office)") stays.
+  const isCustomPlaceholder = (s) => String(s.service_type || '').trim().toLowerCase() === 'custom'
+    && String(s.line_item || '').trim().toLowerCase() === 'custom';
+
   // Catalog rows scoped to the selected renovation type. Falls back to the
   // full catalog when no renovation type is set so existing rows (saved before
   // this field existed) still surface their categories + line items.
-  const renoScoped = row.renovation_type
+  const renoScoped = (row.renovation_type
     ? (services || []).filter((s) => !s.renovation_type || s.renovation_type === 'All' || s.renovation_type === row.renovation_type)
-    : (services || []);
+    : (services || [])).filter((s) => !isCustomPlaceholder(s));
 
   // Service categories derived from the reno-scoped catalog (unique service_type
   // values). Drives the category dropdown; the line-item picker is then scoped
