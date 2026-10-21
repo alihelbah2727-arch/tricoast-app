@@ -26,6 +26,11 @@ export const RUN_LIMITS = {
   stallQuietMs: 90_000,
   /** Hard wall-clock ceiling for a single run. */
   maxRunMs: 20 * 60_000,
+  /**
+   * After this long without the conversation moving, an "answering" flag left behind by a
+   * hung turn is ignored and the run is continued instead of waiting on it forever.
+   */
+  stallAbsoluteMs: 3 * 60_000,
   /** A list saved within this window of the run start still counts as this run's. */
   completionGraceMs: 10_000,
   /** Two ticks may not resume the same run closer together than this. */
@@ -34,7 +39,7 @@ export const RUN_LIMITS = {
 
 const IN_FLIGHT_STATUSES = ["pending", "running", "in_progress"];
 /** After this long without the conversation moving, a stuck "answering" flag is ignored. */
-const ABSOLUTE_STALL_MS = 3 * 60_000;
+const ABSOLUTE_STALL_MS = RUN_LIMITS.stallAbsoluteMs;
 
 export type AgentToolCall = { name?: string; status?: string };
 export type AgentMessage = {

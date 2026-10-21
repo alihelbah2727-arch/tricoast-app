@@ -205,3 +205,44 @@ describe('rough materials run — progress on a large scope', () => {
     expect(messages.filter((m) => m.role === 'user')).toHaveLength(1); // only the kickoff, never "continue"
   });
 });
+
+describe('rough materials run — never interrupts a working advisor', () => {
+  // Agent messages carry no timestamps, so the conversation record is the run's heartbeat.
+  const quietMessages = [user(0), assistant(20_000, 'Pricing SKUs…', [done('lookupHomeDepotUnitPrice')])];
+
+  it('stays quiet while the advisor is still answering, however old the last message is', () => {
+    const verdict = evaluateRun({
+      messages: quietMessages,
+      nowMs: START + 10 * 60_000, // ten silent minutes by message timestamps alone
+      startedMs: START,
+      answering: true,
+      conversationUpdatedAt: at(10 * 60_000 - 5_000), // …but the conversation moved 5s ago
+    });
+    expect(verdict.in_flight).toBe(true);
+    expect(verdict.shouldNudge).toBe(false);
+    expect(verdict.state).toBe('waiting');
+  });
+
+  it('treats a fresh heartbeat as activity even when no message is new', () => {
+    const verdict = evaluateRun({
+      messages: quietMessages,
+      nowMs: START + 60_000,
+      startedMs: START,
+      conversationUpdatedAt: at(55_000),
+    });
+    expect(verdict.shouldNudge).toBe(false);
+  });
+
+  it('rescues a turn the advisor never finished instead of waiting on it forever', () => {
+    const hung = evaluateRun({
+      messages: quietMessages,
+      nowMs: START + 20_000 + RUN_LIMITS.stallAbsoluteMs + 1_000,
+      startedMs: START,
+      answering: true, // the flag the interrupted turn left behind
+      conversationUpdatedAt: at(20_000), // and a heartbeat that stopped with it
+    });
+    expect(hung.in_flight).toBe(false);
+    expect(hung.shouldNudge).toBe(true);
+    expect(hung.reason).toBe('turn_ended_before_save');
+  });
+});
