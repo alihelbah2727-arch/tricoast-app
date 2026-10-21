@@ -15,7 +15,6 @@
 // base44/shared/s3BackupClient.ts with the app's existing AWS secrets.
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { secrets } from 'base44:runtime';
-import { retryWithBackoff } from '../../shared/retryWithBackoff.ts';
 import {
   BACKUP_ENTITY_NAMES,
   PAGE_SIZE,
@@ -36,6 +35,23 @@ import {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const nowIso = () => new Date().toISOString();
+
+// A throttled read is retried with a growing wait instead of failing the entity, and the page pace
+// slows for the rest of the slice once throttling is seen, so a long export stays inside the
+// platform's per-minute read budget. An entity that still cannot be read is retried by later
+// slices up to MAX_ENTITY_ATTEMPTS before it is reported as unexported.
+const MAX_ENTITY_ATTEMPTS = 4;
+const PAGE_SLEEP_MS = 120;
+const THROTTLED_PAGE_SLEEP_MS = 1500;
+const READ_RETRY_ATTEMPTS = 5;
+const READ_RETRY_BASE_MS = 4000;
+const READ_RETRY_CAP_MS = 30000;
+
+function isThrottleError(message: string) {
+  return /traffic volume limit|rate ?limit|too many requests|429|temporarily unavailable|timed? ?out/i.test(
+    message
+  );
+}
 
 async function getRunRecord(base44, runId) {
   if (runId) {
@@ -90,7 +106,13 @@ function totalsOf(entityProgress) {
 
 async function saveProgress(base44, run, entityProgress) {
   const totals = totalsOf(entityProgress);
-  const settled = entityProgress.every((entry) => entry.status === 'completed' || entry.status === 'failed');
+  // A failed entity is still retried by later slices until its attempts run out, so the export is
+  // only settled once every entity is either complete or out of retries.
+  const settled = entityProgress.every(
+    (entry) =>
+      entry.status === 'completed' ||
+      (entry.status === 'failed' && Number(entry.attempts || 0) >= MAX_ENTITY_ATTEMPTS)
+  );
 
   return await base44.asServiceRole.entities.BackupRun.update(run.id, {
     entity_progress: entityProgress,
@@ -132,6 +154,7 @@ async function startRun(base44, config, user) {
   const entityProgress = BACKUP_ENTITY_NAMES.map((name) => ({
     name,
     status: 'pending',
+    attempts: 0,
     expected_records: null,
     count_checked: false,
     records: 0,
@@ -182,7 +205,9 @@ async function processSlice(base44, config, runId) {
   let budgetSpent = false;
 
   for (const entry of entityProgress) {
-    if (entry.status === 'completed' || entry.status === 'failed') continue;
+    const attemptsSoFar = Number(entry.attempts || 0);
+    const retriesLeft = entry.status === 'failed' && attemptsSoFar < MAX_ENTITY_ATTEMPTS;
+    if (entry.status === 'completed' || (entry.status === 'failed' && !retriesLeft)) continue;
     if (Date.now() - sliceStart > SLICE_BUDGET_MS) {
       budgetSpent = true;
       break;
@@ -190,6 +215,7 @@ async function processSlice(base44, config, runId) {
 
     entry.status = 'in_progress';
     entry.error = '';
+    entry.attempts = attemptsSoFar + 1;
 
     try {
       if (!entry.count_checked) {
@@ -203,11 +229,22 @@ async function processSlice(base44, config, runId) {
         entry.count_checked = true;
       }
 
+      let pageSleepMs = PAGE_SLEEP_MS;
       while (true) {
-        const page = await retryWithBackoff(() => readEntityPage(base44, entry.name, entry.cursor), {
-          maxRetries: 3,
-          baseDelayMs: 4000,
-        });
+        let page: any;
+        let waitMs = READ_RETRY_BASE_MS;
+        for (let attempt = 1; ; attempt++) {
+          try {
+            page = await readEntityPage(base44, entry.name, entry.cursor);
+            break;
+          } catch (readError: any) {
+            const message = String((readError && readError.message) || readError);
+            if (attempt >= READ_RETRY_ATTEMPTS) throw readError;
+            if (isThrottleError(message)) pageSleepMs = THROTTLED_PAGE_SLEEP_MS;
+            await sleep(waitMs);
+            waitMs = Math.min(waitMs * 2, READ_RETRY_CAP_MS);
+          }
+        }
         const items = page.items || [];
         if (!items.length) {
           entry.completeness = entry.completeness || 'paging_exhausted';
@@ -232,7 +269,7 @@ async function processSlice(base44, config, runId) {
         entry.cursor = page.next_cursor || '';
         entry.completeness = page.has_more && page.next_cursor ? 'paging' : 'paging_exhausted';
 
-        await sleep(120); // stay gentle with the platform's per-minute read budget
+        await sleep(pageSleepMs); // stay gentle with the platform's per-minute read budget
         if (!page.has_more || !page.next_cursor) break;
         if (Date.now() - sliceStart > SLICE_BUDGET_MS) {
           budgetSpent = true;
@@ -275,7 +312,10 @@ async function finalizeRun(base44, config, runId) {
   }
 
   const unfinished = (run.entity_progress || []).filter(
-    (entry) => entry.status === 'pending' || entry.status === 'in_progress'
+    (entry) =>
+      entry.status === 'pending' ||
+      entry.status === 'in_progress' ||
+      (entry.status === 'failed' && Number(entry.attempts || 0) < MAX_ENTITY_ATTEMPTS)
   );
   if (unfinished.length) {
     return Response.json(

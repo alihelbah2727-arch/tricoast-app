@@ -133,6 +133,11 @@
               "failed"
             ]
           },
+          "attempts": {
+            "type": "number",
+            "default": 0,
+            "description": "How many slices have tried to read this entity. A failed entity is retried by later slices (a throttled read is usually transient) until this reaches the retry limit, after which it is reported as unexported."
+          },
           "expected_records": {
             "type": "number"
           },
