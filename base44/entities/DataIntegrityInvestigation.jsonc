@@ -1,0 +1,178 @@
+{
+  "name": "DataIntegrityInvestigation",
+  "type": "object",
+  "description": "One read-only production data-integrity investigation run. The investigation reads live production records (Leads, Customers, Material Orders, Material Line Items, Quotes, AI Call Queue) and examines the critical broken relationship references surfaced by the Recovery Testing module, classifying each as broken-active (a live job/quote/payment depends on a missing parent), historical-deletion (the parent was deleted in normal operation and nothing active depends on it) or incorrect-mapping (a candidate parent exists under an alternative identifier). It stores affected record ids, business impact, severity and recommended remediation. It never creates, deletes, relinks or modifies any production record, and it never alters historical audit logs or backup records. Append-only: once written it is not updated.",
+  "properties": {
+    "investigated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "investigated_by_email": {
+      "type": "string"
+    },
+    "investigated_by_name": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "completed",
+        "partial"
+      ],
+      "description": "completed = every required entity was read completely; partial = at least one entity could not be fully read (rate limit / timeout), so some groups are not investigated"
+    },
+    "sampled": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the investigation is partial \u2014 clearly distinguishes sampled findings from complete production-wide results"
+    },
+    "source": {
+      "type": "string",
+      "default": "production"
+    },
+    "read_counts": {
+      "type": "object",
+      "default": {},
+      "additionalProperties": true,
+      "description": "Records read per entity during the investigation"
+    },
+    "entity_complete": {
+      "type": "object",
+      "default": {},
+      "additionalProperties": true,
+      "description": "Whether each entity's record set was read completely (true) or partially (false)"
+    },
+    "broken_total": {
+      "type": "number",
+      "default": 0
+    },
+    "broken_active_total": {
+      "type": "number",
+      "default": 0
+    },
+    "historical_deletion_total": {
+      "type": "number",
+      "default": 0
+    },
+    "incorrect_mapping_total": {
+      "type": "number",
+      "default": 0
+    },
+    "group_count": {
+      "type": "number",
+      "default": 0
+    },
+    "groups": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "properties": {
+          "from_entity": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "to_entity": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "investigated": {
+            "type": "boolean",
+            "description": "False when the source or target entity set was incomplete, so broken refs could not be computed"
+          },
+          "total_broken": {
+            "type": "number"
+          },
+          "broken_active": {
+            "type": "number"
+          },
+          "historical_deletion": {
+            "type": "number"
+          },
+          "incorrect_mapping": {
+            "type": "number"
+          },
+          "affected_sample": {
+            "type": "array",
+            "default": [],
+            "items": {
+              "type": "object",
+              "properties": {
+                "source_id": {
+                  "type": "string"
+                },
+                "target_id": {
+                  "type": "string"
+                },
+                "classification": {
+                  "type": "string",
+                  "enum": [
+                    "broken_active",
+                    "historical_deletion",
+                    "incorrect_mapping"
+                  ]
+                },
+                "used_by": {
+                  "type": "string",
+                  "description": "Active entity(ies) that depend on this source record, e.g. 'Quote Q-1001 (Sold)'"
+                },
+                "alt_target_id": {
+                  "type": "string",
+                  "description": "Candidate parent found under an alternative identifier, when classified incorrect_mapping"
+                },
+                "impact_summary": {
+                  "type": "string"
+                },
+                "remediation": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "recommendations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "summary": {
+      "type": "string",
+      "description": "Plain-language investigation summary with affected record counts and severity"
+    }
+  },
+  "required": [
+    "investigated_at",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": false,
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

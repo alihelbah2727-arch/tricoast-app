@@ -21,6 +21,7 @@ import FinanceAtAGlance from '@/components/dashboard/FinanceAtAGlance';
 import DashboardAIBriefing from '@/components/dashboard/DashboardAIBriefing';
 import SubcontractorDashboard from '@/components/dashboard/SubcontractorDashboard';
 import PMDashboard from '@/components/dashboard/PMDashboard';
+import DataIntegritySection from '@/components/dashboard/DataIntegritySection';
 
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format, subDays, differenceInDays } from 'date-fns';
@@ -1177,6 +1178,11 @@ export default function Dashboard() {
           )}
         </div>
       </section>
+
+      {/* Data Integrity — admin only, read-only production investigation */}
+      {isAdmin && (
+        <DataIntegritySection />
+      )}
 
       {/* Sold Jobs Progress — admin/manager roles see all; sales rep sees only their own */}
       {(isAdmin || isSalesManager || isEstimator || isFinanceLike || isDataAdmin) && soldQuotes.length > 0 && (
