@@ -29,6 +29,7 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId, customerName, 
     starting,
     error: runError,
     start,
+    resume,
     running,
   } = useRoughMaterialRun({
     quote: { id: quoteId, quote_number: quoteNumber },
@@ -196,7 +197,11 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId, customerName, 
         </div>
         {run ? (
           <div className="max-w-xl mx-auto text-left">
-            <RoughMaterialRunProgress run={run} onRetry={handleGenerate} retrying={starting} />
+            <RoughMaterialRunProgress
+              run={run}
+              onRetry={run.status === 'failed' ? handleGenerate : resume}
+              retrying={starting}
+            />
             {runError && <p className="text-xs text-red-600 mt-2 text-center">{runError}</p>}
           </div>
         ) : (
@@ -226,7 +231,11 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId, customerName, 
     <div>
       {generating && (
         <div className="mb-3">
-          <RoughMaterialRunProgress run={run} onRetry={handleGenerate} retrying={starting} />
+          <RoughMaterialRunProgress
+            run={run}
+            onRetry={run?.status === 'failed' ? handleGenerate : resume}
+            retrying={starting}
+          />
         </div>
       )}
       <div className="flex items-center justify-between mb-3">

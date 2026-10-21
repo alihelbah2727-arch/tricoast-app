@@ -5,11 +5,12 @@ import { base44 } from '@/api/base44Client';
 /**
  * Follows the rough materials generation run for a quote.
  *
- * Generation is driven in the background by the platform: starting a run returns
- * immediately and a worker keeps nudging the advisor until the list is saved, so this
- * hook only has to (a) re-attach to a run that is already in flight, (b) poll the run
- * record for progress, and (c) surface completion or failure. Nothing here resumes the
- * advisor — that happens server-side, which is why closing the dialog is safe.
+ * Generation is driven by the platform, not by this page: starting a run returns
+ * immediately, and short steps keep continuing the advisor until the list is saved.
+ * This hook re-attaches to a run already in flight, polls the run record for progress,
+ * asks for a step while the dialog is open (so a stalled turn resumes within a minute or
+ * two), and surfaces completion or failure. Nothing here holds a request open, which is
+ * why closing the dialog is safe — the scheduled sweep carries the run to the end.
  */
 export function useRoughMaterialRun({ quote, onCompleted } = {}) {
   const queryClient = useQueryClient();
@@ -18,6 +19,7 @@ export function useRoughMaterialRun({ quote, onCompleted } = {}) {
   const [error, setError] = useState('');
   const completedRef = useRef(onCompleted);
   const notifiedRef = useRef(null);
+  const tickingRef = useRef(false);
   completedRef.current = onCompleted;
 
   // Re-attach to a run already in flight for this quote (dialog reopened, page reloaded).
@@ -49,6 +51,7 @@ export function useRoughMaterialRun({ quote, onCompleted } = {}) {
       }
       if (!fresh) return;
       setRun(fresh);
+
       if (fresh.status === 'completed') {
         if (notifiedRef.current !== fresh.id) {
           notifiedRef.current = fresh.id;
@@ -56,8 +59,26 @@ export function useRoughMaterialRun({ quote, onCompleted } = {}) {
           queryClient.invalidateQueries({ queryKey: ['roughMaterialItems'] });
           completedRef.current?.(fresh);
         }
-      } else if (fresh.status === 'failed') {
+        return;
+      }
+      if (fresh.status === 'failed') {
         setError(fresh.error || 'Generation stopped before the list was saved.');
+        return;
+      }
+
+      // Keep the run stepping while this view is open: one short step continues the advisor
+      // if its turn ended before the list was saved. The scheduled sweep does the same when
+      // nobody has the dialog open, so a run always finishes.
+      const lastBeat = Date.parse(fresh.updated_at || fresh.started_at || '') || 0;
+      if (Date.now() - lastBeat > 25000 && !tickingRef.current) {
+        tickingRef.current = true;
+        try {
+          await base44.functions.invoke('watchRoughMaterialRun', { run_id: id });
+        } catch {
+          /* the scheduled sweep retries; a progress view must never fail the page */
+        } finally {
+          tickingRef.current = false;
+        }
       }
     }, 3000);
     return () => clearInterval(interval);
@@ -87,5 +108,24 @@ export function useRoughMaterialRun({ quote, onCompleted } = {}) {
     }
   };
 
-  return { run, starting, error, start, setError, running: run?.status === 'running' };
+  /** One immediate step, for a run that has gone quiet (Resume). */
+  const resume = async () => {
+    const id = run?.id;
+    if (!id || starting) return null;
+    setStarting(true);
+    setError('');
+    try {
+      await base44.functions.invoke('watchRoughMaterialRun', { run_id: id, force: true });
+      const fresh = await base44.entities.RoughMaterialRun.get(id);
+      setRun(fresh);
+      return fresh;
+    } catch (e) {
+      setError(e?.message || 'Failed to resume generation');
+      return null;
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  return { run, starting, error, start, resume, setError, running: run?.status === 'running' };
 }

@@ -5,16 +5,16 @@
  * large job a turn can end before `saveRoughMaterials` has been called. That used to
  * leave a half-generated list sitting there until somebody typed "continue".
  *
- * This module owns the run from the outside. It watches the run's conversation and,
- * whenever the advisor's turn ends before the list has been saved, automatically
- * re-enters the workflow with a continuation prompt that resumes from the last
- * completed batch without repeating rows already produced. A run is only ever marked
+ * This module owns the run from the outside. Each short, idempotent call looks at the
+ * run's conversation and, when the advisor's turn has ended before the list was saved,
+ * automatically re-enters the workflow with a continuation prompt that resumes from the
+ * last completed batch without repeating rows already produced. A run is only ever marked
  * completed when a saved RoughMaterialList for that quote actually exists — the list
- * itself is still written in one shot by saveRoughMaterials, exactly as before, so
- * nothing about how materials are calculated, priced or validated changes here.
+ * itself is still written in one shot by saveRoughMaterials, exactly as before, so nothing
+ * about how materials are calculated, priced or validated changes here.
  *
- * The decision functions are pure so the completion behaviour can be regression
- * tested without a live agent.
+ * The decision functions are pure so the completion behaviour can be regression tested
+ * without a live agent.
  */
 
 import { retryWithBackoff } from "./retryWithBackoff.ts";
@@ -24,10 +24,6 @@ export const RUN_LIMITS = {
   maxContinuations: 6,
   /** How long the advisor may be silent before its turn is treated as ended. */
   stallQuietMs: 90_000,
-  /** How often the driver re-reads the conversation and the saved lists. */
-  pollMs: 8_000,
-  /** Time given to the advisor to spin up again after a continuation. */
-  nudgeSettleMs: 20_000,
   /** Hard wall-clock ceiling for a single run. */
   maxRunMs: 20 * 60_000,
   /** A list saved within this window of the run start still counts as this run's. */
@@ -104,8 +100,8 @@ export function hasInFlightTool(messages: AgentMessage[] = []): boolean {
 }
 
 /**
- * Pipeline progress for the UI. `previousPct` keeps the bar monotonic, so a run
- * never appears to go backwards between two reads.
+ * Pipeline progress for the UI. `previousPct` keeps the bar monotonic, so a run never
+ * appears to go backwards between two reads.
  */
 export function deriveProgress({ messages = [], previousPct = 0 }: { messages?: AgentMessage[]; previousPct?: number } = {}) {
   const stats = toolStats(messages);
@@ -136,8 +132,8 @@ export function deriveProgress({ messages = [], previousPct = 0 }: { messages?: 
 }
 
 /**
- * The newest list saved at/after the run started. Lists from earlier runs are
- * ignored, so a re-generation can never be declared complete by its predecessor.
+ * The newest list saved at/after the run started. Lists from earlier runs are ignored, so
+ * a re-generation can never be declared complete by its predecessor.
  */
 export function completedListForRun<T extends { created_date?: string }>(
   lists: T[] = [],
@@ -232,7 +228,9 @@ export async function findRunSavedList(base44: any, run: any) {
 }
 
 async function updateRun(base44: any, runId: string, patch: Record<string, unknown>) {
-  const clean = Object.fromEntries(Object.entries({ ...patch, updated_at: new Date().toISOString() }).filter(([, v]) => v !== undefined));
+  const clean = Object.fromEntries(
+    Object.entries({ ...patch, updated_at: new Date().toISOString() }).filter(([, v]) => v !== undefined),
+  );
   try {
     return await retryWithBackoff(() => base44.asServiceRole.entities.RoughMaterialRun.update(runId, clean), { maxRetries: 2 });
   } catch {
@@ -245,7 +243,7 @@ async function finishRun(base44: any, run: any, list: any) {
   const durationSeconds = Math.max(1, Math.round((parseMs(list?.created_date) - startedMs) / 1000));
   if (list?.id && Number.isFinite(durationSeconds)) {
     // Same field the recordRoughMaterialGenerationTime helper writes, written directly
-    // because this driver already runs with the service role.
+    // because this already runs with the service role.
     await retryWithBackoff(
       () => base44.asServiceRole.entities.RoughMaterialList.update(list.id, { generation_duration_seconds: durationSeconds }),
       { maxRetries: 2 },
@@ -278,108 +276,107 @@ async function failRun(base44: any, run: any, verdict: RunVerdict) {
   });
 }
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** Claims the right to resume a stalled turn, so two ticks cannot continue the same run twice. */
+async function claimContinuation(base44: any, runId: string, nowMs: number) {
+  const fresh = await retryWithBackoff(() => base44.asServiceRole.entities.RoughMaterialRun.get(runId), { maxRetries: 2 }).catch(() => null);
+  if (!fresh || fresh.status !== "running") return 0;
+  if (nowMs - parseMs(fresh.last_nudge_at) < RUN_LIMITS.nudgeCooldownMs) return 0;
+  const attempt = (fresh.continuations || 0) + 1;
+  const claimed = await updateRun(base44, runId, {
+    continuations: attempt,
+    last_nudge_at: new Date(nowMs).toISOString(),
+  });
+  return claimed ? attempt : 0;
+}
 
 /**
- * Drives one run in the background: watches for the saved list, auto-continues the
- * advisor when its turn ends early, and hands the run to a fresh worker if it needs
- * longer than one worker may live. Safe to call again for the same run — the status
- * guard makes a duplicate driver a no-op.
+ * One short, idempotent step for a run — it never waits for anything.
+ *
+ * It looks at the run, notices a saved list, reports progress, and when the advisor's turn
+ * has ended before saveRoughMaterials was called it automatically continues the workflow.
+ * The dialog (while open) and the scheduled sweep both call this, so a run keeps moving with
+ * nobody watching it, and no one ever has to type "continue".
  */
-export async function driveRoughMaterialRun(base44: any, runId: string, { force = false }: { force?: boolean } = {}) {
+export async function tickRoughMaterialRun(
+  base44: any,
+  runId: string,
+  { force = false, nowMs = Date.now() }: { force?: boolean; nowMs?: number } = {},
+) {
   const run = await retryWithBackoff(() => base44.asServiceRole.entities.RoughMaterialRun.get(runId), { maxRetries: 2 }).catch(() => null);
   if (!run || run.status !== "running") return { state: run?.status || "missing" };
 
-  // Single-driver guard: a run that was touched moments ago already has a worker
-  // driving it. A second driver would risk a duplicate continuation, so it stands down.
-  // `force` is only ever passed by the dying worker handing its own run over.
-  if (!force && Date.now() - parseMs(run.updated_at) < RUN_LIMITS.driverHeartbeatMs) {
-    return { state: "already_driven" };
+  const startedMs = parseMs(run.started_at) || nowMs;
+  const savedList = await findRunSavedList(base44, run).catch(() => null);
+  const conversation = run.conversation_id
+    ? await retryWithBackoff(() => base44.asServiceRole.agents.getConversation(run.conversation_id), { maxRetries: 2 }).catch(() => null)
+    : null;
+  const messages: AgentMessage[] = conversation?.messages || [];
+
+  const verdict = evaluateRun({
+    messages,
+    nowMs,
+    startedMs,
+    savedList,
+    continuations: run.continuations || 0,
+    stallQuietMs: force ? 0 : RUN_LIMITS.stallQuietMs,
+  });
+  const progress = deriveProgress({ messages, previousPct: run.progress_pct || 0 });
+
+  if (verdict.state === "completed") {
+    await finishRun(base44, run, savedList);
+    return { state: "completed", list_id: savedList?.id || "" };
+  }
+  if (verdict.state === "exhausted" || verdict.state === "timed_out") {
+    await failRun(base44, run, verdict);
+    return { state: verdict.state, reason: verdict.reason };
   }
 
-  const startedMs = parseMs(run.started_at) || Date.now();
-  const sliceEnd = Date.now() + RUN_LIMITS.watchSliceMs;
-  let conversationId = run.conversation_id;
-  let conversation: any = null;
+  const patch = {
+    ...progress,
+    elapsed_seconds: Math.round(verdict.elapsedMs / 1000),
+    last_activity_at: verdict.last_activity_at || undefined,
+  };
 
-  while (Date.now() < sliceEnd) {
-    const savedList = await findRunSavedList(base44, { ...run, started_at: run.started_at }).catch(() => null);
-
-    if (!conversation && conversationId) {
-      conversation = await retryWithBackoff(() => base44.asServiceRole.agents.getConversation(conversationId), { maxRetries: 2 }).catch(() => null);
-    }
-    const messages: AgentMessage[] = conversation?.messages || [];
-
-    const now = Date.now();
-    const verdict = evaluateRun({
-      messages,
-      nowMs: now,
-      startedMs,
-      savedList,
-      continuations: run.continuations || 0,
-    });
-    const progress = deriveProgress({ messages, previousPct: run.progress_pct || 0 });
-
-    if (verdict.state === "completed") {
-      await finishRun(base44, run, savedList);
-      return { state: "completed", list_id: savedList?.id || "" };
-    }
-    if (verdict.state === "exhausted" || verdict.state === "timed_out") {
-      await failRun(base44, run, verdict);
-      return { state: verdict.state, reason: verdict.reason };
-    }
-
-    if (verdict.shouldNudge) {
-      const attempt = (run.continuations || 0) + 1;
-      try {
-        if (!conversation && conversationId) {
-          conversation = await base44.asServiceRole.agents.getConversation(conversationId);
-        }
-        await retryWithBackoff(
-          () =>
-            base44.asServiceRole.agents.addMessage(conversation, {
-              role: "user",
-              content: continuationPrompt({
-                quoteNumber: run.quote_number,
-                attempt,
-                maxAttempts: RUN_LIMITS.maxContinuations,
-              }),
-            }),
-          { maxRetries: 2 },
-        );
-      } catch (error: any) {
-        await failRun(base44, run, { ...verdict, state: "timed_out", continuations: attempt });
-        return { state: "failed", reason: `continuation_failed: ${error?.message || error}` };
-      }
-      const updated = await updateRun(base44, run.id, {
-        continuations: attempt,
-        ...progress,
-        elapsed_seconds: Math.round(verdict.elapsedMs / 1000),
-        last_activity_at: new Date().toISOString(),
-      });
-      if (updated) Object.assign(run, updated, { continuations: attempt });
-      await sleep(RUN_LIMITS.nudgeSettleMs);
-    } else {
-      const updated = await updateRun(base44, run.id, {
-        ...progress,
-        elapsed_seconds: Math.round(verdict.elapsedMs / 1000),
-        last_activity_at: verdict.last_activity_at || undefined,
-      });
-      if (updated) Object.assign(run, updated);
-      await sleep(RUN_LIMITS.pollMs);
-    }
+  if (!verdict.shouldNudge) {
+    await updateRun(base44, run.id, patch);
+    return { state: verdict.state, reason: verdict.reason, progress_pct: progress.progress_pct };
   }
 
-  // This worker's slice is over: hand the same run to a fresh worker so it keeps
-  // driving to completion even if the dialog (or the whole tab) was closed.
+  const attempt = await claimContinuation(base44, run.id, nowMs);
+  if (!attempt) {
+    await updateRun(base44, run.id, patch);
+    return { state: "waiting", reason: "continuation_recently_sent" };
+  }
+
   try {
-    await base44.asServiceRole.functions.invoke("generateRoughMaterialsOnP1", {
-      run_id: run.id,
-      resume_token: run.resume_token,
-      source: "background",
-    });
+    await retryWithBackoff(
+      () =>
+        base44.asServiceRole.agents.addMessage(conversation, {
+          role: "user",
+          content: continuationPrompt({
+            quoteNumber: run.quote_number,
+            attempt,
+            maxAttempts: RUN_LIMITS.maxContinuations,
+          }),
+        }),
+      { maxRetries: 2 },
+    );
   } catch (error: any) {
-    await updateRun(base44, run.id, { error: `Background hand-off failed: ${error?.message || error}` });
+    await updateRun(base44, run.id, { ...patch, error: `Could not continue the run: ${error?.message || error}` });
+    return { state: "continuation_failed", reason: String(error?.message || error) };
   }
-  return { state: "handed_off" };
+  return { state: "continued", attempt };
+}
+
+/** Every run still in flight — the scheduled sweep that keeps generation going with no dialog open. */
+export async function sweepRoughMaterialRuns(base44: any, { limit = 10, nowMs = Date.now() }: { limit?: number; nowMs?: number } = {}) {
+  const running = await retryWithBackoff(
+    () => base44.asServiceRole.entities.RoughMaterialRun.filter({ status: "running" }),
+    { maxRetries: 2 },
+  ).catch(() => []);
+  const results: Array<Record<string, unknown>> = [];
+  for (const run of (running || []).slice(0, limit)) {
+    results.push({ run_id: run.id, ...(await tickRoughMaterialRun(base44, run.id, { nowMs })) });
+  }
+  return results;
 }

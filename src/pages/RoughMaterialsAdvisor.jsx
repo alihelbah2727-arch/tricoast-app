@@ -87,6 +87,7 @@ export default function RoughMaterialsAdvisor() {
     error: runError,
     setError: setRunError,
     start: startRun,
+    resume: resumeRun,
   } = useRoughMaterialRun({
     quote: runQuote,
     onCompleted: () => queryClient.invalidateQueries({ queryKey: ['roughMaterialLists'] }),
@@ -353,7 +354,7 @@ export default function RoughMaterialsAdvisor() {
                 <RoughMaterialRunProgress
                   run={run}
                   retrying={startingRun}
-                  onRetry={() => startRun('advisor', runQuote)}
+                  onRetry={() => (run.status === 'failed' ? startRun('advisor', runQuote) : resumeRun())}
                 />
               )}
               {runError && <p className="text-xs text-red-600">{runError}</p>}

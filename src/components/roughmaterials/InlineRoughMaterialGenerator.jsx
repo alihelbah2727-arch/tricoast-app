@@ -24,7 +24,7 @@ export default function InlineRoughMaterialGenerator({ quote, onGenerated }) {
   const streamRef = useRef(null);
   const convRef = useRef(null);
 
-  const { run, starting, error, start, running } = useRoughMaterialRun({
+  const { run, starting, error, start, resume, running } = useRoughMaterialRun({
     quote,
     onCompleted: (finished) => {
       queryClient.invalidateQueries({ queryKey: ['roughMaterialLists', quote?.quote_number] });
@@ -114,7 +114,7 @@ export default function InlineRoughMaterialGenerator({ quote, onGenerated }) {
         <RoughMaterialRunProgress
           run={run}
           retrying={starting}
-          onRetry={() => start('inline')}
+          onRetry={() => (run.status === 'failed' ? start('inline') : resume())}
         />
       )}
       {run && error && <p className="text-xs text-red-600">{error}</p>}

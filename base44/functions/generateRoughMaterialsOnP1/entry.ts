@@ -1,7 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
-import { waitUntil } from 'base44:runtime';
 import { schedulingUserCoversDistrict } from '../../shared/districtRecipients.ts';
-import { driveRoughMaterialRun, kickoffPrompt } from '../../shared/roughMaterialRun.ts';
+import { kickoffPrompt } from '../../shared/roughMaterialRun.ts';
 import { retryWithBackoff } from '../../shared/retryWithBackoff.ts';
 
 // Wrap external requests with a timeout so a stalled provider can't hold the
@@ -24,26 +23,10 @@ Deno.serve(async (req) => {
     const base44 = createClientFromRequest(req);
     const body = await req.json();
 
-    // Background hand-off: the worker driving a run re-arms that same run with its own
-    // token, so a long generation keeps going after the worker that started it ends.
-    if (body?.run_id && body?.resume_token) {
-      const existing = await base44.asServiceRole.entities.RoughMaterialRun.get(body.run_id).catch(() => null);
-      if (!existing) return Response.json({ error: 'Run not found' }, { status: 404 });
-      if (existing.resume_token !== body.resume_token) {
-        return Response.json({ error: 'Forbidden' }, { status: 403 });
-      }
-      if (existing.status !== 'running') {
-        return Response.json({ success: true, run_id: existing.id, status: existing.status, skipped: 'Run already finished' });
-      }
-      waitUntil(driveRoughMaterialRun(base44, existing.id, { force: true }));
-      return Response.json({
-        success: true,
-        resumed: true,
-        run_id: existing.id,
-        conversation_id: existing.conversation_id,
-        status: existing.status,
-      });
-    }
+    // Runs are resumed by watchRoughMaterialRun (short ticks while a dialog is open, plus a
+    // scheduled sweep), never by holding this request open.
+
+
 
     // Support both direct invocation { quote_id } and entity automation payload
     // { event, data, old_data } fired by the "Generate Rough Materials on
@@ -96,11 +79,13 @@ Deno.serve(async (req) => {
     }
 
     // Who asked for this run (best-effort — automated runs have no signed-in user).
+    let caller: any = null;
     let requestedByEmail = '';
     try {
-      const caller = await base44.auth.me();
+      caller = await base44.auth.me();
       requestedByEmail = caller?.email || '';
     } catch {
+      caller = null;
       requestedByEmail = '';
     }
     const source = isAutomation ? 'automation' : (body?.source || 'manual');
@@ -113,9 +98,12 @@ Deno.serve(async (req) => {
     let run = (recentRuns || []).find((r: any) => r.status === 'running') || null;
 
     if (!run) {
-      // Start an agent conversation with the Rough Materials Advisor
+      // Start an agent conversation with the Rough Materials Advisor. Created as the caller
+      // when there is one, so the run's live stream belongs to them and shows in their
+      // sessions; an automated run (no signed-in user) owns it as the service role.
       const conversationName = `${customerName} Rough Materials List`;
-      const conversation = await base44.asServiceRole.agents.createConversation({
+      const agents = caller ? base44.agents : base44.asServiceRole.agents;
+      const conversation = await agents.createConversation({
         agent_name: 'rough_materials_advisor',
         metadata: { name: conversationName, description: `Rough materials run for quote ${quoteNumber}` }
       });
@@ -133,11 +121,10 @@ Deno.serve(async (req) => {
         started_at: new Date().toISOString(),
         source,
         requested_by_email: requestedByEmail,
-        resume_token: crypto.randomUUID(),
       });
 
       // Kick off the autonomous workflow
-      await retryWithBackoff(() => base44.asServiceRole.agents.addMessage(conversation, {
+      await retryWithBackoff(() => agents.addMessage(conversation, {
         role: 'user',
         content: kickoffPrompt(quoteNumber, renovationType),
       }), { maxRetries: 2 });
@@ -147,10 +134,11 @@ Deno.serve(async (req) => {
       console.log(`Re-attached to running rough materials run ${run.id} for quote ${quoteNumber}`);
     }
 
-    // Drive the run in the background. The driver auto-continues the advisor whenever its
-    // turn ends before saveRoughMaterials, and hands the run to a fresh worker if it needs
-    // longer than one worker may live — so nobody ever has to type "continue".
-    waitUntil(driveRoughMaterialRun(base44, run.id));
+    // This returns as soon as the run exists, so the dialog never hangs on a long generation.
+    // The advisor's turn is already running from the kickoff message; watchRoughMaterialRun
+    // (short ticks while a dialog is open, plus a scheduled sweep) continues it whenever its
+    // turn ends before saveRoughMaterials, so nobody ever has to type "continue".
+    console.log(`Rough materials run ${run.id} kicked off for quote ${quoteNumber}`);
 
     // Mark this quote as having had rough materials generated so later
     // documentation_status transitions (e.g. complete → flagged → complete
