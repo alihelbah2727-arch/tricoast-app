@@ -12,14 +12,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Combobox } from '@/components/ui/combobox';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
-import { Switch } from '@/components/ui/switch';
 import { Link, useSearchParams } from 'react-router-dom';
 import LeadsByRepChart from '@/components/leads/LeadsByRepChart';
 import { exportLeadsToExcel } from '@/lib/exportLeadsExcel';
 import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
 import FollowUpCalendar from '@/components/leads/FollowUpCalendar';
 import BulkImportDialog from '@/components/leads/BulkImportDialog';
-import AddressAutocompleteInput from '@/components/scheduling/AddressAutocompleteInput';
+import LeadFormFields from '@/components/leads/LeadFormFields';
 import UpcomingActivities from '@/components/leads/UpcomingActivities';
 import NonactionedLeadsBanner from '@/components/leads/NonactionedLeadsBanner';
 import MissingLocationBackfill from '@/components/leads/MissingLocationBackfill';
@@ -27,16 +26,12 @@ import LeadsGlobalFilters from '@/components/leads/LeadsGlobalFilters';
 import LeadsSummaryCard from '@/components/leads/LeadsSummaryCard';
 import NewQuoteDialog from '@/components/quote/NewQuoteDialog';
 import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
-import SiteVisitTimeWindowDialog, { formatSiteVisitWindow } from '@/components/quote/SiteVisitTimeWindowDialog';
+import { SOURCES, LEAD_STATUSES, CANADIAN_REGIONS, DEFAULT_RENOVATION_TYPES, EMPTY_FORM, generatePrivateLeadNumber } from '@/lib/leadFormConfig';
 import LeadsAnalytics from '@/components/leads/LeadsAnalytics';
 import RegionDashboard from '@/components/leads/RegionDashboard';
 import { BarChart2, MapPin } from 'lucide-react';
-import { LEAD_TYPES, renovationTypesForLeadType } from '@/lib/leadTypeMap';
+import { LEAD_TYPES } from '@/lib/leadTypeMap';
 import { useAllUsers } from '@/lib/useAllUsers';
-
-const DEFAULT_RENOVATION_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
-const SOURCES = ['Walk-in', 'Phone', 'Online', 'Home Depot', 'Referral', 'Other'];
-const LEAD_STATUSES = ['New', 'In Progress', 'On Hold', 'Pending', 'Lost', 'Sold', 'No Opportunity', 'Cancelled'];
 
 const STATUS_COLORS = {
   New: 'bg-blue-50 text-blue-700',
@@ -46,33 +41,6 @@ const STATUS_COLORS = {
   Lost: 'bg-red-50 text-red-700',
   Sold: 'bg-emerald-50 text-emerald-700',
   'No Opportunity': 'bg-slate-100 text-slate-700',
-};
-
-const CANADIAN_REGIONS = ['Alberta','Calgary','Edmonton','Red Deer','British Columbia','Vancouver - Mainland','Victoria','Kelowna','Manitoba','New Brunswick','Newfoundland and Labrador','Northwest Territories','Nova Scotia','Nunavut','Ontario','GTA','Ottawa','Prince Edward Island','Quebec','Montreal','Quebec City','Saskatchewan','Yukon'];
-
-const EMPTY_FORM = {
-  booking_id: '',
-  customer_name: '',
-  email: '',
-  phone: '',
-  address: '',
-  city: '',
-  postal_code: '',
-  lead_type: '',
-  renovation_type: '',
-  project_type: '',
-  region: '',
-  store_number: '',
-  store_name: '',
-  assigned_to_email: '',
-  assigned_to_name: '',
-  status: 'New',
-  notes: '',
-  source: '',
-  site_visit_date: '',
-  site_visit_time_window: '',
-  site_visit_start_time: '',
-  site_visit_end_time: '',
 };
 
 export default function Leads() {
@@ -104,16 +72,9 @@ export default function Leads() {
   const [showNewQuoteDialog, setShowNewQuoteDialog] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [bulkDeleteTarget, setBulkDeleteTarget] = useState(null);
-  const [showSiteVisitTimePrompt, setShowSiteVisitTimePrompt] = useState(false);
   const [isPrivateLead, setIsPrivateLead] = useState(false);
-  const [privateLeadNumber, setPrivateLeadNumber] = useState('');
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
-
-  const generatePrivateLeadNumber = () => {
-    const num = Math.floor(100000 + Math.random() * 900000);
-    return `PL-${num}`;
-  };
 
   const { data: renoSettings = [] } = useQuery({
     queryKey: ['appSettings', 'renovation_types'],
@@ -214,17 +175,6 @@ export default function Leads() {
   const salesReps = useMemo(() => {
     const list = allUsers.filter(u => u.role !== 'admin');
     // Always include the current user so the Assign dropdown isn't empty
-    if (currentUser?.email && !list.some(u => u.email === currentUser.email)) {
-      list.push(currentUser);
-    }
-    return list.sort((a, b) => (a.full_name || '').localeCompare(b.full_name || ''));
-  }, [allUsers, currentUser]);
-
-  // Everyone selectable in the "Assign To" dropdown — includes admins, so a
-  // lead can be handed to any user regardless of role. autoAssign still draws
-  // from salesReps (non-admins) to keep automatic routing on the sales team.
-  const assignableUsers = useMemo(() => {
-    const list = [...allUsers];
     if (currentUser?.email && !list.some(u => u.email === currentUser.email)) {
       list.push(currentUser);
     }
@@ -456,7 +406,6 @@ export default function Leads() {
   const openCreate = () => {
     setEditingLead(null);
     setIsPrivateLead(false);
-    setPrivateLeadNumber('');
     setForm({
       ...EMPTY_FORM,
       // Pre-assign to self if sales rep
@@ -509,38 +458,6 @@ export default function Leads() {
   };
 
   const closeForm = () => { setShowForm(false); setEditingLead(null); setDuplicateWarning(null); };
-
-  const handleStoreChange = (storeNum) => {
-    const store = stores.find(s => s.store_number === storeNum);
-    const assigned = autoAssign(form.region, storeNum, form.renovation_type);
-    setForm(p => ({
-      ...p,
-      store_number: storeNum,
-      store_name: store?.store_name || '',
-      assigned_to_email: assigned.email,
-      assigned_to_name: assigned.name,
-    }));
-  };
-
-  const handleRegionChange = (region) => {
-    const assigned = autoAssign(region, form.store_number, form.renovation_type);
-    setForm(p => ({
-      ...p,
-      region,
-      assigned_to_email: assigned.email,
-      assigned_to_name: assigned.name,
-    }));
-  };
-
-  const handleRenoTypeChange = (renovationType) => {
-    const assigned = autoAssign(form.region, form.store_number, renovationType);
-    setForm(p => ({
-      ...p,
-      renovation_type: renovationType,
-      assigned_to_email: assigned.email,
-      assigned_to_name: assigned.name,
-    }));
-  };
 
   const handleSubmit = async () => {
     const bookingIdValue = isPrivateLead && !form.booking_id ? generatePrivateLeadNumber() : form.booking_id;
@@ -983,20 +900,6 @@ export default function Leads() {
       {/* New Quote Dialog */}
       <NewQuoteDialog open={showNewQuoteDialog} onOpenChange={setShowNewQuoteDialog} />
 
-      {/* Site Visit Time Window Dialog (Add/Edit Lead) */}
-      <SiteVisitTimeWindowDialog
-        open={showSiteVisitTimePrompt}
-        date={form.site_visit_date}
-        initialWindow={form.site_visit_time_window}
-        initialStart={form.site_visit_start_time}
-        initialEnd={form.site_visit_end_time}
-        onClose={() => setShowSiteVisitTimePrompt(false)}
-        onConfirm={({ site_visit_time_window, site_visit_start_time, site_visit_end_time }) => {
-          setForm(p => ({ ...p, site_visit_time_window, site_visit_start_time, site_visit_end_time }));
-          setShowSiteVisitTimePrompt(false);
-        }}
-      />
-
       {/* Quote Created Prompt Dialog */}
       <Dialog open={!!quotePrompt} onOpenChange={() => setQuotePrompt(null)}>
         <DialogContent className="max-w-sm">
@@ -1036,201 +939,16 @@ export default function Leads() {
               {editingLead ? 'Edit Lead' : 'Add Lead'}
             </DialogTitle>
           </DialogHeader>
-          <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
-
-              <div className="col-span-2">
-                <Label>Customer Name *</Label>
-                <Input value={form.customer_name} onChange={e => { setDuplicateWarning(null); setForm(p => ({ ...p, customer_name: e.target.value })); }} placeholder="Full name" />
-              </div>
-              <div>
-                <Label>Lead ID *</Label>
-                {isPrivateLead ? (
-                  <div className="flex items-center gap-2">
-                    <Input
-                      placeholder="Auto-generated"
-                      value={privateLeadNumber || generatePrivateLeadNumber()}
-                      disabled
-                      className="bg-muted/50 font-mono"
-                    />
-                  </div>
-                ) : (
-                  <Input value={form.booking_id} onChange={e => setForm(p => ({ ...p, booking_id: e.target.value }))} placeholder="e.g. 701697076" />
-                )}
-              </div>
-              <div>
-                <Label>Service Name</Label>
-                <Input value={form.project_type} onChange={e => setForm(p => ({ ...p, project_type: e.target.value }))} placeholder="e.g. Supply & Install" />
-              </div>
-              <div>
-                <Label>Email *</Label>
-                <Input type="email" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} placeholder="email@example.com" />
-              </div>
-              <div>
-                <Label>Phone</Label>
-                <Input value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))} placeholder="(555) 555-5555" />
-              </div>
-              <div className="col-span-2">
-                <Label>Address *</Label>
-                <AddressAutocompleteInput
-                  value={form.address}
-                  onChange={(v) => { setDuplicateWarning(null); setForm(p => ({ ...p, address: v })); }}
-                  onSelect={(s) => { setDuplicateWarning(null); setForm(p => ({ ...p, address: s.label, city: s.city || p.city, postal_code: s.postcode || p.postal_code })); }}
-                  placeholder="Full address"
-                  inputClassName="h-9 text-sm pl-8 pr-8 w-full"
-                />
-              </div>
-              <div>
-                <Label>City *</Label>
-                <Input value={form.city} onChange={e => setForm(p => ({ ...p, city: e.target.value }))} placeholder="City" />
-              </div>
-              <div>
-                <Label>Postal Code *</Label>
-                <Input value={form.postal_code} onChange={e => setForm(p => ({ ...p, postal_code: e.target.value.toUpperCase() }))} placeholder="A1A 1A1" />
-              </div>
-              <div>
-                <Label>Lead Type *</Label>
-                <Select
-                  value={form.lead_type || ''}
-                  onValueChange={v => {
-                    const renoOptions = renovationTypesForLeadType(v);
-                    setForm(p => ({
-                      ...p,
-                      lead_type: v,
-                      renovation_type: renoOptions.includes(p.renovation_type) ? p.renovation_type : '',
-                    }));
-                  }}
-                >
-                  <SelectTrigger><SelectValue placeholder="Select lead type" /></SelectTrigger>
-                  <SelectContent>
-                    {LEAD_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label>Renovation Type</Label>
-                <Select value={form.renovation_type} onValueChange={handleRenoTypeChange}>
-                  <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
-                  <SelectContent>
-                    {(form.lead_type ? renovationTypesForLeadType(form.lead_type) : RENOVATION_TYPES).map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label>Source</Label>
-                <Select value={form.source} onValueChange={v => setForm(p => ({ ...p, source: v }))}>
-                  <SelectTrigger><SelectValue placeholder="Lead source" /></SelectTrigger>
-                  <SelectContent>
-                    {SOURCES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label>Region</Label>
-                <Select value={form.region} onValueChange={handleRegionChange}>
-                  <SelectTrigger><SelectValue placeholder="Select region" /></SelectTrigger>
-                  <SelectContent>
-                    {CANADIAN_REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label>Store {!isPrivateLead && '*'}</Label>
-                <Combobox
-                  value={form.store_number}
-                  onValueChange={handleStoreChange}
-                  options={stores.map(s => ({ value: s.store_number, label: `${s.store_number} – ${s.store_name}` }))}
-                  placeholder="Select store"
-                  searchPlaceholder="Search store number or name…"
-                  emptyText="No store found."
-                />
-              </div>
-              <div>
-                <Label>Assign To (auto)</Label>
-                <Combobox
-                  value={form.assigned_to_email}
-                  onValueChange={v => {
-                    const rep = assignableUsers.find(r => r.email === v);
-                    setForm(p => ({ ...p, assigned_to_email: v, assigned_to_name: rep?.full_name || '' }));
-                  }}
-                  options={assignableUsers.map(r => ({ value: r.email, label: r.full_name || r.email }))}
-                  placeholder="Sales rep"
-                  searchPlaceholder="Search rep name or email…"
-                  emptyText="No rep found."
-                />
-                {form.assigned_to_email && (
-                  <p className="text-xs text-muted-foreground mt-1">Auto-assigned based on region</p>
-                )}
-              </div>
-              <div>
-                <Label>Status</Label>
-                <Select value={form.status} onValueChange={v => setForm(p => ({ ...p, status: v }))}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {LEAD_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label>Site Visit Date</Label>
-                <Input
-                  type="date"
-                  value={form.site_visit_date}
-                  onChange={e => {
-                    const d = e.target.value;
-                    setForm(p => ({ ...p, site_visit_date: d, ...(d ? {} : { site_visit_time_window: '', site_visit_start_time: '', site_visit_end_time: '' }) }));
-                    if (d) setShowSiteVisitTimePrompt(true);
-                  }}
-                />
-                {form.site_visit_date && !editingLead && (
-                  <p className="text-xs text-amber-600 mt-1 flex items-center gap-1">
-                    <Hammer className="w-3 h-3" /> A quote will be auto-created for this lead
-                  </p>
-                )}
-                {form.site_visit_time_window && (
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Time: {formatSiteVisitWindow(form.site_visit_time_window, form.site_visit_start_time, form.site_visit_end_time)}{' '}
-                    <button type="button" onClick={() => setShowSiteVisitTimePrompt(true)} className="text-primary hover:underline">edit</button>
-                  </p>
-                )}
-              </div>
-              <div className="col-span-2">
-                <Label>Notes</Label>
-                <textarea
-                  className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 min-h-[100px] resize-y"
-                  value={form.notes}
-                  onChange={e => setForm(p => ({ ...p, notes: e.target.value }))}
-                  placeholder="Additional notes..."
-                />
-              </div>
-              {!editingLead && (
-                <div className="col-span-2 flex items-center gap-2 pt-2">
-                  <Switch
-                    checked={isPrivateLead}
-                    onCheckedChange={(val) => {
-                      setIsPrivateLead(val);
-                      setPrivateLeadNumber(val ? generatePrivateLeadNumber() : '');
-                    }}
-                    id="private-lead-toggle"
-                  />
-                  <label htmlFor="private-lead-toggle" className="text-sm font-medium cursor-pointer">
-                    Private Lead (auto-generate Lead ID#)
-                  </label>
-                </div>
-              )}
-            </div>
-          </div>
-          {duplicateWarning && (
-            <div className="flex items-start gap-3 p-3 bg-red-50 border border-red-200 rounded-lg text-sm">
-              <AlertTriangle className="w-4 h-4 text-red-500 mt-0.5 shrink-0" />
-              <div>
-                <p className="font-semibold text-red-700">Duplicate lead detected</p>
-                <p className="text-red-600 text-xs mt-0.5">
-                  A lead for <strong>{duplicateWarning.customer_name}</strong> already exists (Lead ID: {duplicateWarning.booking_id}, Status: {duplicateWarning.status}). Please create a new quote under the existing lead instead.
-                </p>
-              </div>
-            </div>
-          )}
+          <LeadFormFields
+            form={form}
+            setForm={setForm}
+            editingLead={editingLead}
+            isPrivateLead={isPrivateLead}
+            onPrivateLeadChange={setIsPrivateLead}
+            onClearWarning={() => setDuplicateWarning(null)}
+            duplicateWarning={duplicateWarning}
+            autoAssign={autoAssign}
+          />
           <DialogFooter>
             <Button variant="outline" onClick={closeForm}>Cancel</Button>
             <Button onClick={handleSubmit} disabled={!form.customer_name.trim() || (!isPrivateLead && !form.booking_id.trim()) || !form.email.trim() || !form.address.trim() || !form.city.trim() || !form.postal_code.trim() || !form.lead_type || (!isPrivateLead && !form.store_number) || !!duplicateWarning || createMutation.isPending || updateMutation.isPending}>

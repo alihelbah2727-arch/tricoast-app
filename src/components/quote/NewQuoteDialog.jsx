@@ -7,18 +7,20 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Switch } from '@/components/ui/switch';
 import { UserCheck, FilePlus, Search, Loader2, ArrowLeft, Calendar, Hammer, FileText, Lock } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import LeadFormFields from '@/components/leads/LeadFormFields';
+import { EMPTY_FORM } from '@/lib/leadFormConfig';
 
-const RENOVATION_TYPES = [
-  '3PC Bathroom', '4 Piece Bathroom', 'Powder Room',
-  'Basement Bath New Build', 'Full Kitchen Renovation', 'Home Renos',
-  'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install',
-];
-
-const REGIONS = ['Ontario', 'British Columbia', 'Calgary', 'Edmonton'];
+const emptyNewLeadForm = (user) => ({
+  ...EMPTY_FORM,
+  region: user?.region || '',
+  // A lead created here always comes with a quote, so it starts as work in
+  // progress rather than an untouched New lead (which the AI caller may pick up).
+  status: 'In Progress',
+  assigned_to_email: user?.email || '',
+  assigned_to_name: user?.full_name || '',
+});
 
 export default function NewQuoteDialog({ open, onOpenChange }) {
   const { user } = useAuth();
@@ -32,27 +34,16 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
   const [error, setError] = useState('');
   const [createdQuoteId, setCreatedQuoteId] = useState(null);
   const [isPrivateLead, setIsPrivateLead] = useState(false);
-  const [privateLeadNumber, setPrivateLeadNumber] = useState('');
   // City / postal code collected for an existing lead that is missing them
   const [existingLocation, setExistingLocation] = useState({ city: '', postal_code: '' });
 
-  // New lead form
-  const [newLead, setNewLead] = useState({
-    customer_name: '', phone: '', email: '', address: '', city: '', postal_code: '',
-    region: user?.region || '', renovation_type: '', site_visit_date: '',
-    booking_id: '', store_number: '', store_name: '',
-  });
+  // New lead form — the same field set as the Add Lead form
+  const [form, setForm] = useState(() => emptyNewLeadForm(user));
 
   const generatePrivateLeadNumber = () => {
     const num = Math.floor(100000 + Math.random() * 900000);
     return `PL-${num}`;
   };
-
-  const { data: stores = [] } = useQuery({
-    queryKey: ['store-catalog'],
-    queryFn: () => base44.entities.StoreCatalog.list(),
-    enabled: open && mode === 'new',
-  });
 
   const { data: leads = [], isLoading: leadsLoading } = useQuery({
     queryKey: ['leads-for-quote-dialog', user?.email, user?.role],
@@ -84,7 +75,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
     setSubmitting(false);
     setCreatedQuoteId(null);
     setIsPrivateLead(false);
-    setNewLead({ customer_name: '', phone: '', email: '', address: '', city: '', postal_code: '', region: user?.region || '', renovation_type: '', site_visit_date: '', booking_id: '', store_number: '', store_name: '' });
+    setForm(emptyNewLeadForm(user));
     setExistingLocation({ city: '', postal_code: '' });
   };
 
@@ -130,15 +121,15 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
   };
 
   const handleFromNewLead = async () => {
-    const bookingIdValue = isPrivateLead && !newLead.booking_id ? generatePrivateLeadNumber() : newLead.booking_id;
-    if (!newLead.customer_name || !newLead.site_visit_date || !bookingIdValue || !newLead.email || !newLead.renovation_type || !newLead.address.trim() || !newLead.city.trim() || !newLead.postal_code.trim()) {
-      setError('Customer name, Lead ID#, email, address, city, postal code, renovation type, and site visit date are required.');
+    const bookingIdValue = isPrivateLead && !form.booking_id ? generatePrivateLeadNumber() : form.booking_id;
+    if (!form.customer_name.trim() || !bookingIdValue || !form.email.trim() || !form.address.trim() || !form.city.trim() || !form.postal_code.trim() || !form.lead_type || (!isPrivateLead && !form.store_number) || !form.renovation_type || !form.site_visit_date) {
+      setError('Customer name, Lead ID #, email, address, city, postal code, lead type, store, renovation type, and site visit date are required.');
       return;
     }
 
     // Duplicate check: same booking_id or same name+email
-    const nameLower = newLead.customer_name.toLowerCase().trim();
-    const emailLower = newLead.email.toLowerCase().trim();
+    const nameLower = form.customer_name.toLowerCase().trim();
+    const emailLower = form.email.trim().toLowerCase();
     const dupe = leads.find(l => {
       if (bookingIdValue && l.booking_id === bookingIdValue) return true;
       if (emailLower && l.email?.toLowerCase().trim() === emailLower && l.customer_name?.toLowerCase().trim() === nameLower) return true;
@@ -148,6 +139,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
       setError(`A lead for ${dupe.customer_name} already exists (Lead ID: ${dupe.booking_id}). Please use "From an Existing Lead" to create a quote under it.`);
       return;
     }
+
 
     setSubmitting(true);
     setError('');
@@ -161,7 +153,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
       if (bookingIdValue) {
         const fresh = await base44.entities.Lead.filter({ booking_id: bookingIdValue }, '-created_date', 5);
         if (fresh && fresh.length > 0) {
-          setError(`A lead for ${newLead.customer_name} already exists (Lead ID: ${bookingIdValue}). Please use "From an Existing Lead" to create a quote under it.`);
+          setError(`A lead for ${form.customer_name} already exists (Lead ID: ${bookingIdValue}). Please use "From an Existing Lead" to create a quote under it.`);
           setSubmitting(false);
           return;
         }
@@ -177,23 +169,18 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
 
       // Create lead (linked as child if customer already exists)
       const lead = await base44.entities.Lead.create({
-        customer_name: newLead.customer_name,
-        phone: newLead.phone,
-        email: newLead.email,
-        address: newLead.address,
-        city: newLead.city.trim(),
-        postal_code: newLead.postal_code.trim(),
-        region: newLead.region,
-        renovation_type: newLead.renovation_type,
-        site_visit_date: newLead.site_visit_date,
+        ...form,
+        customer_name: form.customer_name.trim(),
+        email: (form.email || '').trim().toLowerCase(),
+        phone: (form.phone || '').trim(),
+        address: form.address.trim(),
+        city: form.city.trim(),
+        postal_code: form.postal_code.trim(),
         booking_id: bookingIdValue,
-        store_number: newLead.store_number || undefined,
-        store_name: newLead.store_name || undefined,
-        source: isPrivateLead ? 'Private Lead' : undefined,
+        source: isPrivateLead ? 'Private Lead' : (form.source || undefined),
         is_private: isPrivateLead,
-        assigned_to_email: user?.email,
-        assigned_to_name: user?.full_name,
-        status: 'In Progress',
+        assigned_to_email: form.assigned_to_email || user?.email,
+        assigned_to_name: form.assigned_to_name || user?.full_name,
         date_lead_captured: new Date().toISOString().split('T')[0],
         parent_lead_id: parentLead ? parentLead.id : undefined,
       });
@@ -221,7 +208,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             {mode && (
@@ -375,103 +362,16 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
           </div>
         )}
 
-        {/* Step 2b: New lead + quote */}
+        {/* Step 2b: New lead + quote — the same form as the Add Lead dialog */}
         {!createdQuoteId && mode === 'new' && (
-          <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="col-span-2">
-                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Customer Name *</Label>
-                <Input placeholder="Full name" value={newLead.customer_name} onChange={e => setNewLead(p => ({ ...p, customer_name: e.target.value }))} />
-              </div>
-              <div>
-                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Lead ID # (Booking ID) *</Label>
-                {isPrivateLead ? (
-                  <div className="flex items-center gap-2">
-                    <Input
-                      placeholder="Auto-generated"
-                      value={generatePrivateLeadNumber()}
-                      disabled
-                      className="bg-muted/50 font-mono"
-                    />
-                  </div>
-                ) : (
-                  <Input placeholder="e.g. 701697076" value={newLead.booking_id} onChange={e => setNewLead(p => ({ ...p, booking_id: e.target.value }))} />
-                )}
-              </div>
-              <div>
-                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Phone</Label>
-                <Input placeholder="Phone number" value={newLead.phone} onChange={e => setNewLead(p => ({ ...p, phone: e.target.value }))} />
-              </div>
-              <div>
-                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Email *</Label>
-                <Input type="email" placeholder="Email" value={newLead.email} onChange={e => setNewLead(p => ({ ...p, email: e.target.value }))} />
-              </div>
-              <div className="col-span-2">
-                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Address *</Label>
-                <Input placeholder="Property address" value={newLead.address} onChange={e => setNewLead(p => ({ ...p, address: e.target.value }))} />
-              </div>
-              <div>
-                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">City *</Label>
-                <Input placeholder="City" value={newLead.city} onChange={e => setNewLead(p => ({ ...p, city: e.target.value }))} />
-              </div>
-              <div>
-                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Postal Code *</Label>
-                <Input placeholder="A1A 1A1" value={newLead.postal_code} onChange={e => setNewLead(p => ({ ...p, postal_code: e.target.value.toUpperCase() }))} />
-              </div>
-              <div>
-                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Region</Label>
-                <Select value={newLead.region} onValueChange={v => setNewLead(p => ({ ...p, region: v }))}>
-                  <SelectTrigger><SelectValue placeholder="Select region" /></SelectTrigger>
-                  <SelectContent>
-                    {REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Store</Label>
-                <Select
-                  value={newLead.store_number}
-                  onValueChange={v => {
-                    const store = stores.find(s => s.store_number === v);
-                    setNewLead(p => ({ ...p, store_number: v, store_name: store?.store_name || store?.name || '' }));
-                  }}
-                >
-                  <SelectTrigger><SelectValue placeholder="Select store" /></SelectTrigger>
-                  <SelectContent>
-                    {stores.sort((a, b) => String(a.store_number).localeCompare(String(b.store_number))).map(s => (
-                      <SelectItem key={s.store_number} value={s.store_number}>
-                        {s.store_number}{s.store_name || s.name ? ` – ${s.store_name || s.name}` : ''}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Renovation Type *</Label>
-                <Select value={newLead.renovation_type} onValueChange={v => setNewLead(p => ({ ...p, renovation_type: v }))}>
-                  <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
-                  <SelectContent>
-                    {RENOVATION_TYPES.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="col-span-2">
-                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5" /> Site Visit Date *
-                </Label>
-                <Input type="date" value={newLead.site_visit_date} onChange={e => setNewLead(p => ({ ...p, site_visit_date: e.target.value }))} />
-              </div>
-              <div className="col-span-2 flex items-center gap-2 pt-2">
-                <Switch
-                  checked={isPrivateLead}
-                  onCheckedChange={setIsPrivateLead}
-                  id="private-lead-toggle"
-                />
-                <label htmlFor="private-lead-toggle" className="text-sm font-medium cursor-pointer">
-                  Private Lead (auto-generate Lead ID#)
-                </label>
-              </div>
-            </div>
+          <div className="space-y-4">
+            <LeadFormFields
+              form={form}
+              setForm={setForm}
+              isPrivateLead={isPrivateLead}
+              onPrivateLeadChange={setIsPrivateLead}
+              onClearWarning={() => setError('')}
+            />
 
             {error && <p className="text-sm text-destructive">{error}</p>}
 
@@ -480,7 +380,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
               <Button
                 className="flex-1 gap-2"
                 onClick={handleFromNewLead}
-                disabled={!newLead.customer_name || !newLead.site_visit_date || !newLead.address.trim() || !newLead.city.trim() || !newLead.postal_code.trim() || submitting}
+                disabled={!form.customer_name.trim() || (!isPrivateLead && !form.booking_id.trim()) || !form.email.trim() || !form.address.trim() || !form.city.trim() || !form.postal_code.trim() || !form.lead_type || (!isPrivateLead && !form.store_number) || !form.renovation_type || !form.site_visit_date || submitting}
               >
                 {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
                 Create Lead & Quote
