@@ -1,6 +1,6 @@
 {
   "name": "Generate Rough Materials on Documentation Complete",
-  "description": "When a Quote's documentation check transitions to complete, automatically triggers the Rough Materials Advisor to generate a materials list and emails the assigned Project Manager for review. Fires only the first time per quote (idempotency handled in the function via rough_materials_generated_at).",
+  "description": "When a Quote's documentation check transitions to complete, automatically triggers the Rough Materials Advisor to generate a materials list, unless Payment 1 already started one. Whichever gate a job reaches first starts the list; the assigned Project Manager is emailed once the list has actually been saved. Skipped for quotes that already have a list (rough_materials_generated_at).",
   "trigger": {
     "config": {
       "trigger_type": "entity",

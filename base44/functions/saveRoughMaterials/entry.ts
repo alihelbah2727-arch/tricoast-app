@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { lookupPrice, coercePrice } from '../../shared/homeDepotPriceLookup.ts';
 import { deriveConfidence, validateRoughMaterialsList } from '../../shared/roughMaterialConfidence.ts';
 import { sortByTemplateOrder } from '../../shared/roughTemplateOrder.ts';
+import { notifyPmRoughMaterialsSaved } from '../../shared/pmRoughMaterialsNotify.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -76,10 +77,11 @@ Deno.serve(async (req) => {
 
     // Renovation type drives the validation rules; fetch from the quote when available.
     let renoType = '';
+    let quote: any = null;
     if (quote_id) {
       try {
-        const q = await base44.asServiceRole.entities.Quote.get(quote_id);
-        if (q?.renovation_type) renoType = q.renovation_type;
+        quote = await base44.asServiceRole.entities.Quote.get(quote_id);
+        if (quote?.renovation_type) renoType = quote.renovation_type;
       } catch { /* best-effort */ }
     }
 
@@ -144,6 +146,7 @@ Deno.serve(async (req) => {
     // Pre-save validation report (bathroom system mix, DensShield fasteners, grout vs
     // surface, vapour-barrier justification, pricing & SKU coverage) + confidence tally.
     const validation = validateRoughMaterialsList(materials, renoType);
+    let materialOrderId: string | null = null;
 
     // 3. If we have a quote_id, find or create the MaterialOrder for this quote,
     //    then save rough materials as MaterialLineItem records linked to it.
@@ -207,24 +210,37 @@ Deno.serve(async (req) => {
       }
 
       console.log(`Saved ${lineItems.length} Rough MaterialLineItems to MaterialOrder ${materialOrder.id}`);
-
-      // Return the material order id so callers can reference it
-      return Response.json({
-        success: true,
-        list_id: list.id,
-        material_order_id: materialOrder.id,
-        materials_written: materials.length,
-        validation,
-        message: `Saved ${materials.length} rough material items for ${customer_name}`,
-      });
+      materialOrderId = materialOrder.id;
     }
+
+    // The quote is marked as having a rough materials list. This is the only place the mark is
+    // written, and only once the list has actually landed — so a run that failed or timed out
+    // leaves no mark behind and the next gate (Payment 1 or documentation) can still start the
+    // list, while a quote that already has one is never generated twice.
+    if (quote?.id && !quote.rough_materials_generated_at) {
+      await base44.asServiceRole.entities.Quote
+        .update(quote.id, { rough_materials_generated_at: new Date().toISOString() })
+        .catch((e) => console.error('Failed to mark quote as rough-materials generated:', e?.message || e));
+    }
+
+    // Tell the PM the list is ready — or the admins, when no PM is assigned yet. Sent here, at the
+    // moment the list exists, rather than when the run starts, so nobody is ever told about a list
+    // that was never written.
+    const notify = quote
+      ? await notifyPmRoughMaterialsSaved({ base44, quote, listId: list.id, itemCount: materials.length })
+      : null;
+    if (notify) console.log(`Rough materials ready notification for ${quote_number}:`, JSON.stringify(notify));
 
     return Response.json({
       success: true,
       list_id: list.id,
+      ...(materialOrderId ? { material_order_id: materialOrderId } : {}),
       materials_written: materials.length,
       validation,
-      message: `Saved ${materials.length} rough material items for ${customer_name} (no MaterialOrder linked)`,
+      message: materialOrderId
+        ? `Saved ${materials.length} rough material items for ${customer_name}`
+        : `Saved ${materials.length} rough material items for ${customer_name} (no MaterialOrder linked)`,
+      notify,
     });
   } catch (error) {
     console.error('saveRoughMaterials error:', error);

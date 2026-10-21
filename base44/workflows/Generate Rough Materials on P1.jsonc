@@ -1,0 +1,41 @@
+{
+  "name": "Generate Rough Materials on P1",
+  "description": "When a Quote's Payment 1 is verified, automatically triggers the Rough Materials Advisor to generate the materials list, so the list is not held up waiting on the documentation check. Whichever gate a job reaches first starts the list (this one or documentation complete); a quote that already has a saved list is skipped, and runs that fail leave no mark so the other gate can still pick the job up.",
+  "trigger": {
+    "condition": "${ (.trigger.changed_fields | index(\"payment_1_verified\") != null) and (.trigger.data.payment_1_verified == true) }",
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "update"
+      ],
+      "entity_name": "QuoteReport"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "generate_rough_materials_on_p1",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "generateRoughMaterialsOnP1",
+            "args": {
+              "quote_id": "${ .trigger.data.quote_id }",
+              "gate": "p1"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Generate rough materials",
+            "description": "On Payment 1 verified"
+          }
+        }
+      }
+    ]
+  }
+}
