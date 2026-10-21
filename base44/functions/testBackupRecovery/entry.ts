@@ -4,33 +4,36 @@
 // part files from AWS S3 (read-only), validates JSON integrity, per-entity record counts,
 // record id validity and uniqueness, cross-entity relationship references and manifest
 // completeness, then writes a dry-run report of what could be restored into a RecoveryTest
-// audit record. Nothing in production is ever restored or modified: the function only reads
-// S3 and the BackupRun record, and writes RecoveryTest + BackupAuditLog operational records.
+// audit record. Nothing in production is ever restored or modified.
 //
-// A backup is NEVER marked fully recoverable by this function. `recoverable` is always false
-// and `isolated_restore_tested` is always false: a full recovery claim requires a real
-// isolated restore into a separate Base44 test app or independent database, which this
-// module does not perform.
+// Broken relationship references are grouped and classified:
+//   - historical: references from audit-log/activity/view/cache/version tables to records
+//     that have since been deleted. These are expected and are NOT recovery failures.
+//   - critical: references from active operational entities (Leads, Quotes, Customers,
+//     Material Orders, etc.) to active operational targets - genuine data-integrity
+//     findings affecting live business data. These are surfaced but, per the recovery
+//     policy, do not by themselves fail the backup (the backup faithfully captured a
+//     production data issue); only hard integrity failures fail it.
+//   - optional: other non-historical sources (optional or unclassified relationships).
+//
+// A backup is NEVER marked fully recoverable by this function.
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { secrets } from 'base44:runtime';
 import { BACKUP_ENTITY_NAMES, manifestKeyFor, entityPartKey } from '../../shared/backupPlan.ts';
-import {
-  readAwsConfig,
-  createS3Client,
-  getObjectAsString,
-} from '../../shared/s3BackupClient.ts';
+import { readAwsConfig, createS3Client, getObjectAsString } from '../../shared/s3BackupClient.ts';
 import { writeBackupAudit } from '../../shared/backupAutomation.ts';
 
 const nowIso = () => new Date().toISOString();
 
-// Budgets keep a single test inside the platform request cap. If a backup is large enough
-// to hit them, the test stops reading, marks itself sampled and still reports manifest-
-// level completeness for every entity.
 const MAX_PARTS_PER_ENTITY = 80;
 const MAX_TOTAL_PARTS = 800;
 const MAX_TOTAL_BYTES = 110 * 1024 * 1024;
 const MAX_REFS = 200000;
 const BROKEN_REF_SAMPLE = 25;
+const AFFECTED_SET_CAP = 2000;
+
+// Hard stop well inside the platform request cap.
+const DEADLINE_MS = 85000;
 
 const EXPLICIT_FK: Record<string, string> = {
   parent_quote_id: 'Quote',
@@ -42,6 +45,36 @@ const EXPLICIT_FK: Record<string, string> = {
   updated_by_id: 'User',
 };
 
+// Source entities that are inherently historical: a reference in them to a deleted record
+// is expected (audit trails persist after the referenced record is removed) and is not a
+// recovery failure. Matched by explicit set or by name suffix.
+const HISTORICAL_SOURCE_EXPLICIT = new Set([
+  'AICallAssignmentAudit', 'AICallLog', 'AgentLearningNote', 'BackupAuditLog',
+  'CustomerSignatureLog', 'EmailLog', 'GeocodeCache', 'HDIntegrationLog',
+  'HDLeadIntakeLog', 'HDSurveyQuestion', 'LeadActivity', 'MaterialLineItemLog',
+  'MaterialPriceCache', 'Notification', 'POAuditLog', 'QuoteActivityLog',
+  'QuoteComparisonLog', 'QuoteVersion', 'QuoteView', 'ScopeAuditLog',
+  'SecurityAuditLog', 'ServiceCatalogAuditLog', 'SignedContractUploadLog',
+  'SystemUpdateLog', 'WorkLog',
+]);
+const HISTORICAL_SOURCE_SUFFIXES = ['Audit', 'Log', 'Activity', 'Cache', 'View', 'Version', 'History'];
+
+// Source entities whose broken references affect active business data (Leads, Quotes,
+// Contracts, Jobs, Customers, Payments, Material Orders and their direct children).
+const CRITICAL_SOURCE_ENTITIES = new Set([
+  'Lead', 'Customer', 'Quote', 'QuoteReport', 'ContractValueLock',
+  'ServiceLineItem', 'MaterialLineItem', 'ScopeLineItem',
+  'MaterialOrder', 'MaterialRequest', 'MaterialReturn', 'Receipt', 'ContractorInvoice',
+  'JobChecklist', 'JobIssue', 'JobMessage', 'ScheduleTask', 'SchedulingTemplate',
+  'Warranty', 'Escalation', 'SupportTicket',
+  'RoughMaterialList', 'RoughMaterialItem', 'RoughMaterialRun',
+  'Material', 'PersonalMaterial',
+  'QuoteAttachment', 'QuoteComment', 'ScopeReview',
+  'CustomerCardVault', 'CommissionDeduction',
+  'Subcontractor', 'Contractor', 'Installer', 'Vendor', 'VendorCredential', 'Employee',
+  'StoreAssignment', 'StoreCatalog', 'AfsConfiguratorDraft',
+]);
+
 const RESTORE_REQUIREMENTS = [
   'Provision a separate Base44 test app (or an independent database instance) in an isolated environment. Never restore into the production app.',
   'Install the same entity schemas (base44/entities/*.jsonc) in the target so every imported record validates against the target schema.',
@@ -52,6 +85,17 @@ const RESTORE_REQUIREMENTS = [
   'Only after the isolated restore validates end-to-end, mark the backup as fully recoverable. This dry-run module never does that.',
   'Keep the credentials used for the test environment scoped read-only or to the isolated target, so a test can never write back to production.',
 ];
+
+function isHistoricalSource(name: string): boolean {
+  if (HISTORICAL_SOURCE_EXPLICIT.has(name)) return true;
+  return HISTORICAL_SOURCE_SUFFIXES.some((suffix) => name.endsWith(suffix));
+}
+
+function classifyRef(fromEntity: string, toEntity: string): 'critical' | 'optional' | 'historical' {
+  if (isHistoricalSource(fromEntity)) return 'historical';
+  if (CRITICAL_SOURCE_ENTITIES.has(fromEntity) && !isHistoricalSource(toEntity)) return 'critical';
+  return 'optional';
+}
 
 function targetEntityForField(field: string): string | null {
   if (EXPLICIT_FK[field]) return EXPLICIT_FK[field];
@@ -76,6 +120,7 @@ interface PerEntity {
   duplicate_ids: number;
   broken_refs: number;
   complete_id_set: boolean;
+  fully_validated: boolean;
   verified_in_manifest: boolean;
   sampled: boolean;
   errors: string[];
@@ -87,25 +132,15 @@ interface Ref {
   field: string;
   value: string;
   to_entity: string;
+  source_id: string;
 }
 
 function emptyPerEntity(name: string, manifestCount: number, verified: boolean, parts: number): PerEntity {
   return {
-    name,
-    parts,
-    parts_read: 0,
-    records: 0,
-    manifest_count: manifestCount,
-    count_ok: manifestCount === 0,
-    ids_valid: true,
-    ids_unique: true,
-    duplicate_ids: 0,
-    broken_refs: 0,
-    complete_id_set: false,
-    verified_in_manifest: verified,
-    sampled: false,
-    errors: [],
-    status: 'not_validated',
+    name, parts, parts_read: 0, records: 0, manifest_count: manifestCount,
+    count_ok: manifestCount === 0, ids_valid: true, ids_unique: true, duplicate_ids: 0,
+    broken_refs: 0, complete_id_set: false, fully_validated: false,
+    verified_in_manifest: verified, sampled: false, errors: [], status: 'not_validated',
   };
 }
 
@@ -126,31 +161,31 @@ async function readManifest(s3: any, config: any, manifestKey: string) {
 
 async function validateBackup(base44: any, config: any, prefix: string, manifest: any) {
   const s3 = createS3Client(config);
-  // Hard stop well inside the platform request cap. If a backup is large enough to reach it,
-  // reading stops, the test is marked sampled, and manifest-level completeness is still
-  // reported for every entity.
-  const deadline = Date.now() + 85000;
-  const planSet = new Set(BACKUP_ENTITY_NAMES);
+  const deadline = Date.now() + DEADLINE_MS;
   const manifestEntities: any[] = manifest.entities || [];
-  const manifestByName = new Map(manifestEntities.map((entry) => [entry.name, entry]));
+  const manifestByName = new Map(manifestEntities.map((entry: any) => [entry.name, entry]));
 
   const missingEntities = BACKUP_ENTITY_NAMES.filter((name) => !manifestByName.has(name));
   const idSets: Record<string, Set<string>> = {};
   const idSetComplete: Record<string, boolean> = {};
   const perEntityByName: Record<string, PerEntity> = {};
   const refs: Ref[] = [];
+  const groups = new Map<string, {
+    from_entity: string; field: string; to_entity: string; count: number;
+    classification: 'critical' | 'optional' | 'historical';
+    affected_ids: Set<string> | null; sample_values: string[];
+  }>();
   let partReadCount = 0;
   let partTotalCount = 0;
   let totalBytes = 0;
   let recordTotal = 0;
   let duplicateIdCount = 0;
   let idsValid = true;
+  let corruptJson = false;
   const validationErrors: string[] = [];
 
-  const readableEntities = manifestEntities.filter((entry) => entry.status === 'completed' && entry.verified !== false);
-  for (const entry of readableEntities) {
-    partTotalCount += Number(entry.parts || 0);
-  }
+  const readableEntities = manifestEntities.filter((entry: any) => entry.status === 'completed' && entry.verified !== false);
+  for (const entry of readableEntities) partTotalCount += Number(entry.parts || 0);
 
   let sampled = false;
 
@@ -163,7 +198,6 @@ async function validateBackup(base44: any, config: any, prefix: string, manifest
     const capped = Math.min(partCount, MAX_PARTS_PER_ENTITY);
     if (capped < partCount) per.sampled = true;
 
-    let partsRead = 0;
     for (let index = 0; index < capped; index++) {
       if (partReadCount >= MAX_TOTAL_PARTS || totalBytes >= MAX_TOTAL_BYTES || Date.now() > deadline) {
         per.sampled = true;
@@ -186,11 +220,13 @@ async function validateBackup(base44: any, config: any, prefix: string, manifest
       } catch (error: any) {
         per.errors.push('part ' + (index + 1) + ' is not valid JSON: ' + String((error && error.message) || error));
         per.status = 'failed';
+        corruptJson = true;
         break;
       }
       if (!part || !Array.isArray(part.records) || typeof part.record_count !== 'number') {
         per.errors.push('part ' + (index + 1) + ' does not match the expected part shape {record_count, records[]}');
         per.status = 'failed';
+        corruptJson = true;
         break;
       }
       if (part.record_count !== part.records.length) {
@@ -218,28 +254,28 @@ async function validateBackup(base44: any, config: any, prefix: string, manifest
             const value = record[field];
             if (typeof value !== 'string' || !value) continue;
             const target = targetEntityForField(field);
-            if (target) refs.push({ from_entity: entry.name, field, value, to_entity: target });
+            if (target) refs.push({ from_entity: entry.name, field, value, to_entity: target, source_id: id });
           }
         }
       }
     }
     recordTotal += per.records;
-    // The id set is only complete when every part was read and the entity was not a single
-    // capped read (User is capped at 500 and never exhaustive), so references to it can be
-    // confirmed rather than merely unvalidated.
-    per.complete_id_set =
-      per.parts_read === partCount &&
-      !per.sampled &&
-      !per.errors.length &&
-      entry.completeness !== 'single_capped_read';
+    per.fully_validated =
+      per.parts_read === partCount && !per.sampled && per.errors.length === 0 && entry.completeness !== 'single_capped_read';
+    per.complete_id_set = per.fully_validated;
     idSetComplete[entry.name] = per.complete_id_set;
   }
 
-  // Relationship validation against the id sets that were actually built.
+  // Relationship validation + grouping.
   let brokenReferenceCount = 0;
   let unvalidatedReferenceCount = 0;
   let validatedReferenceCount = 0;
+  let criticalCount = 0;
+  let optionalCount = 0;
+  let historicalCount = 0;
   const brokenReferencesSample: any[] = [];
+  const criticalAffectedSet = new Set<string>();
+
   for (const ref of refs) {
     const targetSet = idSets[ref.to_entity];
     if (targetSet === undefined || idSetComplete[ref.to_entity] === false) {
@@ -247,15 +283,34 @@ async function validateBackup(base44: any, config: any, prefix: string, manifest
       continue;
     }
     validatedReferenceCount += 1;
-    if (!targetSet.has(ref.value)) {
-      brokenReferenceCount += 1;
-      if (brokenReferencesSample.length < BROKEN_REF_SAMPLE) {
-        brokenReferencesSample.push({ from_entity: ref.from_entity, field: ref.field, value: ref.value, to_entity: ref.to_entity });
-      }
+    if (targetSet.has(ref.value)) continue;
+
+    brokenReferenceCount += 1;
+    const classification = classifyRef(ref.from_entity, ref.to_entity);
+    if (classification === 'critical') criticalCount += 1;
+    else if (classification === 'optional') optionalCount += 1;
+    else historicalCount += 1;
+
+    const gkey = ref.from_entity + '|' + ref.field + '|' + ref.to_entity;
+    let g = groups.get(gkey);
+    if (!g) {
+      g = {
+        from_entity: ref.from_entity, field: ref.field, to_entity: ref.to_entity, count: 0,
+        classification, affected_ids: classification === 'critical' ? new Set() : null, sample_values: [],
+      };
+      groups.set(gkey, g);
+    }
+    g.count += 1;
+    if (g.affected_ids && g.affected_ids.size < AFFECTED_SET_CAP) g.affected_ids.add(ref.source_id);
+    if (g.sample_values.length < 3) g.sample_values.push(ref.value);
+    if (classification === 'critical' && criticalAffectedSet.size < 50000) criticalAffectedSet.add(ref.source_id);
+
+    if (brokenReferencesSample.length < BROKEN_REF_SAMPLE) {
+      brokenReferencesSample.push({ from_entity: ref.from_entity, field: ref.field, value: ref.value, to_entity: ref.to_entity, classification });
     }
   }
 
-  // Count mismatches: the records we read vs the count the manifest recorded.
+  // Count mismatches.
   const countMismatches: any[] = [];
   for (const entry of readableEntities) {
     const per = perEntityByName[entry.name];
@@ -264,56 +319,96 @@ async function validateBackup(base44: any, config: any, prefix: string, manifest
     if (!per.count_ok && !per.sampled) {
       countMismatches.push({ entity: entry.name, manifest_count: Number(entry.records ?? 0), part_count: per.records });
     }
+    per.broken_refs = 0;
     if (per.status !== 'failed') {
-      const issues = (!per.count_ok && !per.sampled) || !per.ids_valid || !per.ids_unique || per.duplicate_ids > 0 || per.errors.length > 0;
+      const issues = (!per.count_ok && !per.sampled) || !per.ids_valid || !per.ids_unique || per.errors.length > 0;
       if (issues) per.status = 'failed';
       else if (per.sampled) per.status = 'warning';
       else per.status = 'passed';
     }
   }
-
-  if (partReadCount < partTotalCount && !sampled) {
-    // Some entities were not 'completed' in the manifest; their parts were intentionally not read.
+  // Per-entity broken ref tallies.
+  for (const g of groups.values()) {
+    const per = perEntityByName[g.from_entity];
+    if (per) per.broken_refs += g.count;
   }
 
+  const manifestIncomplete = manifest.verification_status !== 'verified';
   const entitiesValidated = Object.values(perEntityByName).filter((p) => p.status !== 'not_validated').length;
+  const entitiesFullyValidated = Object.values(perEntityByName).filter((p) => p.fully_validated).length;
   const entitiesPassed = Object.values(perEntityByName).filter((p) => p.status === 'passed').length;
   const entitiesWithIssues = Object.values(perEntityByName).filter((p) => p.status === 'failed' || p.status === 'warning').length;
 
+  // A backup fails only on hard integrity failures. Historical audit-log references to
+  // deleted records are expected and never fail it; critical broken refs are surfaced as
+  // findings but do not by themselves fail the backup (it faithfully captured the issue).
   const hardFail =
     missingEntities.length > 0 ||
+    manifestIncomplete ||
     !idsValid ||
-    countMismatches.length > 0 ||
-    brokenReferenceCount > 0 ||
-    Object.values(perEntityByName).some((p) => p.status === 'failed');
-  const hasCaveat = sampled || unvalidatedReferenceCount > 0 || Object.values(perEntityByName).some((p) => p.status === 'warning');
+    corruptJson ||
+    countMismatches.length > 0;
+  const hasFindings = criticalCount > 0 || optionalCount > 0 || historicalCount > 0;
+  const hasCaveat = sampled || unvalidatedReferenceCount > 0;
+  const status: 'passed' | 'warning' | 'failed' = hardFail ? 'failed' : (hasFindings || hasCaveat) ? 'warning' : 'passed';
 
-  const status: 'passed' | 'warning' | 'failed' = hardFail ? 'failed' : hasCaveat ? 'warning' : 'passed';
-
-  if (missingEntities.length) validationErrors.push('Manifest is missing expected entities: ' + missingEntities.join(', '));
+  if (missingEntities.length) validationErrors.push('Missing required entities: ' + missingEntities.join(', '));
+  if (manifestIncomplete) validationErrors.push('Manifest is not fully verified (verification_status = ' + manifest.verification_status + ')');
   if (!idsValid) validationErrors.push('One or more records had an empty or non-string id');
   if (duplicateIdCount > 0) validationErrors.push(duplicateIdCount + ' duplicate id(s) found within entities');
   if (countMismatches.length) validationErrors.push(countMismatches.length + ' entity count mismatch(es) between parts and manifest');
-  if (brokenReferenceCount > 0) validationErrors.push(brokenReferenceCount + ' broken relationship reference(s) to existing entities');
+  if (corruptJson) validationErrors.push('One or more part files could not be parsed as JSON or did not match the expected shape');
   if (sampled) validationErrors.push('Part reading was sampled: ' + partReadCount + ' of ' + partTotalCount + ' parts read (' + Math.round(totalBytes / 1024 / 1024) + ' MB)');
 
-  const perEntity = Object.values(perEntityByName);
+  const referenceGroups = Array.from(groups.values())
+    .map((g) => ({
+      from_entity: g.from_entity,
+      field: g.field,
+      to_entity: g.to_entity,
+      count: g.count,
+      classification: g.classification,
+      affected_count: g.affected_ids ? g.affected_ids.size : 0,
+      sample_values: g.sample_values,
+    }))
+    .sort((a, b) => b.count - a.count);
+
+  const topCritical = referenceGroups.filter((g) => g.classification === 'critical').slice(0, 3);
+
+  const integritySummary =
+    (hardFail
+      ? 'BACKUP INTEGRITY FAILED: ' + validationErrors.join('; ') + '. '
+      : 'Backup integrity OK (no missing entities, corrupt JSON, count mismatches or invalid ids). ') +
+    'Critical findings: ' + criticalCount + ' broken active reference(s) across ' +
+    referenceGroups.filter((g) => g.classification === 'critical').length + ' group(s) affecting ' +
+    criticalAffectedSet.size + ' source record(s)' +
+    (topCritical.length ? ' (top: ' + topCritical.map((g) => g.from_entity + '.' + g.field + ' \u2192 ' + g.to_entity + ' (' + g.count + ')').join('; ') + ')' : '') +
+    '. Warning findings: ' + optionalCount + ' optional/other broken reference(s). ' +
+    'Informational: ' + historicalCount + ' historical audit-log reference(s) to deleted records (not failures). ' +
+    'Validated ' + validatedReferenceCount + ' reference(s); ' + unvalidatedReferenceCount + ' could not be validated (incomplete target id sets). ' +
+    entitiesFullyValidated + ' of ' + entitiesValidated + ' validated entities were fully read (' + (sampled ? 'sampled' : 'complete') + '). ' +
+    'No production data was modified. Recoverable: No (isolated restore not tested).';
 
   const dryRunSummary =
     'Dry-run only: no production data was modified. This backup contains ' + recordTotal.toLocaleString('en-CA') +
-    ' records across ' + entitiesValidated + ' validated entities (' + entitiesPassed + ' passed, ' + entitiesWithIssues + ' with issues)' +
-    (missingEntities.length ? ', and is missing ' + missingEntities.length + ' expected entit' + (missingEntities.length === 1 ? 'y' : 'ies') : '') +
-    '. ' + validatedReferenceCount + ' relationship reference(s) validated with ' + brokenReferenceCount + ' broken and ' + unvalidatedReferenceCount + ' unvalidated' +
+    ' records across ' + entitiesValidated + ' validated entities (' + entitiesFullyValidated + ' fully validated, ' +
+    entitiesPassed + ' passed, ' + entitiesWithIssues + ' with issues)' +
+    (missingEntities.length ? ', and is missing ' + missingEntities.length + ' required entit' + (missingEntities.length === 1 ? 'y' : 'ies') : '') +
+    '. ' + criticalCount + ' critical, ' + optionalCount + ' optional and ' + historicalCount + ' historical broken references found' +
     (sampled ? '. Parts were sampled, so counts and references are partial' : '') +
     '. An isolated restore has NOT been performed, so this backup is NOT marked fully recoverable.';
+
+  const perEntity = Object.values(perEntityByName);
 
   return {
     status,
     manifest_verification_status: manifest.verification_status,
+    manifest_incomplete: manifestIncomplete,
+    corrupt_json: corruptJson,
     entities_total: BACKUP_ENTITY_NAMES.length,
     entities_present: manifestEntities.length,
-    entities_verified_in_manifest: manifestEntities.filter((e) => e.verified).length,
+    entities_verified_in_manifest: manifestEntities.filter((e: any) => e.verified).length,
     entities_validated: entitiesValidated,
+    entities_fully_validated: entitiesFullyValidated,
     entities_passed: entitiesPassed,
     entities_with_issues: entitiesWithIssues,
     missing_entities: missingEntities,
@@ -324,12 +419,18 @@ async function validateBackup(base44: any, config: any, prefix: string, manifest
     broken_reference_count: brokenReferenceCount,
     unvalidated_reference_count: unvalidatedReferenceCount,
     validated_reference_count: validatedReferenceCount,
+    critical_count: criticalCount,
+    optional_count: optionalCount,
+    historical_count: historicalCount,
+    critical_affected_records: criticalAffectedSet.size,
+    reference_groups: referenceGroups,
     broken_references_sample: brokenReferencesSample,
     count_mismatches: countMismatches,
     part_read_count: partReadCount,
     part_total_count: partTotalCount,
     sampled,
     validation_errors: validationErrors,
+    integrity_summary: integritySummary,
     dry_run_summary: dryRunSummary,
     per_entity: perEntity,
   };
@@ -377,49 +478,26 @@ export default async function (req: Request): Promise<Response> {
     const manifestResult = await readManifest(s3, config, manifestKey);
     if (!manifestResult.ok) {
       const record = await base44.asServiceRole.entities.RecoveryTest.create({
-        run_id: runId,
-        run_date: runDate,
-        prefix,
-        manifest_key: manifestKey,
-        source,
-        tested_by_email: user.email,
-        tested_by_name: user.full_name || user.email,
-        tested_at: nowIso(),
-        status: 'failed',
-        manifest_valid: false,
-        manifest_status: manifestResult.status,
-        manifest_verification_status: '',
-        entities_total: BACKUP_ENTITY_NAMES.length,
-        entities_present: 0,
-        entities_verified_in_manifest: 0,
-        entities_validated: 0,
-        entities_passed: 0,
-        entities_with_issues: 0,
-        missing_entities: BACKUP_ENTITY_NAMES.slice(),
-        record_total: 0,
-        ids_valid: false,
-        ids_unique: false,
-        duplicate_id_count: 0,
-        broken_reference_count: 0,
-        unvalidated_reference_count: 0,
-        validated_reference_count: 0,
-        broken_references_sample: [],
-        count_mismatches: [],
-        part_read_count: 0,
-        part_total_count: 0,
-        sampled: false,
+        run_id: runId, run_date: runDate, prefix, manifest_key: manifestKey, source,
+        tested_by_email: user.email, tested_by_name: user.full_name || user.email, tested_at: nowIso(),
+        status: 'failed', manifest_valid: false, manifest_status: manifestResult.status,
+        manifest_verification_status: '', manifest_incomplete: true, corrupt_json: false,
+        entities_total: BACKUP_ENTITY_NAMES.length, entities_present: 0, entities_verified_in_manifest: 0,
+        entities_validated: 0, entities_fully_validated: 0, entities_passed: 0, entities_with_issues: 0,
+        missing_entities: BACKUP_ENTITY_NAMES.slice(), record_total: 0, ids_valid: false, ids_unique: false,
+        duplicate_id_count: 0, broken_reference_count: 0, unvalidated_reference_count: 0,
+        validated_reference_count: 0, critical_count: 0, optional_count: 0, historical_count: 0,
+        critical_affected_records: 0, reference_groups: [], broken_references_sample: [],
+        count_mismatches: [], part_read_count: 0, part_total_count: 0, sampled: false,
         validation_errors: [manifestResult.error || 'manifest read failed'],
+        integrity_summary: 'The manifest could not be read or parsed, so no integrity analysis was possible.',
         dry_run_summary: 'The manifest could not be read or parsed, so no dry-run could be produced.',
-        recoverable: false,
-        isolated_restore_tested: false,
-        restore_requirements: RESTORE_REQUIREMENTS,
-        per_entity: [],
+        recoverable: false, isolated_restore_tested: false, restore_requirements: RESTORE_REQUIREMENTS, per_entity: [],
       });
       await writeBackupAudit(base44, 'recovery_test_failed', {
         severity: 'error',
         message: 'Recovery test failed: the manifest could not be read (' + manifestResult.status + ')',
-        run_id: runId,
-        actor_email: user.email,
+        run_id: runId, actor_email: user.email,
         detail: { recovery_test_id: record.id, prefix, manifest_key: manifestKey, error: manifestResult.error },
       });
       return Response.json({ ok: false, status: 'failed', recovery_test_id: record.id, error: manifestResult.error, manifest_status: manifestResult.status });
@@ -428,43 +506,28 @@ export default async function (req: Request): Promise<Response> {
     const report = await validateBackup(base44, config, prefix, manifestResult.manifest);
 
     const record = await base44.asServiceRole.entities.RecoveryTest.create({
-      run_id: runId,
-      run_date: runDate,
-      prefix,
-      manifest_key: manifestKey,
-      source,
-      tested_by_email: user.email,
-      tested_by_name: user.full_name || user.email,
-      tested_at: nowIso(),
-      status: report.status,
-      manifest_valid: true,
-      manifest_status: 'ok',
+      run_id: runId, run_date: runDate, prefix, manifest_key: manifestKey, source,
+      tested_by_email: user.email, tested_by_name: user.full_name || user.email, tested_at: nowIso(),
+      status: report.status, manifest_valid: true, manifest_status: 'ok',
       manifest_verification_status: report.manifest_verification_status,
-      entities_total: report.entities_total,
-      entities_present: report.entities_present,
+      manifest_incomplete: report.manifest_incomplete, corrupt_json: report.corrupt_json,
+      entities_total: report.entities_total, entities_present: report.entities_present,
       entities_verified_in_manifest: report.entities_verified_in_manifest,
-      entities_validated: report.entities_validated,
-      entities_passed: report.entities_passed,
-      entities_with_issues: report.entities_with_issues,
-      missing_entities: report.missing_entities,
-      record_total: report.record_total,
-      ids_valid: report.ids_valid,
-      ids_unique: report.ids_unique,
-      duplicate_id_count: report.duplicate_id_count,
+      entities_validated: report.entities_validated, entities_fully_validated: report.entities_fully_validated,
+      entities_passed: report.entities_passed, entities_with_issues: report.entities_with_issues,
+      missing_entities: report.missing_entities, record_total: report.record_total,
+      ids_valid: report.ids_valid, ids_unique: report.ids_unique, duplicate_id_count: report.duplicate_id_count,
       broken_reference_count: report.broken_reference_count,
       unvalidated_reference_count: report.unvalidated_reference_count,
       validated_reference_count: report.validated_reference_count,
-      broken_references_sample: report.broken_references_sample,
-      count_mismatches: report.count_mismatches,
-      part_read_count: report.part_read_count,
-      part_total_count: report.part_total_count,
-      sampled: report.sampled,
-      validation_errors: report.validation_errors,
-      dry_run_summary: report.dry_run_summary,
-      recoverable: false,
-      isolated_restore_tested: false,
-      restore_requirements: RESTORE_REQUIREMENTS,
-      per_entity: report.per_entity,
+      critical_count: report.critical_count, optional_count: report.optional_count,
+      historical_count: report.historical_count, critical_affected_records: report.critical_affected_records,
+      reference_groups: report.reference_groups, broken_references_sample: report.broken_references_sample,
+      count_mismatches: report.count_mismatches, part_read_count: report.part_read_count,
+      part_total_count: report.part_total_count, sampled: report.sampled,
+      validation_errors: report.validation_errors, integrity_summary: report.integrity_summary,
+      dry_run_summary: report.dry_run_summary, recoverable: false, isolated_restore_tested: false,
+      restore_requirements: RESTORE_REQUIREMENTS, per_entity: report.per_entity,
     });
 
     await writeBackupAudit(base44, 'recovery_test_' + report.status, {
@@ -473,10 +536,9 @@ export default async function (req: Request): Promise<Response> {
         'Recovery dry-run ' + report.status + ' for ' + (runDate || prefix) +
         ': ' + report.entities_passed + '/' + report.entities_validated + ' entities passed' +
         (report.missing_entities.length ? ', ' + report.missing_entities.length + ' missing' : '') +
-        (report.broken_reference_count ? ', ' + report.broken_reference_count + ' broken refs' : '') +
+        ' | critical ' + report.critical_count + ' / optional ' + report.optional_count + ' / historical ' + report.historical_count + ' broken refs' +
         (report.sampled ? ' (sampled)' : ''),
-      run_id: runId,
-      actor_email: user.email,
+      run_id: runId, actor_email: user.email,
       detail: { recovery_test_id: record.id, prefix, record_total: report.record_total, sampled: report.sampled },
     });
 
