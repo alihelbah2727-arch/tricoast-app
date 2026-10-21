@@ -24,8 +24,14 @@ export const RUN_LIMITS = {
   maxContinuations: 6,
   /** How long the advisor may be silent before its turn is treated as ended. */
   stallQuietMs: 90_000,
-  /** Hard wall-clock ceiling for a single run. */
-  maxRunMs: 20 * 60_000,
+  /**
+   * Time budget for a single run. Past this the run is wrapped up: the advisor is told to
+   * validate and save the rows it has already produced, so a large job that is still moving
+   * keeps its work instead of being discarded at an arbitrary point.
+   */
+  maxRunMs: 60 * 60_000,
+  /** Absolute ceiling — a run is stopped here whatever it is doing. */
+  hardRunMs: 120 * 60_000,
   /**
    * After this long without the conversation moving, an "answering" flag left behind by a
    * hung turn is ignored and the run is continued instead of waiting on it forever.
@@ -202,13 +208,19 @@ export function evaluateRun({
   };
 
   if (savedList) return { ...base, state: "completed", shouldNudge: false, reason: "list_saved" };
-  if (elapsedMs > RUN_LIMITS.maxRunMs) return { ...base, state: "timed_out", shouldNudge: false, reason: "run_time_exceeded" };
+  // Absolute safety net, applied whatever the advisor is doing.
+  if (elapsedMs > RUN_LIMITS.hardRunMs) return { ...base, state: "timed_out", shouldNudge: false, reason: "run_time_exceeded" };
   if (inFlight) return { ...base, state: "waiting", shouldNudge: false, reason: "tool_in_flight" };
   if (quietMs < stallQuietMs) {
     return { ...base, state: "waiting", shouldNudge: false, reason: agentSpoke ? "turn_in_progress" : "starting" };
   }
   if (continuations >= RUN_LIMITS.maxContinuations) {
     return { ...base, state: "exhausted", shouldNudge: false, reason: "continuation_limit_reached" };
+  }
+  // Out of time budget, but the list is not saved: ask for a wrap-up save rather than throw the
+  // run's work away. It still counts against the continuation budget, so it cannot loop forever.
+  if (elapsedMs > RUN_LIMITS.maxRunMs) {
+    return { ...base, state: "stalled", shouldNudge: true, reason: "wrap_up" };
   }
   return {
     ...base,
@@ -238,6 +250,22 @@ export function continuationPrompt({
     "- Call lookupHomeDepotUnitPrice only for SKUs you have not priced yet in this run.",
     "- Finish with validateRoughMaterials, then call saveRoughMaterials exactly once with the FULL list (the rows you already produced plus the new rows).",
     "- Do not ask for confirmation, do not summarise a plan, and do not end your response until saveRoughMaterials has returned.",
+  ].join("\n");
+}
+
+/** The message that closes a run out once its time budget is spent — save, don't restart. */
+export function wrapUpPrompt({
+  quoteNumber = "",
+  attempt = 1,
+  maxAttempts = RUN_LIMITS.maxContinuations,
+}: { quoteNumber?: string; attempt?: number; maxAttempts?: number } = {}): string {
+  return [
+    `Automatic continuation ${attempt} of ${maxAttempts} for quote ${quoteNumber} — the run is out of time, so finish it now.`,
+    "Do NOT start any new batch of work. Everything you have already produced still counts, and the run is discarded if it does not save.",
+    "- Keep every material row you have already produced. Do NOT repeat, re-list or re-price an item you already produced — repeating a row duplicates the purchase order.",
+    "- Skip the remaining price lookups: use the prices you already have, and mark any row you could not price as needing review.",
+    "- Call validateRoughMaterials, then call saveRoughMaterials exactly once with the FULL list of every row you have produced.",
+    "- Do not ask for confirmation, do not summarise a plan and do not end your response before saveRoughMaterials has returned.",
   ].join("\n");
 }
 
@@ -420,11 +448,18 @@ export async function tickRoughMaterialRun(
       () =>
         base44.asServiceRole.agents.addMessage(conversation, {
           role: "user",
-          content: continuationPrompt({
-            quoteNumber: run.quote_number,
-            attempt,
-            maxAttempts: RUN_LIMITS.maxContinuations,
-          }),
+          content:
+            verdict.reason === "wrap_up"
+              ? wrapUpPrompt({
+                  quoteNumber: run.quote_number,
+                  attempt,
+                  maxAttempts: RUN_LIMITS.maxContinuations,
+                })
+              : continuationPrompt({
+                  quoteNumber: run.quote_number,
+                  attempt,
+                  maxAttempts: RUN_LIMITS.maxContinuations,
+                }),
         }),
       { maxRetries: 2 },
     );

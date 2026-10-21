@@ -8,6 +8,7 @@ import {
   hasInFlightTool,
   kickoffPrompt,
   toolStats,
+  wrapUpPrompt,
 } from '../base44/shared/roughMaterialRun.ts';
 
 /**
@@ -120,13 +121,30 @@ describe('rough materials run — automatic continuation', () => {
     expect(capped.shouldNudge).toBe(false);
   });
 
-  it('reports a run that outstays its time limit instead of hanging as running', () => {
+  it('wraps a run up into a save when its time budget is spent, instead of discarding its work', () => {
     const verdict = evaluateRun({
       messages: [user(0), assistant(60_000, 'Still working.')],
       nowMs: START + RUN_LIMITS.maxRunMs + 1,
       startedMs: START,
     });
+    expect(verdict.state).toBe('stalled');
+    expect(verdict.shouldNudge).toBe(true);
+    expect(verdict.reason).toBe('wrap_up');
+
+    const prompt = wrapUpPrompt({ quoteNumber: 'TC-1200', attempt: 3, maxAttempts: 6 });
+    expect(prompt).toContain('quote TC-1200');
+    expect(prompt).toMatch(/Do NOT start any new batch/i);
+    expect(prompt).toContain('saveRoughMaterials exactly once');
+  });
+
+  it('still stops a run that outstays the absolute ceiling', () => {
+    const verdict = evaluateRun({
+      messages: [user(0), assistant(60_000, 'Still working.')],
+      nowMs: START + RUN_LIMITS.hardRunMs + 1,
+      startedMs: START,
+    });
     expect(verdict.state).toBe('timed_out');
+    expect(verdict.shouldNudge).toBe(false);
   });
 
   it('continues exactly the run that stalled, quoting its number and forbidding repeats', () => {
