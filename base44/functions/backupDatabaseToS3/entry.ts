@@ -327,10 +327,12 @@ async function finalizeRun(base44, config, runId) {
       verifiedObjects += 1;
     }
 
-    entry.count_ok =
-      entry.expected_records === null || entry.expected_records === undefined
-        ? null
-        : Number(entry.expected_records) === Number(entry.records);
+    // The database is live, so an entity can gain records while it is being exported. A
+    // shortfall means data was missed and blocks verification; extra records are recorded as
+    // drift and do not fail the entity.
+    const hasCount = entry.expected_records !== null && entry.expected_records !== undefined;
+    entry.count_ok = hasCount ? Number(entry.records) >= Number(entry.expected_records) : null;
+    entry.count_drift = hasCount ? Number(entry.records) - Number(entry.expected_records) : null;
     if (entry.count_ok === false) intact = false;
 
     entry.verified = entry.status === 'completed' && intact;
@@ -371,6 +373,7 @@ async function finalizeRun(base44, config, runId) {
       'The User entity supports neither cursor paging nor counts, so it is exported in a single capped read and its expected record count is reported as unknown.',
       'Exports read through the service-role client inside the backup function only, so normal app queries are unaffected.',
       'BackupRun, this pipeline\u2019s own operational record, is intentionally not part of the export.',
+      'The database is live: an entity can gain records while it is being exported. Each entity\u2019s count is read just before its export, so extra records appear as count_drift and a shortfall (records read at least the count) is what marks an entity unverified.',
     ],
     totals: {
       entities: entityProgress.length,
@@ -399,6 +402,7 @@ async function finalizeRun(base44, config, runId) {
       expected_records: entry.expected_records,
       records: entry.records,
       count_ok: entry.count_ok,
+      count_drift: entry.count_drift === undefined ? null : entry.count_drift,
       completeness: entry.completeness,
       parts: entry.part_sizes.length,
       bytes: partBytes(entry),
