@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
-import { Loader2, X, GitBranch, ArrowRight, MinusCircle, Plus, Trash2, Search, ChevronDown, ChevronRight, Lock, ArrowUpLeft, RotateCcw } from 'lucide-react';
+import { Loader2, X, GitBranch, ArrowRight, MinusCircle, Plus, Trash2, Search, ChevronDown, ChevronRight, Lock, ArrowUpLeft, RotateCcw, HelpCircle } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useAuth } from '@/lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -12,6 +12,7 @@ import AfsServiceRow from '@/components/quote/AfsServiceRow';
 import { useServiceCatalog } from '@/lib/useServiceCatalog';
 import { useAfsDraft } from '@/lib/useAfsDraft';
 import AfsContingencyControl from '@/components/quote/AfsContingencyControl';
+import AfsConsultantGuide from '@/components/quote/AfsConsultantGuide';
 import { usePersonalMaterials } from '@/lib/usePersonalMaterials';
 
 // Design contract palette (enterprise AFS configurator)
@@ -334,6 +335,7 @@ export default function AfsConfiguratorPanel({
   const savingRef = useRef(false);
   const [filter, setFilter] = useState('');
   const [clearAllOpen, setClearAllOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [clearing, setClearing] = useState(false);
   // Bumping this re-runs the open/load effect so the configurator resets to the
   // parent baseline (parent materials/services, no AFS prices, no added/removed
@@ -1327,6 +1329,15 @@ export default function AfsConfiguratorPanel({
             <div className="flex items-center gap-2">
               <button
                 type="button"
+                onClick={() => setHelpOpen(true)}
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md text-xs font-semibold transition-colors"
+                style={{ color: '#e2e8f0', background: 'rgba(148,163,184,0.15)', border: '1px solid rgba(148,163,184,0.35)' }}
+                title="How to use the AFS configurator"
+              >
+                <HelpCircle className="w-3.5 h-3.5" /> Help
+              </button>
+              <button
+                type="button"
                 onClick={() => setClearAllOpen(true)}
                 disabled={isLocked || clearing || saving || loading}
                 className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
@@ -1453,6 +1464,7 @@ export default function AfsConfiguratorPanel({
         </div>
         {clearConfirmCard}
         {clearAllCard}
+        <AfsConsultantGuide open={helpOpen} onClose={() => setHelpOpen(false)} />
       </div>
     );
   }
@@ -1484,6 +1496,15 @@ export default function AfsConfiguratorPanel({
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setHelpOpen(true)}
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-xs font-semibold transition-colors"
+              style={{ color: '#e2e8f0', background: 'rgba(148,163,184,0.15)', border: '1px solid rgba(148,163,184,0.35)' }}
+              title="How to use the AFS configurator"
+            >
+              <HelpCircle className="w-3.5 h-3.5" /> Help
+            </button>
             <button
               type="button"
               onClick={() => setClearAllOpen(true)}
@@ -1640,6 +1661,7 @@ export default function AfsConfiguratorPanel({
         </div>
         {clearConfirmCard}
         {clearAllCard}
+        <AfsConsultantGuide open={helpOpen} onClose={() => setHelpOpen(false)} />
       </div>
     </div>
   );
