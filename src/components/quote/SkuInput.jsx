@@ -5,7 +5,7 @@ import { ChevronDown, Package } from 'lucide-react';
 // SKU field with a dropdown to pick "Customer Supplied". Choosing it fills the
 // SKU value so the material line is no longer flagged incomplete for a missing
 // SKU (customer is providing the material — no real SKU to record).
-export default function SkuInput({ value, onChange, disabled, className = 'h-7 text-xs px-2', placeholder = 'SKU' }) {
+export default function SkuInput({ value, onChange, onCommit, disabled, className = 'h-7 text-xs px-2', placeholder = 'SKU' }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef(null);
 
@@ -28,6 +28,7 @@ export default function SkuInput({ value, onChange, disabled, className = 'h-7 t
           // Typing replaces the "Customer Supplied" marker with free text (max 12 chars).
           onChange(e.target.value.slice(0, 12));
         }}
+        onBlur={() => onCommit && onCommit(value)}
         placeholder={placeholder}
         maxLength={isCustomerSupplied ? undefined : 12}
         readOnly={disabled}
