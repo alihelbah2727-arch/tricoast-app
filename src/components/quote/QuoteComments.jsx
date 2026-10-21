@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { MessageSquare, Send, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
 import MentionTextarea from '@/components/quote/MentionTextarea';
+import { addQuoteComment } from '@/lib/quoteDiscussion';
 
 const ROLE_COLORS = {
   admin:      'bg-purple-100 text-purple-700',
@@ -37,61 +38,7 @@ export default function QuoteComments({ quoteId }) {
   }, [comments.length]);
 
   const addMutation = useMutation({
-    mutationFn: async (msg) => {
-      const comment = await base44.entities.QuoteComment.create({
-        quote_id: quoteId,
-        author_email: user.email,
-        author_name: user.full_name || user.email,
-        author_role: user.role || 'user',
-        message: msg,
-        mentioned_emails: mentionedEmails,
-      });
-      // Notify every participant in this discussion (prior commenters + anyone @mentioned),
-      // excluding the current author. @mentions use the 'mention' type; other participants
-      // get a 'comment' notification so they see new activity in the bell.
-      const participants = new Set(
-        comments.filter(c => c.author_email && c.author_email !== user.email).map(c => c.author_email)
-      );
-      for (const email of mentionedEmails) {
-        if (email !== user.email) participants.add(email);
-      }
-      const isMention = (email) => mentionedEmails.includes(email);
-      const authorName = user.full_name || user.email;
-      const link = `${window.location.origin}/quote/${quoteId}`;
-      const sendNotificationEmail = async (email) => {
-        const mentioned = isMention(email);
-        const subject = mentioned
-          ? 'You were mentioned in a job discussion'
-          : 'New comment on a job discussion';
-        const body = `${authorName} ${mentioned ? 'mentioned you' : 'added a comment'} on a job discussion:\n\n"${msg}"\n\nView and reply in Tri Coast OS:\n${link}`;
-        try {
-          await base44.functions.invoke('sendEmail', {
-            to: email,
-            subject,
-            body,
-            sent_by_email: user.email,
-            from_name: authorName,
-          });
-        } catch (e) {
-          console.error('Failed to send comment notification email:', e);
-        }
-      };
-      for (const email of participants) {
-        await base44.entities.Notification.create({
-          user_email: email,
-          quote_id: quoteId,
-          type: isMention(email) ? 'mention' : 'comment',
-          mentioned_by_email: user.email,
-          mentioned_by_name: authorName,
-          message: isMention(email)
-            ? msg.slice(0, 200)
-            : `${authorName} commented: ${msg.slice(0, 150)}`,
-          read: false,
-        });
-        await sendNotificationEmail(email);
-      }
-      return comment;
-    },
+    mutationFn: (msg) => addQuoteComment({ quoteId, user, message: msg, mentionedEmails }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['quoteComments', quoteId] });
       setMessage('');

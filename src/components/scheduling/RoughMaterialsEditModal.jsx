@@ -5,8 +5,9 @@ import { base44 } from '@/api/base44Client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Hammer, Loader2, Plus, Trash2, Save, ExternalLink, CheckCircle2, Mail, Sparkles, FileText } from 'lucide-react';
+import { Hammer, Loader2, Plus, Trash2, Save, ExternalLink, CheckCircle2, Mail, Sparkles, FileText, MapPin, MessageSquarePlus } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
+import { formatQuoteFullAddress } from '@/lib/formatQuoteAddress';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
@@ -15,6 +16,7 @@ import InlineRoughMaterialGenerator from '@/components/roughmaterials/InlineRoug
 import JobScopeAttachmentsContent from '@/components/scheduling/JobScopeAttachmentsContent';
 import ConfidenceReasonRow from '@/components/roughmaterials/ConfidenceReasonRow';
 import RoughMaterialNamePicker from '@/components/roughmaterials/RoughMaterialNamePicker';
+import SendDiscussionNoteDialog from '@/components/roughmaterials/SendDiscussionNoteDialog';
 import ResizeDivider from '@/components/scheduling/ResizeDivider';
 
 const MIN_SCOPE_WIDTH = 280;
@@ -33,6 +35,7 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
   const [approved, setApproved] = useState(false);
   const [emailDialogOpen, setEmailDialogOpen] = useState(false);
   const [scopeViewerOpen, setScopeViewerOpen] = useState(false); // inline side panel
+  const [showNote, setShowNote] = useState(false);
   const [scopeWidth, setScopeWidth] = useState(DEFAULT_SCOPE_WIDTH); // px width of the inline side panel
   const rowRef = useRef(null);
 
@@ -170,24 +173,41 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
   }, 0);
 
   const isLoading = loadingLists || loadingItems;
+  const fullAddress = formatQuoteFullAddress(quote);
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="w-[95vw] max-w-[95vw] max-h-[90vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
+          <DialogTitle className="flex items-center gap-2 flex-wrap">
             <Hammer className="w-5 h-5 text-amber-600" />
             Rough Materials — {quote?.customer_name}
             <span className="text-sm font-normal text-muted-foreground ml-1">{quote?.quote_number}</span>
-            {scopeViewerOpen && (
-              <button
-                onClick={() => setScopeViewerOpen(false)}
-                className="ml-auto text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1 border rounded-md px-2 py-1"
+            <div className="ml-auto flex items-center gap-1.5">
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 text-xs"
+                onClick={() => setShowNote(true)}
               >
-                ✕ Hide Scope
-              </button>
-            )}
+                <MessageSquarePlus className="w-3.5 h-3.5" /> Discussion Note
+              </Button>
+              {scopeViewerOpen && (
+                <button
+                  onClick={() => setScopeViewerOpen(false)}
+                  className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1 border rounded-md px-2 py-1"
+                >
+                  ✕ Hide Scope
+                </button>
+              )}
+            </div>
           </DialogTitle>
+          {fullAddress && (
+            <p className="flex items-start gap-1.5 text-left text-xs text-muted-foreground justify-center sm:justify-start">
+              <MapPin className="w-3.5 h-3.5 mt-px shrink-0" />
+              <span>{fullAddress}</span>
+            </p>
+          )}
         </DialogHeader>
 
         <div className="flex-1 min-h-0 flex">
@@ -424,6 +444,15 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
             onOpenChange={setEmailDialogOpen}
             list={latestList}
             items={items}
+          />
+        )}
+
+        {quote?.id && (
+          <SendDiscussionNoteDialog
+            quoteId={quote.id}
+            quoteLabel={`${quote.quote_number || ''} · ${quote.customer_name || ''}`.trim().replace(/^·\s*/, '')}
+            open={showNote}
+            onClose={() => setShowNote(false)}
           />
         )}
       </DialogContent>
