@@ -266,6 +266,39 @@ export async function copyObject(
   return { ok: false, status: lastStatus, error: lastError };
 }
 
+/**
+ * Fetches one object as text (UTF-8). Used by the recovery tester to read a backup's
+ * manifest and its entity part files. The caller controls the timeout; reads are
+ * read-only, so nothing in the bucket is ever modified.
+ */
+export async function getObjectAsString(
+  client: any,
+  config: { bucket: string; region: string },
+  key: string
+) {
+  const url = s3Endpoint(config) + '/' + encodeKeyPath(key);
+  const delays = [0, 600, 1800];
+  let lastError = 'Read failed';
+  let lastStatus = 0;
+  for (const delayMs of delays) {
+    if (delayMs) await new Promise((resolve) => setTimeout(resolve, delayMs));
+    try {
+      const res = await client.fetch(url, { method: 'GET', signal: AbortSignal.timeout(60000) });
+      if (res.ok) {
+        const text = await res.text();
+        return { ok: true, text, bytes: byteLength(text), etag: res.headers.get('etag') || null };
+      }
+      lastStatus = res.status;
+      const detail = await describeFailure(res);
+      lastError = (detail.code ? detail.code + ': ' : '') + detail.message;
+      if (res.status < 500 && res.status !== 429) break;
+    } catch (error: any) {
+      lastError = String((error && error.message) || error);
+    }
+  }
+  return { ok: false, status: lastStatus, error: lastError };
+}
+
 /** Reads the bucket's lifecycle configuration. A bucket without one answers 404. */
 export async function getBucketLifecycle(client: any, config: { bucket: string; region: string }) {
   const res = await client.fetch(s3Endpoint(config) + '/?lifecycle', {
