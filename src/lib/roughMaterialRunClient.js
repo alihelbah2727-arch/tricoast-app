@@ -11,8 +11,8 @@
 const IN_FLIGHT = ['pending', 'running', 'in_progress'];
 export const MAX_AUTO_CONTINUATIONS = 6;
 const STALL_QUIET_MS = 90_000;
-/** After this long with no sign of life, even a stuck "answering" flag is ignored. */
-const ABSOLUTE_STALL_MS = 5 * 60_000;
+/** After this long without the conversation moving, a stuck "answering" flag is ignored. */
+const ABSOLUTE_STALL_MS = 3 * 60_000;
 
 /** Platform timestamps arrive without a zone and with microseconds. */
 const parseTimestamp = (value) => {

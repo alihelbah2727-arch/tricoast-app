@@ -33,8 +33,8 @@ export const RUN_LIMITS = {
 };
 
 const IN_FLIGHT_STATUSES = ["pending", "running", "in_progress"];
-/** After this long with no sign of life, even a stuck "answering" flag is ignored. */
-const ABSOLUTE_STALL_MS = 5 * 60_000;
+/** After this long without the conversation moving, a stuck "answering" flag is ignored. */
+const ABSOLUTE_STALL_MS = 3 * 60_000;
 
 export type AgentToolCall = { name?: string; status?: string };
 export type AgentMessage = {
