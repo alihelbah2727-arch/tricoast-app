@@ -412,16 +412,26 @@ export default async function(req) {
         // description so the approval notification shows exactly what the
         // rep entered.
         if (isCustom) {
+          const qty = num(it.quantity) || 1;
+          // Custom lines follow the Quote Builder convention (quantity × unit
+          // price = total_price, approved_unit_price = the agreed unit price).
+          // An added custom service therefore stores its per-unit price plus the
+          // full line total, so the configurator, contract and approval views all
+          // read back the same amount for the configured quantity. A repriced
+          // parent custom service keeps its adjustment in unit_price/total_price
+          // — that pair is what the configurator rebuilds its original-vs-AFS
+          // comparison from on reopen.
+          const perUnit = qty > 0 ? Math.round((afsTotal / qty) * 100) / 100 : afsTotal;
           return base44.asServiceRole.entities.ServiceLineItem.create({
             quote_id: addonId,
             category: 'Custom',
             service_type: 'Custom',
             line_item_name: isAdded ? (it.line_item_name || 'Custom item') : `Service adjustment — ${it.line_item_name || 'Custom item'}`,
             description: it.description || '',
-            quantity: num(it.quantity) || 1,
-            unit_price: diff,
-            total_price: diff,
-            approved_unit_price: afsTotal,
+            quantity: qty,
+            unit_price: isAdded ? perUnit : diff,
+            total_price: isAdded ? afsTotal : diff,
+            approved_unit_price: isAdded ? perUnit : afsTotal,
             is_custom: true,
             is_optional: false,
             approval_status: canBypassApproval ? 'Approved' : 'Pending',
