@@ -1,0 +1,241 @@
+{
+  "name": "ScheduledEmail",
+  "type": "object",
+  "description": "Server-side store for an outbound email that is waiting out its Undo Send window. The record holds the exact payload that will be submitted to Resend, the instant it becomes due, and its whole status history, so the undo countdown and cancellation keep working when the sender closes the tab, refreshes the page or walks away. Lifecycle: pending (waiting, cancellable) -> sending (claimed, submitted to Resend) -> sent -> delivered (confirmed by the Resend webhook); pending -> cancelled (genuinely prevented before submission); sending/sent attempts that exhaust their retries -> failed. Nothing is ever marked cancelled unless the Resend submission was prevented.",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "description": "Which flow queued the email (job_reply, raw, quote, contract, scope, purchase_order, notification, ...)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "sending",
+        "sent",
+        "delivered",
+        "cancelled",
+        "failed"
+      ],
+      "default": "pending",
+      "description": "pending = waiting out the undo window and still cancellable; sending = claimed by the submitter (undo is closed); sent = accepted by Resend; delivered = confirmed delivered by the Resend webhook; cancelled = prevented before submission; failed = submission failed after all retries"
+    },
+    "delay_seconds": {
+      "type": "number",
+      "default": 45,
+      "description": "Undo window length in seconds (30-60) captured when the email was queued"
+    },
+    "scheduled_for": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Instant the email becomes due for submission to Resend. Also the moment the undo window closes."
+    },
+    "to_emails": {
+      "type": "string",
+      "description": "Normalized comma-separated recipient list"
+    },
+    "cc_emails": {
+      "type": "string",
+      "description": "Normalized comma-separated copy list"
+    },
+    "from_name": {
+      "type": "string",
+      "description": "Display name the recipient sees"
+    },
+    "reply_to": {
+      "type": "string",
+      "description": "Reply-To header (threads customer replies back to the job's inbound address)"
+    },
+    "subject": {
+      "type": "string"
+    },
+    "body_text": {
+      "type": "string",
+      "description": "The plain message as the sender typed it. Restored into the composer as an editable draft when the send is undone."
+    },
+    "html": {
+      "type": "string",
+      "description": "The exact HTML that will be submitted to Resend"
+    },
+    "attachments": {
+      "type": "array",
+      "default": [],
+      "description": "Attachments to inline at submit time",
+      "items": {
+        "type": "object",
+        "properties": {
+          "filename": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "quote_id": {
+      "type": "string"
+    },
+    "quote_number": {
+      "type": "string"
+    },
+    "customer_name": {
+      "type": "string"
+    },
+    "sent_by_email": {
+      "type": "string",
+      "description": "Email of the user who queued the send. Only this user (or an admin) may cancel it."
+    },
+    "sent_by_name": {
+      "type": "string"
+    },
+    "source_function": {
+      "type": "string",
+      "description": "Backend function that queued the send"
+    },
+    "email_log_id": {
+      "type": "string",
+      "description": "Linked EmailLog row kept in step with this record so the Email Delivery Log shows the same status"
+    },
+    "attempt_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Failed Resend submissions so far. Once this reaches the retry cap the email is marked failed instead of retried."
+    },
+    "claim_token": {
+      "type": "string",
+      "description": "Random token held by whoever currently owns the submission. Only the token holder submits, which is what makes cancellation and submission mutually exclusive."
+    },
+    "claimed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "submitted_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When Resend accepted the email"
+    },
+    "resend_email_id": {
+      "type": "string",
+      "description": "Resend email id returned on submission; used to match delivery webhook events"
+    },
+    "delivered_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "failed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "cancelled_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "cancelled_by": {
+      "type": "string"
+    },
+    "cancelled_reason": {
+      "type": "string"
+    },
+    "error": {
+      "type": "string"
+    },
+    "audit_events": {
+      "type": "array",
+      "default": [],
+      "description": "Append-only trail: every queue, cancel, claim, submit, delivery, failure and permission refusal with who did it and when",
+      "items": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "by_name": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "status",
+    "to_emails",
+    "subject"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "data.sent_by_email": "{{user.email}}"
+        },
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

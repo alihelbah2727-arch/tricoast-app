@@ -1,10 +1,13 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { formatDistanceToNow } from 'date-fns';
-import { Send, ArrowDownLeft, FileText, Loader2, Reply } from 'lucide-react';
+import { Send, ArrowDownLeft, FileText, Loader2, Reply, RotateCcw } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
+import useUndoableSend from '@/lib/useUndoableSend';
+import UndoSendBar from '@/components/email/UndoSendBar';
+import { clearEmailDraft, readEmailDraft, saveEmailDraft } from '@/lib/emailDraft';
 
 const TYPE_LABEL = {
   quote: 'Quote',
@@ -37,6 +40,8 @@ export default function JobCommunicationsPanel({ emailLogs = [], quote = null })
   const [replySubject, setReplySubject] = useState('');
   const [replyBody, setReplyBody] = useState('');
   const [sending, setSending] = useState(false);
+  const [draftRestored, setDraftRestored] = useState(false);
+  const undo = useUndoableSend();
 
   const REPLY_ROLES = new Set([
     'admin', 'sales_manager', 'scheduling', 'project_manager',
@@ -63,6 +68,28 @@ export default function JobCommunicationsPanel({ emailLogs = [], quote = null })
     }
   }, [composing]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // A message that was undone (or left unsent when the page closed) comes back as
+  // an editable draft rather than disappearing.
+  useEffect(() => {
+    if (!quote?.id) return;
+    const draft = readEmailDraft(quote.id);
+    if (!draft?.body) return;
+    setReplyTo(draft.to || '');
+    setReplySubject(draft.subject || '');
+    setReplyBody(draft.body || '');
+    setDraftRestored(true);
+    setComposing(true);
+  }, [quote?.id]);
+
+  // The draft has served its purpose once the queued email is genuinely on its way.
+  useEffect(() => {
+    if (!quote?.id) return;
+    if (undo.phase === 'submitted' || undo.phase === 'delivered' || undo.phase === 'failed') {
+      clearEmailDraft(quote.id);
+      setDraftRestored(false);
+    }
+  }, [undo.phase, quote?.id]);
+
   const invalidateComms = () => {
     queryClient.invalidateQueries({
       predicate: (q) =>
@@ -83,7 +110,10 @@ export default function JobCommunicationsPanel({ emailLogs = [], quote = null })
     }
     setSending(true);
     try {
-      const res = await base44.functions.invoke('sendJobReply', {
+      // Queued rather than sent: the email waits out its undo window on the server,
+      // so it still goes out if this tab is closed — and can be recalled until then.
+      const data = await undo.queue({
+        kind: 'job_reply',
         quote_id: quote.id,
         quote_number: quote.quote_number,
         customer_name: quote.customer_name,
@@ -91,16 +121,36 @@ export default function JobCommunicationsPanel({ emailLogs = [], quote = null })
         subject: replySubject.trim(),
         body: replyBody.trim(),
       });
-      if (res?.error) throw new Error(res.error);
-      toast({ title: 'Reply sent' });
-      setReplyBody('');
+      saveEmailDraft(quote.id, { to: replyTo.trim(), subject: replySubject.trim(), body: replyBody.trim() });
+      setDraftRestored(false);
       setComposing(false);
       invalidateComms();
+      toast({ title: `Reply queued — ${data?.delay_seconds ?? 45}s to undo` });
     } catch (e) {
-      toast({ title: 'Failed to send reply', description: e.message, variant: 'destructive' });
+      toast({ title: 'Failed to queue the reply', description: e?.response?.data?.error || e.message, variant: 'destructive' });
     } finally {
       setSending(false);
     }
+  };
+
+  const handleUndo = async () => {
+    const result = await undo.cancel();
+    if (result?.cancelled) {
+      const draft = result.draft || {};
+      setReplyTo(draft.to || replyTo);
+      setReplySubject(draft.subject || replySubject);
+      setReplyBody(draft.body || replyBody);
+      setComposing(true);
+      setDraftRestored(true);
+      toast({ title: 'Email cancelled', description: 'Nobody received it — your message is back as an editable draft.' });
+    } else {
+      toast({
+        title: 'Could not cancel',
+        description: result?.message || 'This email has already been submitted and cannot be recalled.',
+        variant: 'destructive',
+      });
+    }
+    invalidateComms();
   };
 
   const replyCount = useMemo(
@@ -145,6 +195,11 @@ export default function JobCommunicationsPanel({ emailLogs = [], quote = null })
         </button>
       ) : (
         <div className="space-y-2 rounded-lg border bg-card p-3">
+          {draftRestored && (
+            <p className="text-[11px] text-amber-700 flex items-center gap-1">
+              <RotateCcw className="w-3 h-3" /> Cancelled — nothing was sent. This draft is yours to edit.
+            </p>
+          )}
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-muted-foreground shrink-0">To</span>
             <input
@@ -196,6 +251,14 @@ export default function JobCommunicationsPanel({ emailLogs = [], quote = null })
           No communications yet for this job. Replies to scopes you send will appear here automatically.
         </p>
         {composer}
+        <UndoSendBar
+          phase={undo.phase}
+          secondsLeft={undo.secondsLeft}
+          recipient={undo.pending?.to_emails || ''}
+          busy={undo.busy}
+          onUndo={handleUndo}
+          onDismiss={undo.dismiss}
+        />
       </div>
     );
   }
@@ -350,6 +413,15 @@ export default function JobCommunicationsPanel({ emailLogs = [], quote = null })
       </div>
 
       {composer}
+
+      <UndoSendBar
+        phase={undo.phase}
+        secondsLeft={undo.secondsLeft}
+        recipient={undo.pending?.to_emails || ''}
+        busy={undo.busy}
+        onUndo={handleUndo}
+        onDismiss={undo.dismiss}
+      />
     </div>
   );
 }

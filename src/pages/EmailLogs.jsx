@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { subDays } from 'date-fns';
-import { CheckCircle2, XCircle, RefreshCw, Mail, Search, FileText, ExternalLink, ChevronDown, ChevronUp, Eye, Loader2, Calendar, ArrowDownLeft, MessageSquare } from 'lucide-react';
+import { CheckCircle2, XCircle, RefreshCw, Mail, Search, FileText, ExternalLink, ChevronDown, ChevronUp, Eye, Loader2, Calendar, ArrowDownLeft, MessageSquare, Clock, Undo2 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,6 +12,9 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useAuth } from '@/lib/AuthContext';
 import QuoteEngagementDashboard from '@/pages/QuoteEngagementDashboard';
 import { useAllUsers } from '@/lib/useAllUsers';
+import EmailStatusBadge from '@/components/email/EmailStatusBadge';
+import UndoWindowSetting from '@/components/email/UndoWindowSetting';
+import { useToast } from '@/components/ui/use-toast';
 
 const TYPE_LABELS = { quote: 'Quote', contract: 'Contract', general: 'General', payment_verification: 'Payment Verification', scope: 'Scope of Work', onboarding: 'Onboarding', purchase_order: 'Purchase Order', inbound: 'Inbound Reply', sms: 'SMS' };
 const TYPE_COLORS = {
@@ -41,7 +44,9 @@ function EmailLogTab() {
 
   const [previewError, setPreviewError] = useState(null);
   const [replyLog, setReplyLog] = useState(null);
+  const [cancellingId, setCancellingId] = useState(null);
   const [consultantFilter, setConsultantFilter] = useState('all');
+  const { toast } = useToast();
   const isConsultantRole = user?.role === 'user';
   const { data: allUsers = [] } = useAllUsers(undefined, { enabled: !isConsultantRole });
   const consultants = React.useMemo(
@@ -117,6 +122,33 @@ function EmailLogTab() {
     }
   };
 
+  // Cancel a queued email from the log. The server answers with the real outcome —
+  // a cancellation is only ever reported when the send was genuinely prevented.
+  const handleCancelQueued = async (log) => {
+    setCancellingId(log.id);
+    try {
+      const res = await base44.functions.invoke('cancelQueuedEmail', {
+        id: log.scheduled_email_id,
+        reason: 'Cancelled from Email Delivery Log',
+      });
+      const data = res?.data || {};
+      if (data.cancelled) {
+        toast({ title: 'Email cancelled', description: 'It was never submitted, so nobody received it.' });
+      } else {
+        toast({
+          title: 'Could not cancel',
+          description: data.message || 'This email has already been submitted and cannot be recalled.',
+          variant: 'destructive',
+        });
+      }
+      refetch();
+    } catch (e) {
+      toast({ title: 'Could not cancel', description: e?.response?.data?.error || e.message, variant: 'destructive' });
+    } finally {
+      setCancellingId(null);
+    }
+  };
+
   const { data: emailLogsRaw = [], isLoading, refetch } = useQuery({
     queryKey: ['emailLogs', user?.email, user?.role, dateRange],
     queryFn: () => {
@@ -185,7 +217,8 @@ function EmailLogTab() {
   );
 
   const failed = logs.filter(l => l.status === 'failed').length;
-  const success = logs.filter(l => l.status === 'success').length;
+  const pending = logs.filter(l => l.status === 'pending' || l.status === 'sending').length;
+  const success = logs.filter(l => ['success', 'sent', 'delivered'].includes(l.status)).length;
 
   const filteredLogs = logs.filter(l => {
     if (consultantFilter !== 'all' && l.sent_by_email !== consultantFilter) return false;
@@ -211,18 +244,28 @@ function EmailLogTab() {
           <h1 className="text-2xl font-bold">Email Delivery Log</h1>
           <p className="text-sm text-muted-foreground mt-1">Track the status of every quote and contract email sent</p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => refetch()} className="gap-2">
-          <RefreshCw className="w-4 h-4" /> Refresh
-        </Button>
+        <div className="flex items-center gap-4">
+          <UndoWindowSetting />
+          <Button variant="outline" size="sm" onClick={() => refetch()} className="gap-2">
+            <RefreshCw className="w-4 h-4" /> Refresh
+          </Button>
+        </div>
       </div>
 
       {/* Summary */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <Card className="p-4 flex items-center gap-3">
           <Mail className="w-5 h-5 text-muted-foreground" />
           <div>
             <p className="text-xs text-muted-foreground">Total Sent</p>
             <p className="text-2xl font-bold">{logs.length}</p>
+          </div>
+        </Card>
+        <Card className="p-4 flex items-center gap-3">
+          <Clock className="w-5 h-5 text-amber-500" />
+          <div>
+            <p className="text-xs text-muted-foreground">Pending (undo open)</p>
+            <p className="text-2xl font-bold text-amber-600">{pending}</p>
           </div>
         </Card>
         <Card className="p-4 flex items-center gap-3">
@@ -287,7 +330,11 @@ function EmailLogTab() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Statuses</SelectItem>
-            <SelectItem value="success">Delivered</SelectItem>
+            <SelectItem value="pending">Pending</SelectItem>
+            <SelectItem value="sent">Sent</SelectItem>
+            <SelectItem value="delivered">Delivered</SelectItem>
+            <SelectItem value="success">Delivered (legacy)</SelectItem>
+            <SelectItem value="cancelled">Cancelled</SelectItem>
             <SelectItem value="failed">Failed</SelectItem>
           </SelectContent>
         </Select>
@@ -330,23 +377,11 @@ function EmailLogTab() {
               {paginatedLogs.map(log => (
                 <React.Fragment key={log.id}>
                   <tr
-                    className={`hover:bg-muted/20 cursor-pointer ${log.status === 'failed' ? 'bg-red-50/50' : ''}`}
+                    className={`hover:bg-muted/20 cursor-pointer ${log.status === 'failed' ? 'bg-red-50/50' : log.status === 'pending' ? 'bg-amber-50/40' : ''}`}
                     onClick={() => setExpandedId(expandedId === log.id ? null : log.id)}
                   >
                     <td className="px-4 py-3">
-                      {log.direction === 'inbound' ? (
-                        <span className="flex items-center gap-1.5 text-teal-600 font-medium">
-                          <ArrowDownLeft className="w-4 h-4" /> Reply
-                        </span>
-                      ) : log.status === 'success' ? (
-                        <span className="flex items-center gap-1.5 text-emerald-600 font-medium">
-                          <CheckCircle2 className="w-4 h-4" /> Delivered
-                        </span>
-                      ) : (
-                        <span className="flex items-center gap-1.5 text-red-600 font-medium">
-                          <XCircle className="w-4 h-4" /> Failed
-                        </span>
-                      )}
+                      <EmailStatusBadge status={log.status} direction={log.direction} />
                     </td>
                     <td className="px-4 py-3">
                       <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${TYPE_COLORS[log.type] || TYPE_COLORS.general}`}>
@@ -379,6 +414,34 @@ function EmailLogTab() {
                   {expandedId === log.id && (
                     <tr className={log.status === 'failed' ? 'bg-red-50' : 'bg-muted/10'}>
                       <td colSpan={6} className="px-4 py-3 space-y-3">
+                        {/* Undo Send — offered only while the email is genuinely still waiting */}
+                        {log.status === 'pending' && log.scheduled_email_id && (
+                          <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2">
+                            <Clock className="w-3.5 h-3.5 text-amber-700" />
+                            <span className="text-xs text-amber-800 flex-1">
+                              Waiting to send{log.undo_expires_at ? ` — the undo window closes at ${new Date(log.undo_expires_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true })}` : ''}. Nothing has reached the recipient yet.
+                            </span>
+                            {(log.sent_by_email === user?.email || user?.role === 'admin') ? (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 text-xs gap-1.5"
+                                disabled={cancellingId === log.id}
+                                onClick={e => { e.stopPropagation(); handleCancelQueued(log); }}
+                              >
+                                {cancellingId === log.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Undo2 className="w-3 h-3" />}
+                                Undo send
+                              </Button>
+                            ) : (
+                              <span className="text-[11px] text-amber-700">Only the sender or an admin can cancel this</span>
+                            )}
+                          </div>
+                        )}
+                        {(log.status === 'sent' || log.status === 'delivered' || log.status === 'success') && log.direction !== 'inbound' && (
+                          <p className="text-xs text-muted-foreground">
+                            Submitted to the mail provider — a delivered email cannot be recalled.
+                          </p>
+                        )}
                         {/* Document preview links */}
                         {!log._isSms && (log.type === 'quote' || log.type === 'contract' || log.quote_id || log.quote_number) && (
                          <div className="flex flex-wrap items-center gap-2">
