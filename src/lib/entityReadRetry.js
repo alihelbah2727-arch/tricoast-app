@@ -120,9 +120,21 @@ export function retryAfterMs(err) {
   const direct = parseRetryAfter(err?.retryAfter ?? err?.retry_after);
   if (direct !== null) return direct;
   const headers = err?.response?.headers || err?.headers;
-  if (!headers) return null;
-  const header = typeof headers.get === 'function' ? headers.get('retry-after') : headers['retry-after'];
-  return parseRetryAfter(header);
+  if (headers) {
+    const header = typeof headers.get === 'function' ? headers.get('retry-after') : headers['retry-after'];
+    const parsed = parseRetryAfter(header);
+    if (parsed !== null) return parsed;
+  }
+  // The platform advertises the wait inside the message when it does not send a
+  // Retry-After header ("app entity read traffic volume limit exceeded — retry
+  // after 48 seconds"). That number is what actually closes the window, so read
+  // it too: without this the retry fell back to its own short backoff and
+  // re-entered a window that was still closed.
+  const match = /retry[\s-]*after[^0-9]{0,12}(\d+(?:\.\d+)?)\s*(?:s\b|sec|second)/i.exec(
+    String(err?.message ?? '')
+  );
+  if (match) return Math.max(0, Number(match[1]) * 1000);
+  return null;
 }
 
 /**

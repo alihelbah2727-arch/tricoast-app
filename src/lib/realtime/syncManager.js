@@ -36,6 +36,17 @@ export class RealtimeSyncManager {
     this._broadThrottleMs = 1500;
     this._lastBroadAt = 0;
 
+    // Per-prefix coalescing. A change event must not refetch every loaded page
+    // over and over: a prefix is skipped while its own queries are already
+    // fresher than the event that asked for the refresh, skipped if they are
+    // idle (nothing mounted), and skipped again until this long after its own
+    // last invalidation — so a burst of events becomes one refetch, not one per
+    // event. Live updates stay on: the first event after the window still
+    // refreshes everything it touches.
+    this._coalesceMs = 2500;
+    this._lastPrefixAt = new Map();
+    this.stats = { flushes: 0, invalidated: 0, coalesced: 0, skippedFresh: 0, skippedIdle: 0 };
+
     // Visibility + polling.
     this._lastVisibleAt = Date.now();
     this._hiddenAt = null;
@@ -100,6 +111,11 @@ export class RealtimeSyncManager {
     this._flushTimer = null;
     const entities = Array.from(this._pendingEntities);
     this._pendingEntities.clear();
+    // Every event in this batch happened at or before _lastEventAt; a query whose
+    // data was fetched after that already includes the change.
+    const eventAt = this._lastEventAt || Date.now();
+    const now = Date.now();
+    this.stats.flushes += 1;
 
     const targeted = new Set();
     let hasUnmapped = false;
@@ -114,19 +130,62 @@ export class RealtimeSyncManager {
     });
 
     // Targeted invalidation: refetch only active (mounted) queries whose key
-    // starts with a mapped prefix.
-    targeted.forEach((prefix) => {
-      try {
-        this.queryClient.invalidateQueries({
-          queryKey: prefix,
-          refetchType: 'active',
-        });
-      } catch { /* noop */ }
-    });
+    // starts with a mapped prefix, and only when that refresh is actually owed.
+    targeted.forEach((prefix) => this._invalidatePrefix(prefix, eventAt, now));
 
     // Broad safety net for unmapped entities — throttled so a churny multi-user
     // session doesn't refetch every active query more than once per window.
     if (hasUnmapped) this._throttledBroadInvalidate();
+  }
+
+  /**
+   * Invalidates one mapped prefix only when a refetch is owed:
+   *   - never while the prefix's own queries are already fresher than the event
+   *     (their data already includes the change),
+   *   - never when nothing is mounted under it (no readers, nothing to refetch),
+   *   - never while a fetch for it is already running,
+   *   - and not again until `_coalesceMs` after its own last invalidation, so a
+   *     burst of events collapses into one refresh instead of one per event.
+   */
+  _invalidatePrefix(prefix, eventAt, now) {
+    const key = JSON.stringify(prefix);
+    const last = this._lastPrefixAt.get(key) || 0;
+    if (now - last < this._coalesceMs) {
+      this.stats.coalesced += 1;
+      return;
+    }
+    let queries = [];
+    try {
+      queries = this.queryClient.getQueryCache().findAll({ queryKey: prefix });
+    } catch {
+      queries = [];
+    }
+    const active = queries.filter((q) => {
+      try { return q.getObserversCount() > 0; } catch { return false; }
+    });
+    if (active.length === 0) {
+      this.stats.skippedIdle += 1;
+      return;
+    }
+    if (active.every((q) => (q.state?.dataUpdatedAt || 0) >= eventAt)) {
+      this.stats.skippedFresh += 1;
+      return;
+    }
+    if (active.every((q) => q.state?.fetchStatus === 'fetching')) {
+      this._lastPrefixAt.set(key, now);
+      this.stats.skippedIdle += 1;
+      return;
+    }
+    this._lastPrefixAt.set(key, now);
+    this.stats.invalidated += 1;
+    try {
+      this.queryClient.invalidateQueries({ queryKey: prefix, refetchType: 'active' });
+    } catch { /* noop */ }
+  }
+
+  /** Coalescing counters — used by the tests and available for on-site checks. */
+  getStats() {
+    return { ...this.stats, trackedPrefixes: this._lastPrefixAt.size };
   }
 
   _throttledBroadInvalidate() {

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/lib/AuthContext';
@@ -519,19 +519,19 @@ export default function RenovationVisualizer({ quoteId, customerEmail, customerN
   const queryClient = useQueryClient();
 
   // Load saved visualizer results from QuoteAttachment
-  const { data: savedAttachments = [] } = useQuery({
-    queryKey: ['visualizer-attachments', quoteId],
-    queryFn: () => base44.entities.QuoteAttachment.filter({ quote_id: quoteId, attachment_type: 'Visualizer' }),
+  // Reads the SHARED ['attachments', quoteId] query — the exact records the
+  // Attachments panel on the same page reads — and keeps only the Visualizer
+  // rows here, instead of issuing a second QuoteAttachment read of the same
+  // quote under a Visualizer-only key. One read per quote page, either way.
+  const { data: quoteAttachments = [] } = useQuery({
+    queryKey: ['attachments', quoteId],
+    queryFn: () => base44.entities.QuoteAttachment.filter({ quote_id: quoteId }),
     enabled: !!quoteId,
-    onSuccess: (data) => {
-      if (data.length > 0 && results.length === 0) {
-        const loaded = data.map(a => {
-          try { return JSON.parse(a.file_name); } catch { return null; }
-        }).filter(Boolean);
-        if (loaded.length > 0) setResults(loaded);
-      }
-    },
   });
+  const savedAttachments = useMemo(
+    () => (quoteAttachments || []).filter((a) => a.attachment_type === 'Visualizer'),
+    [quoteAttachments],
+  );
 
   // Initialize results from saved attachments on first load
   useEffect(() => {
@@ -561,7 +561,7 @@ export default function RenovationVisualizer({ quoteId, customerEmail, customerN
           file_type: 'application/json',
         });
       }
-      queryClient.invalidateQueries({ queryKey: ['visualizer-attachments', quoteId] });
+      queryClient.invalidateQueries({ queryKey: ['attachments', quoteId] });
     },
   });
 

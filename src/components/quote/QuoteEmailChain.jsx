@@ -35,7 +35,7 @@ const formatDate = (dateStr) => {
   return format(d, 'MMM d, yyyy · h:mm a');
 };
 
-export default function QuoteEmailChain({ quoteId, quoteNumber }) {
+export default function QuoteEmailChain({ quoteId, quoteNumber, quoteRecord = null }) {
   const [expandedId, setExpandedId] = useState(null);
 
   const { data: logs = [], isLoading, refetch, isFetching } = useQuery({
@@ -45,8 +45,12 @@ export default function QuoteEmailChain({ quoteId, quoteNumber }) {
       // same quote_number (covers inbound replies whose reply-to address lacked
       // the entity ID, so they were logged with quote_number only).
       const byId = await base44.entities.EmailLog.filter({ quote_id: quoteId }, '-created_date', 200);
+      // Second read ONLY when the primary returned nothing. It exists to recover
+      // inbound replies that were logged with the quote number alone; running it
+      // unconditionally fired a second EmailLog read on every quote page for
+      // records the primary read had already returned.
       let byNumber = [];
-      if (quoteNumber) {
+      if (quoteNumber && byId.length === 0) {
         byNumber = await base44.entities.EmailLog.filter({ quote_number: quoteNumber }, '-created_date', 200);
       }
       // Merge + deduplicate by id
@@ -100,7 +104,7 @@ export default function QuoteEmailChain({ quoteId, quoteNumber }) {
       </div>
 
       {/* Quick reply buttons */}
-      <QuickReplyBar quoteId={quoteId} quoteNumber={quoteNumber} onSent={refetch} />
+      <QuickReplyBar quoteId={quoteId} quoteNumber={quoteNumber} quote={quoteRecord} onSent={refetch} />
 
       {isLoading ? (
         <div className="flex justify-center py-10">

@@ -31,26 +31,31 @@ const QUICK_REPLIES = [
   },
 ];
 
-export default function QuickReplyBar({ quoteId, quoteNumber, onSent }) {
+export default function QuickReplyBar({ quoteId, quoteNumber, onSent, quote: quoteProp = null }) {
   const [selectedReply, setSelectedReply] = useState(null);
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
   const [sending, setSending] = useState(false);
-  const [quote, setQuote] = useState(null);
+  const [fetchedQuote, setFetchedQuote] = useState(null);
 
-  // Fetch quote once so we know the customer email/name and rep name
+  // We need the customer email/name and rep name. The page above already holds
+  // the quote record (['quote', id]) and passes it down, so this only reads the
+  // record when it is rendered standalone without one — a quote page no longer
+  // issues a second, filtered read of the same record just to show a reply bar.
   useEffect(() => {
     let active = true;
     async function loadQuote() {
-      if (!quoteId || quote) return;
+      if (!quoteId || quoteProp) return;
       try {
         const quotes = await base44.entities.Quote.filter({ id: quoteId }, null, 1);
-        if (active) setQuote(quotes[0] || null);
+        if (active) setFetchedQuote(quotes[0] || null);
       } catch (_) {}
     }
     loadQuote();
     return () => { active = false; };
-  }, [quoteId, quote]);
+  }, [quoteId, quoteProp]);
+
+  const quote = quoteProp || fetchedQuote;
 
   const openReply = (reply) => {
     const customerName = quote?.customer_name || '';

@@ -3,6 +3,7 @@ import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { isRateLimitError } from '@/lib/query-client';
+import { retryAfterMs } from '@/lib/entityReadRetry';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -320,7 +321,9 @@ export default function QuoteBuilder() {
       if (isRateLimitError(err)) return failureCount < 6;
       return failureCount < 1;
     },
-    retryDelay: (attemptIndex) => Math.min(3000 * (attemptIndex + 1), 10000),
+    // Never sooner than a Retry-After the platform asked for, so a retry cannot
+    // re-enter a window that is still closed.
+    retryDelay: (attemptIndex, err) => Math.max(Math.min(3000 * (attemptIndex + 1), 10000), retryAfterMs(err) ?? 0),
     // Tab-switch refetches fire ~10 entity reads at once and blow the per-minute
     // read budget (429s) — the real-time subscription already keeps the screen live.
     refetchOnWindowFocus: false,
@@ -423,11 +426,15 @@ export default function QuoteBuilder() {
     queryKey: ['unreadCustomerReplies', id, user?.email],
     queryFn: async () => {
       if (!id || !user?.email) return [];
+      // Scoped to this quote on the server: this used to read every
+      // customer_reply notification the user has ever received and filter them
+      // here, which pulled the whole history into the page on every open.
       const notifs = await base44.entities.Notification.filter({
         user_email: user.email,
         type: 'customer_reply',
+        quote_id: id,
       });
-      return notifs.filter(n => !n.read && (n.quote_id === id));
+      return notifs.filter(n => !n.read);
     },
     enabled: !isNew && !!existingQuote && !!user?.email,
     staleTime: 45000,
@@ -796,21 +803,24 @@ export default function QuoteBuilder() {
     return () => window.removeEventListener('popstate', handler);
   }, [hasUnsavedChanges]);
 
-  const { data: renoSettings = [] } = useQuery({
-    queryKey: ['appSettings', 'renovation_types'],
-    queryFn: () => base44.entities.AppSettings.filter({ key: 'renovation_types' }),
+  // Both settings rows in ONE read of AppSettings. They were two separate reads
+  // of the same table on every quote page for the two keys this page needs; the
+  // rows are split back out below so each consumer keeps its exact shape.
+  const { data: quoteSettingsRows = [] } = useQuery({
+    queryKey: ['appSettings', 'quote-settings'],
+    queryFn: () => base44.entities.AppSettings.filter({ key: { $in: ['renovation_types', 'tax_rates'] } }),
   });
 
-  const { data: taxRateSettings = null } = useQuery({
-    queryKey: ['appSettings', 'tax_rates'],
-    queryFn: async () => {
-      const results = await base44.entities.AppSettings.filter({ key: 'tax_rates' });
-      if (results.length > 0) {
-        try { return JSON.parse(results[0].value); } catch {}
-      }
-      return null;
-    },
-  });
+  const renoSettings = useMemo(
+    () => quoteSettingsRows.filter((r) => r.key === 'renovation_types'),
+    [quoteSettingsRows],
+  );
+
+  const taxRateSettings = useMemo(() => {
+    const row = quoteSettingsRows.find((r) => r.key === 'tax_rates');
+    if (!row?.value) return null;
+    try { return JSON.parse(row.value); } catch { return null; }
+  }, [quoteSettingsRows]);
 
   // Merge hardcoded defaults with admin-saved overrides
   const effectiveTaxRates = useMemo(() => ({
@@ -1398,7 +1408,11 @@ export default function QuoteBuilder() {
               Still loading this quote — the system is momentarily busy. It will open on its own, or retry now.
             </p>
             <div className="flex gap-3">
-              <button onClick={() => refetchQuote()} className="text-sm text-primary hover:underline">Retry now</button>
+              <button
+                onClick={() => { if (!quoteFetching) refetchQuote(); }}
+                disabled={quoteFetching}
+                className="text-sm text-primary hover:underline disabled:opacity-50 disabled:cursor-not-allowed"
+              >Retry now</button>
               <button onClick={() => navigate(-1)} className="text-sm text-muted-foreground hover:underline">Go back</button>
             </div>
           </>
@@ -2107,7 +2121,7 @@ export default function QuoteBuilder() {
       {!isNew && (
         <>
           <div id="section-communication" className="scroll-mt-16" />
-          <QuoteEmailChain quoteId={id} quoteNumber={quote.quote_number} />
+          <QuoteEmailChain quoteId={id} quoteNumber={quote.quote_number} quoteRecord={quoteRecord} />
         </>
       )}
 
