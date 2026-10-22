@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { formatCurrency } from '@/lib/quoteUtils';
+import { formatCurrency, tubToShowerFlatAmount } from '@/lib/quoteUtils';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
@@ -300,7 +300,11 @@ export default function PaymentSummary() {
       const effectiveCommissionPercent = hasCommissionOverride
         ? storedCommissionPercent
         : (storedCommissionPercent > 0 ? storedCommissionPercent : 9);
-      const effectiveCommissionAmount = Math.round((q.subtotal || q.total || 0) * effectiveCommissionPercent) / 100;
+      // Tub to Shower below $9,000 pre-tax pays a flat $250 instead of a percentage.
+      const flatTubToShower = tubToShowerFlatAmount(q.total || 0, q.subtotal, q.renovation_type);
+      const effectiveCommissionAmount = flatTubToShower !== null
+        ? flatTubToShower
+        : Math.round((q.subtotal || q.total || 0) * effectiveCommissionPercent) / 100;
       const paymentSum = p1 + p2 + p3;
       const deriveCommissionPaid = (n, stored, verified) => {
         if (stored > 0) return stored;

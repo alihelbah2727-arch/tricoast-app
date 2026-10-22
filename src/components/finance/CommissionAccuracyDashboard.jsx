@@ -3,13 +3,21 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { formatCurrency } from '@/lib/quoteUtils';
+import { formatCurrency, tubToShowerFlatAmount } from '@/lib/quoteUtils';
 import { AlertTriangle, CheckCircle2, ExternalLink } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 function calcExpectedCommission(total, slabs) {
   const slab = slabs.find(s => total >= s.min_total && total <= s.max_total);
   return slab ? parseFloat(((total * slab.rate) / 100).toFixed(2)) : null;
+}
+
+// Tub to Shower below $9,000 pre-tax is expected to be the flat $250, so those
+// jobs are audited against the floor rather than a slab percentage.
+function expectedForQuote(quote, slabs) {
+  const flat = tubToShowerFlatAmount(quote.total || 0, quote.subtotal, quote.renovation_type);
+  if (flat !== null) return flat;
+  return calcExpectedCommission(quote.total || 0, slabs);
 }
 
 export default function CommissionAccuracyDashboard() {
@@ -33,7 +41,7 @@ export default function CommissionAccuracyDashboard() {
     if (!slabs.length) return [];
     return quotes.map(q => {
       const stored = q.commission_amount || 0;
-      const expected = calcExpectedCommission(q.total || 0, slabs);
+      const expected = expectedForQuote(q, slabs);
       const variance = expected !== null ? parseFloat((stored - expected).toFixed(2)) : null;
       const hasDiscrepancy = variance !== null && Math.abs(variance) > 0.5;
       const isOverride = !!q.commission_override_by_finance;

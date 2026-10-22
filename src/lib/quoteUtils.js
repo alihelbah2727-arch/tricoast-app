@@ -292,10 +292,36 @@ export function computeTradeCosts(services = [], scopeLineItems = [], condoCharg
   return { totalScopeCosts, breakdown };
 }
 
-export function getCommission(total, slabs = [], salesRepRate = null, subtotal = null, afsDifference = 0) {
+// Tub to Shower is the one renovation type with a commission floor: below
+// $9,000 of pre-tax project value the consultant is paid a flat $250 instead of
+// a percentage. At or above $9,000 the usual percentage applies to that same
+// pre-tax value. Every commission figure goes through getCommission or
+// tubToShowerFlatAmount so the floor can never be missed.
+export const TUB_TO_SHOWER_RENO_TYPE = 'Tub to Shower Conversion';
+export const TUB_TO_SHOWER_MIN_TOTAL = 9000;
+export const TUB_TO_SHOWER_FLAT_AMOUNT = 250;
+
+/**
+ * The flat Tub to Shower entitlement when the pre-tax project value is under
+ * the $9,000 threshold, or null when the floor does not apply (any other
+ * renovation type, or a Tub to Shower job at/above the threshold).
+ */
+export function tubToShowerFlatAmount(total, subtotal, renovationType) {
+  if (renovationType !== TUB_TO_SHOWER_RENO_TYPE) return null;
+  const base = Math.max(0, subtotal !== null && subtotal !== undefined ? subtotal : (total || 0));
+  return base < TUB_TO_SHOWER_MIN_TOTAL ? TUB_TO_SHOWER_FLAT_AMOUNT : null;
+}
+
+export function getCommission(total, slabs = [], salesRepRate = null, subtotal = null, afsDifference = 0, renovationType = null) {
   // Commission is calculated on subtotal (pre-tax) — AFS add-on contracts are tracked separately. Fallback to total if not provided.
   const rawBase = subtotal !== null ? subtotal : total;
   const base = Math.max(0, rawBase);
+
+  // Tub to Shower below the threshold pays the flat amount, whatever rate is configured.
+  const flat = tubToShowerFlatAmount(total, subtotal, renovationType);
+  if (flat !== null) {
+    return { slab: `Flat $${flat}`, amount: flat };
+  }
 
   // If sales rep has a custom rate, use it
   if (salesRepRate !== null && salesRepRate > 0) {

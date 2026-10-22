@@ -1170,9 +1170,9 @@ export default function QuoteBuilder() {
     // saved commission amount stays in step with the entitlement instead of
     // being written back as 0 on every save.
     if (commissionSlabsLoading || repConfigLoading) return;
-    const raw = getCommission(totals.total, commissionSlabs, salesRepUser?.commission_rate, totals.subtotal, totals.afsDifference);
+    const raw = getCommission(totals.total, commissionSlabs, salesRepUser?.commission_rate, totals.subtotal, totals.afsDifference, quote.renovation_type);
     setCommission(commissionBlocked ? { slab: raw.slab, amount: 0, blocked: true } : raw);
-  }, [totals.total, totals.subtotal, totals.afsDifference, commissionSlabs, salesRepUser?.commission_rate, commissionBlocked, commissionSlabsLoading, repConfigLoading]);
+  }, [totals.total, totals.subtotal, totals.afsDifference, commissionSlabs, salesRepUser?.commission_rate, quote.renovation_type, commissionBlocked, commissionSlabsLoading, repConfigLoading]);
 
   const hasPendingCustomItems = serviceItems.some(s => s.is_custom && s.approval_status === 'Pending');
 
@@ -2174,7 +2174,7 @@ export default function QuoteBuilder() {
           {!isEstimator && (
           <Card className="p-5">
             <h3 className="text-sm font-semibold text-foreground mb-3">Commission</h3>
-            <CommissionPanel total={totals.total} subtotal={totals.subtotal} />
+            <CommissionPanel total={totals.total} subtotal={totals.subtotal} renovationType={quote.renovation_type} />
           </Card>
           )}
         </>

@@ -35,17 +35,34 @@ Deno.serve(async (req) => {
   const quoteTotal = Number(quote.subtotal) || Number(quote.total) || 0;
   const quoteUpdates = {};
 
-  if ((!commissionPercent || commissionPercent === 0) && !quote.commission_override_by_finance) {
-    commissionPercent = 9;
-    quoteUpdates.commission_percent = 9;
-  }
+  // Tub to Shower is the one renovation type with a commission floor: below
+  // $9,000 of pre-tax project value the consultant is paid a flat $250 instead
+  // of a percentage (mirrors getCommission on the client). At or above the
+  // threshold the usual percentage applies to the same pre-tax value.
+  const isTubToShower = quote.renovation_type === 'Tub to Shower Conversion';
+  const tubToShowerFlat = isTubToShower && quoteTotal < 9000;
 
-  // (Re)compute the commission amount from the active percent so splits are correct
-  if (commissionPercent > 0) {
-    const computedAmount = Math.round(((quoteTotal * commissionPercent) / 100) * 100) / 100;
-    if (Math.abs(computedAmount - commissionTotal) > 0.001) {
-      commissionTotal = computedAmount;
-      quoteUpdates.commission_amount = computedAmount;
+  if (tubToShowerFlat) {
+    if (Math.abs(commissionTotal - 250) > 0.001) {
+      commissionTotal = 250;
+      quoteUpdates.commission_amount = 250;
+    }
+    if (quote.commission_slab !== 'Flat $250') {
+      quoteUpdates.commission_slab = 'Flat $250';
+    }
+  } else {
+    if ((!commissionPercent || commissionPercent === 0) && !quote.commission_override_by_finance) {
+      commissionPercent = 9;
+      quoteUpdates.commission_percent = 9;
+    }
+
+    // (Re)compute the commission amount from the active percent so splits are correct
+    if (commissionPercent > 0) {
+      const computedAmount = Math.round(((quoteTotal * commissionPercent) / 100) * 100) / 100;
+      if (Math.abs(computedAmount - commissionTotal) > 0.001) {
+        commissionTotal = computedAmount;
+        quoteUpdates.commission_amount = computedAmount;
+      }
     }
   }
 
