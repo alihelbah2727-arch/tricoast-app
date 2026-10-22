@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useNavigationGuard } from '@/lib/NavigationGuardContext';
-import {   LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, CalendarDays, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, UserX, Sun, Moon,   Workflow, MessageSquare, ClipboardList, Database } from 'lucide-react';
+import {   LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, CalendarDays, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, UserX, Sun, Moon,   Workflow, MessageSquare, ClipboardList, Database, FlaskConical } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -17,6 +17,7 @@ import GlobalUndoSendBar from '@/components/email/GlobalUndoSendBar';
 import ReadOnlySystemBanner from '@/components/ReadOnlySystemBanner';
 import AnimatedOutlet from '@/components/AnimatedOutlet';
 import MobileTabBar from '@/components/MobileTabBar';
+import ReportBugButton from '@/components/qa/ReportBugButton';
 import { useReadOnlyMode } from '@/lib/useReadOnlyMode';
 import { useTheme } from '@/lib/useTheme';
 
@@ -61,6 +62,7 @@ const NAV_GROUPS = [
     ],
   },
   { type: 'link', path: '/approvals', label: 'Approvals', icon: ShieldCheck, adminOrEstimator: true },
+  { type: 'link', path: '/qa', label: 'QA', icon: FlaskConical, qaAccess: true },
   { type: 'link', path: '/finance', label: 'Finance Hub', icon: DollarSign, adminOrFinance: true },
   {
     type: 'dropdown', label: 'Admin', icon: Settings, adminOnly: true,
@@ -183,6 +185,9 @@ export default function Layout() {
 
   const filterItem = (item) => {
     if (!item) return false;
+    // QA is internal-tooling: available to every staff role, never to the
+    // external contractor/subcontractor logins.
+    if (item.qaAccess) return !isContractor && !isSubcontractor;
     if (item.masterCalendar) {
       if (isContractor || isSubcontractor) return false;
       if (isConsultant || isSalesManager) return true;
@@ -363,6 +368,7 @@ export default function Layout() {
               <SearchPopover />
             </div>
             <NotificationBell userEmail={userEmail} />
+            <ReportBugButton />
             <WhatsNewPopover />
             <button
               onClick={toggleTheme}

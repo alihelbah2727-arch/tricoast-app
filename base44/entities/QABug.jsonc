@@ -1,0 +1,452 @@
+{
+  "name": "QABug",
+  "type": "object",
+  "description": "One bug reported against TriCoast OS through the QA module. Bugs can be raised from the Report Bug button on any page (which automatically captures the page, module, user role and app version) or from a failed test run. The record carries severity, reproduction steps, screenshots stored privately, the developer it is assigned to, the environment and release it was found in, and a full audit trail of status changes. Lifecycle: Open -> Triaged -> In Progress -> Ready for Retest -> Resolved -> Closed, with Reopened and Blocked as side states. Moving a bug to Ready for Retest notifies the reporter and the assigned tester; a Critical bug notifies the IT Manager.",
+  "properties": {
+    "bug_id": {
+      "type": "string",
+      "description": "Human-readable reference shown in the UI (BUG-0001, BUG-0002, ...). Assigned on create."
+    },
+    "title": {
+      "type": "string",
+      "description": "One-line summary of the defect"
+    },
+    "description": {
+      "type": "string",
+      "description": "What goes wrong and any context"
+    },
+    "module": {
+      "type": "string",
+      "description": "Area of the OS the bug affects"
+    },
+    "page_path": {
+      "type": "string",
+      "description": "Route the bug was reported from, captured automatically"
+    },
+    "page_label": {
+      "type": "string",
+      "description": "Readable page name, captured automatically"
+    },
+    "severity": {
+      "type": "string",
+      "enum": [
+        "Critical",
+        "High",
+        "Medium",
+        "Low"
+      ],
+      "default": "Medium",
+      "description": "Critical blocks a release and alerts the IT Manager immediately"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Open",
+        "Triaged",
+        "In Progress",
+        "Ready for Retest",
+        "Resolved",
+        "Closed",
+        "Reopened",
+        "Blocked"
+      ],
+      "default": "Open"
+    },
+    "reproduction_steps": {
+      "type": "string",
+      "description": "Numbered steps that reproduce the defect"
+    },
+    "expected_behavior": {
+      "type": "string"
+    },
+    "actual_behavior": {
+      "type": "string"
+    },
+    "screenshots": {
+      "type": "array",
+      "default": [],
+      "description": "Screenshots attached to the report. Stored privately; the UI opens each one through a short-lived signed link.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "file_uri": {
+            "type": "string",
+            "description": "Private storage URI returned by the upload"
+          },
+          "uploaded_at": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "environment": {
+      "type": "string",
+      "enum": [
+        "Staging",
+        "Production"
+      ],
+      "default": "Staging",
+      "description": "Where the bug was observed. Staging is a non-production copy, so testing there never touches live business data; anything found in Production is reported only, never exercised destructively."
+    },
+    "release": {
+      "type": "string",
+      "description": "Release / build the bug was found in"
+    },
+    "app_version": {
+      "type": "string",
+      "description": "App version at the time of the report, captured automatically"
+    },
+    "browser_info": {
+      "type": "string",
+      "description": "User agent of the reporting session, captured automatically"
+    },
+    "viewport": {
+      "type": "string",
+      "description": "Viewport size at the time of the report, captured automatically"
+    },
+    "user_role": {
+      "type": "string",
+      "description": "Role of the user who reported it, captured automatically"
+    },
+    "reported_by_email": {
+      "type": "string"
+    },
+    "reported_by_name": {
+      "type": "string"
+    },
+    "assigned_developer_email": {
+      "type": "string",
+      "description": "Developer the fix is assigned to"
+    },
+    "assigned_developer_name": {
+      "type": "string"
+    },
+    "assigned_tester_email": {
+      "type": "string",
+      "description": "Tester who will re-run the fix. Defaults to the reporter."
+    },
+    "assigned_tester_name": {
+      "type": "string"
+    },
+    "linked_test_case_id": {
+      "type": "string",
+      "description": "Test case whose failure produced this bug, when raised from a run"
+    },
+    "linked_test_case_title": {
+      "type": "string"
+    },
+    "found_in_run_id": {
+      "type": "string",
+      "description": "QATestRun that produced this bug"
+    },
+    "triage_notes": {
+      "type": "string"
+    },
+    "resolution_notes": {
+      "type": "string"
+    },
+    "block_reason": {
+      "type": "string",
+      "description": "Why the bug is Blocked"
+    },
+    "ready_for_retest_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "ready_for_retest_by": {
+      "type": "string"
+    },
+    "resolved_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "resolved_by": {
+      "type": "string"
+    },
+    "closed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "closed_by": {
+      "type": "string"
+    },
+    "reopened_count": {
+      "type": "number",
+      "default": 0
+    },
+    "last_reopened_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "critical_alert_sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the IT Manager was alerted that this Critical bug was raised. Set once so the alert never repeats."
+    },
+    "critical_alert_sent_to": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "last_retest_notified_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the reporter and tester were last told the fix is ready for retesting"
+    },
+    "retest_notify_count": {
+      "type": "number",
+      "default": 0
+    },
+    "activity": {
+      "type": "array",
+      "default": [],
+      "description": "Append-only trail of everything that happened on this bug",
+      "items": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "by_name": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "is_deleted": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "title",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "senior_project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operations_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contractor"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "subcontractor"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "senior_project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operations_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contractor"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "subcontractor"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "senior_project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operations_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,177 @@
+{
+  "name": "QASettings",
+  "type": "object",
+  "description": "Single settings record for the TriCoast OS QA module. Holds the release currently under test, the app version stamped onto bug reports, the module list used in pickers, the Staging and Production app URLs shown on the environment banner, and who to alert (IT Manager recipients, critical-bug and retest toggles). Only admins can change it; every QA user reads it.",
+  "properties": {
+    "release": {
+      "type": "string",
+      "description": "Release / build currently under test"
+    },
+    "app_version": {
+      "type": "string",
+      "description": "Version stamped onto new bug reports and test runs. Falls back to the app's built-in version when empty."
+    },
+    "releases": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Releases selectable on test cases and bug reports, most recent first"
+    },
+    "modules": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Module names offered in test-case and bug pickers"
+    },
+    "default_environment": {
+      "type": "string",
+      "enum": [
+        "Staging",
+        "Production"
+      ],
+      "default": "Staging",
+      "description": "Environment pre-selected on new test cases, test runs and bug reports"
+    },
+    "staging_url": {
+      "type": "string",
+      "description": "Staging app URL shown on the environment banner"
+    },
+    "production_url": {
+      "type": "string",
+      "description": "Production app URL shown on the environment banner"
+    },
+    "it_manager_emails": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "IT Managers alerted when a Critical bug is raised. When empty, every admin user is alerted instead."
+    },
+    "notify_critical": {
+      "type": "boolean",
+      "default": true,
+      "description": "Alert the IT Manager when a Critical bug is raised"
+    },
+    "notify_retest": {
+      "type": "boolean",
+      "default": true,
+      "description": "Tell the reporter and assigned tester when a fix is ready for retesting"
+    },
+    "updated_by_email": {
+      "type": "string"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "senior_project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operations_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    }
+  }
+}

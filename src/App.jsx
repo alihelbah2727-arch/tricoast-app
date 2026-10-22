@@ -108,6 +108,7 @@ const AICalling = lazy(() => import('@/pages/AICalling'));
 const OSOverviewDeck = lazy(() => import('@/pages/OSOverviewDeck'));
 const RoleAccountability = lazy(() => import('@/pages/RoleAccountability'));
 const DatabaseBackup = lazy(() => import('@/pages/DatabaseBackup'));
+const QADashboard = lazy(() => import('@/pages/QADashboard'));
 
 function PageLoader() {
   return (
@@ -208,6 +209,7 @@ const AuthenticatedApp = () => {
         <Route path="/os-overview" element={<OSOverviewDeck />} />
         <Route path="/role-accountability" element={<RoleAccountability />} />
         <Route path="/database-backup" element={<DatabaseBackup />} />
+        <Route path="/qa" element={<QADashboard />} />
         <Route path="/mentions" element={<Navigate to="/messages" replace />} />
       </Route>
       </Route>{/* end ProtectedRoute */}

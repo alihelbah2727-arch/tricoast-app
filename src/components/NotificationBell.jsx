@@ -6,7 +6,7 @@ import { format } from 'date-fns';
 import { createPortal } from 'react-dom';
 
 // High-priority types trigger the chime + browser push & get red accent styling
-const HIGH_PRIORITY_TYPES = new Set(['pending_approval', 'rejected']);
+const HIGH_PRIORITY_TYPES = new Set(['pending_approval', 'rejected', 'qa_bug']);
 
 const isHighPriority = (type) => HIGH_PRIORITY_TYPES.has(type);
 
@@ -20,6 +20,8 @@ const typeStyles = {
   comment: 'bg-teal-50 text-teal-700',
   customer_reply: 'bg-orange-50 text-orange-700',
   custom_item_updated: 'bg-indigo-50 text-indigo-700',
+  qa_bug: 'bg-red-50 text-red-700',
+  qa_retest: 'bg-violet-50 text-violet-700',
 };
 
 const typeLabel = {
@@ -32,6 +34,8 @@ const typeLabel = {
   comment: 'Comment',
   customer_reply: 'Reply',
   custom_item_updated: 'Edited',
+  qa_bug: 'QA Bug',
+  qa_retest: 'Retest',
 };
 
 // Subtle two-note chime via Web Audio API (no asset files needed)
@@ -215,7 +219,9 @@ export default function NotificationBell({ userEmail }) {
 
   const handleClick = (n) => {
     setOpen(false);
-    if (n.quote_id) {
+    if (n.type === 'qa_bug' || n.type === 'qa_retest') {
+      navigate('/qa');
+    } else if (n.quote_id) {
       navigate(n.type === 'po_message' ? `/material-order/${n.quote_id}` : `/quote/${n.quote_id}`);
     } else if (n.type === 'customer_reply') {
       navigate('/email-logs');
