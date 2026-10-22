@@ -143,7 +143,7 @@ const reconstructAddonServiceRows = (addonLines) => {
           unit_price: originalUnitPrice,
           total_price: originalVal,
           price_per_unit_sold: pricePerUnit,
-          approval_status: l.approval_status || 'Approved',
+          approval_status: l.approval_status || 'Pending',
           approved_unit_price: afsTotal,
         });
       } else {
@@ -160,7 +160,7 @@ const reconstructAddonServiceRows = (addonLines) => {
           unit_price: num(l.unit_price) || 0,
           total_price: num(l.total_price) || num(l.unit_price) || 0,
           price_per_unit_sold: num(l.unit_price) || 0,
-          approval_status: l.approval_status || 'Approved',
+          approval_status: l.approval_status || 'Pending',
           approved_unit_price: num(l.approved_unit_price) || 0,
         });
       }

@@ -100,17 +100,20 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     const detailHtml = (sku || matDesc)
       ? `<div style="font-size:9px;color:#6B7280;font-weight:400;line-height:1.3;margin-top:2px;">${sku ? `SKU: ${sku}` : ''}${sku && matDesc ? ' &middot; ' : ''}${matDesc ? `Desc: ${matDesc}` : ''}</div>`
       : '';
+    // A custom line carries its wording in the description (its name is just
+    // "Custom"), so the customer must see the description on the row.
+    const rowTitle = s.is_custom ? (mainDesc || s.line_item_name) : s.line_item_name;
     if (hide) {
       return `
     <tr style="color:${color};">
       <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.quantity || 1}</td>
-      <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${stripAfterSigning(s.line_item_name)}${detailHtml}</td>
+      <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${stripAfterSigning(rowTitle)}${detailHtml}</td>
     </tr>`;
     }
     return `
     <tr style="color:${color};">
       <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.quantity || 1}</td>
-      <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${stripAfterSigning(s.line_item_name)}${detailHtml}</td>
+      <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${stripAfterSigning(rowTitle)}${detailHtml}</td>
       <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${newPrice != null ? formatCurrency(newPrice) : '—'}</td>
       <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${fmtLineAmt(lineAmt)}</td>
     </tr>`;

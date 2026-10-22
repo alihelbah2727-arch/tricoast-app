@@ -14,6 +14,11 @@ const AFS_BYPASS_ROLES = ['admin', 'sales_manager', 'data_admin', 'finance', 'co
 // app-wide per-minute window, so a short wait often is not enough for it to clear.
 const readWithRetry = (fn) => retryWithBackoff(fn, { maxRetries: 5, baseDelayMs: 3000 });
 
+// Identity of a custom line for approval carry-forward: its wording and its
+// agreed amount. Changing either is a new agreement, so it needs approval again.
+const approvalKey = (name, description, total) =>
+  `${String(name || '').trim()}|${String(description || '').trim()}|${(Number(total) || 0).toFixed(2)}`;
+
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -226,7 +231,15 @@ export default async function(req) {
     // AFS prices (adds, edits, and removals all converge to truth). Archives are
     // cleared even when the new save carries no materialLines (e.g. a clear, or a
     // service-only adjustment) so stale archived rows don't resurface on reopen.
+    // Approvals already granted on this add-on's custom lines, keyed by line
+    // identity. Read before the cleanup below deletes those lines.
+    const priorApprovals = new Map();
     if (existing) {
+      const priorLines = await readWithRetry(() => base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id: existing.id }));
+      for (const l of priorLines || []) {
+        if (!l || !l.is_custom) continue;
+        priorApprovals.set(approvalKey(l.line_item_name, l.description, l.total_price), l);
+      }
       // One deleteMany per entity instead of a request per row: a large contract
       // can carry hundreds of adjustment/archive lines, and firing a call for each
       // one burns the platform's per-minute entity write budget — the 429 that
@@ -446,11 +459,25 @@ export default async function(req) {
           // — that pair is what the configurator rebuilds its original-vs-AFS
           // comparison from on reopen.
           const perUnit = qty > 0 ? Math.round((afsTotal / qty) * 100) / 100 : afsTotal;
-          return base44.asServiceRole.entities.ServiceLineItem.create({
+          const customName = isAdded
+            ? (it.line_item_name || 'Custom item')
+            : `Service adjustment — ${it.line_item_name || 'Custom item'}`;
+          // An unchanged custom line keeps the approval already granted on it. The
+          // cleanup above wiped the add-on's lines, so without carrying the approval
+          // forward an admin's approval would be undone by the rep's next save and
+          // the contract would go back to "approval still pending". A change to the
+          // wording or the agreed amount is a new agreement, so it goes back to
+          // Pending for approval.
+          const prev = priorApprovals.get(approvalKey(customName, it.description || '', isAdded ? afsTotal : diff));
+          const carriedApproval = prev?.approval_status === 'Approved';
+          // Queued for the batched write below: creating the row by returning here
+          // ended the whole request early, so the add-on's totals were never written
+          // and the platform reported the save as a failure.
+          customServiceLines.push({
             quote_id: addonId,
             category: 'Custom',
             service_type: 'Custom',
-            line_item_name: isAdded ? (it.line_item_name || 'Custom item') : `Service adjustment — ${it.line_item_name || 'Custom item'}`,
+            line_item_name: customName,
             description: it.description || '',
             quantity: qty,
             unit_price: isAdded ? perUnit : diff,
@@ -458,7 +485,9 @@ export default async function(req) {
             approved_unit_price: isAdded ? perUnit : afsTotal,
             is_custom: true,
             is_optional: false,
-            approval_status: canBypassApproval ? 'Approved' : 'Pending',
+            approval_status: carriedApproval ? 'Approved' : (canBypassApproval ? 'Approved' : 'Pending'),
+            approved_by: carriedApproval ? (prev.approved_by || '') : undefined,
+            approved_at: carriedApproval ? (prev.approved_at || '') : undefined,
           });
           continue;
         }
