@@ -63,9 +63,13 @@ export default function SignContract() {
   useEffect(() => {
     const load = async () => {
       const res = await base44.functions.invoke('getPublicQuoteData', { quote_id: id });
-      setQuote(res.data.quote || null);
+      const loadedQuote = res.data.quote || null;
+      setQuote(loadedQuote);
       setServices(res.data.services || []);
       setMaterials(res.data.materials || []);
+      // A quote that already carries the customer's signature is signed: show the
+      // confirmation instead of asking the customer to sign the same contract again.
+      if (loadedQuote?.customer_signature) setSubmitted(true);
       setLoading(false);
     };
     load();

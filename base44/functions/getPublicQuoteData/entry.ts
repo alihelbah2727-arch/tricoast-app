@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { retryWithBackoff } from '../../shared/retryWithBackoff.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -9,12 +10,14 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'quote_id is required' }, { status: 400 });
     }
 
-    // Use service role to allow access without user authentication
-    const [quotesResult, services, materials] = await Promise.all([
+    // Use service role to allow access without user authentication.
+    // Retried: the platform limits entity traffic per minute, and a customer
+    // opening the contract link must not be told the contract does not exist.
+    const [quotesResult, services, materials] = await retryWithBackoff(() => Promise.all([
       base44.asServiceRole.entities.Quote.filter({ id: quote_id }),
       base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id }),
       base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id }),
-    ]);
+    ]));
 
     const quote = quotesResult[0] || null;
 
