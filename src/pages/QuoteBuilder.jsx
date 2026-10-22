@@ -326,6 +326,19 @@ export default function QuoteBuilder() {
     refetchOnWindowFocus: false,
   });
 
+  // A rate-limited quote read retries in the background (see the retry config
+  // above), so the wait must be bounded on screen: after 8s the spinner gains an
+  // explanation and a Retry instead of looking like a hang with no way out.
+  const [slowQuoteLoad, setSlowQuoteLoad] = useState(false);
+  useEffect(() => {
+    if (isNew || quoteLoadError || (quoteFetched && !quoteFetching)) {
+      setSlowQuoteLoad(false);
+      return undefined;
+    }
+    const t = setTimeout(() => setSlowQuoteLoad(true), 8000);
+    return () => clearTimeout(t);
+  }, [isNew, quoteLoadError, quoteFetched, quoteFetching]);
+
   // AFS add-on quotes are managed through their preview + the AFS configurator,
   // never the Quote Builder. If someone lands on /quote/:id for an AFS add-on,
   // send them to its preview instead.
@@ -1377,8 +1390,19 @@ export default function QuoteBuilder() {
 
   if (!isNew && !quoteRecord && !quoteLoadError && (quoteFetching || !quoteFetched)) {
     return (
-      <div className="flex justify-center py-20">
+      <div className="flex flex-col items-center justify-center py-20 gap-3 text-center">
         <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
+        {slowQuoteLoad && (
+          <>
+            <p className="text-muted-foreground text-sm">
+              Still loading this quote — the system is momentarily busy. It will open on its own, or retry now.
+            </p>
+            <div className="flex gap-3">
+              <button onClick={() => refetchQuote()} className="text-sm text-primary hover:underline">Retry now</button>
+              <button onClick={() => navigate(-1)} className="text-sm text-muted-foreground hover:underline">Go back</button>
+            </div>
+          </>
+        )}
       </div>
     );
   }

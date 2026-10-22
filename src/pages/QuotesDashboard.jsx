@@ -694,7 +694,7 @@ export default function QuotesDashboard() {
             {typeof matchCount === 'number'
               ? `${matchCount.toLocaleString()} ${showInactive ? 'inactive' : 'active'} quote${matchCount === 1 ? '' : 's'}`
               : `${flatList.length.toLocaleString()} ${showInactive ? 'inactive' : 'active'} quote${flatList.length === 1 ? '' : 's'} loaded`}
-            {typeof matchCount === 'number' && hasNextPage ? ` · ${flatList.length.toLocaleString()} loaded` : ''}
+            {typeof matchCount === 'number' && hasNextPage ? ` · ${flatList.length.toLocaleString()} loaded so far` : ''}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -959,7 +959,11 @@ export default function QuotesDashboard() {
       {typeof matchCount === 'number' && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-muted-foreground">
-            {matchCount.toLocaleString()} quote{matchCount === 1 ? '' : 's'} match these filters · {flatList.length} loaded
+            {/* Every matching record IS paged in, but the rows on screen are fewer:
+                add-ons are grouped under their parent and archived jobs are held
+                back. Showing a bare row count next to the match count read as
+                "part of my book is missing", so state which one it is. */}
+            {matchCount.toLocaleString()} quote{matchCount === 1 ? '' : 's'} match these filters · {hasNextPage ? `${flatList.length.toLocaleString()} loaded so far` : 'all loaded'}
           </p>
           {hasNextPage && (
             <button
