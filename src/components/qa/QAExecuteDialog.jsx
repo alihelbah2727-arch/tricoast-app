@@ -7,9 +7,13 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Loader2, Play, Bug } from 'lucide-react';
+import { Loader2, Play, Bug, Upload, X } from 'lucide-react';
 import { RUN_RESULTS } from '@/lib/qaConfig';
 import { useQASettings } from '@/lib/useQASettings';
+import SignedMedia from '@/components/qa/SignedMedia';
+
+/** Evidence is uploaded straight from the browser, so one guard rails the file size. */
+const MAX_EVIDENCE_BYTES = 50 * 1024 * 1024;
 
 const RESULT_TONE = {
   Passed: 'border-emerald-300 bg-emerald-50 text-emerald-800',
@@ -29,6 +33,8 @@ export default function QAExecuteDialog({ open, onOpenChange, testCase, onSaved 
   const [notes, setNotes] = useState('');
   const [duration, setDuration] = useState('');
   const [raiseBug, setRaiseBug] = useState(false);
+  const [evidence, setEvidence] = useState([]);
+  const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -38,9 +44,38 @@ export default function QAExecuteDialog({ open, onOpenChange, testCase, onSaved 
     setNotes('');
     setDuration('');
     setRaiseBug(false);
+    setEvidence([]);
+    setUploading(false);
   }, [open, testCase?.id]);
 
   if (!testCase) return null;
+
+  const handleEvidence = async (files) => {
+    const list = Array.from(files || []).slice(0, 6);
+    if (!list.length) return;
+    const tooLarge = list.find((file) => file.size > MAX_EVIDENCE_BYTES);
+    if (tooLarge) {
+      toast.error(`${tooLarge.name} is larger than 50 MB.`);
+      return;
+    }
+    setUploading(true);
+    try {
+      const uploaded = [];
+      for (const file of list) {
+        const res = await base44.integrations.Core.UploadPrivateFile({ file });
+        const uri = res?.file_uri || res?.data?.file_uri;
+        if (uri) uploaded.push({ name: file.name, file_uri: uri });
+      }
+      if (uploaded.length) setEvidence((prev) => [...prev, ...uploaded]);
+      else toast.error('Those files could not be stored.');
+    } catch (error) {
+      toast.error('Could not upload that file.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const removeEvidence = (fileUri) => setEvidence((prev) => prev.filter((item) => item.file_uri !== fileUri));
 
   const handleSave = async () => {
     setSaving(true);
@@ -66,6 +101,7 @@ export default function QAExecuteDialog({ open, onOpenChange, testCase, onSaved 
         duration_minutes: Number(duration) || 0,
         actual_result: actualResult,
         notes,
+        attachments: evidence,
         app_version: qa.appVersion,
         browser_info: typeof navigator !== 'undefined' ? navigator.userAgent : '',
       });
@@ -202,6 +238,40 @@ export default function QAExecuteDialog({ open, onOpenChange, testCase, onSaved 
               <Label htmlFor="qa-run-duration">Minutes taken</Label>
               <Input id="qa-run-duration" type="number" min="0" value={duration} onChange={(e) => setDuration(e.target.value)} />
             </div>
+          </div>
+
+          <div>
+            <Label>Evidence</Label>
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              {evidence.map((item) => (
+                <div key={item.file_uri} className="relative">
+                  <SignedMedia fileUri={item.file_uri} name={item.name} className="h-20 w-20 rounded-lg border border-border" />
+                  <button
+                    type="button"
+                    onClick={() => removeEvidence(item.file_uri)}
+                    className="absolute -top-1.5 -right-1.5 rounded-full bg-foreground text-background p-0.5"
+                    aria-label={`Remove ${item.name}`}
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              ))}
+              <label className="flex h-20 w-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border text-muted-foreground hover:bg-muted/40">
+                {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+                <span className="text-[10px]">{uploading ? 'Uploading' : 'Add'}</span>
+                <input
+                  type="file"
+                  accept="image/*,video/*"
+                  multiple
+                  className="hidden"
+                  disabled={uploading}
+                  onChange={(e) => { handleEvidence(e.target.files); e.target.value = ''; }}
+                />
+              </label>
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Screenshots and screen recordings of this run upload to private storage (stored privately) and open through a secure link.
+            </p>
           </div>
 
           <p className="text-xs text-muted-foreground">
