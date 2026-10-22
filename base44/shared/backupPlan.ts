@@ -32,6 +32,8 @@ export const BACKUP_ENTITY_NAMES = [
   'Customer',
   'CustomerCardVault',
   'CustomerSignatureLog',
+  'DataIntegrityInvestigation',
+  'DataIntegrityRemediation',
   'DocumentTemplate',
   'EmailLog',
   'EmailSignature',
@@ -54,6 +56,7 @@ export const BACKUP_ENTITY_NAMES = [
   'Material',
   'MaterialLineItem',
   'MaterialLineItemLog',
+  'MaterialLineItemRefInvestigation',
   'MaterialOrder',
   'MaterialPriceCache',
   'MaterialRequest',
@@ -63,6 +66,12 @@ export const BACKUP_ENTITY_NAMES = [
   'PINLockout',
   'POAuditLog',
   'PersonalMaterial',
+  'QABug',
+  'QARegressionResult',
+  'QARelease',
+  'QASettings',
+  'QATestCase',
+  'QATestRun',
   'Quote',
   'QuoteActivityLog',
   'QuoteAttachment',
@@ -73,7 +82,9 @@ export const BACKUP_ENTITY_NAMES = [
   'QuoteVersion',
   'QuoteView',
   'Receipt',
+  'RecoveryTest',
   'RepCapacityConfig',
+  'RestoreDrill',
   'RolePIN',
   'RoughMaterialItem',
   'RoughMaterialList',
@@ -114,7 +125,11 @@ export const BACKUP_ENTITY_NAMES = [
 // The backup pipeline's own records are deliberately excluded: exporting a run while it is
 // still being written would capture a half-finished record, and the policy and monthly
 // snapshot records are the automation's working state - not business data - that a later
-// restore would overwrite with stale values.
+// restore would overwrite with stale values. Only that working state is excluded: the QA
+// module's records, the data-integrity investigation/remediation trails and the
+// restore-verification results (RecoveryTest, RestoreDrill) are app data the UI shows and
+// are backed up like any other data set, exactly as the backup audit trail (BackupAuditLog)
+// already was.
 export const OPERATIONAL_ENTITY_NAMES = ['BackupRun', 'BackupPolicy', 'MonthlyBackup'];
 
 /** Records read per entity request. The API caps a page at 500. */

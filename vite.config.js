@@ -13,6 +13,20 @@ export default defineConfig({
       external: (id) => id.startsWith('core-js/'),
     },
   },
+  test: {
+    // Browser specs (Playwright) live in tests/e2e and must never run in the unit
+    // runner: they import @playwright/test, which the unit environment has no
+    // business installing, and one stray copy failed the whole unit run. Every
+    // path here is excluded, so `npx vitest run` reports unit tests only and
+    // `npx playwright test` is the one place browser specs run.
+    exclude: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/cypress/**',
+      '**/.{idea,git,cache,output,temp}/**',
+      'tests/e2e/**',
+    ],
+  },
   plugins: [
     base44({
       // Support for legacy code that imports the base44 SDK with @/integrations, @/entities, etc.

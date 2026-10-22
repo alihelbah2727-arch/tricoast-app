@@ -24,6 +24,9 @@ const state = {
   retries: 0,
   deduped: 0,
   queued: 0,
+  cancelled: 0,
+  identityChanges: 0,
+  dropped: 0,
   inFlight: 0,
   peakInFlight: 0,
   recent429: [],
@@ -105,6 +108,21 @@ export function recordQueuedRead() {
   notify();
 }
 
+/** A read that was dropped before it was ever sent (obsolete, cancelled, queue timeout). */
+export function recordReadCancelled(target) {
+  state.cancelled += 1;
+  const b = bucket(target);
+  if (b) b.cancelled = (b.cancelled || 0) + 1;
+  notify();
+}
+
+/** The signed-in identity changed: `dropped` queued reads were discarded un-sent. */
+export function recordIdentityChange(dropped = 0) {
+  state.identityChanges += 1;
+  state.dropped += dropped;
+  notify();
+}
+
 export function recordInFlight(value) {
   state.inFlight = value;
   if (value > state.peakInFlight) state.peakInFlight = value;
@@ -139,6 +157,9 @@ export function resetRequestStats() {
   state.retries = 0;
   state.deduped = 0;
   state.queued = 0;
+  state.cancelled = 0;
+  state.identityChanges = 0;
+  state.dropped = 0;
   state.inFlight = 0;
   state.peakInFlight = 0;
   state.recent429 = [];

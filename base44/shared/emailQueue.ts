@@ -241,19 +241,26 @@ export async function createQueuedEmail(svc, params) {
  */
 export async function claimQueuedEmail(svc, record, token, nowMs = Date.now()) {
   const claimedAt = new Date(nowMs).toISOString();
+  let won = 0;
   try {
-    await svc.entities.ScheduledEmail.updateMany(
+    const result = await svc.entities.ScheduledEmail.updateMany(
       { id: record.id, status: STATUS_PENDING },
       { $set: { status: STATUS_SENDING, claim_token: token, claimed_at: claimedAt } },
     );
+    // Ownership is proved by the write count, not by re-reading the record: the
+    // conditional update only matches a record that is STILL pending, so a
+    // non-zero count means THIS caller took the claim. Seeing status "sending"
+    // on a re-read proves nothing — a rival submitter, or the same one a second
+    // later, would see exactly the same state and both would send, which is how
+    // one email became two. The stored token cannot be compared either: it reads
+    // back masked.
+    won = Number(result?.updated ?? result?.matched ?? 0);
   } catch (err) {
     console.error('claimQueuedEmail update failed:', err?.message || err);
+    return null; // no claim, no send: the email stays pending for the next sweep
   }
+  if (!Number.isFinite(won) || won < 1) return null;
   const fresh = await svc.entities.ScheduledEmail.get(record.id).catch(() => null);
-  // Ownership is proved by the state change itself: the conditional update above
-  // can only have won if the record was still pending, so whoever sees it in
-  // flight won the claim. The token is kept for the record but never compared —
-  // a stored secret reads back masked, so an equality test on it can never pass.
   if (fresh && fresh.status === STATUS_SENDING) return fresh;
   return null;
 }

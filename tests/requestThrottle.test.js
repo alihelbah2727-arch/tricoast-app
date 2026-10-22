@@ -7,6 +7,8 @@ import {
   stableArgsKey,
   configureReadGateway,
   getReadGatewayState,
+  setReadGatewayIdentity,
+  isReadCancelledError,
 } from '@/lib/entityReadRetry';
 import { getRequestStats, resetRequestStats } from '@/lib/requestMonitor';
 import { queryClientInstance, isRateLimitError, queryRetryDelay } from '@/lib/query-client';
@@ -285,5 +287,138 @@ describe('stable argument keys', () => {
 
   it('returns null (no dedupe) for arguments it cannot compare safely', () => {
     expect(stableArgsKey([{ fn: () => {} }])).toBeNull();
+  });
+});
+
+describe('identity isolation and bounded queueing', () => {
+  const tick = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  it('never serves one identity a read that belongs to another', async () => {
+    configureReadGateway({ maxConcurrent: 4, reset: true });
+    setReadGatewayIdentity('user-a:user');
+    let calls = 0;
+    const read = () =>
+      runEntityRead({
+        entity: 'Quote',
+        operation: 'get',
+        key: stableArgsKey(['q-1']),
+        read: async () => {
+          calls += 1;
+          await tick(20);
+          return { id: 'q-1' };
+        },
+        ...fast,
+      });
+
+    const first = read();
+    // A different user — or the same user after a role/permission switch —
+    // must not be handed the first identity's answer.
+    setReadGatewayIdentity('user-b:admin');
+    const second = read();
+    await Promise.all([first, second]);
+
+    expect(calls).toBe(2);
+  });
+
+  it('drops reads still waiting when the identity changes, so they are never sent', async () => {
+    configureReadGateway({ maxConcurrent: 1, reset: true });
+    setReadGatewayIdentity('user-a:user');
+    const sent = [];
+    const blocking = runEntityRead({
+      entity: 'Lead',
+      operation: 'filter',
+      key: stableArgsKey([{ lead: 1 }]),
+      read: async () => {
+        sent.push('blocking');
+        await tick(30);
+        return [];
+      },
+      ...fast,
+    });
+    const queued = runEntityRead({
+      entity: 'Quote',
+      operation: 'filter',
+      key: stableArgsKey([{ quote: 2 }]),
+      read: async () => {
+        sent.push('queued');
+        return [];
+      },
+      ...fast,
+    });
+    await tick(5);
+    expect(getReadGatewayState().waiting).toBe(1);
+
+    setReadGatewayIdentity('user-b:user');
+    await expect(queued).rejects.toThrow(/cancelled/i);
+    await blocking;
+
+    expect(sent).toEqual(['blocking']);
+    expect(getRequestStats().dropped).toBe(1);
+  });
+
+  it('bounds how long a read may wait for a slot instead of hanging forever', async () => {
+    configureReadGateway({ maxConcurrent: 1, reset: true });
+    let sent = 0;
+    const blocking = runEntityRead({
+      entity: 'Lead',
+      operation: 'filter',
+      key: stableArgsKey([{ lead: 1 }]),
+      read: async () => {
+        await tick(120);
+        return [];
+      },
+      ...fast,
+    });
+    const queued = runEntityRead({
+      entity: 'Quote',
+      operation: 'filter',
+      key: stableArgsKey([{ quote: 2 }]),
+      maxWaitMs: 30,
+      read: async () => {
+        sent += 1;
+        return [];
+      },
+      ...fast,
+    });
+
+    const err = await queued.catch((e) => e);
+    expect(isReadCancelledError(err)).toBe(true);
+    await blocking;
+    expect(sent).toBe(0);
+  });
+
+  it('cancels a queued read through its own AbortSignal without sending it', async () => {
+    configureReadGateway({ maxConcurrent: 1, reset: true });
+    const controller = new AbortController();
+    let sent = 0;
+    const blocking = runEntityRead({
+      entity: 'Lead',
+      operation: 'filter',
+      key: stableArgsKey([{ lead: 1 }]),
+      read: async () => {
+        await tick(40);
+        return [];
+      },
+      ...fast,
+    });
+    const queued = runEntityRead({
+      entity: 'Quote',
+      operation: 'filter',
+      key: stableArgsKey([{ quote: 2 }]),
+      signal: controller.signal,
+      read: async () => {
+        sent += 1;
+        return [];
+      },
+      ...fast,
+    });
+    await tick(5);
+    expect(getReadGatewayState().waiting).toBe(1);
+
+    controller.abort();
+    await expect(queued).rejects.toThrow(/cancelled/i);
+    await blocking;
+
+    expect(sent).toBe(0);
   });
 });

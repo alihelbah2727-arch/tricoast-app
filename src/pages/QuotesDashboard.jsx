@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
+import { useQuery, useInfiniteQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -29,12 +29,15 @@ import { toast } from 'sonner';
 const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full'];
 const QUOTE_STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'];
 
-// Browse mode only needs enough rows for the visible table plus a little
-// sorting headroom; a search is filtered server-side ($regex) so only matches
-// come back. Both caps are surfaced in the UI — matches are never dropped
-// silently, and neither cap is large enough to be a rate-limit spike on its own.
-const BROWSE_LIMIT = 500;
-const SEARCH_LIMIT = 2000;
+// One page of quotes per read. The table shows 15 rows, so a page is plenty for
+// browse + sort + add-on folding — and a search is filtered server-side ($regex)
+// and PAGED, so every matching quote stays reachable through "Load more"
+// instead of one huge read that used to be a rate-limit spike. The exact number
+// of matches is read as a server-side count, never downloaded.
+const QUOTE_PAGE_SIZE = 200;
+// The CSV export is an explicit action and may page through the whole match set;
+// this bound keeps it finite (20 × 500 records) even with every filter wide open.
+const EXPORT_MAX_PAGES = 20;
 
 
 
@@ -111,88 +114,100 @@ export default function QuotesDashboard() {
     return map;
   }, [reports]);
 
-  // Debounce the search term so a finished search triggers ONE refetch of the
-  // full authorized pool — not a refetch per keystroke. When a search is active
-  // we load the entire authorized set (not just the newest 2000) so older quotes
-  // are findable. Without this, the default 2000-record pool only holds the
-  // newest quotes across ALL reps, which is why a search used to miss records
-  // until a Sales Rep filter narrowed the pool to one rep's history.
+  // Debounce the search term so a finished search starts ONE new page read —
+  // not a read per keystroke.
   const [searchDebounced, setSearchDebounced] = useState('');
   useEffect(() => {
     const t = setTimeout(() => setSearchDebounced(search.trim()), 350);
     return () => clearTimeout(t);
   }, [search]);
 
+  // The user list is read here, above the filter query: the rep filter resolves a
+  // rep NAME to an email, so the query builder needs this list already in hand.
+  const { data: allUsers = [] } = useQuery({
+    queryKey: ['allUsers-dashboard'],
+    queryFn: async () => {
+      const res = await base44.functions.invoke('listAllUsers', {});
+      return res.data?.users || [];
+    },
+    enabled: !!user && (isAdmin || isSalesManager),
+  });
+
+  // The server-side query for this list, built in one place and shared by the
+  // paged list read, the exact match count and the on-demand CSV export, so all
+  // three always agree. A search is filtered server-side ($regex), so matching
+  // quotes are found across the whole history: the list pages through them (see
+  // QUOTE_PAGE_SIZE) rather than downloading a capped pool, and the count gives
+  // the complete number of matches without transferring a single record.
+  const quoteFilterQuery = useMemo(() => {
+    const filterQuery = {};
+    if (isSalesRep) filterQuery.sales_rep_email = user?.email;
+    if (isPurchaser || isEstimator) filterQuery.status = 'Sold';
+    if (statusFilter !== 'All' && !isPurchaser && !isEstimator) filterQuery.status = statusFilter;
+    if (isAdmin && regionFilter !== 'All') filterQuery.region = regionFilter;
+    if (isSalesManager && user?.managed_regions?.length > 0) {
+      if (regionFilter !== 'All') {
+        filterQuery.region = regionFilter;
+      } else {
+        filterQuery.region = { $in: user.managed_regions };
+      }
+    }
+    if ((isAdmin || isSalesManager) && salesRepFilter !== 'All') {
+      const repUser = allUsers.find(u => {
+        const nameMatch = u.full_name?.toLowerCase() === salesRepFilter.toLowerCase();
+        const regionMatch = !regionFilter || regionFilter === 'All' || u.region === regionFilter;
+        return nameMatch && regionMatch;
+      });
+      if (repUser) {
+        filterQuery.sales_rep_email = repUser.email;
+      } else {
+        filterQuery.sales_rep_name = salesRepFilter;
+      }
+    }
+    if (siteVisitFilter === 'Booked') filterQuery.site_visit_date = { $exists: true, $ne: null };
+    else if (siteVisitFilter === 'Not Booked') filterQuery.site_visit_date = { $in: [null, undefined] };
+    // Cancelled jobs are inactive — surface them only when explicitly filtering for Cancelled
+    filterQuery.is_active = (statusFilter === 'Cancelled' || showInactive) ? false : true;
+    // Soft-deleted (archived) quotes live in the Deleted Archive tab — never in active lists.
+    filterQuery.is_deleted = { $ne: true };
+    // Search server-side with $regex so only matching records are ever fetched.
+    if (searchDebounced) {
+      const escaped = searchDebounced.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const re = { $regex: escaped, $options: 'i' };
+      filterQuery.$or = [
+        { customer_name: re }, { quote_number: re }, { customer_email: re },
+        { customer_phone: re }, { customer_address: re }, { sales_rep_name: re },
+        { sales_rep_email: re }, { store_number: re }, { district: re },
+        { region: re }, { quote_label: re }, { renovation_type: re },
+        { lead_id: re },
+      ];
+    }
+    return filterQuery;
+  }, [user, isSalesRep, isPurchaser, isEstimator, statusFilter, regionFilter, salesRepFilter, siteVisitFilter, showInactive, searchDebounced, allUsers, isAdmin, isSalesManager]);
+
   const {
-    data: quotes = [],
+    data: quotesPages,
     isLoading,
     isError: quotesError,
     isFetching: quotesFetching,
     refetch: refetchQuotes,
-  } = useQuery({
-    // `searchDebounced` is in the queryKey: a completed search refetches the
-    // full authorized pool once so older quotes become searchable.
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
+    // `searchDebounced` is in the queryKey: a completed search starts a fresh
+    // first page for the new term, so older quotes are searched server-side.
     queryKey: ['quotes', user?.email, statusFilter, regionFilter, salesRepFilter, siteVisitFilter, showInactive, searchDebounced],
-    queryFn: () => {
-      if (!user) return [];
-      const filterQuery = {};
-      if (isSalesRep) filterQuery.sales_rep_email = user.email;
-      if (isPurchaser || isEstimator) filterQuery.status = 'Sold';
-      if (statusFilter !== 'All' && !isPurchaser && !isEstimator) filterQuery.status = statusFilter;
-      if (isAdmin && regionFilter !== 'All') filterQuery.region = regionFilter;
-      if (isSalesManager && user?.managed_regions?.length > 0) {
-        if (regionFilter !== 'All') {
-          filterQuery.region = regionFilter;
-        } else {
-          filterQuery.region = { $in: user.managed_regions };
-        }
-      }
-      if ((isAdmin || isSalesManager) && salesRepFilter !== 'All') {
-        const repUser = allUsers.find(u => {
-          const nameMatch = u.full_name?.toLowerCase() === salesRepFilter.toLowerCase();
-          const regionMatch = !regionFilter || regionFilter === 'All' || u.region === regionFilter;
-          return nameMatch && regionMatch;
-        });
-        if (repUser) {
-          filterQuery.sales_rep_email = repUser.email;
-        } else {
-          filterQuery.sales_rep_name = salesRepFilter;
-        }
-      }
-      if (siteVisitFilter === 'Booked') filterQuery.site_visit_date = { $exists: true, $ne: null };
-      else if (siteVisitFilter === 'Not Booked') filterQuery.site_visit_date = { $in: [null, undefined] };
-      // Cancelled jobs are inactive — surface them only when explicitly filtering for Cancelled
-      filterQuery.is_active = (statusFilter === 'Cancelled' || showInactive) ? false : true;
-      // Soft-deleted (archived) quotes live in the Deleted Archive tab — never in active lists.
-      filterQuery.is_deleted = { $ne: true };
-      // Search server-side with $regex so we only fetch matching records.
-      // Previously a search tried to load up to 100,000 quotes, which blew the
-      // app's per-minute entity-read budget and triggered 429s across the
-      // whole app — the root cause of "customer info not loading" and
-      // "can't access quotes". The table only renders 15 rows by default, so a
-      // 500-record pool is plenty for browse + sort + add-on folding.
-      if (searchDebounced) {
-        const escaped = searchDebounced.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const re = { $regex: escaped, $options: 'i' };
-        filterQuery.$or = [
-          { customer_name: re }, { quote_number: re }, { customer_email: re },
-          { customer_phone: re }, { customer_address: re }, { sales_rep_name: re },
-          { sales_rep_email: re }, { store_number: re }, { district: re },
-          { region: re }, { quote_label: re }, { renovation_type: re },
-          { lead_id: re },
-        ];
-      }
-      // Browse mode caps at 500 (table only renders 15). When searching, the
-      // server-side $regex filter ensures we only fetch matching records, so
-      // we can safely raise the cap — otherwise the 500-record browse limit
-      // silently drops older matches, which is why searches used to miss quotes.
-      // The search cap is 2000 rather than 5000: a single 5000-record read is
-      // itself a rate-limit spike, and the table shows 15 rows. When the cap is
-      // reached the UI says so (see searchTruncated) — matches are never
-      // dropped silently.
-      const limit = searchDebounced ? SEARCH_LIMIT : BROWSE_LIMIT;
-      return base44.entities.Quote.filter(filterQuery, '-created_date', limit);
+    queryFn: ({ pageParam }) => {
+      if (!user) return { items: [], next_cursor: null, has_more: false };
+      return base44.entities.Quote.filter(quoteFilterQuery, {
+        sort: '-created_date',
+        limit: QUOTE_PAGE_SIZE,
+        ...(pageParam ? { cursor: pageParam } : {}),
+      });
     },
+    initialPageParam: null,
+    getNextPageParam: (lastPage) => (lastPage?.has_more ? lastPage.next_cursor : undefined),
     enabled: !!user,
     refetchOnWindowFocus: false,
     // Changing a filter swaps the query key. Keeping the previous page on
@@ -200,6 +215,20 @@ export default function QuotesDashboard() {
     // the last good list (with a notice) instead of an empty "No quotes found"
     // screen or a blank panel.
     placeholderData: keepPreviousData,
+  });
+
+  const quotes = useMemo(
+    () => (quotesPages?.pages || []).flatMap(page => page?.items || []),
+    [quotesPages],
+  );
+
+  // How many quotes match the current filters, as ONE server-side count: the
+  // list never downloads the whole match set just to know how big it is.
+  const { data: matchCount = null } = useQuery({
+    queryKey: ['quotes-match-count', user?.email, statusFilter, regionFilter, salesRepFilter, siteVisitFilter, showInactive, searchDebounced],
+    queryFn: () => base44.entities.Quote.count(quoteFilterQuery),
+    enabled: !!user,
+    refetchOnWindowFocus: false,
   });
 
   // Archived jobs (P3 verified / Sold Paid in Full; add-ons inherit parent).
@@ -211,23 +240,14 @@ export default function QuotesDashboard() {
   // The quote's lead_id is shown as-is when needed.
   const leadNumberMap = useMemo(() => ({}), []);
 
-  // The server-side search pool filled its cap: say so in the UI rather than
-  // let the list look complete.
-  const searchTruncated = !!searchDebounced && quotes.length >= SEARCH_LIMIT;
-
-  const { data: allUsers = [] } = useQuery({
-    queryKey: ['allUsers-dashboard'],
-    queryFn: async () => {
-      const res = await base44.functions.invoke('listAllUsers', {});
-      return res.data?.users || [];
-    },
-    enabled: !!user && (isAdmin || isSalesManager),
-  });
-
-  const { data: customers = [] } = useQuery({
+  // Customer records exist on this page for one action only — "Export
+  // Customers" — so they are read when that action is used, not on every visit:
+  // a 500-record read was being paid for on every open of the Quotes list, for a
+  // button most visits never press.
+  const { refetch: refetchCustomersForExport } = useQuery({
     queryKey: ['customers-export'],
     queryFn: () => base44.entities.Customer.list('-created_date', 500),
-    enabled: !!user && (isAdmin || isEstimator || isFinance),
+    enabled: false,
   });
 
   // Unfiltered quote list for the merge dialog — must include all active non-merged quotes regardless of current UI filters
@@ -621,14 +641,33 @@ export default function QuotesDashboard() {
     URL.revokeObjectURL(url);
   };
 
-  const exportQuotes = () => {
+  // The export is an explicit action, so it may page through the WHOLE matching
+  // set: the list never downloads it just to render, and the CSV never silently
+  // stops at whatever happened to be loaded on screen.
+  const exportQuotes = async () => {
     const headers = ['Quote #', 'Customer', 'Sales Rep', 'Region', 'Renovation Type', 'Status', 'Total', 'Quote Date'];
-    exportCSV(quotes.map(q => ({ 'Quote #': q.quote_number, 'Customer': q.customer_name, 'Sales Rep': q.sales_rep_name, 'Region': q.region, 'Renovation Type': q.renovation_type, 'Status': q.status, 'Total': q.total ?? 0, 'Quote Date': q.quote_date })), headers, `quotes-${new Date().toISOString().split('T')[0]}.csv`);
+    const all = [];
+    let cursor = null;
+    for (let page = 0; page < EXPORT_MAX_PAGES; page += 1) {
+      const res = await base44.entities.Quote.filter(quoteFilterQuery, {
+        sort: '-created_date',
+        limit: 500,
+        ...(cursor ? { cursor } : {}),
+      });
+      all.push(...(res?.items || []));
+      if (!res?.has_more || !res?.next_cursor) break;
+      cursor = res.next_cursor;
+    }
+    exportCSV(all.map(q => ({ 'Quote #': q.quote_number, 'Customer': q.customer_name, 'Sales Rep': q.sales_rep_name, 'Region': q.region, 'Renovation Type': q.renovation_type, 'Status': q.status, 'Total': q.total ?? 0, 'Quote Date': q.quote_date })), headers, `quotes-${new Date().toISOString().split('T')[0]}.csv`);
+    toast.success(`${all.length} quote${all.length === 1 ? '' : 's'} exported`);
   };
 
-  const exportCustomers = () => {
+  const exportCustomers = async () => {
     const headers = ['Name', 'Email', 'Phone', 'Address', 'Region', 'Assigned Rep'];
-    exportCSV(customers.map(c => ({ 'Name': c.name, 'Email': c.email, 'Phone': c.phone, 'Address': c.address, 'Region': c.region, 'Assigned Rep': c.assigned_to_name })), headers, `customers-${new Date().toISOString().split('T')[0]}.csv`);
+    const res = await refetchCustomersForExport();
+    const rows = res?.data || [];
+    exportCSV(rows.map(c => ({ 'Name': c.name, 'Email': c.email, 'Phone': c.phone, 'Address': c.address, 'Region': c.region, 'Assigned Rep': c.assigned_to_name })), headers, `customers-${new Date().toISOString().split('T')[0]}.csv`);
+    toast.success(`${rows.length} customer${rows.length === 1 ? '' : 's'} exported`);
   };
 
   return (
@@ -888,10 +927,23 @@ export default function QuotesDashboard() {
           </div>
         </Card>
       )}
-      {searchTruncated && (
-        <p className="mt-3 text-xs text-amber-700">
-          Showing the first {SEARCH_LIMIT} matches. Narrow the search with a filter (region, rep, status or dates) to see the rest.
-        </p>
+      {/* The complete match total (one server-side count) plus on-demand paging:
+          every matching quote is reachable and nothing is capped or hidden. */}
+      {typeof matchCount === 'number' && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-muted-foreground">
+            {matchCount.toLocaleString()} quote{matchCount === 1 ? '' : 's'} match these filters · {flatList.length} loaded
+          </p>
+          {hasNextPage && (
+            <button
+              onClick={() => fetchNextPage()}
+              disabled={isFetchingNextPage}
+              className="text-sm text-primary hover:underline font-medium disabled:opacity-60"
+            >
+              {isFetchingNextPage ? 'Loading more…' : `Load more (${flatList.length} of ${matchCount.toLocaleString()})`}
+            </button>
+          )}
+        </div>
       )}
       {flatList.length > 15 && (
         <div className="mt-4 flex items-center justify-between gap-4">

@@ -1,8 +1,10 @@
 import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { appParams } from '@/lib/app-params';
 import { createAxiosClient } from '@base44/sdk/dist/utils/axios-client';
 import { useInactivityTimeout } from '@/hooks/useInactivityTimeout';
+import { setReadGatewayIdentity } from '@/lib/entityReadRetry';
 
 const AuthContext = createContext();
 
@@ -40,6 +42,7 @@ export const AuthProvider = ({ children }) => {
   const [appPublicSettings, setAppPublicSettings] = useState(null); // Contains only { id, public_settings }
   const [isPasscodeVerified, setIsPasscodeVerified] = useState(false);
   const [sessionTimeoutMs, setSessionTimeoutMs] = useState(DEFAULT_TIMEOUT_MS);
+  const queryClient = useQueryClient();
 
   const handleSessionTimeout = useCallback(async () => {
     console.log('Session timeout: requiring passcode re-verification');
@@ -68,6 +71,18 @@ export const AuthProvider = ({ children }) => {
       clearTimer();
     }
   }, [isAuthenticated, isPasscodeVerified, resetTimer, clearTimer]);
+
+  // Identity guard. The entity-read gateway and the React Query cache are both
+  // scoped to whoever is signed in. When that identity changes — sign-in, a
+  // role/permission switch, or logout — every read still waiting for a slot is
+  // dropped before it is sent, and the cached results of the previous identity
+  // are discarded, so one user's data (or a pre-permission-change result) can
+  // never be served to another. Reads already travelling to the server cannot
+  // be recalled; the cache clear is what stops their answers being kept.
+  useEffect(() => {
+    const identity = user?.id ? `${user.id}:${user.role || 'user'}` : null;
+    if (setReadGatewayIdentity(identity)) queryClient.clear();
+  }, [user?.id, user?.role, queryClient]);
 
   // Presence heartbeat: stamp last_active_at on the user record every 60s
   // so the Security Activity Log can show who is currently live in the system.
@@ -195,6 +210,10 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = (shouldRedirect = true) => {
+    // Drop this identity's queued reads un-sent and discard its cached results
+    // before the session goes away — the next sign-in starts from nothing.
+    setReadGatewayIdentity(null);
+    queryClient.clear();
     setUser(null);
     setIsAuthenticated(false);
     setIsPasscodeVerified(false);
