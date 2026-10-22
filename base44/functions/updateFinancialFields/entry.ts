@@ -2,8 +2,12 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 
 // Roles permitted to edit commission / payment verification fields.
 const FINANCE_ROLES = new Set(['admin', 'finance', 'contract_admin']);
-// Roles permitted to flip a quote to "Sold Paid in Full".
-const PAID_IN_FULL_ROLES = new Set(['admin', 'finance', 'sales_manager', 'scheduling']);
+// Roles permitted to flip a quote to "Sold Paid in Full" — i.e. the CUSTOMER
+// has paid in full, which is the marker every dashboard uses to archive the
+// job. This is not the same as a consultant commission payout (consultant_paid
+// / commission_paid_1-3), which never archives a job. contract_admin collects
+// customer payments, so it belongs here.
+const PAID_IN_FULL_ROLES = new Set(['admin', 'finance', 'contract_admin', 'sales_manager', 'scheduling']);
 // Roles permitted to mark a job complete (verify P3) — the scheduling "complete" flow.
 const COMPLETE_ROLES = new Set(['admin', 'finance', 'scheduling']);
 
