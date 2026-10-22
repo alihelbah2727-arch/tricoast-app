@@ -91,6 +91,23 @@ export default function QuotesDashboard() {
     return 0;
   };
   const queryClient = useQueryClient();
+
+  // The quotes list is an infinite query, so its cached data is a `{ pages }`
+  // object — not the flat array this list used to hold. Patch whichever shape is
+  // cached so a status / pin / active change shows on the row immediately instead
+  // of waiting for the refetch: a control that looks dead is what makes people
+  // click it a second time.
+  const patchCachedQuotes = (quoteId, patch) => {
+    queryClient.setQueriesData({ queryKey: ['quotes'] }, (old) => {
+      const apply = (q) => (q.id === quoteId ? { ...q, ...patch } : q);
+      if (Array.isArray(old)) return old.map(apply);
+      if (old && Array.isArray(old.pages)) {
+        return { ...old, pages: old.pages.map(p => ({ ...p, items: (p.items || []).map(apply) })) };
+      }
+      return old;
+    });
+  };
+
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
   const isFinance = user?.role === 'finance' || user?.role === 'contract_admin';
@@ -400,7 +417,6 @@ export default function QuotesDashboard() {
     if (next.has(id)) next.delete(id); else next.add(id);
     return next;
   });
-  const selectAllQuotes = () => setSelectedQuoteIds(new Set(filtered.map(q => q.id)));
   const clearQuoteSelection = () => setSelectedQuoteIds(new Set());
 
   const toggleActiveMutation = useMutation({
@@ -409,10 +425,7 @@ export default function QuotesDashboard() {
     onMutate: async ({ quoteId, is_active }) => {
       await queryClient.cancelQueries({ queryKey: ['quotes'] });
       const previousQuotes = queryClient.getQueriesData({ queryKey: ['quotes'] });
-      queryClient.setQueriesData({ queryKey: ['quotes'] }, (old) => {
-        if (!Array.isArray(old)) return old;
-        return old.map(q => (q.id === quoteId ? { ...q, is_active } : q));
-      });
+      patchCachedQuotes(quoteId, { is_active });
       return { previousQuotes };
     },
     onError: (_err, _vars, context) => {
@@ -431,10 +444,7 @@ export default function QuotesDashboard() {
     onMutate: async ({ quoteId, pinned }) => {
       await queryClient.cancelQueries({ queryKey: ['quotes'] });
       const previousQuotes = queryClient.getQueriesData({ queryKey: ['quotes'] });
-      queryClient.setQueriesData({ queryKey: ['quotes'] }, (old) => {
-        if (!Array.isArray(old)) return old;
-        return old.map(q => (q.id === quoteId ? { ...q, pinned, pinned_at: pinned ? new Date().toISOString() : null } : q));
-      });
+      patchCachedQuotes(quoteId, { pinned, pinned_at: pinned ? new Date().toISOString() : null });
       return { previousQuotes };
     },
     onError: (_err, _vars, context) => {
@@ -486,10 +496,7 @@ export default function QuotesDashboard() {
       const optimistic = { id: quoteId, status, ...(soldDate ? { sold_date: soldDate } : {}) };
       await queryClient.cancelQueries({ queryKey: ['quotes'] });
       const previousQuotes = queryClient.getQueriesData({ queryKey: ['quotes'] });
-      queryClient.setQueriesData({ queryKey: ['quotes'] }, (old) => {
-        if (!Array.isArray(old)) return old;
-        return old.map(q => q.id === quoteId ? { ...q, ...optimistic } : q);
-      });
+      patchCachedQuotes(quoteId, optimistic);
       return { previousQuotes };
     },
     onError: (err, _vars, context) => {
@@ -628,6 +635,10 @@ export default function QuotesDashboard() {
   }, [filtered, folded, childQuotesByParent]);
 
   const allQuotesSelected = filtered.length > 0 && filtered.every(q => selectedQuoteIds.has(q.id));
+  // Declared below `filtered` on purpose: it reads the filtered list, so defining
+  // it further up would reference a binding that is still uninitialized during
+  // render (it only ever runs from a click, but the ordering was a trap).
+  const selectAllQuotes = () => setSelectedQuoteIds(new Set(filtered.map(q => q.id)));
 
   const toggleCustomer = (name) => setExpandedCustomers(prev => ({ ...prev, [name]: !prev[name] }));
 
@@ -677,7 +688,13 @@ export default function QuotesDashboard() {
         <div>
           <h1 className="text-2xl font-bold text-foreground">Quotes</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            {showInactive ? `${quotes.filter(q => q.is_active === false).length} inactive` : `${quotes.filter(q => q.is_active !== false).length} active`} quotes
+            {/* How many quotes this view actually matches, read as ONE server-side
+                count — never the number of rows loaded so far, which a paged list
+                makes look like a total. */}
+            {typeof matchCount === 'number'
+              ? `${matchCount.toLocaleString()} ${showInactive ? 'inactive' : 'active'} quote${matchCount === 1 ? '' : 's'}`
+              : `${flatList.length.toLocaleString()} ${showInactive ? 'inactive' : 'active'} quote${flatList.length === 1 ? '' : 's'} loaded`}
+            {typeof matchCount === 'number' && hasNextPage ? ` · ${flatList.length.toLocaleString()} loaded` : ''}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -788,7 +805,8 @@ export default function QuotesDashboard() {
       {/* Filter result count */}
       {(search || statusFilter !== 'All' || regionFilter !== 'All' || salesRepFilter !== 'All' || siteVisitFilter !== 'All' || contractTypeFilter !== 'All' || privateLeadFilter !== 'All' || dateFrom || dateTo) && (
         <p className="text-sm text-muted-foreground mb-3">
-          Showing <span className="font-semibold text-foreground">{filtered.length}</span> quote{filtered.length !== 1 ? 's' : ''} matching your filters
+          <span className="font-semibold text-foreground">{(typeof matchCount === 'number' ? matchCount : filtered.length).toLocaleString()}</span> quote{(typeof matchCount === 'number' ? matchCount : filtered.length) === 1 ? '' : 's'} match your filters
+          {typeof matchCount === 'number' && hasNextPage ? ` · ${flatList.length.toLocaleString()} loaded` : ''}
         </p>
       )}
 
@@ -816,6 +834,15 @@ export default function QuotesDashboard() {
       )}
       {isLoading && quotes.length === 0 ? (
         <div className="flex justify-center py-20"><div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" /></div>
+      ) : filtered.length === 0 && quotesError ? (
+        // A read that failed is NOT an empty list. Saying "No quotes found" here
+        // told people their quotes were gone when the system was merely busy.
+        <Card className="p-12 text-center">
+          <FileText className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
+          <p className="text-muted-foreground">
+            Quotes could not be loaded — the system was momentarily busy. Nothing was changed.
+          </p>
+        </Card>
       ) : filtered.length === 0 ? (
         <Card className="p-12 text-center">
           <FileText className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
@@ -948,10 +975,10 @@ export default function QuotesDashboard() {
       {flatList.length > 15 && (
         <div className="mt-4 flex items-center justify-between gap-4">
           <p className="text-sm text-muted-foreground">
-            Showing {showAllQuotes ? flatList.length : 15} of {flatList.length} quotes
+            Showing {showAllQuotes ? flatList.length : Math.min(15, flatList.length)} of {flatList.length.toLocaleString()} loaded quotes
           </p>
           <button onClick={() => setShowAllQuotes(v => !v)} className="text-sm text-primary hover:underline font-medium">
-            {showAllQuotes ? 'Show less' : `Show all ${flatList.length} quotes`}
+            {showAllQuotes ? 'Show less' : `Show all ${flatList.length.toLocaleString()} loaded`}
           </button>
         </div>
       )}
