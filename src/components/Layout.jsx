@@ -62,7 +62,6 @@ const NAV_GROUPS = [
     ],
   },
   { type: 'link', path: '/approvals', label: 'Approvals', icon: ShieldCheck, adminOrEstimator: true },
-  { type: 'link', path: '/qa', label: 'QA', icon: FlaskConical, qaAccess: true },
   { type: 'link', path: '/finance', label: 'Finance Hub', icon: DollarSign, adminOrFinance: true },
   {
     type: 'dropdown', label: 'Admin', icon: Settings, adminOnly: true,
@@ -72,6 +71,7 @@ const NAV_GROUPS = [
       { path: '/reassignment-tool', label: 'Reassignment Tool', icon: UserX },
       { path: '/database-backup', label: 'Database Backup', icon: Database },
       { path: '/support-tickets', label: 'Support Tickets', icon: Headphones },
+      { path: '/qa', label: 'QA', icon: FlaskConical },
       { path: '/email-logs', label: 'Email Logs', icon: Mail },
       { path: '/settings', label: 'Settings', icon: Settings },
       { path: '/settings?tab=catalog', label: 'Service Catalog', icon: Package },
