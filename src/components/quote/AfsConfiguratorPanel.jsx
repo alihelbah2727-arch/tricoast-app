@@ -1156,7 +1156,7 @@ export default function AfsConfiguratorPanel({
               <span className="min-w-0 truncate">{r.material || '—'} ({r.sku || 'N/A'})</span>
               <span className="shrink-0 flex items-center gap-2">
                 <span className="font-semibold" style={{ color: '#dc2626' }}>-${originalVal.toFixed(2)}</span>
-                <button onClick={() => restoreRemoved(i)} className="text-[10px] text-emerald-600 hover:underline">Restore</button>
+                {!isLocked && <button onClick={() => restoreRemoved(i)} className="text-[10px] text-emerald-600 hover:underline">Restore</button>}
               </span>
             </div>
           );
@@ -1175,7 +1175,7 @@ export default function AfsConfiguratorPanel({
               <span className="min-w-0 truncate">{r.line_item_name || '—'}</span>
               <span className="shrink-0 flex items-center gap-2">
                 <span className="font-semibold" style={{ color: '#dc2626' }}>-${originalVal.toFixed(2)}</span>
-                <button onClick={() => restoreRemovedService(i)} className="text-[10px] text-emerald-600 hover:underline">Restore</button>
+                {!isLocked && <button onClick={() => restoreRemovedService(i)} className="text-[10px] text-emerald-600 hover:underline">Restore</button>}
               </span>
             </div>
           );
@@ -1424,8 +1424,8 @@ export default function AfsConfiguratorPanel({
               {servicesSection}
             </>
           )}
-          {!loading && !isSold && removedBlock && <div className="mt-2">{removedBlock}</div>}
-          {!loading && !isSold && removedServiceBlock && <div className="mt-2">{removedServiceBlock}</div>}
+          {!loading && removedBlock && <div className="mt-2">{removedBlock}</div>}
+          {!loading && removedServiceBlock && <div className="mt-2">{removedServiceBlock}</div>}
           {!loading && <div className="mt-2">{previewBlock}</div>}
         </div>
 
@@ -1574,8 +1574,8 @@ export default function AfsConfiguratorPanel({
               <div className="px-5 py-3 space-y-2.5">
                 {materialsSection}
                 {servicesSection}
-                {!loading && !isSold && removedBlock && <div className="mt-2">{removedBlock}</div>}
-                {!loading && !isSold && removedServiceBlock && <div className="mt-2">{removedServiceBlock}</div>}
+                {!loading && removedBlock && <div className="mt-2">{removedBlock}</div>}
+                {!loading && removedServiceBlock && <div className="mt-2">{removedServiceBlock}</div>}
               </div>
             </>
           )}
