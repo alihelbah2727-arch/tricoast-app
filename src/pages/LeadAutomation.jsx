@@ -9,6 +9,7 @@ import LeadAutomationStats from '@/components/leads/LeadAutomationStats';
 import LeadIntakeTab from '@/components/leads/LeadIntakeTab';
 import LeadTypeIntakeControls from '@/components/leads/LeadTypeIntakeControls';
 import UncalledLeadsReport from '@/components/leads/UncalledLeadsReport';
+import AICalling from '@/pages/AICalling';
 import { Workflow, Users, Store, Copy, Inbox, ArrowUpRight, ShieldAlert, PhoneCall } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -58,6 +59,7 @@ export default function LeadAutomation() {
           <TabsTrigger value="controls" className="gap-2"><ShieldAlert className="w-4 h-4" /> Intake Controls</TabsTrigger>
           <TabsTrigger value="gaps" className="gap-2"><PhoneCall className="w-4 h-4" /> AI Call Gaps</TabsTrigger>
           <TabsTrigger value="duplicates" className="gap-2"><Copy className="w-4 h-4" /> Duplicates Review</TabsTrigger>
+          <TabsTrigger value="ai-calling" className="gap-2"><PhoneCall className="w-4 h-4" /> AI Calling</TabsTrigger>
         </TabsList>
         <TabsContent value="capacity" className="mt-6"><RepCapacityManager /></TabsContent>
         <TabsContent value="routing" className="mt-6"><RoutingRulesTabs /></TabsContent>
@@ -65,6 +67,7 @@ export default function LeadAutomation() {
         <TabsContent value="controls" className="mt-6"><LeadTypeIntakeControls /></TabsContent>
         <TabsContent value="gaps" className="mt-6"><UncalledLeadsReport /></TabsContent>
         <TabsContent value="duplicates" className="mt-6"><DuplicatesReview /></TabsContent>
+        <TabsContent value="ai-calling" className="mt-6"><AICalling /></TabsContent>
       </Tabs>
     </div>
   );
