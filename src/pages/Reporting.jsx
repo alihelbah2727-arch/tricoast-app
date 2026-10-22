@@ -4,6 +4,8 @@ import DateRangeFilter, { getDateBounds } from '@/components/shared/DateRangeFil
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
+import { useKpiSoldQuotes } from '@/lib/useKpiQuotes';
+import { scopeQuotes, kpiSoldDate } from '@/lib/kpiDefinitions';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -324,7 +326,16 @@ export default function Reporting() {
   // Region is already filtered server-side via quoteQuery; regionFilteredQuotes === quotes
   const regionFilteredQuotes = quotes;
 
-  const soldQuotes = useMemo(() => quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full'), [quotes]);
+  // Sold jobs come from the one shared dataset and the one shared scope filter, so this
+  // page's sold-job figures match every dashboard. This page's own quote query stays
+  // quote_date-based and only feeds the pipeline panels (status / sent / add-on counts).
+  const { soldQuotes: kpiSoldQuotes } = useKpiSoldQuotes({ enabled: isAuthorized });
+  const soldScope = useMemo(() => ({
+    start: filterDateFrom ? new Date(`${filterDateFrom}T00:00:00`) : null,
+    end: filterDateTo ? new Date(`${filterDateTo}T23:59:59`) : null,
+    regions: filterRegion !== 'all' ? [filterRegion] : [],
+  }), [filterDateFrom, filterDateTo, filterRegion]);
+  const soldQuotes = useMemo(() => scopeQuotes(kpiSoldQuotes, soldScope), [kpiSoldQuotes, soldScope]);
 
   const kpis = useMemo(() => {
     const totalRevenue = soldQuotes.reduce((sum, q) => sum + (q.subtotal || q.total || 0), 0);
@@ -429,7 +440,9 @@ export default function Reporting() {
   }, [scopeCostMap, poStoreMap, approvedRoughCostMap, finishedMaterialCostMap]);
 
   const combinedRows = useMemo(() => soldQuotes.map(buildRow), [soldQuotes, buildRow]);
-  const allCombinedRows = useMemo(() => regionFilteredQuotes.map(buildRow), [regionFilteredQuotes, buildRow]);
+  // The detail table lists sold jobs, so it is built from the same canonical list as the
+  // KPI cards: a KPI of N and a table of N rows can never disagree.
+  const allCombinedRows = combinedRows;
 
   const { data: allUsers = [] } = useQuery({
     queryKey: ['reporting-users'],
@@ -443,7 +456,7 @@ export default function Reporting() {
       .filter(u => u.full_name)
       .sort((a, b) => (a.full_name || '').localeCompare(b.full_name || ''));
   }, [allUsers]);
-  const allRenoTypes = useMemo(() => [...new Set(regionFilteredQuotes.map(q => q.renovation_type).filter(Boolean))].sort(), [regionFilteredQuotes]);
+  const allRenoTypes = useMemo(() => [...new Set([...regionFilteredQuotes, ...soldQuotes].map(q => q.renovation_type).filter(Boolean))].sort(), [regionFilteredQuotes, soldQuotes]);
   const allStatuses = ['Sold', 'Sold Paid in Full'];
 
   useEffect(() => {
@@ -458,8 +471,6 @@ export default function Reporting() {
       if (filterStatus !== 'all' && row.status !== filterStatus) return false;
       if (filterRep !== 'all' && row.sales_rep_email !== filterRep) return false;
       if (filterReno !== 'all' && row.renovation_type !== filterReno) return false;
-      if (filterDateFrom && row.quote_date && row.quote_date < filterDateFrom) return false;
-      if (filterDateTo && row.quote_date && row.quote_date > filterDateTo) return false;
       if (searchName && row.customer_name && !row.customer_name.toLowerCase().includes(searchName.toLowerCase())) return false;
       if (clickedFilter) {
         if (clickedFilter.type === 'rep' && row.sales_rep_email !== clickedFilter.value) return false;
@@ -529,8 +540,9 @@ export default function Reporting() {
       const report = reportMap[r.id] || {};
       const commissionPct = (r.subtotal || 0) > 0 ? ((r.commission_amount || 0) / r.subtotal * 100).toFixed(2) : '0.00';
       const isAddOn = !!r.parent_quote_id;
+      const soldDate = kpiSoldDate(r);
       return [
-        r.quote_number, r.customer_name, r.sales_rep_name || '', r.quote_date || '',
+        r.quote_number, r.customer_name, r.sales_rep_name || '', soldDate ? formatDateISO(soldDate) : '',
         (r.subtotal || 0),
         r.store_number || '', r.district || '',
         isAddOn ? 'Yes' : 'No',

@@ -128,7 +128,7 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
     combinedRows.forEach(r => {
       const type = r.renovation_type || 'Other';
       if (!map[type]) map[type] = { type, revenue: 0, costs: 0, profit: 0 };
-      map[type].revenue += r.subtotal || 0;
+      map[type].revenue += r.subtotal || r.total || 0;
       map[type].costs += r.totalCosts + r.hdFee;
       map[type].profit += r.profit;
     });
