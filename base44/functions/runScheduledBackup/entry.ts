@@ -26,6 +26,7 @@ import {
   getBucketLifecycle,
   putBucketLifecycle,
 } from '../../shared/s3BackupClient.ts';
+import { retryWithBackoff } from '../../shared/retryWithBackoff.ts';
 import {
   ACTIVE_RUN_STATUSES,
   LIFECYCLE_RECHECK_MS,
@@ -62,8 +63,13 @@ async function invokePipeline(base44, payload) {
   return data;
 }
 
+// Every bookkeeping read/write below is retried: the platform enforces a per-minute entity
+// budget, and a throttled read used to escape as a 500 - failing the driver's scheduled pass
+// even though the run itself was fine and carried on from its saved cursor.
 async function listRuns(base44, limit = 10) {
-  const page = await base44.asServiceRole.entities.BackupRun.filter({}, { sort: '-created_date', limit });
+  const page = await retryWithBackoff(() =>
+    base44.asServiceRole.entities.BackupRun.filter({}, { sort: '-created_date', limit })
+  );
   return page.items || [];
 }
 
@@ -225,7 +231,9 @@ async function finishRun(base44, config, policy, run, user, trigger) {
 
 async function startMonthlyPoint(base44, run, user) {
   const monthKey = monthKeyFor();
-  const existing = await base44.asServiceRole.entities.MonthlyBackup.filter({ month_key: monthKey });
+  const existing = await retryWithBackoff(() =>
+    base44.asServiceRole.entities.MonthlyBackup.filter({ month_key: monthKey })
+  );
   const settled = existing.find((job) => job.status === 'completed' || job.status === 'copying');
   if (settled) return settled;
 
@@ -288,12 +296,16 @@ async function startMonthlyPoint(base44, run, user) {
 }
 
 async function findCopyingJob(base44) {
-  const page = await base44.asServiceRole.entities.MonthlyBackup.filter({}, { sort: '-created_date', limit: 12 });
+  const page = await retryWithBackoff(() =>
+    base44.asServiceRole.entities.MonthlyBackup.filter({}, { sort: '-created_date', limit: 12 })
+  );
   return (page.items || []).find((job) => job.status === 'copying') || null;
 }
 
 async function countVerifiedMonthlyPoints(base44) {
-  return await base44.asServiceRole.entities.MonthlyBackup.count({ status: 'completed', verified: true });
+  return await retryWithBackoff(() =>
+    base44.asServiceRole.entities.MonthlyBackup.count({ status: 'completed', verified: true })
+  );
 }
 
 /** Lists a whole prefix, used to verify a completed monthly copy. */
@@ -576,7 +588,9 @@ async function measureStorage(config) {
  */
 async function pickUpMonthlyPoint(base44, user) {
   const monthKey = monthKeyFor();
-  const monthJobs = await base44.asServiceRole.entities.MonthlyBackup.filter({ month_key: monthKey }, { limit: 12 });
+  const monthJobs = await retryWithBackoff(() =>
+    base44.asServiceRole.entities.MonthlyBackup.filter({ month_key: monthKey }, { limit: 12 })
+  );
   const records = monthJobs.items || [];
   if (records.some((job) => job.status === 'completed' || job.status === 'copying')) return null;
   if (records.length) {
@@ -585,9 +599,8 @@ async function pickUpMonthlyPoint(base44, user) {
     if (Date.now() - lastAttempt < 5 * 60 * 1000) return null;
   }
 
-  const runs = await base44.asServiceRole.entities.BackupRun.filter(
-    { status: 'completed', verified: true },
-    { sort: '-created_date', limit: 6 }
+  const runs = await retryWithBackoff(() =>
+    base44.asServiceRole.entities.BackupRun.filter({ status: 'completed', verified: true }, { sort: '-created_date', limit: 6 })
   );
   const run = (runs.items || []).find((entry) => String(entry.run_date || '').startsWith(monthKey));
   if (!run) return null;
@@ -712,11 +725,11 @@ async function tick(base44, config, policy, user, mode) {
   // An in-flight run that has not moved for hours cannot be resumed by waiting, and it
   // must not block tonight's backup: it is reported as incomplete and replaced.
   if (active && active.status === 'exporting' && isStale(active) && mode === 'start') {
-    const abandoned = await base44.asServiceRole.entities.BackupRun.update(active.id, {
+    const abandoned = await retryWithBackoff(() => base44.asServiceRole.entities.BackupRun.update(active.id, {
       status: 'partial',
       completed_at: nowIso(),
       notes: [...(active.notes || []), 'The nightly job replaced this run: it made no progress for over 2 hours.'],
-    });
+    }));
     await writeBackupAudit(base44, 'stale_run_abandoned', {
       severity: 'warning',
       message: 'A run that stopped progressing was closed as incomplete so tonight\'s backup could start',

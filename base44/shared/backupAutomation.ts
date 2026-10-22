@@ -14,6 +14,7 @@ import {
   SCHEDULE_LABEL,
   SCHEDULE_TIMEZONE,
 } from './backupPlan.ts';
+import { retryWithBackoff } from './retryWithBackoff.ts';
 
 const nowIso = () => new Date().toISOString();
 
@@ -56,18 +57,24 @@ export const BACKUP_POLICY_DEFAULTS = {
 
 /** The newest policy record, created from the defaults the first time it is needed. */
 export async function loadBackupPolicy(base44) {
-  const page = await base44.asServiceRole.entities.BackupPolicy.filter({}, { sort: '-updated_date', limit: 1 });
+  // Reads are retried: the platform limits entity traffic per minute, and a throttled
+  // read must not fail the whole backup pass.
+  const page = await retryWithBackoff(() =>
+    base44.asServiceRole.entities.BackupPolicy.filter({}, { sort: '-updated_date', limit: 1 })
+  );
   const existing = (page.items || [])[0];
   if (existing) return existing;
 
   const created = await base44.asServiceRole.entities.BackupPolicy.create({ ...BACKUP_POLICY_DEFAULTS });
-  const again = await base44.asServiceRole.entities.BackupPolicy.filter({}, { sort: '-updated_date', limit: 1 });
+  const again = await retryWithBackoff(() =>
+    base44.asServiceRole.entities.BackupPolicy.filter({}, { sort: '-updated_date', limit: 1 })
+  );
   return (again.items || [])[0] || created;
 }
 
 export async function saveBackupPolicy(base44, policy, patch) {
   const merged = { ...patch, updated_at: nowIso() };
-  const saved = await base44.asServiceRole.entities.BackupPolicy.update(policy.id, merged);
+  const saved = await retryWithBackoff(() => base44.asServiceRole.entities.BackupPolicy.update(policy.id, merged));
   Object.assign(policy, merged);
   return saved;
 }
@@ -82,16 +89,17 @@ export async function saveBackupPolicy(base44, policy, patch) {
  * follow the latest terminal run of any kind, so an incomplete run is shown as such.
  */
 export async function reconcilePolicyFromLatestRun(base44, policy) {
-  const latestPage = await base44.asServiceRole.entities.BackupRun.filter({}, { sort: '-created_date', limit: 1 });
+  const latestPage = await retryWithBackoff(() =>
+    base44.asServiceRole.entities.BackupRun.filter({}, { sort: '-created_date', limit: 1 })
+  );
   const latest = (latestPage.items || [])[0] || null;
   if (!latest) return { patch: {}, reconciled: false, latestTerminal: null, latestVerified: null };
   if (!['completed', 'partial', 'failed'].includes(latest.status)) {
     return { patch: {}, reconciled: false, latestTerminal: null, latestVerified: null };
   }
 
-  const verifiedPage = await base44.asServiceRole.entities.BackupRun.filter(
-    { status: 'completed', verified: true },
-    { sort: '-created_date', limit: 1 }
+  const verifiedPage = await retryWithBackoff(() =>
+    base44.asServiceRole.entities.BackupRun.filter({ status: 'completed', verified: true }, { sort: '-created_date', limit: 1 })
   );
   const latestVerified = (verifiedPage.items || [])[0] || null;
 
@@ -244,9 +252,8 @@ export function mergeLifecycleRules(existingXml: string, ourRulesXml: string) {
  * means reads were refused and recorded as unexported data sets.
  */
 export async function isUnusuallySmall(base44, run, thresholdPct = 80) {
-  const page = await base44.asServiceRole.entities.BackupRun.filter(
-    { status: 'completed', verified: true },
-    { sort: '-created_date', limit: 8 }
+  const page = await retryWithBackoff(() =>
+    base44.asServiceRole.entities.BackupRun.filter({ status: 'completed', verified: true }, { sort: '-created_date', limit: 8 })
   );
   const prior = (page.items || []).filter((entry) => entry.id !== run.id && Number(entry.exported_records) > 0);
   if (prior.length < 3) return false;
@@ -255,7 +262,7 @@ export async function isUnusuallySmall(base44, run, thresholdPct = 80) {
 }
 
 export async function resolveAdminEmails(base44, limit = 10) {
-  const users = await base44.asServiceRole.entities.User.list();
+  const users = await retryWithBackoff(() => base44.asServiceRole.entities.User.list());
   const emails = (Array.isArray(users) ? users : [])
     .filter((entry) => entry && entry.role === 'admin' && entry.email)
     .map((entry) => String(entry.email).trim().toLowerCase());
