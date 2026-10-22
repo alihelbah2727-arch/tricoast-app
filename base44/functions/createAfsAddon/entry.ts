@@ -10,6 +10,10 @@ import { retryWithBackoff } from '../../shared/retryWithBackoff.ts';
 const AFS_AUTH_ROLES = ['admin', 'sales_manager', 'data_admin', 'finance', 'contract_admin'];
 const AFS_BYPASS_ROLES = ['admin', 'sales_manager', 'data_admin', 'finance', 'contract_admin'];
 
+// Reads get more patience than the default backoff: the budget they trip is an
+// app-wide per-minute window, so a short wait often is not enough for it to clear.
+const readWithRetry = (fn) => retryWithBackoff(fn, { maxRetries: 5, baseDelayMs: 3000 });
+
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -21,7 +25,12 @@ export default async function(req) {
     if (!quoteId || quoteId === 'new') return Response.json({ error: 'quoteId required' }, { status: 400 });
 
     // Authorize: caller must be the parent quote's sales rep or an authorized role.
-    const parents = await base44.asServiceRole.entities.Quote.filter({ id: quoteId });
+    // Reads are wrapped in the backoff helper too: the platform enforces a
+    // per-minute entity read budget across the whole app, and a read that lands
+    // in an exhausted window rejects with a 429 ("... traffic volume limit
+    // exceeded") that would otherwise bubble up as a bare "status code 500" and
+    // fail the save for a rep who did nothing wrong.
+    const parents = await readWithRetry(() => base44.asServiceRole.entities.Quote.filter({ id: quoteId }));
     const parent = parents && parents[0];
     if (!parent) return Response.json({ error: 'Parent quote not found' }, { status: 404 });
     const authorized = user.email === parent.sales_rep_email || AFS_AUTH_ROLES.includes(user.role);
@@ -35,7 +44,7 @@ export default async function(req) {
     let canBypassApproval = AFS_BYPASS_ROLES.includes(user.role);
     if (!canBypassApproval) {
       try {
-        const actorUsers = await base44.asServiceRole.entities.User.filter({ email: user.email });
+        const actorUsers = await readWithRetry(() => base44.asServiceRole.entities.User.filter({ email: user.email }));
         const actorUser = actorUsers && actorUsers[0];
         canBypassApproval = !!actorUser?.can_bypass_custom_approval;
       } catch (e) { /* default to requiring approval */ }
@@ -163,7 +172,13 @@ export default async function(req) {
     //   mode === 'create'                 → always create a brand-new add-on (allows multiple)
     //   mode === 'update' + targetAddonId  → update the specified add-on in place
     //   mode === 'update' / default        → update the single existing add-on (legacy dedup)
-    const addons = await base44.asServiceRole.entities.Quote.filter({ parent_quote_id: quoteId });
+    // Ask the server for the AFS add-ons only: reading every child quote of the
+    // parent (material add-ons included) spends far more of the app's read
+    // budget than this step needs.
+    const addons = await readWithRetry(() => base44.asServiceRole.entities.Quote.filter({
+      parent_quote_id: quoteId,
+      renovation_type: 'AFS Add-on',
+    }));
     const allAfsAddons = addons.filter((a) => a.renovation_type === 'AFS Add-on');
     let existing = null;
     if (mode !== 'create') {
@@ -175,7 +190,7 @@ export default async function(req) {
           // access to their own quote could target and overwrite an AFS add-on
           // attached to someone else's quote. Treat a mismatch as not found so
           // no records are modified.
-          const direct = await base44.asServiceRole.entities.Quote.filter({ id: targetAddonId });
+          const direct = await readWithRetry(() => base44.asServiceRole.entities.Quote.filter({ id: targetAddonId }));
           const directAddon = direct && direct[0];
           if (!directAddon || directAddon.renovation_type !== 'AFS Add-on' || directAddon.parent_quote_id !== quoteId) {
             return Response.json({ error: 'AFS add-on not found for this quote' }, { status: 404 });
@@ -578,6 +593,16 @@ export default async function(req) {
 
     return Response.json({ success: true, action, addonId, total: returnedTotal });
   } catch (error) {
+    // A rate-limited save is not a broken save: report it as temporarily
+    // unavailable with a plain message the rep can act on, instead of the bare
+    // "status code 500" that made this look like a crash.
+    const msg = String(error?.message || '');
+    if (/limit exceeded|traffic volume|too many requests|\b429\b/i.test(msg)) {
+      return Response.json(
+        { error: 'TriCoast OS is busy right now and could not load the quote data. Please try again in a moment.' },
+        { status: 503 }
+      );
+    }
     return Response.json({ error: error.message }, { status: 500 });
   }
 }

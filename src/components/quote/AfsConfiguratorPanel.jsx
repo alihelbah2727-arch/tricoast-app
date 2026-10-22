@@ -879,7 +879,10 @@ export default function AfsConfiguratorPanel({
       }
       onClose?.();
     } catch (e) {
-      toast.error('Failed to create AFS add-on: ' + (e?.message || 'Unknown error'));
+      // Prefer the reason the backend sent over axios's generic "status code 500"
+      // so a temporarily busy app reads as such instead of looking like a crash.
+      const detail = e?.response?.data?.error || e?.message || 'Unknown error';
+      toast.error('Failed to create AFS add-on: ' + detail);
     } finally {
       savingRef.current = false;
       setSaving(false);
