@@ -19,6 +19,10 @@ const NotificationRulesSettings = lazy(() => import('@/components/settings/Notif
 const StoreCatalogSettings = lazy(() => import('@/components/settings/StoreCatalogSettings'));
 const CompetingQuoteStandardsSettings = lazy(() => import('@/components/settings/CompetingQuoteStandardsSettings'));
 const SecuritySettings = lazy(() => import('@/components/settings/SecuritySettings'));
+// Data-integrity audits live in the Security section: both are read-only
+// production investigations, admin-only, same as the rest of this tab.
+const DataIntegritySection = lazy(() => import('@/components/dashboard/DataIntegritySection'));
+const MaterialLineItemRefAuditPanel = lazy(() => import('@/components/dashboard/MaterialLineItemRefAuditPanel'));
 const IsmRecipientsSettings = lazy(() => import('@/components/settings/IsmRecipientsSettings'));
 const NotificationCCSettings = lazy(() => import('@/components/settings/NotificationCCSettings'));
 const WhatsNewSettings = lazy(() => import('@/components/settings/WhatsNewSettings'));
@@ -245,6 +249,8 @@ export default function SettingsPage() {
               </Link>
             </Card>
             <SecuritySettings />
+            <DataIntegritySection />
+            <MaterialLineItemRefAuditPanel />
           </div>
         )}
         {activeTab === 'agent' && (
