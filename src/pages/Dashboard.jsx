@@ -22,6 +22,7 @@ import DashboardAIBriefing from '@/components/dashboard/DashboardAIBriefing';
 import SubcontractorDashboard from '@/components/dashboard/SubcontractorDashboard';
 import PMDashboard from '@/components/dashboard/PMDashboard';
 import DataIntegritySection from '@/components/dashboard/DataIntegritySection';
+import MaterialLineItemRefAuditPanel from '@/components/dashboard/MaterialLineItemRefAuditPanel';
 
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format, subDays, differenceInDays } from 'date-fns';
@@ -1181,7 +1182,10 @@ export default function Dashboard() {
 
       {/* Data Integrity — admin only, read-only production investigation */}
       {isAdmin && (
-        <DataIntegritySection />
+        <>
+          <DataIntegritySection />
+          <MaterialLineItemRefAuditPanel />
+        </>
       )}
 
       {/* Sold Jobs Progress — admin/manager roles see all; sales rep sees only their own */}

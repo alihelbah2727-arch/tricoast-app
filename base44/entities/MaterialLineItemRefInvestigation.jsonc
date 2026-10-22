@@ -1,0 +1,213 @@
+{
+  "name": "MaterialLineItemRefInvestigation",
+  "type": "object",
+  "description": "One read-only, complete production audit of MaterialLineItem.material_order_id references that point to a missing MaterialOrder. A fresh pass (not the sampled backup result) reads every MaterialLineItem, MaterialOrder and Quote, finds each line item whose material_order_id no longer resolves to a live MaterialOrder, classifies it (active-critical, optional, historical, incorrectly-mapped) by whether its quote is active and whether a verifiable parent PO exists under the stable quote_id, and records a remediation proposal (clear / review / no-action) with the affected line item ids, business impact and the surviving candidate PO ids. The proposal preserves every total: clearing a dead material_order_id changes no quote, contract, purchase-order or job-costing value; relinking onto a surviving PO would change that PO's total_amount and is therefore only ever flagged for manual review, never auto-applied. Append-only: once written it is not updated. No production record is created, deleted, relinked or modified by the audit itself.",
+  "properties": {
+    "investigated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "investigated_by_email": {
+      "type": "string"
+    },
+    "investigated_by_name": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "completed",
+        "partial"
+      ],
+      "description": "completed = MaterialLineItem, MaterialOrder and Quote were all read completely; partial = at least one entity could not be fully read (rate limit / timeout), so some findings may be missing"
+    },
+    "sampled": {
+      "type": "boolean",
+      "default": false
+    },
+    "read_counts": {
+      "type": "object",
+      "default": {},
+      "additionalProperties": true,
+      "description": "Records read per entity during the audit"
+    },
+    "entity_complete": {
+      "type": "object",
+      "default": {},
+      "additionalProperties": true,
+      "description": "Whether each entity's record set was read completely (true) or partially (false)"
+    },
+    "total_broken": {
+      "type": "number",
+      "default": 0,
+      "description": "Total MaterialLineItem.material_order_id references whose target MaterialOrder no longer exists"
+    },
+    "active_critical_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Broken refs on an ACTIVE quote with NO surviving candidate PO and a required (non-optional) line. Belongs to an active job's purchasing/costing; recommend clearing the dead pointer so purchasing can re-source. No totals change."
+    },
+    "optional_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Broken refs on an ACTIVE quote with no surviving candidate PO where the line is optional (excluded from totals and held back from purchasing). Low impact; recommend clearing."
+    },
+    "historical_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Broken refs on an INACTIVE quote (Merged/Cancelled/deleted). Historical artifact on a closed job; recommend no action to preserve historical data."
+    },
+    "incorrectly_mapped_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Broken refs on an ACTIVE quote where one or more surviving candidate POs exist for the same quote_id. A verifiable parent exists, but relinking would change the candidate PO's total_amount, so these require manual review and are never auto-applied."
+    },
+    "clear_recommended": {
+      "type": "number",
+      "default": 0,
+      "description": "Findings whose recommended action is to clear material_order_id (active-critical + optional)"
+    },
+    "review_required": {
+      "type": "number",
+      "default": 0,
+      "description": "Findings whose recommended action is manual review (incorrectly-mapped: a candidate PO exists but relink changes its total)"
+    },
+    "no_action_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Findings where no action is recommended (historical, to preserve)"
+    },
+    "findings": {
+      "type": "array",
+      "default": [],
+      "description": "Every broken MaterialLineItem->MaterialOrder reference found, with its classification, business impact and recommended action. Complete (not sampled) when status=completed.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "line_item_id": {
+            "type": "string"
+          },
+          "material_order_id": {
+            "type": "string",
+            "description": "The missing (deleted) MaterialOrder id the line item currently points to"
+          },
+          "material": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "quote_id": {
+            "type": "string"
+          },
+          "quote_number": {
+            "type": "string"
+          },
+          "quote_status": {
+            "type": "string"
+          },
+          "quote_active": {
+            "type": "boolean"
+          },
+          "customer_name": {
+            "type": "string"
+          },
+          "is_optional": {
+            "type": "boolean"
+          },
+          "is_required": {
+            "type": "boolean"
+          },
+          "received_on_site": {
+            "type": "boolean"
+          },
+          "source": {
+            "type": "string"
+          },
+          "online_order_status": {
+            "type": "string"
+          },
+          "po_sent_date": {
+            "type": "string"
+          },
+          "po_sent_to": {
+            "type": "string"
+          },
+          "vendor_name": {
+            "type": "string"
+          },
+          "line_total": {
+            "type": "number",
+            "description": "unit_price * quantity for this line item"
+          },
+          "quote_total": {
+            "type": "number"
+          },
+          "contract_value_locked": {
+            "type": "boolean"
+          },
+          "classification": {
+            "type": "string",
+            "enum": [
+              "active-critical",
+              "optional",
+              "historical",
+              "incorrectly-mapped"
+            ]
+          },
+          "candidate_po_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Surviving MaterialOrder ids for the same quote_id (relink candidates). Relinking would change their total_amount."
+          },
+          "recommended_action": {
+            "type": "string",
+            "enum": [
+              "clear",
+              "review",
+              "no_action"
+            ]
+          },
+          "business_impact": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "recommendations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "summary": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "investigated_at",
+    "status",
+    "total_broken"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": false,
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
