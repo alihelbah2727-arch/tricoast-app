@@ -31,6 +31,9 @@ import RegionDashboard from '@/components/leads/RegionDashboard';
 import DashboardAIBriefing from '@/components/dashboard/DashboardAIBriefing';
 import { computeArchivedSet } from '@/lib/jobArchived';
 import { useAllUsers } from '@/lib/useAllUsers';
+import KpiScopeBar from '@/components/kpi/KpiScopeBar';
+import { useKpiSoldQuotes } from '@/lib/useKpiQuotes';
+import { scopeQuotes } from '@/lib/kpiDefinitions';
 
 const BAR_COLORS = ['#ea580c', '#1e3a5f', '#0d9488', '#7c3aed', '#db2777', '#ca8a04', '#16a34a'];
 
@@ -113,17 +116,10 @@ export default function SalesManagerDashboard() {
     enabled: isAdmin,
   });
 
-  // Sold + Sold Paid in Full in ONE read. Previously two 2000-record reads were
-  // concatenated in memory (~4,000 records transferred) for ~372 matches.
-  const { data: allSoldQuotes = [] } = useQuery({
-    queryKey: ['sales-mgr', 'sold-quotes'],
-    queryFn: () => base44.entities.Quote.filter(
-      { status: { $in: ['Sold', 'Sold Paid in Full'] } },
-      '-updated_date',
-      2000
-    ),
-    enabled: isAdmin,
-  });
+  // Sold jobs — the shared, completely-loaded KPI dataset (lib/useKpiQuotes),
+  // so this Hub's sold count and revenue match the home dashboard and the
+  // Finance Hub for the same range and territory.
+  const { soldQuotes: allSoldQuotes } = useKpiSoldQuotes({ enabled: isAdmin });
 
   // Shared user directory — reuses the app-wide cached query instead of a second
   // listAllUsers round-trip on every visit to this Hub.
@@ -232,15 +228,17 @@ export default function SalesManagerDashboard() {
       && (!selectedStore || q.store_number === selectedStore);
   }), [quotes, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict, selectedStore, isSalesManagerWithRegions, user]);
 
-  // All sold quotes filtered by rep/region/district/store AND date
-  // Use customer_signature_date > sold_date > updated_date for most accurate "when it was sold"
-  const filteredAllSold = useMemo(() => allSoldQuotes.filter(q => {
-    const d = new Date(q.customer_signature_date || q.sold_date || q.updated_date || 0);
-    return d >= filterStart && d <= filterEnd
-      && (!selectedRep || q.sales_rep_email === selectedRep)
-      && (selectedRegion ? q.region === selectedRegion : inManagerRegion(q.region))
-      && (!selectedDistrict || q.district === selectedDistrict)
-      && (!selectedStore || q.store_number === selectedStore);
+  // Sold jobs in scope — the SAME canonical sold date chain, exclusions and
+  // scope filter every other dashboard uses (lib/kpiDefinitions). The period
+  // used to be read from updated_date here, which moved edited old jobs into
+  // the current period and made this Hub disagree with the home dashboard.
+  const filteredAllSold = useMemo(() => scopeQuotes(allSoldQuotes, {
+    start: filterStart,
+    end: filterEnd,
+    regions: selectedRegion ? [selectedRegion] : (isSalesManagerWithRegions ? user.managed_regions : undefined),
+    repEmail: selectedRep || undefined,
+    district: selectedDistrict || undefined,
+    store: selectedStore || undefined,
   }), [allSoldQuotes, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict, selectedStore, isSalesManagerWithRegions, user]);
 
   // Every headline KPI in one memoized pass-set. Without this, each keystroke in
@@ -471,23 +469,31 @@ export default function SalesManagerDashboard() {
     .filter(q => selectedRegion ? q.region === selectedRegion : inManagerRegion(q.region)),
     [archivedSoldQuotes, selectedRep, selectedRegion, isSalesManagerWithRegions, user]);
 
-  // Sold quotes for the Profitability tab (was filtered twice per render).
-  const soldFilteredQuotes = useMemo(
-    () => filteredQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full'),
-    [filteredQuotes]
-  );
+  // Sold quotes for the Profitability tab — the same set as the headline KPI
+  // (previously the sold status was re-tested against quotes dated by
+  // created_date, so the table and the KPI could disagree).
+  const soldFilteredQuotes = filteredAllSold;
 
-  // Store performance rollup for the Profitability tab.
+  // Store performance rollup for the Profitability tab. Quoted comes from the
+  // quotes in range; Sold/Revenue come from the SAME sold-job set as the KPI.
   const storePerformance = useMemo(() => {
     const storeStats = {};
+    const ensure = (store, name) => {
+      if (!storeStats[store]) storeStats[store] = { name: name || store, quotes: 0, sold: 0, revenue: 0 };
+      return storeStats[store];
+    };
     filteredQuotes.forEach(q => {
       const store = q.store_number || 'Unknown';
-      if (!storeStats[store]) storeStats[store] = { name: q.store_name || store, quotes: 0, sold: 0, revenue: 0 };
-      storeStats[store].quotes++;
-      if (q.status === 'Sold' || q.status === 'Sold Paid in Full') { storeStats[store].sold++; storeStats[store].revenue += q.total || 0; }
+      ensure(store, q.store_name).quotes++;
+    });
+    filteredAllSold.forEach(q => {
+      const store = q.store_number || 'Unknown';
+      const row = ensure(store, q.store_name);
+      row.sold++;
+      row.revenue += q.subtotal || q.total || 0;
     });
     return Object.values(storeStats).sort((a, b) => b.revenue - a.revenue);
-  }, [filteredQuotes]);
+  }, [filteredQuotes, filteredAllSold]);
 
   const dateRangeLabel = { '7d': 'Last 7 Days', mtd: 'MTD', qtd: 'QTD', ytd: 'YTD', month: 'This Month', quarter: 'This Quarter', year: 'This Year', all: 'All Time', custom: 'Custom' }[dateRange] || dateRange;
 
@@ -642,6 +648,19 @@ export default function SalesManagerDashboard() {
 
         </div>
       </div>
+
+      <KpiScopeBar
+        dateRange={dateRange}
+        startDate={startDate}
+        endDate={endDate}
+        filters={[
+          selectedRep ? `Consultant: ${salesReps.find(r => r.email === selectedRep)?.full_name || selectedRep}` : 'All consultants',
+          selectedRegion ? `Region: ${selectedRegion}` : (isSalesManagerWithRegions ? `Regions: ${user.managed_regions.join(', ')}` : 'All regions'),
+          selectedDistrict ? `District: ${selectedDistrict}` : null,
+          selectedStore ? `Store: ${selectedStoreLabel || selectedStore}` : null,
+        ]}
+        note="applies to the sold-job figures on this page"
+      />
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
@@ -1000,9 +1019,11 @@ export default function SalesManagerDashboard() {
           {/* POS vs ERP vs Lead Funnel */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {(() => {
-              const sold = filteredQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').length;
+              // "Sold" is the headline jobs-sold figure, so this card and the KPI
+              // card above it can never disagree.
+              const sold = soldQuotes;
               const notSold = filteredQuotes.length - sold;
-              const paidFull = filteredQuotes.filter(q => q.status === 'Sold Paid in Full').length;
+              const paidFull = filteredAllSold.filter(q => q.status === 'Sold Paid in Full').length;
               const pending = sold - paidFull;
               const qPct = (count) => filteredQuotes.length > 0 ? Math.round(count / filteredQuotes.length * 100) : 0;
               const lPct = (count) => leadFunnel.total > 0 ? Math.round(count / leadFunnel.total * 100) : 0;

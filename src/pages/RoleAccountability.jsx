@@ -12,10 +12,12 @@ import DateRangeFilter, { getDateBounds } from '@/components/shared/DateRangeFil
 import { exportToExcel } from '@/lib/exportExcel';
 import { useAllUsers } from '@/lib/useAllUsers';
 import { getActiveSoldQuotes, buildDistrictByStore, groupJobsBySchedulerDistrict } from '@/lib/schedulerDistrictOwnership';
+import KpiScopeBar from '@/components/kpi/KpiScopeBar';
+import { useKpiSoldQuotes } from '@/lib/useKpiQuotes';
+import { scopeQuotes } from '@/lib/kpiDefinitions';
 
 const AUTHORIZED_ROLES = ['admin', 'sales_manager', 'data_admin', 'finance', 'contract_admin'];
 
-const SOLD_STATUSES = ['Sold', 'Sold Paid in Full'];
 const ACTIVE_QUOTE_STATUSES = ['New', 'Pending', 'Sent'];
 
 function daysAgo(dateStr) {
@@ -50,12 +52,11 @@ export default function RoleAccountability() {
     staleTime: 120000,
   });
 
-  const { data: soldQuotesRaw = [] } = useQuery({
-    queryKey: ['role-accountability-sold'],
-    queryFn: () => base44.entities.Quote.filter({ status: { $in: SOLD_STATUSES } }, '-quote_date', 2000),
-    enabled: isAuthorized,
-    staleTime: 120000,
-  });
+  // Sold jobs — the shared canonical dataset. This view used to read
+  // status-only (archived and soft-deleted quotes included) and date the period
+  // from sold_date || updated_date, so its "Jobs Sold" disagreed with every
+  // other dashboard.
+  const { soldQuotes: soldQuotesRaw = [] } = useKpiSoldQuotes({ enabled: isAuthorized });
 
   const { data: activeQuotesRaw = [] } = useQuery({
     queryKey: ['role-accountability-active'],
@@ -154,7 +155,10 @@ export default function RoleAccountability() {
 
   // Period-scoped record sets. Default range ("all") keeps every record, so the
   // initial view matches the prior all-time behavior; picking a preset narrows it.
-  const soldQuotes = useMemo(() => soldQuotesRaw.filter(q => inRange(q.sold_date || q.updated_date)), [soldQuotesRaw, inRange]);
+  const soldQuotes = useMemo(
+    () => scopeQuotes(soldQuotesRaw, { start: bounds.start, end: bounds.end }),
+    [soldQuotesRaw, bounds]
+  );
   const activeQuotes = useMemo(() => activeQuotesRaw.filter(q => inRange(q.quote_date || q.created_date)), [activeQuotesRaw, inRange]);
   const materialOrders = useMemo(() => materialOrdersRaw.filter(po => inRange(po.order_date || po.created_date)), [materialOrdersRaw, inRange]);
   const pendingMaterialRequests = useMemo(() => pendingMaterialRequestsRaw.filter(mr => inRange(mr.created_date)), [pendingMaterialRequestsRaw, inRange]);
@@ -479,6 +483,9 @@ export default function RoleAccountability() {
           <DateRangeFilter dateRange={dateRange} setDateRange={setDateRange} startDate={startDate} setStartDate={setStartDate} endDate={endDate} setEndDate={setEndDate} />
           <div className="flex-1" />
           <Button variant="outline" size="sm" onClick={handleExport} className="gap-1.5 h-8"><Download className="w-3.5 h-3.5" /> Export Excel</Button>
+        </div>
+        <div className="mt-3">
+          <KpiScopeBar dateRange={dateRange} startDate={startDate} endDate={endDate} note="Jobs Sold counts sold jobs in this period, by the shared sold-job definition" />
         </div>
       </div>
 

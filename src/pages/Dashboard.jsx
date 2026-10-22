@@ -27,6 +27,9 @@ import MaterialLineItemRefAuditPanel from '@/components/dashboard/MaterialLineIt
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format, subDays, differenceInDays } from 'date-fns';
 import DateRangeFilter, { getDateBounds } from '@/components/shared/DateRangeFilter';
+import KpiScopeBar from '@/components/kpi/KpiScopeBar';
+import { useKpiSoldQuotes } from '@/lib/useKpiQuotes';
+import { scopeQuotes } from '@/lib/kpiDefinitions';
 
 const ACCENTS = {
   emerald: 'from-emerald-400 to-teal-400',
@@ -148,21 +151,21 @@ export default function Dashboard() {
 
   const { start: filterStart, end: filterEnd } = getDateBounds(dateRange, startDate, endDate);
 
-  // Targeted filtered queries — no more loading 2000 quotes for counts
-  const { data: soldQuotes = [] } = useQuery({
-    queryKey: ['kpi-sold-quotes'],
-    queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] }, is_active: true }, '-quote_date', 500),
-    enabled: !!user && (isAdmin || isSalesManager || isFinanceLike || isDataAdmin || isEstimator),
-    staleTime: 120000,
+  // Sold jobs come from the ONE shared, completely-loaded KPI dataset (see
+  // lib/kpiDefinitions + lib/useKpiQuotes). This dashboard, the Finance Hub, the
+  // Manager Overview and Operations all count the same records with the same
+  // rule, so their sold-job figures agree. Row-Level Security still decides
+  // which records each role is allowed to read, which is the only legitimate
+  // reason for two people to see different totals.
+  const { soldQuotes } = useKpiSoldQuotes({
+    enabled: !!user && (isAdmin || isSalesManager || isFinanceLike || isDataAdmin || isEstimator || isSalesRep),
   });
 
-  // Sales rep: fetch only their own sold quotes for job progress
-  const { data: repSoldQuotes = [] } = useQuery({
-    queryKey: ['kpi-rep-sold-quotes', user?.email],
-    queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] }, is_active: true, sales_rep_email: user.email }, '-quote_date', 200),
-    enabled: !!user && isSalesRep,
-    staleTime: 120000,
-  });
+  // Sales rep / consultant: their own sold jobs (RLS already limits their read)
+  const repSoldQuotes = useMemo(
+    () => (isSalesRep ? soldQuotes.filter(q => q.sales_rep_email === user?.email) : []),
+    [soldQuotes, isSalesRep, user?.email]
+  );
 
   // Sales rep / consultant: their own leads
   const { data: repLeads = [] } = useQuery({
@@ -415,13 +418,15 @@ export default function Dashboard() {
       ? items.filter(i => managerRegions.includes(i[regionField]))
       : items;
 
-  // Apply time filter to sold quotes for KPIs
-  const filteredSold = useMemo(() =>
-    regionFilter(soldQuotes).filter(q => {
-      const d = parseLocalDate(q.sold_date || q.quote_date || q.created_date);
-      return d >= filterStart && d <= filterEnd;
-    }),
-  [soldQuotes, filterStart, filterEnd, managerRegions, isSalesManager]);
+  // Sold jobs in the selected period — the canonical sold definition: sold
+  // status, not archived / soft-deleted, dated by the canonical sold date chain
+  // and scoped to the manager's regions. Identical to what every other
+  // dashboard computes for the same range and territory.
+  const filteredSold = useMemo(() => scopeQuotes(soldQuotes, {
+    start: filterStart,
+    end: filterEnd,
+    regions: isSalesManager && managerRegions.length > 0 ? managerRegions : undefined,
+  }), [soldQuotes, filterStart, filterEnd, managerRegions, isSalesManager]);
 
   const filteredLeadsDate = useMemo(() =>
     regionFilter(activeLeads).filter(l => {
@@ -456,13 +461,11 @@ export default function Dashboard() {
     () => repLeads.filter(l => !['Lost', 'No Opportunity', 'Sold'].includes(l.status)),
     [repLeads]
   );
-  // Consultant sold quotes filtered by the dashboard date range
-  const repFilteredSold = useMemo(() =>
-    repSoldQuotes.filter(q => {
-      const d = parseLocalDate(q.sold_date || q.quote_date || q.created_date);
-      return d >= filterStart && d <= filterEnd;
-    }),
-  [repSoldQuotes, filterStart, filterEnd]);
+  // Consultant sold quotes filtered by the dashboard date range (same rule)
+  const repFilteredSold = useMemo(
+    () => scopeQuotes(repSoldQuotes, { start: filterStart, end: filterEnd }),
+    [repSoldQuotes, filterStart, filterEnd]
+  );
 
   const repSoldRevenue = useMemo(() => repFilteredSold.reduce((s, q) => s + (q.subtotal || q.total || 0), 0), [repFilteredSold]);
   const repCommission = useMemo(() => repFilteredSold.reduce((s, q) => s + (q.commission_amount || 0), 0), [repFilteredSold]);
@@ -745,6 +748,18 @@ export default function Dashboard() {
         onNotificationClick={totalAlerts > 0 ? handleNotificationClick : undefined}
       />
 
+      <KpiScopeBar
+        dateRange={dateRange}
+        startDate={startDate}
+        endDate={endDate}
+        filters={[
+          isSalesManager && managerRegions.length > 0 ? `Regions: ${managerRegionsString}` : 'All regions',
+          isSalesRep ? 'Your jobs' : null,
+        ]}
+        restricted={isSalesRep}
+        note="applies to the sold-job figures below"
+      />
+
       {view === 'today' && (<>
       {/* Executive KPIs — Admin only (not scheduling) */}
       {isAdmin && !isEstimator && (
@@ -889,7 +904,7 @@ export default function Dashboard() {
       {/* Finance KPIs */}
       {isFinanceLike && !isAdmin && (
         <FinanceAtAGlance
-          soldQuotes={soldQuotes}
+          soldQuotes={filteredSold}
           quoteReports={quoteReports}
           materialOrders={materialOrders}
           recentSold={recentSold}

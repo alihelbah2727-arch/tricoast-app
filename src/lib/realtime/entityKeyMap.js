@@ -19,7 +19,7 @@
 // purchasing, finance, materials).
 export const ENTITY_KEY_MAP = {
   Quote: [
-    ['quotes'], ['quote'], ['allQuotes'], ['allSoldQuotes'], ['allSoldQuotesUnfiltered'],
+    ['quotes'], ['quote'], ['kpi'], ['allQuotes'], ['allSoldQuotes'], ['allSoldQuotesUnfiltered'],
     ['scheduling-quotes'], ['pm-dashboard-quotes'], ['fin-ops-quotes'], ['fin-ops-reports'],
     ['quotesForApproval'], ['quotes-sold-paid'], ['quotes-for-merge'], ['quotes-for-leads'],
     ['childAddOnQuotes'], ['deleted-quotes'], ['stale-quotes'], ['unsigned-sold-contracts'],

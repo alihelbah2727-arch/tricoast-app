@@ -1,8 +1,11 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
+import KpiScopeBar from '@/components/kpi/KpiScopeBar';
+import { useKpiSoldQuotes } from '@/lib/useKpiQuotes';
+import { isActiveSoldJob } from '@/lib/kpiDefinitions';
 import {
   AlertTriangle, ShieldCheck, CalendarClock, PackageSearch, UserCog,
   ClipboardList, HardHat, Clock, ArrowRight, TrendingUp, Activity,
@@ -19,12 +22,11 @@ const isWithinDays = (dateStr, days) => {
 export default function OperationsManagerDashboard() {
   const navigate = useNavigate();
 
-  // Sold jobs — operational pipeline
-  const { data: quotes = [], isLoading } = useQuery({
-    queryKey: ['ops-manager-quotes'],
-    queryFn: () => base44.entities.Quote.filter({ status: 'Sold', is_active: true }, '-sold_date', 200),
-    staleTime: 60000,
-  });
+  // Sold jobs — operational pipeline, from the shared KPI dataset. The previous
+  // read stopped at 200 records (and only counted status 'Sold'), so this KPI
+  // silently understated as soon as a 201st job existed.
+  const { soldQuotes: allSold, isLoading } = useKpiSoldQuotes();
+  const quotes = useMemo(() => allSold.filter(isActiveSoldJob), [allSold]);
 
   // Open escalations
   const { data: escalations = [] } = useQuery({
@@ -117,7 +119,8 @@ export default function OperationsManagerDashboard() {
       </div>
 
       {/* KPIs */}
-      <section>
+      <section className="space-y-3">
+        <KpiScopeBar dateRange="all" note="active sold jobs (not yet Paid in Full), all time" />
         {isLoading ? (
           <div className="flex justify-center py-10">
             <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
