@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { subDays } from 'date-fns';
-import { CheckCircle2, XCircle, RefreshCw, Mail, Search, FileText, ExternalLink, ChevronDown, ChevronUp, Eye, Loader2, Calendar, ArrowDownLeft, MessageSquare, Clock, Undo2 } from 'lucide-react';
+import { Send, XCircle, RefreshCw, Mail, Search, FileText, ExternalLink, ChevronDown, ChevronUp, Eye, Loader2, Calendar, ArrowDownLeft, MessageSquare, Clock, Undo2 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -269,10 +269,10 @@ function EmailLogTab() {
           </div>
         </Card>
         <Card className="p-4 flex items-center gap-3">
-          <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+          <Send className="w-5 h-5 text-sky-500" />
           <div>
-            <p className="text-xs text-muted-foreground">Delivered</p>
-            <p className="text-2xl font-bold text-emerald-600">{success}</p>
+            <p className="text-xs text-muted-foreground">Sent</p>
+            <p className="text-2xl font-bold text-sky-600">{success}</p>
           </div>
         </Card>
         <Card className="p-4 flex items-center gap-3">
@@ -333,7 +333,7 @@ function EmailLogTab() {
             <SelectItem value="pending">Pending</SelectItem>
             <SelectItem value="sent">Sent</SelectItem>
             <SelectItem value="delivered">Delivered</SelectItem>
-            <SelectItem value="success">Delivered (legacy)</SelectItem>
+            <SelectItem value="success">Sent (legacy)</SelectItem>
             <SelectItem value="cancelled">Cancelled</SelectItem>
             <SelectItem value="failed">Failed</SelectItem>
           </SelectContent>
@@ -370,7 +370,7 @@ function EmailLogTab() {
                 <th className="text-left px-4 py-3">Subject</th>
                 <th className="text-left px-4 py-3">Recipients</th>
                 <th className="text-left px-4 py-3">Sent By</th>
-                <th className="text-left px-4 py-3">Delivered</th>
+                <th className="text-left px-4 py-3">Sent</th>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -439,7 +439,7 @@ function EmailLogTab() {
                         )}
                         {(log.status === 'sent' || log.status === 'delivered' || log.status === 'success') && log.direction !== 'inbound' && (
                           <p className="text-xs text-muted-foreground">
-                            Submitted to the mail provider — a delivered email cannot be recalled.
+                            Submitted to the mail provider — an accepted email cannot be recalled, and delivery is confirmed only when the provider reports it.
                           </p>
                         )}
                         {/* Document preview links */}
@@ -527,7 +527,7 @@ function EmailLogTab() {
                         {log._isSms && (
                           <div className="flex items-center gap-2 text-xs text-pink-700">
                             <MessageSquare className="w-3.5 h-3.5" />
-                            <span>Text message {log.status === 'success' ? 'delivered' : 'failed to send'}</span>
+                            <span>Text message {log.status === 'success' ? 'sent' : 'failed to send'}</span>
                           </div>
                         )}
                       </td>

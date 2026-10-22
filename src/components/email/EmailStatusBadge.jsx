@@ -9,7 +9,9 @@ const STATUS_MAP = {
   sending: { label: 'Submitting', Icon: Loader2, className: 'text-blue-700 bg-blue-50 border-blue-200' },
   sent: { label: 'Sent', Icon: Send, className: 'text-sky-700 bg-sky-50 border-sky-200' },
   delivered: { label: 'Delivered', Icon: CheckCircle2, className: 'text-emerald-700 bg-emerald-50 border-emerald-200' },
-  success: { label: 'Delivered', Icon: CheckCircle2, className: 'text-emerald-700 bg-emerald-50 border-emerald-200' },
+  // 'success' is a legacy direct send: the mail provider accepted the message, which is not
+  // confirmation of delivery. "Delivered" is reserved for a confirmed delivery event.
+  success: { label: 'Sent', Icon: Send, className: 'text-sky-700 bg-sky-50 border-sky-200' },
   cancelled: { label: 'Cancelled', Icon: Ban, className: 'text-slate-700 bg-slate-100 border-slate-200' },
   failed: { label: 'Failed', Icon: XCircle, className: 'text-red-700 bg-red-50 border-red-200' },
 };
