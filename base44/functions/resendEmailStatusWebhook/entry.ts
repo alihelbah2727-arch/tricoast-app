@@ -7,12 +7,18 @@ const encoder = new TextEncoder();
  * Resend delivery-status webhook.
  *
  * Setup: Resend dashboard -> Webhooks -> Add Webhook, subscribe to
- * email.sent / email.delivered / email.bounced / email.failed, and use
- * <app backend URL>/resendEmailStatusWebhook as the endpoint. The signing secret
- * goes in the RESEND_WEBHOOK_SECRET app secret.
+ * email.sent / email.delivered / email.bounced / email.failed / email.suppressed,
+ * and use <app backend URL>/resendEmailStatusWebhook as the endpoint. The signing
+ * secret goes in the RESEND_WEBHOOK_SECRET app secret.
  *
  * This is what turns a queued email's status from Sent into Delivered (or
  * Failed). Delivery can never be undone, so a Delivered row is terminal.
+ *
+ * email.suppressed matters: Resend ACCEPTS a send to an address on its
+ * suppression list and answers with a 200 + message id, exactly like a normal
+ * send, but never delivers it. Without this event the row would sit at "Sent"
+ * forever and the OS would keep claiming a scope reached the contractor. The
+ * event's data.suppressed.message carries the provider's reason.
  */
 
 function secretMatchesQuery(secret, url) {
@@ -50,6 +56,8 @@ async function verifySignature({ secret, headers, rawBody }) {
 function mapOutcome(type) {
   if (type === 'email.delivered') return 'delivered';
   if (type === 'email.bounced' || type === 'email.failed' || type === 'email.complained') return 'failed';
+  // A suppressed send was accepted but dropped by the provider — never delivered.
+  if (type === 'email.suppressed') return 'failed';
   if (type === 'email.sent') return 'sent';
   return null;
 }
@@ -89,7 +97,9 @@ export default async function (req) {
     const data = event.data || {};
     const base44 = createClient({ serviceRoleKey: true });
     const detail = outcome === 'failed'
-      ? (data.bounce?.message || data.reason || data.error || event.type)
+      ? (data.bounce?.message
+        || data.suppressed?.message
+        || data.reason || data.error || event.type)
       : event.type;
 
     const result = await markDeliveryOutcome(base44.asServiceRole, {
