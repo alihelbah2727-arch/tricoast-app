@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -18,6 +18,7 @@ import { Card } from '@/components/ui/card';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import QuotesFilterBar from '@/components/quote/QuotesFilterBar';
+import DataLoadErrorNotice from '@/components/shared/DataLoadErrorNotice';
 import { formatCurrency, generateQuoteNumber, getAddOnType } from '@/lib/quoteUtils';
 import { buildChildQuotesByParent } from '@/lib/purchasingAddOnLink';
 import { evaluateDocumentationStatus, canMarkSoldWithImages, SOLD_REQUIRES_IMAGE_MESSAGE } from '@/lib/attachmentUtils';
@@ -27,6 +28,13 @@ import { toast } from 'sonner';
 
 const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full'];
 const QUOTE_STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'];
+
+// Browse mode only needs enough rows for the visible table plus a little
+// sorting headroom; a search is filtered server-side ($regex) so only matches
+// come back. Both caps are surfaced in the UI — matches are never dropped
+// silently, and neither cap is large enough to be a rate-limit spike on its own.
+const BROWSE_LIMIT = 500;
+const SEARCH_LIMIT = 2000;
 
 
 
@@ -115,7 +123,13 @@ export default function QuotesDashboard() {
     return () => clearTimeout(t);
   }, [search]);
 
-  const { data: quotes = [], isLoading } = useQuery({
+  const {
+    data: quotes = [],
+    isLoading,
+    isError: quotesError,
+    isFetching: quotesFetching,
+    refetch: refetchQuotes,
+  } = useQuery({
     // `searchDebounced` is in the queryKey: a completed search refetches the
     // full authorized pool once so older quotes become searchable.
     queryKey: ['quotes', user?.email, statusFilter, regionFilter, salesRepFilter, siteVisitFilter, showInactive, searchDebounced],
@@ -172,11 +186,20 @@ export default function QuotesDashboard() {
       // server-side $regex filter ensures we only fetch matching records, so
       // we can safely raise the cap — otherwise the 500-record browse limit
       // silently drops older matches, which is why searches used to miss quotes.
-      const limit = searchDebounced ? 5000 : 500;
+      // The search cap is 2000 rather than 5000: a single 5000-record read is
+      // itself a rate-limit spike, and the table shows 15 rows. When the cap is
+      // reached the UI says so (see searchTruncated) — matches are never
+      // dropped silently.
+      const limit = searchDebounced ? SEARCH_LIMIT : BROWSE_LIMIT;
       return base44.entities.Quote.filter(filterQuery, '-created_date', limit);
     },
     enabled: !!user,
     refetchOnWindowFocus: false,
+    // Changing a filter swaps the query key. Keeping the previous page on
+    // screen while the new one loads means a busy or rate-limited minute shows
+    // the last good list (with a notice) instead of an empty "No quotes found"
+    // screen or a blank panel.
+    placeholderData: keepPreviousData,
   });
 
   // Archived jobs (P3 verified / Sold Paid in Full; add-ons inherit parent).
@@ -187,6 +210,10 @@ export default function QuotesDashboard() {
   // Lead number map removed — not worth loading 500 leads just for booking IDs in the table.
   // The quote's lead_id is shown as-is when needed.
   const leadNumberMap = useMemo(() => ({}), []);
+
+  // The server-side search pool filled its cap: say so in the UI rather than
+  // let the list look complete.
+  const searchTruncated = !!searchDebounced && quotes.length >= SEARCH_LIMIT;
 
   const { data: allUsers = [] } = useQuery({
     queryKey: ['allUsers-dashboard'],
@@ -739,7 +766,16 @@ export default function QuotesDashboard() {
       )}
 
       {/* Table */}
-      {isLoading ? (
+      {quotesError && (
+        <DataLoadErrorNotice
+          className="mb-3"
+          title="Quotes could not be refreshed"
+          message="The system was momentarily busy, so this list may be incomplete. Nothing was changed — try again."
+          onRetry={() => refetchQuotes()}
+          retrying={quotesFetching}
+        />
+      )}
+      {isLoading && quotes.length === 0 ? (
         <div className="flex justify-center py-20"><div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" /></div>
       ) : filtered.length === 0 ? (
         <Card className="p-12 text-center">
@@ -852,6 +888,11 @@ export default function QuotesDashboard() {
           </div>
         </Card>
       )}
+      {searchTruncated && (
+        <p className="mt-3 text-xs text-amber-700">
+          Showing the first {SEARCH_LIMIT} matches. Narrow the search with a filter (region, rep, status or dates) to see the rest.
+        </p>
+      )}
       {flatList.length > 15 && (
         <div className="mt-4 flex items-center justify-between gap-4">
           <p className="text-sm text-muted-foreground">
@@ -879,7 +920,7 @@ export default function QuotesDashboard() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogCancel onClick={() => setInactiveWarningQuote(null)}>Cancel</AlertDialogCancel>
-          <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => { toggleActiveMutation.mutate({ quoteId: inactiveWarningQuote.id, is_active: false }); setInactiveWarningQuote(null); }}>
+          <AlertDialogAction disabled={toggleActiveMutation.isPending} className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => { toggleActiveMutation.mutate({ quoteId: inactiveWarningQuote.id, is_active: false }); setInactiveWarningQuote(null); }}>
             Mark Inactive
           </AlertDialogAction>
         </AlertDialogContent>

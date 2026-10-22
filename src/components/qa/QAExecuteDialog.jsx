@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Loader2, Play, Bug, Upload, X } from 'lucide-react';
 import { RUN_RESULTS } from '@/lib/qaConfig';
 import { useQASettings } from '@/lib/useQASettings';
+import { useAuth } from '@/lib/AuthContext';
 import SignedMedia from '@/components/qa/SignedMedia';
 
 /** Evidence is uploaded straight from the browser, so one guard rails the file size. */
@@ -28,6 +29,9 @@ const RESULT_TONE = {
  */
 export default function QAExecuteDialog({ open, onOpenChange, testCase, onSaved }) {
   const qa = useQASettings();
+  // Shared auth state — the signed-in user is already loaded app-wide, so
+  // recording a run costs no extra /me request.
+  const { user } = useAuth();
   const [result, setResult] = useState('Passed');
   const [actualResult, setActualResult] = useState('');
   const [notes, setNotes] = useState('');
@@ -80,7 +84,6 @@ export default function QAExecuteDialog({ open, onOpenChange, testCase, onSaved 
   const handleSave = async () => {
     setSaving(true);
     try {
-      const user = await base44.auth.me();
       const now = new Date().toISOString();
       const actorEmail = (user?.email || '').toLowerCase();
       const actorName = user?.full_name || user?.email || '';

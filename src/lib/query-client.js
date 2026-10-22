@@ -1,4 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
+import { retryAfterMs } from '@/lib/entityReadRetry';
 
 
 // Don't retry on rate-limit responses — the retry would just fire
@@ -17,12 +18,21 @@ export function isRateLimitError(err) {
 		msg.includes('429');
 }
 
+// Backoff for the one retry React Query makes: exponential, capped, and never
+// shorter than a Retry-After the platform asked for — plus jitter, so a screen
+// full of queries that all failed at once does not retry in lockstep.
+export function queryRetryDelay(attemptIndex, err) {
+	const backoff = Math.min(1000 * 2 ** attemptIndex, 8000);
+	const jitter = Math.floor(Math.random() * 400);
+	return Math.max(backoff + jitter, retryAfterMs(err) ?? 0);
+}
+
 export const queryClientInstance = new QueryClient({
 	defaultOptions: {
 		queries: {
 			refetchOnWindowFocus: false,
 			retry: (failureCount, err) => !isRateLimitError(err) && failureCount < 1,
-			retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 8000),
+			retryDelay: queryRetryDelay,
 			// Keep fetched data "fresh" for this long so navigating away
 			// and returning to a page (or re-rendering a tab) does not
 			// immediately re-fire every heavy entity query and trip the

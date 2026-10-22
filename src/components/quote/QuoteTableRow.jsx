@@ -94,7 +94,7 @@ export default function QuoteRow({
             <DropdownMenuContent align="start">
               <DropdownMenuItem onClick={() => navigate(quoteUrl)}><FileText className="w-4 h-4 mr-2" /> Open</DropdownMenuItem>
               <DropdownMenuItem onClick={() => navigate(`/quote-preview/${q.id}`)}><Eye className="w-4 h-4 mr-2" /> Preview</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => duplicateMutation.mutate(q)}><Copy className="w-4 h-4 mr-2" /> Duplicate</DropdownMenuItem>
+              <DropdownMenuItem disabled={duplicateMutation.isPending} onClick={() => duplicateMutation.mutate(q)}><Copy className="w-4 h-4 mr-2" /> {duplicateMutation.isPending ? 'Duplicating…' : 'Duplicate'}</DropdownMenuItem>
               <DropdownMenuItem onClick={() => togglePinMutation?.mutate({ quoteId: q.id, pinned: !q.pinned })}>
                 {q.pinned ? <><PinOff className="w-4 h-4 mr-2" /> Unpin</> : <><Pin className="w-4 h-4 mr-2" /> Pin to Top</>}
               </DropdownMenuItem>
@@ -118,7 +118,7 @@ export default function QuoteRow({
                     <AlertDialogDescription>Quote <strong>{q.quote_number}</strong> will be moved to the Deleted Archive (removed from active lists). It can be restored later from the Deleted Archive tab.</AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={() => deleteMutation.mutate(q.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Move to Archive</AlertDialogAction>
+                  <AlertDialogAction disabled={deleteMutation.isPending} onClick={() => deleteMutation.mutate(q.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">{deleteMutation.isPending ? 'Archiving…' : 'Move to Archive'}</AlertDialogAction>
                   </AlertDialogContent>
                 </AlertDialog>
               )}

@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Loader2, Save } from 'lucide-react';
 import { DEFAULT_MODULES, ENVIRONMENTS } from '@/lib/qaConfig';
 import { APP_VERSION } from '@/lib/appVersion';
+import { useAuth } from '@/lib/AuthContext';
 
 function toList(value) {
   return String(value || '')
@@ -41,12 +42,14 @@ export default function QASettingsDialog({ open, onOpenChange, settings, record,
     });
   }, [open, settings]);
 
+  // Shared auth state — saving QA settings costs no extra /me request.
+  const { user } = useAuth();
+
   const set = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
 
   const handleSave = async () => {
     setSaving(true);
     try {
-      const user = await base44.auth.me();
       const payload = {
         release: form.release.trim(),
         app_version: form.app_version.trim(),

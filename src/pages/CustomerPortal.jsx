@@ -6,21 +6,21 @@ import { formatCurrency } from '@/lib/quoteUtils';
 import { FileText, Image as ImageIcon, Download, ChevronDown, ChevronUp, Upload, Loader2, CheckCircle, AlertCircle, Home, FileDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import QuoteComparisonTool from '@/components/customer/QuoteComparisonTool';
+import { useCurrentUser } from '@/lib/useCurrentUser';
 
 export default function CustomerPortal() {
   const [user, setUser] = useState(null);
   const [authChecked, setAuthChecked] = useState(false);
   const [expandedQuote, setExpandedQuote] = useState(null);
 
+  // Shared auth state — the portal reuses the one app-wide user request instead
+  // of asking for the session again on every mount.
+  const { user: sessionUser, isLoading: authLoading } = useCurrentUser();
   useEffect(() => {
-    base44.auth.isAuthenticated().then(async (authed) => {
-      if (authed) {
-        const me = await base44.auth.me();
-        setUser(me);
-      }
-      setAuthChecked(true);
-    });
-  }, []);
+    if (authLoading) return;
+    setUser(sessionUser || null);
+    setAuthChecked(true);
+  }, [sessionUser, authLoading]);
 
   const { data: allQuotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['customerQuotes', user?.email],

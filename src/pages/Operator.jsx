@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useCurrentUser } from '@/lib/useCurrentUser';
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -68,11 +69,8 @@ export default function Operator() {
   }, []);
 
   // --- QUERIES ---
-  const { data: currentUser } = useQuery({
-    queryKey: ['currentUser'],
-    queryFn: () => base44.auth.me(),
-    staleTime: 5 * 60 * 1000,
-  });
+  // Shared auth state — one app-wide user request instead of a per-page /me call.
+  const { user: currentUser } = useCurrentUser();
 
   const { data: companies = [] } = useQuery({
     queryKey: ['companies'],

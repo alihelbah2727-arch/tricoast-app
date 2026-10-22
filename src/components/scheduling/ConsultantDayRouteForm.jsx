@@ -6,6 +6,7 @@ import { Loader2, Route as RouteIcon, Settings2 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useAllUsers } from '@/lib/useAllUsers';
 import RoutePlannerPreferences from '@/components/scheduling/RoutePlannerPreferences';
+import { useCurrentUser } from '@/lib/useCurrentUser';
 import { mergePrefs, getOfficeCoord, validateFinishTime, computeStoreWindow, getStoresForWindow, haversineKm } from '@/lib/routePlannerPrefs';
 
 const todayStr = () => new Date().toISOString().slice(0, 10);
@@ -38,15 +39,13 @@ export default function ConsultantDayRouteForm({ onRoute }) {
     [users],
   );
 
+  // The signed-in user comes from the shared auth state — no extra /me request.
+  const { user: currentUser } = useCurrentUser();
+
   // Load saved default preferences from the user profile.
   useEffect(() => {
-    (async () => {
-      try {
-        const me = await base44.auth.me();
-        if (me?.route_planner_prefs) setPrefs(mergePrefs(me.route_planner_prefs));
-      } catch (e) { /* ignore */ }
-    })();
-  }, []);
+    if (currentUser?.route_planner_prefs) setPrefs(mergePrefs(currentUser.route_planner_prefs));
+  }, [currentUser]);
 
   // When a consultant is selected, resolve their store-hours window.
   useEffect(() => {

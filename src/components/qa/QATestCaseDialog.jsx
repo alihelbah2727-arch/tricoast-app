@@ -11,6 +11,7 @@ import { Loader2, Plus, X, Save } from 'lucide-react';
 import { ENVIRONMENTS, TEST_PRIORITIES, TEST_STATUSES, TEST_TYPES } from '@/lib/qaConfig';
 import { useQASettings } from '@/lib/useQASettings';
 import { useAllUsers } from '@/lib/useAllUsers';
+import { useAuth } from '@/lib/AuthContext';
 
 function blankForm(defaults) {
   return {
@@ -71,6 +72,9 @@ export default function QATestCaseDialog({ open, onOpenChange, testCase, onSaved
 
   const staff = Array.isArray(users) ? users : [];
 
+  // Shared auth state — no extra /me request when saving a test case.
+  const { user } = useAuth();
+
   const handleSave = async () => {
     if (!form.title.trim()) {
       toast.error('Give the test case a title.');
@@ -78,7 +82,6 @@ export default function QATestCaseDialog({ open, onOpenChange, testCase, onSaved
     }
     setSaving(true);
     try {
-      const user = await base44.auth.me();
       const tester = staff.find((u) => u.email === form.tester_email);
       const payload = {
         title: form.title.trim(),

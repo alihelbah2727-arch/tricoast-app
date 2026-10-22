@@ -1,9 +1,13 @@
 import { createClient } from '@base44/sdk';
 import { appParams } from '@/lib/app-params';
 import { isReadOnly } from '@/lib/readOnlyModeState';
-import { withRateLimitRetry } from '@/lib/entityReadRetry';
+import { runEntityRead, stableArgsKey } from '@/lib/entityReadRetry';
+import { installRequestMonitor } from '@/lib/requestMonitor';
 
 const { appId, token, functionsVersion, appBaseUrl } = appParams;
+
+// Expose the entity-traffic snapshot for on-site checks (`__tricoastRequests()`).
+installRequestMonitor();
 
 //Create a client with authentication required
 const originalBase44 = createClient({
@@ -30,11 +34,12 @@ const WRITE_METHODS = new Set([
   'deleteMany',
 ]);
 
-// Read methods that are safe to retry when the platform answers with its
-// per-minute traffic-limit response ("app entity traffic volume limit
-// exceeded"). Without the retry the read fails, the query is left with no data
-// and the screen shows its empty state until the user reloads.
-const RETRYABLE_READ_METHODS = new Set([
+// Read methods that go through the shared read gateway (concurrency cap,
+// in-flight dedupe, rate-limit retry with Retry-After + jitter, and traffic
+// counting). Without this a read that hit the platform's per-minute traffic
+// limit ("app entity traffic volume limit exceeded") failed, the query was left
+// with no data, and the screen showed its empty state until a reload.
+const READ_METHODS = new Set([
   'list',
   'filter',
   'get',
@@ -43,14 +48,22 @@ const RETRYABLE_READ_METHODS = new Set([
   'distinct',
 ]);
 
-const wrapEntity = (entity) =>
+const wrapEntity = (entity, entityName) =>
   new Proxy(entity, {
     get(target, method) {
       const val = target[method];
       if (typeof val !== 'function') return val;
-      if (RETRYABLE_READ_METHODS.has(method)) {
+      if (READ_METHODS.has(method)) {
         return function (...args) {
-          return withRateLimitRetry(() => val.apply(target, args));
+          // Same entity, same operation and same arguments → one request,
+          // shared by every caller waiting on it.
+          const argsKey = stableArgsKey(args);
+          return runEntityRead({
+            entity: entityName,
+            operation: method,
+            key: argsKey,
+            read: () => val.apply(target, args),
+          });
         };
       }
       if (WRITE_METHODS.has(method)) {
@@ -62,6 +75,7 @@ const wrapEntity = (entity) =>
               )
             );
           }
+          // Writes are never retried or deduped: repeating a write is not safe.
           return val.apply(target, args);
         };
       }
@@ -73,7 +87,7 @@ const wrappedEntities = new Proxy(originalBase44.entities, {
   get(target, entityName) {
     const e = target[entityName];
     if (!e || typeof e !== 'object') return e;
-    return wrapEntity(e);
+    return wrapEntity(e, entityName);
   },
 });
 

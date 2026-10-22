@@ -7,6 +7,7 @@ import AddressAutocompleteInput from '@/components/scheduling/AddressAutocomplet
 import RoutePlannerPreferences from '@/components/scheduling/RoutePlannerPreferences';
 import { buildDrivingLegs } from '@/lib/buildDrivingLegs';
 import { mergePrefs, orderStops, getOfficeCoord, validateFinishTime } from '@/lib/routePlannerPrefs';
+import { useCurrentUser } from '@/lib/useCurrentUser';
 
 function normalizeAddress(a) {
   return (a || '').toString().trim().toLowerCase().replace(/\s+/g, ' ');
@@ -36,15 +37,14 @@ export default function AdHocRoutePanel({ onAdHocRoute }) {
   const [prefsOpen, setPrefsOpen] = useState(true);
   const [savingPrefs, setSavingPrefs] = useState(false);
 
+  // The signed-in user comes from the shared auth state, so opening this panel
+  // costs no extra /me request.
+  const { user: currentUser } = useCurrentUser();
+
   // Load saved default preferences from the user profile.
   useEffect(() => {
-    (async () => {
-      try {
-        const me = await base44.auth.me();
-        if (me?.route_planner_prefs) setPrefs(mergePrefs(me.route_planner_prefs));
-      } catch (e) { /* ignore — defaults used */ }
-    })();
-  }, []);
+    if (currentUser?.route_planner_prefs) setPrefs(mergePrefs(currentUser.route_planner_prefs));
+  }, [currentUser]);
 
   const saveDefaults = async () => {
     setSavingPrefs(true);

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
+import { useCurrentUser } from '@/lib/useCurrentUser';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -42,19 +43,19 @@ export default function Profile() {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [activeTab, setActiveTab] = useState('profile');
+  // Shared auth state — the profile screen reuses the one app-wide user record
+  // instead of re-fetching /me on every mount.
+  const { user: sessionUser } = useCurrentUser();
   useEffect(() => {
-    base44.auth.me().then(u => {
-      if (u) {
-        setUser(u);
-        setForm({
-          display_name: u.display_name || u.full_name || '',
-          phone: u.phone || '',
-          email_signature: u.email_signature || '',
-          signature_image_url: u.signature_image_url || '',
-        });
-      }
+    if (!sessionUser) return;
+    setUser(sessionUser);
+    setForm({
+      display_name: sessionUser.display_name || sessionUser.full_name || '',
+      phone: sessionUser.phone || '',
+      email_signature: sessionUser.email_signature || '',
+      signature_image_url: sessionUser.signature_image_url || '',
     });
-  }, []);
+  }, [sessionUser]);
 
   const handleSave = async () => {
     setSaving(true);

@@ -11,6 +11,7 @@ import { Loader2, Upload, X, Image as ImageIcon } from 'lucide-react';
 import { BUG_SEVERITIES, ENVIRONMENTS } from '@/lib/qaConfig';
 import { useQASettings } from '@/lib/useQASettings';
 import { useAllUsers } from '@/lib/useAllUsers';
+import { useAuth } from '@/lib/AuthContext';
 import SignedImage from '@/components/qa/SignedImage';
 
 function emptyForm(context, defaults) {
@@ -105,6 +106,9 @@ export default function QABugFormDialog({ open, onOpenChange, bug, context, onSa
     setForm((prev) => ({ ...prev, screenshots: prev.screenshots.filter((shot) => shot.file_uri !== fileUri) }));
   };
 
+  // Shared auth state — reporting a bug no longer costs its own /me request.
+  const { user } = useAuth();
+
   const handleSubmit = async () => {
     if (!form.title.trim()) {
       toast.error('Give the bug a short title.');
@@ -112,7 +116,6 @@ export default function QABugFormDialog({ open, onOpenChange, bug, context, onSa
     }
     setSaving(true);
     try {
-      const user = await base44.auth.me();
       const now = new Date().toISOString();
       const actorEmail = (user?.email || '').toLowerCase();
       const actorName = user?.full_name || user?.email || '';
