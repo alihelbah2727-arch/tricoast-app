@@ -1,6 +1,7 @@
 import { createClient } from '@base44/sdk';
 import { appParams } from '@/lib/app-params';
 import { isReadOnly } from '@/lib/readOnlyModeState';
+import { withRateLimitRetry } from '@/lib/entityReadRetry';
 
 const { appId, token, functionsVersion, appBaseUrl } = appParams;
 
@@ -29,11 +30,29 @@ const WRITE_METHODS = new Set([
   'deleteMany',
 ]);
 
+// Read methods that are safe to retry when the platform answers with its
+// per-minute traffic-limit response ("app entity traffic volume limit
+// exceeded"). Without the retry the read fails, the query is left with no data
+// and the screen shows its empty state until the user reloads.
+const RETRYABLE_READ_METHODS = new Set([
+  'list',
+  'filter',
+  'get',
+  'count',
+  'aggregate',
+  'distinct',
+]);
+
 const wrapEntity = (entity) =>
   new Proxy(entity, {
     get(target, method) {
       const val = target[method];
       if (typeof val !== 'function') return val;
+      if (RETRYABLE_READ_METHODS.has(method)) {
+        return function (...args) {
+          return withRateLimitRetry(() => val.apply(target, args));
+        };
+      }
       if (WRITE_METHODS.has(method)) {
         return function (...args) {
           if (isReadOnly()) {
