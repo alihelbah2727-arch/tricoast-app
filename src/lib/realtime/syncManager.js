@@ -37,15 +37,22 @@ export class RealtimeSyncManager {
     this._lastBroadAt = 0;
 
     // Per-prefix coalescing. A change event must not refetch every loaded page
-    // over and over: a prefix is skipped while its own queries are already
-    // fresher than the event that asked for the refresh, skipped if they are
-    // idle (nothing mounted), and skipped again until this long after its own
-    // last invalidation — so a burst of events becomes one refetch, not one per
-    // event. Live updates stay on: the first event after the window still
-    // refreshes everything it touches.
+    // over and over: a prefix is skipped when our own refresh already started
+    // after the change arrived (so that refresh includes it), skipped when
+    // nothing is mounted under it, and skipped again until this long after its
+    // own last refresh — so a burst of events becomes a leading refetch plus at
+    // most one trailing one, never one per event.
+    // Nothing is ever dropped. A refresh that cannot run yet — because a fetch
+    // that started BEFORE the change is still in flight, or because the window
+    // is still open — is HELD in _owedPrefixes and replayed by _drainOwed as
+    // soon as it can run, so a change that lands mid-fetch still reaches screen.
     this._coalesceMs = 2500;
     this._lastPrefixAt = new Map();
-    this.stats = { flushes: 0, invalidated: 0, coalesced: 0, skippedFresh: 0, skippedIdle: 0 };
+    this._owedPrefixes = new Map();
+    this._owedTimer = null;
+    this._owedDrainMs = 400;
+    this._owedMaxDrains = 40; // ≈16s of holding, then the polling sweep takes over
+    this.stats = { flushes: 0, invalidated: 0, coalesced: 0, deferred: 0, skippedFresh: 0, skippedIdle: 0, owedAbandoned: 0 };
 
     // Visibility + polling.
     this._lastVisibleAt = Date.now();
@@ -67,6 +74,7 @@ export class RealtimeSyncManager {
     this.started = false;
     this._unsubscribeAll();
     if (this._flushTimer) { clearTimeout(this._flushTimer); this._flushTimer = null; }
+    if (this._owedTimer) { clearTimeout(this._owedTimer); this._owedTimer = null; }
     if (this._pollTimer) { clearInterval(this._pollTimer); this._pollTimer = null; }
     document.removeEventListener('visibilitychange', this._onVisibilityChange);
   }
@@ -138,49 +146,114 @@ export class RealtimeSyncManager {
     if (hasUnmapped) this._throttledBroadInvalidate();
   }
 
-  /**
-   * Invalidates one mapped prefix only when a refetch is owed:
-   *   - never while the prefix's own queries are already fresher than the event
-   *     (their data already includes the change),
-   *   - never when nothing is mounted under it (no readers, nothing to refetch),
-   *   - never while a fetch for it is already running,
-   *   - and not again until `_coalesceMs` after its own last invalidation, so a
-   *     burst of events collapses into one refresh instead of one per event.
-   */
-  _invalidatePrefix(prefix, eventAt, now) {
-    const key = JSON.stringify(prefix);
-    const last = this._lastPrefixAt.get(key) || 0;
-    if (now - last < this._coalesceMs) {
-      this.stats.coalesced += 1;
-      return;
-    }
+  /** Mounted queries under a prefix — the only ones with a screen to update. */
+  _activeQueries(prefix) {
     let queries = [];
     try {
       queries = this.queryClient.getQueryCache().findAll({ queryKey: prefix });
     } catch {
       queries = [];
     }
-    const active = queries.filter((q) => {
+    return queries.filter((q) => {
       try { return q.getObserversCount() > 0; } catch { return false; }
     });
-    if (active.length === 0) {
-      this.stats.skippedIdle += 1;
-      return;
-    }
-    if (active.every((q) => (q.state?.dataUpdatedAt || 0) >= eventAt)) {
-      this.stats.skippedFresh += 1;
-      return;
-    }
-    if (active.every((q) => q.state?.fetchStatus === 'fetching')) {
-      this._lastPrefixAt.set(key, now);
-      this.stats.skippedIdle += 1;
-      return;
-    }
+  }
+
+  /** Marks the prefix refreshed and asks React Query to refetch it. */
+  _refresh(key, prefix, now) {
     this._lastPrefixAt.set(key, now);
     this.stats.invalidated += 1;
     try {
       this.queryClient.invalidateQueries({ queryKey: prefix, refetchType: 'active' });
     } catch { /* noop */ }
+  }
+
+  /**
+   * Invalidates one mapped prefix only when a refetch is owed, and NEVER loses
+   * the change:
+   *   - skipped when our own refresh for it already started at or after the
+   *     change arrived — that refresh was sent after the change, so it includes
+   *     it,
+   *   - skipped when nothing is mounted under it (no readers, nothing to show),
+   *   - held (not dropped) when a fetch is already in flight: that fetch started
+   *     before the change, so its answer cannot be trusted to include it,
+   *   - held (not dropped) while inside `_coalesceMs` of its own last refresh,
+   *   - replayed by _drainOwed as soon as the running fetch settles or the
+   *     window closes.
+   */
+  _invalidatePrefix(prefix, eventAt, now) {
+    const key = JSON.stringify(prefix);
+    const last = this._lastPrefixAt.get(key) || 0;
+
+    // A refresh we already sent after this change arrived covers it.
+    if (last >= eventAt) {
+      this.stats.skippedFresh += 1;
+      return;
+    }
+    if (now - last < this._coalesceMs) {
+      this.stats.coalesced += 1;
+      this._oweRefresh(key, prefix, eventAt, last + this._coalesceMs - now);
+      return;
+    }
+
+    const active = this._activeQueries(prefix);
+    if (active.length === 0) {
+      this.stats.skippedIdle += 1;
+      return;
+    }
+    if (active.every((q) => q.state?.fetchStatus === 'fetching')) {
+      this.stats.deferred += 1;
+      this._oweRefresh(key, prefix, eventAt, this._owedDrainMs);
+      return;
+    }
+    this._refresh(key, prefix, now);
+  }
+
+  /** Holds one prefix's refresh until it can actually run. */
+  _oweRefresh(key, prefix, eventAt, delayMs) {
+    const existing = this._owedPrefixes.get(key);
+    this._owedPrefixes.set(key, {
+      prefix,
+      eventAt: Math.max(Number(eventAt) || 0, existing?.eventAt || 0),
+      drains: existing?.drains || 0,
+    });
+    if (this._owedTimer) return;
+    const delay = Math.max(120, Math.min(Number(delayMs) || 0, this._coalesceMs));
+    this._owedTimer = setTimeout(() => this._drainOwed(), delay);
+  }
+
+  /**
+   * Replays every held refresh. Held entries are replayed unconditionally once
+   * their prefix has a mounted reader and no fetch running: the fetch that was
+   * in flight when the change arrived may predate it, so a timestamp is not
+   * proof that the screen already shows it. A prefix still fetching is held
+   * again, bounded by `_owedMaxDrains` — past that the polling sweep and the
+   * visibility reconcile are the backstop rather than an unbounded timer.
+   */
+  _drainOwed() {
+    this._owedTimer = null;
+    if (this._owedPrefixes.size === 0) return;
+    const owed = Array.from(this._owedPrefixes.entries());
+    this._owedPrefixes.clear();
+    const now = Date.now();
+
+    owed.forEach(([key, entry]) => {
+      const active = this._activeQueries(entry.prefix);
+      if (active.length === 0) return; // nothing mounted — nothing to show
+      if (active.every((q) => q.state?.fetchStatus === 'fetching')) {
+        if (entry.drains + 1 <= this._owedMaxDrains) {
+          this._owedPrefixes.set(key, { ...entry, drains: entry.drains + 1 });
+        } else {
+          this.stats.owedAbandoned += 1;
+        }
+        return;
+      }
+      this._refresh(key, entry.prefix, now);
+    });
+
+    if (this._owedPrefixes.size > 0 && !this._owedTimer) {
+      this._owedTimer = setTimeout(() => this._drainOwed(), this._owedDrainMs);
+    }
   }
 
   /** Coalescing counters — used by the tests and available for on-site checks. */

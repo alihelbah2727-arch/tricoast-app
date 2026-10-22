@@ -101,15 +101,22 @@ describe('realtime sync: coalesced, freshness-aware invalidation', () => {
     expect(qc.invalidations).toHaveLength(2);
   });
 
-  it('leaves a query that is already fresher than the event alone', () => {
-    const fresh = queryStub({ key: ['quotes'], updatedAt: Date.now() + 1000 });
-    const qc = makeQueryClient([fresh]);
+  it('does not refetch again for a change our own refresh already covers', () => {
+    const s = queryStub({ key: ['quotes'], updatedAt: 0 });
+    const qc = makeQueryClient([s]);
     const sync = makeSync(qc);
 
     sync._onEntityEvent('Quote', {});
     flush();
+    expect(qc.invalidations).toHaveLength(1);
 
-    expect(qc.invalidations).toHaveLength(0);
+    // A second change arrives: our refresh for this prefix was sent after it,
+    // so it is already covered and must not trigger another read.
+    sync._lastEventAt = Date.now();
+    sync._onEntityEvent('Quote', {});
+    flush();
+
+    expect(qc.invalidations).toHaveLength(1);
     expect(sync.getStats().skippedFresh).toBeGreaterThan(0);
   });
 
@@ -124,7 +131,9 @@ describe('realtime sync: coalesced, freshness-aware invalidation', () => {
     expect(qc.invalidations).toHaveLength(0);
   });
 
-  it('does not pile a second fetch onto a prefix that is already fetching', () => {
+  it('holds a change that lands mid-fetch and replays it once that fetch settles', () => {
+    // The running fetch started before the change, so its answer may not include
+    // it: the refresh must be held, never dropped.
     const fetching = queryStub({ key: ['quotes'], updatedAt: 0, fetchStatus: 'fetching' });
     const qc = makeQueryClient([fetching]);
     const sync = makeSync(qc);
@@ -132,7 +141,36 @@ describe('realtime sync: coalesced, freshness-aware invalidation', () => {
     sync._onEntityEvent('Quote', {});
     flush();
 
+    // Nothing is piled onto the in-flight fetch...
     expect(qc.invalidations).toHaveLength(0);
+    expect(sync.getStats().deferred).toBeGreaterThan(0);
+
+    // ...and when that fetch settles, the held change is replayed.
+    fetching.state.fetchStatus = 'idle';
+    vi.advanceTimersByTime(400);
+    expect(qc.invalidations).toHaveLength(1);
+    expect(qc.invalidations[0].queryKey).toEqual(['quotes']);
+  });
+
+  it('replays a change held inside the coalescing window — never one per event, never lost', () => {
+    const s = queryStub({ key: ['quotes'], updatedAt: 0 });
+    const qc = makeQueryClient([s]);
+    const sync = makeSync(qc);
+
+    sync._onEntityEvent('Quote', { id: 'a' });
+    flush();
+    expect(qc.invalidations).toHaveLength(1); // leading refresh
+
+    // A burst inside the window: held, so exactly one trailing refresh.
+    sync._lastEventAt = Date.now() + 100;
+    vi.setSystemTime(Date.now() + 200);
+    sync._onEntityEvent('Quote', { id: 'b' });
+    flush();
+    expect(qc.invalidations).toHaveLength(1);
+
+    vi.advanceTimersByTime(3000); // window closes, trailing drain runs
+    expect(qc.invalidations).toHaveLength(2);
+    expect(sync.getStats().coalesced).toBeGreaterThan(0);
   });
 
   it('only touches the prefixes mapped to the changed entity', () => {
