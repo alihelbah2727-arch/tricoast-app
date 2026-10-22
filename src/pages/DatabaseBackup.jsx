@@ -9,6 +9,7 @@ import BackupHistoryTable from '@/components/backup/BackupHistoryTable';
 import BackupEntityTable from '@/components/backup/BackupEntityTable';
 import BackupAuditLogCard from '@/components/backup/BackupAuditLogCard';
 import RecoveryTestingPanel from '@/components/backup/RecoveryTestingPanel';
+import RestoreRecoveryPanel from '@/components/backup/restore/RestoreRecoveryPanel';
 
 export default function DatabaseBackup() {
   const { user, isLoadingAuth } = useAuth();
@@ -58,6 +59,7 @@ export default function DatabaseBackup() {
         onSelect={setSelectedRunId}
       />
       <RecoveryTestingPanel runs={runs} />
+      <RestoreRecoveryPanel />
       <BackupAuditLogCard />
       {isLoadingRuns ? (
         <p className="text-xs text-muted-foreground">Loading backup history…</p>
