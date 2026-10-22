@@ -86,12 +86,28 @@ const RESTORE_REQUIREMENTS = [
   'Keep the credentials used for the test environment scoped read-only or to the isolated target, so a test can never write back to production.',
 ];
 
+// References a complete production investigation has verified as historical, even though
+// the source entity is otherwise operational. Each entry is `from_entity|field|to_entity`.
+// These are reclassified from critical to historical so the recovery report separates
+// genuine active-business findings from verified-dead artifacts. The underlying records are
+// never modified by this module.
+const VERIFIED_HISTORICAL_REFS = new Set([
+  // investigateMaterialLineItemRefs (complete production audit) confirmed every
+  // MaterialLineItem.material_order_id pointing to a deleted MaterialOrder is a dead
+  // historical artifact: 123 line items have no quote at all, 31 sit on a single Cancelled
+  // quote, 0 were sent on a PO, 0 are required, 0 touch an active job. No quotation,
+  // contract, PO total, purchasing or job-costing value depends on them. Treated as
+  // historical, not critical.
+  'MaterialLineItem|material_order_id|MaterialOrder',
+]);
+
 function isHistoricalSource(name: string): boolean {
   if (HISTORICAL_SOURCE_EXPLICIT.has(name)) return true;
   return HISTORICAL_SOURCE_SUFFIXES.some((suffix) => name.endsWith(suffix));
 }
 
-function classifyRef(fromEntity: string, toEntity: string): 'critical' | 'optional' | 'historical' {
+function classifyRef(fromEntity: string, toEntity: string, field: string): 'critical' | 'optional' | 'historical' {
+  if (VERIFIED_HISTORICAL_REFS.has(fromEntity + '|' + field + '|' + toEntity)) return 'historical';
   if (isHistoricalSource(fromEntity)) return 'historical';
   if (CRITICAL_SOURCE_ENTITIES.has(fromEntity) && !isHistoricalSource(toEntity)) return 'critical';
   return 'optional';
@@ -273,6 +289,8 @@ async function validateBackup(base44: any, config: any, prefix: string, manifest
   let criticalCount = 0;
   let optionalCount = 0;
   let historicalCount = 0;
+  let verifiedHistoricalCount = 0;
+  const verifiedHistoricalGroups: string[] = [];
   const brokenReferencesSample: any[] = [];
   const criticalAffectedSet = new Set<string>();
 
@@ -286,10 +304,14 @@ async function validateBackup(base44: any, config: any, prefix: string, manifest
     if (targetSet.has(ref.value)) continue;
 
     brokenReferenceCount += 1;
-    const classification = classifyRef(ref.from_entity, ref.to_entity);
+    const classification = classifyRef(ref.from_entity, ref.to_entity, ref.field);
+    const verifiedHistorical = VERIFIED_HISTORICAL_REFS.has(ref.from_entity + '|' + ref.field + '|' + ref.to_entity);
     if (classification === 'critical') criticalCount += 1;
     else if (classification === 'optional') optionalCount += 1;
-    else historicalCount += 1;
+    else {
+      historicalCount += 1;
+      if (verifiedHistorical) verifiedHistoricalCount += 1;
+    }
 
     const gkey = ref.from_entity + '|' + ref.field + '|' + ref.to_entity;
     let g = groups.get(gkey);
@@ -304,6 +326,9 @@ async function validateBackup(base44: any, config: any, prefix: string, manifest
     if (g.affected_ids && g.affected_ids.size < AFFECTED_SET_CAP) g.affected_ids.add(ref.source_id);
     if (g.sample_values.length < 3) g.sample_values.push(ref.value);
     if (classification === 'critical' && criticalAffectedSet.size < 50000) criticalAffectedSet.add(ref.source_id);
+    if (verifiedHistorical && !verifiedHistoricalGroups.includes(gkey)) {
+      verifiedHistoricalGroups.push(gkey);
+    }
 
     if (brokenReferencesSample.length < BROKEN_REF_SAMPLE) {
       brokenReferencesSample.push({ from_entity: ref.from_entity, field: ref.field, value: ref.value, to_entity: ref.to_entity, classification });
@@ -383,7 +408,9 @@ async function validateBackup(base44: any, config: any, prefix: string, manifest
     criticalAffectedSet.size + ' source record(s)' +
     (topCritical.length ? ' (top: ' + topCritical.map((g) => g.from_entity + '.' + g.field + ' \u2192 ' + g.to_entity + ' (' + g.count + ')').join('; ') + ')' : '') +
     '. Warning findings: ' + optionalCount + ' optional/other broken reference(s). ' +
-    'Informational: ' + historicalCount + ' historical audit-log reference(s) to deleted records (not failures). ' +
+    'Informational: ' + historicalCount + ' historical reference(s) to deleted records (not failures), of which ' +
+    verifiedHistoricalCount + ' are verified-historical (' + (verifiedHistoricalGroups.length ? verifiedHistoricalGroups.join(', ') : 'none') +
+    ' — confirmed by a complete production investigation as dead artifacts with no active business dependency). ' +
     'Validated ' + validatedReferenceCount + ' reference(s); ' + unvalidatedReferenceCount + ' could not be validated (incomplete target id sets). ' +
     entitiesFullyValidated + ' of ' + entitiesValidated + ' validated entities were fully read (' + (sampled ? 'sampled' : 'complete') + '). ' +
     'No production data was modified. Recoverable: No (isolated restore not tested).';
@@ -422,6 +449,8 @@ async function validateBackup(base44: any, config: any, prefix: string, manifest
     critical_count: criticalCount,
     optional_count: optionalCount,
     historical_count: historicalCount,
+    verified_historical_count: verifiedHistoricalCount,
+    verified_historical_groups: verifiedHistoricalGroups,
     critical_affected_records: criticalAffectedSet.size,
     reference_groups: referenceGroups,
     broken_references_sample: brokenReferencesSample,
