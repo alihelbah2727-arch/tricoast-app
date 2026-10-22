@@ -44,4 +44,48 @@ describe('retryAfterMs: every shape the wait arrives in', () => {
     expect(retryAfterMs(err)).toBe(9000);
     expect(backoffDelayMs(0, { baseDelayMs: 500, maxDelayMs: 5000 }, err)).toBeGreaterThanOrEqual(9000);
   });
+
+  it('reads a capitalized Retry-After header on a plain object', () => {
+    expect(retryAfterMs({ headers: { 'Retry-After': '7' } })).toBe(7000);
+  });
+});
+
+/**
+ * The shape the SDK actually hands the gateway — captured from the running app
+ * with a mocked 429. `message` is only "Request failed with status code 429";
+ * the platform's advisory is on `data.error`. Reading `message` alone returned
+ * null, so the retry used its own ~1.5s backoff inside a still-closed window.
+ */
+describe('retryAfterMs: the Base44Error the SDK hands the gateway', () => {
+  const base44Error = {
+    name: 'Base44Error',
+    message: 'Request failed with status code 429',
+    status: 429,
+    code: null,
+    data: { status: 429, error: 'App entity read traffic volume limit exceeded — retry after 5 seconds' },
+    originalError: {
+      response: { status: 429, headers: { 'retry-after': '5' } },
+    },
+  };
+
+  it('reads the advertised wait out of data.error', () => {
+    expect(retryAfterMs(base44Error)).toBe(5000);
+  });
+
+  it('still reads it when only the body carries the words', () => {
+    expect(retryAfterMs({ status: 429, message: 'Request failed with status code 429', data: { error: 'traffic volume limit exceeded — retry after 48 seconds' } })).toBe(48000);
+  });
+
+  it('reads the real header off the wrapped transport error', () => {
+    const noBody = { status: 429, message: 'Request failed with status code 429', originalError: { response: { headers: { 'Retry-After': '11' } } } };
+    expect(retryAfterMs(noBody)).toBe(11000);
+  });
+
+  it('gives the observed error the full advertised backoff', () => {
+    expect(backoffDelayMs(0, { baseDelayMs: 2000, maxDelayMs: 8000 }, base44Error)).toBeGreaterThanOrEqual(5000);
+  });
+
+  it('still returns null for an error with no advisory anywhere', () => {
+    expect(retryAfterMs({ status: 429, message: 'Request failed with status code 429', data: { status: 429 } })).toBeNull();
+  });
 });

@@ -112,28 +112,80 @@ function parseRetryAfter(value) {
   return Number.isNaN(date) ? null : Math.max(0, date - Date.now());
 }
 
+/** The platform's words for how long the read window stays closed. */
+const RETRY_ADVISORY_PATTERN = /retry[\s-]*after[^0-9]{0,12}(\d+(?:\.\d+)?)\s*(?:s\b|sec|second)/i;
+
+/** Case-insensitive header read: plain objects and AxiosHeaders both work. */
+function readHeader(headers, name) {
+  if (!headers) return null;
+  try {
+    if (typeof headers.get === 'function') {
+      const viaGet = headers.get(name);
+      if (viaGet !== null && viaGet !== undefined && viaGet !== '') return viaGet;
+    }
+  } catch {
+    // fall through to the plain-object lookup
+  }
+  const wanted = name.toLowerCase();
+  const key = Object.keys(headers).find((k) => k.toLowerCase() === wanted);
+  return key ? headers[key] : null;
+}
+
 /**
- * The provider's Retry-After, when it sends one (seconds or an HTTP date).
- * Returns null when absent or unparseable.
+ * Every string carrier an error may hold the advisory text in.
+ *
+ * The SDK does not hand the gateway an axios error: it wraps it in a
+ * `Base44Error` whose `message` is only "Request failed with status code 429".
+ * The platform's own words live on `data.error` (verified against the running
+ * app), so the wait has to be read from there — reading `message` alone silently
+ * dropped it and the retry re-entered a window that was still closed.
+ */
+function advisoryTexts(err) {
+  const texts = [];
+  const add = (value) => { if (typeof value === 'string' && value) texts.push(value); };
+  add(err?.message);
+  add(err?.details);
+  const carriers = [err?.data, err?.body, err?.error, err?.response?.data, err?.responseText];
+  carriers.forEach((carrier) => {
+    if (!carrier) return;
+    if (typeof carrier === 'string') { add(carrier); return; }
+    add(carrier.error);
+    add(carrier.message);
+    add(carrier.details);
+    try { add(JSON.stringify(carrier)); } catch { /* not serializable — skip */ }
+  });
+  return texts;
+}
+
+/**
+ * The provider's Retry-After, when it sends one (seconds, an HTTP date, or words
+ * in the body). Returns null when nothing advertises a wait.
  */
 export function retryAfterMs(err) {
-  const direct = parseRetryAfter(err?.retryAfter ?? err?.retry_after);
+  if (!err) return null;
+
+  const direct = parseRetryAfter(err.retryAfter ?? err.retry_after);
   if (direct !== null) return direct;
-  const headers = err?.response?.headers || err?.headers;
-  if (headers) {
-    const header = typeof headers.get === 'function' ? headers.get('retry-after') : headers['retry-after'];
-    const parsed = parseRetryAfter(header);
-    if (parsed !== null) return parsed;
+
+  const fromHeader = parseRetryAfter(readHeader(err.response?.headers || err.headers, 'retry-after'));
+  if (fromHeader !== null) return fromHeader;
+
+  for (const text of advisoryTexts(err)) {
+    const match = RETRY_ADVISORY_PATTERN.exec(text);
+    if (match) return Math.max(0, Number(match[1]) * 1000);
   }
-  // The platform advertises the wait inside the message when it does not send a
-  // Retry-After header ("app entity read traffic volume limit exceeded — retry
-  // after 48 seconds"). That number is what actually closes the window, so read
-  // it too: without this the retry fell back to its own short backoff and
-  // re-entered a window that was still closed.
-  const match = /retry[\s-]*after[^0-9]{0,12}(\d+(?:\.\d+)?)\s*(?:s\b|sec|second)/i.exec(
-    String(err?.message ?? '')
-  );
-  if (match) return Math.max(0, Number(match[1]) * 1000);
+
+  // The SDK keeps the transport error it wrapped, and the response's real
+  // Retry-After header lives on that one.
+  const original = err.originalError;
+  if (original) {
+    const fromOriginal = parseRetryAfter(original.retryAfter ?? original.retry_after)
+      ?? parseRetryAfter(readHeader(original.response?.headers || original.headers, 'retry-after'))
+      ?? advisoryTexts(original).map((t) => RETRY_ADVISORY_PATTERN.exec(t)).filter(Boolean)
+        .map((m) => Math.max(0, Number(m[1]) * 1000))[0];
+    if (fromOriginal !== null && fromOriginal !== undefined) return fromOriginal;
+  }
+
   return null;
 }
 

@@ -23,6 +23,7 @@ import { formatCurrency, generateQuoteNumber, getAddOnType } from '@/lib/quoteUt
 import { buildChildQuotesByParent } from '@/lib/purchasingAddOnLink';
 import { evaluateDocumentationStatus, canMarkSoldWithImages, SOLD_REQUIRES_IMAGE_MESSAGE } from '@/lib/attachmentUtils';
 import { computeArchivedSet } from '@/lib/jobArchived';
+import { useScopedQuoteReports } from '@/lib/useScopedQuoteReports';
 import DeletedArchiveTab from '@/components/quote/DeletedArchiveTab';
 import { toast } from 'sonner';
 
@@ -117,19 +118,8 @@ export default function QuotesDashboard() {
   const isPurchaser = user?.role === 'po_orderer';
   const isConsultant = user?.role === 'consultant';
   const isDataAdmin = user?.role === 'data_admin';
-  const { data: reports = [] } = useQuery({
-    queryKey: ['quoteReports-dashboard'],
-    queryFn: () => base44.entities.QuoteReport.list('-created_date', 300),
-    enabled: !!user && (isAdmin || isEstimator || isFinance),
-    staleTime: 60000,
-    refetchOnWindowFocus: false,
-  });
-
-  const reportMap = useMemo(() => {
-    const map = {};
-    reports.forEach(r => { map[r.quote_id] = r; });
-    return map;
-  }, [reports]);
+  // QuoteReports for the archive rules are wired in below, once the loaded
+  // quotes are known (see loadedQuoteIds / reportMap).
 
   // Debounce the search term so a finished search starts ONE new page read —
   // not a read per keystroke.
@@ -238,6 +228,20 @@ export default function QuotesDashboard() {
     () => (quotesPages?.pages || []).flatMap(page => page?.items || []),
     [quotesPages],
   );
+
+  // Reports are read for exactly the quotes on screen, scoped and chunked.
+  // A fixed newest-300 slice of the whole table missed the P3-verified reports
+  // of older jobs, so those jobs were never marked archived and stayed in the
+  // active list. Rules, roles and permissions are unchanged — only the input is.
+  const canReadReports = !!user && (isAdmin || isEstimator || isFinance);
+  const loadedQuoteIds = useMemo(() => quotes.map((q) => q.id), [quotes]);
+  const reports = useScopedQuoteReports(loadedQuoteIds, canReadReports);
+
+  const reportMap = useMemo(() => {
+    const map = {};
+    reports.forEach(r => { map[r.quote_id] = r; });
+    return map;
+  }, [reports]);
 
   // How many quotes match the current filters, as ONE server-side count: the
   // list never downloads the whole match set just to know how big it is.
