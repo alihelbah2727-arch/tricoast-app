@@ -13,6 +13,7 @@ import QATestManagerTab from '@/components/qa/QATestManagerTab';
 import QABugTrackerTab from '@/components/qa/QABugTrackerTab';
 import QARegressionTab from '@/components/qa/QARegressionTab';
 import QAReportingTab from '@/components/qa/QAReportingTab';
+import QAReleasesTab from '@/components/qa/QAReleasesTab';
 import QASettingsDialog from '@/components/qa/QASettingsDialog';
 import QABugDetailDialog from '@/components/qa/QABugDetailDialog';
 
@@ -134,6 +135,7 @@ export default function QADashboard() {
           <TabsTrigger value="bugs">Bug Tracker</TabsTrigger>
           <TabsTrigger value="regression">Regression</TabsTrigger>
           <TabsTrigger value="reporting">Reporting</TabsTrigger>
+          <TabsTrigger value="releases">Release Gate</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="mt-4">
@@ -169,6 +171,10 @@ export default function QADashboard() {
 
         <TabsContent value="reporting" className="mt-4">
           <QAReportingTab overview={overview} loading={isLoading} />
+        </TabsContent>
+
+        <TabsContent value="releases" className="mt-4">
+          <QAReleasesTab />
         </TabsContent>
       </Tabs>
 
