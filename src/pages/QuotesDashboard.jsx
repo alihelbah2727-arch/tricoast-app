@@ -328,10 +328,28 @@ export default function QuotesDashboard() {
         const { id: sid, created_date: scd, updated_date: sud, created_by: scb, ...sRest } = s;
         await base44.entities.ServiceLineItem.create({ ...sRest, quote_id: newQuote.id });
       }
+      // Copy every material line item in one bulk call so a large material scope
+      // carries over completely (a sequential per-record create loop can throttle
+      // partway through and drop materials). Reset PO/fulfillment state so the
+      // duplicate is a fresh quote, not a snapshot of the original's purchasing.
       const materials = await base44.entities.MaterialLineItem.filter({ quote_id: id });
-      for (const m of materials) {
-        const { id: mid, created_date: mcd, updated_date: mud, created_by: mcb, ...mRest } = m;
-        await base44.entities.MaterialLineItem.create({ ...mRest, quote_id: newQuote.id });
+      if (materials.length) {
+        const materialRows = materials.map((m) => {
+          const {
+            id: mid, created_date: mcd, updated_date: mud, created_by_id: mcbi,
+            material_order_id, po_sent_date, po_sent_to,
+            online_order_status, online_order_date, eta, eta_change_reason,
+            received_on_site, rough_material_list_id, needs_review, review_reason,
+            ...mRest
+          } = m;
+          return {
+            ...mRest,
+            quote_id: newQuote.id,
+            online_order_status: 'N/A',
+            received_on_site: false,
+          };
+        });
+        await base44.entities.MaterialLineItem.bulkCreate(materialRows);
       }
       const attachments = await base44.entities.QuoteAttachment.filter({ quote_id: id });
       for (const a of attachments) {
