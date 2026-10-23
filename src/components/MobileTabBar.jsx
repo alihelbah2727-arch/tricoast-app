@@ -1,12 +1,13 @@
 import React, { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, FileText, Users, UserCircle } from 'lucide-react';
+import { useLanguage } from '@/lib/LanguageContext';
 
 const TABS = [
-  { path: '/', label: 'Dashboard', icon: LayoutDashboard, match: (p) => p === '/' },
-  { path: '/quotes', label: 'Quotes', icon: FileText, match: (p) => p.startsWith('/quotes') || p.startsWith('/quote') },
-  { path: '/leads', label: 'Leads', icon: Users, match: (p) => p.startsWith('/leads') },
-  { path: '/profile', label: 'Profile', icon: UserCircle, match: (p) => p.startsWith('/profile') },
+  { path: '/', labelKey: 'nav.dashboard', icon: LayoutDashboard, match: (p) => p === '/' },
+  { path: '/quotes', labelKey: 'nav.quotes', icon: FileText, match: (p) => p.startsWith('/quotes') || p.startsWith('/quote') },
+  { path: '/leads', labelKey: 'nav.leads', icon: Users, match: (p) => p.startsWith('/leads') },
+  { path: '/profile', labelKey: 'nav.profile', icon: UserCircle, match: (p) => p.startsWith('/profile') },
 ];
 
 // Per-tab route history persisted to localStorage for native-style tab restoration.
@@ -36,6 +37,7 @@ function activeTabIndex(pathname) {
 export default function MobileTabBar() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   // Persist the current route under its owning tab so we can restore it later.
   useEffect(() => {
@@ -80,7 +82,7 @@ export default function MobileTabBar() {
               }`}
             >
               <Icon className={`w-5 h-5 ${active ? 'scale-110' : ''} transition-transform`} />
-              <span>{tab.label}</span>
+              <span>{t(tab.labelKey)}</span>
             </button>
           );
         })}

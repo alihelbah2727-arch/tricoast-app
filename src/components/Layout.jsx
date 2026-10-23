@@ -20,6 +20,7 @@ import MobileTabBar from '@/components/MobileTabBar';
 import ReportBugButton from '@/components/qa/ReportBugButton';
 import { useReadOnlyMode } from '@/lib/useReadOnlyMode';
 import { useTheme } from '@/lib/useTheme';
+import { useLanguage } from '@/lib/LanguageContext';
 
 // Module-level NavLink — stable component type so React doesn't remount
 // every nav link on each Layout render. The guarded-navigate callback is
@@ -44,47 +45,49 @@ function NavLink({ path, className, onClick, children }) {
 }
 
 // Nav groups definition — each group can be a direct link or a dropdown
+// `label` stays as the English fallback; `labelKey` is the reviewed translation
+// key the nav is rendered from, so switching language re-renders in place.
 const NAV_GROUPS = [
-  { type: 'link', path: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { type: 'link', path: '/messages', label: 'Messages', icon: MessageSquare },
-  { type: 'link', path: '/master-calendar', label: 'Calendar', icon: CalendarDays, masterCalendar: true },
-  { type: 'link', path: '/sales', label: 'Sales', icon: UserCheck },
+  { type: 'link', path: '/', label: 'Dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard },
+  { type: 'link', path: '/messages', label: 'Messages', labelKey: 'nav.messages', icon: MessageSquare },
+  { type: 'link', path: '/master-calendar', label: 'Calendar', labelKey: 'nav.calendar', icon: CalendarDays, masterCalendar: true },
+  { type: 'link', path: '/sales', label: 'Sales', labelKey: 'nav.sales', icon: UserCheck },
   {
-    type: 'dropdown', label: 'Operations', icon: PackageSearch,
+    type: 'dropdown', label: 'Operations', labelKey: 'nav.operations', icon: PackageSearch,
     schedulingOrPOOrAdmin: true, hideFromSalesRep: true,
     items: [
-      { path: '/operations', label: 'Ops Dashboard', icon: PackageSearch },
-      { path: '/operations-manager', label: 'Ops Manager', icon: ClipboardList, operationsManager: true },
-      { path: '/lead-automation', label: 'Lead Automation', icon: Workflow, adminOrDataAdmin: true },
-      { path: '/scheduling', label: 'Scheduling Hub', icon: CalendarClock },
-      { path: '/purchasing', label: 'Purchasing Hub', icon: PackageSearch },
-      { path: '/project-manager', label: 'Project Manager', icon: UserCog },
+      { path: '/operations', label: 'Ops Dashboard', labelKey: 'nav.opsDashboard', icon: PackageSearch },
+      { path: '/operations-manager', label: 'Ops Manager', labelKey: 'nav.opsManager', icon: ClipboardList, operationsManager: true },
+      { path: '/lead-automation', label: 'Lead Automation', labelKey: 'nav.leadAutomation', icon: Workflow, adminOrDataAdmin: true },
+      { path: '/scheduling', label: 'Scheduling Hub', labelKey: 'nav.schedulingHub', icon: CalendarClock },
+      { path: '/purchasing', label: 'Purchasing Hub', labelKey: 'nav.purchasingHub', icon: PackageSearch },
+      { path: '/project-manager', label: 'Project Manager', labelKey: 'nav.projectManager', icon: UserCog },
     ],
   },
-  { type: 'link', path: '/approvals', label: 'Approvals', icon: ShieldCheck, adminOrEstimator: true },
-  { type: 'link', path: '/finance', label: 'Finance Hub', icon: DollarSign, adminOrFinance: true },
+  { type: 'link', path: '/approvals', label: 'Approvals', labelKey: 'nav.approvals', icon: ShieldCheck, adminOrEstimator: true },
+  { type: 'link', path: '/finance', label: 'Finance Hub', labelKey: 'nav.financeHub', icon: DollarSign, adminOrFinance: true },
   {
-    type: 'dropdown', label: 'Admin', icon: Settings, adminOnly: true,
+    type: 'dropdown', label: 'Admin', labelKey: 'nav.admin', icon: Settings, adminOnly: true,
     items: [
-      { path: '/users', label: 'Users', icon: Users },
-      { path: '/role-accountability', label: 'Role Accountability', icon: BarChart2, adminOrSalesManager: true },
-      { path: '/reassignment-tool', label: 'Reassignment Tool', icon: UserX },
-      { path: '/database-backup', label: 'Database Backup', icon: Database },
-      { path: '/support-tickets', label: 'Support Tickets', icon: Headphones },
-      { path: '/qa', label: 'QA', icon: FlaskConical },
-      { path: '/email-logs', label: 'Email Logs', icon: Mail },
-      { path: '/settings', label: 'Settings', icon: Settings },
-      { path: '/settings?tab=catalog', label: 'Service Catalog', icon: Package },
-      { path: '/settings?tab=notifications', label: 'Notifications', icon: BellRing },
-      { path: '/system-docs', label: 'SOPs', icon: BookOpen },
-      { path: '/support', label: 'Support', icon: Headphones },
+      { path: '/users', label: 'Users', labelKey: 'nav.users', icon: Users },
+      { path: '/role-accountability', label: 'Role Accountability', labelKey: 'nav.roleAccountability', icon: BarChart2, adminOrSalesManager: true },
+      { path: '/reassignment-tool', label: 'Reassignment Tool', labelKey: 'nav.reassignmentTool', icon: UserX },
+      { path: '/database-backup', label: 'Database Backup', labelKey: 'nav.databaseBackup', icon: Database },
+      { path: '/support-tickets', label: 'Support Tickets', labelKey: 'nav.supportTickets', icon: Headphones },
+      { path: '/qa', label: 'QA', labelKey: 'nav.qa', icon: FlaskConical },
+      { path: '/email-logs', label: 'Email Logs', labelKey: 'nav.emailLogs', icon: Mail },
+      { path: '/settings', label: 'Settings', labelKey: 'common.settings', icon: Settings },
+      { path: '/settings?tab=catalog', label: 'Service Catalog', labelKey: 'nav.serviceCatalog', icon: Package },
+      { path: '/settings?tab=notifications', label: 'Notifications', labelKey: 'nav.notifications', icon: BellRing },
+      { path: '/system-docs', label: 'SOPs', labelKey: 'nav.sops', icon: BookOpen },
+      { path: '/support', label: 'Support', labelKey: 'nav.support', icon: Headphones },
     ],
   },
-  { type: 'link', path: '/hr', label: 'HR Portal', icon: UserCog, adminOrDataAdminOrFinance: true },
-  { type: 'link', path: '/contractor-dashboard', label: 'My Work', icon: HardHat, contractorOnly: true },
-  { type: 'link', path: '/email-logs', label: 'Email Logs', icon: Mail, hideFromAdmin: true, hideFromContractor: true },
-  { type: 'link', path: '/support', label: 'Support', icon: Headphones, hideFromAdmin: true },
-  { type: 'link', path: '/profile', label: 'My Profile', icon: UserCircle },
+  { type: 'link', path: '/hr', label: 'HR Portal', labelKey: 'nav.hrPortal', icon: UserCog, adminOrDataAdminOrFinance: true },
+  { type: 'link', path: '/contractor-dashboard', label: 'My Work', labelKey: 'nav.myWork', icon: HardHat, contractorOnly: true },
+  { type: 'link', path: '/email-logs', label: 'Email Logs', labelKey: 'nav.emailLogs', icon: Mail, hideFromAdmin: true, hideFromContractor: true },
+  { type: 'link', path: '/support', label: 'Support', labelKey: 'nav.support', icon: Headphones, hideFromAdmin: true },
+  { type: 'link', path: '/profile', label: 'My Profile', labelKey: 'nav.profile', icon: UserCircle },
 ];
 
 export default function Layout() {
@@ -93,6 +96,7 @@ export default function Layout() {
   const { checkGuard } = useNavigationGuard();
   const readOnlyState = useReadOnlyMode();
   const { theme, toggle: toggleTheme } = useTheme();
+  const { t } = useLanguage();
   const { user } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState(null);
@@ -234,16 +238,26 @@ export default function Layout() {
       return filterItem(group);
     })
     .map(group => {
-      if (group.type === 'dropdown' && group.label === 'Operations') {
+      if (group.type === 'dropdown' && group.labelKey === 'nav.operations') {
         if (isScheduling) {
-          return { type: 'link', path: '/scheduling', label: 'Scheduling Hub', icon: CalendarClock };
+          return { type: 'link', path: '/scheduling', label: 'Scheduling Hub', labelKey: 'nav.schedulingHub', icon: CalendarClock };
         }
         if (isProjectManager) {
-          return { type: 'link', path: '/project-manager', label: 'Project Manager Hub', icon: UserCog };
+          return { type: 'link', path: '/project-manager', label: 'Project Manager Hub', labelKey: 'nav.projectManagerHub', icon: UserCog };
         }
       }
       return group.type === 'dropdown' ? { ...group, items: group.items.filter(filterItem) } : group;
     });
+
+  // Labels are translated here, at render time, so a language switch re-renders
+  // the navigation in place — no reload, nothing beneath it loses its state.
+  const navGroups = useMemo(() => visibleGroups.map(group => ({
+    ...group,
+    label: t(group.labelKey || group.label),
+    items: group.items
+      ? group.items.map(item => ({ ...item, label: t(item.labelKey || item.label) }))
+      : group.items,
+  })), [visibleGroups, t]);
 
   // NavLink is defined at module scope (below) so it's a stable component
   // type — defining it inside Layout's body recreated the type on every
@@ -287,7 +301,7 @@ export default function Layout() {
 
           {/* Desktop Nav Items — wraps to a second row on smaller laptops; gap shrinks on lg, restored on xl+ */}
           <nav className="hidden lg:flex flex-1 min-w-0 items-center flex-wrap gap-0.5 xl:gap-1">
-            {visibleGroups.map((group, idx) => {
+            {navGroups.map((group, idx) => {
               if (group.type === 'link') {
                 const active = location.pathname === group.path;
                 return (
@@ -372,7 +386,7 @@ export default function Layout() {
             <WhatsNewPopover />
             <button
               onClick={toggleTheme}
-              aria-label="Toggle dark mode"
+              aria-label={t('common.toggleDarkMode')}
               className="p-1.5 rounded-md text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground transition-all"
             >
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
@@ -383,7 +397,7 @@ export default function Layout() {
               className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium text-sidebar-foreground/50 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-all"
             >
               <LogOut className="w-4 h-4" />
-              Sign Out
+              {t('common.signOut')}
             </button>
             <button className="lg:hidden p-1.5 rounded-md hover:bg-sidebar-accent" onClick={() => setMobileOpen(v => !v)}>
               {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -398,7 +412,7 @@ export default function Layout() {
         {mobileOpen && (
           <div className="print-hide lg:hidden fixed inset-0 z-30 bg-black/50 pt-14" onClick={() => setMobileOpen(false)}>
             <div className="bg-secondary w-full shadow-xl py-2 max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-              {visibleGroups.map((group) => (
+              {navGroups.map((group) => (
                 group.type === 'link' ? (
                   <NavLink
                     key={group.path}
@@ -446,7 +460,7 @@ export default function Layout() {
                 className="flex items-center gap-3 px-5 py-3 text-sm font-medium text-sidebar-foreground/50 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-all w-full border-t border-sidebar-border mt-1"
               >
                 <LogOut className="w-4 h-4" />
-                Sign Out
+                {t('common.signOut')}
               </button>
             </div>
           </div>
@@ -472,7 +486,7 @@ export default function Layout() {
                 className="print-hide flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors"
               >
                 <ArrowLeft className="w-4 h-4" />
-                Back
+                {t('common.back')}
               </button>
             )}
             <AnimatedOutlet />

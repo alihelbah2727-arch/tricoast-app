@@ -1,32 +1,133 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useAuth } from '@/lib/AuthContext';
+import { base44 } from '@/api/base44Client';
+import { lookup, interpolate, DEFAULT_LANG, SUPPORTED_LANGS } from '@/lib/i18n/translations';
+import { localeFor, formatDate, formatDateTime, formatNumber, formatCurrency, formatPercent } from '@/lib/i18n/format';
+import { resolveLang, normalizeLang, readStoredLang, writeStoredLang, buildLanguageUpdate } from '@/lib/i18n/languageState';
 
-const LanguageContext = createContext({ lang: 'en', t: (en, fr) => en });
+const LanguageContext = createContext(null);
 
+/**
+ * Interface language for the whole app.
+ *
+ * Switching language is a pure state change — no document reload, no remount of
+ * the page beneath — so anything a user has typed but not yet saved stays exactly
+ * where it was.
+ */
 export function LanguageProvider({ children }) {
   const { user } = useAuth();
-  const [lang, setLang] = useState(() => localStorage.getItem('ui_lang') || 'en');
 
-  // Sync the language preference from the authenticated user profile (already
-  // fetched once by AuthContext) — no separate network request needed.
+  const [lang, setLangState] = useState(() => resolveLang({
+    storedLang: typeof localStorage !== 'undefined' ? readStoredLang(localStorage) : null,
+  }));
+
+  // The profile preference is applied once, when it first becomes available, so
+  // the user's saved choice follows them to any device. After that an in-session
+  // switch is never overwritten by a stale profile value.
+  const hydratedFromProfile = useRef(false);
   useEffect(() => {
-    if (user?.language && user.language !== lang) {
-      setLang(user.language);
-      localStorage.setItem('ui_lang', user.language);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const profileLang = user?.language;
+    if (!SUPPORTED_LANGS.includes(profileLang) || hydratedFromProfile.current) return;
+    hydratedFromProfile.current = true;
+    setLangState(profileLang);
+    writeStoredLang(localStorage, profileLang);
   }, [user?.language]);
 
-  // t(englishText, frenchText) — returns the appropriate string
-  const t = (en, fr) => lang === 'fr' && fr ? fr : en;
+  /**
+   * Change the interface language and remember it: locally for an instant next
+   * paint, and on the user's profile so it survives a cleared cache or a new
+   * device. Only the `language` field is written.
+   */
+  const setLang = useCallback((next) => {
+    const value = normalizeLang(next);
+    setLangState(value);
+    writeStoredLang(localStorage, value);
+    if (user?.email) {
+      base44.auth.updateMe(buildLanguageUpdate(value)).catch(() => {
+        /* the local preference still applies; the profile just retries next time */
+      });
+    }
+  }, [user?.email]);
 
-  return (
-    <LanguageContext.Provider value={{ lang, t }}>
-      {children}
-    </LanguageContext.Provider>
+  const t = useCallback(
+    (key, params) => interpolate(lookup(lang, key), params),
+    [lang]
   );
+
+  /** Plural-aware lookup: picks `key_one` / `key_other` from the count. */
+  const tp = useCallback(
+    (key, count, params) => {
+      const suffix = count === 1 ? '_one' : '_other';
+      return interpolate(lookup(lang, key + suffix), { n: count, ...params });
+    },
+    [lang]
+  );
+
+  /** True when the key has a reviewed string in the active language. */
+  const missing = useCallback((key) => !lookup(lang, key) || lookup(lang, key) === key, [lang]);
+
+  /**
+   * Optional, on-demand translation of a free-text note. The original note is
+   * never modified — the caller displays the result beside it, and can discard it.
+   */
+  const translateText = useCallback(async (text, to = lang) => {
+    const source = (text || '').trim();
+    if (!source) return null;
+    const targetName = to === 'fr' ? 'Canadian French (fr-CA)' : 'English';
+    const result = await base44.integrations.Core.InvokeLLM({
+      prompt: `Translate the following internal business note into ${targetName}. `
+        + 'Preserve names of people, companies, products, SKUs, measurements and numbers exactly as written. '
+        + 'Return only the translation, with no commentary or quotation marks.\n\n'
+        + source,
+    });
+    const trimmed = typeof result === 'string' ? result.trim() : '';
+    return trimmed || null;
+  }, [lang]);
+
+  const value = useMemo(() => ({
+    lang,
+    setLang,
+    t,
+    tp,
+    missing,
+    translateText,
+    locale: localeFor(lang),
+    isFrench: lang === 'fr',
+    supportedLangs: SUPPORTED_LANGS,
+    defaultLang: DEFAULT_LANG,
+    // Display formatters already bound to the active language.
+    formatDate: (v, opts) => formatDate(v, lang, opts),
+    formatDateTime: (v, opts) => formatDateTime(v, lang, opts),
+    formatNumber: (v, opts) => formatNumber(v, lang, opts),
+    formatCurrency: (v, currency, opts) => formatCurrency(v, lang, currency, opts),
+    formatPercent: (v, digits) => formatPercent(v, lang, digits),
+    /** Translate a stored status value for display only — never for saving. */
+    statusLabel: (status) => lookup(lang, `status.${status}`),
+  }), [lang, setLang, t, tp, missing, translateText]);
+
+  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
 
+const FALLBACK = {
+  lang: DEFAULT_LANG,
+  setLang: () => {},
+  t: (key) => lookup(DEFAULT_LANG, key),
+  tp: (key, count) => interpolate(lookup(DEFAULT_LANG, key + (count === 1 ? '_one' : '_other')), { n: count }),
+  missing: () => false,
+  translateText: async () => null,
+  locale: localeFor(DEFAULT_LANG),
+  isFrench: false,
+  supportedLangs: SUPPORTED_LANGS,
+  defaultLang: DEFAULT_LANG,
+  formatDate: (v) => formatDate(v, DEFAULT_LANG),
+  formatDateTime: (v) => formatDateTime(v, DEFAULT_LANG),
+  formatNumber: (v) => formatNumber(v, DEFAULT_LANG),
+  formatCurrency: (v, currency) => formatCurrency(v, DEFAULT_LANG, currency),
+  formatPercent: (v, d) => formatPercent(v, DEFAULT_LANG, d),
+  statusLabel: (status) => lookup(DEFAULT_LANG, `status.${status}`),
+};
+
+/** Never throws: screens rendered outside the provider still get English strings. */
 export function useLanguage() {
-  return useContext(LanguageContext);
+  return useContext(LanguageContext) || FALLBACK;
 }

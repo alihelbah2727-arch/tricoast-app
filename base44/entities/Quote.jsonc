@@ -171,6 +171,24 @@
       "type": "string",
       "description": "Postal code of the job site. Copied from the source Lead at quote creation and kept in sync when the lead is edited."
     },
+    "customer_language": {
+      "type": "string",
+      "enum": [
+        "en",
+        "fr"
+      ],
+      "default": "en",
+      "description": "Language the CUSTOMER receives documents in for this job (quote, scope of work, contract, emails). Deliberately stored on the quote and kept separate from any user's interface-language preference: a document follows the customer, never the person generating it. Empty/absent is treated as English."
+    },
+    "legal_review_required": {
+      "type": "boolean",
+      "default": false,
+      "description": "Flagged when this job's customer-facing documents are produced in a language other than English, so the legal wording (contract terms, waiver, scope clauses) is reviewed by a human before anything is sent. The translation is a draft, never an automatic legal sign-off."
+    },
+    "legal_review_notes": {
+      "type": "string",
+      "description": "Reviewer notes recorded when the legal wording of a non-English document was checked, and by whom."
+    },
     "lockbox_code": {
       "type": "string",
       "description": "Lockbox / key access code for the property site. Copied from the source Lead at quote creation so contractors can access the site."

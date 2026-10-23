@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useLanguage } from '@/lib/LanguageContext';
 import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator, GitBranch, AlertCircle, CheckCircle2, PenLine, Wand2, BellRing, Upload, FileText, GitMerge, MoreHorizontal, UserCircle, Mail, Lock } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuLabel } from '@/components/ui/dropdown-menu';
 import DrawingPad from '@/components/leads/DrawingPad';
@@ -115,6 +116,7 @@ export default function QuoteBuilder() {
   const canEditRep = user?.role === 'admin' || user?.role === 'sales_manager';
   const queryClient = useQueryClient();
 
+  const { t } = useLanguage();
   const [quote, setQuote_raw] = useState({
     quote_number: generateQuoteNumber(),
     customer_id: '', customer_name: '', customer_email: '', customer_phone: '', customer_address: '',
@@ -1459,12 +1461,12 @@ export default function QuoteBuilder() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" onClick={() => safeNavigate('/quotes')} title="Back to Quotes" className="shrink-0">
+          <Button variant="outline" size="icon" onClick={() => safeNavigate('/quotes')} title={t('quotes.backToQuotes')} className="shrink-0">
             <ArrowLeft className="w-4 h-4" />
           </Button>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-xl font-bold">{isNew ? 'New Quote' : `${quote.customer_name ? quote.customer_name + ' — ' : ''}Quote ${quote.quote_number}`}</h1>
+              <h1 className="text-xl font-bold">{isNew ? t('quotes.newQuote') : `${quote.customer_name ? quote.customer_name + ' — ' : ''}${t('quotes.quote')} ${quote.quote_number}`}</h1>
               {!isNew && <QuoteLabelEditor quoteId={id} label={quote.quote_label} onSaved={(label) => setQuote_raw(prev => ({ ...prev, quote_label: label }))} />}
             </div>
             <div className="flex items-center gap-2 mt-1">
@@ -1647,7 +1649,7 @@ export default function QuoteBuilder() {
           {/* Load Template — new quotes only */}
           {isNew && (
             <Button variant="outline" onClick={() => setShowLoadTemplateDialog(true)} className="gap-2">
-              <Upload className="w-4 h-4" /> Load Template
+              <Upload className="w-4 h-4" /> {t('quotes.loadTemplate')}
             </Button>
           )}
 
@@ -1655,13 +1657,13 @@ export default function QuoteBuilder() {
           {!isPOOrderer && (
             <Button data-tour="save-quote-btn" onClick={() => saveQuote()} disabled={saving} className="gap-2">
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              {saving ? 'Saving...' : 'Save Quote'}
+              {saving ? t('common.saving') : t('quotes.saveQuote')}
             </Button>
           )}
 
           {isSold && (
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-amber-50 border border-amber-200 text-amber-700 text-sm font-medium">
-              <Eye className="w-4 h-4" /> Sold — Materials Editable
+              <Eye className="w-4 h-4" /> {t('quotes.soldMaterialsEditable')}
             </div>
           )}
 
@@ -1981,10 +1983,10 @@ export default function QuoteBuilder() {
                 <Tabs defaultValue="finished">
                   <TabsList className="mb-4">
                     <TabsTrigger value="finished" className="gap-2">
-                      <Hammer className="w-3.5 h-3.5" /> Finished Materials
+                      <Hammer className="w-3.5 h-3.5" /> {t('quotes.finishedMaterials')}
                     </TabsTrigger>
                     <TabsTrigger value="rough" className="gap-2">
-                      <Wrench className="w-3.5 h-3.5" /> Rough Materials
+                      <Wrench className="w-3.5 h-3.5" /> {t('quotes.roughMaterials')}
                     </TabsTrigger>
                   </TabsList>
                   <TabsContent value="finished" className="mt-0">

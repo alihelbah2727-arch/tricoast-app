@@ -15,11 +15,14 @@ import { format } from 'date-fns';
 import { toast } from 'sonner';
 import OutlookConnectionCard from '@/components/profile/OutlookConnectionCard';
 import AccountDeletionSection from '@/components/profile/AccountDeletionSection';
+import LanguageSelector from '@/components/LanguageSelector';
+import { useLanguage } from '@/lib/LanguageContext';
 
 const TYPE_LABELS = { quote: 'Quote', contract: 'Contract', general: 'General' };
 const TYPE_COLORS = { quote: 'bg-blue-50 text-blue-700', contract: 'bg-purple-50 text-purple-700', general: 'bg-slate-50 text-slate-700' };
 
 export default function Profile() {
+  const { t } = useLanguage();
   const [user, setUser] = useState(null);
   const [emailSearch, setEmailSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
@@ -195,10 +198,15 @@ export default function Profile() {
           <UserCircle className="w-5 h-5 text-primary" />
         </div>
         <div>
-          <h1 className="text-2xl font-bold">My Profile</h1>
-          <p className="text-sm text-muted-foreground">Manage your account settings and preferences</p>
+          <h1 className="text-2xl font-bold">{t('profile.title')}</h1>
+          <p className="text-sm text-muted-foreground">{t('profile.preferences')}</p>
         </div>
       </div>
+
+      {/* Interface language — saved to the profile and applied everywhere at once */}
+      <Card className="p-6">
+        <LanguageSelector variant="block" />
+      </Card>
 
       {/* Individual Performance KPI Cards - Only for consultants (user role) */}
       {user.role === 'user' && (

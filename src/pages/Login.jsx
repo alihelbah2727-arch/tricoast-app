@@ -6,51 +6,63 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LogIn, Mail, Lock, Loader2 } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
+import LanguageSelector from "@/components/LanguageSelector";
 import { safeReturnTo } from "@/lib/authReturnTo";
+import { useLanguage } from "@/lib/LanguageContext";
 
 export default function Login() {
+  const { t } = useLanguage();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [errorKey, setErrorKey] = useState(null);
+  const [errorText, setErrorText] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
+    setErrorKey(null);
+    setErrorText("");
     setLoading(true);
     try {
       await base44.auth.loginViaEmailPassword(email, password);
       window.location.href = safeReturnTo();
     } catch (err) {
-      setError(err.message || "Invalid email or password");
+      // A credential failure gets the reviewed translated message; anything else
+      // keeps the server's own wording rather than being flattened into it.
+      setErrorKey("auth.invalidCredentials");
+      setErrorText(err?.message || "");
     } finally {
       setLoading(false);
     }
   };
 
+  const errorMessage = errorKey ? t(errorKey) : errorText;
+
   return (
     <AuthLayout
       icon={LogIn}
-      title="Welcome back"
-      subtitle="Log in to your account"
+      title={t("auth.welcomeBack")}
+      subtitle={t("auth.loginSubtitle")}
       footer={
         <>
-          Don't have an account?{" "}
+          {t("auth.noAccount")}{" "}
           <Link to="/register" className="text-primary font-medium hover:underline">
-            Create one
+            {t("auth.createOne")}
           </Link>
         </>
       }
     >
-      {error && (
+      <LanguageSelector className="mb-6" />
+
+      {errorMessage && (
         <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
-          {error}
+          {errorMessage}
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">{t("auth.email")}</Label>
           <div className="relative">
             <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
             <Input
@@ -58,7 +70,7 @@ export default function Login() {
               type="email"
               autoComplete="email"
               autoFocus
-              placeholder="you@example.com"
+              placeholder={t("auth.emailPlaceholder")}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="pl-10 h-12"
@@ -68,9 +80,9 @@ export default function Login() {
         </div>
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">{t("auth.password")}</Label>
             <Link to="/forgot-password" className="text-xs text-primary hover:underline">
-              Forgot password?
+              {t("auth.forgotPassword")}
             </Link>
           </div>
           <div className="relative">
@@ -91,10 +103,10 @@ export default function Login() {
           {loading ? (
             <>
               <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              Logging in...
+              {t("auth.loggingIn")}
             </>
           ) : (
-            "Log in"
+            t("auth.login")
           )}
         </Button>
       </form>

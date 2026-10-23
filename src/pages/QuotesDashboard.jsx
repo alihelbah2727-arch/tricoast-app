@@ -25,6 +25,7 @@ import { evaluateDocumentationStatus, canMarkSoldWithImages, SOLD_REQUIRES_IMAGE
 import { computeArchivedSet } from '@/lib/jobArchived';
 import { useScopedQuoteReports } from '@/lib/useScopedQuoteReports';
 import DeletedArchiveTab from '@/components/quote/DeletedArchiveTab';
+import { useLanguage } from '@/lib/LanguageContext';
 import { toast } from 'sonner';
 
 const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full'];
@@ -43,6 +44,7 @@ const EXPORT_MAX_PAGES = 20;
 
 
 export default function QuotesDashboard() {
+  const { t, tp, formatNumber: formatCount, formatCurrency: formatMoney } = useLanguage();
   const [search, setSearch] = useState(() => {
     try { return sessionStorage.getItem('quotesSearch') || ''; } catch { return ''; }
   });
@@ -328,28 +330,26 @@ export default function QuotesDashboard() {
         const { id: sid, created_date: scd, updated_date: sud, created_by: scb, ...sRest } = s;
         await base44.entities.ServiceLineItem.create({ ...sRest, quote_id: newQuote.id });
       }
-      // Copy every material line item in one bulk call so a large material scope
-      // carries over completely (a sequential per-record create loop can throttle
-      // partway through and drop materials). Reset PO/fulfillment state so the
-      // duplicate is a fresh quote, not a snapshot of the original's purchasing.
+      // Copy every material line item, resetting PO/fulfillment state so the
+      // duplicate is a fresh quote rather than a snapshot of the original's
+      // purchasing. Written one record at a time: a bulk write returns before the
+      // new rows are readable by quote_id, which left the copied materials
+      // invisible to the duplicate's own materials list.
       const materials = await base44.entities.MaterialLineItem.filter({ quote_id: id });
-      if (materials.length) {
-        const materialRows = materials.map((m) => {
-          const {
-            id: mid, created_date: mcd, updated_date: mud, created_by_id: mcbi,
-            material_order_id, po_sent_date, po_sent_to,
-            online_order_status, online_order_date, eta, eta_change_reason,
-            received_on_site, rough_material_list_id, needs_review, review_reason,
-            ...mRest
-          } = m;
-          return {
-            ...mRest,
-            quote_id: newQuote.id,
-            online_order_status: 'N/A',
-            received_on_site: false,
-          };
+      for (const m of materials) {
+        const {
+          id: mid, created_date: mcd, updated_date: mud, created_by: mcb,
+          material_order_id, po_sent_date, po_sent_to,
+          online_order_status, online_order_date, eta, eta_change_reason,
+          received_on_site, rough_material_list_id, needs_review, review_reason,
+          ...mRest
+        } = m;
+        await base44.entities.MaterialLineItem.create({
+          ...mRest,
+          quote_id: newQuote.id,
+          online_order_status: 'N/A',
+          received_on_site: false,
         });
-        await base44.entities.MaterialLineItem.bulkCreate(materialRows);
       }
       const attachments = await base44.entities.QuoteAttachment.filter({ quote_id: id });
       for (const a of attachments) {
@@ -704,58 +704,58 @@ export default function QuotesDashboard() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Quotes</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t('quotes.title')}</h1>
           <p className="text-sm text-muted-foreground mt-1">
             {/* How many quotes this view actually matches, read as ONE server-side
                 count — never the number of rows loaded so far, which a paged list
                 makes look like a total. */}
             {typeof matchCount === 'number'
-              ? `${matchCount.toLocaleString()} ${showInactive ? 'inactive' : 'active'} quote${matchCount === 1 ? '' : 's'}`
-              : `${flatList.length.toLocaleString()} ${showInactive ? 'inactive' : 'active'} quote${flatList.length === 1 ? '' : 's'} loaded`}
-            {typeof matchCount === 'number' && hasNextPage ? ` · ${flatList.length.toLocaleString()} loaded so far` : ''}
+              ? `${formatCount(matchCount)} ${showInactive ? t('quotes.inactiveQuotes') : t('quotes.activeQuotes')}`
+              : `${formatCount(flatList.length)} ${showInactive ? t('quotes.inactiveQuotes') : t('quotes.activeQuotes')} — ${t('quotes.loadedSoFar', { n: formatCount(flatList.length) })}`}
+            {typeof matchCount === 'number' && hasNextPage ? ` · ${t('quotes.loadedSoFar', { n: formatCount(flatList.length) })}` : ''}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {/* Primary Actions */}
           {!isPurchaser && !isDataAdmin && (
             <Button data-tour="create-quote-btn" onClick={() => setShowNewQuotePrompt(true)} className="gap-2 shadow-lg shadow-primary/20">
-              <Plus className="w-4 h-4" /> New Quote
+              <Plus className="w-4 h-4" /> {t('quotes.newQuote')}
             </Button>
           )}
           {!isDataAdmin && (
             <Button variant="outline" onClick={() => setMergeDialogOpen(true)} className="gap-2">
-              <GitMerge className="w-4 h-4" /> Merge Quotes
+              <GitMerge className="w-4 h-4" /> {t('quotes.mergeQuotes')}
             </Button>
           )}
           {!isDataAdmin && (
             <Button variant="outline" onClick={() => setShowInactive(v => !v)} className={`gap-2 ${showInactive ? 'border-amber-400 text-amber-700 bg-amber-50' : ''}`}>
               {showInactive ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
-              {showInactive ? 'Active Quotes' : 'Inactive Quotes'}
+              {showInactive ? t('quotes.activeQuotes') : t('quotes.inactiveQuotes')}
             </Button>
           )}
           <Button variant="outline" onClick={() => setShowArchived(v => !v)} className={`gap-2 ${showArchived ? 'border-emerald-400 text-emerald-700 bg-emerald-50' : ''}`}>
             <CheckCircle2 className="w-4 h-4" />
-            {showArchived ? 'Active Quotes' : 'Archived (P3)'}
+            {showArchived ? t('quotes.activeQuotes') : t('quotes.archived')}
           </Button>
           {isAdmin && (
             <Button variant="outline" onClick={() => setShowDeleted(v => !v)} className={`gap-2 ${showDeleted ? 'border-red-400 text-red-700 bg-red-50' : ''}`}>
               <Trash2 className="w-4 h-4" />
-              {showDeleted ? 'Active Quotes' : 'Deleted Archive'}
+              {showDeleted ? t('quotes.activeQuotes') : t('quotes.deletedArchive')}
             </Button>
           )}
           <Button variant="outline" onClick={() => setGroupByCustomer(v => !v)} className={`gap-2 ${groupByCustomer ? 'border-indigo-400 text-indigo-700 bg-indigo-50' : ''}`}>
             <Layers className="w-4 h-4" />
-            {groupByCustomer ? 'Ungroup' : 'Group by Customer'}
+            {groupByCustomer ? t('quotes.ungroup') : t('quotes.groupByCustomer')}
           </Button>
           {!groupByCustomer && (
             <Button variant="outline" onClick={() => setShowSeparateAddOns(v => !v)} className={`gap-2 ${showSeparateAddOns ? 'border-primary/40 text-primary bg-primary/10' : ''}`}>
               <ChevronsDownUp className="w-4 h-4" />
-              {showSeparateAddOns ? '✓ ' : ''}Show add-ons separately
+              {showSeparateAddOns ? '✓ ' : ''}{t('quotes.showAddOnsSeparately')}
             </Button>
           )}
           {(isAdmin || isSalesManager || isConsultant) && (
             <Button variant="outline" onClick={() => setSketchPadOpen(true)} className="gap-2">
-              <PenLine className="w-4 h-4" /> Design Sketch
+              <PenLine className="w-4 h-4" /> {t('quotes.designSketch')}
             </Button>
           )}
 
@@ -769,28 +769,28 @@ export default function QuotesDashboard() {
             <DropdownMenuContent align="end" className="w-56">
               {(isAdmin || isEstimator || isFinance) && (
                 <>
-                  <DropdownMenuItem onClick={exportQuotes}><FileText className="w-4 h-4 mr-2" /> Export Quotes</DropdownMenuItem>
-                  <DropdownMenuItem onClick={exportCustomers}><FileText className="w-4 h-4 mr-2" /> Export Customers</DropdownMenuItem>
+                  <DropdownMenuItem onClick={exportQuotes}><FileText className="w-4 h-4 mr-2" /> {t('quotes.exportQuotes')}</DropdownMenuItem>
+                  <DropdownMenuItem onClick={exportCustomers}><FileText className="w-4 h-4 mr-2" /> {t('quotes.exportCustomers')}</DropdownMenuItem>
                   <div className="h-px bg-muted my-1" />
                 </>
               )}
               {(isAdmin || isSalesManager || isFinance) && (
                 <DropdownMenuItem onClick={() => navigate('/visualizer/photo')}>
-                  <Wand2 className="w-4 h-4 mr-2" /> Room Visualizer
+                  <Wand2 className="w-4 h-4 mr-2" /> {t('quotes.roomVisualizer')}
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem onClick={() => navigate('/quote-engagement')}>
-                <Activity className="w-4 h-4 mr-2" /> Quote Engagement
+                <Activity className="w-4 h-4 mr-2" /> {t('quotes.quoteEngagement')}
               </DropdownMenuItem>
               {(isAdmin || isPurchaser || isDataAdmin || isFinance) && (
                 <DropdownMenuItem onClick={() => navigate('/rough-materials-advisor')}>
-                  <Hammer className="w-4 h-4 mr-2" /> Rough Materials Advisor
+                  <Hammer className="w-4 h-4 mr-2" /> {t('quotes.roughMaterialsAdvisor')}
                 </DropdownMenuItem>
               )}
               <>
                 <div className="h-px bg-muted my-1" />
                 <DropdownMenuItem onClick={() => navigate('/template-library')}>
-                  <LayoutTemplate className="w-4 h-4 mr-2" /> Template Library
+                  <LayoutTemplate className="w-4 h-4 mr-2" /> {t('quotes.templateLibrary')}
                 </DropdownMenuItem>
               </>
             </DropdownMenuContent>
@@ -823,8 +823,8 @@ export default function QuotesDashboard() {
       {/* Filter result count */}
       {(search || statusFilter !== 'All' || regionFilter !== 'All' || salesRepFilter !== 'All' || siteVisitFilter !== 'All' || contractTypeFilter !== 'All' || privateLeadFilter !== 'All' || dateFrom || dateTo) && (
         <p className="text-sm text-muted-foreground mb-3">
-          <span className="font-semibold text-foreground">{(typeof matchCount === 'number' ? matchCount : filtered.length).toLocaleString()}</span> quote{(typeof matchCount === 'number' ? matchCount : filtered.length) === 1 ? '' : 's'} match your filters
-          {typeof matchCount === 'number' && hasNextPage ? ` · ${flatList.length.toLocaleString()} loaded` : ''}
+          <span className="font-semibold text-foreground">{formatCount(typeof matchCount === 'number' ? matchCount : filtered.length)}</span> {tp('quotes.matchFiltersTail', typeof matchCount === 'number' ? matchCount : filtered.length)}
+          {typeof matchCount === 'number' && hasNextPage ? ` · ${t('quotes.loadedSoFar', { n: formatCount(flatList.length) })}` : ''}
         </p>
       )}
 
@@ -832,10 +832,10 @@ export default function QuotesDashboard() {
       {isAdmin && selectedQuoteIds.size > 0 && (
         <div className="flex items-center gap-3 mb-3 p-3 rounded-lg border border-destructive/30 bg-destructive/5">
           <Trash2 className="w-4 h-4 text-destructive shrink-0" />
-          <span className="text-sm font-medium">{selectedQuoteIds.size} quote{selectedQuoteIds.size !== 1 ? 's' : ''} selected</span>
-          <button onClick={clearQuoteSelection} className="text-xs text-muted-foreground hover:underline">Clear</button>
+          <span className="text-sm font-medium">{t('quotes.selected', { n: selectedQuoteIds.size })}</span>
+          <button onClick={clearQuoteSelection} className="text-xs text-muted-foreground hover:underline">{t('common.clear')}</button>
           <Button variant="destructive" size="sm" className="ml-auto gap-1.5" onClick={() => setBulkDeleteOpen(true)}>
-            <Trash2 className="w-3.5 h-3.5" /> Delete Selected
+            <Trash2 className="w-3.5 h-3.5" /> {t('quotes.deleteSelected')}
           </Button>
         </div>
       )}
@@ -844,8 +844,8 @@ export default function QuotesDashboard() {
       {quotesError && (
         <DataLoadErrorNotice
           className="mb-3"
-          title="Quotes could not be refreshed"
-          message="The system was momentarily busy, so this list may be incomplete. Nothing was changed — try again."
+          title={t('quotes.refreshFailedTitle')}
+          message={t('quotes.refreshFailedMessage')}
           onRetry={() => refetchQuotes()}
           retrying={quotesFetching}
         />
@@ -858,14 +858,14 @@ export default function QuotesDashboard() {
         <Card className="p-12 text-center">
           <FileText className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
           <p className="text-muted-foreground">
-            Quotes could not be loaded — the system was momentarily busy. Nothing was changed.
+            {t('quotes.loadFailed')}
           </p>
         </Card>
       ) : filtered.length === 0 ? (
         <Card className="p-12 text-center">
           <FileText className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
           <p className="text-muted-foreground">
-            {search ? `No quotes matching "${search}"` : 'No quotes found'}
+            {search ? t('quotes.noneMatching', { search }) : t('quotes.noneFound')}
           </p>
           {search && quotes.some(q => {
             const searchLower = search.toLowerCase();
@@ -878,7 +878,7 @@ export default function QuotesDashboard() {
             return matchesSearch && isInactive;
           }) && (
             <p className="text-xs text-muted-foreground mt-2">
-              Some inactive quotes match your search. <button onClick={() => setShowInactive(true)} className="text-primary hover:underline">Show inactive quotes</button>
+              {t('quotes.someInactiveMatch')} <button onClick={() => setShowInactive(true)} className="text-primary hover:underline">{t('quotes.showInactive')}</button>
             </p>
           )}
           {search && isSalesRep && quotes.some(q => {
@@ -888,12 +888,12 @@ export default function QuotesDashboard() {
               q.sales_rep_email !== user?.email;
           }) && (
             <p className="text-xs text-muted-foreground mt-2">
-              Quotes matching "{search}" exist but are assigned to other sales reps.
+              {t('quotes.otherReps', { search })}
             </p>
           )}
           {search && (salesRepFilter !== 'All' || regionFilter !== 'All' || statusFilter !== 'All') && (
             <p className="text-xs text-muted-foreground mt-2">
-              Try clearing your filters (Sales Rep, Region, or Status) to see more results.
+              {t('quotes.tryClearingFilters')}
             </p>
           )}
         </Card>
@@ -913,16 +913,16 @@ export default function QuotesDashboard() {
                     </th>
                   )}
                   <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-12"></th>
-                  {!isPurchaser && !isDataAdmin && <th className="text-left text-xs font-semibold text-muted-foreground px-1 py-3 w-10">Act.</th>}
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[165px]">Quote #</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[150px]">Customer</th>
-                  {(isAdmin || isSalesManager || isEstimator || isFinance) && <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[110px]">Sales Rep</th>}
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[140px]">Notes</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[140px]">Comments</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[120px]">Type</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[130px]">Status</th>
-                  {!isPurchaser && <th className="text-right text-xs font-semibold text-muted-foreground px-2 py-3 w-[90px]">Total</th>}
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[100px]">Payments</th>
+                  {!isPurchaser && !isDataAdmin && <th className="text-left text-xs font-semibold text-muted-foreground px-1 py-3 w-10">{t('quotes.actions')}</th>}
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[165px]">{t('quotes.quoteNumber')}</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[150px]">{t('quotes.customer')}</th>
+                  {(isAdmin || isSalesManager || isEstimator || isFinance) && <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[110px]">{t('quotes.salesRep')}</th>}
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[140px]">{t('quotes.notes')}</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[140px]">{t('quotes.comments')}</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[120px]">{t('quotes.type')}</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[130px]">{t('quotes.status')}</th>
+                  {!isPurchaser && <th className="text-right text-xs font-semibold text-muted-foreground px-2 py-3 w-[90px]">{t('quotes.total')}</th>}
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[100px]">{t('quotes.payments')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -981,7 +981,7 @@ export default function QuotesDashboard() {
                 add-ons are grouped under their parent and archived jobs are held
                 back. Showing a bare row count next to the match count read as
                 "part of my book is missing", so state which one it is. */}
-            {matchCount.toLocaleString()} quote{matchCount === 1 ? '' : 's'} match these filters · {hasNextPage ? `${flatList.length.toLocaleString()} loaded so far` : 'all loaded'}
+            {tp('quotes.matchFilters', matchCount)} · {hasNextPage ? t('quotes.loadedSoFar', { n: formatCount(flatList.length) }) : t('quotes.allLoaded')}
           </p>
           {hasNextPage && (
             <button
@@ -989,7 +989,7 @@ export default function QuotesDashboard() {
               disabled={isFetchingNextPage}
               className="text-sm text-primary hover:underline font-medium disabled:opacity-60"
             >
-              {isFetchingNextPage ? 'Loading more…' : `Load more (${flatList.length} of ${matchCount.toLocaleString()})`}
+              {isFetchingNextPage ? t('common.loadingMore') : t('quotes.loadMore', { loaded: formatCount(flatList.length), total: formatCount(matchCount) })}
             </button>
           )}
         </div>
@@ -997,10 +997,10 @@ export default function QuotesDashboard() {
       {flatList.length > 15 && (
         <div className="mt-4 flex items-center justify-between gap-4">
           <p className="text-sm text-muted-foreground">
-            Showing {showAllQuotes ? flatList.length : Math.min(15, flatList.length)} of {flatList.length.toLocaleString()} loaded quotes
+            {t('quotes.showingLoaded', { shown: formatCount(showAllQuotes ? flatList.length : Math.min(15, flatList.length)), loaded: formatCount(flatList.length) })}
           </p>
           <button onClick={() => setShowAllQuotes(v => !v)} className="text-sm text-primary hover:underline font-medium">
-            {showAllQuotes ? 'Show less' : `Show all ${flatList.length.toLocaleString()} loaded`}
+            {showAllQuotes ? t('common.showLess') : t('quotes.showAllLoaded', { n: formatCount(flatList.length) })}
           </button>
         </div>
       )}
@@ -1011,18 +1011,18 @@ export default function QuotesDashboard() {
       <AlertDialog open={!!inactiveWarningQuote} onOpenChange={(open) => { if (!open) setInactiveWarningQuote(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Mark Quote as Inactive?</AlertDialogTitle>
+            <AlertDialogTitle>{t('quotes.markInactiveTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
-              <strong>Quote {inactiveWarningQuote?.quote_number}</strong> for <strong>{inactiveWarningQuote?.customer_name}</strong> will be marked inactive.
+              {t('quotes.markInactiveBody', { number: inactiveWarningQuote?.quote_number, customer: inactiveWarningQuote?.customer_name })}
               <br /><br />
-              <span className="text-destructive font-medium">⚠️ Inactive quotes with statuses New, Pending, or Sent are automatically deleted after 30 days.</span>
+              <span className="text-destructive font-medium">⚠️ {t('quotes.markInactiveWarning')}</span>
               <br /><br />
-              Are you sure you want to continue?
+              {t('quotes.markInactiveConfirm')}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogCancel onClick={() => setInactiveWarningQuote(null)}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel onClick={() => setInactiveWarningQuote(null)}>{t('common.cancel')}</AlertDialogCancel>
           <AlertDialogAction disabled={toggleActiveMutation.isPending} className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => { toggleActiveMutation.mutate({ quoteId: inactiveWarningQuote.id, is_active: false }); setInactiveWarningQuote(null); }}>
-            Mark Inactive
+            {t('quotes.markInactive')}
           </AlertDialogAction>
         </AlertDialogContent>
       </AlertDialog>
@@ -1031,18 +1031,18 @@ export default function QuotesDashboard() {
       <AlertDialog open={bulkDeleteOpen} onOpenChange={setBulkDeleteOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Move {selectedQuoteIds.size} quote{selectedQuoteIds.size !== 1 ? 's' : ''} to Deleted Archive?</AlertDialogTitle>
+            <AlertDialogTitle>{tp('quotes.moveManyTitle', selectedQuoteIds.size)}</AlertDialogTitle>
             <AlertDialogDescription>
-              These {selectedQuoteIds.size} quote{selectedQuoteIds.size !== 1 ? 's' : ''} will be moved to the Deleted Archive (removed from active lists). They can be restored later from the Deleted Archive tab.
+              {tp('quotes.moveManyBody', selectedQuoteIds.size)}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogCancel disabled={bulkDeleteMutation.isPending}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={bulkDeleteMutation.isPending}>{t('common.cancel')}</AlertDialogCancel>
           <AlertDialogAction
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             disabled={bulkDeleteMutation.isPending}
             onClick={() => bulkDeleteMutation.mutate(Array.from(selectedQuoteIds))}
           >
-            {bulkDeleteMutation.isPending ? 'Archiving…' : 'Move to Archive'}
+            {bulkDeleteMutation.isPending ? t('quotes.archiving') : t('quotes.moveToArchive')}
           </AlertDialogAction>
         </AlertDialogContent>
       </AlertDialog>
@@ -1056,12 +1056,12 @@ export default function QuotesDashboard() {
         <DialogContent className="max-w-2xl w-[95vw] flex flex-col max-h-[80vh]">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
-              <MinusCircle className="w-4 h-4 text-amber-600" /> Credit Back Line Items
+              <MinusCircle className="w-4 h-4 text-amber-600" /> {t('quotes.creditBack')}
             </DialogTitle>
           </DialogHeader>
           <div className="flex flex-col flex-1 overflow-hidden py-2 space-y-3">
             <p className="text-sm text-muted-foreground">
-              Select any line items to credit back to the customer on this add-on contract. Credits will be added as negative amounts.
+              {t('quotes.creditBackBody')}
             </p>
             <div className="border rounded-lg flex-1 overflow-y-auto divide-y">
               {creditBackDialog?.parentServices?.map(s => {
@@ -1113,7 +1113,7 @@ export default function QuotesDashboard() {
             </div>
             {selectedCreditIds.size > 0 && (
               <p className="text-xs text-muted-foreground">
-                {selectedCreditIds.size} item{selectedCreditIds.size !== 1 ? 's' : ''} will be added as credits on the add-on contract.
+                {tp('quotes.creditCount', selectedCreditIds.size)}
               </p>
             )}
           </div>
@@ -1131,7 +1131,7 @@ export default function QuotesDashboard() {
                 navigate(`/quote/${newQuoteId}`);
               }}
             >
-              Skip — no credits needed
+              {t('quotes.skipCredits')}
             </button>
             <button
               disabled={selectedCreditIds.size === 0 || addOnMutation.isPending}
@@ -1180,7 +1180,7 @@ export default function QuotesDashboard() {
               }}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-primary text-primary-foreground text-sm font-medium disabled:opacity-50 hover:bg-primary/90 transition-colors"
             >
-              Apply Credits & Open Add-On
+              {t('quotes.applyCredits')}
             </button>
           </DialogFooter>
         </DialogContent>
