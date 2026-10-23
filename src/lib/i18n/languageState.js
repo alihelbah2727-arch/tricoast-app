@@ -17,17 +17,32 @@ export function normalizeLang(value) {
 }
 
 /**
+ * The region whose users start in French. Quebec is the only one — every other
+ * region starts in English. This is a starting default, never a restriction:
+ * anyone may still switch, and any explicit choice always wins.
+ */
+export const FRENCH_DEFAULT_REGION = 'Quebec';
+
+/** The language a user from this region starts in, before any choice is made. */
+export function regionDefaultLang(region) {
+  const value = String(region ?? '').trim().toLowerCase();
+  return value === FRENCH_DEFAULT_REGION.toLowerCase() ? 'fr' : DEFAULT_LANG;
+}
+
+/**
  * The language to render in.
  *
  * A saved profile preference wins, because it is the user's explicit choice and
  * should follow them to any device. The local copy is the fallback so the very
  * first paint (and the login screen, before a profile exists) is already in the
- * right language instead of flashing English.
+ * right language instead of flashing English. With no choice made yet, the
+ * user's region supplies the default — Quebec starts in French, everywhere else
+ * in English.
  */
-export function resolveLang({ userLang, storedLang } = {}) {
+export function resolveLang({ userLang, storedLang, region } = {}) {
   if (SUPPORTED_LANGS.includes(userLang)) return userLang;
   if (SUPPORTED_LANGS.includes(storedLang)) return storedLang;
-  return DEFAULT_LANG;
+  return regionDefaultLang(region);
 }
 
 /** Read the locally cached language, tolerating unavailable storage. */

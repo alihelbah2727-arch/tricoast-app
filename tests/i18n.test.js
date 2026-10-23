@@ -18,6 +18,7 @@ import {
 import {
   normalizeLang,
   resolveLang,
+  regionDefaultLang,
   readStoredLang,
   writeStoredLang,
   buildLanguageUpdate,
@@ -288,6 +289,47 @@ describe('i18n — saving and reopening a quote', () => {
       expect(fr, `fr label missing for ${status}`).not.toBe(`status.${status}`);
       expect(fr.trim().length).toBeGreaterThan(0);
     });
+  });
+});
+
+describe('i18n — Quebec starts in French', () => {
+  it('defaults Quebec users to French and every other region to English', () => {
+    expect(regionDefaultLang('Quebec')).toBe('fr');
+    expect(regionDefaultLang('Ontario')).toBe('en');
+    expect(regionDefaultLang('Alberta')).toBe('en');
+    expect(regionDefaultLang('British Columbia')).toBe('en');
+    expect(regionDefaultLang('Edmonton')).toBe('en');
+    expect(regionDefaultLang('')).toBe('en');
+    expect(regionDefaultLang(undefined)).toBe('en');
+    expect(regionDefaultLang(null)).toBe('en');
+  });
+
+  it('tolerates casing and stray whitespace in the stored region', () => {
+    expect(regionDefaultLang('  quebec ')).toBe('fr');
+    expect(regionDefaultLang('QUEBEC')).toBe('fr');
+  });
+
+  it('is only a starting point — an explicit choice always wins', () => {
+    // A Quebec user who chose English keeps English.
+    expect(resolveLang({ userLang: 'en', region: 'Quebec' })).toBe('en');
+    expect(resolveLang({ storedLang: 'en', region: 'Quebec' })).toBe('en');
+    // And French can still be chosen from outside Quebec.
+    expect(resolveLang({ userLang: 'fr', region: 'Ontario' })).toBe('fr');
+    expect(resolveLang({ storedLang: 'fr', region: 'Ontario' })).toBe('fr');
+  });
+
+  it('leaves every non-Quebec user exactly where they were', () => {
+    ['Ontario', 'Alberta', 'GTA', 'Atlantic', '', undefined, null].forEach((region) => {
+      expect(resolveLang({ region })).toBe('en');
+    });
+    // The original no-argument behaviour is unchanged.
+    expect(resolveLang({})).toBe('en');
+  });
+
+  it('gates the interface only, never the language a document is produced in', () => {
+    // Region decides what the viewer sees; the quote decides what the customer gets.
+    expect(resolveCustomerLanguage({ customer_language: 'en' })).toBe('en');
+    expect(resolveCustomerLanguage({ customer_language: 'fr' })).toBe('fr');
   });
 });
 

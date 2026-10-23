@@ -3,7 +3,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
 import { lookup, interpolate, DEFAULT_LANG, SUPPORTED_LANGS } from '@/lib/i18n/translations';
 import { localeFor, formatDate, formatDateTime, formatNumber, formatCurrency, formatPercent } from '@/lib/i18n/format';
-import { resolveLang, normalizeLang, readStoredLang, writeStoredLang, buildLanguageUpdate } from '@/lib/i18n/languageState';
+import { resolveLang, normalizeLang, readStoredLang, writeStoredLang, buildLanguageUpdate, regionDefaultLang } from '@/lib/i18n/languageState';
 
 const LanguageContext = createContext(null);
 
@@ -21,17 +21,35 @@ export function LanguageProvider({ children }) {
     storedLang: typeof localStorage !== 'undefined' ? readStoredLang(localStorage) : null,
   }));
 
-  // The profile preference is applied once, when it first becomes available, so
-  // the user's saved choice follows them to any device. After that an in-session
-  // switch is never overwritten by a stale profile value.
-  const hydratedFromProfile = useRef(false);
+  // A saved choice — the profile preference or this device's cached one — is
+  // applied once, when it first becomes available, so the user's choice follows
+  // them to any device and an in-session switch is never overwritten by a stale
+  // value. With no choice made yet, the user's region supplies the starting
+  // language: Quebec starts in French, every other region in English. That
+  // default is deliberately not cached, so a later region change still counts.
+  const hydratedPreference = useRef(false);
   useEffect(() => {
+    if (hydratedPreference.current) return;
+
     const profileLang = user?.language;
-    if (!SUPPORTED_LANGS.includes(profileLang) || hydratedFromProfile.current) return;
-    hydratedFromProfile.current = true;
-    setLangState(profileLang);
-    writeStoredLang(localStorage, profileLang);
-  }, [user?.language]);
+    if (SUPPORTED_LANGS.includes(profileLang)) {
+      hydratedPreference.current = true;
+      setLangState(profileLang);
+      writeStoredLang(localStorage, profileLang);
+      return;
+    }
+
+    if (readStoredLang(localStorage)) {
+      hydratedPreference.current = true;
+      return;
+    }
+
+    const regional = regionDefaultLang(user?.region);
+    if (regional !== DEFAULT_LANG) {
+      hydratedPreference.current = true;
+      setLangState(regional);
+    }
+  }, [user?.language, user?.region]);
 
   /**
    * Change the interface language and remember it: locally for an instant next

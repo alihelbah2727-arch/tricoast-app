@@ -11,6 +11,7 @@ import { Search, Users, Plus, Trash2, ExternalLink, X, LockOpen, MapPin, KeyRoun
 import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
 import UserReportingCards from '@/components/users/UserReportingCards';
 import { invalidateAllUserLists } from '@/lib/userQueryKeys';
+import { regionDefaultLang } from '@/lib/i18n/languageState';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Switch } from '@/components/ui/switch';
 import { useNavigate } from 'react-router-dom';
@@ -425,7 +426,8 @@ export default function UsersPage() {
                             </Select>
                             </td>
                             <td className="px-4 py-3">
-                            <Select value={user.language || 'en'} onValueChange={v => updateMutation.mutate({ id: user.id, data: { language: v } })}>
+                            {/* Unset means "follow the region" — show the language the user will actually get. */}
+                            <Select value={user.language || regionDefaultLang(user.region)} onValueChange={v => updateMutation.mutate({ id: user.id, data: { language: v } })}>
                         <SelectTrigger className="w-24 h-8 text-xs">
                           <SelectValue />
                         </SelectTrigger>
