@@ -104,6 +104,13 @@ export default function QATestCaseDialog({ open, onOpenChange, testCase, onSaved
       if (isEdit) {
         await base44.entities.QATestCase.update(testCase.id, payload);
         toast.success('Test case updated.');
+        // Alert the right person about the edit (tester -> tech admin,
+        // admin -> assigned tester). Best-effort: never blocks the save.
+        try {
+          await base44.functions.invoke('notifyQATestUpdate', { test_case_id: testCase.id });
+        } catch (notifyError) {
+          // silent — the case is already saved
+        }
       } else {
         const total = await base44.entities.QATestCase.count({});
         const created = await base44.entities.QATestCase.create({
