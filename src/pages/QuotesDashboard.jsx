@@ -182,11 +182,7 @@ export default function QuotesDashboard() {
       const escaped = searchDebounced.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const re = { $regex: escaped, $options: 'i' };
       filterQuery.$or = [
-        { customer_name: re }, { quote_number: re }, { customer_email: re },
-        { customer_phone: re }, { customer_address: re }, { sales_rep_name: re },
-        { sales_rep_email: re }, { store_number: re }, { district: re },
-        { region: re }, { quote_label: re }, { renovation_type: re },
-        { lead_id: re },
+        { customer_name: re },
       ];
     }
     return filterQuery;
