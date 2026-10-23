@@ -10,6 +10,7 @@ import BackupEntityTable from '@/components/backup/BackupEntityTable';
 import BackupAuditLogCard from '@/components/backup/BackupAuditLogCard';
 import RecoveryTestingPanel from '@/components/backup/RecoveryTestingPanel';
 import RestoreRecoveryPanel from '@/components/backup/restore/RestoreRecoveryPanel';
+import SystemOverviewBriefing from '@/components/backup/SystemOverviewBriefing';
 
 export default function DatabaseBackup() {
   const { user, isLoadingAuth } = useAuth();
@@ -50,6 +51,7 @@ export default function DatabaseBackup() {
 
   return (
     <div className="p-4 md:p-6 space-y-4 max-w-7xl mx-auto">
+      <SystemOverviewBriefing />
       <BackupSchedulePanel />
       <BackupStatusPanel run={activeRun} running={running} phase={phase} onStart={startBackup} />
       {selectedRun ? <BackupEntityTable run={selectedRun} /> : null}
