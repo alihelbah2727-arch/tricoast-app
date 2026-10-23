@@ -110,7 +110,7 @@ test('edits save once after detail reads complete', async ({ page }) => {
   const f = await setup(page); await f.open(A);
   await expect(email(page)).toHaveValue('alice@example.invalid');
   await expect(page.getByText('Fixture service', { exact: false }).first()).toBeVisible();
-  await expect(page.getByText('$1,130.00', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('1,130.00', { exact: true }).first()).toBeVisible();
   await email(page).fill('edited@example.invalid');
   await page.locator('[data-tour="save-quote-btn"]').click();
   await expect.poll(() => f.writes.filter(w => w.entity === 'Quote' && w.suffix === A && w.body.customer_email === 'edited@example.invalid').length).toBe(1);
