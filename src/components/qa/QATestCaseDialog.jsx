@@ -106,13 +106,24 @@ export default function QATestCaseDialog({ open, onOpenChange, testCase, onSaved
         toast.success('Test case updated.');
       } else {
         const total = await base44.entities.QATestCase.count({});
-        await base44.entities.QATestCase.create({
+        const created = await base44.entities.QATestCase.create({
           ...payload,
           test_id: 'TC-' + String(total + 1).padStart(4, '0'),
           created_by_email: (user?.email || '').toLowerCase(),
           created_by_name: user?.full_name || '',
         });
         toast.success('Test case created.');
+        // Notify the configured QA testers (Tamara Alasi & Jave) that a new
+        // case has been assigned. A notification failure never undoes the
+        // save above — the case is already persisted, so we only warn.
+        try {
+          const res = await base44.functions.invoke('notifyQATestAssignment', { test_case_id: created.id });
+          if (res?.data?.sent === false) {
+            toast.warning('Test case saved, but the assignment email was not sent: ' + (res?.data?.reason || 'unknown reason'));
+          }
+        } catch (notifyError) {
+          toast.warning('Test case saved, but the assignment email could not be sent.');
+        }
       }
       onOpenChange?.(false);
       onSaved?.();

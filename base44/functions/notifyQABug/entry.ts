@@ -1,24 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { normalizeEmail, pageItems, escapeHtml } from '../../shared/qaEmail.ts';
 
 const DEFAULT_ORIGIN = 'https://tricoast-os.base44.app';
-
-function normalizeEmail(value) {
-  return String(value || '').trim().toLowerCase();
-}
-
-function pageItems(result) {
-  if (Array.isArray(result)) return result;
-  if (result && Array.isArray(result.items)) return result.items;
-  return [];
-}
-
-function escapeHtml(value) {
-  return String(value == null ? '' : value)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
 
 async function resolveItManagers(base44) {
   const svc = base44.asServiceRole.entities;
