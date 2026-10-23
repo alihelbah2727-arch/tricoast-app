@@ -15,30 +15,38 @@ const rep = { id: 'u1', email: 'rep@example.invalid', full_name: 'Rep User', rol
 const contractor = { id: 'c1', email: 'pat@example.invalid', full_name: 'Pat Contractor', role: 'contractor', passcode_verified: true, region: 'Ontario' };
 
 test.describe('Layout sidebar — role-gated routes', () => {
-  test('admin sees Users and Database Backup; a contractor does not', async ({ page }) => {
+  test('admin sees the Admin group (Users, Database Backup); a contractor does not', async ({ page }) => {
     await mockApp(page, { user: admin });
     await page.goto('/sales?app_id=69ebcaa8425be0da00726f40&access_token=fixture&app_base_url=http://127.0.0.1:4174');
-    await expect(page.locator('a[href="/users"]')).toBeVisible();
-    await expect(page.locator('a[href="/database-backup"]')).toBeVisible();
-    await expect(page.locator('a[href="/contractor-dashboard"]')).toHaveCount(0);
+    const nav = page.locator('header nav').first();
+    // Admin retains the Sales link and the admin-only Admin dropdown trigger.
+    await expect(nav.getByRole('button', { name: 'Sales', exact: true })).toBeVisible();
+    await expect(nav.getByRole('button', { name: 'Admin', exact: true })).toBeVisible();
+    // Contractor-only My Work is absent for admin.
+    await expect(nav.getByRole('button', { name: 'My Work', exact: true })).toHaveCount(0);
+    // Open the Admin dropdown (collapsible menu) and confirm the gated items render.
+    await nav.getByRole('button', { name: 'Admin', exact: true }).click();
+    const adminMenu = page.locator('div.w-52');
+    await expect(adminMenu.getByRole('button', { name: 'Users', exact: true })).toBeVisible();
+    await expect(adminMenu.getByRole('button', { name: 'Database Backup', exact: true })).toBeVisible();
   });
 
   test('contractor sees My Work only — no Users, no Sales, no Database Backup', async ({ page }) => {
     await mockApp(page, { user: contractor });
     await page.goto('/contractor-dashboard?app_id=69ebcaa8425be0da00726f40&access_token=fixture&app_base_url=http://127.0.0.1:4174');
-    await expect(page.locator('a[href="/contractor-dashboard"]')).toBeVisible();
-    await expect(page.locator('a[href="/users"]')).toHaveCount(0);
-    await expect(page.locator('a[href="/database-backup"]')).toHaveCount(0);
-    await expect(page.locator('a[href="/sales"]')).toHaveCount(0);
+    const nav = page.locator('header nav').first();
+    await expect(nav.getByRole('button', { name: 'My Work', exact: true })).toBeVisible();
+    await expect(nav.getByRole('button', { name: 'Sales', exact: true })).toHaveCount(0);
+    await expect(nav.getByRole('button', { name: 'Admin', exact: true })).toHaveCount(0);
   });
 
-  test('sales rep sees Sales and Quotes but not the admin Users route', async ({ page }) => {
+  test('sales rep sees Sales but not the admin Users route or contractor My Work', async ({ page }) => {
     await mockApp(page, { user: rep });
     await page.goto('/sales?app_id=69ebcaa8425be0da00726f40&access_token=fixture&app_base_url=http://127.0.0.1:4174');
-    await expect(page.locator('a[href="/sales"]')).toBeVisible();
-    await expect(page.locator('a[href="/quotes"]')).toBeVisible();
-    await expect(page.locator('a[href="/users"]')).toHaveCount(0);
-    await expect(page.locator('a[href="/contractor-dashboard"]')).toHaveCount(0);
+    const nav = page.locator('header nav').first();
+    await expect(nav.getByRole('button', { name: 'Sales', exact: true })).toBeVisible();
+    await expect(nav.getByRole('button', { name: 'My Work', exact: true })).toHaveCount(0);
+    await expect(nav.getByRole('button', { name: 'Admin', exact: true })).toHaveCount(0);
   });
 });
 
